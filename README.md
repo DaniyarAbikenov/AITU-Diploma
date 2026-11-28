@@ -35,7 +35,7 @@
 
 ## Ссылки
 - YouTrack: https://abikenov-diploma.youtrack.cloud/projects/DP
-- Документы: [docs/](docs)
+- Документы: [docs/](docs/README.md) (решения — `docs/adr`, контракт `/api/v2` — `docs/api`)
 - Исходный репозиторий фронтенд-прототипа (перенесён в `frontend/`): https://github.com/DaniyarAbikenov/diploma-demo-frontend
 
 ## Запуск и проверка

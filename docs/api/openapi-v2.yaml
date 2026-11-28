@@ -1,0 +1,5084 @@
+# Контракт /api/v2. Правится вручную; после правки: cd frontend && npm run api:types
+openapi: 3.1.0
+info:
+  title: Financial Life Navigator API
+  version: 2.0.0-draft.1
+  description: |-
+    Целевой контракт (ТЗ §19–21), не описание работающего API. Работает `/api/v1`.
+
+    - `x-v1-status`: implemented — то же поведение есть в v1 (единицы и обёртка другие); partial — есть с пробелом `x-v1-gap`; planned — нет.
+    - Деньги: `amountMinor` — строка целых минимальных единиц и `currency`. Знак операции: минус — деньги ушли со счёта.
+    - Чтения возвращают `meta` (dataVersion, asOf, timezone, currency, где применимо readiness).
+    - Списки: `cursor` и `limit` ≤ 100; итоги считаются по полной выборке.
+    - Финансовые команды требуют `Idempotency-Key`: повтор с тем же телом возвращает исходный ответ, с другим — 409 IDEMPOTENCY_CONFLICT. Ключ хранится не меньше 7 дней, `clientOperationId` уникален постоянно.
+    - Владелец берётся из сессии; чужой объект — 404.
+    - Auth остаётся в `/api/v1/auth/*` (ADR-0005).
+servers:
+- {url: /api/v2}
+security:
+- sessionCookie: []
+- bearer: []
+tags:
+- {name: profile}
+- {name: onboarding}
+- {name: jobs}
+- {name: accounts}
+- {name: transactions}
+- {name: transfers}
+- {name: imports}
+- {name: budgets}
+- {name: goals}
+- {name: allocations}
+- {name: month-plans}
+- {name: planning}
+- {name: overview}
+- {name: forecast}
+- {name: progress}
+- {name: insights}
+- {name: notifications}
+- {name: data-rights}
+- {name: rates}
+- {name: debts}
+- {name: macro}
+paths:
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Профиль и источники оценок
+      x-v1-status: implemented
+      x-v1-routes: [GET /me, GET /profile/basis]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Profile'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    patch:
+      operationId: patchProfile
+      tags: [profile]
+      summary: Изменить профиль, задать или снять переопределение
+      x-v1-status: implemented
+      x-v1-routes: [PATCH /me]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProfilePatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /planning-basis:
+    get:
+      operationId: getPlanningBasis
+      tags: [profile]
+      summary: Обязательные расходы и плановый доход месяца по статьям
+      x-v1-status: implemented
+      x-v1-routes: [GET /profile/basis]
+      parameters:
+      - name: month
+        in: query
+        schema: {$ref: '#/components/schemas/Month'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PlanningBasis'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /onboarding:
+    get:
+      operationId: getOnboarding
+      tags: [onboarding]
+      summary: Состояние шагов
+      x-v1-status: planned
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Onboarding'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    patch:
+      operationId: patchOnboarding
+      tags: [onboarding]
+      summary: Сохранить шаг
+      x-v1-status: planned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OnboardingPatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Onboarding'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /readiness:
+    get:
+      operationId: getReadiness
+      tags: [onboarding]
+      summary: Готовность разделов
+      x-v1-status: partial
+      x-v1-routes: [GET /money-plan, GET /profile/basis]
+      x-v1-gap: есть отдельные признаки (missing, source), единого статуса нет
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/SectionReadiness'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Статус долгой задачи
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Job'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /accounts:
+    get:
+      operationId: listAccounts
+      tags: [accounts]
+      summary: Счета
+      x-v1-status: partial
+      x-v1-routes: [GET /accounts]
+      x-v1-gap: нет version, openingDate, allocatedMinor, архива
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Account'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createAccount
+      tags: [accounts]
+      summary: Создать счёт
+      x-v1-status: partial
+      x-v1-routes: [POST /accounts]
+      x-v1-gap: нет идемпотентности
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /accounts/{id}:
+    patch:
+      operationId: patchAccount
+      tags: [accounts]
+      summary: Название, доступность, архивирование
+      x-v1-status: partial
+      x-v1-routes: ['PATCH /accounts/{account_id}']
+      x-v1-gap: нет expectedVersion и архивирования
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountPatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Account'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /accounts/{id}/checkpoints:
+    get:
+      operationId: listCheckpoints
+      tags: [accounts]
+      summary: История сверок
+      x-v1-status: implemented
+      x-v1-routes: ['GET /accounts/{account_id}/checkpoints']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Checkpoint'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /accounts/{id}/reconcile:
+    post:
+      operationId: reconcileAccount
+      tags: [accounts]
+      summary: Checkpoint и подтверждённая корректировка
+      x-v1-status: partial
+      x-v1-routes: ['POST /accounts/{account_id}/checkpoints']
+      x-v1-gap: только checkpoint, без корректирующей проводки
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReconcileRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReconcileResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /accounts/{id}/move-operations:
+    post:
+      operationId: moveOperations
+      tags: [accounts]
+      summary: Перенести операции на другой счёт
+      x-v1-status: implemented
+      x-v1-routes: ['POST /accounts/{account_id}/move-operations']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MoveOperations'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [transactions]
+      summary: Категории
+      x-v1-status: implemented
+      x-v1-routes: [GET /categories]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Category'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: Журнал операций
+      x-v1-status: partial
+      x-v1-routes: [GET /transactions]
+      x-v1-gap: offset вместо cursor, limit до 10 000, нет итогов по всей выборке
+      parameters:
+      - name: from
+        in: query
+        schema: {type: string, format: date}
+      - name: to
+        in: query
+        schema: {type: string, format: date}
+      - name: accountId
+        in: query
+        schema: {type: string}
+      - name: bank
+        in: query
+        schema: {type: string}
+      - name: categoryId
+        in: query
+        schema: {type: string}
+      - name: kind
+        in: query
+        schema: {type: string}
+      - name: search
+        in: query
+        schema: {type: string}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/LedgerEntry'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                  totals: {$ref: '#/components/schemas/EntryTotals'}
+                required: [items, nextCursor, meta, totals]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Ручная операция
+      x-v1-status: partial
+      x-v1-routes: [POST /transactions]
+      x-v1-gap: нет идемпотентности и версии счёта
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TransactionCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LedgerCommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions/{id}/corrections:
+    post:
+      operationId: correctTransaction
+      tags: [transactions]
+      summary: Исправление с аудитом
+      x-v1-status: partial
+      x-v1-routes: ['PATCH /transactions/{tx_id}']
+      x-v1-gap: нет причины, автора и expectedVersion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CorrectionRequest'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LedgerCommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions/{id}/reversal:
+    post:
+      operationId: reverseTransaction
+      tags: [transactions]
+      summary: Отмена с причиной
+      x-v1-status: partial
+      x-v1-routes: ['POST /transactions/{tx_id}/void', 'POST /transactions/{tx_id}/restore', 'DELETE /transactions/{tx_id}']
+      x-v1-gap: отметка voided вместо компенсирующей проводки; ручная операция удаляется физически
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReversalRequest'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LedgerCommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions/{id}/classification:
+    patch:
+      operationId: classifyTransaction
+      tags: [transactions]
+      summary: Категория и вид операции
+      x-v1-status: implemented
+      x-v1-routes: ['PATCH /transactions/{tx_id}', 'PATCH /transactions/{tx_id}/kind']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Classification'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LedgerEntry'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions/{id}/history:
+    get:
+      operationId: transactionHistory
+      tags: [transactions]
+      summary: Аудит операции
+      x-v1-status: partial
+      x-v1-routes: ['GET /transactions/{tx_id}/history']
+      x-v1-gap: нет автора и причины
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/AuditRecord'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions/bulk-categorize:
+    post:
+      operationId: bulkCategorize
+      tags: [transactions]
+      summary: Категория для всех операций продавца
+      x-v1-status: implemented
+      x-v1-routes: [POST /transactions/bulk-categorize]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BulkCategorize'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /merchant-rules:
+    get:
+      operationId: listMerchantRules
+      tags: [transactions]
+      summary: Правила категорий
+      x-v1-status: implemented
+      x-v1-routes: [GET /merchant-rules]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/MerchantRule'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /merchant-rules/{id}:
+    delete:
+      operationId: deleteMerchantRule
+      tags: [transactions]
+      summary: Удалить правило
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /merchant-rules/{rule_id}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transfers:
+    post:
+      operationId: createTransfer
+      tags: [transfers]
+      summary: Перевод между своими счетами
+      x-v1-status: partial
+      x-v1-routes: [POST /transfers]
+      x-v1-gap: requestId без сравнения тела; проверка остатка без блокировки; 422 вместо INSUFFICIENT_FUNDS; нет allocation
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TransferCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TransferResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transfers/candidates:
+    get:
+      operationId: listTransferCandidates
+      tags: [transfers]
+      summary: Пары, похожие на перевод
+      x-v1-status: implemented
+      x-v1-routes: [GET /transfers/candidates]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/TransferCandidate'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transfers/link:
+    post:
+      operationId: linkTransfer
+      tags: [transfers]
+      summary: Связать две операции в перевод
+      x-v1-status: implemented
+      x-v1-routes: [POST /transfers/link]
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TransferLink'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TransferResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /imports:
+    get:
+      operationId: listImports
+      tags: [imports]
+      summary: Задачи импорта
+      x-v1-status: planned
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Import'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createImport
+      tags: [imports]
+      summary: Загрузить файл для предпросмотра
+      x-v1-status: partial
+      x-v1-routes: [POST /imports/preview]
+      x-v1-gap: синхронно, без строк и статусов; PDF, без CSV
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: {type: string, format: binary, description: До 10 МБ}
+                bank: {type: string}
+                format:
+                  type: string
+                  enum: [pdf, csv]
+                accountId: {$ref: '#/components/schemas/Id'}
+              required: [file, bank, format]
+      responses:
+        '202':
+          description: Принято, см. /jobs/{id}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Job'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/FileTooLarge'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /imports/{id}:
+    get:
+      operationId: getImport
+      tags: [imports]
+      summary: Статус, строки, ошибки, дубли
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Import'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /imports/{id}/confirm:
+    post:
+      operationId: confirmImport
+      tags: [imports]
+      summary: Подтвердить строки и счёт
+      x-v1-status: partial
+      x-v1-routes: [POST /imports]
+      x-v1-gap: файл загружается второй раз, выбора строк нет
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImportConfirm'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportConfirmResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /budgets/{month}:
+    get:
+      operationId: getBudget
+      tags: [budgets]
+      summary: Лимиты месяца
+      x-v1-status: planned
+      parameters:
+      - name: month
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Month'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Budget'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    put:
+      operationId: putBudget
+      tags: [budgets]
+      summary: Задать лимиты
+      x-v1-status: planned
+      parameters:
+      - name: month
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Month'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BudgetPut'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Budget'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /goals:
+    get:
+      operationId: listGoals
+      tags: [goals]
+      summary: Цели
+      x-v1-status: partial
+      x-v1-routes: [GET /goals]
+      x-v1-gap: saved — введённое число, не allocations
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Goal'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createGoal
+      tags: [goals]
+      summary: Создать цель
+      x-v1-status: partial
+      x-v1-routes: [POST /goals]
+      x-v1-gap: ответ без id; saved принимается от клиента
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GoalCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /goals/{id}:
+    patch:
+      operationId: patchGoal
+      tags: [goals]
+      summary: Параметры, приоритет, пауза, архив
+      x-v1-status: partial
+      x-v1-routes: ['DELETE /goals/{goal_id}']
+      x-v1-gap: изменения нет, только удаление
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GoalPatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Goal'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /allocations:
+    get:
+      operationId: listAllocations
+      tags: [allocations]
+      summary: Распределения
+      x-v1-status: planned
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Allocation'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createAllocation
+      tags: [allocations]
+      summary: Назначить имеющиеся деньги
+      x-v1-status: planned
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AllocationCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /allocations/{id}/release:
+    post:
+      operationId: releaseAllocation
+      tags: [allocations]
+      summary: Освободить распределение
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AllocationRelease'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /set-aside:
+    get:
+      operationId: getSetAside
+      tags: [allocations]
+      summary: Предложение отложить (только просмотр)
+      x-v1-status: implemented
+      x-v1-routes: [GET /money-plan]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/SetAside'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /income-allocation-rules:
+    get:
+      operationId: getIncomeAllocationRules
+      tags: [allocations]
+      summary: Правила распределения поступлений
+      x-v1-status: implemented
+      x-v1-routes: [GET /allocation-rules]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/IncomeAllocationRules'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    put:
+      operationId: putIncomeAllocationRules
+      tags: [allocations]
+      summary: Заменить правила
+      x-v1-status: implemented
+      x-v1-routes: [PUT /allocation-rules]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IncomeAllocationRulesPut'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IncomeAllocationRules'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /income-allocations:
+    get:
+      operationId: listIncomeAllocations
+      tags: [allocations]
+      summary: Предложения и подтверждённые распределения
+      x-v1-status: implemented
+      x-v1-routes: [GET /income-allocations]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/IncomeAllocation'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /income-allocations/{ledgerEntryId}/decision:
+    post:
+      operationId: decideIncomeAllocation
+      tags: [allocations]
+      summary: Подтвердить, пропустить, отметить сделанным
+      x-v1-status: partial
+      x-v1-routes: ['POST /income-allocations/{tx_id}']
+      x-v1-gap: защищает сумму, но не создаёт allocation на счёте
+      parameters:
+      - name: ledgerEntryId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IncomeAllocationDecision'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IncomeAllocation'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /month-plans:
+    get:
+      operationId: listMonthPlans
+      tags: [month-plans]
+      summary: Планы
+      x-v1-status: planned
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/MonthPlan'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createMonthPlan
+      tags: [month-plans]
+      summary: Черновик месяца
+      x-v1-status: planned
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MonthPlanCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MonthPlan'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /month-plans/{id}:
+    get:
+      operationId: getMonthPlan
+      tags: [month-plans]
+      summary: План и версия
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/MonthPlan'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    patch:
+      operationId: patchMonthPlan
+      tags: [month-plans]
+      summary: Изменить черновик
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MonthPlanPatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MonthPlan'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /month-plans/{id}/activate:
+    post:
+      operationId: activateMonthPlan
+      tags: [month-plans]
+      summary: Проверить готовность и активировать
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VersionOnly'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MonthPlan'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /month-plans/{id}/revise:
+    post:
+      operationId: reviseMonthPlan
+      tags: [month-plans]
+      summary: Новая версия активного плана
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MonthPlanRevise'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MonthPlan'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /month-plans/{id}/close:
+    post:
+      operationId: closeMonthPlan
+      tags: [month-plans]
+      summary: Сверить и закрыть
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MonthPlanClose'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MonthPlan'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /month-plans/{id}/rollover:
+    post:
+      operationId: rolloverMonthPlan
+      tags: [month-plans]
+      summary: Черновик следующего месяца
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MonthPlanRollover'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MonthPlan'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /planned-events:
+    get:
+      operationId: listPlannedEvents
+      tags: [planning]
+      summary: Плановые статьи
+      x-v1-status: partial
+      x-v1-routes: [GET /planned-payments]
+      x-v1-gap: нет confidence, planId, version
+      parameters:
+      - name: from
+        in: query
+        schema: {type: string, format: date}
+      - name: to
+        in: query
+        schema: {type: string, format: date}
+      - name: planId
+        in: query
+        schema: {type: string}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/PlannedEvent'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createPlannedEvent
+      tags: [planning]
+      summary: Создать статью
+      x-v1-status: partial
+      x-v1-routes: [POST /planned-payments]
+      x-v1-gap: нет confidence и planId
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlannedEventCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlannedEvent'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /planned-events/{id}:
+    patch:
+      operationId: patchPlannedEvent
+      tags: [planning]
+      summary: Перенести, изменить, отменить
+      x-v1-status: partial
+      x-v1-routes: ['PATCH /planned-payments/{pid}', 'DELETE /planned-payments/{pid}']
+      x-v1-gap: есть физическое удаление; влияние до сохранения не показывается
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlannedEventPatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlannedEvent'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /settlements:
+    post:
+      operationId: createSettlement
+      tags: [planning]
+      summary: Связать план с фактом
+      x-v1-status: partial
+      x-v1-routes: ['POST /planned-payments/{pid}/settle']
+      x-v1-gap: сумма связи может превысить сумму операции; переплата не видна; нет идемпотентности
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SettlementCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettlementResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules:
+    get:
+      operationId: listRecurringRules
+      tags: [planning]
+      summary: Регулярные доходы и платежи
+      x-v1-status: partial
+      x-v1-routes: [GET /obligations, GET /income-sources]
+      x-v1-gap: две сущности; нет startDate и accountId
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/RecurringRule'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createRecurringRule
+      tags: [planning]
+      summary: Создать правило
+      x-v1-status: partial
+      x-v1-routes: [POST /obligations, POST /income-sources]
+      x-v1-gap: две сущности; нет startDate и accountId
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecurringRuleCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecurringRule'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}:
+    patch:
+      operationId: patchRecurringRule
+      tags: [planning]
+      summary: Подтвердить, отклонить, изменить
+      x-v1-status: partial
+      x-v1-routes: ['PATCH /obligations/{ob_id}', 'DELETE /obligations/{ob_id}', 'PATCH /income-sources/{inc_id}', 'DELETE /income-sources/{inc_id}']
+      x-v1-gap: нет даты действия изменения; удаление физическое
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecurringRulePatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecurringRule'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /calculation-rules/variables:
+    get:
+      operationId: listRuleVariables
+      tags: [planning]
+      summary: Переменные формул
+      x-v1-status: implemented
+      x-v1-routes: [GET /rules/variables]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/RuleVariable'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /calculation-rules/preview:
+    post:
+      operationId: previewCalculationRule
+      tags: [planning]
+      summary: Проверить правило без сохранения
+      x-v1-status: implemented
+      x-v1-routes: [POST /rules/preview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalculationPreview'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalculationPreviewResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /calculation-rules/{targetType}/{targetId}:
+    put:
+      operationId: putCalculationRule
+      tags: [planning]
+      summary: Правило суммы с текущего месяца
+      x-v1-status: implemented
+      x-v1-routes: ['PUT /rules/{target_type}/{target_id}']
+      parameters:
+      - name: targetType
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [obligation, planned]
+      - name: targetId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalculationRulePut'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalculatedAmount'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    delete:
+      operationId: deleteCalculationRule
+      tags: [planning]
+      summary: Убрать правило
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /rules/{target_type}/{target_id}']
+      parameters:
+      - name: targetType
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [obligation, planned]
+      - name: targetId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /calculation-rules/{targetType}/{targetId}/overrides/{month}:
+    put:
+      operationId: putMonthOverride
+      tags: [planning]
+      summary: Сумма месяца вручную
+      x-v1-status: implemented
+      x-v1-routes: ['PUT /overrides/{target_type}/{target_id}/{month}']
+      parameters:
+      - name: targetType
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [obligation, planned]
+      - name: targetId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: month
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Month'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MonthOverride'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /daily-needs:
+    get:
+      operationId: listDailyNeeds
+      tags: [planning]
+      summary: Ежедневные потребности
+      x-v1-status: implemented
+      x-v1-routes: [GET /money-plan]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/DailyNeed'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createDailyNeed
+      tags: [planning]
+      summary: Добавить
+      x-v1-status: implemented
+      x-v1-routes: [POST /daily-needs]
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DailyNeedPut'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DailyNeed'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /daily-needs/{id}:
+    put:
+      operationId: putDailyNeed
+      tags: [planning]
+      summary: Изменить
+      x-v1-status: implemented
+      x-v1-routes: ['PUT /daily-needs/{need_id}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DailyNeedPut'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DailyNeed'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    delete:
+      operationId: deleteDailyNeed
+      tags: [planning]
+      summary: Удалить
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /daily-needs/{need_id}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /everyday-spending:
+    get:
+      operationId: getEverydaySpending
+      tags: [planning]
+      summary: Факт повседневных трат в день
+      x-v1-status: implemented
+      x-v1-routes: [GET /money-plan]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/EverydayFact'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /cashflow:
+    get:
+      operationId: getCashflow
+      tags: [planning]
+      summary: Дневной план и события
+      x-v1-status: partial
+      x-v1-routes: [GET /forecast/balance, GET /obligations/calendar]
+      x-v1-gap: дневной прогноз без плана; календарь — месячный агрегат
+      parameters:
+      - name: from
+        in: query
+        schema: {type: string, format: date}
+      - name: to
+        in: query
+        schema: {type: string, format: date}
+      - name: planId
+        in: query
+        schema: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Cashflow'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [overview]
+      summary: Обзор месяца
+      x-v1-status: partial
+      x-v1-routes: [GET /dashboard/summary]
+      x-v1-gap: чистый капитал и резерв считает клиент; долг неизвестен
+      parameters:
+      - name: month
+        in: query
+        schema: {$ref: '#/components/schemas/Month'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Dashboard'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /safe-to-spend:
+    get:
+      operationId: getSafeToSpend
+      tags: [overview]
+      summary: Доступный пул и предел
+      x-v1-status: partial
+      x-v1-routes: [GET /money-plan]
+      x-v1-gap: нет списка вычетов, плана, выбора горизонта; floor в тенге
+      parameters:
+      - name: planId
+        in: query
+        schema: {type: string}
+      - name: horizon
+        in: query
+        schema:
+          type: string
+          enum: [income, month_end, days]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/SafeToSpend'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /forecast-runs:
+    post:
+      operationId: createForecastRun
+      tags: [forecast]
+      summary: Запустить расчёт
+      x-v1-status: partial
+      x-v1-routes: [GET /forecast/month-end, GET /forecast/balance]
+      x-v1-gap: синхронно; нет порога 90 дней
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ForecastRunCreate'}
+      responses:
+        '202':
+          description: Принято, см. /jobs/{id}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Job'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /forecast-runs/{id}:
+    get:
+      operationId: getForecastRun
+      tags: [forecast]
+      summary: Результат и качество
+      x-v1-status: partial
+      x-v1-routes: [GET /forecast/month-end, GET /forecast/balance]
+      x-v1-gap: запуск сохраняется, но не читается по id; качества нет
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/ForecastRun'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /resilience:
+    get:
+      operationId: getResilience
+      tags: [forecast]
+      summary: Шесть компонентов и балл
+      x-v1-status: partial
+      x-v1-routes: [GET /resilience]
+      x-v1-gap: балл выдаётся при неполных компонентах
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/Resilience'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /resilience/history:
+    get:
+      operationId: getResilienceHistory
+      tags: [forecast]
+      summary: История балла
+      x-v1-status: implemented
+      x-v1-routes: [GET /resilience/history]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/ResilienceHistoryPoint'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /scenarios:
+    get:
+      operationId: listScenarios
+      tags: [forecast]
+      summary: Сценарии
+      x-v1-status: partial
+      x-v1-routes: [GET /scenarios]
+      x-v1-gap: нет baseRun и resultRun
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Scenario'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: createScenario
+      tags: [forecast]
+      summary: Сохранить и посчитать
+      x-v1-status: partial
+      x-v1-routes: [POST /scenarios, POST /scenarios/run]
+      x-v1-gap: сохранение и расчёт раздельны, результат не хранится
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ScenarioCreate'}
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Scenario'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /scenarios/{id}:
+    delete:
+      operationId: deleteScenario
+      tags: [forecast]
+      summary: Удалить сценарий
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /scenarios/{scenario_id}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /scenarios/presets:
+    get:
+      operationId: listScenarioPresets
+      tags: [forecast]
+      summary: Готовые сценарии
+      x-v1-status: implemented
+      x-v1-routes: [GET /scenarios/presets]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/ScenarioPreset'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /scenarios/{id}/apply-to-plan:
+    post:
+      operationId: applyScenario
+      tags: [forecast]
+      summary: Перенести в план
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ApplyToPlan'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MonthPlan'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /strategies/compare:
+    post:
+      operationId: compareStrategies
+      tags: [forecast]
+      summary: Сравнить распределение взносов
+      x-v1-status: planned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StrategyCompare'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StrategyResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /quests:
+    get:
+      operationId: listQuests
+      tags: [progress]
+      summary: Задания
+      x-v1-status: planned
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Quest'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /quests/{id}/complete:
+    post:
+      operationId: completeQuest
+      tags: [progress]
+      summary: Проверить основание награды
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/QuestComplete'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reward'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /lessons/{id}/answers:
+    post:
+      operationId: answerLesson
+      tags: [progress]
+      summary: Проверить ответы
+      x-v1-status: planned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LessonAnswers'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LessonResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /insights:
+    get:
+      operationId: listInsights
+      tags: [insights]
+      summary: Рекомендации
+      x-v1-status: partial
+      x-v1-routes: [GET /insights, GET /insights/smart]
+      x-v1-gap: 'два источника: старые и база знаний'
+      parameters:
+      - name: surface
+        in: query
+        schema: {type: string}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/InsightCard'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /insights/{id}/dismiss:
+    post:
+      operationId: dismissInsight
+      tags: [insights]
+      summary: Скрыть или отложить
+      x-v1-status: partial
+      x-v1-routes: ['POST /insights/{insight_id}/dismiss', POST /insights/smart/hide, POST /insights/smart/snooze]
+      x-v1-gap: три разных маршрута
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InsightDismiss'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /insights/knowledge-base:
+    get:
+      operationId: getKnowledgeBase
+      tags: [insights]
+      summary: Версия и состояние базы знаний
+      x-v1-status: implemented
+      x-v1-routes: [GET /insights/knowledge-base]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/KnowledgeBase'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /insights/settings:
+    get:
+      operationId: getInsightSettings
+      tags: [insights]
+      summary: Пороги и чувствительные темы
+      x-v1-status: implemented
+      x-v1-routes: [GET /insights/settings]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/InsightSettings'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    patch:
+      operationId: patchInsightSettings
+      tags: [insights]
+      summary: Изменить
+      x-v1-status: implemented
+      x-v1-routes: [PATCH /insights/settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InsightSettingsPatch'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InsightSettings'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: Внутренние уведомления
+      x-v1-status: planned
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Notification'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /exports:
+    post:
+      operationId: createExport
+      tags: [data-rights]
+      summary: Экспорт
+      x-v1-status: planned
+      x-v1-gap: экспорт собирает клиент из ответов v1
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExportCreate'}
+      responses:
+        '202':
+          description: Принято, см. /jobs/{id}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Job'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /deletion-requests:
+    post:
+      operationId: createDeletion
+      tags: [data-rights]
+      summary: Удаление с отслеживанием
+      x-v1-status: partial
+      x-v1-routes: [DELETE /me]
+      x-v1-gap: сразу в запросе, без повторной проверки и завершения сессий
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeletionCreate'}
+      responses:
+        '202':
+          description: Принято, см. /jobs/{id}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Job'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /rates:
+    get:
+      operationId: listRates
+      tags: [rates]
+      summary: Официальные курсы НБ РК
+      x-v1-status: implemented
+      x-v1-routes: [GET /rates]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/Rate'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /debts/dti-history:
+    get:
+      operationId: getDtiHistory
+      tags: [debts]
+      summary: Долговая нагрузка по месяцам
+      x-v1-status: implemented
+      x-v1-routes: [GET /obligations/dti-history]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/DtiPoint'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /debts/payments:
+    get:
+      operationId: listDebtPayments
+      tags: [debts]
+      summary: Платежи, вошедшие в нагрузку
+      x-v1-status: implemented
+      x-v1-routes: [GET /obligations/dti-payments]
+      parameters:
+      - name: month
+        in: query
+        schema: {$ref: '#/components/schemas/Month'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/DebtPayment'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /macro/overview:
+    get:
+      operationId: getMacroOverview
+      tags: [macro]
+      summary: Макропоказатели
+      x-v1-status: implemented
+      x-v1-routes: [GET /macro/overview]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/MacroIndicator'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /macro/personal-inflation:
+    get:
+      operationId: getPersonalInflation
+      tags: [macro]
+      summary: Личная инфляция
+      x-v1-status: implemented
+      x-v1-routes: [GET /macro/personal-inflation]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/PersonalInflation'}
+                  meta: {$ref: '#/components/schemas/CalcMeta'}
+                required: [data, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /macro/city-prices:
+    get:
+      operationId: listCityPrices
+      tags: [macro]
+      summary: Цены города
+      x-v1-status: implemented
+      x-v1-routes: [GET /macro/city-prices]
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/CityPrice'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /macro/series/{code}:
+    get:
+      operationId: getMacroSeries
+      tags: [macro]
+      summary: Ряд показателя
+      x-v1-status: implemented
+      x-v1-routes: ['GET /macro/series/{code}']
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema: {type: string}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/SeriesPoint'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+components:
+  securitySchemes:
+    sessionCookie: {type: apiKey, in: cookie, name: fln_session}
+    bearer: {type: http, scheme: bearer, description: 'Переходный вариант, как в v1'}
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, format: uuid}
+    Cursor:
+      name: cursor
+      in: query
+      schema: {type: string}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+  responses:
+    ValidationError:
+      description: VALIDATION_ERROR, UNSUPPORTED_FORMAT
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    SessionExpired:
+      description: SESSION_EXPIRED
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Forbidden:
+      description: FORBIDDEN
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: NOT_FOUND (в том числе чужой объект)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: VERSION_CONFLICT, INSUFFICIENT_FUNDS, IDEMPOTENCY_CONFLICT
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    FileTooLarge:
+      description: FILE_TOO_LARGE
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    RateLimited:
+      description: RATE_LIMITED
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+      headers:
+        Retry-After:
+          schema: {type: integer}
+    TemporarilyUnavailable:
+      description: TEMPORARILY_UNAVAILABLE
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Id: {type: string, description: Непрозрачный идентификатор, maxLength: 64}
+    AmountMinor:
+      type: string
+      pattern: ^-?(0|[1-9][0-9]{0,17})$
+      description: Целое число минимальных единиц валюты (тиыны, центы) десятичной строкой. Не число JSON и не float.
+      examples: ['1000000']
+    Currency:
+      type: string
+      enum: [KZT, USD, EUR, RUB]
+    Month: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+    DecimalString: {type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$', description: 'Десятичное число строкой (курс, ставка, доля)'}
+    ReadinessStatus:
+      type: string
+      enum: [unavailable, preliminary, ready]
+    NextAction:
+      type: object
+      properties:
+        code: {type: string}
+        label: {type: string}
+        target: {type: string, description: 'Раздел и поле, например profile.dailyNeeds'}
+      required: [code, label, target]
+    Readiness:
+      type: object
+      properties:
+        status: {$ref: '#/components/schemas/ReadinessStatus'}
+        missingFields:
+          type: array
+          items: {type: string}
+        staleFields:
+          type: array
+          items: {type: string}
+        reasons:
+          type: array
+          items: {type: string}
+        nextActions:
+          type: array
+          maxItems: 3
+          items: {$ref: '#/components/schemas/NextAction'}
+      required: [status, missingFields, staleFields, reasons, nextActions]
+    Completeness:
+      type: object
+      properties:
+        complete: {type: boolean}
+        excluded:
+          type: array
+          items:
+            type: object
+            properties:
+              type: {type: string}
+              id: {$ref: '#/components/schemas/Id'}
+              reason: {type: string}
+            required: [type, id, reason]
+      required: [complete, excluded]
+    ReadMeta:
+      type: object
+      properties:
+        dataVersion: {type: string, description: Версия входных данных пользователя; меняется с каждой записью}
+        asOf: {type: string, format: date}
+        timezone: {type: string}
+        currency: {$ref: '#/components/schemas/Currency'}
+        stale: {type: boolean, description: 'true: пересчёт ещё не завершён, показан прежний результат'}
+        readiness: {$ref: '#/components/schemas/Readiness'}
+        completeness: {$ref: '#/components/schemas/Completeness'}
+      required: [dataVersion, asOf, timezone, currency]
+    CalcMeta:
+      allOf:
+      - {$ref: '#/components/schemas/ReadMeta'}
+      - type: object
+        required: [readiness]
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [VALIDATION_ERROR, SESSION_EXPIRED, FORBIDDEN, NOT_FOUND, VERSION_CONFLICT, INSUFFICIENT_FUNDS, IDEMPOTENCY_CONFLICT, FILE_TOO_LARGE,
+            UNSUPPORTED_FORMAT, RATE_LIMITED, TEMPORARILY_UNAVAILABLE]
+        message: {type: string, description: 'Для пользователя, без stack trace и секретов'}
+        fieldErrors:
+          type: object
+          additionalProperties: {type: string}
+        requestId: {type: string}
+        retryable: {type: boolean}
+        currentVersion: {type: integer}
+      required: [code, message, fieldErrors, requestId, retryable]
+    Job:
+      type: object
+      properties:
+        jobId: {$ref: '#/components/schemas/Id'}
+        status:
+          type: string
+          enum: [queued, processing, needs_review, succeeded, failed, cancelled]
+        createdAt: {type: string, format: date-time}
+        finishedAt:
+          type: [string, 'null']
+          format: date-time
+        resultRef:
+          type: [string, 'null']
+        error: {$ref: '#/components/schemas/Error'}
+      required: [jobId, status, createdAt]
+    CommandResult:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+        dataVersion: {type: string}
+      required: [id, dataVersion]
+    SourcedAmount:
+      type: object
+      properties:
+        amountMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        source:
+          type: string
+          enum: [auto, manual, fallback, partial, none]
+        asOf:
+          type: [string, 'null']
+          format: date
+      required: [source]
+    Profile:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        city:
+          type: [string, 'null']
+        currency: {$ref: '#/components/schemas/Currency'}
+        timezone: {type: string}
+        pinnedToday:
+          type: [string, 'null']
+          format: date
+        incomeEstimate: {$ref: '#/components/schemas/SourcedAmount'}
+        essentialEstimate: {$ref: '#/components/schemas/SourcedAmount'}
+        workHoursMonth:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 744
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, name, city, currency, timezone, version]
+    ProfilePatch:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        city: {type: string}
+        timezone: {type: string}
+        incomeOverrideMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        essentialOverrideMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        workHoursMonth:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 744
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    OnboardingStep:
+      type: object
+      properties:
+        step: {type: integer, minimum: 1, maximum: 8}
+        code:
+          type: string
+          enum: [context, money, income, payments, expenses, events, protection, review]
+        state:
+          type: string
+          enum: [todo, skipped, confirmed_none, done]
+        missingFields:
+          type: array
+          items: {type: string}
+      required: [step, code, state, missingFields]
+    Onboarding:
+      type: object
+      properties:
+        currentStep: {type: integer}
+        completed: {type: boolean}
+        steps:
+          type: array
+          items: {$ref: '#/components/schemas/OnboardingStep'}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [currentStep, completed, steps, version]
+    OnboardingPatch:
+      type: object
+      properties:
+        step: {type: integer}
+        state:
+          type: string
+          enum: [skipped, confirmed_none, done]
+        answers: {type: object, additionalProperties: true}
+        expectedVersion: {type: integer}
+      required: [step, state, expectedVersion]
+    SectionReadiness:
+      type: object
+      properties:
+        section:
+          type: string
+          enum: [transactions, balance, month_plan, safe_to_spend, reserve, goals, baseline, forecast, resilience, progress]
+        readiness: {$ref: '#/components/schemas/Readiness'}
+      required: [section, readiness]
+    Availability:
+      type: object
+      properties:
+        frozenUntil:
+          type: [string, 'null']
+          format: date
+        frozenMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        annualRate:
+          anyOf:
+          - {$ref: '#/components/schemas/DecimalString'}
+          - {type: 'null'}
+        earlyWithdrawal:
+          type: [string, 'null']
+          enum: ['yes', 'no', lose_interest, null]
+    FxInfo:
+      type: object
+      properties:
+        rate: {$ref: '#/components/schemas/DecimalString'}
+        rateDate: {type: string, format: date}
+        stale: {type: boolean}
+      required: [rate, rateDate, stale]
+    Account:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        bank: {type: string}
+        name: {type: string}
+        kind:
+          type: [string, 'null']
+          enum: [current, savings, deposit, cash, null]
+        currency: {$ref: '#/components/schemas/Currency'}
+        confirmed: {type: boolean}
+        balanceKnown: {type: boolean}
+        openingBalanceMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        openingDate:
+          type: [string, 'null']
+          format: date
+        balanceMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+          description: null = неизвестен, не ноль
+        availableMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        frozenMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        allocatedMinor: {$ref: '#/components/schemas/AmountMinor'}
+        balanceAsOf:
+          type: [string, 'null']
+          format: date
+        balanceSource:
+          type: [string, 'null']
+          enum: [manual, statement, null]
+        balanceKztMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        availableKztMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        revaluationKztMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        fx:
+          anyOf:
+          - {$ref: '#/components/schemas/FxInfo'}
+          - {type: 'null'}
+        availability: {$ref: '#/components/schemas/Availability'}
+        numberMask:
+          type: [string, 'null']
+        archivedAt:
+          type: [string, 'null']
+          format: date-time
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, bank, name, kind, currency, confirmed, balanceKnown, version]
+    AccountCreate:
+      type: object
+      properties:
+        bank: {type: string, minLength: 1, maxLength: 80}
+        name: {type: string, minLength: 1, maxLength: 120}
+        kind:
+          type: string
+          enum: [current, savings, deposit, cash]
+        currency: {$ref: '#/components/schemas/Currency'}
+        openingBalanceMinor: {$ref: '#/components/schemas/AmountMinor'}
+        openingDate: {type: string, format: date}
+        availability: {$ref: '#/components/schemas/Availability'}
+      required: [bank, name, kind, currency]
+    AccountPatch:
+      type: object
+      properties:
+        bank: {type: string, minLength: 1, maxLength: 80}
+        name: {type: string, minLength: 1, maxLength: 120}
+        kind:
+          type: string
+          enum: [current, savings, deposit, cash]
+        confirmed: {type: boolean}
+        availability: {$ref: '#/components/schemas/Availability'}
+        archived: {type: boolean}
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    Checkpoint:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        accountId: {$ref: '#/components/schemas/Id'}
+        balanceMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        asOf: {type: string, format: date}
+        source:
+          type: string
+          enum: [manual, statement, opening]
+      required: [id, accountId, balanceMinor, currency, asOf, source]
+    ReconcileRequest:
+      type: object
+      properties:
+        balanceMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        asOf: {type: string, format: date}
+        adjustment:
+          type: string
+          enum: [none, book_difference]
+          description: book_difference создаёт корректирующую проводку на разницу
+        reason: {type: string}
+        expectedVersion: {type: integer}
+      required: [balanceMinor, currency, asOf, expectedVersion]
+    ReconcileResult:
+      type: object
+      properties:
+        checkpoint: {$ref: '#/components/schemas/Checkpoint'}
+        differenceMinor: {$ref: '#/components/schemas/AmountMinor'}
+        adjustmentEntryId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        accountVersion: {type: integer}
+        dataVersion: {type: string}
+      required: [checkpoint, differenceMinor, accountVersion, dataVersion]
+    MoveOperations:
+      type: object
+      properties:
+        targetAccountId: {$ref: '#/components/schemas/Id'}
+        expectedVersion: {type: integer}
+      required: [targetAccountId, expectedVersion]
+    Category:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        color: {type: string}
+      required: [id, name, color]
+    EntryKind:
+      type: string
+      enum: [expense, income, income_salary, income_other, income_interest, transfer_own, transfer_third_party]
+    LedgerEntry:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        accountId: {$ref: '#/components/schemas/Id'}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        bookedDate: {type: string, format: date}
+        status:
+          type: string
+          enum: [pending, posted, reversed]
+        source:
+          type: string
+          enum: [manual, import, adjustment, reversal]
+        kind: {$ref: '#/components/schemas/EntryKind'}
+        kindSource:
+          type: string
+          enum: [user, auto]
+        categoryId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        merchant: {type: string}
+        note:
+          type: [string, 'null']
+        needsReview: {type: boolean}
+        transferId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        reversalOf:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        importRowId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        original:
+          type: [object, 'null']
+          properties:
+            amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+            bookedDate: {type: string, format: date}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, accountId, amountMinor, currency, bookedDate, status, source, kind, version]
+    EntryTotals:
+      type: object
+      properties:
+        incomeMinor: {$ref: '#/components/schemas/AmountMinor'}
+        expenseMinor: {$ref: '#/components/schemas/AmountMinor'}
+        ownTransfersMinor: {$ref: '#/components/schemas/AmountMinor'}
+        unconverted: {type: integer}
+      required: [incomeMinor, expenseMinor, ownTransfersMinor, unconverted]
+    TransactionCreate:
+      type: object
+      properties:
+        accountId: {$ref: '#/components/schemas/Id'}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        bookedDate: {type: string, format: date}
+        merchant: {type: string, minLength: 1, maxLength: 200}
+        categoryId: {$ref: '#/components/schemas/Id'}
+        kind: {$ref: '#/components/schemas/EntryKind'}
+        note: {type: string, minLength: 1, maxLength: 200}
+        clientOperationId: {type: string, minLength: 1, maxLength: 64}
+        expectedAccountVersion: {type: integer}
+      required: [accountId, amountMinor, currency, bookedDate, merchant, clientOperationId]
+    CorrectionRequest:
+      type: object
+      properties:
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        bookedDate: {type: string, format: date}
+        merchant: {type: string, minLength: 1, maxLength: 200}
+        accountId: {$ref: '#/components/schemas/Id'}
+        reason: {type: string, minLength: 1, maxLength: 200}
+        expectedVersion: {type: integer}
+      required: [reason, expectedVersion]
+    ReversalRequest:
+      type: object
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 200}
+        expectedVersion: {type: integer}
+      required: [reason, expectedVersion]
+    LedgerCommandResult:
+      type: object
+      properties:
+        entryIds:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+        accountVersions:
+          type: object
+          additionalProperties: {type: integer}
+        dataVersion: {type: string}
+        status:
+          type: string
+          enum: [posted, pending]
+      required: [entryIds, accountVersions, dataVersion, status]
+    Classification:
+      type: object
+      properties:
+        categoryId: {$ref: '#/components/schemas/Id'}
+        kind:
+          anyOf:
+          - {$ref: '#/components/schemas/EntryKind'}
+          - {type: 'null'}
+        saveRule: {type: boolean}
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    AuditRecord:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [create, correct, reverse, restore, classify, delete]
+        actorId: {$ref: '#/components/schemas/Id'}
+        at: {type: string, format: date-time}
+        reason:
+          type: [string, 'null']
+        before:
+          type: [object, 'null']
+          additionalProperties: true
+        after:
+          type: [object, 'null']
+          additionalProperties: true
+      required: [action, actorId, at, reason, before, after]
+    MerchantRule:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        merchant: {type: string}
+        categoryId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        kind:
+          type: [string, 'null']
+      required: [id, merchant]
+    BulkCategorize:
+      type: object
+      properties:
+        merchant: {type: string}
+        categoryId: {$ref: '#/components/schemas/Id'}
+      required: [merchant, categoryId]
+    TransferCreate:
+      type: object
+      properties:
+        fromAccountId: {$ref: '#/components/schemas/Id'}
+        toAccountId: {$ref: '#/components/schemas/Id'}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        toAmountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        toCurrency: {$ref: '#/components/schemas/Currency'}
+        bookedDate: {type: string, format: date}
+        note: {type: string, minLength: 1, maxLength: 200}
+        goalId: {$ref: '#/components/schemas/Id'}
+        expectedAccountVersion: {type: integer}
+        clientOperationId: {type: string, minLength: 1, maxLength: 64}
+      required: [fromAccountId, toAccountId, amountMinor, currency, bookedDate, clientOperationId]
+    TransferResult:
+      type: object
+      properties:
+        transferId: {$ref: '#/components/schemas/Id'}
+        ledgerEntryIds:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+        allocationId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        accountVersions:
+          type: object
+          additionalProperties: {type: integer}
+        dataVersion: {type: string}
+        status:
+          type: string
+          enum: [posted]
+      required: [transferId, ledgerEntryIds, accountVersions, dataVersion, status]
+    TransferCandidate:
+      type: object
+      properties:
+        outEntryId: {$ref: '#/components/schemas/Id'}
+        inEntryIds:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+      required: [outEntryId, inEntryIds]
+    TransferLink:
+      type: object
+      properties:
+        outEntryId: {$ref: '#/components/schemas/Id'}
+        inEntryId: {$ref: '#/components/schemas/Id'}
+      required: [outEntryId, inEntryId]
+    ImportRow:
+      type: object
+      properties:
+        rowId: {$ref: '#/components/schemas/Id'}
+        status:
+          type: string
+          enum: [valid, duplicate, ambiguous, error]
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        bookedDate: {type: string, format: date}
+        merchant: {type: string}
+        categoryId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        duplicateOf:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        error:
+          type: [string, 'null']
+      required: [rowId, status, amountMinor, currency, bookedDate, merchant]
+    AccountBinding:
+      type: object
+      properties:
+        suggestedAccountId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        matchedBy:
+          type: [string, 'null']
+          enum: [number, name, null]
+        needsChoice: {type: boolean}
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              bank: {type: string}
+              name: {type: string}
+              currency: {$ref: '#/components/schemas/Currency'}
+              numberMask:
+                type: [string, 'null']
+            required: [id, name, currency]
+      required: [needsChoice, options]
+    Import:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        status:
+          type: string
+          enum: [queued, processing, needs_review, succeeded, failed, cancelled]
+        bank: {type: string}
+        format:
+          type: string
+          enum: [pdf, csv]
+        parserVersion: {type: string}
+        fileHash: {type: string}
+        periodFrom:
+          type: [string, 'null']
+          format: date
+        periodTo:
+          type: [string, 'null']
+          format: date
+        closingBalanceMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        binding: {$ref: '#/components/schemas/AccountBinding'}
+        counts:
+          type: object
+          properties:
+            valid: {type: integer}
+            duplicate: {type: integer}
+            ambiguous: {type: integer}
+            error: {type: integer}
+          required: [valid, duplicate, ambiguous, error]
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/ImportRow'}
+        warnings:
+          type: array
+          items: {type: string}
+        sourceDeletedAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt: {type: string, format: date-time}
+      required: [id, status, bank, format, createdAt]
+    ImportConfirm:
+      type: object
+      properties:
+        accountId: {type: string, description: id счёта или new}
+        rowIds:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+        resolutions:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [import, skip]
+      required: [accountId, rowIds]
+    ImportConfirmResult:
+      type: object
+      properties:
+        importId: {$ref: '#/components/schemas/Id'}
+        entryIds:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+        skipped: {type: integer}
+        accountId: {$ref: '#/components/schemas/Id'}
+        dataVersion: {type: string}
+      required: [importId, entryIds, skipped, accountId, dataVersion]
+    BudgetLine:
+      type: object
+      properties:
+        categoryId: {$ref: '#/components/schemas/Id'}
+        plannedMinor: {$ref: '#/components/schemas/AmountMinor'}
+        actualMinor: {$ref: '#/components/schemas/AmountMinor'}
+        remainingMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        coverageMode:
+          type: string
+          enum: [everyday, planned_events]
+      required: [categoryId, plannedMinor, currency, coverageMode]
+    Budget:
+      type: object
+      properties:
+        month: {$ref: '#/components/schemas/Month'}
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/BudgetLine'}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [month, lines, version]
+    BudgetPut:
+      type: object
+      properties:
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/BudgetLine'}
+        expectedVersion: {type: integer}
+      required: [lines, expectedVersion]
+    Goal:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        kind:
+          type: string
+          enum: [goal, reserve, fund]
+        targetMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        allocatedMinor: {$ref: '#/components/schemas/AmountMinor'}
+        unbackedMinor: {$ref: '#/components/schemas/AmountMinor'}
+        monthlyPlanMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        deadline:
+          anyOf:
+          - {$ref: '#/components/schemas/Month'}
+          - {type: 'null'}
+        priority: {type: integer}
+        status:
+          type: string
+          enum: [active, paused, archived, reached]
+        projectedMonth:
+          anyOf:
+          - {$ref: '#/components/schemas/Month'}
+          - {type: 'null'}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, name, targetMinor, currency, allocatedMinor, status, version]
+    GoalCreate:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        kind:
+          type: string
+          enum: [goal, reserve, fund]
+        targetMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        monthlyPlanMinor: {$ref: '#/components/schemas/AmountMinor'}
+        deadline: {$ref: '#/components/schemas/Month'}
+        priority: {type: integer}
+      required: [name, targetMinor, currency]
+    GoalPatch:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        targetMinor: {$ref: '#/components/schemas/AmountMinor'}
+        monthlyPlanMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        deadline:
+          anyOf:
+          - {$ref: '#/components/schemas/Month'}
+          - {type: 'null'}
+        priority: {type: integer}
+        status:
+          type: string
+          enum: [active, paused, archived]
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    Allocation:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        accountId: {$ref: '#/components/schemas/Id'}
+        goalId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        fundId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        purpose:
+          type: string
+          enum: [goal, reserve, buffer, tax, fund]
+        status:
+          type: string
+          enum: [active, released]
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, accountId, amountMinor, currency, purpose, status]
+    AllocationCreate:
+      type: object
+      properties:
+        accountId: {$ref: '#/components/schemas/Id'}
+        goalId: {$ref: '#/components/schemas/Id'}
+        fundId: {$ref: '#/components/schemas/Id'}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        purpose:
+          type: string
+          enum: [goal, reserve, buffer, tax, fund]
+        expectedAccountVersion: {type: integer}
+        clientOperationId: {type: string, minLength: 1, maxLength: 64}
+      required: [accountId, amountMinor, currency, purpose, clientOperationId]
+    AllocationRelease:
+      type: object
+      properties:
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        reason: {type: string, minLength: 1, maxLength: 200}
+        expectedVersion: {type: integer}
+      required: [amountMinor, reason]
+    DateRange:
+      type: object
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+      required: [from, to]
+    PlannedEvent:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        ruleId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        planId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        direction:
+          type: string
+          enum: [expense, income]
+        name: {type: string}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        settledMinor: {$ref: '#/components/schemas/AmountMinor'}
+        remainingMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        dueDate:
+          type: [string, 'null']
+          format: date
+        dateRange:
+          anyOf:
+          - {$ref: '#/components/schemas/DateRange'}
+          - {type: 'null'}
+        repeat:
+          type: string
+          enum: [once, yearly]
+        mandatory: {type: boolean}
+        postponable: {type: boolean}
+        confidence:
+          type: string
+          enum: [confirmed, expected, possible]
+        source:
+          type: string
+          enum: [user, rule, plan]
+        categoryId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        accountId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        calculation:
+          anyOf:
+          - {$ref: '#/components/schemas/CalculatedAmount'}
+          - {type: 'null'}
+        status:
+          type: string
+          enum: [planned, partial, paid, cancelled]
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, direction, name, amountMinor, currency, status, mandatory, version]
+    PlannedEventCreate:
+      type: object
+      properties:
+        planId: {$ref: '#/components/schemas/Id'}
+        direction:
+          type: string
+          enum: [expense, income]
+        name: {type: string, minLength: 1, maxLength: 200}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        dueDate: {type: string, format: date}
+        dateRange: {$ref: '#/components/schemas/DateRange'}
+        repeat:
+          type: string
+          enum: [once, yearly]
+        mandatory: {type: boolean}
+        postponable: {type: boolean}
+        confidence:
+          type: string
+          enum: [confirmed, expected, possible]
+        categoryId: {$ref: '#/components/schemas/Id'}
+        accountId: {$ref: '#/components/schemas/Id'}
+      required: [direction, name, amountMinor, currency]
+    PlannedEventPatch:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        dueDate: {type: string, format: date}
+        dateRange: {$ref: '#/components/schemas/DateRange'}
+        mandatory: {type: boolean}
+        postponable: {type: boolean}
+        cancelled: {type: boolean}
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    SettlementCreate:
+      type: object
+      properties:
+        plannedEventId: {$ref: '#/components/schemas/Id'}
+        ledgerEntryId: {type: string, description: Существующая операция; без неё создаётся одна проводка}
+        accountId: {$ref: '#/components/schemas/Id'}
+        bookedDate: {type: string, format: date}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        clientOperationId: {type: string, minLength: 1, maxLength: 64}
+      required: [plannedEventId, amountMinor, currency]
+    SettlementResult:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        plannedEventId: {$ref: '#/components/schemas/Id'}
+        ledgerEntryId: {$ref: '#/components/schemas/Id'}
+        settledMinor: {$ref: '#/components/schemas/AmountMinor'}
+        remainingMinor: {$ref: '#/components/schemas/AmountMinor'}
+        overpaidMinor: {$ref: '#/components/schemas/AmountMinor'}
+        dataVersion: {type: string}
+      required: [id, plannedEventId, ledgerEntryId, settledMinor, remainingMinor, overpaidMinor, dataVersion]
+    RecurringRule:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        kind:
+          type: string
+          enum: [income, rent, utility, subscription, credit, installment]
+        name: {type: string}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        amountMinMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        amountMaxMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        dayOfMonth: {type: integer, minimum: 1, maximum: 31}
+        startDate:
+          type: [string, 'null']
+          format: date
+        endMonth:
+          anyOf:
+          - {$ref: '#/components/schemas/Month'}
+          - {type: 'null'}
+        debtLeftMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+          description: null = неизвестен
+        source:
+          type: string
+          enum: [user, detected]
+        confirmation:
+          type: string
+          enum: [proposed, confirmed, rejected]
+        accountId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        calculation:
+          anyOf:
+          - {$ref: '#/components/schemas/CalculatedAmount'}
+          - {type: 'null'}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, kind, name, amountMinor, currency, dayOfMonth, confirmation, version]
+    RecurringRuleCreate:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [income, rent, utility, subscription, credit, installment]
+        name: {type: string, minLength: 1, maxLength: 200}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        amountMinMinor: {$ref: '#/components/schemas/AmountMinor'}
+        amountMaxMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        dayOfMonth: {type: integer, minimum: 1, maximum: 31}
+        startDate: {type: string, format: date}
+        endMonth: {$ref: '#/components/schemas/Month'}
+        accountId: {$ref: '#/components/schemas/Id'}
+        debtLeftMinor: {$ref: '#/components/schemas/AmountMinor'}
+      required: [kind, name, amountMinor, currency, dayOfMonth]
+    RecurringRulePatch:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        amountMinMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        amountMaxMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        dayOfMonth: {type: integer}
+        endMonth:
+          anyOf:
+          - {$ref: '#/components/schemas/Month'}
+          - {type: 'null'}
+        confirmation:
+          type: string
+          enum: [confirmed, rejected]
+        debtLeftMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        effectiveFrom: {$ref: '#/components/schemas/Month'}
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    MonthPlan:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        month: {$ref: '#/components/schemas/Month'}
+        status:
+          type: string
+          enum: [draft, active, closed]
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+        number: {type: integer}
+        currency: {$ref: '#/components/schemas/Currency'}
+        openingBalanceMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        openingBalanceSource:
+          type: string
+          enum: [forecast, reconciled, unknown]
+        incomeEvents:
+          type: array
+          items: {$ref: '#/components/schemas/PlannedEvent'}
+        expenseEvents:
+          type: array
+          items: {$ref: '#/components/schemas/PlannedEvent'}
+        categoryBudgets:
+          type: array
+          items: {$ref: '#/components/schemas/BudgetLine'}
+        goalContributions:
+          type: array
+          items:
+            type: object
+            properties:
+              goalId: {$ref: '#/components/schemas/Id'}
+              amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+            required: [goalId, amountMinor]
+        contingencyAllocationMinor: {$ref: '#/components/schemas/AmountMinor'}
+        assumptions:
+          type: array
+          items: {type: string}
+        minBalanceMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        minBalanceDate:
+          type: [string, 'null']
+          format: date
+        deficitMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        readiness: {$ref: '#/components/schemas/Readiness'}
+        activatedAt:
+          type: [string, 'null']
+          format: date-time
+        closedAt:
+          type: [string, 'null']
+          format: date-time
+      required: [id, month, status, version, currency, readiness]
+    MonthPlanCreate:
+      type: object
+      properties:
+        month: {$ref: '#/components/schemas/Month'}
+        copyFromPlanId: {$ref: '#/components/schemas/Id'}
+      required: [month]
+    MonthPlanPatch:
+      type: object
+      properties:
+        openingBalanceMinor: {$ref: '#/components/schemas/AmountMinor'}
+        categoryBudgets:
+          type: array
+          items: {$ref: '#/components/schemas/BudgetLine'}
+        goalContributions:
+          type: array
+          items:
+            type: object
+            properties:
+              goalId: {$ref: '#/components/schemas/Id'}
+              amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+            required: [goalId, amountMinor]
+        contingencyAllocationMinor: {$ref: '#/components/schemas/AmountMinor'}
+        assumptions:
+          type: array
+          items: {type: string}
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    VersionOnly:
+      type: object
+      properties:
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    MonthPlanRevise:
+      type: object
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 200}
+        expectedVersion: {type: integer}
+      required: [reason, expectedVersion]
+    MonthPlanClose:
+      type: object
+      properties:
+        confirmUnsettled: {type: boolean}
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    MonthPlanRollover:
+      type: object
+      properties:
+        targetMonth: {$ref: '#/components/schemas/Month'}
+        eventIds:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+        expectedVersion: {type: integer}
+      required: [targetMonth, eventIds, expectedVersion]
+    CashflowDay:
+      type: object
+      properties:
+        date: {type: string, format: date}
+        openingMinor: {$ref: '#/components/schemas/AmountMinor'}
+        inMinor: {$ref: '#/components/schemas/AmountMinor'}
+        outMinor: {$ref: '#/components/schemas/AmountMinor'}
+        closingMinor: {$ref: '#/components/schemas/AmountMinor'}
+        lowMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        highMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/PlannedEvent'}
+      required: [date, openingMinor, inMinor, outMinor, closingMinor, lowMinor, highMinor, events]
+    Cashflow:
+      type: object
+      properties:
+        currency: {$ref: '#/components/schemas/Currency'}
+        days:
+          type: array
+          items: {$ref: '#/components/schemas/CashflowDay'}
+        firstDeficitDate:
+          type: [string, 'null']
+          format: date
+        minBalanceMinor: {$ref: '#/components/schemas/AmountMinor'}
+      required: [currency, days, firstDeficitDate, minBalanceMinor]
+    Dashboard:
+      type: object
+      properties:
+        month: {$ref: '#/components/schemas/Month'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        incomeMinor: {$ref: '#/components/schemas/AmountMinor'}
+        expenseMinor: {$ref: '#/components/schemas/AmountMinor'}
+        netMinor: {$ref: '#/components/schemas/AmountMinor'}
+        prevExpenseMinor: {$ref: '#/components/schemas/AmountMinor'}
+        netWorthMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        availableMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        frozenMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        reserveMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        reserveDays:
+          type: [integer, 'null']
+        topCategories:
+          type: array
+          items:
+            type: object
+            properties:
+              categoryId: {$ref: '#/components/schemas/Id'}
+              amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+              prevMinor: {$ref: '#/components/schemas/AmountMinor'}
+            required: [categoryId, amountMinor, prevMinor]
+        links:
+          type: array
+          items:
+            type: object
+            properties:
+              metric: {type: string}
+              href: {type: string}
+            required: [metric, href]
+      required: [month, currency]
+    PoolDeduction:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum: [allocation, frozen, buffer, protected_split]
+        ref: {$ref: '#/components/schemas/Id'}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+      required: [reason, ref, amountMinor]
+    SafeToSpend:
+      type: object
+      properties:
+        currency: {$ref: '#/components/schemas/Currency'}
+        planId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        horizon:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [income, month_end, days]
+            until: {type: string, format: date}
+            days: {type: integer, minimum: 1}
+          required: [type, until, days]
+        liquidMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        liquidForeignMinor: {$ref: '#/components/schemas/AmountMinor'}
+        deductions:
+          type: array
+          items: {$ref: '#/components/schemas/PoolDeduction'}
+        poolMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        committedMinor: {$ref: '#/components/schemas/AmountMinor'}
+        needsMinor: {$ref: '#/components/schemas/AmountMinor'}
+        safeDailyMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        freeAtEndMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        deficitMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        firstDeficitDate:
+          type: [string, 'null']
+          format: date
+        bindingDate:
+          type: [string, 'null']
+          format: date
+      required: [currency, horizon]
+    ForecastRunCreate:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [month_end, balance]
+        horizonDays: {type: integer, minimum: 7, maximum: 90}
+        seed: {type: integer}
+        planId: {$ref: '#/components/schemas/Id'}
+      required: [kind]
+    ForecastPoint:
+      type: object
+      properties:
+        date: {type: string, format: date}
+        p10Minor: {$ref: '#/components/schemas/AmountMinor'}
+        p50Minor: {$ref: '#/components/schemas/AmountMinor'}
+        p90Minor: {$ref: '#/components/schemas/AmountMinor'}
+      required: [date, p10Minor, p50Minor, p90Minor]
+    ForecastRun:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        status:
+          type: string
+          enum: [queued, processing, needs_review, succeeded, failed, cancelled]
+        kind:
+          type: string
+          enum: [month_end, balance]
+        modelVersion: {type: string}
+        inputVersion: {type: string}
+        snapshotHash: {type: string}
+        seed: {type: integer}
+        horizonDays: {type: integer}
+        currency: {$ref: '#/components/schemas/Currency'}
+        deterministic:
+          type: [object, 'null']
+          properties:
+            lowMinor: {$ref: '#/components/schemas/AmountMinor'}
+            baseMinor: {$ref: '#/components/schemas/AmountMinor'}
+            highMinor: {$ref: '#/components/schemas/AmountMinor'}
+          required: [lowMinor, baseMinor, highMinor]
+        probabilistic:
+          type: [object, 'null']
+          properties:
+            points:
+              type: array
+              items: {$ref: '#/components/schemas/ForecastPoint'}
+            shortfallProbability: {$ref: '#/components/schemas/DecimalString'}
+          required: [points]
+          description: null до 90 дней пригодной истории (D03)
+        quality:
+          type: object
+          properties:
+            historyDays: {type: integer}
+            baseline:
+              type: [string, 'null']
+            maeMinor:
+              anyOf:
+              - {$ref: '#/components/schemas/AmountMinor'}
+              - {type: 'null'}
+            intervalCoverage:
+              anyOf:
+              - {$ref: '#/components/schemas/DecimalString'}
+              - {type: 'null'}
+          required: [historyDays]
+        staleAt:
+          type: [string, 'null']
+          format: date-time
+      required: [id, status, kind, modelVersion, inputVersion, quality]
+    ResilienceComponent:
+      type: object
+      properties:
+        key:
+          type: string
+          enum: [shortfall, buffer, dti, volatility, income, fx]
+        weight: {$ref: '#/components/schemas/DecimalString'}
+        available: {type: boolean}
+        value:
+          anyOf:
+          - {$ref: '#/components/schemas/DecimalString'}
+          - {type: 'null'}
+        reason:
+          type: [string, 'null']
+      required: [key, weight, available]
+    Resilience:
+      type: object
+      properties:
+        modelVersion: {type: string}
+        score:
+          type: [integer, 'null']
+          description: null, если недоступен хотя бы один компонент
+        components:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items: {$ref: '#/components/schemas/ResilienceComponent'}
+      required: [modelVersion, components]
+    ResilienceHistoryPoint:
+      type: object
+      properties:
+        month: {$ref: '#/components/schemas/Month'}
+        score: {type: integer}
+      required: [month, score]
+    Shock:
+      type: object
+      properties:
+        type: {type: string}
+        parameters: {type: object, additionalProperties: true}
+      required: [type]
+    Scenario:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        shocks:
+          type: array
+          items: {$ref: '#/components/schemas/Shock'}
+        baseRunId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        resultRunId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        minBalanceMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        deficitMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        staleAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt: {type: string, format: date-time}
+      required: [id, name, shocks]
+    ScenarioCreate:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        shocks:
+          type: array
+          items: {$ref: '#/components/schemas/Shock'}
+      required: [name, shocks]
+    ScenarioPreset:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        shocks:
+          type: array
+          items: {$ref: '#/components/schemas/Shock'}
+      required: [id, name, shocks]
+    ApplyToPlan:
+      type: object
+      properties:
+        planId: {$ref: '#/components/schemas/Id'}
+        expectedVersion: {type: integer}
+      required: [planId, expectedVersion]
+    StrategyCompare:
+      type: object
+      properties:
+        monthlyPoolMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        strategies:
+          type: array
+          items:
+            type: string
+            enum: [reserve_first, parallel, deadline, priority]
+      required: [monthlyPoolMinor, currency]
+    StrategyResult:
+      type: object
+      properties:
+        currency: {$ref: '#/components/schemas/Currency'}
+        variants:
+          type: array
+          items:
+            type: object
+            properties:
+              strategy: {type: string}
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    goalId: {$ref: '#/components/schemas/Id'}
+                    monthlyMinor: {$ref: '#/components/schemas/AmountMinor'}
+                    reachedMonth:
+                      anyOf:
+                      - {$ref: '#/components/schemas/Month'}
+                      - {type: 'null'}
+                  required: [goalId, monthlyMinor]
+            required: [strategy, items]
+      required: [currency, variants]
+    Quest:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        title: {type: string}
+        contentVersion: {type: string}
+        state:
+          type: string
+          enum: [locked, open, done]
+        rewardXp: {type: integer}
+      required: [id, title, contentVersion, state, rewardXp]
+    QuestComplete:
+      type: object
+      properties:
+        contentVersion: {type: string}
+        evidence: {type: object, additionalProperties: true}
+      required: [contentVersion]
+    Reward:
+      type: object
+      properties:
+        questId: {$ref: '#/components/schemas/Id'}
+        awardedXp: {type: integer}
+        alreadyAwarded: {type: boolean}
+        rewardVersion: {type: string}
+      required: [questId, awardedXp, alreadyAwarded, rewardVersion]
+    LessonAnswers:
+      type: object
+      properties:
+        lessonVersion: {type: string}
+        answers:
+          type: object
+          additionalProperties: {type: string}
+      required: [lessonVersion, answers]
+    LessonResult:
+      type: object
+      properties:
+        passed: {type: boolean}
+        correct: {type: integer}
+        total: {type: integer}
+      required: [passed, correct, total]
+    InsightCard:
+      type: object
+      properties:
+        key: {$ref: '#/components/schemas/Id'}
+        entryId: {$ref: '#/components/schemas/Id'}
+        entryVersion: {type: string}
+        kbVersion: {type: string}
+        title: {type: string}
+        body: {type: string}
+        surface: {type: string}
+        priority: {type: integer}
+        critical: {type: boolean}
+        facts: {type: object, additionalProperties: true}
+        action:
+          anyOf:
+          - {$ref: '#/components/schemas/NextAction'}
+          - {type: 'null'}
+        why:
+          type: object
+          properties:
+            formula: {type: string}
+            evidence:
+              type: array
+              items: {type: string}
+            asOf: {type: string, format: date}
+          required: [formula, evidence]
+      required: [key, entryId, title, body, surface, priority]
+    InsightDismiss:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [hide, snooze]
+        days: {type: integer}
+      required: [mode]
+    KnowledgeBase:
+      type: object
+      properties:
+        version: {type: string}
+        entries: {type: integer}
+        enabled:
+          type: array
+          items: {type: object, additionalProperties: true}
+        disabled:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              reason: {type: string}
+            required: [id, reason]
+      required: [version, entries, enabled, disabled]
+    InsightSettings:
+      type: object
+      properties:
+        thresholds:
+          type: object
+          additionalProperties: {type: string}
+        sensitive:
+          type: object
+          additionalProperties: {type: boolean}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [thresholds, sensitive, version]
+    InsightSettingsPatch:
+      type: object
+      properties:
+        thresholds:
+          type: object
+          additionalProperties:
+            type: [string, 'null']
+        sensitive:
+          type: object
+          additionalProperties: {type: boolean}
+        expectedVersion: {type: integer}
+      required: [expectedVersion]
+    Notification:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        type: {type: string}
+        title: {type: string}
+        createdAt: {type: string, format: date-time}
+        read: {type: boolean}
+      required: [id, type, title, createdAt, read]
+    ExportCreate:
+      type: object
+      properties:
+        format:
+          type: string
+          enum: [csv, json]
+        scope:
+          type: array
+          items:
+            type: string
+            enum: [transactions, profile, plans]
+      required: [format]
+    DeletionCreate:
+      type: object
+      properties:
+        confirmation: {const: DELETE, description: Повторное подтверждение}
+        password: {type: string}
+      required: [confirmation, password]
+    Rate:
+      type: object
+      properties:
+        currency: {$ref: '#/components/schemas/Currency'}
+        rate: {$ref: '#/components/schemas/DecimalString'}
+        rateDate: {type: string, format: date}
+        fetchedAt:
+          type: [string, 'null']
+          format: date-time
+        source: {type: string}
+        stale: {type: boolean}
+      required: [currency, rate, rateDate, fetchedAt, source, stale]
+    CalculatedAmount:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [per_day, percent_income, percent_of, fixed_plus, formula, override]
+        expression: {type: string}
+        parameters: {type: object, additionalProperties: true}
+        validFrom: {$ref: '#/components/schemas/Month'}
+        amountMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        explanation: {type: string}
+        estimate: {type: boolean}
+        missing:
+          type: [string, 'null']
+        amountsByMonth:
+          type: object
+          additionalProperties:
+            anyOf:
+            - {$ref: '#/components/schemas/AmountMinor'}
+            - {type: 'null'}
+      required: [kind, amountMinor, explanation]
+    CalculationRulePut:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [per_day, percent_income, percent_of, fixed_plus, formula]
+        parameters: {type: object, additionalProperties: true}
+        expression: {type: string}
+        expectedVersion: {type: integer}
+      required: [kind]
+    CalculationPreview:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [per_day, percent_income, percent_of, fixed_plus, formula]
+        parameters: {type: object, additionalProperties: true}
+        expression: {type: string}
+        month: {$ref: '#/components/schemas/Month'}
+      required: [kind]
+    CalculationPreviewResult:
+      type: object
+      properties:
+        amount: {$ref: '#/components/schemas/CalculatedAmount'}
+        error:
+          type: [string, 'null']
+        errorPosition:
+          type: [integer, 'null']
+    RuleVariable:
+      type: object
+      properties:
+        name: {type: string}
+        description: {type: string}
+      required: [name, description]
+    MonthOverride:
+      type: object
+      properties:
+        amountMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+      required: [amountMinor]
+    DailyNeed:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        period:
+          type: string
+          enum: [day, month]
+        perDayMinor: {$ref: '#/components/schemas/AmountMinor'}
+        perMonthMinor: {$ref: '#/components/schemas/AmountMinor'}
+        coveredBy:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        skipped: {type: boolean}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [id, name, amountMinor, currency, period, version]
+    DailyNeedPut:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 80}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        period:
+          type: string
+          enum: [day, month]
+        coveredBy: {$ref: '#/components/schemas/Id'}
+        expectedVersion: {type: integer}
+      required: [name, amountMinor, currency, period]
+    EverydayFact:
+      type: object
+      properties:
+        perDayMinor: {$ref: '#/components/schemas/AmountMinor'}
+        totalMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        coveredDays: {type: integer}
+        calendarDays: {type: integer}
+        foreignMinor: {$ref: '#/components/schemas/AmountMinor'}
+        unconverted: {type: integer}
+        lastOperation:
+          type: [string, 'null']
+          format: date
+        suggestedDailyMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+      required: [perDayMinor, totalMinor, currency, coveredDays, calendarDays]
+    BasisItem:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [payment, planned, need, income]
+        ref: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        perDayMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        days:
+          type: [integer, 'null']
+        note: {type: string}
+      required: [type, name, amountMinor]
+    PlanningBasis:
+      type: object
+      properties:
+        month: {$ref: '#/components/schemas/Month'}
+        days: {type: integer}
+        currency: {$ref: '#/components/schemas/Currency'}
+        essential: {$ref: '#/components/schemas/SourcedAmount'}
+        essentialAutoMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        everydayKnown: {type: boolean}
+        income: {$ref: '#/components/schemas/SourcedAmount'}
+        incomeLowMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        incomeHighMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/BasisItem'}
+      required: [month, days, currency, essential, essentialAutoMinor, everydayKnown, income, incomeLowMinor, incomeHighMinor, items]
+    SplitItem:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [tax, reserve, goal]
+        goalId:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        name: {type: string}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+      required: [type, name, amountMinor]
+    IncomeAllocationRule:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 80}
+        kind:
+          type: string
+          enum: [tax, reserve, goals]
+        mode:
+          type: string
+          enum: [percent, fixed]
+        percent: {$ref: '#/components/schemas/DecimalString'}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+      required: [name, kind, mode]
+    IncomeAllocationRules:
+      type: object
+      properties:
+        rules:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/IncomeAllocationRule'}
+        version: {type: integer, description: Версия объекта; передаётся как expectedVersion}
+      required: [rules]
+    IncomeAllocationRulesPut:
+      type: object
+      properties:
+        rules:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/IncomeAllocationRule'}
+        expectedVersion: {type: integer}
+      required: [rules, expectedVersion]
+    IncomeAllocation:
+      type: object
+      properties:
+        ledgerEntryId: {$ref: '#/components/schemas/Id'}
+        status:
+          type: string
+          enum: [proposed, confirmed, done, skipped]
+        name: {type: string}
+        bookedDate: {type: string, format: date}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SplitItem'}
+        restMinor: {$ref: '#/components/schemas/AmountMinor'}
+      required: [ledgerEntryId, status, items]
+    IncomeAllocationDecision:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [confirm, skip, done]
+      required: [action]
+    SetAside:
+      type: object
+      properties:
+        currency: {$ref: '#/components/schemas/Currency'}
+        amountMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        freeMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        horizonDays: {type: integer}
+        missing:
+          type: array
+          items:
+            type: string
+            enum: [accounts, needs, income]
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SplitItem'}
+      required: [currency, items]
+    DtiPoint:
+      type: object
+      properties:
+        month: {$ref: '#/components/schemas/Month'}
+        dti:
+          anyOf:
+          - {$ref: '#/components/schemas/DecimalString'}
+          - {type: 'null'}
+        paymentsMinor: {$ref: '#/components/schemas/AmountMinor'}
+        incomeMinor:
+          anyOf:
+          - {$ref: '#/components/schemas/AmountMinor'}
+          - {type: 'null'}
+        state:
+          type: string
+          enum: [ok, check, no_data]
+        reason:
+          type: [string, 'null']
+      required: [month]
+    DebtPayment:
+      type: object
+      properties:
+        ledgerEntryId: {$ref: '#/components/schemas/Id'}
+        bookedDate: {type: string, format: date}
+        merchant: {type: string}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+      required: [ledgerEntryId, bookedDate, merchant, amountMinor, currency]
+    MacroIndicator:
+      type: object
+      properties:
+        code: {type: string}
+        name: {type: string}
+        value: {$ref: '#/components/schemas/DecimalString'}
+        asOf: {type: string, format: date}
+        source: {type: string}
+      required: [code, name, value, asOf, source]
+    PersonalInflation:
+      type: object
+      properties:
+        personal: {$ref: '#/components/schemas/DecimalString'}
+        official: {$ref: '#/components/schemas/DecimalString'}
+        contributions:
+          type: array
+          items: {type: object, additionalProperties: true}
+      required: [personal, official, contributions]
+    CityPrice:
+      type: object
+      properties:
+        city: {type: string}
+        item: {type: string}
+        priceMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        asOf: {type: string, format: date}
+      required: [city, item, priceMinor, currency, asOf]
+    SeriesPoint:
+      type: object
+      properties:
+        date: {type: string, format: date}
+        value: {$ref: '#/components/schemas/DecimalString'}
+      required: [date, value]
