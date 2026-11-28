@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "api:types": "openapi-typescript ../docs/api/openapi-v2.yaml -o src/api/v2/types.ts --alphabetize",
+    "api:types:check": "openapi-typescript ../docs/api/openapi-v2.yaml -o src/api/v2/types.ts --alphabetize --check"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -89,6 +91,7 @@
     "globals": "^15.15.0",
     "jsdom": "^20.0.3",
     "nitro": "3.0.260603-beta",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
