@@ -53,6 +53,12 @@ def _planned_items(s, month: str) -> list[dict]:
     return out
 
 
+def is_everyday_payment(s, o, month: str) -> bool:
+    """Everyday spending the user keeps as a payment: a per-day rule or an everyday category."""
+    r = rule_svc.rule_for(s.db, s.user, "obligation", o.id, month)
+    return o.category_id in EVERYDAY or (r is not None and r.kind == "per_day")
+
+
 def essential(s, month: str | None = None) -> Essential:
     month = month or s.month
     e = Essential(month)
@@ -71,10 +77,7 @@ def essential(s, month: str | None = None) -> Essential:
                         "amountMinor": n.amount_minor * (days if per_day else 1),
                         "perDayMinor": n.amount_minor if per_day else None, "days": days if per_day else None,
                         "note": "в месяц"})
-    e.everyday_known = bool(s.needs) or any(
-        o.category_id in EVERYDAY
-        or ((r := rule_svc.rule_for(s.db, s.user, "obligation", o.id, month)) is not None and r.kind == "per_day")
-        for o in pays)
+    e.everyday_known = bool(s.needs) or any(is_everyday_payment(s, o, month) for o in pays)
     e.auto_minor = sum(x["amountMinor"] for x in e.items) if e.items else None
     u: User = s.user
     manual, complete = u.essential_expenses_minor, e.auto_minor is not None and e.everyday_known

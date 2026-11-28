@@ -3,27 +3,75 @@ from datetime import date, timedelta
 from fractions import Fraction
 from statistics import median
 
+from sqlalchemy import select
+
 from app.insights.snapshot import Snapshot
+from app.models import PlannedSettlement
+from app.services import fx
+from app.services.basis import is_everyday_payment
 from app.services.safe_to_spend import next_monthly
 
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
 NOT_DAILY = {"housing", "credit"}
 
 
+def covered_days(s: Snapshot, start: date, end: date) -> set[date]:
+    """Days the data speaks about: inside an imported statement or with at least one operation."""
+    days = {s.day(t) for t in s.transactions if start <= s.day(t) <= end}
+    for b in s.batches:
+        if b.status == "done" and b.period_from and b.period_to:
+            a, z = max(start, b.period_from), min(end, b.period_to)
+            days |= {a + timedelta(days=k) for k in range((z - a).days + 1)}
+    return days
+
+
+def everyday_ops(s: Snapshot, start: date, end: date) -> list[tuple[date, int | None, str]]:
+    """Everyday spending operations as (day, tenge minor or None without a rate, currency): no housing, loans, confirmed
+    payments, paid planned items and moves between own accounts. Foreign money by the official rate of that day, else
+    by the current one."""
+    paid = set(s.db.scalars(select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == s.user.id)))
+    names = [o.name.lower() for o in s.obligations if o.confirmed and not is_everyday_payment(s, o, s.month)]
+    out = []
+    for t in s.transactions:
+        d, m = s.day(t), t.merchant.lower()
+        if not (start <= d <= end) or s.amount(t) >= 0 or s.is_own_transfer(t) or t.category_id in NOT_DAILY or t.id in paid:
+            continue
+        if m and any(n in m or m in n for n in names):
+            continue
+        v: int | None = -s.amount(t)
+        if t.currency != "KZT":
+            rate = fx.rate_on(s.db, t.currency, d)
+            if rate is None:
+                now = fx.latest(s.db, t.currency)
+                rate = now.rate if now else None
+            v = None if rate is None else round(v * rate)
+        out.append((d, v, t.currency))
+    return out
+
+
+def everyday_fact(s: Snapshot) -> dict | None:
+    """Average everyday spending per covered day of this month; None when no day is covered."""
+    start = s.as_of.replace(day=1)
+    days = covered_days(s, start, s.as_of)
+    if not days:
+        return None
+    ops = everyday_ops(s, start, s.as_of)
+    total = sum(v for _, v, _ in ops if v is not None)
+    last = max((s.day(t) for t in s.transactions if start <= s.day(t) <= s.as_of), default=None)
+    return {"totalMinor": total, "days": len(days), "perDayMinor": round(Fraction(total, len(days))), "from": start,
+            "to": s.as_of, "lastOperation": last, "calendarDays": s.as_of.day,
+            "foreignMinor": sum(v for _, v, c in ops if v is not None and c != "KZT"),
+            "unconverted": sum(1 for _, v, _ in ops if v is None)}
+
+
 def suggested_daily_minor(s: Snapshot) -> int | None:
-    """Median personal everyday spending per day over 60 days of statements; None with fewer than 30 covered days."""
-    start = s.as_of - timedelta(days=60)
-    ops = s.cashflow(start, s.as_of - timedelta(days=1))
-    if not ops:
+    """Median everyday spending per covered day over 60 days; None with fewer than 30 covered days."""
+    start, end = s.as_of - timedelta(days=60), s.as_of - timedelta(days=1)
+    per = dict.fromkeys(covered_days(s, start, end), 0)
+    if len(per) < 30:
         return None
-    first = max(start, min(s.day(t) for t in ops))
-    n = (s.as_of - first).days
-    if n < 30:
-        return None
-    per = {first + timedelta(days=i): 0 for i in range(n)}
-    for t in ops:
-        if s.amount(t) < 0 and t.category_id not in NOT_DAILY and s.day(t) in per:
-            per[s.day(t)] -= s.amount(t)
+    for d, v, _ in everyday_ops(s, start, end):
+        per[d] += v or 0
     return int(median(per.values()))
 
 

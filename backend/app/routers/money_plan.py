@@ -51,6 +51,7 @@ def _items(items: list[dict]) -> list[dict]:
 @router.get("/money-plan")
 def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     s = Snapshot(db, u)
+    ev = svc.everyday_fact(s)
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
                   if a.kind in ("current", "cash") and a.currency != "KZT")
@@ -64,6 +65,11 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             "deficit": to_major(st.deficit_minor)},
         "everydayKnown": s.essential.everyday_known,
         "needs": [_need(n, s) for n in s.needs], "needToday": to_major(round(s.need_on(s.as_of))) if s.needs else None,
+        "everyday": None if ev is None else {
+            "perDay": to_major(ev["perDayMinor"]), "total": to_major(ev["totalMinor"]), "days": ev["days"],
+            "calendarDays": ev["calendarDays"], "from": ev["from"].isoformat(), "to": ev["to"].isoformat(),
+            "lastOperation": ev["lastOperation"].isoformat() if ev["lastOperation"] else None,
+            "foreign": to_major(ev["foreignMinor"]), "unconverted": ev["unconverted"]},
         "suggestedDaily": None if sug is None else to_major(sug),
         "setAside": {"amount": None if aside["amountMinor"] is None else to_major(aside["amountMinor"]),
                      "free": None if aside["freeMinor"] is None else to_major(aside["freeMinor"]),

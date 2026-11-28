@@ -23,7 +23,7 @@ def build(ctx: Context, me: MonthEnd, risk_days: list[dict], personal: dict, inc
     if me.prev_month > 0 and me.median > me.prev_month * 1.10:
         pct = round((me.median / me.prev_month - 1) * 100)
         out.append({"id": "pace", "status": "warn", "title": f"К концу месяца расходы около {fmt_money(me.median)}",
-                    "why": f"Это на {pct}% больше прошлого месяца ({fmt_money(me.prev_month)}). Сейчас вы тратите {fmt_money(me.pace_per_day)} в день.",
+                    "why": f"Это на {pct}% больше прошлого месяца ({fmt_money(me.prev_month)}).",
                     "action": "Открыть расходы", "to": "/expenses"})
     for name, delta in me.drivers:
         if delta >= 15_000:
