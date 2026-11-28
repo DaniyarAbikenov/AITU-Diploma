@@ -1,0 +1,14 @@
+{
+ "schema": "TransferCreate",
+ "valid": false,
+ "value": {
+  "fromAccountId": "acc-current",
+  "toAccountId": "acc-reserve",
+  "amountMinor": 1000000,
+  "currency": "KZT",
+  "bookedDate": "2026-11-29",
+  "goalId": "reserve",
+  "expectedAccountVersion": 7,
+  "clientOperationId": "op-0001"
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "schema": "Error",
+ "value": {
+  "code": "INSUFFICIENT_FUNDS",
+  "message": "Доступно 3 000 ₸",
+  "fieldErrors": {
+   "amountMinor": "Больше доступного остатка"
+  },
+  "requestId": "req-2",
+  "retryable": false
+ }
+}

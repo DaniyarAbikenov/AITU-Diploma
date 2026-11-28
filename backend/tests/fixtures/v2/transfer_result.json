@@ -1,0 +1,17 @@
+{
+ "schema": "TransferResult",
+ "value": {
+  "transferId": "tr-1",
+  "ledgerEntryIds": [
+   "le-1",
+   "le-2"
+  ],
+  "allocationId": "al-1",
+  "accountVersions": {
+   "acc-current": 8,
+   "acc-reserve": 3
+  },
+  "dataVersion": "43",
+  "status": "posted"
+ }
+}

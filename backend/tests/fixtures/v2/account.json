@@ -1,0 +1,17 @@
+{
+ "schema": "Account",
+ "value": {
+  "id": "acc-current",
+  "bank": "Тест Банк",
+  "name": "Текущий",
+  "kind": "current",
+  "currency": "KZT",
+  "confirmed": true,
+  "balanceKnown": true,
+  "balanceMinor": "48500000",
+  "availableMinor": "48500000",
+  "balanceAsOf": "2026-11-28",
+  "balanceSource": "statement",
+  "version": 7
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "schema": "Goal",
+ "value": {
+  "id": "g1",
+  "name": "Резерв",
+  "kind": "reserve",
+  "targetMinor": "90000000",
+  "currency": "KZT",
+  "allocatedMinor": "0",
+  "unbackedMinor": "0",
+  "monthlyPlanMinor": null,
+  "deadline": null,
+  "priority": 1,
+  "status": "active",
+  "version": 1
+ }
+}

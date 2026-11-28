@@ -1,0 +1,10 @@
+{
+ "schema": "CalcMeta",
+ "valid": false,
+ "value": {
+  "dataVersion": "42",
+  "asOf": "2026-11-29",
+  "timezone": "Asia/Almaty",
+  "currency": "KZT"
+ }
+}

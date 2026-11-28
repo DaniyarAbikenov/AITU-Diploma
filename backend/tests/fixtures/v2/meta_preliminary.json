@@ -1,0 +1,29 @@
+{
+ "schema": "CalcMeta",
+ "value": {
+  "dataVersion": "42",
+  "asOf": "2026-11-29",
+  "timezone": "Asia/Almaty",
+  "currency": "KZT",
+  "stale": false,
+  "readiness": {
+   "status": "unavailable",
+   "missingFields": [
+    "accounts"
+   ],
+   "staleFields": [],
+   "reasons": [],
+   "nextActions": []
+  },
+  "completeness": {
+   "complete": false,
+   "excluded": [
+    {
+     "type": "account",
+     "id": "acc-new",
+     "reason": "unknown_balance"
+    }
+   ]
+  }
+ }
+}

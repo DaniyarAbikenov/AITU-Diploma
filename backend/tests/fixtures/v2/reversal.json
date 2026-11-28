@@ -1,0 +1,7 @@
+{
+ "schema": "ReversalRequest",
+ "value": {
+  "reason": "Введено по ошибке",
+  "expectedVersion": 1
+ }
+}
