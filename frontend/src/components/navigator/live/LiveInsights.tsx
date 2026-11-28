@@ -43,10 +43,6 @@ export function MonthEndPanel() {
               <strong>{money(f.spentSoFar)}</strong>
             </div>
             <div>
-              <span>{t.pace}</span>
-              <strong>{money(f.pacePerDay)}</strong>
-            </div>
-            <div>
               <span>{t.prev}</span>
               <strong>{money(f.prevMonth)}</strong>
             </div>

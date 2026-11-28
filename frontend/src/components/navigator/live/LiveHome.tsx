@@ -10,7 +10,7 @@ import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { KztHint, Missing, Preliminary } from "./common";
 import { InsightsPanel, MonthEndPanel } from "./LiveInsights";
-import { IncomeSplitPanel, SetAsidePanel, SpendingLimit } from "./MoneyPlan";
+import { EverydayPanel, IncomeSplitPanel, SetAsidePanel, SpendingLimit } from "./MoneyPlan";
 import { TxList } from "./LiveTransactions";
 import type { LiveProps } from "./types";
 
@@ -140,6 +140,7 @@ export function LiveHome(props: LiveProps) {
       )}
       <div className="nav-profile-grid">
         <MonthEndPanel />
+        <EverydayPanel go={go} />
         <InsightsPanel go={go} />
       </div>
       <Panel

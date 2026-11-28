@@ -98,6 +98,26 @@ describe("money plan on the overview", () => {
     expect(await screen.findByText(/не хватает: ежедневных потребностей/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Посмотреть распределение" })).toBeNull();
   });
+  it("shows everyday spending as a fact next to the need, with the way it is computed", async () => {
+    db.needs = [
+      {
+        id: "n1",
+        name: "Еда",
+        amount: 5_000,
+        period: "day",
+        coveredBy: null,
+        skipped: false,
+        perDay: 5_000,
+        perMonth: 155_000,
+      },
+    ];
+    await open();
+    const p = within(panel(await screen.findByText("Повседневные траты в день")));
+    expect(p.getByText(/По выпискам ≈ 7\s200 ₸, ваша потребность 5\s000 ₸/)).toBeInTheDocument();
+    expect(p.getByText(/данные есть за 16 из 19 дн/)).toBeInTheDocument();
+    expect(p.getByText(/С валютных счетов 4\s500 ₸/)).toBeInTheDocument();
+    expect(screen.queryByText("Темп в день")).toBeNull();
+  });
   it("asks before splitting a payout", async () => {
     db.incomeAllocations.proposals = [
       {

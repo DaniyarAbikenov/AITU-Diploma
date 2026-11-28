@@ -157,7 +157,10 @@ export type DailyNeedIn = Pick<DailyNeed, "name" | "amount" | "period"> & { cove
 export interface MoneyPlan {
   asOf: string; liquid: number | null; liquidForeign: number; protected: number;
   plan: { days: number; until: string; horizon: "income" | "month-end"; committed: number; needs: number; safeDaily: number; deficit: number } | null;
-  needs: DailyNeed[]; needToday: number | null; suggestedDaily: number | null; everydayKnown: boolean;
+  needs: DailyNeed[]; needToday: number | null; suggestedDaily: number | null;
+  /** Fact of this month: average everyday spending per day covered by statements. */
+  everyday: { perDay: number; total: number; days: number; calendarDays: number; from: string; to: string; lastOperation: string | null; foreign: number; unconverted: number } | null;
+  everydayKnown: boolean;
   setAside: { amount: number | null; free: number | null; missing: ("accounts" | "needs" | "income")[]; items: SplitItem[]; days: number; hasTargets: boolean };
 }
 export interface AllocationRule { name: string; kind: "tax" | "reserve" | "goals"; mode: "percent" | "fixed"; value: number }

@@ -481,3 +481,41 @@ export function PayoutRulesPanel({ notify }: { notify: (m: string) => void }) {
     </Panel>
   );
 }
+
+/** Fact (statements) next to the plan (needs); the spending limit is a third, separate number. */
+export function EverydayPanel({ go }: { go: (tab: Tab) => void }) {
+  const { data } = useQuery(q.moneyPlan);
+  const e = ru.insights.everyday;
+  if (!data) return null;
+  const f = data.everyday;
+  if (!f)
+    return (
+      <Panel title={e.title}>
+        <p className="nav-small">{e.empty}</p>
+      </Panel>
+    );
+  return (
+    <Panel title={e.title}>
+      <p className="nav-large">{e.value(money(f.perDay))}</p>
+      {data.needToday !== null ? (
+        <p>{e.compare(money(f.perDay), money(data.needToday))}</p>
+      ) : (
+        <Missing action={e.toNeeds} onAction={() => go("profile")}>
+          {e.noNeed}
+        </Missing>
+      )}
+      <details className="nav-small">
+        <summary>{e.how}</summary>
+        <p>{e.formula(money(f.total), ru.common.days(f.days), money(f.perDay))}</p>
+        <p>
+          {e.covered(f.days, f.calendarDays)}{" "}
+          {f.lastOperation && e.last(formatDay(f.lastOperation))}
+        </p>
+        <p>{e.excluded}</p>
+        {f.foreign > 0 && <p>{e.foreign(money(f.foreign))}</p>}
+        {f.unconverted > 0 && <p>{e.unconverted(f.unconverted)}</p>}
+        <p>{e.split}</p>
+      </details>
+    </Panel>
+  );
+}
