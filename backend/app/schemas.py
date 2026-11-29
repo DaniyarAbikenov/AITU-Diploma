@@ -2,23 +2,41 @@
 snake_case as_of / model_version on forecast payloads). Amounts are tenge (major units)."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.inputs import MAX_MONEY, IsoDate, Month
+from app.core.passwords import MAX_LEN
 
 Status = Literal["ok", "warn", "risk"]
 Currency = Literal["KZT", "USD", "EUR", "RUB"]  # account currencies (rates from nationalbank.kz)
 
 
 # ---- auth / profile
-class RegisterIn(BaseModel):
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    password: str = Field(min_length=6)
+
+class InModel(BaseModel):
+    """Anything a client sends: no endless strings, no NaN or Infinity."""
+    model_config = ConfigDict(str_max_length=1000, allow_inf_nan=False)
+
+
+class RegisterIn(InModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)
+    password: str = Field(max_length=MAX_LEN)
     name: str = Field(min_length=1, max_length=120)
-    city: str | None = None
+    city: str | None = Field(default=None, max_length=80)
 
 
-class LoginIn(BaseModel):
-    email: str
-    password: str
+class LoginIn(InModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=MAX_LEN)
+
+
+class PasswordIn(InModel):
+    password: str = Field(max_length=MAX_LEN)
+
+
+class PasswordChangeIn(InModel):
+    current: str = Field(max_length=MAX_LEN)
+    new: str = Field(max_length=MAX_LEN)
 
 
 class UserOut(BaseModel):
@@ -41,7 +59,7 @@ class AuthOut(BaseModel):
     onboarded: bool
 
 
-class ProfilePatch(BaseModel):
+class ProfilePatch(InModel):
     """Only the fields sent are changed. Sending null for a plan field marks it as unknown again."""
     name: str | None = Field(default=None, min_length=1, max_length=120)
     city: str | None = Field(default=None, max_length=80)
@@ -96,40 +114,40 @@ class AccountOut(BaseModel):
     numberMask: str | None = None  # last digits of the card/account number from statements
 
 
-class AccountIn(BaseModel):
+class AccountIn(InModel):
     bank: str = Field(min_length=1, max_length=80)
     name: str = Field(min_length=1, max_length=120)
     kind: AccountKind
     currency: Currency = "KZT"
-    frozenUntil: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
     earlyWithdrawal: Early | None = None
     balance: float | None = Field(default=None, ge=-1e12, le=1e12)
-    balanceAsOf: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    balanceAsOf: IsoDate | None = None
 
 
-class AccountPatch(BaseModel):
+class AccountPatch(InModel):
     """Availability fields: sending null clears them (the money becomes available)."""
     bank: str | None = Field(default=None, min_length=1, max_length=80)
     name: str | None = Field(default=None, min_length=1, max_length=120)
     kind: AccountKind | None = None
     currency: Currency | None = None
     confirmed: bool | None = None
-    frozenUntil: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
     earlyWithdrawal: Early | None = None
 
 
-class TransferIn(BaseModel):
+class TransferIn(InModel):
     """Move money between two own accounts: two linked operations, neither income nor expense. requestId makes a
     repeated submit return the first transfer instead of creating a duplicate."""
     fromAccountId: str
     toAccountId: str
     amount: float = Field(gt=0, le=1e12)  # in the source account currency
     toAmount: float | None = Field(default=None, gt=0, le=1e12)  # in the target currency when currencies differ
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDate
     note: str | None = Field(default=None, max_length=200)
     requestId: str = Field(min_length=8, max_length=40)
 
@@ -139,14 +157,14 @@ class TransferCandidate(BaseModel):
     inIds: list[str]
 
 
-class LinkIn(BaseModel):
+class LinkIn(InModel):
     outId: str
     inId: str
 
 
-class CheckpointIn(BaseModel):
+class CheckpointIn(InModel):
     balance: float = Field(ge=-1e12, le=1e12)
-    asOf: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    asOf: IsoDate
     source: Literal["manual", "statement"] = "manual"
 
 
@@ -192,10 +210,10 @@ class TransactionEditOut(BaseModel):
     at: str
 
 
-class TransactionIn(BaseModel):
+class TransactionIn(InModel):
     """A manual operation. amount is signed: negative = money out of the account, positive = money in."""
     accountId: str
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDate
     amount: float = Field(ge=-1e12, le=1e12)
     merchant: str = Field(min_length=1, max_length=200)
     category: str | None = None
@@ -203,23 +221,23 @@ class TransactionIn(BaseModel):
     note: str | None = Field(default=None, max_length=200)
 
 
-class TxKindIn(BaseModel):
+class TxKindIn(InModel):
     """null removes the user's decision and returns to the imported classification."""
     kind: TxKind | None
     saveRule: bool = False
 
 
-class RecategorizeIn(BaseModel):
+class RecategorizeIn(InModel):
     """Imported operations accept only `category`; manual ones accept every field."""
     category: str | None = None
     accountId: str | None = None
-    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDate | None = None
     amount: float | None = Field(default=None, ge=-1e12, le=1e12)
     merchant: str | None = Field(default=None, min_length=1, max_length=200)
     note: str | None = Field(default=None, max_length=200)
 
 
-class BulkCategorizeIn(BaseModel):
+class BulkCategorizeIn(InModel):
     merchant: str
     category: str
 
@@ -291,11 +309,11 @@ class ImportPreviewOut(BaseModel):
     warnings: list[str] = []
 
 
-class MoveOperationsIn(BaseModel):
+class MoveOperationsIn(InModel):
     targetAccountId: str
 
 
-class ImportJsonIn(BaseModel):
+class ImportJsonIn(InModel):
     bank: str
 
 
@@ -389,14 +407,14 @@ class RuleInfoOut(BaseModel):
     amountsByMonth: dict[str, int | float | None] = {}
 
 
-class RuleIn(BaseModel):
+class RuleIn(InModel):
     kind: RuleKind
     params: dict = {}
     expression: str | None = Field(default=None, max_length=300)
 
 
 class RulePreviewIn(RuleIn):
-    month: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}$")
+    month: Month | None = None
 
 
 class RulePreviewOut(BaseModel):
@@ -409,7 +427,7 @@ class RulePreviewOut(BaseModel):
     errorPos: int | None = None
 
 
-class OverrideIn(BaseModel):
+class OverrideIn(InModel):
     """null removes the override (the rule applies again)."""
     amount: float | None = Field(default=None, ge=0, le=1e12)
 
@@ -433,23 +451,23 @@ class ObligationOut(BaseModel):
     rule: RuleInfoOut | None = None
 
 
-class ObligationIn(BaseModel):
+class ObligationIn(InModel):
     name: str = Field(min_length=1, max_length=200)
     kind: Literal["credit", "installment", "rent", "subscription", "utility"]
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
-    endsAt: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}$")
+    endsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
 
 
-class ObligationPatch(BaseModel):
+class ObligationPatch(InModel):
     """Edit a regular payment and/or decide on it. endsAt: null clears the end month."""
     name: str | None = Field(default=None, min_length=1, max_length=200)
     kind: Literal["credit", "installment", "rent", "subscription", "utility"] | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
-    endsAt: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}$")
+    endsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     confirmed: bool | None = None
@@ -460,12 +478,12 @@ PlannedStatus = Literal["planned", "partial", "paid", "cancelled"]
 DATE = r"^\d{4}-\d{2}-\d{2}$"
 
 
-class PlannedPaymentIn(BaseModel):
+class PlannedPaymentIn(InModel):
     name: str = Field(min_length=1, max_length=200)
     direction: Literal["expense", "income"] = "expense"
     amount: float = Field(gt=0, le=1e12)
-    dueOn: str = Field(pattern=DATE)
-    dueTo: str | None = Field(default=None, pattern=DATE)
+    dueOn: IsoDate
+    dueTo: IsoDate | None = None
     repeat: Literal["once", "yearly"] = "once"
     category: str | None = None
     accountId: str | None = None
@@ -473,12 +491,12 @@ class PlannedPaymentIn(BaseModel):
     movable: bool = False
 
 
-class PlannedPaymentPatch(BaseModel):
+class PlannedPaymentPatch(InModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     direction: Literal["expense", "income"] | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
-    dueOn: str | None = Field(default=None, pattern=DATE)
-    dueTo: str | None = Field(default=None, pattern=DATE)
+    dueOn: IsoDate | None = None
+    dueTo: IsoDate | None = None
     repeat: Literal["once", "yearly"] | None = None
     category: str | None = None
     accountId: str | None = None
@@ -487,13 +505,13 @@ class PlannedPaymentPatch(BaseModel):
     cancelled: bool | None = None
 
 
-class SettleIn(BaseModel):
+class SettleIn(InModel):
     """Pay a planned item: link an existing operation, or create one manual operation from these fields.
     amount may be less than what is left (partial payment)."""
     transactionId: str | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
     accountId: str | None = None
-    date: str | None = Field(default=None, pattern=DATE)
+    date: IsoDate | None = None
 
 
 class SettlementOut(BaseModel):
@@ -522,7 +540,7 @@ class PlannedPaymentOut(BaseModel):
     rule: RuleInfoOut | None = None
 
 
-class ConfirmIn(BaseModel):
+class ConfirmIn(InModel):
     """confirmed=true accepts a detected item; rejected=true marks it as not real (it then leaves the plan)."""
     confirmed: bool | None = None
     rejected: bool | None = None
@@ -571,7 +589,7 @@ class IncomeSourceOut(BaseModel):
     amountMax: int | float | None = None
 
 
-class IncomeSourceIn(BaseModel):
+class IncomeSourceIn(InModel):
     name: str = Field(min_length=1, max_length=200)
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
@@ -579,7 +597,7 @@ class IncomeSourceIn(BaseModel):
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
 
 
-class IncomeSourcePatch(BaseModel):
+class IncomeSourcePatch(InModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
@@ -613,7 +631,7 @@ class ResilienceHistoryPoint(BaseModel):
     score: int
 
 
-class Shock(BaseModel):
+class Shock(InModel):
     type: Literal["fx", "inflation", "income", "jobloss"]
     value: float = Field(ge=0, le=100)
 
@@ -625,7 +643,7 @@ class ScenarioPresetOut(BaseModel):
     shocks: list[Shock]
 
 
-class ScenarioRunIn(BaseModel):
+class ScenarioRunIn(InModel):
     shocks: list[Shock] = Field(max_length=8)
     days: Literal[30, 60, 90] = 90
 
@@ -645,7 +663,7 @@ class ScenarioResultOut(BaseModel):
     deltas: list[Delta]
 
 
-class SavedScenarioIn(BaseModel):
+class SavedScenarioIn(InModel):
     name: str = Field(min_length=1, max_length=200)
     shocks: list[Shock]
 
@@ -689,12 +707,12 @@ class CityPriceOut(BaseModel):
 
 
 # ---- goals
-class GoalIn(BaseModel):
+class GoalIn(InModel):
     name: str = Field(min_length=1, max_length=200)
-    target: float = Field(gt=0)
-    saved: float = Field(ge=0, default=0)
-    monthly: float = Field(ge=0, default=0)
-    deadline: str = Field(pattern=r"^\d{4}-\d{2}$")
+    target: float = Field(gt=0, le=MAX_MONEY)
+    saved: float = Field(ge=0, le=MAX_MONEY, default=0)
+    monthly: float = Field(ge=0, le=MAX_MONEY, default=0)
+    deadline: Month
 
 
 class GoalProjectionOut(BaseModel):

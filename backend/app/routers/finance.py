@@ -9,6 +9,7 @@ from app.catalog import PRESETS
 from app.core.config import as_of, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.inputs import Month, PathId
 from app.core.money import to_major
 from app.core.security import current_user
 from app.engine import forecast as fc
@@ -50,7 +51,7 @@ def log_run(db: Session, u: User, kind: str, ctx: Context, params: dict, result:
 
 
 @router.get("/dashboard/summary", response_model=DashboardSummaryOut)
-def summary(month: str = Query(pattern=r"^\d{4}-\d{2}$"), u: User = Depends(current_user), db: Session = Depends(get_db)):
+def summary(month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
     y, m = (int(x) for x in month.split("-"))
     if not 1 <= m <= 12:
         raise ApiError(422, "month: некорректный месяц")
@@ -150,7 +151,7 @@ def save_scenario(body: SavedScenarioIn, u: User = Depends(current_user), db: Se
 
 
 @router.delete("/scenarios/{scenario_id}", response_model=Ok)
-def delete_scenario(scenario_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_scenario(scenario_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     s = db.get(SavedScenario, scenario_id)
     if not s or s.user_id != u.id:
         raise ApiError(404, "Сценарий не найден")

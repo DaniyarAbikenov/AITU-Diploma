@@ -11,7 +11,7 @@ from app.core.security import current_user
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import User
-from app.schemas import Ok
+from app.schemas import InModel, Ok
 
 router = APIRouter(prefix="/insights", tags=["insights"])
 
@@ -33,7 +33,7 @@ class SmartCardOut(BaseModel):
     why: dict
 
 
-class StateIn(BaseModel):
+class StateIn(InModel):
     key: str = Field(min_length=1, max_length=200)
     days: int = Field(default=7, ge=1, le=90)
 
@@ -81,7 +81,7 @@ def snooze(body: StateIn, u: User = Depends(current_user), db: Session = Depends
     return _state(db, u, body, "snoozed", body.days)
 
 
-class SettingsIn(BaseModel):
+class SettingsIn(InModel):
     """thresholds: {key: value | null} (null = back to the default); sensitive: {entry id: on/off}."""
     thresholds: dict[str, float | None] = {}
     sensitive: dict[str, bool] = {}

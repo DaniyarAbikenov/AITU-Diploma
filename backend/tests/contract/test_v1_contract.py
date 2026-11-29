@@ -27,7 +27,7 @@ UNTYPED = {
 
 @pytest.fixture()
 def h(client):
-    r = client.post(f"{API}/auth/register", json={"email": f"c-{uuid.uuid4().hex[:8]}@example.com", "password": "secret12", "name": "Т"})
+    r = client.post(f"{API}/auth/register", json={"email": f"c-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Т"})
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 

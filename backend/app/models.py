@@ -70,6 +70,33 @@ class Account(Base):
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
+class AuthSession(Base):
+    """A signed-in session: a token works only while its row is here and not revoked."""
+    __tablename__ = "auth_sessions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RateCounter(Base):
+    __tablename__ = "rate_counters"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    hits: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TransferRequest(Base):
+    """One row per transfer command: the unique key makes a concurrent repeat impossible."""
+    __tablename__ = "transfer_requests"
+    __table_args__ = (UniqueConstraint("user_id", "request_id", name="uq_transfer_request"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    request_id: Mapped[str] = mapped_column(String(40))
+    body_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class AccountCheckpoint(Base):
     """A known balance on a date: entered by the user or taken from a statement header (closing balance).
     The account balance is the latest checkpoint, never a sum of operations (FR-12)."""

@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 def fetch(url: str) -> str:
     with urllib.request.urlopen(url, timeout=15) as r:  # noqa: S310 (fixed https URL)
-        return r.read().decode("utf-8")
+        return r.read(2_000_000).decode("utf-8")
 
 
 def _store(db: Session, month, value: float) -> None:

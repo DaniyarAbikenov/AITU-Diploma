@@ -1,10 +1,13 @@
 import os
+import secrets
 import tempfile
 
 # Must be set before the app is imported: settings are read at import time.
 _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["APP_AS_OF"] = "2026-10-20"
+os.environ["JWT_SECRET"] = secrets.token_hex(32)
+os.environ["RATE_LIMIT"] = "0"  # limits have their own tests
 os.environ["MC_PATHS"] = "600"
 os.environ["SEED_DEMO"] = "1"
 os.environ["NBK_RATES"] = "0"  # no network in tests
@@ -37,6 +40,6 @@ def new_user(client):
     import uuid
 
     email = f"user-{uuid.uuid4().hex[:8]}@example.com"
-    r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret12", "name": "Тест"})
+    r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Тест"})
     assert r.status_code == 201, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}

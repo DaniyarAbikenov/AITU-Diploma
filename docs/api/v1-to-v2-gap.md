@@ -25,6 +25,7 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 |---|---|---|---|---|---|
 | `POST /auth/register` | остаётся в v1 | — | единая сессия, rate limit (ADR-0005) | до пилота | M |
 | `POST /auth/login` | остаётся в v1 | — | cookie, rate limit, восстановление доступа | до пилота | M |
+| `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
 | `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |

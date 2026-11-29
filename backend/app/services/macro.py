@@ -1,8 +1,8 @@
 """Macro indicators, personal inflation and city prices, built from macro_series / city_prices tables."""
 import re
-import xml.etree.ElementTree as ET
 from datetime import date
 
+import defusedxml.ElementTree as ET
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

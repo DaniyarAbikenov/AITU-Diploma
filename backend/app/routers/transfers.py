@@ -1,17 +1,20 @@
 """Moves between the user's own accounts: two linked operations that are neither income nor expense (FR-18)."""
+import hashlib
 import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import func, insert, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.inputs import parse_id
 from app.core.money import to_minor
 from app.core.security import current_user
-from app.models import Account, Transaction, TransactionEdit, User
+from app.models import Account, Transaction, TransactionEdit, TransferRequest, User
 from app.routers.data import tx_out
 from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn
 from app.services import accounts as acc_svc
@@ -21,20 +24,46 @@ router = APIRouter(tags=["data"])
 
 
 def _account(db: Session, u: User, account_id: str) -> Account:
-    a = db.get(Account, int(account_id)) if account_id.isdigit() else None
+    a = db.get(Account, n) if (n := parse_id(account_id)) else None
     if not a or a.user_id != u.id:
         raise ApiError(404, "Счёт не найден")
     return a
+
+
+def _same_day_minor(db: Session, a: Account, known_on: str | None) -> int:
+    """Manual operations entered after the balance was recorded but dated on that very day: the shown balance counts
+    only later days, so without this the same money could be transferred again and again."""
+    cp = acc_svc.latest_checkpoint(db, a)
+    if cp is None or known_on is None:
+        return 0
+    return int(db.scalar(select(func.coalesce(func.sum(acc_svc.eff_amount), 0)).where(
+        Transaction.account_id == a.id, Transaction.source == "manual", Transaction.voided.is_(False),
+        acc_svc.eff_date == date.fromisoformat(known_on),
+        Transaction.id.in_(select(TransactionEdit.transaction_id).where(
+            TransactionEdit.user_id == a.user_id, TransactionEdit.action == "create", TransactionEdit.created_at > cp.created_at)))) or 0)
 
 
 @router.post("/transfers", response_model=list[TransactionOut], status_code=201)
 def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Both legs are written in one commit. The source must hold enough available money (frozen money is not)."""
     group = f"tr-{body.requestId}"
+    digest = hashlib.sha256(body.model_dump_json(exclude={"requestId"}).encode()).hexdigest()
+    # the first write of the transaction: a concurrent repeat waits here and then finds the row
+    try:
+        db.execute(insert(TransferRequest).values(user_id=u.id, request_id=body.requestId, body_hash=digest))
+        fresh = True
+    except IntegrityError:
+        db.rollback()
+        fresh = False
+        known = db.scalar(select(TransferRequest).where(TransferRequest.user_id == u.id, TransferRequest.request_id == body.requestId))
+        if known is not None and known.body_hash != digest:
+            raise ApiError(409, "Этот запрос уже использован для другого перевода") from None
     done = list(db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.transfer_group == group)
                            .order_by(Transaction.amount_minor)))
     if done:  # the same request repeated (double click, retry after a network error): no second transfer
         return [tx_out(t) for t in done]
+    if not fresh:
+        raise ApiError(409, "Этот перевод уже был выполнен и удалён")
     src, dst = _account(db, u, body.fromAccountId), _account(db, u, body.toAccountId)
     if src.id == dst.id:
         raise ApiError(422, "Выберите два разных счёта")
@@ -45,8 +74,11 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
     if src.currency != dst.currency and body.toAmount is None:
         raise ApiError(422, "Счета в разных валютах: укажите сумму зачисления")
     in_minor = to_minor(body.toAmount) if body.toAmount is not None else out_minor
+    # PostgreSQL: one transfer at a time per account (fixed order, no deadlock); SQLite is already under its write lock
+    db.execute(select(Account.id).where(Account.id.in_([src.id, dst.id])).order_by(Account.id).with_for_update())
     info = acc_svc.account_out(db, src)
-    if info.balanceKnown and info.availableBalance is not None and to_minor(info.availableBalance) < out_minor:
+    if (info.balanceKnown and info.availableBalance is not None
+            and to_minor(info.availableBalance) + _same_day_minor(db, src, info.balanceAsOf) < out_minor):
         raise ApiError(422, "На счёте-источнике недостаточно доступных средств")
     legs = []
     for acc, amount, name in ((src, -out_minor, f"Перевод на {dst.name}"), (dst, in_minor, f"Перевод с {src.name}")):
@@ -76,7 +108,7 @@ def link(body: LinkIn, u: User = Depends(current_user), db: Session = Depends(ge
     """Confirm that two operations are one transfer between own accounts (sets both as transfers, links them)."""
     pair = []
     for tid in (body.outId, body.inId):
-        t = db.get(Transaction, int(tid)) if tid.isdigit() else None
+        t = db.get(Transaction, n) if (n := parse_id(tid)) else None
         if not t or t.user_id != u.id:
             raise ApiError(404, "Операция не найдена")
         pair.append(t)

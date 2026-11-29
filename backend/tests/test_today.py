@@ -62,7 +62,7 @@ def test_demo_date_pins_only_the_demo_account(monkeypatch):
 
 
 def test_money_plan_calendar_and_forecast_use_the_real_date_of_a_real_user(client, monkeypatch):
-    r = client.post(f"{API}/auth/register", json={"email": f"t-{uuid.uuid4().hex[:8]}@example.com", "password": "secret12", "name": "Т"})
+    r = client.post(f"{API}/auth/register", json={"email": f"t-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Т"})
     h = {"Authorization": f"Bearer {r.json()['token']}"}
     monkeypatch.delenv("APP_AS_OF")
     monkeypatch.setenv("DEMO_AS_OF", "2026-10-20")
