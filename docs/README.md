@@ -4,7 +4,7 @@
 |---|---|
 | [adr/](adr/README.md) | Решения D01–D08 и про физлиц, деньги и миграции, дату |
 | [api/openapi-v2.yaml](api/openapi-v2.yaml) | Целевой контракт `/api/v2` (не реализован) |
-| [api/v1-to-v2-gap.md](api/v1-to-v2-gap.md) | v1 → v2, нарушенные инварианты, размер работ |
+| [api/v1-to-v2-gap.md](api/v1-to-v2-gap.md) | v1 → v2, инварианты, размер работ |
 | [insights/review-notes.md](insights/review-notes.md) | База знаний подсказок |
 | [architecture/](architecture/architecture.md), [research/](research/), [proposal/](proposal/) | Исходные материалы; при расхождении главнее ADR и контракт |
 
@@ -29,12 +29,10 @@
 ### Пакет 2 по шагам (expand/contract, ADR-0010)
 
 1. Версионируемые миграции (Alembic) и базовая ревизия текущей схемы; копия базы и dry run на ней.
-2. Разбор денег через Decimal и HALF_UP; запрет смены валюты у счёта с операциями.
+2. Разбор денег через Decimal и HALF_UP; правила смены валюты счёта.
 3. Expand: `ledger_entries`, `account_openings`, `allocations`, `idempotency_keys`, `audit_log`, `version` у изменяемых сущностей.
 4. Перенос: операции → ledger, последний checkpoint → opening/checkpoint. Сверка: остаток до и после по каждому счёту совпадает или расхождение названо.
 5. `goal.saved` → «заявлено, не обеспечено»; allocations только по подтверждению и не больше доступного остатка.
 6. Первые маршруты v2: accounts, reconcile, transactions, corrections, reversal, transfers, allocations — с Idempotency-Key, версией и одной блокировкой.
 7. Property-тесты: перевод сохраняет капитал, reversal компенсирует, allocations не больше остатка, повтор не меняет результат.
 8. v1 читает новое ядро через адаптер; контрактные тесты v1 остаются зелёными. Contract (удаление старых колонок) — отдельным релизом.
-
-Порядок первого шага: сначала 1–2 и закрытие дубля перевода (BR-07) и остатка после импорта (BR-02) — это ошибки в деньгах, которые возможны уже сейчас.

@@ -10,6 +10,7 @@ os.environ["JWT_SECRET"] = secrets.token_hex(32)
 os.environ["RATE_LIMIT"] = "0"  # limits have their own tests
 os.environ["MC_PATHS"] = "600"
 os.environ["SEED_DEMO"] = "1"
+os.environ["DEMO_PASSWORD"] = "demo1234"
 os.environ["NBK_RATES"] = "0"  # no network in tests
 
 import pytest  # noqa: E402

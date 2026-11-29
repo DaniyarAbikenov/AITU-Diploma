@@ -42,7 +42,8 @@
 Подробно в [backend/README.md](backend/README.md):
 ```bash
 cd backend && pip install -r requirements-dev.txt && cp .env.example .env
-uvicorn app.main:app --reload   # http://localhost:8000/docs, демо: demo@zapas.kz / demo1234
+# заполните JWT_SECRET в .env (openssl rand -hex 32), см. SECURITY.md
+uvicorn app.main:app --reload --env-file .env   # http://localhost:8000, /docs при ENABLE_DOCS=1
 pytest -q
 ```
 Фронтенд подключается к бэкенду переменными `VITE_API_MODE=real` и `VITE_API_URL=http://localhost:8000/api/v1`, подробности в [frontend/README.md](frontend/README.md).
@@ -55,7 +56,7 @@ pytest -q
 ```bash
 docker compose up --build
 ```
-Фронтенд http://localhost:8080 (вход по умолчанию `demo@zapas.kz` / `demo1234`), документация API http://localhost:8000/docs. Данные бэкенда хранятся в volume `backend-data`; сбросить сид: `docker compose down -v`.
+Сначала `cp .env.example .env` и случайный `JWT_SECRET` в нём. Фронтенд http://localhost:8080: демо без входа — режим «Демо», для своих данных зарегистрируйтесь. Порты открыты только на этом компьютере. Данные бэкенда хранятся в volume `backend-data`; сбросить сид: `docker compose down -v`.
 
 ## Структура репозитория
 ```
