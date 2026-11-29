@@ -1,0 +1,23 @@
+{
+ "schema": "SafeToSpend",
+ "value": {
+  "currency": "KZT",
+  "planId": null,
+  "horizon": {
+   "type": "days",
+   "until": "2026-12-08",
+   "days": 10
+  },
+  "liquidMinor": "10000000",
+  "liquidForeignMinor": "0",
+  "deductions": [],
+  "poolMinor": "10000000",
+  "committedMinor": "9000000",
+  "needsMinor": "0",
+  "safeDailyMinor": "100000",
+  "freeAtEndMinor": "1000000",
+  "deficitMinor": "0",
+  "firstDeficitDate": null,
+  "bindingDate": "2026-12-08"
+ }
+}

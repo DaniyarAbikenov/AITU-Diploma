@@ -1,0 +1,16 @@
+{
+ "schema": "LedgerEntry",
+ "value": {
+  "id": "le-1",
+  "accountId": "acc-current",
+  "amountMinor": "-100000",
+  "currency": "KZT",
+  "bookedDate": "2026-11-28",
+  "status": "posted",
+  "source": "manual",
+  "kind": "expense",
+  "categoryId": "food",
+  "merchant": "Магазин",
+  "version": 1
+ }
+}

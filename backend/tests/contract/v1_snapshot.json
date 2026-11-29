@@ -1,0 +1,495 @@
+{
+ "routes": {
+  "DELETE /daily-needs/{need_id}": "200 Ok",
+  "DELETE /goals/{goal_id}": "200 Ok",
+  "DELETE /income-sources/{inc_id}": "200 Ok",
+  "DELETE /me": "200 Ok",
+  "DELETE /merchant-rules/{rule_id}": "200 Ok",
+  "DELETE /obligations/{ob_id}": "200 Ok",
+  "DELETE /planned-payments/{pid}": "200 Ok",
+  "DELETE /rules/{target_type}/{target_id}": "200 Ok",
+  "DELETE /scenarios/{scenario_id}": "200 Ok",
+  "DELETE /transactions/{tx_id}": "200 Ok",
+  "GET /accounts": "200 [AccountOut]",
+  "GET /accounts/{account_id}/checkpoints": "200 [CheckpointOut]",
+  "GET /allocation-rules": "200 any",
+  "GET /categories": "200 [CategoryOut]",
+  "GET /dashboard/summary": "200 DashboardSummaryOut",
+  "GET /forecast/balance": "200 BalanceForecastOut",
+  "GET /forecast/month-end": "200 MonthEndForecastOut",
+  "GET /goals": "200 [GoalOut]",
+  "GET /income-allocations": "200 any",
+  "GET /income-sources": "200 [IncomeSourceOut]",
+  "GET /insights": "200 [InsightOut]",
+  "GET /insights/knowledge-base": "200 any",
+  "GET /insights/settings": "200 any",
+  "GET /insights/smart": "200 [SmartCardOut]",
+  "GET /macro/city-prices": "200 [CityPriceOut]",
+  "GET /macro/overview": "200 [MacroIndicatorOut]",
+  "GET /macro/personal-inflation": "200 PersonalInflationOut",
+  "GET /macro/series/{code}": "200 any",
+  "GET /me": "200 UserOut",
+  "GET /merchant-rules": "200 [MerchantRuleOut]",
+  "GET /money-plan": "200 any",
+  "GET /obligations": "200 [ObligationOut]",
+  "GET /obligations/calendar": "200 ObligationsCalendarOut",
+  "GET /obligations/dti-history": "200 [DtiPointOut]",
+  "GET /obligations/dti-payments": "200 [DtiPaymentOut]",
+  "GET /planned-payments": "200 [PlannedPaymentOut]",
+  "GET /profile/basis": "200 any",
+  "GET /rates": "200 RatesOut",
+  "GET /resilience": "200 ResilienceOut",
+  "GET /resilience/history": "200 [ResilienceHistoryPoint]",
+  "GET /rules/variables": "200 [RuleVariableOut]",
+  "GET /scenarios": "200 [SavedScenarioOut]",
+  "GET /scenarios/presets": "200 [ScenarioPresetOut]",
+  "GET /transactions": "200 [TransactionOut]",
+  "GET /transactions/{tx_id}/history": "200 [TransactionEditOut]",
+  "GET /transfers/candidates": "200 [TransferCandidate]",
+  "PATCH /accounts/{account_id}": "200 AccountOut",
+  "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
+  "PATCH /insights/settings": "200 any",
+  "PATCH /me": "200 UserOut",
+  "PATCH /obligations/{ob_id}": "200 ObligationOut",
+  "PATCH /planned-payments/{pid}": "200 PlannedPaymentOut",
+  "PATCH /transactions/{tx_id}": "200 TransactionOut",
+  "PATCH /transactions/{tx_id}/kind": "200 TransactionOut",
+  "POST /accounts": "201 AccountOut",
+  "POST /accounts/{account_id}/checkpoints": "201 AccountOut",
+  "POST /accounts/{account_id}/move-operations": "200 Ok",
+  "POST /auth/login": "200 AuthOut",
+  "POST /auth/register": "201 AuthOut",
+  "POST /daily-needs": "201 Ok",
+  "POST /goals": "201 Ok",
+  "POST /imports": "201 ImportReportOut",
+  "POST /imports/preview": "200 ImportPreviewOut",
+  "POST /income-allocations/{tx_id}": "200 Ok",
+  "POST /income-sources": "201 IncomeSourceOut",
+  "POST /insights/smart/hide": "200 Ok",
+  "POST /insights/smart/snooze": "200 Ok",
+  "POST /insights/{insight_id}/dismiss": "200 Ok",
+  "POST /obligations": "201 ObligationOut",
+  "POST /planned-payments": "201 PlannedPaymentOut",
+  "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
+  "POST /rules/preview": "200 RulePreviewOut",
+  "POST /scenarios": "201 Ok",
+  "POST /scenarios/run": "200 ScenarioResultOut",
+  "POST /transactions": "201 TransactionOut",
+  "POST /transactions/bulk-categorize": "200 Ok",
+  "POST /transactions/{tx_id}/restore": "200 TransactionOut",
+  "POST /transactions/{tx_id}/void": "200 TransactionOut",
+  "POST /transfers": "201 [TransactionOut]",
+  "POST /transfers/link": "200 [TransactionOut]",
+  "PUT /allocation-rules": "200 any",
+  "PUT /daily-needs/{need_id}": "200 Ok",
+  "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
+  "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut"
+ },
+ "schemas": {
+  "AccountOut": {
+   "availableBalance": "integer | null | number?",
+   "availableKzt": "integer | null | number?",
+   "balance": "integer | number",
+   "balanceAsOf": "null | string?",
+   "balanceKnown": "boolean?",
+   "balanceKzt": "integer | null | number?",
+   "balanceSource": "enum(manual,statement) | null?",
+   "bank": "string",
+   "confirmed": "boolean?",
+   "currency": "enum(EUR,KZT,RUB,USD)",
+   "currentBalance": "integer | null | number?",
+   "currentBalanceKzt": "integer | null | number?",
+   "earlyWithdrawal": "enum(lose_interest,no,yes) | null?",
+   "frozenAmount": "integer | null | number?",
+   "frozenKzt": "integer | null | number?",
+   "frozenUntil": "null | string?",
+   "id": "string",
+   "interestRate": "null | number?",
+   "kind": "enum(cash,current,deposit,savings) | null?",
+   "name": "string",
+   "numberMask": "null | string?",
+   "rate": "null | number?",
+   "rateDate": "null | string?",
+   "rateStale": "boolean?",
+   "revaluationKzt": "integer | null | number?"
+  },
+  "AuthOut": {
+   "onboarded": "boolean",
+   "token": "string",
+   "user": "UserOut"
+  },
+  "BalanceForecastOut": {
+   "as_of": "string",
+   "days": "[BalancePointOut]",
+   "model_version": "string",
+   "payments": "[PaymentOut]",
+   "riskDays": "[RiskDay]"
+  },
+  "BalancePointOut": {
+   "date": "string",
+   "p10": "integer | number",
+   "p25": "integer | number",
+   "p50": "integer | number",
+   "p75": "integer | number",
+   "p90": "integer | number"
+  },
+  "CalendarMonth": {
+   "credit": "integer | number",
+   "installment": "integer | number",
+   "month": "string",
+   "regular": "integer | number"
+  },
+  "CategoryOut": {
+   "color": "string",
+   "id": "string",
+   "name": "string"
+  },
+  "CheckpointOut": {
+   "accountId": "string",
+   "asOf": "string",
+   "balance": "integer | number",
+   "id": "string",
+   "source": "enum(manual,statement)"
+  },
+  "CityPriceOut": {
+   "change": "number",
+   "item": "string",
+   "price": "integer | number",
+   "unit": "string"
+  },
+  "Contribution": {
+   "category": "string",
+   "pp": "number"
+  },
+  "DashboardSummaryOut": {
+   "expense": "integer | number",
+   "income": "integer | number",
+   "month": "string",
+   "net": "integer | number",
+   "prevExpense": "integer | number",
+   "topCategories": "[TopCategory]"
+  },
+  "Delta": {
+   "base": "string",
+   "label": "string",
+   "scenario": "string",
+   "status": "enum(ok,risk,warn)"
+  },
+  "Driver": {
+   "delta": "integer | number",
+   "label": "string"
+  },
+  "DtiPaymentOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "id": "string",
+   "merchant": "string"
+  },
+  "DtiPointOut": {
+   "debt": "integer | number?",
+   "dti": "null | number",
+   "expectedIncome": "integer | null | number?",
+   "income": "integer | number?",
+   "incomeSource": "enum(operations)?",
+   "month": "string",
+   "payments": "integer?",
+   "status": "enum(check,incomplete_income,no_income,ok)?"
+  },
+  "GoalOut": {
+   "deadline": "string",
+   "id": "string",
+   "monthly": "integer | number",
+   "name": "string",
+   "projection": "GoalProjectionOut",
+   "saved": "integer | number",
+   "target": "integer | number"
+  },
+  "GoalProjectionOut": {
+   "etaMonth": "string",
+   "goalId": "string",
+   "onTrack": "boolean",
+   "requiredMonthly": "integer | number"
+  },
+  "ImportAccountOption": {
+   "bank": "string",
+   "currency": "string",
+   "id": "string",
+   "name": "string",
+   "numberMask": "null | string?"
+  },
+  "ImportPreviewOut": {
+   "accountName": "string",
+   "accounts": "[ImportAccountOption]",
+   "bank": "string",
+   "closingBalance": "integer | null | number?",
+   "currency": "string",
+   "matchedBy": "enum(name,number) | null?",
+   "needsChoice": "boolean",
+   "numberMask": "null | string?",
+   "operations": "integer",
+   "periodFrom": "null | string?",
+   "periodTo": "null | string?",
+   "suggestedAccountId": "null | string?",
+   "warnings": "[string]?"
+  },
+  "ImportReportOut": {
+   "accountId": "null | string?",
+   "accountName": "null | string?",
+   "bank": "string",
+   "id": "string",
+   "needsReview": "integer",
+   "parsed": "integer",
+   "period": "map<string>",
+   "status": "enum(done,failed,processing)",
+   "warnings": "[string]?"
+  },
+  "IncomeSourceOut": {
+   "amount": "integer | number",
+   "amountMax": "integer | null | number?",
+   "amountMin": "integer | null | number?",
+   "confirmed": "boolean",
+   "dayOfMonth": "integer",
+   "id": "string",
+   "name": "string",
+   "rejected": "boolean?"
+  },
+  "InsightOut": {
+   "action": "string",
+   "id": "string",
+   "status": "enum(ok,risk,warn)",
+   "title": "string",
+   "to": "string",
+   "why": "string"
+  },
+  "MacroIndicatorOut": {
+   "change": "string",
+   "code": "string",
+   "name": "string",
+   "series": "[number]",
+   "trend": "enum(down,flat,up)",
+   "value": "string",
+   "why": "string"
+  },
+  "MerchantRuleOut": {
+   "categoryId": "string",
+   "id": "string",
+   "kind": "null | string?",
+   "merchant": "string"
+  },
+  "MonthEndForecastOut": {
+   "as_of": "string",
+   "drivers": "[Driver]",
+   "high": "integer | number",
+   "low": "integer | number",
+   "median": "integer | number",
+   "model_version": "string",
+   "month": "string",
+   "pacePerDay": "integer | number",
+   "prevMonth": "integer | number",
+   "spentSoFar": "integer | number"
+  },
+  "ObligationOut": {
+   "amount": "integer | number",
+   "categoryId": "null | string?",
+   "confirmed": "boolean",
+   "dayOfMonth": "integer",
+   "debtLeft": "integer | null | number?",
+   "endsAt": "null | string?",
+   "id": "string",
+   "kind": "enum(credit,installment,rent,subscription,utility)",
+   "name": "string",
+   "rejected": "boolean?",
+   "rule": "RuleInfoOut | null?"
+  },
+  "ObligationsCalendarOut": {
+   "income": "integer | number",
+   "months": "[CalendarMonth]"
+  },
+  "Ok": {
+   "ok": "boolean?"
+  },
+  "PaymentOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "name": "string"
+  },
+  "PersonalInflationOut": {
+   "as_of": "string",
+   "contributions": "[Contribution]",
+   "model_version": "string",
+   "official": "number",
+   "personal": "number"
+  },
+  "PlannedPaymentOut": {
+   "accountId": "null | string?",
+   "amount": "integer | number",
+   "baseAmount": "integer | null | number?",
+   "categoryId": "null | string?",
+   "direction": "enum(expense,income)",
+   "dueOn": "string",
+   "dueTo": "null | string?",
+   "id": "string",
+   "left": "integer | number",
+   "mandatory": "boolean",
+   "movable": "boolean",
+   "name": "string",
+   "paid": "integer | number",
+   "repeat": "enum(once,yearly)",
+   "rule": "RuleInfoOut | null?",
+   "settlements": "[SettlementOut]?",
+   "status": "enum(cancelled,paid,partial,planned)"
+  },
+  "RateOut": {
+   "currency": "string",
+   "fetchedAt": "null | string?",
+   "rate": "number",
+   "rateDate": "string",
+   "source": "string",
+   "stale": "boolean"
+  },
+  "RatesOut": {
+   "base": "enum(KZT)?",
+   "rates": "[RateOut]",
+   "source": "string?"
+  },
+  "ResilienceComponentOut": {
+   "action": "string",
+   "explain": "string",
+   "key": "string",
+   "name": "string",
+   "status": "enum(ok,risk,warn)",
+   "value": "string"
+  },
+  "ResilienceHistoryPoint": {
+   "month": "string",
+   "score": "integer"
+  },
+  "ResilienceOut": {
+   "as_of": "string",
+   "components": "[ResilienceComponentOut]",
+   "model_version": "string",
+   "pShortfall": "number",
+   "runwayMonths": "number",
+   "score": "integer"
+  },
+  "RiskDay": {
+   "date": "string",
+   "pBelowZero": "number",
+   "reason": "string"
+  },
+  "RuleInfoOut": {
+   "amountThisMonth": "integer | null | number",
+   "amountsByMonth": "map<integer | null | number>?",
+   "estimate": "boolean",
+   "explanation": "string",
+   "expression": "string",
+   "kind": "enum(fixed_plus,formula,per_day,percent_income,percent_of)",
+   "missing": "null | string?",
+   "overridden": "boolean?",
+   "params": "object",
+   "validFrom": "string"
+  },
+  "RulePreviewOut": {
+   "amount": "integer | null | number?",
+   "error": "null | string?",
+   "errorPos": "integer | null?",
+   "estimate": "boolean?",
+   "explanation": "null | string?",
+   "expression": "null | string?",
+   "missing": "null | string?"
+  },
+  "RuleVariableOut": {
+   "description": "string",
+   "name": "string"
+  },
+  "SavedScenarioOut": {
+   "createdAt": "string",
+   "id": "string",
+   "name": "string",
+   "shocks": "[Shock]"
+  },
+  "ScenarioPresetOut": {
+   "description": "string",
+   "id": "string",
+   "name": "string",
+   "shocks": "[Shock]"
+  },
+  "ScenarioResultOut": {
+   "as_of": "string",
+   "base": "[BalancePointOut]",
+   "deltas": "[Delta]",
+   "model_version": "string",
+   "scenario": "[BalancePointOut]"
+  },
+  "SettlementOut": {
+   "amount": "integer | number",
+   "period": "string",
+   "transactionId": "string"
+  },
+  "Shock": {
+   "type": "enum(fx,income,inflation,jobloss)",
+   "value": "number"
+  },
+  "SmartCardOut": {
+   "actionIntent": "enum(review_data,review_scenario)",
+   "actionLabel": "string",
+   "critical": "boolean",
+   "entryId": "string",
+   "fact": "string",
+   "key": "string",
+   "module": "string",
+   "rank": "number",
+   "tab": "string",
+   "text": "string",
+   "tier": "integer",
+   "tierName": "string",
+   "title": "string",
+   "why": "object"
+  },
+  "TopCategory": {
+   "amount": "integer | number",
+   "categoryId": "string",
+   "prev": "integer | number"
+  },
+  "TransactionEditOut": {
+   "action": "string",
+   "after": "null | object?",
+   "at": "string",
+   "before": "null | object?"
+  },
+  "TransactionOut": {
+   "accountId": "string",
+   "amount": "integer | number",
+   "categoryId": "string",
+   "currency": "string",
+   "date": "string",
+   "id": "string",
+   "internal": "boolean?",
+   "kind": "enum(expense,income,income_interest,income_other,income_salary,transfer_own,transfer_third_party)?",
+   "kindSource": "enum(auto,user)?",
+   "merchant": "string",
+   "needsReview": "boolean",
+   "note": "null | string?",
+   "original": "null | object?",
+   "source": "enum(import,manual)?",
+   "transferGroup": "null | string?",
+   "voided": "boolean?"
+  },
+  "TransferCandidate": {
+   "inIds": "[string]",
+   "outId": "string"
+  },
+  "UserOut": {
+   "city": "string",
+   "currency": "enum(KZT)?",
+   "email": "string",
+   "essentialExpenses": "integer | null | number?",
+   "id": "string",
+   "name": "string",
+   "pinnedToday": "null | string?",
+   "plannedIncome": "integer | null | number?",
+   "timezone": "string?",
+   "workHours": "integer | null?"
+  }
+ }
+}

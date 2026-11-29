@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import CATEGORIES
-from app.core.config import as_of
+from app.core.config import DEMO_EMAIL, as_of
 from app.core.security import hash_password
 from app.models import (
     Category,
@@ -23,7 +23,6 @@ from app.parsers import synthetic
 from app.services import imports
 from app.services.ledger import add_months, month_key
 
-DEMO_EMAIL = "demo@zapas.kz"
 DEMO_PASSWORD = "demo1234"
 
 # 12 monthly points, oldest first. Endpoints of usdkzt (NBK 20.10.2026: 452.59) are real; the rest is interpolation.
@@ -52,8 +51,9 @@ SNAPSHOT_HISTORY = [70, 71, 69, 66, 64, 65, 61, 58, 60, 59, 61, 62]
 
 
 def ensure_reference_data(db: Session) -> None:
-    if db.scalar(select(Category.id).limit(1)) is None:
-        for cid, name, color, cpi, fx in CATEGORIES:
+    known = set(db.scalars(select(Category.id)))
+    for cid, name, color, cpi, fx in CATEGORIES:  # added one by one so new categories reach existing databases
+        if cid not in known:
             db.add(Category(id=cid, name=name, color=color, cpi_group=cpi, fx_sensitivity=fx))
     if db.scalar(select(MacroSeries.id).limit(1)) is None:
         first = add_months(as_of().replace(day=1), -11)
@@ -76,7 +76,7 @@ def seed_demo_user(db: Session) -> User:
     db.flush()
     db.add(MerchantRule(user_id=user.id, merchant="Glovo", category_id="cafe"))
     db.commit()
-    today = as_of()
+    today = as_of(user)
     for bank in ("kaspi", "halyk"):
         stmt = synthetic.generate(bank, today - timedelta(days=400), today - timedelta(days=1))
         imports.import_statement(db, user, stmt, source="synthetic")

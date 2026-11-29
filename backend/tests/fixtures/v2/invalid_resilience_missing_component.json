@@ -1,0 +1,9 @@
+{
+ "schema": "Resilience",
+ "valid": false,
+ "value": {
+  "modelVersion": "2",
+  "score": null,
+  "components": []
+ }
+}

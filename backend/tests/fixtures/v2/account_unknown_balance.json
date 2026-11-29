@@ -1,0 +1,14 @@
+{
+ "schema": "Account",
+ "value": {
+  "id": "acc-new",
+  "bank": "Тест Банк",
+  "name": "Новый",
+  "kind": null,
+  "currency": "USD",
+  "confirmed": false,
+  "balanceKnown": false,
+  "balanceMinor": null,
+  "version": 1
+ }
+}

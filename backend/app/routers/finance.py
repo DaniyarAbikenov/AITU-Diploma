@@ -33,6 +33,7 @@ from app.schemas import (
 from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
+from app.services.accounts import eff_amount, eff_date, is_cashflow
 from app.services.ledger import Context, add_months, build_context, month_key
 
 router = APIRouter(tags=["finance"])
@@ -40,7 +41,7 @@ MODEL = settings.model_version
 
 
 def ctx_for(db: Session, u: User) -> Context:
-    return build_context(db, u, as_of())
+    return build_context(db, u, as_of(u))
 
 
 def log_run(db: Session, u: User, kind: str, ctx: Context, params: dict, result: dict) -> None:
@@ -54,8 +55,8 @@ def summary(month: str = Query(pattern=r"^\d{4}-\d{2}$"), u: User = Depends(curr
     if not 1 <= m <= 12:
         raise ApiError(422, "month: некорректный месяц")
     prev = month_key(add_months(date(y, m, 1), -1))
-    rows = db.execute(select(Transaction.booked_on, Transaction.amount_minor, Transaction.category_id).where(
-        Transaction.user_id == u.id, Transaction.internal.is_(False))).all()
+    rows = db.execute(select(eff_date, eff_amount, Transaction.category_id).where(
+        Transaction.user_id == u.id, is_cashflow())).all()
     income = expense = prev_expense = 0
     cur_cat: dict[str, int] = {}
     prev_cat: dict[str, int] = {}
@@ -143,7 +144,7 @@ def saved_scenarios(u: User = Depends(current_user), db: Session = Depends(get_d
 
 @router.post("/scenarios", response_model=Ok, status_code=201)
 def save_scenario(body: SavedScenarioIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.add(SavedScenario(user_id=u.id, name=body.name, shocks=[s.model_dump() for s in body.shocks], created_at=as_of()))
+    db.add(SavedScenario(user_id=u.id, name=body.name, shocks=[s.model_dump() for s in body.shocks], created_at=as_of(u)))
     db.commit()
     return Ok()
 

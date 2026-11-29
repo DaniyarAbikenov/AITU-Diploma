@@ -1,0 +1,37 @@
+{
+ "schema": "MonthPlan",
+ "value": {
+  "id": "mp1",
+  "month": "2026-12",
+  "status": "draft",
+  "version": 1,
+  "number": 1,
+  "currency": "KZT",
+  "openingBalanceMinor": null,
+  "openingBalanceSource": "unknown",
+  "incomeEvents": [],
+  "expenseEvents": [],
+  "categoryBudgets": [],
+  "goalContributions": [],
+  "contingencyAllocationMinor": "0",
+  "minBalanceMinor": null,
+  "deficitMinor": null,
+  "readiness": {
+   "status": "preliminary",
+   "missingFields": [
+    "openingBalance"
+   ],
+   "staleFields": [],
+   "reasons": [
+    "Остаток на начало месяца неизвестен"
+   ],
+   "nextActions": [
+    {
+     "code": "reconcile",
+     "label": "Сверить остаток",
+     "target": "accounts"
+    }
+   ]
+  }
+ }
+}

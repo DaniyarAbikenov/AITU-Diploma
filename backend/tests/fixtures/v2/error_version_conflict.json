@@ -1,0 +1,11 @@
+{
+ "schema": "Error",
+ "value": {
+  "code": "VERSION_CONFLICT",
+  "message": "Счёт изменился, проверьте данные",
+  "fieldErrors": {},
+  "requestId": "req-1",
+  "retryable": false,
+  "currentVersion": 8
+ }
+}

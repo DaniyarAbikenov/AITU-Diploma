@@ -1,0 +1,11 @@
+{
+ "schema": "AllocationCreate",
+ "value": {
+  "accountId": "acc-reserve",
+  "goalId": "g1",
+  "amountMinor": "1000000",
+  "currency": "KZT",
+  "purpose": "reserve",
+  "clientOperationId": "op-0002"
+ }
+}

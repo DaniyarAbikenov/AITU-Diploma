@@ -1,0 +1,31 @@
+{
+ "schema": "PlanningBasis",
+ "value": {
+  "month": "2026-11",
+  "days": 30,
+  "currency": "KZT",
+  "essential": {
+   "amountMinor": "41000000",
+   "source": "auto",
+   "asOf": "2026-11-29"
+  },
+  "essentialAutoMinor": "41000000",
+  "everydayKnown": true,
+  "income": {
+   "amountMinor": null,
+   "source": "none",
+   "asOf": null
+  },
+  "incomeLowMinor": null,
+  "incomeHighMinor": null,
+  "items": [
+   {
+    "type": "need",
+    "name": "Питание",
+    "amountMinor": "15000000",
+    "perDayMinor": "500000",
+    "days": 30
+   }
+  ]
+ }
+}

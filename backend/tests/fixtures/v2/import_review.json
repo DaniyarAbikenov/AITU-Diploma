@@ -1,0 +1,41 @@
+{
+ "schema": "Import",
+ "value": {
+  "id": "im1",
+  "status": "needs_review",
+  "bank": "kaspi",
+  "format": "pdf",
+  "createdAt": "2026-11-29T05:00:00Z",
+  "binding": {
+   "suggestedAccountId": null,
+   "matchedBy": null,
+   "needsChoice": true,
+   "options": []
+  },
+  "counts": {
+   "valid": 1,
+   "duplicate": 1,
+   "ambiguous": 0,
+   "error": 0
+  },
+  "rows": [
+   {
+    "rowId": "r1",
+    "status": "valid",
+    "amountMinor": "-50000",
+    "currency": "KZT",
+    "bookedDate": "2026-11-27",
+    "merchant": "Магазин"
+   },
+   {
+    "rowId": "r2",
+    "status": "duplicate",
+    "amountMinor": "-50000",
+    "currency": "KZT",
+    "bookedDate": "2026-11-27",
+    "merchant": "Магазин",
+    "duplicateOf": "le-9"
+   }
+  ]
+ }
+}

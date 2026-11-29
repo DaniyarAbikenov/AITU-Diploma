@@ -1,0 +1,22 @@
+{
+ "schema": "ForecastRun",
+ "value": {
+  "id": "fr1",
+  "status": "succeeded",
+  "kind": "balance",
+  "modelVersion": "fc-2.0",
+  "inputVersion": "42",
+  "deterministic": {
+   "lowMinor": "100",
+   "baseMinor": "200",
+   "highMinor": "300"
+  },
+  "probabilistic": null,
+  "quality": {
+   "historyDays": 45,
+   "baseline": null,
+   "maeMinor": null,
+   "intervalCoverage": null
+  }
+ }
+}

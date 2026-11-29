@@ -1,0 +1,167 @@
+# Карта пробелов: /api/v1 → /api/v2
+
+Составлено 29.11.2026 по коду ветки `dev` (`8a67d42`) и ТЗ v1.0 §15, §18–21. Контракт — [openapi-v2.yaml](openapi-v2.yaml), решения — [../adr](../adr/README.md).
+
+v2: 99 операций. По состоянию в v1: implemented 39, partial 35, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
+
+Пакет: 2 — финансовое ядро (E2), 3 — личный старт (E3), 4 — план и факт (E4), 5 — импорт и расчёты (E5), 6 — прогресс и пилот (E6). Размер: S — до дня, M — 1–3 дня, L — больше 3 дней. Оценка предварительная, по объёму кода, не по замерам.
+
+## Общее для всех маршрутов
+
+| Что | v1 | v2 | Пакет | Размер |
+|---|---|---|---|---|
+| Деньги | JSON-число в тенге, вход `float` | строка `amountMinor` + `currency`, разбор без float, HALF_UP | 2 | M |
+| Идемпотентность | только `requestId` у `POST /transfers`, тело не сравнивается | `Idempotency-Key` + `clientOperationId` | 2 | M |
+| Версии | нет | `version` / `expectedVersion`, 409 VERSION_CONFLICT | 2 | M |
+| Чтение | без версии данных | `meta`: dataVersion, asOf, timezone, readiness, completeness | 2–3 | M |
+| Ошибки | RFC 7807 `{type,title,status,detail}`, одна ошибка поля строкой | `{code,message,fieldErrors,requestId,retryable,currentVersion?}` | 2 | S |
+| Списки | целиком или offset | cursor, limit ≤ 100, итоги по всей выборке | 2 | M |
+| Долгие задачи | синхронно | 202 + jobId | 5 | L |
+| Сессия | Bearer 12 ч, без отзыва | cookie, отзыв, CSRF | до пилота | M |
+
+## Маршруты v1
+
+| v1 | v2 | Статус | Что меняется | Пакет | Размер |
+|---|---|---|---|---|---|
+| `POST /auth/register` | остаётся в v1 | — | единая сессия, rate limit (ADR-0005) | до пилота | M |
+| `POST /auth/login` | остаётся в v1 | — | cookie, rate limit, восстановление доступа | до пилота | M |
+| `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
+| `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
+| `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |
+| `GET /accounts/{account_id}/checkpoints` | `GET /accounts/{id}/checkpoints` | implemented | единицы, обёртка meta | 2 | S |
+| `POST /accounts/{account_id}/checkpoints` | `POST /accounts/{id}/reconcile` | partial | только checkpoint, без корректирующей проводки | 2 | M |
+| `POST /accounts/{account_id}/move-operations` | `POST /accounts/{id}/move-operations` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+| `GET /allocation-rules` | `GET /income-allocation-rules` | implemented | единицы, обёртка meta | 2 | S |
+| `PUT /allocation-rules` | `PUT /income-allocation-rules` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+| `GET /categories` | `GET /categories` | implemented | единицы, обёртка meta | 2 | S |
+| `POST /daily-needs` | `POST /daily-needs` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `DELETE /daily-needs/{need_id}` | `DELETE /daily-needs/{id}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `PUT /daily-needs/{need_id}` | `PUT /daily-needs/{id}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `GET /dashboard/summary` | `GET /dashboard` | partial | чистый капитал и резерв считает клиент; долг неизвестен | 4 | M |
+| `GET /forecast/balance` | `GET /cashflow`<br>`POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | дневной прогноз без плана; календарь — месячный агрегат; синхронно; нет порога 90 дней; запуск сохраняется, но не читается по id; качества нет | 3 | L |
+| `GET /forecast/month-end` | `POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | синхронно; нет порога 90 дней; запуск сохраняется, но не читается по id; качества нет | 5 | L |
+| `GET /goals` | `GET /goals` | partial | saved — введённое число, не allocations | 2 | M |
+| `POST /goals` | `POST /goals` | partial | ответ без id; saved принимается от клиента | 2 | M |
+| `DELETE /goals/{goal_id}` | `PATCH /goals/{id}` | partial | изменения нет, только удаление | 2 | M |
+| `POST /imports` | `POST /imports/{id}/confirm` | partial | файл загружается второй раз, выбора строк нет | 5 | L |
+| `POST /imports/preview` | `POST /imports` | partial | синхронно, без строк и статусов; PDF, без CSV | 5 | L |
+| `GET /income-allocations` | `GET /income-allocations` | implemented | единицы, обёртка meta | 2 | S |
+| `POST /income-allocations/{tx_id}` | `POST /income-allocations/{ledgerEntryId}/decision` | partial | защищает сумму, но не создаёт allocation на счёте | 2 | M |
+| `GET /income-sources` | `GET /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
+| `POST /income-sources` | `POST /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
+| `DELETE /income-sources/{inc_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
+| `PATCH /income-sources/{inc_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
+| `GET /insights` | `GET /insights` | partial | два источника: старые и база знаний | 6 | M |
+| `GET /insights/knowledge-base` | `GET /insights/knowledge-base` | implemented | единицы, обёртка meta | 6 | S |
+| `GET /insights/settings` | `GET /insights/settings` | implemented | единицы, обёртка meta | 6 | S |
+| `PATCH /insights/settings` | `PATCH /insights/settings` | implemented | единицы, обёртка meta, expectedVersion | 6 | S |
+| `GET /insights/smart` | `GET /insights` | partial | два источника: старые и база знаний | 6 | M |
+| `POST /insights/smart/hide` | `POST /insights/{id}/dismiss` | partial | три разных маршрута | 6 | M |
+| `POST /insights/smart/snooze` | `POST /insights/{id}/dismiss` | partial | три разных маршрута | 6 | M |
+| `POST /insights/{insight_id}/dismiss` | `POST /insights/{id}/dismiss` | partial | три разных маршрута | 6 | M |
+| `GET /macro/city-prices` | `GET /macro/city-prices` | implemented | единицы, обёртка meta | позже | S |
+| `GET /macro/overview` | `GET /macro/overview` | implemented | единицы, обёртка meta | позже | S |
+| `GET /macro/personal-inflation` | `GET /macro/personal-inflation` | implemented | единицы, обёртка meta | позже | S |
+| `GET /macro/series/{code}` | `GET /macro/series/{code}` | implemented | единицы, обёртка meta | позже | S |
+| `DELETE /me` | `POST /deletion-requests` | partial | сразу в запросе, без повторной проверки и завершения сессий | 6 | M |
+| `GET /me` | `GET /profile` | implemented | единицы, обёртка meta | 3 | S |
+| `PATCH /me` | `PATCH /profile` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `GET /merchant-rules` | `GET /merchant-rules` | implemented | единицы, обёртка meta | 2 | S |
+| `DELETE /merchant-rules/{rule_id}` | `DELETE /merchant-rules/{id}` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+| `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге | 3 | L |
+| `GET /obligations` | `GET /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
+| `POST /obligations` | `POST /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
+| `GET /obligations/calendar` | `GET /cashflow` | partial | дневной прогноз без плана; календарь — месячный агрегат | 3 | L |
+| `GET /obligations/dti-history` | `GET /debts/dti-history` | implemented | единицы, обёртка meta | позже | S |
+| `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
+| `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
+| `PATCH /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
+| `PUT /overrides/{target_type}/{target_id}/{month}` | `PUT /calculation-rules/{targetType}/{targetId}/overrides/{month}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `GET /planned-payments` | `GET /planned-events` | partial | нет confidence, planId, version | 3 | M |
+| `POST /planned-payments` | `POST /planned-events` | partial | нет confidence и planId | 3 | M |
+| `DELETE /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
+| `PATCH /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
+| `POST /planned-payments/{pid}/settle` | `POST /settlements` | partial | сумма связи может превысить сумму операции; переплата не видна; нет идемпотентности | 2 | M |
+| `GET /profile/basis` | `GET /profile`<br>`GET /planning-basis`<br>`GET /readiness` | implemented<br>partial | есть отдельные признаки (missing, source), единого статуса нет | 3 | S |
+| `GET /rates` | `GET /rates` | implemented | единицы, обёртка meta | позже | S |
+| `GET /resilience` | `GET /resilience` | partial | балл выдаётся при неполных компонентах | 5 | L |
+| `GET /resilience/history` | `GET /resilience/history` | implemented | единицы, обёртка meta | 5 | S |
+| `POST /rules/preview` | `POST /calculation-rules/preview` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `GET /rules/variables` | `GET /calculation-rules/variables` | implemented | единицы, обёртка meta | 3 | S |
+| `DELETE /rules/{target_type}/{target_id}` | `DELETE /calculation-rules/{targetType}/{targetId}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `PUT /rules/{target_type}/{target_id}` | `PUT /calculation-rules/{targetType}/{targetId}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
+| `GET /scenarios` | `GET /scenarios` | partial | нет baseRun и resultRun | 5 | L |
+| `POST /scenarios` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
+| `GET /scenarios/presets` | `GET /scenarios/presets` | implemented | единицы, обёртка meta | 5 | S |
+| `POST /scenarios/run` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
+| `DELETE /scenarios/{scenario_id}` | `DELETE /scenarios/{id}` | implemented | единицы, обёртка meta, expectedVersion | 5 | S |
+| `GET /transactions` | `GET /transactions` | partial | offset вместо cursor, limit до 10 000, нет итогов по всей выборке | 2 | M |
+| `POST /transactions` | `POST /transactions` | partial | нет идемпотентности и версии счёта | 2 | M |
+| `POST /transactions/bulk-categorize` | `POST /transactions/bulk-categorize` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+| `DELETE /transactions/{tx_id}` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |
+| `PATCH /transactions/{tx_id}` | `POST /transactions/{id}/corrections`<br>`PATCH /transactions/{id}/classification` | partial<br>implemented | нет причины, автора и expectedVersion | 2 | M |
+| `GET /transactions/{tx_id}/history` | `GET /transactions/{id}/history` | partial | нет автора и причины | 2 | M |
+| `PATCH /transactions/{tx_id}/kind` | `PATCH /transactions/{id}/classification` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+| `POST /transactions/{tx_id}/restore` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |
+| `POST /transactions/{tx_id}/void` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |
+| `POST /transfers` | `POST /transfers` | partial | requestId без сравнения тела; проверка остатка без блокировки; 422 вместо INSUFFICIENT_FUNDS; нет allocation | 2 | M |
+| `GET /transfers/candidates` | `GET /transfers/candidates` | implemented | единицы, обёртка meta | 2 | S |
+| `POST /transfers/link` | `POST /transfers/link` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+
+## Новое в v2 (в v1 нет)
+
+| v2 | Назначение | Пакет | Размер |
+|---|---|---|---|
+| `GET /onboarding` | Состояние шагов | 3 | L |
+| `PATCH /onboarding` | Сохранить шаг | 3 | L |
+| `GET /jobs/{id}` | Статус долгой задачи | 5 | M |
+| `GET /imports` | Задачи импорта | 5 | L |
+| `GET /imports/{id}` | Статус, строки, ошибки, дубли | 5 | L |
+| `GET /budgets/{month}` | Лимиты месяца | 4 | M |
+| `PUT /budgets/{month}` | Задать лимиты | 4 | M |
+| `GET /allocations` | Распределения | 2 | M |
+| `POST /allocations` | Назначить имеющиеся деньги | 2 | M |
+| `POST /allocations/{id}/release` | Освободить распределение | 2 | M |
+| `GET /month-plans` | Планы | 3 | L |
+| `POST /month-plans` | Черновик месяца | 3 | L |
+| `GET /month-plans/{id}` | План и версия | 3 | L |
+| `PATCH /month-plans/{id}` | Изменить черновик | 3 | L |
+| `POST /month-plans/{id}/activate` | Проверить готовность и активировать | 3 | L |
+| `POST /month-plans/{id}/revise` | Новая версия активного плана | 3 | L |
+| `POST /month-plans/{id}/close` | Сверить и закрыть | 3 | L |
+| `POST /month-plans/{id}/rollover` | Черновик следующего месяца | 3 | L |
+| `POST /scenarios/{id}/apply-to-plan` | Перенести в план | 5 | L |
+| `POST /strategies/compare` | Сравнить распределение взносов | 5 | L |
+| `GET /quests` | Задания | 6 | M |
+| `POST /quests/{id}/complete` | Проверить основание награды | 6 | M |
+| `POST /lessons/{id}/answers` | Проверить ответы | 6 | M |
+| `GET /notifications` | Внутренние уведомления | 6 | M |
+| `POST /exports` | Экспорт | 6 | M |
+
+## Инварианты BR-01…BR-09 в v1
+
+Проверено чтением кода; «нарушен» — есть путь, на котором правило не выполняется, «не гарантирован» — нет механизма, который это обеспечивает.
+
+| BR | Состояние | Почему |
+|---|---|---|
+| BR-01 Единицы | нарушен на границе API | В БД целые тиыны. Вход — `float`, `to_minor` = `round(float * 100)` (двоичная дробь, округление к чётному, не HALF_UP); выход — JSON-число. Курсы и ставки в БД — Float. `PATCH /accounts` позволяет сменить валюту счёта без пересчёта остатка и операций |
+| BR-02 Остатки | нарушен | Остаток = последний checkpoint + **только ручные** операции после него. Импортированные операции после ручного checkpoint в остаток не входят; если у выписки нет остатка в шапке, остаток устаревает. Нет opening balance и статуса pending |
+| BR-03 Капитал | не гарантирован | Цели к активам не добавляются. Долг не вычитается: остаток долга необязателен, чистый капитал сервер не считает; проценты и тело платежа не разделены |
+| BR-04 Распределения | нарушен | Allocations нет. `goal.saved` — число от пользователя, может превышать деньги на счетах (сигнал R018/R105 предупреждает, не запрещает). Подтверждённое распределение поступления защищает сумму, но не привязано к счёту |
+| BR-05 Двойной учёт | частично | Связь плана с фактом есть и уникальна по операции. Сумма связи не сверяется с суммой операции. Ежемесячные платежи (`obligations`) со связью с фактом не работают: оплаченный в этом месяце платёж исключается только по дню |
+| BR-06 Даты | соблюдается | Дата локальная, «сегодня» по часовому поясу профиля (ADR-0011). Исключение: запасная дата в отчёте импорта берётся по Алматы, а не по профилю |
+| BR-07 Конкурентность | нарушен | Нет блокировок и версий. Проверка остатка и запись перевода не под одной блокировкой. Повтор `requestId` с другим телом молча возвращает первый перевод; уникального ограничения в БД на `transfer_group` нет, два одновременных запроса создадут дубль |
+| BR-08 Полнота | частично | Неизвестный остаток и доход не заменяются нулём, дефицит показан. Единого completeness нет: неподтверждённые счета исключаются без перечня в ответе, индекс устойчивости считает балл при неполных данных |
+| BR-09 Аудит | нарушен | История операций хранит до/после и время, но не автора и причину. Отмена — флаг `voided`, не проводка. Ручная операция, платёж, доход, цель и статья удаляются физически; изменения счетов, целей и правил не журналируются |
+
+## Другие расхождения с ТЗ
+
+- **D03:** вероятности и индекс выдаются без проверки 90 дней истории.
+- **Индекс:** при нехватке месяцев компонент волатильности заменяется на 0,5; ТЗ требует не выдавать балл.
+- **Точность предела:** `safeDaily` округляется вниз до тенге на сервере; ТЗ — до тиына, тенге только в интерфейсе.
+- **Горизонт:** без подтверждённого дохода конец месяца берётся автоматически; ТЗ — пользователь выбирает явно.
+- **Переводы:** v1 разрешает разные валюты с двумя суммами; ТЗ P0 — одна валюта. Оставлено (ADR-0010).
+- **Миграции:** Alembic нет, есть только добавление таблиц и колонок.
+- **Права на данные:** экспорт собирает клиент; удаление — без повторной проверки, задачи и завершения сессий.
+- **FR-02:** восстановления доступа и ограничения попыток входа нет.
+- **Сверх ТЗ в v1:** курсы НБ РК и валютные счета, заморозка депозитов, правила расчёта сумм, ежедневные потребности, распределение поступлений, предложение отложить, база знаний подсказок. Все внесены в контракт v2.
