@@ -16,6 +16,7 @@ import { LiveDebts } from "./LiveDebts";
 import { LiveGoals } from "./LiveGoals";
 import { LiveMacro } from "./LiveMacro";
 import { LiveHome } from "./LiveHome";
+import { LivePlanDates, LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
 import { TxDialog } from "./forms";
@@ -133,6 +134,8 @@ export function LiveNavigator({
     ru.footer.live(formatDay(today)),
     <>
       {tab === "home" && <LiveHome {...props} />}
+      {tab === "month" && <LivePlanMonth {...props} />}
+      {tab === "dates" && <LivePlanDates {...props} />}
       {tab === "goals" && <LiveGoals {...props} />}
       {tab === "transactions" && <LiveTransactions {...props} />}
       {tab === "calendar" && <LiveCalendar {...props} />}

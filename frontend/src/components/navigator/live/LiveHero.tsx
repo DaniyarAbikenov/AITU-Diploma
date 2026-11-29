@@ -1,0 +1,96 @@
+import { useQuery } from "@tanstack/react-query";
+import { q } from "@/api/client";
+import { ru } from "@/i18n/ru";
+import { formatDate } from "@/lib/format";
+import { formatDay } from "@/lib/navigator-live";
+import { dayCount, money } from "../model";
+import { PayHero } from "../screens/PayHero";
+import { liveStops, minus } from "./live-stops";
+import { Missing, Preliminary } from "./common";
+import type { LiveProps } from "./types";
+
+const t = ru.plan,
+  h = ru.live.home;
+
+/** The spending limit of the working mode. The figures are computed by the server only. */
+export function LiveHero(props: LiveProps) {
+  const { snap, go } = props;
+  const { data, isPending, error } = useQuery(q.moneyPlan);
+  const p = data?.plan;
+  const hasNeeds = !!data?.needs.length;
+  const title = hasNeeds ? t.title : t.titleNoNeeds;
+  if (!data || !p)
+    return (
+      <PayHero
+        title={title}
+        badge={<Preliminary />}
+        state={
+          isPending ? (
+            <p>{ru.common.loading}</p>
+          ) : error ? (
+            <p className="nav-error" role="alert">
+              {error.message}
+            </p>
+          ) : (
+            <Missing action={h.noAccountsAction} onAction={() => go("profile")}>
+              {h.noAccounts}
+            </Missing>
+          )
+        }
+      />
+    );
+  const rows: [string, string][] = [["Текущие счета и наличные", money(data.liquid ?? 0)]];
+  if (data.protected > 0) rows.push([t.protected, minus(data.protected)]);
+  rows.push(["Подтверждённые платежи в горизонте", minus(p.committed)]);
+  if (hasNeeds) rows.push([t.needs(formatDay(p.until)), minus(p.needs)]);
+  rows.push(["Дней в горизонте", ru.common.days(p.days)]);
+  return (
+    <PayHero
+      title={title}
+      badge={<Preliminary />}
+      amount={money(p.safeDaily)}
+      period={
+        <>
+          <span>до {formatDay(p.until)} включительно</span> <span>· {dayCount(p.days)}</span>
+        </>
+      }
+      alert={p.deficit > 0 ? h.deficit(money(p.deficit)) : undefined}
+      note={
+        <>
+          {data.everydayKnown ? (
+            <p>{h.ceilingNote}</p>
+          ) : (
+            <Missing action={t.addNeeds} onAction={() => go("profile")}>
+              {t.needsMissing}
+            </Missing>
+          )}
+          {!!data.setAside.amount && <p>{t.asideNote(money(data.setAside.amount))}</p>}
+          {snap.confirmedPayments.length === 0 && (
+            <Missing action="Открыть календарь" onAction={() => go("calendar")}>
+              {h.noPayments}
+            </Missing>
+          )}
+        </>
+      }
+      stops={liveStops(props, data, p)}
+      summary={
+        <>
+          {money(data.liquid ?? 0)} на счетах
+          {data.protected > 0 && <> − {money(data.protected)} отложено</>} − {money(p.committed)}{" "}
+          платежей
+          {hasNeeds && <> − {money(p.needs)} на нужды</>}, срок {dayCount(p.days)}
+        </>
+      }
+      calculation={{
+        title: h.howTitle,
+        description: `Предварительный расчёт на ${formatDate(data.asOf, true)}`,
+        rows: [...rows, ["Можно тратить в день", money(p.safeDaily)]],
+        notes: [
+          h.formula,
+          p.horizon === "income" ? h.safeIncome : h.safeMonthEnd,
+          ...(data.liquidForeign > 0 ? [t.foreign(money(data.liquidForeign))] : []),
+        ],
+      }}
+    />
+  );
+}

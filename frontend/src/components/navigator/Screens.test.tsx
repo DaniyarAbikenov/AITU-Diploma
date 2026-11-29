@@ -1,0 +1,166 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Navigator } from "./Navigator";
+import { liveStops } from "./live/live-stops";
+import type { LiveProps } from "./live/types";
+import type { MoneyPlan } from "@/api/types";
+import { accounts, db } from "@/api/mock";
+import { signIn, signOut } from "@/lib/auth";
+vi.mock("@/components/charts", () => ({
+  Chart: () => <div>График</div>,
+  FanChart: () => <div>График</div>,
+  Sparkline: () => <div>Спарклайн</div>,
+  baseAxis: () => ({}),
+}));
+
+function storage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => void values.set(k, v),
+    removeItem: (k: string) => void values.delete(k),
+    clear: () => values.clear(),
+  };
+}
+async function show(tab: string, mode: "demo" | "live" = "demo") {
+  if (mode === "live") await signIn("mock@example.com");
+  window.history.pushState({}, "", `/navigator?mode=${mode}&tab=${tab}`);
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <Navigator />
+    </QueryClientProvider>,
+  );
+  if (mode === "live")
+    await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
+  else await screen.findByTestId("nav-mode-label");
+}
+const text = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
+const all = (selector: string) => [...document.querySelectorAll(selector)].map(text);
+
+beforeEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.stubGlobal("localStorage", storage());
+  vi.stubGlobal("sessionStorage", storage());
+  vi.stubGlobal("scrollTo", () => {});
+  signOut();
+  accounts.forEach((a) =>
+    Object.assign(a, { kind: "current", confirmed: true, balanceKnown: true }),
+  );
+});
+
+describe("demo: Plan", () => {
+  it("shows the December figures taken from the calendar and says what is not set", async () => {
+    await show("month");
+    await screen.findByText("Статьи месяца");
+    expect(all(".nv-figures > div")).toEqual([
+      "На счёте 27 ноября485 000 ₸",
+      "Доход по календарю+550 000 ₸",
+      "Платежи по расписанию−177 900 ₸",
+      "Остаток по календарю857 100 ₸",
+    ]);
+    const rows = all(".nv-table tbody tr");
+    expect(rows[0]).toContain("177 900 ₸");
+    expect(rows[1]).toContain("250 000 ₸");
+    expect(rows.slice(2).every((r) => r.includes("не задано"))).toBe(true);
+    expect(screen.getByText("Разрыва по датам нет")).toBeInTheDocument();
+    expect(screen.getByText(/Самый низкий остаток до зарплаты — 307 100 ₸/)).toBeInTheDocument();
+    expect(screen.getByText(/navigator-demo-v1/)).toBeInTheDocument();
+  });
+  it("lists the remainder after each event and marks the nearest payment", async () => {
+    await show("dates");
+    await screen.findByText("Самый низкий остаток до зарплаты");
+    expect(all(".nv-dates li")).toEqual([
+      "5декАренда5 декабря. ближайший платёж · останется 340 000 ₸−145 000 ₸",
+      "10декКоммунальные услуги10 декабря. останется 307 100 ₸−32 900 ₸",
+      "25декЗарплата25 декабря. останется 857 100 ₸+550 000 ₸",
+    ]);
+    expect(document.querySelectorAll(".nv-dates li.next")).toHaveLength(1);
+  });
+});
+
+describe("demo: Operations", () => {
+  it("prints the large date once per day and filters by search", async () => {
+    await show("transactions");
+    await screen.findByText("История операций");
+    expect(all(".nv-ops .nv-date")).toEqual(["27ноя", "26ноя", "", "25ноя", "", "", "24ноя"]);
+    fireEvent.change(screen.getByLabelText("Найти операцию"), { target: { value: "аренда" } });
+    expect(all(".nv-ops .nv-date")).toEqual(["25ноя"]);
+  });
+  it("folds the categories behind a button for narrow screens", async () => {
+    await show("transactions");
+    const toggle = await screen.findByRole("button", { name: "Расходы по категориям" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("working mode uses the same screens", () => {
+  const stops = (committed: number, sts: object | null) =>
+    liveStops(
+      { today: "2026-10-19", snap: { sts, confirmedIncomes: [] } } as unknown as LiveProps,
+      { asOf: "2026-10-19", liquid: 500000, protected: 0 } as unknown as MoneyPlan,
+      {
+        days: 10,
+        until: "2026-10-28",
+        horizon: "month-end",
+        committed,
+        needs: 0,
+        safeDaily: 1000,
+        deficit: 0,
+      },
+    );
+  const dated = {
+    until: "2026-10-28",
+    committed: 30000,
+    payments: [{ date: "2026-10-21", amount: 30000, name: "Аренда" }],
+  };
+  it("draws dated payments when they cover the same period and total as the server", () => {
+    expect(stops(30000, dated).map((x) => x.kind)).toEqual(["today", "next", "salary"]);
+  });
+  it("calls the server date today only when it is the current date", () => {
+    expect(stops(30000, dated)[0].when).toBe("Сегодня, 19 октября");
+    const stale = liveStops(
+      { today: "2026-11-30", snap: { sts: null, confirmedIncomes: [] } } as unknown as LiveProps,
+      { asOf: "2026-10-19", liquid: 1, protected: 0 } as unknown as MoneyPlan,
+      {
+        days: 1,
+        until: "2026-10-19",
+        horizon: "month-end",
+        committed: 0,
+        needs: 0,
+        safeDaily: 1,
+        deficit: 0,
+      },
+    );
+    expect(stale[0].when).toBe("На 19 октября");
+  });
+  it.each([
+    ["the totals differ", 123456, dated],
+    ["the periods differ", 30000, { ...dated, until: "2026-10-31" }],
+    ["there is no dated list", 30000, null],
+  ])("draws only the server total when %s", (_, committed, sts) => {
+    const result = stops(committed, sts);
+    expect(result.some((x) => x.kind === "next")).toBe(false);
+    expect(result[1].what).toBe("Подтверждённые платежи за срок. Даты — в календаре.");
+    expect(result[1].amount).toContain(committed.toLocaleString("ru-RU").replace(/\s/g, " "));
+  });
+  it("lists confirmed events by date without inventing a remainder", async () => {
+    db.obligations[0].confirmed = true;
+    await show("dates", "live");
+    await screen.findByText(/Остаток после каждого события в «Моих данных» не считается/);
+    expect(all(".nv-dates li").length).toBeGreaterThan(0);
+    expect(all(".nv-dates li").join(" ")).not.toContain("останется");
+  });
+  it("shows a month with unknown values as not entered, not as zero", async () => {
+    await show("month", "live");
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Доходы")).toBeInTheDocument();
+    expect(within(table).getByText("Все расходы")).toBeInTheDocument();
+    expect(all(".nv-figures dt")).toHaveLength(4);
+  });
+});

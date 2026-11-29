@@ -40,6 +40,8 @@ export const tabs = [
   { id: "goals", name: ru.tabs.goals, icon: Target },
   { id: "transactions", name: ru.tabs.transactions, icon: Wallet },
   { id: "calendar", name: ru.tabs.calendar, icon: CalendarDays },
+  { id: "month", name: ru.tabs.month, icon: CalendarDays },
+  { id: "dates", name: ru.tabs.dates, icon: CalendarDays },
   { id: "forecast", name: ru.tabs.forecast, icon: TrendingUp },
   { id: "debts", name: ru.tabs.debts, icon: CreditCard },
   { id: "macro", name: ru.tabs.macro, icon: Globe2 },
@@ -48,11 +50,11 @@ export const tabs = [
 ] as const;
 export type Tab = (typeof tabs)[number]["id"];
 /** Views that live inside the "Plan" section. */
-export const PLAN_VIEWS = ["forecast", "debts", "macro"] as const;
+export const PLAN_VIEWS = ["month", "dates", "forecast", "debts", "macro"] as const;
 /** The six sections of the sidebar; `tab` is the view a section opens. */
 export const SECTIONS = [
   { key: "home", name: ru.tabs.home, tab: "home", icon: LayoutDashboard },
-  { key: "plan", name: ru.nav.plan, tab: "forecast", icon: TrendingUp },
+  { key: "plan", name: ru.nav.plan, tab: "month", icon: TrendingUp },
   { key: "calendar", name: ru.tabs.calendar, tab: "calendar", icon: CalendarDays },
   { key: "transactions", name: ru.tabs.transactions, tab: "transactions", icon: Wallet },
   { key: "goals", name: ru.tabs.goals, tab: "goals", icon: Target },
@@ -76,7 +78,6 @@ export type Modal =
   | { type: "transfer"; goal: NavGoal }
   | { type: "goal" }
   | { type: "strategy" }
-  | { type: "safe" }
   | { type: "score" }
   | { type: "lesson" }
   | { type: "delete"; entry: NavTransaction }

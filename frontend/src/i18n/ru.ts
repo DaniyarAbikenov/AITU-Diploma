@@ -33,6 +33,8 @@ export const ru = {
     goals: "Цели",
     transactions: "Операции",
     calendar: "Календарь",
+    month: "Месяц",
+    dates: "По датам",
     forecast: "Прогноз",
     debts: "Долги",
     macro: "Цены и курс",

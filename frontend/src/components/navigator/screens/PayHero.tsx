@@ -1,0 +1,129 @@
+import { useState, type ReactNode } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+export type Stop = {
+  key: string;
+  kind: "today" | "next" | "payment" | "more" | "info" | "salary";
+  when: string;
+  /** Words that mark the nearest payment: colour alone does not carry it. */
+  flag?: string;
+  what: string;
+  amount?: string;
+};
+export type Calculation = {
+  title: string;
+  description: string;
+  rows: [label: string, value: string][];
+  notes: ReactNode[];
+};
+
+/**
+ * The answer of the overview: the daily limit, the dated way ahead and the arithmetic behind it.
+ * Stops are spaced evenly, so the line shows order, not duration.
+ */
+export function PayHero({
+  title,
+  badge,
+  action,
+  state,
+  amount,
+  period,
+  alert,
+  note,
+  stops = [],
+  summary,
+  calculation,
+}: {
+  title: string;
+  badge?: ReactNode;
+  action?: ReactNode;
+  /** Shown instead of the figures: loading, an error or the data that is missing. */
+  state?: ReactNode;
+  amount?: string;
+  period?: ReactNode;
+  alert?: string;
+  note?: ReactNode;
+  stops?: Stop[];
+  summary?: ReactNode;
+  calculation?: Calculation;
+}) {
+  const [how, setHow] = useState(false);
+  return (
+    <section className="nv-hero" aria-labelledby="nv-hero-title">
+      <div className="nv-hero-head">
+        <h2 id="nv-hero-title">{title}</h2>
+        {badge}
+        {action}
+      </div>
+      {state ? (
+        <div className="nv-hero-state">{state}</div>
+      ) : (
+        <>
+          <p className="nv-hero-amount">
+            <strong>{amount}</strong> <span>в день</span>
+          </p>
+          <p className="nv-hero-period">{period}</p>
+          {alert && <p className="nv-hero-alert">{alert}</p>}
+          {note && <div className="nv-hero-note">{note}</div>}
+          {stops.length > 0 && (
+            <ol className="nv-stops" aria-label="Что впереди">
+              {stops.map((s) => (
+                <li key={s.key} className={s.kind}>
+                  <span className="when">
+                    {s.when}
+                    {s.flag && <b> · {s.flag}</b>}
+                  </span>
+                  {s.kind === "more" && calculation ? (
+                    <button className="what" onClick={() => setHow(true)}>
+                      {s.what}
+                    </button>
+                  ) : (
+                    <span className="what">{s.what}</span>
+                  )}
+                  {s.amount && <strong>{s.amount}</strong>}
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="nv-hero-foot">
+            {summary && <p>{summary}</p>}
+            {calculation && (
+              <button className="nv-hero-link" onClick={() => setHow(true)}>
+                Как мы это посчитали?
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {calculation && (
+        <Dialog open={how} onOpenChange={setHow}>
+          <DialogContent className="navigator nav-dialog">
+            <DialogHeader>
+              <DialogTitle>{calculation.title}</DialogTitle>
+              <DialogDescription>{calculation.description}</DialogDescription>
+            </DialogHeader>
+            <div className="nav-formula">
+              {calculation.rows.map(([label, value], i) => (
+                <div key={`${label}-${i}`}>
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+            {calculation.notes.map((n, i) => (
+              <div key={i} className="nav-small">
+                {n}
+              </div>
+            ))}
+          </DialogContent>
+        </Dialog>
+      )}
+    </section>
+  );
+}

@@ -1,5 +1,6 @@
 @import "./tokens.css";
 @import "./shell.css";
+@import "./screens.css";
 
 .navigator {
   font-family:
@@ -91,11 +92,6 @@
   background: #fff;
   color: #315844;
 }
-.nav-top-grid {
-  display: grid;
-  grid-template-columns: 1.8fr 1fr;
-  gap: 21px;
-}
 .nav-mini-circle {
   display: grid;
   place-items: center;
@@ -103,47 +99,6 @@
   background: #d5e7d2;
   width: 17px;
   height: 17px;
-}
-.nav-safe {
-  border-radius: 15px;
-  padding: 27px 28px;
-  background: var(--nv-deep);
-  color: #fff;
-  position: relative;
-  overflow: hidden;
-}
-.nav-safe > .nav-between {
-  font-size: 12px;
-}
-.nav-safe > .nav-between button {
-  color: #b3d2bd;
-}
-.nav-safe-amount {
-  font-size: 43px;
-  font-weight: 600;
-  letter-spacing: -1.5px;
-  margin: 14px 0 8px !important;
-  line-height: 1.2;
-}
-.nav-safe > p:not(.nav-safe-amount) {
-  font-size: 12px;
-  color: #c7dacd;
-  line-height: 1.8;
-}
-.nav-safe-line {
-  height: 1px;
-  background: #ffffff23;
-  margin: 20px 0 15px;
-}
-.nav-safe .nav-between strong {
-  font-size: 12px;
-}
-.nav-safe-link {
-  font-size: 12px;
-  margin-top: 16px;
-  color: #c5dbcc;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .nav-between {
   display: flex;
@@ -202,26 +157,6 @@
   font-weight: 400;
   font-style: normal;
   color: var(--nv-muted);
-}
-.nav-ring {
-  width: 43px;
-  height: 43px;
-  margin-left: auto;
-  flex-shrink: 0;
-  padding: 4px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-.nav-ring > span {
-  background: white;
-  border-radius: 50%;
-  width: 35px;
-  height: 35px;
-  font-size: 12px;
-  display: grid;
-  place-items: center;
-  color: #3b8060;
 }
 .nav-section-title {
   display: flex;
@@ -329,41 +264,6 @@
   font-size: 12px;
   color: var(--nv-muted);
 }
-.nav-tip {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  border: 1px solid #e1e9d9;
-  border-radius: 10px;
-  background: #f0f4e9;
-  padding: 16px 20px;
-  margin: 20px 0 25px;
-  color: #6a8052;
-}
-.nav-tip strong {
-  font-size: 12px;
-  font-weight: 600;
-  color: #4f6542;
-}
-.nav-tip p {
-  font-size: 12px;
-  margin-top: 2px;
-}
-.nav-tip > button {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.nav-tip > button:last-child {
-  margin-left: 9px;
-  color: var(--nv-muted);
-}
-.nav-bottom-grid {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 20px;
-}
 .nav-panel {
   background: #fff;
   border: 1px solid #e2e8e3;
@@ -394,46 +294,6 @@
   font-weight: 600;
   letter-spacing: -0.7px;
   margin-top: 5px !important;
-}
-.nav-transaction {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  width: 100%;
-  text-align: left;
-  padding: 13px 0;
-  border-bottom: 1px solid #f0f2ef;
-}
-.nav-transaction:last-child {
-  border: 0;
-}
-.nav-transaction .nav-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-}
-.nav-transaction-name {
-  flex: 1;
-  min-width: 0;
-}
-.nav-transaction-name strong {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.nav-transaction small {
-  display: block;
-  font-size: 12px;
-  color: var(--nv-muted);
-  margin-top: 2px;
-}
-.nav-transaction > strong {
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 .nav-positive {
   color: #30845a !important;
@@ -787,12 +647,6 @@
   color: var(--nv-muted);
 }
 @media (min-width: 1550px) {
-  .nav-safe {
-    padding: 32px;
-  }
-  .nav-safe-amount {
-    font-size: 48px;
-  }
   .nav-kpis small {
     font-size: 12px;
   }
@@ -802,27 +656,14 @@
   .nav-goal-bottom {
     font-size: 12px;
   }
-  .nav-transaction-name strong,
-  .nav-transaction > strong {
-    font-size: 14px;
-  }
 }
 @media (max-width: 1200px) {
-  .nav-safe {
-    padding: 25px 20px;
-  }
-  .nav-safe-amount {
-    font-size: 35px;
-  }
   .nav-kpis {
     gap: 10px;
   }
   .nav-kpis > button {
     padding: 15px;
     gap: 9px;
-  }
-  .nav-ring {
-    display: none;
   }
   .nav-kpis strong {
     font-size: 22px;
@@ -839,12 +680,6 @@
   .nav-goal-amount > span {
     display: block;
   }
-  .nav-tip {
-    padding: 13px;
-  }
-  .nav-tip p {
-    font-size: 12px;
-  }
   .nav-simulation {
     grid-template-columns: 270px 1fr;
   }
@@ -855,19 +690,6 @@
   }
 }
 @media (max-width: 900px) {
-  .nav-top-grid {
-    grid-template-columns: 1.6fr 1fr;
-    gap: 14px;
-  }
-  .nav-safe-amount {
-    font-size: 31px;
-  }
-  .nav-safe > p:not(.nav-safe-amount) {
-    font-size: 12px;
-  }
-  .nav-safe > .nav-between {
-    font-size: 12px;
-  }
   .nav-kpi-icon {
     display: none;
   }
@@ -879,14 +701,8 @@
     gap: 6px;
     flex-direction: column;
   }
-  .nav-bottom-grid {
-    grid-template-columns: 1fr 1fr;
-  }
   .nav-panel {
     padding: 20px;
-  }
-  .nav-tip > button {
-    font-size: 12px;
   }
   .nav-simulation {
     grid-template-columns: 1fr;
@@ -901,31 +717,6 @@
 @media (max-width: 650px) {
   .navigator {
     font-size: 14px;
-  }
-  .nav-top-grid {
-    grid-template-columns: 1fr;
-  }
-  .nav-safe {
-    padding: 23px;
-  }
-  .nav-safe-amount {
-    font-size: 43px;
-    margin: 13px 0 !important;
-  }
-  .nav-safe > .nav-between {
-    font-size: 14px;
-  }
-  .nav-safe > p:not(.nav-safe-amount) {
-    font-size: 14px;
-  }
-  .nav-safe > .nav-between strong {
-    font-size: 14px;
-  }
-  .nav-safe-link {
-    font-size: 12px;
-  }
-  .nav-safe-line {
-    margin: 17px 0;
   }
   .nav-kpis {
     grid-template-columns: 1fr;
@@ -951,9 +742,6 @@
   .nav-kpis strong {
     font-size: 27px;
     margin: 2px 0;
-  }
-  .nav-ring {
-    display: grid;
   }
   .nav-section-title h2 {
     font-size: 17px;
@@ -986,47 +774,11 @@
   .nav-text-button {
     font-size: 12px !important;
   }
-  .nav-tip {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 9px;
-    padding: 16px;
-  }
-  .nav-tip > svg {
-    width: 19px;
-  }
-  .nav-tip > div {
-    flex: 1;
-    min-width: 220px;
-  }
-  .nav-tip strong {
-    font-size: 14px;
-  }
-  .nav-tip p {
-    font-size: 12px;
-  }
-  .nav-tip > button {
-    font-size: 12px;
-    margin: 4px 0 0 27px;
-  }
-  .nav-tip > button:last-child {
-    margin-left: auto;
-  }
-  .nav-bottom-grid {
-    grid-template-columns: 1fr;
-  }
   .nav-panel {
     padding: 21px;
   }
   .nav-panel-heading h2 {
     font-size: 17px;
-  }
-  .nav-transaction-name strong,
-  .nav-transaction > strong {
-    font-size: 14px;
-  }
-  .nav-transaction small {
-    font-size: 12px;
   }
   .nav-small {
     font-size: 12px !important;
@@ -1143,11 +895,8 @@
 .navigator {
   font-size: 16px;
 }
-.nav-transaction-name strong,
-.nav-transaction > strong,
 .nav-goal-bottom,
 .nav-field,
-.nav-safe > .nav-between,
 .nav-budget-grid .nav-between,
 .nav-account {
   font-size: 14px;
@@ -1159,31 +908,12 @@
 .nav-eyebrow {
   font-size: 12px !important;
 }
-.nav-safe-link {
-  font-size: 14px;
-}
-.nav-safe > p:not(.nav-safe-amount) {
-  font-size: 14px;
-}
 .nav-goal .nav-tag {
   font-size: 12px;
 }
 .nav-goal-amount > span {
   display: block;
   font-size: 12px;
-}
-.nav-tip {
-  flex-wrap: wrap;
-}
-.nav-tip > div {
-  flex: 1;
-  min-width: 210px;
-}
-.nav-safe {
-  min-width: 0;
-}
-.nav-safe-amount {
-  font-size: clamp(28px, 3vw, 43px);
 }
 .nav-dialog .nav-small {
   font-size: 14px !important;
@@ -1202,9 +932,6 @@
 @media (max-width: 650px) {
   .nav-calendar {
     display: none;
-  }
-  .nav-safe-amount {
-    font-size: 43px;
   }
 }
 
@@ -1316,25 +1043,6 @@
   .nav-mode-switch button svg {
     display: none;
   }
-}
-.nav-safe .nav-formula > div {
-  border-bottom-color: rgb(255 255 255 / 0.18);
-  padding: 8px 0;
-  font-size: 13px;
-  color: inherit;
-}
-.nav-safe .nav-small,
-.nav-safe .nav-note {
-  color: inherit;
-  opacity: 0.9;
-}
-.nav-safe .nav-note {
-  background: rgb(255 255 255 / 0.08);
-  border-color: rgb(255 255 255 / 0.3);
-}
-.nav-safe .nav-text-button {
-  color: inherit;
-  text-decoration: underline;
 }
 /* long panel actions wrap under the title on narrow screens instead of widening the page */
 .nav-panel-heading {
@@ -1502,217 +1210,8 @@
 .nav-basis {
   margin-top: 20px;
 }
-
-/* Demo overview: the daily limit and the dated way to the salary. */
-.nav-route {
-  container-type: inline-size;
-  margin-bottom: 16px;
-  padding: 30px 34px 24px;
-  border-radius: 15px;
-  background: var(--nv-deep);
-  color: #fff;
-}
-.navigator .nav-route h1 {
-  font-family: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: normal;
-}
-.nav-route-amount {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 12px;
-  margin-top: 4px !important;
-  font-variant-numeric: tabular-nums;
-}
-.nav-route-amount strong {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: clamp(40px, 7cqi, 64px);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-}
-.nav-route-amount span {
-  font-size: 20px;
-  font-weight: 600;
-}
-.nav-route-period {
-  font-size: 17px;
-  font-weight: 700;
-}
 /* Break between the end date and the day count, not inside either. */
-.nav-route-period span {
-  display: inline-block;
-}
-.nav-route-note {
-  max-width: 65ch;
-  margin-top: 6px !important;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #cfe0d5;
-  text-wrap: pretty;
-}
-.nav-route-stops {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  margin: 30px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.nav-route-stops li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
-  padding: 28px 18px 0 0;
-  overflow-wrap: anywhere;
-}
 /* The mark on the line and the line to the following stop. */
-.nav-route-stops li::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  border: 3px solid #cfe0d5;
-  border-radius: 50%;
-}
-.nav-route-stops li.today::before {
-  background: #cfe0d5;
-}
-.nav-route-stops li.next::before {
-  border-color: #f6d98c;
-  background: #f6d98c;
-}
-.nav-route-stops li.salary::before {
-  border-radius: 2px;
-  transform: rotate(45deg) scale(0.85);
-}
-.nav-route-stops li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 6px;
-  right: 4px;
-  left: 18px;
-  height: 2px;
-  background: #ffffff45;
-}
-.nav-route-stops .when {
-  font-size: 14px;
-  line-height: 1.45;
-  color: #cfe0d5;
-}
-.nav-route-stops .when b {
-  font-weight: 700;
-  color: #f6d98c;
-}
-.nav-route-stops .what {
-  font-size: 15px;
-  line-height: 1.45;
-}
-.navigator .nav-route-stops button.what {
-  min-height: 44px;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.nav-route-stops strong {
-  margin-top: auto;
-  font-size: 19px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.nav-route-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin-top: 24px;
-  padding-top: 18px;
-  border-top: 1px solid #ffffff2b;
-}
-.nav-route-foot p {
-  font-size: 15px;
-  line-height: 1.6;
-  font-variant-numeric: tabular-nums;
-}
-.navigator .nav-route-link {
-  min-height: 44px;
-  font-size: 14px;
-  color: #cfe0d5;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.navigator .nav-route .nav-primary {
-  min-height: 44px;
-  background: #fff;
-  color: #1b4f3b;
-}
-.navigator .nav-route :focus-visible {
-  outline: 2px solid #f6d98c;
-  outline-offset: 3px;
-}
 @container (max-width: 640px) {
-  .nav-route-stops {
-    grid-auto-flow: row;
-    margin-top: 18px;
-  }
-  .nav-route-stops li {
-    flex-flow: row wrap;
-    align-items: baseline;
-    gap: 0 12px;
-    padding: 0 0 12px 28px;
-  }
-  .nav-route-stops li:last-child {
-    padding-bottom: 0;
-  }
-  .nav-route-stops li::before {
-    top: 3px;
-  }
-  .nav-route-stops li:not(:last-child)::after {
-    top: 21px;
-    right: auto;
-    bottom: -1px;
-    left: 6px;
-    width: 2px;
-    height: auto;
-  }
-  .nav-route-stops .when {
-    flex-basis: 100%;
-    font-size: 13px;
-  }
   /* A long name keeps a readable column; the amount moves to its own line instead. */
-  .nav-route-stops .what {
-    flex: 1 1 8em;
-    min-width: 0;
-  }
-  .nav-route-stops strong {
-    margin: 0 0 0 auto;
-    font-size: 16px;
-  }
-  .nav-route-foot {
-    margin-top: 16px;
-    padding-top: 12px;
-  }
-  .navigator .nav-route-foot > .nav-primary {
-    justify-content: center;
-    width: 100%;
-  }
-}
-@media (max-width: 650px) {
-  .nav-route {
-    padding: 20px 20px 18px;
-  }
-}
-@media (max-width: 380px) {
-  .nav-route-period {
-    font-size: 15px;
-  }
 }

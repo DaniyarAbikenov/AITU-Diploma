@@ -119,7 +119,6 @@ export function NavigatorFrame({
   go,
   name,
   action,
-  hideHeading,
   error,
   footer,
   children,
@@ -131,8 +130,6 @@ export function NavigatorFrame({
   go: (t: Tab) => void;
   name: string;
   action?: ReactNode;
-  /** The screen brings its own first heading. */
-  hideHeading?: boolean;
   error?: ReactNode;
   footer: string;
   children: ReactNode;
@@ -180,12 +177,10 @@ export function NavigatorFrame({
           </span>
         </header>
         <main className="nav-main">
-          {!hideHeading && (
-            <div className="nav-page-heading">
-              <h1>{section === "plan" ? ru.nav.plan : ru.tabs[tab]}</h1>
-              {action}
-            </div>
-          )}
+          <div className="nav-page-heading">
+            <h1>{section === "plan" ? ru.nav.plan : ru.tabs[tab]}</h1>
+            {action}
+          </div>
           {section === "plan" && (
             <nav className="nav-subnav" aria-label={ru.nav.planLabel}>
               {PLAN_VIEWS.map((view) => (

@@ -75,15 +75,23 @@ describe("Navigator shell", () => {
     await show();
     fireEvent.click(nav("Разделы навигатора").getByRole("button", { name: "План" }));
     expect(screen.getByRole("heading", { level: 1, name: "План" })).toBeInTheDocument();
-    expect(names("Разделы плана")).toEqual(["Прогноз", "Долги", "Цены и курс"]);
-    expect(current("Разделы плана")).toEqual(["Прогноз"]);
+    expect(names("Разделы плана")).toEqual([
+      "Месяц",
+      "По датам",
+      "Прогноз",
+      "Долги",
+      "Цены и курс",
+    ]);
+    expect(current("Разделы плана")).toEqual(["Месяц"]);
     fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Долги" }));
     expect(current("Разделы плана")).toEqual(["Долги"]);
     expect(current("Разделы навигатора")).toEqual(["План"]);
     expect(current("Мобильная навигация")).toEqual(["План"]);
   });
   it.each([
-    ["plan", "План", "Прогноз"],
+    ["plan", "План", "Месяц"],
+    ["month", "План", "Месяц"],
+    ["dates", "План", "По датам"],
     ["forecast", "План", "Прогноз"],
     ["debts", "План", "Долги"],
     ["macro", "План", "Цены и курс"],

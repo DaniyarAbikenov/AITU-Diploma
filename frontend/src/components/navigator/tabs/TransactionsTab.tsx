@@ -1,7 +1,15 @@
-import { Search } from "lucide-react";
-import { TransactionRows } from "../TransactionRows";
-import { Panel, Progress } from "../shared";
-import { compact, money, type DemoTabProps } from "../model";
+import { OperationsScreen } from "../screens/OperationsScreen";
+import { Progress } from "../shared";
+import { money, type DemoTabProps } from "../model";
+import { demoOpRows } from "./demo-rows";
+
+const BUDGETS = [
+  ["Продукты", 80000],
+  ["Кафе", 30000],
+  ["Транспорт", 25000],
+  ["Дом", 180000],
+  ["Другое", 30000],
+] as const;
 
 export function TransactionsTab({
   s,
@@ -17,82 +25,68 @@ export function TransactionsTab({
   filter: string;
   setFilter: (v: string) => void;
 }) {
+  const rows = s.transactions.filter(
+    (t) =>
+      (filter === "all" || t.kind === filter) &&
+      `${t.name} ${t.category}`.toLowerCase().includes(search.toLowerCase()),
+  );
   return (
-    <>
-      <div className="nav-kpis compact">
-        <Panel>
-          <p>Текущий счёт</p>
-          <h2>{money(m.checking)}</h2>
-        </Panel>
-        <Panel>
-          <p>Накопительный счёт</p>
-          <h2>{money(m.savings)}</h2>
-        </Panel>
-        <Panel>
-          <p>Расходы в демо-периоде</p>
-          <h2>{money(m.expenses)}</h2>
-        </Panel>
-      </div>
-      <Panel title="История операций">
-        <div className="nav-filters">
-          <label className="nav-search">
-            <Search size={18} />
-            <input
-              placeholder="Найти операцию"
-              aria-label="Найти операцию"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          <select
-            aria-label="Тип операции"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">Все операции</option>
-            <option value="expense">Расходы</option>
-            <option value="income">Доходы</option>
-            <option value="transfer">Переводы в цели</option>
-          </select>
-        </div>
-        <TransactionRows
-          open={open}
-          rows={s.transactions.filter(
-            (t) =>
-              (filter === "all" || t.kind === filter) &&
-              `${t.name} ${t.category}`.toLowerCase().includes(search.toLowerCase()),
-          )}
-        />
-      </Panel>
-      <Panel title="Расходы по категориям">
-        <div className="nav-budget-grid">
-          {["Продукты", "Кафе", "Транспорт", "Дом", "Другое"].map((cat, i) => {
-            const spent = s.transactions
-                .filter((t) => t.kind === "expense" && t.category === cat)
-                .reduce((a, t) => a + t.amount, 0),
-              budget = [80000, 30000, 25000, 180000, 30000][i];
-            return (
-              <div key={cat}>
-                <div className="nav-between">
-                  <strong>{cat}</strong>
-                  <span className={spent > budget ? "nav-danger" : ""}>
-                    {money(spent)} / {compact(budget)}
-                  </span>
+    <OperationsScreen
+      figures={[
+        { label: "Текущий счёт", value: money(m.checking) },
+        { label: "Накопительный счёт", value: money(m.savings) },
+        { label: "Расходы в демо-периоде", value: money(m.expenses) },
+      ]}
+      listTitle="История операций"
+      search={{ label: "Найти операцию", value: search, onChange: setSearch }}
+      filters={
+        <select
+          aria-label="Тип операции"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="all">Все операции</option>
+          <option value="expense">Расходы</option>
+          <option value="income">Доходы</option>
+          <option value="transfer">Переводы в цели</option>
+        </select>
+      }
+      rows={demoOpRows(rows, open)}
+      empty={{ title: "Пока нет операций", text: "Измените фильтр или добавьте первую операцию." }}
+      aside={{
+        title: "Расходы по категориям",
+        content: (
+          <section className="nv-block">
+            <div className="nv-block-head">
+              <h2>Расходы по категориям</h2>
+            </div>
+            {BUDGETS.map(([name, budget]) => {
+              const spent = s.transactions
+                .filter((t) => t.kind === "expense" && t.category === name)
+                .reduce((a, t) => a + t.amount, 0);
+              return (
+                <div key={name} className="nv-category">
+                  <div>
+                    <strong>{name}</strong>
+                    <span className={spent > budget ? "nav-danger" : ""}>
+                      {money(spent)} из {money(budget)}
+                    </span>
+                  </div>
+                  <Progress value={(spent / budget) * 100} label={`Бюджет ${name}`} />
+                  {spent > budget && (
+                    <p className="nav-small nav-danger">
+                      Выше демонстрационного лимита на {money(spent - budget)}
+                    </p>
+                  )}
                 </div>
-                <Progress value={(spent / budget) * 100} label={`Бюджет ${cat}`} />
-                {spent > budget && (
-                  <p className="nav-small nav-danger">
-                    Выше демонстрационного лимита на {money(spent - budget)}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <p className="nav-small">
-          Демонстрационные месячные лимиты. История содержит операции за 24–27 ноября.
-        </p>
-      </Panel>
-    </>
+              );
+            })}
+            <p className="nv-hint">
+              Демонстрационные месячные лимиты. История содержит операции за 24–27 ноября.
+            </p>
+          </section>
+        ),
+      }}
+    />
   );
 }

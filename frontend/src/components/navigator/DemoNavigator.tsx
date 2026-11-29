@@ -12,6 +12,7 @@ import { CalendarTab } from "./tabs/CalendarTab";
 import { ForecastTab } from "./tabs/ForecastTab";
 import { GoalsTab } from "./tabs/GoalsTab";
 import { HomeTab } from "./tabs/HomeTab";
+import { DemoPlanDates, DemoPlanMonth } from "./tabs/PlanTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { QuestsTab } from "./tabs/QuestsTab";
 import { TransactionsTab } from "./tabs/TransactionsTab";
@@ -111,7 +112,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       tab={tab}
       go={go}
       name={s.name}
-      hideHeading={tab === "home"}
       action={
         <button className="nav-primary" onClick={() => open({ type: "transaction" })}>
           <Plus size={18} /> <span className="nav-action-text">Добавить операцию</span>
@@ -147,7 +147,9 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
         </>
       }
     >
-      {tab === "home" && <HomeTab {...props} months={months} lost={lost} extra={extra} />}
+      {tab === "home" && <HomeTab {...props} />}
+      {tab === "month" && <DemoPlanMonth s={s} go={go} />}
+      {tab === "dates" && <DemoPlanDates s={s} />}
       {tab === "goals" && <GoalsTab {...props} />}
       {tab === "transactions" && (
         <TransactionsTab

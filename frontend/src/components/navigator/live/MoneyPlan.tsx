@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Info, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { AllocationRule, DailyNeed, DailyNeedIn, Obligation, SplitItem } from "@/api/types";
 import { ru } from "@/i18n/ru";
@@ -13,90 +13,6 @@ import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
 
 const t = ru.plan;
-const minus = (n: number) => (n ? `−${money(n)}` : money(0));
-
-/** The spending limit: everyday needs first, then the ceiling above them. Computed by the server only. */
-export function SpendingLimit({ snap, go }: LiveProps) {
-  const [how, setHow] = useState(false);
-  const { data, isPending, error } = useQuery(q.moneyPlan);
-  const h = ru.live.home,
-    p = data?.plan;
-  const hasNeeds = !!data?.needs.length;
-  return (
-    <section className="nav-safe" aria-label={t.titleNoNeeds}>
-      <div className="nav-between">
-        <span>
-          {hasNeeds ? t.title : t.titleNoNeeds} <Preliminary />
-        </span>
-        <button aria-label={h.howTitle} onClick={() => setHow(!how)}>
-          <Info size={19} />
-        </button>
-      </div>
-      {isPending ? (
-        <p>{ru.common.loading}</p>
-      ) : error ? (
-        <p className="nav-error" role="alert">
-          {error.message}
-        </p>
-      ) : !p ? (
-        <Missing action={h.noAccountsAction} onAction={() => go("profile")}>
-          {h.noAccounts}
-        </Missing>
-      ) : (
-        <>
-          <p className="nav-safe-amount">{money(p.safeDaily)}</p>
-          <p>{h.safeUntil(formatDay(p.until))}</p>
-          {data.everydayKnown ? (
-            <p className="nav-small">{h.ceilingNote}</p>
-          ) : (
-            <Missing action={t.addNeeds} onAction={() => go("profile")}>
-              {t.needsMissing}
-            </Missing>
-          )}
-          {!!data.setAside.amount && <p>{t.asideNote(money(data.setAside.amount))}</p>}
-          {p.deficit > 0 && <p className="nav-warning">{h.deficit(money(p.deficit))}</p>}
-          <div className="nav-safe-line" />
-          <div className="nav-formula">
-            <div>
-              <span>Текущие счета и наличные</span>
-              <strong>{money(data.liquid ?? 0)}</strong>
-            </div>
-            {data.protected > 0 && (
-              <div>
-                <span>{t.protected}</span>
-                <strong>{minus(data.protected)}</strong>
-              </div>
-            )}
-            <div>
-              <span>Подтверждённые платежи в горизонте</span>
-              <strong>{minus(p.committed)}</strong>
-            </div>
-            {hasNeeds && (
-              <div>
-                <span>{t.needs(formatDay(p.until))}</span>
-                <strong>{minus(p.needs)}</strong>
-              </div>
-            )}
-            <div>
-              <span>Дней в горизонте</span>
-              <strong>{ru.common.days(p.days)}</strong>
-            </div>
-          </div>
-          {data.liquidForeign > 0 && (
-            <p className="nav-small">{t.foreign(money(data.liquidForeign))}</p>
-          )}
-          <p className="nav-small">{p.horizon === "income" ? h.safeIncome : h.safeMonthEnd}</p>
-          {snap.confirmedPayments.length === 0 && (
-            <Missing action="Открыть календарь" onAction={() => go("calendar")}>
-              {h.noPayments}
-            </Missing>
-          )}
-        </>
-      )}
-      {how && <p className="nav-small">{h.formula}</p>}
-    </section>
-  );
-}
 
 function Split({ items }: { items: SplitItem[] }) {
   return (
