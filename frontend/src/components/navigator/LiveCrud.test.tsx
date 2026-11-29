@@ -30,7 +30,7 @@ async function open(tab?: string) {
       <Navigator />
     </QueryClientProvider>,
   );
-  await screen.findByText("ДОБРЫЙ ДЕНЬ, АЙГЕРИМ");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
 }
 const dialog = () => screen.getByRole("dialog");
@@ -157,7 +157,8 @@ describe("foreign-currency accounts", () => {
     expect(await screen.findByText(/≈ 452 590 ₸ по курсу НБ РК/)).toBeInTheDocument();
   });
   it("converts in the Macro tab", async () => {
-    await open("Макро");
+    await open("План");
+    fireEvent.click(screen.getByRole("button", { name: "Цены и курс" }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
   });
 });

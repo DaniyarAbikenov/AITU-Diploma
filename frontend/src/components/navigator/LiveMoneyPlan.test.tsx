@@ -29,7 +29,7 @@ async function open(tab?: string) {
       <Navigator />
     </QueryClientProvider>,
   );
-  await screen.findByText("ДОБРЫЙ ДЕНЬ, АЙГЕРИМ");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
 }
 const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;

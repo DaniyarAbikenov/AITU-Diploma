@@ -1,6 +1,17 @@
 /* Design tokens of the Navigator style: the single source for every screen of the app (Navigator, landing,
    sign-in, registration, onboarding). Charts read them through useChartPalette(".navigator"). */
 .navigator {
+  --nv-deep: #153c31;
+  --nv-deep-hover: #22503f;
+  --nv-rail-active: #2a5645;
+  --nv-lime: #d9f18f;
+  --nv-amber: #f2bd58;
+  --nv-peach: #fff0d6;
+  --nv-ground: #f4f5ef;
+  --nv-ink: #1b2e27;
+  --nv-muted: #4d6359;
+  --nv-line: #dfe5da;
+  --nv-soft: #e6ebe0;
   --primary: oklch(0.52 0.11 158);
   --card: oklch(1 0 0);
   --foreground: oklch(0.27 0.03 161);

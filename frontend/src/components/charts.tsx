@@ -42,8 +42,8 @@ export function Chart({ option, height = 280, label, paletteScope }: { option: (
 export function baseAxis(p: Record<string, string>) {
   return {
     grid: { left: 8, right: 12, top: 16, bottom: 8, containLabel: true },
-    textStyle: { fontFamily: "Manrope", color: p["muted-foreground"] },
-    tooltip: { trigger: "axis" as const, backgroundColor: p.card, borderColor: p.border, textStyle: { color: p.foreground, fontFamily: "Manrope" } },
+    textStyle: { fontFamily: "Onest", color: p["muted-foreground"] },
+    tooltip: { trigger: "axis" as const, backgroundColor: p.card, borderColor: p.border, textStyle: { color: p.foreground, fontFamily: "Onest" } },
   };
 }
 

@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Compass, Leaf, Plus } from "lucide-react";
+import { Check, Compass, Plus } from "lucide-react";
 import { ru } from "@/i18n/ru";
 import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { NAV_QUESTS, navMetrics, type NavigatorAction } from "@/lib/navigator";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
-import { Progress } from "./shared";
 import { initialTab, type Modal, type Tab } from "./model";
 import { CalendarTab } from "./tabs/CalendarTab";
 import { ForecastTab } from "./tabs/ForecastTab";
@@ -112,22 +111,10 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       tab={tab}
       go={go}
       name={s.name}
-      questCount={NAV_QUESTS.length - s.completed.length}
-      sidebarExtra={
-        <div className="nav-level">
-          <div className="nav-between">
-            <Leaf size={21} />
-            <span>Уровень {m.level}</span>
-            <small>{m.levelXP}/300 XP</small>
-          </div>
-          <Progress value={m.levelXP / 3} label="Опыт до следующего уровня" />
-          <p>Каждый шаг имеет значение</p>
-        </div>
-      }
       hideHeading={tab === "home"}
       action={
         <button className="nav-primary" onClick={() => open({ type: "transaction" })}>
-          <Plus size={18} /> Добавить операцию
+          <Plus size={18} /> <span className="nav-action-text">Добавить операцию</span>
         </button>
       }
       error={

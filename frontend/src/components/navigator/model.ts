@@ -6,6 +6,7 @@ import {
   Home,
   LayoutDashboard,
   Leaf,
+  Route,
   Settings2,
   ShieldCheck,
   Target,
@@ -46,10 +47,28 @@ export const tabs = [
   { id: "profile", name: ru.tabs.profile, icon: Settings2 },
 ] as const;
 export type Tab = (typeof tabs)[number]["id"];
-/** The tab named in ?tab= (old page URLs redirect there), otherwise the overview. */
+/** Views that live inside the "Plan" section. */
+export const PLAN_VIEWS = ["forecast", "debts", "macro"] as const;
+/** The six sections of the sidebar; `tab` is the view a section opens. */
+export const SECTIONS = [
+  { key: "home", name: ru.tabs.home, tab: "home", icon: LayoutDashboard },
+  { key: "plan", name: ru.nav.plan, tab: "forecast", icon: TrendingUp },
+  { key: "calendar", name: ru.tabs.calendar, tab: "calendar", icon: CalendarDays },
+  { key: "transactions", name: ru.tabs.transactions, tab: "transactions", icon: Wallet },
+  { key: "goals", name: ru.tabs.goals, tab: "goals", icon: Target },
+  { key: "quests", name: ru.tabs.quests, tab: "quests", icon: Route },
+] as const;
+export const PHONE_SECTIONS = SECTIONS.filter((s) =>
+  ["home", "plan", "transactions", "quests"].includes(s.key),
+);
+export const MORE_TABS: Tab[] = ["calendar", "goals", "profile"];
+export const sectionOf = (tab: Tab) =>
+  (PLAN_VIEWS as readonly Tab[]).includes(tab) ? "plan" : tab;
+/** The view named in ?tab= (old page URLs redirect there; "plan" opens its first view), otherwise the overview. */
 export const initialTab = (): Tab => {
   const v =
     typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+  if (v === "plan") return PLAN_VIEWS[0];
   return tabs.some((t) => t.id === v) ? (v as Tab) : "home";
 };
 export type Modal =

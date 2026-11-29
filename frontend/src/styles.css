@@ -113,9 +113,9 @@
   --sidebar-ring: oklch(0.8 0.14 75);
   --gradient-hero: radial-gradient(120% 120% at 0% 0%, oklch(0.32 0.06 205) 0%, oklch(0.2 0.035 220) 60%);
   --shadow-card: 0 1px 0 oklch(0.22 0.03 220 / 4%), 0 12px 32px -18px oklch(0.22 0.03 220 / 25%);
-  --font-display: "Unbounded", system-ui, sans-serif;
-  --font-sans: "Manrope", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Onest", system-ui, sans-serif;
+  --font-sans: "Onest", system-ui, sans-serif;
+  --font-mono: "Onest", system-ui, sans-serif;
 }
 
 .dark {

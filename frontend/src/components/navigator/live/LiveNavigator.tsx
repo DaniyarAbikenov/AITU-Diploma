@@ -156,7 +156,7 @@ export function LiveNavigator({
       />
     </>,
     <button className="nav-primary" onClick={() => setTxOpen(true)}>
-      <Plus size={18} /> {ru.crud.tx.add}
+      <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
     </button>,
   );
 }
