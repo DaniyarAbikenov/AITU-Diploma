@@ -35,6 +35,7 @@ export function NavigatorFrame({
   sidebarExtra,
   questCount,
   action,
+  hideHeading,
   error,
   footer,
   children,
@@ -48,6 +49,8 @@ export function NavigatorFrame({
   sidebarExtra?: ReactNode;
   questCount?: number;
   action?: ReactNode;
+  /** The screen brings its own first heading. */
+  hideHeading?: boolean;
   error?: ReactNode;
   footer: string;
   children: ReactNode;
@@ -113,16 +116,18 @@ export function NavigatorFrame({
           </div>
         </header>
         <main className="nav-main">
-          <div className="nav-page-heading">
-            <div>
-              <p className="nav-eyebrow">
-                {tab === "home" && name ? ru.greeting(name) : "FINANCIAL LIFE NAVIGATOR"}
-              </p>
-              <h1>{ru.heading[tab]}</h1>
-              <p>{ru.subheading[tab]}</p>
+          {!hideHeading && (
+            <div className="nav-page-heading">
+              <div>
+                <p className="nav-eyebrow">
+                  {tab === "home" && name ? ru.greeting(name) : "FINANCIAL LIFE NAVIGATOR"}
+                </p>
+                <h1>{ru.heading[tab]}</h1>
+                <p>{ru.subheading[tab]}</p>
+              </div>
+              {action}
             </div>
-            {action}
-          </div>
+          )}
           {error}
           {children}
           <footer className="nav-footer">

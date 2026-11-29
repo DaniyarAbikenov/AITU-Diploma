@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import { DEMO_DATE, NAV_MODEL, goalMonths } from "@/lib/navigator";
 import { Field } from "./shared";
-import { money, type DemoTabProps, type Modal } from "./model";
+import { dayCount, money, type DemoTabProps, type Modal } from "./model";
+import { formatDate } from "@/lib/format";
 
 export function NavigatorDialog({
   s,
@@ -55,7 +56,7 @@ export function NavigatorDialog({
                   : modal?.type === "strategy"
                     ? "Выберите маршрут к целям"
                     : modal?.type === "safe"
-                      ? "Свободно сегодня — как это работает"
+                      ? "Как посчитана сумма на день"
                       : modal?.type === "score"
                         ? "Из чего складывается устойчивость"
                         : modal?.type === "lesson"
@@ -64,7 +65,11 @@ export function NavigatorDialog({
                             ? "Отменить операцию?"
                             : "Восстановить демо?"}
           </DialogTitle>
-          <DialogDescription>Демонстрация · реальные деньги не перемещаются</DialogDescription>
+          <DialogDescription>
+            {modal?.type === "safe"
+              ? `Демоданные на ${formatDate(DEMO_DATE, true)}`
+              : "Демонстрация · реальные деньги не перемещаются"}
+          </DialogDescription>
         </DialogHeader>
         {modal?.type === "transaction" && (
           <form
@@ -160,7 +165,7 @@ export function NavigatorDialog({
             />
             <p className="nav-small">
               До цели осталось {money(modal.goal.target - modal.goal.saved)}. Капитал не изменится,
-              свободная сумма уменьшится.
+              сумма на день будет пересчитана.
             </p>
             <button className="nav-primary" disabled={pending}>
               Подтвердить демоперевод
@@ -201,23 +206,46 @@ export function NavigatorDialog({
                 <span>На текущем счёте</span>
                 <strong>{money(m.checking)}</strong>
               </div>
+              {m.payments.map((p) => (
+                <div key={`${p.id}-${p.date}`}>
+                  <span>
+                    {formatDate(p.date)} · {p.name}
+                  </span>
+                  <strong>{money(-p.amount)}</strong>
+                </div>
+              ))}
               <div>
-                <span>Ближайшие обязательства</span>
-                <strong>−{money(s.committed)}</strong>
+                <span>Платежи по {formatDate(m.until)}</span>
+                <strong>{m.payments.length ? money(-m.committed) : "нет в расписании"}</strong>
               </div>
               <div>
-                <span>Осталось до зарплаты</span>
-                <strong>{s.daysToSalary} дней</strong>
+                <span>{m.deficit > 0 ? "Не хватает на платежи" : "Остаток после платежей"}</span>
+                <strong>{money(m.deficit > 0 ? m.deficit : m.free)}</strong>
               </div>
               <div>
-                <span>Свободно на день</span>
+                <span>Дней по {formatDate(m.until)} включительно</span>
+                <strong>{dayCount(m.days)}</strong>
+              </div>
+              <div>
+                <span>Можно тратить в день</span>
                 <strong>{money(m.daily)}</strong>
               </div>
             </div>
             <p className="nav-small">
-              max(0, текущий счёт − обязательства) ÷ дни до зарплаты. Цели и резерв уже находятся на
-              отдельном накопительном счёте, поэтому повторно не вычитаются. Будущие добровольные
-              взносы здесь не зарезервированы. Обязательства и дата зарплаты зафиксированы для демо.
+              Остаток после платежей делим на дни, считая сегодняшний, и округляем вниз до целых
+              тенге. Если на платежи не хватает денег, получается 0 ₸. После новой траты остаток
+              снова делится на все дни срока, поэтому это не отдельный остаток на сегодня.
+            </p>
+            <p className="nav-small">
+              Продукты, транспорт и другие повседневные траты — из этой суммы. Взносы на цели не
+              вычтены: по плану это {money(s.goals.reduce((a, g) => a + g.monthly, 0))} в месяц. Уже
+              накопленное на цели и резерв лежит на отдельном накопительном счёте и в расчёт не
+              входит. Зарплата {formatDate(s.nextSalaryDate)} тоже не входит.
+            </p>
+            <p className="nav-small">
+              Расписание и дата зарплаты зафиксированы для демо. Аренда и коммунальные услуги,
+              списанные 25 ноября, относятся к прошлому периоду. Если добавить такой платёж вручную,
+              он останется в расписании и будет учтён дважды.
             </p>
           </>
         )}

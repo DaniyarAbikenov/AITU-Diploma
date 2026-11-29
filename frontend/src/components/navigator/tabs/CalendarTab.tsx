@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EstimateNote } from "@/components/kit";
-import { DEMO_DATE, NAV_MODEL, navMetrics, type NavigatorState } from "@/lib/navigator";
+import { DEMO_DATE, NAV_MODEL, calendarMonth, type NavigatorState } from "@/lib/navigator";
+import { formatDate } from "@/lib/format";
 import { Panel } from "../shared";
 import { compact, money } from "../model";
 
@@ -13,23 +15,18 @@ export function CalendarTab({
   offset: number;
   onOffset: (n: number) => void;
 }) {
-  const date = new Date(2026, 11 + offset, 1),
-    year = date.getFullYear(),
-    month = date.getMonth(),
-    days = new Date(year, month + 1, 0).getDate(),
+  const { first: monthStart, year, month, days, openingBalance, events } = calendarMonth(s, offset);
+  const date = new Date(year, month - 1, 1),
     first = (date.getDay() + 6) % 7;
-  const events = [
-    { day: 5, name: "Аренда", amount: -145000 },
-    { day: 10, name: "Коммунальные услуги", amount: -32900 },
-    { day: 25, name: "Зарплата", amount: s.income },
-  ];
-  let balance = navMetrics(s).checking;
   const rows = Array.from({ length: days }, (_, i) => {
     const day = i + 1,
-      event = events.find((e) => e.day === day);
-    balance += event?.amount ?? 0;
-    return { day, event, balance };
+      iso = `${monthStart.slice(0, 8)}${String(day).padStart(2, "0")}`,
+      before = events.filter((e) => e.date <= iso),
+      today = events.filter((e) => e.date === iso);
+    const balances = [before.at(-1)?.balance ?? openingBalance, ...today.map((e) => e.balance)];
+    return { day, events: today, risk: balances.some((b) => b < 0) };
   });
+  const hasRisk = events.some((e) => e.balance < 0);
   return (
     <>
       <Panel
@@ -67,39 +64,40 @@ export function CalendarTab({
           {rows.map((r) => (
             <div
               key={r.day}
-              className={`${r.event ? "has-event" : ""} ${r.balance < 0 ? "risk-day" : ""}`}
+              className={`${r.events.length ? "has-event" : ""} ${r.risk ? "risk-day" : ""}`}
             >
               <span>{r.day}</span>
-              {r.event && (
-                <>
-                  <small>{r.event.name}</small>
-                  <b className={r.event.amount > 0 ? "nav-positive" : ""}>
-                    {r.event.amount > 0 ? "+" : ""}
-                    {compact(r.event.amount)}
+              {r.events.map((e) => (
+                <Fragment key={e.id}>
+                  <small>{e.name}</small>
+                  <b className={e.amount > 0 ? "nav-positive" : ""}>
+                    {e.amount > 0 ? "+" : ""}
+                    {compact(e.amount)}
                   </b>
-                </>
-              )}
+                </Fragment>
+              ))}
             </div>
           ))}
         </div>
       </Panel>
       <Panel title="Ближайшие события">
-        {rows
-          .filter((r) => r.event)
-          .map((r) => (
-            <div key={r.day} className="nav-event">
-              <span className="nav-icon">{r.day}</span>
-              <div>
-                <strong>{r.event!.name}</strong>
-                <p className="nav-small">Остаток после платежа: {money(r.balance)}</p>
-              </div>
-              <strong className={r.event!.amount > 0 ? "nav-positive" : ""}>
-                {money(r.event!.amount)}
-              </strong>
+        {events.map((e) => (
+          <div key={`${e.id}-${e.date}`} className="nav-event">
+            <span className="nav-icon">{Number(e.date.slice(8))}</span>
+            <div>
+              <strong>{e.name}</strong>
+              <p className="nav-small">
+                {formatDate(e.date)} · остаток после операции: {money(e.balance)}
+              </p>
             </div>
-          ))}
-        <p className={rows.some((r) => r.balance < 0) ? "nav-warning" : "nav-small"}>
-          {rows.some((r) => r.balance < 0)
+            <strong className={e.amount > 0 ? "nav-positive" : ""}>{money(e.amount)}</strong>
+          </div>
+        ))}
+        {!events.some((e) => e.amount < 0) && (
+          <p className="nav-small">Обязательных платежей в расписании за этот период нет.</p>
+        )}
+        <p className={hasRisk || openingBalance < 0 ? "nav-warning" : "nav-small"}>
+          {hasRisk || openingBalance < 0
             ? "При таком плане возникает кассовый разрыв. Проверьте даты платежей и доступный остаток."
             : "По перечисленным событиям отрицательного остатка нет. Повседневные расходы могут изменить результат."}
         </p>

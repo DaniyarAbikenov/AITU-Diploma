@@ -124,6 +124,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           <p>Каждый шаг имеет значение</p>
         </div>
       }
+      hideHeading={tab === "home"}
       action={
         <button className="nav-primary" onClick={() => open({ type: "transaction" })}>
           <Plus size={18} /> Добавить операцию

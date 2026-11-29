@@ -42,12 +42,12 @@ beforeEach(() => {
 describe("Navigator modes (FR-01)", () => {
   it("starts in demo without a session and shows the mode label", async () => {
     show();
-    await screen.findByText("Ваше будущее начинается сегодня");
+    await screen.findByRole("heading", { name: "Можно тратить" });
     expect(label()).toHaveTextContent("ДЕМО-РЕЖИМ");
   });
   it("working mode asks to sign in instead of showing demo data", async () => {
     show();
-    await screen.findByText("Ваше будущее начинается сегодня");
+    await screen.findByRole("heading", { name: "Можно тратить" });
     fireEvent.click(screen.getByRole("button", { name: "Мои данные" }));
     expect(await screen.findByText("Войдите, чтобы увидеть свои данные")).toBeInTheDocument();
     expect(label()).toHaveTextContent("МОИ ДАННЫЕ");

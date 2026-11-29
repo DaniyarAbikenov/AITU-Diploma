@@ -1,4 +1,6 @@
 /** Deterministic demo model. All money is integer KZT; goals are allocations inside savings. */
+import { addDays, daysBetween, monthlyDate, nextMonthly, safeDailyFromDays } from "./safe-to-spend";
+
 export const DEMO_DATE = "2026-11-27";
 export const NAV_MODEL = "navigator-demo-v1";
 export type NavGoal = {
@@ -18,14 +20,17 @@ export type NavTransaction = {
   kind: "income" | "expense" | "transfer";
   goalId?: string;
 };
+/** A monthly obligation. `firstDate` is the first unpaid date; later months repeat its day. */
+export type NavPayment = { id: string; name: string; amount: number; firstDate: string };
+export type NavScheduled = { id: string; name: string; amount: number; date: string };
 export type NavigatorState = {
-  version: 1;
+  version: 2;
   name: string;
   income: number;
   essential: number;
   hours: number;
-  committed: number;
-  daysToSalary: number;
+  nextSalaryDate: string;
+  payments: NavPayment[];
   openingChecking: number;
   openingSavings: number;
   goals: NavGoal[];
@@ -75,13 +80,16 @@ export const NAV_QUESTS = [
 ];
 export function initialNavigator(): NavigatorState {
   return {
-    version: 1,
+    version: 2,
     name: "Алия",
     income: 550000,
     essential: 250000,
     hours: 160,
-    committed: 137800,
-    daysToSalary: 28,
+    nextSalaryDate: "2026-12-25",
+    payments: [
+      { id: "rent", name: "Аренда", amount: 145000, firstDate: "2026-12-05" },
+      { id: "utilities", name: "Коммунальные услуги", amount: 32900, firstDate: "2026-12-10" },
+    ],
     openingChecking: 150180,
     openingSavings: 9125000,
     goals: [
@@ -173,6 +181,49 @@ export function initialNavigator(): NavigatorState {
     dismissed: false,
   };
 }
+/** Every date from `from` to `to` (both inclusive) on which the monthly items fall due. */
+export function scheduledPayments(items: NavPayment[], from: string, to: string): NavScheduled[] {
+  return items
+    .flatMap(({ id, name, amount, firstDate }) => {
+      const day = Number(firstDate.slice(8, 10)),
+        dates: NavScheduled[] = [];
+      let date = nextMonthly(from > firstDate ? from : firstDate, day);
+      while (date <= to) {
+        dates.push({ id, name, amount, date });
+        date = nextMonthly(addDays(date, 1), day);
+      }
+      return dates;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+/**
+ * One calendar month of the demo plan, starting from the current balance. Offset 0 is December 2026
+ * and also carries whatever is still due between the demo date and 1 December.
+ */
+export function calendarMonth(s: NavigatorState, offset: number) {
+  const first = new Date(Date.UTC(2026, 11 + offset, 1)).toISOString().slice(0, 10),
+    year = Number(first.slice(0, 4)),
+    month = Number(first.slice(5, 7)),
+    from = offset === 0 ? DEMO_DATE : first,
+    to = monthlyDate(year, month, 31);
+  const salary = { id: "salary", name: "Зарплата", amount: s.income, firstDate: s.nextSalaryDate };
+  let balance = navMetrics(s).checking;
+  const events = [
+    ...scheduledPayments(s.payments, from, to).map((e) => ({ ...e, amount: -e.amount })),
+    ...scheduledPayments([salary], from, to),
+  ]
+    // On the same day payments come first: income is not counted on before it arrives.
+    .sort((a, b) => a.date.localeCompare(b.date) || a.amount - b.amount)
+    .map((e) => ({ ...e, balance: (balance += e.amount) }));
+  return {
+    first,
+    year,
+    month,
+    days: Number(to.slice(8, 10)),
+    openingBalance: navMetrics(s).checking,
+    events,
+  };
+}
 export function navMetrics(s: NavigatorState) {
   const checking =
     s.openingChecking +
@@ -182,12 +233,20 @@ export function navMetrics(s: NavigatorState) {
     .reduce((a, t) => a + t.amount, 0);
   const savings = s.openingSavings + transferred;
   const reserve = s.goals.filter((g) => g.kind === "reserve").reduce((a, g) => a + g.saved, 0);
-  const free = Math.max(0, checking - s.committed);
+  // The horizon runs from the demo date to the day before the next salary, both inclusive.
+  const days = daysBetween(DEMO_DATE, s.nextSalaryDate),
+    until = addDays(s.nextSalaryDate, -1),
+    payments = scheduledPayments(s.payments, DEMO_DATE, until),
+    committed = payments.reduce((a, p) => a + p.amount, 0),
+    dueByDay = Array.from({ length: days }, () => 0);
+  for (const p of payments) dueByDay[daysBetween(DEMO_DATE, p.date)] += p.amount;
+  const { safeDaily, deficit } = safeDailyFromDays(checking, dueByDay);
+  const free = Math.max(0, checking - committed);
   const runway = Math.floor((reserve / s.essential) * 30);
   const score = Math.round(
     Math.min(60, (runway / 90) * 60) +
       Math.min(25, Math.max(0, (s.income - s.essential) / s.income) * 50) +
-      (checking >= s.committed ? 15 : 0),
+      (checking >= committed ? 15 : 0),
   );
   const xp =
     240 + NAV_QUESTS.filter((q) => s.completed.includes(q.id)).reduce((a, q) => a + q.xp, 0);
@@ -195,8 +254,13 @@ export function navMetrics(s: NavigatorState) {
     checking,
     savings,
     reserve,
+    days,
+    until,
+    payments,
+    committed,
     free,
-    daily: Math.floor(free / s.daysToSalary),
+    deficit,
+    daily: safeDaily,
     capital: checking + savings,
     runway,
     score,

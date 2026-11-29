@@ -34,7 +34,7 @@ beforeEach(() => {
 describe("Navigator interactions", () => {
   it("adds an expense, updates the ledger, and survives remount", async () => {
     const view = show();
-    await screen.findByText("Ваше будущее начинается сегодня");
+    await screen.findByRole("heading", { name: "Можно тратить" });
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     fireEvent.change(screen.getByLabelText("Название"), { target: { value: "Тестовый расход" } });
     fireEvent.change(screen.getByLabelText("Сумма, ₸"), { target: { value: "1000" } });
@@ -47,7 +47,7 @@ describe("Navigator interactions", () => {
   });
   it("reports a failed storage write instead of presenting false success", async () => {
     show();
-    await screen.findByText("Ваше будущее начинается сегодня");
+    await screen.findByRole("heading", { name: "Можно тратить" });
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     fireEvent.change(screen.getByLabelText("Название"), { target: { value: "Кофе" } });
     fireEvent.change(screen.getByLabelText("Сумма, ₸"), { target: { value: "1000" } });
@@ -61,7 +61,7 @@ describe("Navigator interactions", () => {
   });
   it("requires a correct lesson answer and persists the reward", async () => {
     show();
-    await screen.findByText("Ваше будущее начинается сегодня");
+    await screen.findByRole("heading", { name: "Можно тратить" });
     fireEvent.click(screen.getAllByRole("button", { name: /Мой прогресс/ })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Пройти урок" }));
     const finish = screen.getByRole("button", { name: "Завершить урок · +15 XP" });

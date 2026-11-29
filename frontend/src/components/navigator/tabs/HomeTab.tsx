@@ -1,20 +1,10 @@
-import {
-  Activity,
-  Check,
-  ChevronRight,
-  Info,
-  Leaf,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
-  X,
-  Coffee,
-} from "lucide-react";
+import { Activity, ChevronRight, ShieldCheck, Sparkles, Wallet, X, Coffee } from "lucide-react";
 import { GoalCards } from "../GoalCards";
 import { ForecastView } from "../ForecastView";
 import { TransactionRows } from "../TransactionRows";
-import { City, Panel } from "../shared";
-import { compact, money, type DemoTabProps } from "../model";
+import { Panel } from "../shared";
+import { PayRoute } from "../PayRoute";
+import { compact, type DemoTabProps } from "../model";
 
 export function HomeTab({
   s,
@@ -28,54 +18,7 @@ export function HomeTab({
 }: DemoTabProps & { months: number; lost: number; extra: number }) {
   return (
     <>
-      <div className="nav-top-grid">
-        <section className="nav-hero">
-          <div className="nav-hero-content">
-            <span className="nav-hero-label">
-              <Leaf size={16} /> ВАШ ФИНАНСОВЫЙ МИР
-            </span>
-            <h2>
-              Строим будущее.
-              <br />В вашем темпе.
-            </h2>
-            <p>
-              Каждое накопление — ещё один
-              <br className="nav-desktop" /> кирпичик в вашу независимость.
-            </p>
-            <button onClick={() => go("goals")}>Посмотреть мои цели</button>
-          </div>
-          <City />
-          <div className="nav-hero-foot">
-            <span className="nav-mini-circle">
-              <Check size={13} />
-            </span>
-            Ваш прогресс сохраняется, даже когда вы отдыхаете
-          </div>
-        </section>
-        <section className="nav-safe">
-          <div className="nav-between">
-            <span>Свободно сегодня</span>
-            <button
-              aria-label="Как рассчитана свободная сумма"
-              onClick={() => open({ type: "safe" })}
-            >
-              <Info size={19} />
-            </button>
-          </div>
-          <p className="nav-safe-amount">{money(m.daily)}</p>
-          <p>
-            На приятное и повседневное —<br />с учётом ближайших обязательств.
-          </p>
-          <div className="nav-safe-line" />
-          <div className="nav-between">
-            <span>До следующей зарплаты</span>
-            <strong>{s.daysToSalary} дней</strong>
-          </div>
-          <button className="nav-safe-link" onClick={() => open({ type: "safe" })}>
-            Как мы это посчитали?
-          </button>
-        </section>
-      </div>
+      <PayRoute s={s} m={m} open={open} />
       <div className="nav-kpis">
         <button onClick={() => open({ type: "score" })}>
           <span className="nav-kpi-icon">

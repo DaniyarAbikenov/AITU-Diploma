@@ -25,6 +25,12 @@ import { ru } from "@/i18n/ru";
 /** One tenge format for the whole app (src/lib/format.ts): "1 080 000 ₸" and "1,08 млн ₸". */
 export const money = (n: number) => formatMoney(n);
 export const compact = (n: number) => formatMoneyShort(n);
+const dayForms = new Intl.PluralRules("ru-RU");
+/** "1 день", "3 дня", "28 дней". */
+export const dayCount = (n: number) => {
+  const form = dayForms.select(n);
+  return `${n} ${form === "one" ? "день" : form === "few" ? "дня" : "дней"}`;
+};
 /** Money in a given currency (accounts and operations keep their own currency). */
 export const moneyIn = (n: number, currency = "KZT") =>
   formatMoney(n, (["KZT", "USD", "EUR", "RUB"].includes(currency) ? currency : "KZT") as "KZT");

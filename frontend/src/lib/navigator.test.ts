@@ -7,7 +7,7 @@ describe("Navigator money model", () => {
     expect(m.checking).toBe(485000);
     expect(m.savings).toBe(9125000);
     expect(m.capital).toBe(9610000);
-    expect(m.daily).toBe(12400);
+    expect(m.daily).toBe(10967);
     expect(m.runway).toBe(15);
   });
   it("moves money to goals without creating capital and reverses a transfer", () => {
