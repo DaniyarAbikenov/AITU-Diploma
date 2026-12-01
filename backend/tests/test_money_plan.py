@@ -175,3 +175,25 @@ def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, 
     assert plan(client, h)["expected"]["deficit"] == 70_000  # same day: the payment comes first
     client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-23", "amount": 50_000})
     assert plan(client, h)["expected"]["deficit"] == 20_000
+
+
+def test_payout_due_today_is_awaited_until_an_income_operation_arrives(client, h):
+    """Tests run on 20 October: a payout of the 20th is neither on the accounts nor inside the horizon."""
+    a = acc(client, h, balance=30_000, balanceAsOf="2026-10-19")
+    income(client, h, 20, 300_000, low=200_000)
+    client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 100_000, "dayOfMonth": 25})
+    before = plan(client, h)
+    assert before["plan"]["deficit"] == 70_000 and before["plan"]["until"] == "2026-11-19"
+    assert before["expected"]["deficit"] == 0
+    assert [(x["type"], x["date"], x["amount"]) for x in before["expected"]["items"]] == [("due", "2026-10-20", 200_000)]
+
+    def op(amount, name):
+        r = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-10-20", "amount": amount,
+                                                              "merchant": name, "kind": "income_salary"})
+        assert r.status_code == 201, r.text
+
+    op(5_000, "Кэшбэк")  # too small and another name: not this payout
+    assert plan(client, h)["expected"]["items"]
+    op(90_000, "Зарплата")  # less than expected, confirmed by name
+    after = plan(client, h)
+    assert after["expected"]["items"] == [] and after["plan"]["deficit"] == 0 and after["liquid"] == 125_000

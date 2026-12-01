@@ -9,10 +9,12 @@ from app.insights.snapshot import Snapshot
 from app.models import PlannedSettlement
 from app.services import fx
 from app.services.basis import is_everyday_payment
-from app.services.safe_to_spend import next_monthly
+from app.services.safe_to_spend import monthly_date, next_monthly
 
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
 NOT_DAILY = {"housing", "credit"}
+AWAITED_DAYS = 3  # a payout of today or of the last days may still be on its way; also how early it may come
+RECEIVED_KINDS = {"income", "income_salary", "income_other"}
 
 
 def covered_days(s: Snapshot, start: date, end: date) -> set[date]:
@@ -112,10 +114,37 @@ def lowest_balance(s: Snapshot) -> int:
     return low
 
 
+def awaited_payouts(s: Snapshot) -> list[tuple]:
+    """Confirmed payouts dated today or in the last AWAITED_DAYS days with no matching income operation yet, as
+    (source, date). The limit counts them nowhere: the money is not on the accounts and the horizon already runs to
+    the next payout. An operation matches by the payout's name or by at least half of its lower bound."""
+    due = []
+    for i in s.confirmed_incomes:
+        d = monthly_date(s.as_of.year, s.as_of.month, i.day_of_month)
+        if d > s.as_of:
+            before = s.as_of.replace(day=1) - timedelta(days=1)
+            d = monthly_date(before.year, before.month, i.day_of_month)
+        if (s.as_of - d).days <= AWAITED_DAYS:
+            due.append((i, d))
+    used, out = set(), []
+    for i, d in sorted(due, key=lambda x: (x[1], x[0].id)):
+        low = i.amount_min_minor or i.amount_minor
+        got = next((t for t in s.cashflow(d - timedelta(days=AWAITED_DAYS), s.as_of)
+                    if t.id not in used and s.amount(t) > 0
+                    and (t.user_kind in RECEIVED_KINDS or (t.user_kind is None and t.category_id == "income"))
+                    and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * s.amount(t) >= low)), None)
+        if got is None:
+            out.append((i, d))
+        else:
+            used.add(got.id)  # one operation answers for one payout
+    return out
+
+
 def expected_incomes(s: Snapshot, end: date) -> list[dict]:
-    """Forecast money after today up to `end` that the user has not confirmed: detected payouts waiting for a decision
-    (lower bound, FR-29) and open planned incomes (by the end of their window). The limit never counts them."""
-    out = []
+    """Forecast money the limit does not count: awaited payouts (see above) and, after today up to `end`, detected
+    payouts waiting for a decision (lower bound, FR-29) and open planned incomes (by the end of their window)."""
+    out = [{"type": "due", "id": str(i.id), "name": i.name, "date": d, "amountMinor": i.amount_min_minor or i.amount_minor}
+           for i, d in awaited_payouts(s)]
     for i in s.incomes:
         if i.confirmed:
             continue
@@ -143,7 +172,8 @@ def deficit_with_expected(s: Snapshot, expected: list[dict]) -> int:
         if s.needs:
             needs += s.need_on(d)
         low = min(low, free - round(needs))
-        free += sum(x["amountMinor"] for x in expected if x["date"] == d)
+        # an awaited payout of an earlier day can arrive today at the soonest
+        free += sum(x["amountMinor"] for x in expected if max(x["date"], s.as_of) == d)
     return -low
 
 

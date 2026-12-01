@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "@/api/client";
-import type { IncomeIn, IncomeSource } from "@/api/types";
-import { ru } from "@/i18n/ru";
+import type { Account, IncomeIn, IncomeSource, MoneyPlan } from "@/api/types";
+import { bankName, ru } from "@/i18n/ru";
 import { formatDay } from "@/lib/navigator-live";
 import { addDays, nextMonthly } from "@/lib/safe-to-spend";
 import { FormError, Shell } from "./forms";
@@ -126,6 +126,138 @@ function IncomeForm({
       )}
       <div className="nav-actions">
         <button className="nav-primary" disabled={save.isPending || (!!date && !ok)}>
+          {t.save}
+        </button>
+        <button type="button" className="nav-secondary" onClick={onClose}>
+          {ru.common.cancel}
+        </button>
+      </div>
+      <FormError error={save.error} />
+    </form>
+  );
+}
+
+type Due = NonNullable<MoneyPlan["expected"]>["items"][number];
+
+type ReceiveProps = {
+  items: Due[];
+  accounts: Account[];
+  asOf: string;
+  onClose: () => void;
+  notify: (m: string) => void;
+};
+
+/** A payout of today or of the last days has arrived: it is saved as an ordinary income operation, so the account
+ * balance grows and the limit is recomputed by the same formula. */
+export function ReceiveIncomeDialog({ items, accounts, asOf, onClose, notify }: ReceiveProps) {
+  const [id, setId] = useState(items[0]?.id ?? "");
+  const item = items.find((x) => x.id === id) ?? items[0];
+  return (
+    <Shell open title={t.receiveTitle} hint={t.receiveHint} onClose={onClose}>
+      {items.length > 1 && (
+        <label className="nav-field">
+          {t.which}
+          <select value={item.id} onChange={(e) => setId(e.target.value)}>
+            {items.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name} · {formatDay(x.date)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!item || !accounts.length ? (
+        <p className="nav-warning">{t.noAccount}</p>
+      ) : (
+        <ReceiveForm
+          key={item.id}
+          item={item}
+          accounts={accounts}
+          asOf={asOf}
+          onClose={onClose}
+          notify={notify}
+        />
+      )}
+    </Shell>
+  );
+}
+
+function ReceiveForm({
+  item,
+  accounts,
+  asOf,
+  onClose,
+  notify,
+}: Omit<ReceiveProps, "items"> & { item: Due }) {
+  const [amount, setAmount] = useState(String(item.amount));
+  const [date, setDate] = useState(item.date);
+  const [accountId, setAccountId] = useState(accounts[0].id);
+  const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
+  const save = useWrite(
+    () =>
+      api.createTx({
+        accountId: account.id,
+        date,
+        amount: Number(amount),
+        // the payout's name is how the server knows this payout has arrived
+        merchant: item.name,
+        kind: "income_salary",
+      }),
+    () => {
+      onClose();
+      notify(t.received);
+    },
+  );
+  return (
+    <form
+      className="nav-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate(undefined);
+      }}
+    >
+      <label className="nav-field">
+        {t.receiveAmount}
+        <input
+          type="number"
+          min={1}
+          step="any"
+          required
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+      </label>
+      <label className="nav-field">
+        {t.receiveDate}
+        <input
+          type="date"
+          required
+          // as early as the server looks for the operation
+          min={addDays(item.date, -3)}
+          max={asOf}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </label>
+      <label className="nav-field">
+        {t.account}
+        <select value={account.id} onChange={(e) => setAccountId(e.target.value)}>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {bankName(a.bank)} · {a.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {account.balanceAsOf && date <= account.balanceAsOf && (
+        <p className="nav-warning" role="alert">
+          {t.balanceCovers(formatDay(account.balanceAsOf))}
+        </p>
+      )}
+      <p className="nav-small">{t.receiveEffect}</p>
+      <div className="nav-actions">
+        <button className="nav-primary" disabled={save.isPending}>
           {t.save}
         </button>
         <button type="button" className="nav-secondary" onClick={onClose}>

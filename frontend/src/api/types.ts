@@ -166,8 +166,9 @@ export interface MoneyPlan {
   asOf: string; liquid: number | null; liquidForeign: number; protected: number;
   plan: { days: number; until: string; horizon: "income" | "month-end"; committed: number; needs: number; safeDaily: number; deficit: number } | null;
   /** Forecast money inside the limit's horizon that is not confirmed; `deficit` is the shortage if it arrived.
-   * Used for wording only: `plan` never counts it. */
-  expected: { deficit: number; items: { type: "regular" | "planned"; id: string; name: string; date: string; amount: number }[] } | null;
+   * Used for wording only: `plan` never counts it. "due" is a confirmed payout of today or the last days with no
+   * income operation yet. */
+  expected: { deficit: number; items: { type: "due" | "regular" | "planned"; id: string; name: string; date: string; amount: number }[] } | null;
   needs: DailyNeed[]; needToday: number | null; suggestedDaily: number | null;
   /** Fact of this month: average everyday spending per day covered by statements. */
   everyday: { perDay: number; total: number; days: number; calendarDays: number; from: string; to: string; lastOperation: string | null; foreign: number; unconverted: number } | null;

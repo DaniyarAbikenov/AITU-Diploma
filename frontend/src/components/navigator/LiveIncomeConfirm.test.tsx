@@ -35,6 +35,13 @@ describe("wording of a shortage while income is not confirmed", () => {
     expect(s.notice?.title).toBe("Плановый доход не подтверждён");
     expect(s.action).toBe("confirm");
   });
+  it("asks about a fixed payout that is due and not on the accounts yet", () => {
+    const due = { ...salary, type: "due" as const, date: "2026-12-01" };
+    const s = incomeStatus(data({ deficit: 0, items: [due] }), plan, [income("1", 1, true)]);
+    expect(s.alert).toBeUndefined();
+    expect(s.notice?.title).toBe("Плановый доход не подтверждён");
+    expect(s.action).toBe("receive");
+  });
   it("stays red when even the expected money is not enough", () => {
     const s = incomeStatus(data({ deficit: 7_000, items: [salary] }), plan, [
       income("1", 5, false),

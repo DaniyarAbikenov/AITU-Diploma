@@ -7,7 +7,7 @@ import { formatDay } from "@/lib/navigator-live";
 import { dayCount, money } from "../model";
 import { PayHero } from "../screens/PayHero";
 import { liveStops, minus } from "./live-stops";
-import { ConfirmIncomeDialog } from "./ConfirmIncome";
+import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { incomeStatus } from "./income-status";
 import { Missing, Preliminary } from "./common";
 import type { LiveProps } from "./types";
@@ -57,6 +57,7 @@ export function LiveHero(props: LiveProps) {
     >
       {
         {
+          receive: h.expected.confirm,
           confirm: h.expected.confirm,
           add: h.expected.add,
           calendar: h.expected.openCalendar,
@@ -131,7 +132,18 @@ export function LiveHero(props: LiveProps) {
   return (
     <>
       {hero}
-      {confirming && (
+      {confirming && status.action === "receive" && (
+        <ReceiveIncomeDialog
+          items={data.expected!.items.filter((x) => x.type === "due")}
+          accounts={snap.usable.filter(
+            (a) => a.currency === "KZT" && (a.kind === "current" || a.kind === "cash"),
+          )}
+          asOf={data.asOf}
+          onClose={() => setConfirming(false)}
+          notify={props.notify}
+        />
+      )}
+      {confirming && status.action !== "receive" && (
         <ConfirmIncomeDialog
           incomes={props.incomes}
           asOf={data.asOf}
