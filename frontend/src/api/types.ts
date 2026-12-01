@@ -66,7 +66,7 @@ export interface TxQuery { from?: string; to?: string; account?: string; bank?: 
 export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; accountId?: string | null; accountName?: string | null }
 export interface ImportPreview {
   bank: string; accountName: string; numberMask?: string | null; currency: string; periodFrom?: string | null; periodTo?: string | null;
-  operations: number; closingBalance?: number | null; suggestedAccountId?: string | null; matchedBy?: "number" | "name" | null;
+  operations: number; openingBalance?: number | null; closingBalance?: number | null; suggestedAccountId?: string | null; matchedBy?: "number" | "name" | null;
   /** true: the account could not be identified by its number — the user picks one or "new". */
   needsChoice: boolean; accounts: { id: string; bank: string; name: string; currency: string; numberMask?: string | null }[];
   warnings?: string[];

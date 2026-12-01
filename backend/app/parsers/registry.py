@@ -5,8 +5,9 @@ import io
 from app.parsers.freedom import FreedomParser
 from app.parsers.halyk import HalykParser
 from app.parsers.kaspi import KaspiParser
+from app.parsers.kaspi_business import KaspiBusinessParser
 
-PARSERS = {"kaspi": KaspiParser, "freedom": FreedomParser, "halyk": HalykParser}
+PARSERS = {"kaspi": KaspiParser, "freedom": FreedomParser, "halyk": HalykParser, "kaspi_business": KaspiBusinessParser}
 
 
 def first_page_text(data: bytes) -> str:
@@ -22,6 +23,8 @@ def first_page_text(data: bytes) -> str:
 def pick_parser(data: bytes, bank_hint: str = ""):
     """Parser class for this PDF. Raises ValueError for unreadable files, LookupError for unsupported banks."""
     text = first_page_text(data)
+    if KaspiBusinessParser.detects(text):  # first: other banks may be named among its counterparties
+        return KaspiBusinessParser
     if FreedomParser.detects(text):
         return FreedomParser
     if HalykParser.detects(text):
@@ -31,4 +34,4 @@ def pick_parser(data: bytes, bank_hint: str = ""):
     key = bank_hint.lower().split()[0] if bank_hint else ""
     if key in PARSERS:
         return PARSERS[key]
-    raise LookupError("Не удалось определить банк: сейчас поддерживаются выписки Kaspi Gold, Halyk и Freedom Bank в PDF")
+    raise LookupError("Не удалось определить банк: сейчас поддерживаются выписки Kaspi Gold, Kaspi Pay, Halyk и Freedom Bank в PDF")

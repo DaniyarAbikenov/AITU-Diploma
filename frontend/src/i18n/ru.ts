@@ -141,7 +141,7 @@ export const ru = {
   },
   imp: {
     title: "Импорт выписки",
-    text: "PDF-выписка Kaspi, Halyk или Freedom за последние 3–6 месяцев. Банк определяется по файлу; повторная загрузка не задваивает операции.",
+    text: "PDF-выписка Kaspi Gold, Kaspi Pay (счёт ИП), Halyk или Freedom за последние 3–6 месяцев. Банк определяется по файлу; повторная загрузка не задваивает операции.",
     bank: "Банк",
     drop: "Перетащите PDF сюда или",
     choose: "Выбрать файл",
@@ -170,6 +170,7 @@ export const ru = {
     inStatement: (bank: string, name: string, mask: string) =>
       `В выписке: ${bank} · ${name}${mask ? ` · номер ${mask}` : ""}`,
     summary: (n: number, from: string, to: string) => `Операций: ${n} · период ${from} — ${to}`,
+    opening: (v: string) => `Начальный остаток в шапке: ${v}`,
     closing: (v: string) => `Конечный остаток в шапке: ${v}`,
     target: "Это счёт",
     newAccount: "Создать новый счёт",

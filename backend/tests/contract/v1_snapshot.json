@@ -229,6 +229,7 @@
    "matchedBy": "enum(name,number) | null?",
    "needsChoice": "boolean",
    "numberMask": "null | string?",
+   "openingBalance": "integer | null | number?",
    "operations": "integer",
    "periodFrom": "null | string?",
    "periodTo": "null | string?",

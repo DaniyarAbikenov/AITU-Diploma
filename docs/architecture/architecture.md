@@ -33,7 +33,7 @@ resilience/
         auth/                # регистрация, логин
         accounts/            # счета, валюты
         imports/             # загрузка выписок, парсеры по банкам
-          parsers/           # kaspi.py, halyk.py, freedom.py, base.py
+          parsers/           # kaspi.py, kaspi_business.py, halyk.py, freedom.py, base.py
         transactions/        # CRUD, дедупликация, переводы между своими счетами
         categorization/      # правила, модель, обратная связь
         obligations/         # кредиты, рассрочки, подписки, регулярные платежи

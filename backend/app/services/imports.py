@@ -6,7 +6,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.catalog import SUBSCRIPTION_HINTS
-from app.engine.categorization import categorize
+from app.engine.categorization import Categorized, categorize
 from app.models import (
     Account,
     AccountCheckpoint,
@@ -30,11 +30,14 @@ def user_rules(db: Session, user: User) -> dict[str, str]:
 def match_account(db: Session, user: User, parsed: ParsedStatement) -> tuple[Account | None, str | None]:
     """The user's account this statement belongs to and how it was found: by the number from the header (reliable),
     by the header name (no number printed: needs the user's confirmation in the preview), or none."""
-    acc = db.scalar(select(Account).where(Account.user_id == user.id, Account.statement_key == parsed.statement_key))
+    # accounts in different currencies may share the last 4 digits
+    same_currency = [Account.currency == parsed.currency] if parsed.currency else []
+    acc = db.scalar(select(Account).where(Account.user_id == user.id, Account.statement_key == parsed.statement_key,
+                                          *same_currency))
     if acc is not None:
         return acc, "number" if parsed.account_mask else "name"
     if parsed.account_mask:
-        acc = db.scalar(select(Account).where(Account.user_id == user.id, Account.bank == parsed.bank,
+        acc = db.scalar(select(Account).where(Account.user_id == user.id, Account.bank == parsed.bank, *same_currency,
                                               Account.number_mask == parsed.account_mask))
         if acc is not None:
             return acc, "number"
@@ -86,6 +89,8 @@ def backfill_statement_keys(db: Session) -> int:
 
 def statement_currency(parsed: ParsedStatement) -> str:
     """The account currency is the currency of most operations of the statement (KZT for an empty one)."""
+    if parsed.currency:
+        return parsed.currency if parsed.currency in fx.SUPPORTED else "KZT"
     counts = Counter(r.currency for r in parsed.rows)
     top = counts.most_common(1)[0][0] if counts else "KZT"
     return top if top in fx.SUPPORTED else "KZT"
@@ -116,13 +121,15 @@ def _older_than_known(db: Session, acc: Account, parsed: ParsedStatement) -> boo
 
 
 def dedup_key(user_id: int, account_id: int, row, seq: int) -> str:
-    raw = f"{user_id}|{account_id}|{row.booked_on}|{row.amount_minor}|{row.merchant}|{seq}"
+    what = f"ref:{row.ref}" if row.ref else row.merchant
+    raw = f"{user_id}|{account_id}|{row.booked_on}|{row.amount_minor}|{what}|{seq}"
     return hashlib.sha1(raw.encode()).hexdigest()
 
 
 def import_statement(db: Session, user: User, parsed: ParsedStatement, source: str = "synthetic",
                      target: str = "auto") -> ImportBatch:
-    """Idempotent: re-importing the same statement adds no rows (dedup on date, amount, merchant, occurrence #)."""
+    """Idempotent: re-importing the same statement adds no rows (dedup on date, amount, document number or
+    merchant, occurrence #)."""
     acc = get_or_create_account(db, user, parsed, target)
     batch = ImportBatch(user_id=user.id, bank=parsed.bank, source=source, status="done", account_id=acc.id)
     db.add(batch)
@@ -133,7 +140,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     added = review = 0
     dates = []
     for row in parsed.rows:
-        base = (row.booked_on, row.amount_minor, row.merchant)
+        base = (row.booked_on, row.amount_minor, row.ref or row.merchant)
         seq = seen[base]
         seen[base] += 1
         key = dedup_key(user.id, acc.id, row, seq)
@@ -141,10 +148,12 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
         if db.scalar(select(Transaction.id).where(Transaction.user_id == user.id, Transaction.dedup_key == key)):
             continue
         cat = categorize(row.merchant, rules)
+        if row.category and cat.source != "user":
+            cat = Categorized(row.category, "model", False)
         db.add(Transaction(user_id=user.id, account_id=acc.id, batch_id=batch.id, booked_on=row.booked_on,
                            amount_minor=row.amount_minor, currency=row.currency, merchant=row.merchant,
                            category_id=cat.category_id, category_source=cat.source, needs_review=cat.needs_review,
-                           internal=row.internal, user_kind=kind_rules.get(row.merchant), dedup_key=key))
+                           internal=row.internal, user_kind=kind_rules.get(row.merchant), deal_ref=row.deal, dedup_key=key))
         added += 1
         review += cat.needs_review
     batch.parsed, batch.needs_review = added, review
@@ -154,6 +163,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
         batch.period_from, batch.period_to = min(dates), max(dates)
     record_statement_checkpoint(db, acc, parsed)
     db.flush()
+    link_conversions(db, user)
     mark_internal_transfers(db, user)
     detect_recurring(db, user)
     db.commit()
@@ -192,6 +202,39 @@ def mark_internal_transfers(db: Session, user: User) -> int:
             o.transfer_group = i.transfer_group = group
             marked += 2
     return marked
+
+
+def _rate_fits(o: Transaction, i: Transaction) -> bool:
+    """The tenge leg is the currency leg times the rate of the deal id (1% for rounding and fees)."""
+    try:
+        rate = float(o.deal_ref.rsplit("@", 1)[1])
+    except (IndexError, ValueError):
+        return False
+    kzt, cur = (o, i) if o.currency == "KZT" else (i, o)
+    expected = abs(cur.amount_minor) * rate
+    return kzt.currency == "KZT" and abs(abs(kzt.amount_minor) - expected) <= max(0.01 * expected, 100)
+
+
+def link_conversions(db: Session, user: User) -> int:
+    """Both legs of a currency conversion carry the same deal id, and one request may be executed in several parts:
+    a part out is linked to a part in when the amounts fit the rate one to one. The legs are on different accounts;
+    the statements may be loaded in any order."""
+    deals: dict[str, list[Transaction]] = defaultdict(list)
+    for t in db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.deal_ref.is_not(None),
+                                                  Transaction.transfer_group.is_(None), Transaction.voided.is_(False))):
+        deals[t.deal_ref].append(t)
+    linked = 0
+    for legs in deals.values():
+        outs, ins = [t for t in legs if t.amount_minor < 0], [t for t in legs if t.amount_minor > 0]
+        fits = {o.id: [i for i in ins if i.account_id != o.account_id and i.currency != o.currency and _rate_fits(o, i)]
+                for o in outs}
+        taken = Counter(i.id for match in fits.values() for i in match)
+        for o in outs:
+            match = fits[o.id]
+            if len(match) == 1 and taken[match[0].id] == 1:
+                o.transfer_group = match[0].transfer_group = f"auto-{o.id}-{match[0].id}"
+                linked += 2
+    return linked
 
 
 def _kind(name: str, category: str) -> str:

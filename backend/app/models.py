@@ -185,6 +185,8 @@ class Transaction(Base):
     voided: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # both legs of a move between the user's own accounts share this id (manual transfer or confirmed pair)
     transfer_group: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    # id of a currency conversion (request number and rate), the same on both of its legs
+    deal_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
     dedup_key: Mapped[str] = mapped_column(String(64))
 
 

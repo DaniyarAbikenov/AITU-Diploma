@@ -300,6 +300,7 @@ class ImportPreviewOut(BaseModel):
     periodFrom: str | None = None
     periodTo: str | None = None
     operations: int
+    openingBalance: int | float | None = None
     closingBalance: int | float | None = None
     suggestedAccountId: str | None = None
     matchedBy: Literal["number", "name"] | None = None

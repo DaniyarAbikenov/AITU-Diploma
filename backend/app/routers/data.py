@@ -412,6 +412,7 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
         periodFrom=(parsed.period_from or (min(dates) if dates else None) or as_of(u)).isoformat(),
         periodTo=(parsed.period_to or (max(dates) if dates else None) or as_of(u)).isoformat(),
         operations=len(parsed.rows),
+        openingBalance=None if parsed.opening_balance_minor is None else to_major(parsed.opening_balance_minor),
         closingBalance=None if parsed.closing_balance_minor is None else to_major(parsed.closing_balance_minor),
         suggestedAccountId=str(acc.id) if acc else None, matchedBy=how, needsChoice=how != "number",
         accounts=[ImportAccountOption(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency,
@@ -447,7 +448,7 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
 async def import_statement(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
     `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the
-    PDF (Kaspi Gold, Halyk, Freedom Bank); the account is the one the user confirmed in the preview."""
+    PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank); the account is the one the user confirmed in the preview."""
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request)
