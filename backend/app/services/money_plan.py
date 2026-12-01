@@ -112,6 +112,41 @@ def lowest_balance(s: Snapshot) -> int:
     return low
 
 
+def expected_incomes(s: Snapshot, end: date) -> list[dict]:
+    """Forecast money after today up to `end` that the user has not confirmed: detected payouts waiting for a decision
+    (lower bound, FR-29) and open planned incomes (by the end of their window). The limit never counts them."""
+    out = []
+    for i in s.incomes:
+        if i.confirmed:
+            continue
+        d = next_monthly(s.as_of + timedelta(days=1), i.day_of_month)
+        while d <= end:
+            out.append({"type": "regular", "id": str(i.id), "name": i.name, "date": d,
+                        "amountMinor": i.amount_min_minor or i.amount_minor})
+            d = next_monthly(d + timedelta(days=1), i.day_of_month)
+    for p in s.planned:
+        if p.direction == "income" and s.as_of < (d := p.due_to or p.due_on) <= end:
+            if (left := s.planned_left_minor(p)) > 0:
+                out.append({"type": "planned", "id": str(p.id), "name": p.name, "date": d, "amountMinor": left})
+    return sorted(out, key=lambda x: x["date"])
+
+
+def deficit_with_expected(s: Snapshot, expected: list[dict]) -> int:
+    """For the wording only: would the payments and needs of the limit's horizon still be short if the expected money
+    arrived on its dates? A day's spending comes before that day's income. The limit itself stays as computed."""
+    st = s.sts
+    free = s.liquid_minor - s.protected_minor
+    low, needs = 0, Fraction(0)
+    for k in range(st.days):
+        d = s.as_of + timedelta(days=k)
+        free -= sum(p.amount_minor for p in st.payments if p.due == d)
+        if s.needs:
+            needs += s.need_on(d)
+        low = min(low, free - round(needs))
+        free += sum(x["amountMinor"] for x in expected if x["date"] == d)
+    return -low
+
+
 def targets(s: Snapshot) -> list[dict]:
     """Where money is missing: reserve first (global policy), then goals by the closest deadline."""
     out = []

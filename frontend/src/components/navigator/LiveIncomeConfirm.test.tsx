@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import type { IncomeSource, MoneyPlan } from "@/api/types";
+import { incomeStatus } from "./live/income-status";
+
+const plan = {
+  days: 14,
+  until: "2026-12-14",
+  horizon: "income" as const,
+  committed: 305_190,
+  needs: 42_000,
+  safeDaily: 0,
+  deficit: 107_190,
+};
+const data = (expected: MoneyPlan["expected"]) =>
+  ({ asOf: "2026-12-01", plan, expected }) as MoneyPlan;
+const income = (id: string, dayOfMonth: number, confirmed: boolean): IncomeSource => ({
+  id,
+  name: "Зарплата",
+  amount: 620_000,
+  dayOfMonth,
+  confirmed,
+});
+const salary = {
+  type: "regular" as const,
+  id: "1",
+  name: "Зарплата",
+  date: "2026-12-05",
+  amount: 620_000,
+};
+
+describe("wording of a shortage while income is not confirmed", () => {
+  it("is neutral with a confirm button when the expected money covers it", () => {
+    const s = incomeStatus(data({ deficit: 0, items: [salary] }), plan, [income("1", 5, false)]);
+    expect(s.alert).toBeUndefined();
+    expect(s.notice?.title).toBe("Плановый доход не подтверждён");
+    expect(s.action).toBe("confirm");
+  });
+  it("stays red when even the expected money is not enough", () => {
+    const s = incomeStatus(data({ deficit: 7_000, items: [salary] }), plan, [
+      income("1", 5, false),
+    ]);
+    expect(s.alert).toMatch(/7\s000 ₸.*даже с ожидаемым доходом/);
+    expect(s.action).toBe("confirm");
+  });
+  it("says that a fixed payout comes too late and offers nothing to confirm", () => {
+    const s = incomeStatus(data({ deficit: 107_190, items: [] }), plan, [income("2", 15, true)]);
+    expect(s.alert).toMatch(/Зафиксированная выплата 15 декабря придёт позже/);
+    expect(s.notice).toBeUndefined();
+    expect(s.action).toBeUndefined();
+  });
+  it("offers to enter a payout when there is none at all", () => {
+    const month = { ...plan, horizon: "month-end" as const, until: "2026-12-31" };
+    expect(incomeStatus(data({ deficit: 107_190, items: [] }), month, []).action).toBe("add");
+  });
+  it("sends a covering one-off planned income to the calendar: there is nothing to confirm", () => {
+    const s = incomeStatus(data({ deficit: 0, items: [{ ...salary, type: "planned" }] }), plan, [
+      income("2", 15, true),
+    ]);
+    expect(s.notice?.title).toBe("Ожидаемый доход ещё не пришёл");
+    expect(s.action).toBe("calendar");
+  });
+});

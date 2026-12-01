@@ -38,6 +38,7 @@ export function PayHero({
   amount,
   period,
   alert,
+  notice,
   note,
   stops = [],
   summary,
@@ -51,6 +52,8 @@ export function PayHero({
   amount?: string;
   period?: ReactNode;
   alert?: string;
+  /** A neutral status with its action, e.g. income waiting to be confirmed. */
+  notice?: ReactNode;
   note?: ReactNode;
   stops?: Stop[];
   summary?: ReactNode;
@@ -73,6 +76,7 @@ export function PayHero({
           </p>
           <p className="nv-hero-period">{period}</p>
           {alert && <p className="nv-hero-alert">{alert}</p>}
+          {notice && <div className="nv-hero-status">{notice}</div>}
           {note && <div className="nv-hero-note">{note}</div>}
           {stops.length > 0 && (
             <ol className="nv-stops" aria-label="Что впереди">

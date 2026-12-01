@@ -20,11 +20,17 @@ const p = ru.crud.payments;
 const status = (r: { confirmed: boolean; rejected?: boolean }) =>
   r.rejected ? "rejected" : r.confirmed ? "confirmed" : "pending";
 
-function DecisionPill({ r }: { r: { confirmed: boolean; rejected?: boolean } }) {
+function DecisionPill({
+  r,
+  labels,
+}: {
+  r: { confirmed: boolean; rejected?: boolean };
+  labels?: { pending: string; confirmed: string };
+}) {
   const s = status(r);
   return (
     <span className={`nav-pill ${s === "confirmed" ? "ok" : s === "rejected" ? "off" : "warn"}`}>
-      {t[s]}
+      {s === "rejected" ? t[s] : (labels ?? t)[s]}
     </span>
   );
 }
@@ -250,7 +256,7 @@ export function IncomesPanel({
           {incomes.map((i) => (
             <div className="nav-live-row" key={i.id}>
               <div>
-                <strong>{i.name}</strong> <DecisionPill r={i} />
+                <strong>{i.name}</strong> <DecisionPill r={i} labels={ru.live.home.incomeStatus} />
                 <p className="nav-small">{t.monthly(i.dayOfMonth)}</p>
               </div>
               <strong className="nav-positive">+{incomeAmount(i)}</strong>

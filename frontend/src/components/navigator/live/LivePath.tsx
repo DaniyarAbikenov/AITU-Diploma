@@ -11,7 +11,7 @@ export function LivePath() {
       unavailable={ru.live.quests.empty}
       done={[]}
       tasks={[]}
-      companion={!((plan.data?.plan?.deficit ?? 0) > 0)}
+      companion={!((plan.data?.expected?.deficit ?? 0) > 0)}
     />
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
@@ -6,6 +7,8 @@ import { formatDay } from "@/lib/navigator-live";
 import { dayCount, money } from "../model";
 import { PayHero } from "../screens/PayHero";
 import { liveStops, minus } from "./live-stops";
+import { ConfirmIncomeDialog } from "./ConfirmIncome";
+import { incomeStatus } from "./income-status";
 import { Missing, Preliminary } from "./common";
 import type { LiveProps } from "./types";
 
@@ -16,6 +19,7 @@ const t = ru.plan,
 export function LiveHero(props: LiveProps) {
   const { snap, go } = props;
   const { data, isPending, error } = useQuery(q.moneyPlan);
+  const [confirming, setConfirming] = useState(false);
   const p = data?.plan;
   const hasNeeds = !!data?.needs.length;
   const title = hasNeeds ? t.title : t.titleNoNeeds;
@@ -44,7 +48,23 @@ export function LiveHero(props: LiveProps) {
   rows.push(["Подтверждённые платежи в горизонте", minus(p.committed)]);
   if (hasNeeds) rows.push([t.needs(formatDay(p.until)), minus(p.needs)]);
   rows.push(["Дней в горизонте", ru.common.days(p.days)]);
-  return (
+  const status = incomeStatus(data, p, props.incomes);
+  const button = status.action && (
+    <button
+      type="button"
+      className="nav-primary"
+      onClick={() => (status.action === "calendar" ? go("calendar") : setConfirming(true))}
+    >
+      {
+        {
+          confirm: h.expected.confirm,
+          add: h.expected.add,
+          calendar: h.expected.openCalendar,
+        }[status.action]
+      }
+    </button>
+  );
+  const hero = (
     <PayHero
       title={title}
       badge={<Preliminary />}
@@ -54,7 +74,22 @@ export function LiveHero(props: LiveProps) {
           <span>до {formatDay(p.until)} включительно</span> <span>· {dayCount(p.days)}</span>
         </>
       }
-      alert={p.deficit > 0 ? h.deficit(money(p.deficit)) : undefined}
+      alert={status.alert}
+      notice={
+        (status.notice || button) && (
+          <>
+            {status.notice && (
+              <>
+                <strong>{status.notice.title}</strong>
+                {status.notice.lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </>
+            )}
+            {button}
+          </>
+        )
+      }
       note={
         <>
           {data.everydayKnown ? (
@@ -92,5 +127,18 @@ export function LiveHero(props: LiveProps) {
         ],
       }}
     />
+  );
+  return (
+    <>
+      {hero}
+      {confirming && (
+        <ConfirmIncomeDialog
+          incomes={props.incomes}
+          asOf={data.asOf}
+          onClose={() => setConfirming(false)}
+          notify={props.notify}
+        />
+      )}
+    </>
   );
 }

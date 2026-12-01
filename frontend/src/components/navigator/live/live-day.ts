@@ -33,7 +33,7 @@ export function liveDayEvents(
       events.push({
         key: `i${i.id}`,
         title: i.name,
-        note: `доход${i.amountMin != null ? ", нижняя граница" : ""}${pending(i.confirmed)}`,
+        note: `доход${i.amountMin != null ? ", нижняя граница" : ""} · ${ru.live.home.incomeStatus[i.confirmed ? "confirmed" : "pending"].toLowerCase()}`,
         amount: `+${money(i.amountMin ?? i.amount)}`,
         positive: true,
       });

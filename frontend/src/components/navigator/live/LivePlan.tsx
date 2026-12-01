@@ -14,13 +14,14 @@ import {
   type PlanRow,
 } from "../screens/PlanScreens";
 import { MonthEndPanel } from "./LiveInsights";
+import { incomeStatus } from "./income-status";
 import { EverydayPanel, SetAsidePanel } from "./MoneyPlan";
 import type { LiveProps } from "./types";
 
 const known = (n: number | null | undefined, missing = "не задано") =>
   n == null ? missing : money(n);
 
-export function LivePlanMonth({ today, goals, planned, go }: LiveProps) {
+export function LivePlanMonth({ today, goals, planned, incomes, go }: LiveProps) {
   const month = today.slice(0, 7);
   const plan = useQuery(q.moneyPlan),
     basis = useQuery(q.planBasis(month)),
@@ -92,6 +93,8 @@ export function LivePlanMonth({ today, goals, planned, go }: LiveProps) {
         }))
       : [{ key: "once", name: "Разовые", plan: "не заданы", fact: "—" }]),
   ];
+  const status = p && plan.data ? incomeStatus(plan.data, p, incomes) : null;
+  const waiting = status && !status.alert && p!.deficit > 0 ? status.notice : undefined;
   const check: PlanCheck | null = !p
     ? {
         tone: "warn",
@@ -100,12 +103,13 @@ export function LivePlanMonth({ today, goals, planned, go }: LiveProps) {
         action: { label: ru.live.home.noAccountsAction, onClick: () => go("profile") },
       }
     : {
-        tone: p.deficit > 0 ? "warn" : "ok",
-        title: p.deficit > 0 ? "Есть нехватка денег" : "Дефицита по расчёту нет",
+        tone: p.deficit > 0 && !waiting ? "warn" : "ok",
+        title:
+          waiting?.title ?? (p.deficit > 0 ? "Есть нехватка денег" : "Дефицита по расчёту нет"),
         text:
-          p.deficit > 0
-            ? ru.live.home.deficit(money(p.deficit))
-            : `Предварительный расчёт по ${formatDate(p.until)}. Учтены только подтверждённые данные.`,
+          waiting?.lines[0] ??
+          status?.alert ??
+          `Предварительный расчёт по ${formatDate(p.until)}. Учтены только подтверждённые данные.`,
         action: { label: "Открыть календарь", onClick: () => go("calendar") },
       };
   const title = formatMonth(month);
@@ -169,7 +173,7 @@ export function LivePlanDates({ today, snap, planned, obligations, incomes, go }
         key: `i${i.id}${date}`,
         date,
         title: i.name,
-        note: i.amountMin != null ? "доход, нижняя граница" : "доход",
+        note: `доход${i.amountMin != null ? ", нижняя граница" : ""} · зафиксировано`,
         amount: `+${money(i.amountMin ?? i.amount)}`,
         positive: true,
         order: 1,

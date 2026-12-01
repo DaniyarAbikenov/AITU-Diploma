@@ -56,6 +56,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
                   if a.kind in ("current", "cash") and a.currency != "KZT")
+    expected = [] if st is None else svc.expected_incomes(s, st.until)
     return {
         "asOf": s.as_of.isoformat(),
         "liquid": None if s.liquid_minor is None else to_major(s.liquid_minor), "liquidForeign": to_major(foreign),
@@ -64,6 +65,10 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             "days": st.days, "until": st.until.isoformat(), "horizon": st.horizon, "committed": to_major(st.committed_minor),
             "needs": to_major(st.needs_minor), "safeDaily": to_major(st.safe_daily_minor),
             "deficit": to_major(st.deficit_minor)},
+        "expected": None if st is None else {
+            "deficit": to_major(svc.deficit_with_expected(s, expected)),
+            "items": [{"type": x["type"], "id": x["id"], "name": x["name"], "date": x["date"].isoformat(),
+                       "amount": to_major(x["amountMinor"])} for x in expected]},
         "everydayKnown": s.essential.everyday_known,
         "needs": [_need(n, s) for n in s.needs], "needToday": to_major(round(s.need_on(s.as_of))) if s.needs else None,
         "everyday": None if ev is None else {

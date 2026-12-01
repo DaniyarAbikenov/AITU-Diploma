@@ -60,6 +60,25 @@
   color: var(--nv-risk-ink);
   font-weight: 600;
 }
+.navigator .nv-hero-status {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  max-width: 65ch;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.navigator .nv-hero-status strong {
+  font-size: 16px;
+}
+.navigator .nv-hero-status button {
+  margin-top: 4px;
+}
 .navigator .nv-hero-note {
   display: grid;
   gap: 6px;

@@ -1,0 +1,63 @@
+/** How the overview words a shortage once unconfirmed income is taken into account. Wording only: the limit and the
+ * shortage are the server's, and the limit never counts money that is not confirmed. */
+import type { IncomeSource, MoneyPlan } from "@/api/types";
+import { ru } from "@/i18n/ru";
+import { formatDay } from "@/lib/navigator-live";
+import { addDays, nextMonthly } from "@/lib/safe-to-spend";
+import { money } from "../model";
+
+const t = ru.live.home;
+type Plan = NonNullable<MoneyPlan["plan"]>;
+
+/** Detected payouts waiting for the user's decision, the nearest first. */
+export function pendingIncomes(incomes: IncomeSource[], asOf: string) {
+  const next = (i: IncomeSource) => nextMonthly(addDays(asOf, 1), i.dayOfMonth);
+  return incomes
+    .filter((i) => !i.confirmed && !i.rejected)
+    .map((source) => ({ source, date: next(source) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export type IncomeStatus = {
+  /** Red: short even if the expected money arrives. */
+  alert?: string;
+  /** Neutral: income is waiting to be confirmed or to arrive. */
+  notice?: { title: string; lines: string[] };
+  action?: "confirm" | "add" | "calendar";
+};
+
+export function incomeStatus(data: MoneyPlan, p: Plan, incomes: IncomeSource[]): IncomeStatus {
+  const e = t.expected;
+  const pending = pendingIncomes(incomes, data.asOf);
+  const items = data.expected?.items ?? [];
+  const left = data.expected?.deficit ?? p.deficit;
+  const until = formatDay(p.until);
+  const lines = items.map((x) => e.item(x.name, money(x.amount), formatDay(x.date)));
+  const title = pending.length ? e.unconfirmed : e.notReceived;
+  const action = pending.length ? "confirm" : undefined;
+  if (p.deficit > 0 && left <= 0)
+    return {
+      notice: { title, lines: [e.covered(money(p.deficit), until), ...lines] },
+      action: action ?? "calendar",
+    };
+  const hasFixed = incomes.some((i) => i.confirmed && !i.rejected);
+  const alert =
+    p.deficit <= 0
+      ? undefined
+      : items.length
+        ? e.shortAnyway(money(left), until)
+        : p.horizon === "income"
+          ? e.shortBeforeFixed(money(p.deficit), until, formatDay(addDays(p.until, 1)))
+          : t.deficit(money(p.deficit));
+  if (pending.length)
+    return {
+      alert,
+      notice: {
+        title,
+        // with a shortage the expected amounts sit under the red line; otherwise say they are not counted yet
+        lines: [e.uncounted, ...lines],
+      },
+      action,
+    };
+  return { alert, action: alert && !hasFixed && !items.length ? "add" : undefined };
+}

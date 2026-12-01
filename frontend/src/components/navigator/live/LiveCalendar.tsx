@@ -40,11 +40,13 @@ export function LiveCalendar({
   const items: Item[] = [];
   const put = (day: number, item: Omit<Item, "day">) => items.push({ day, ...item });
   const state = (confirmed: boolean) => (confirmed ? "" : " · ждёт подтверждения");
+  const incomeState = (confirmed: boolean) =>
+    ` · ${ru.live.home.incomeStatus[confirmed ? "confirmed" : "pending"].toLowerCase()}`;
   for (const i of incomes.filter((x) => !x.rejected))
     put(+monthlyDate(y, m, i.dayOfMonth).slice(8), {
       key: "i" + i.id,
       name: i.name,
-      note: `доход${i.amountMin != null ? ", нижняя граница" : ""}${state(i.confirmed)}`,
+      note: `доход${i.amountMin != null ? ", нижняя граница" : ""}${incomeState(i.confirmed)}`,
       amount: `+${money(i.amountMin ?? i.amount)}`,
       positive: true,
       pending: !i.confirmed,

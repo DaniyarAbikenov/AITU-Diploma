@@ -62,7 +62,7 @@ export function LiveHome(props: LiveProps) {
   const hasOps = (recent.data?.length ?? 0) > 0;
   const resilience = useQuery({ ...q.resilience, enabled: hasOps && snap.usable.length > 0 });
   const money_ = useQuery(q.moneyPlan);
-  const short = (money_.data?.plan?.deficit ?? 0) > 0;
+  const short = (money_.data?.expected?.deficit ?? 0) > 0;
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;

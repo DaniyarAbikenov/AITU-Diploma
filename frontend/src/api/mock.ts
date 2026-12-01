@@ -471,6 +471,8 @@ export function moneyPlan(): MoneyPlan {
     asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0,
     plan: s.sts && { days: s.sts.days, until: s.sts.until, horizon: s.sts.horizon, committed: s.sts.committed, needs: perDay * s.sts.days,
       safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit },
+    // the mock has no day-by-day run: it reports no expected money
+    expected: s.sts && { deficit: s.sts.deficit, items: [] },
     needs: db.needs.map((n) => ({ ...n, perDay: n.period === "day" ? n.amount : Math.round(n.amount / 31), perMonth: n.period === "day" ? n.amount * 31 : n.amount })), needToday: db.needs.length ? perDay : null, suggestedDaily: 8_000,
     everyday: { perDay: 7_200, total: 115_200, days: 16, calendarDays: 19, from: AS_OF.slice(0, 8) + "01", to: AS_OF, lastOperation: "2026-10-16", foreign: 4_500, unconverted: 0 }, everydayKnown: db.needs.length > 0,
     setAside: db.setAside ?? { amount: null, free: null, missing: ["needs", "income"], items: [], days: 35, hasTargets: true },
