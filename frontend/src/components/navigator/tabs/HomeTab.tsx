@@ -13,6 +13,7 @@ function demoStops({ s, m }: Pick<DemoTabProps, "s" | "m">): Stop[] {
     {
       key: "today",
       kind: "today",
+      date: DEMO_DATE,
       when: `Сегодня, ${formatDate(DEMO_DATE)}`,
       what: "На счёте",
       amount: money(m.checking),
@@ -30,6 +31,7 @@ function demoStops({ s, m }: Pick<DemoTabProps, "s" | "m">): Stop[] {
     {
       key: "salary",
       kind: "salary",
+      date: s.nextSalaryDate,
       when: `${formatDate(s.nextSalaryDate)} · не входит в расчёт`,
       what: "Зарплата",
       amount: `+${money(s.income)}`,

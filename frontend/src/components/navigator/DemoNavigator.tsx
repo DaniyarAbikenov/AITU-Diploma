@@ -5,12 +5,14 @@ import { ru } from "@/i18n/ru";
 import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { NAV_QUESTS, navMetrics, type NavigatorAction } from "@/lib/navigator";
+import { DayOutlet } from "./screens/DayDialog";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
 import { initialTab, type Modal, type Tab } from "./model";
 import { CalendarTab } from "./tabs/CalendarTab";
 import { ForecastTab } from "./tabs/ForecastTab";
 import { GoalsTab } from "./tabs/GoalsTab";
+import { DemoDay } from "./tabs/DemoDay";
 import { HomeTab } from "./tabs/HomeTab";
 import { DemoPlanDates, DemoPlanMonth } from "./tabs/PlanTab";
 import { ProfileTab } from "./tabs/ProfileTab";
@@ -134,6 +136,9 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
               {toast}
             </div>
           )}
+          <DayOutlet>
+            {(date, close) => <DemoDay s={s} open={open} date={date} onClose={close} />}
+          </DayOutlet>
           <NavigatorDialog
             {...props}
             modal={modal}

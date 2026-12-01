@@ -8,6 +8,8 @@ import { ru } from "@/i18n/ru";
 import { formatPercent } from "@/lib/format";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { money } from "../model";
+import { DayButton } from "../screens/DayButton";
+import { useOpenDay } from "../screens/day-context";
 import { Panel } from "../shared";
 import { Missing, Preliminary } from "./common";
 import { FormError } from "./forms";
@@ -45,6 +47,7 @@ export function LiveForecast({ snap, go, notify }: LiveProps) {
 
 function Balance() {
   const [days, setDays] = useState(60);
+  const openDay = useOpenDay();
   const fc = useQuery(q.balance(days));
   const d = fc.data;
   return (
@@ -82,9 +85,12 @@ function Balance() {
               points={d.days}
               riskDates={d.riskDays.map((r) => r.date)}
               payments={d.payments}
+              onDay={openDay}
               height={300}
             />
-            <p className="nav-small">{t.legend}</p>
+            <p className="nav-small">
+              {t.legend} {t.dayHint}
+            </p>
             <EstimateNote asOf={d.as_of} model={d.model_version} />
           </>
         )}
@@ -99,7 +105,7 @@ function Balance() {
                 {d.riskDays.map((r) => (
                   <div key={r.date}>
                     <span className={`nav-pill ${r.pBelowZero > 0.2 ? "off" : "warn"}`}>
-                      {formatDay(r.date)}
+                      <DayButton date={r.date}>{formatDay(r.date)}</DayButton>
                     </span>
                     <p>{r.reason}</p>
                     <p className="nav-small">{t.riskLine(formatPercent(r.pBelowZero))}</p>
@@ -112,7 +118,7 @@ function Balance() {
             {d.payments.map((p, i) => (
               <div className="nav-account" key={i}>
                 <span>
-                  {formatDay(p.date)} · {p.name}
+                  <DayButton date={p.date}>{formatDay(p.date)}</DayButton> · {p.name}
                 </span>
                 <strong>{money(-p.amount)}</strong>
               </div>
@@ -200,6 +206,7 @@ function Resilience() {
 
 function Scenarios({ notify }: { notify: (m: string) => void }) {
   const presets = useQuery(q.presets);
+  const openDay = useOpenDay();
   const saved = useQuery(q.savedScenarios);
   const [vals, setVals] = useState<Record<Shock["type"], number>>({
     fx: 15,
@@ -298,7 +305,7 @@ function Scenarios({ notify }: { notify: (m: string) => void }) {
               <p className="nav-small">{ru.common.loading}</p>
             ) : (
               <div style={{ opacity: run.isPending ? 0.6 : 1 }}>
-                <FanChart points={r.scenario} compareWith={r.base} height={280} />
+                <FanChart points={r.scenario} compareWith={r.base} height={280} onDay={openDay} />
                 <p className="nav-small">{t.compareLegend}</p>
                 <EstimateNote asOf={r.as_of} model={r.model_version} />
               </div>

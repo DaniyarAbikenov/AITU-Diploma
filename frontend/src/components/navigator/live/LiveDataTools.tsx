@@ -7,6 +7,7 @@ import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
 import { formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";
@@ -79,7 +80,7 @@ function ReviewRow({
       <div>
         <strong>{tx.merchant}</strong>
         <p className="nav-small">
-          {tx.date} · {money(tx.amount)}
+          <DayButton date={tx.date} /> · {money(tx.amount)}
         </p>
       </div>
       <label className="nav-field">

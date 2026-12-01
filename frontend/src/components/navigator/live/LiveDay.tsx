@@ -1,0 +1,62 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { q } from "@/api/client";
+import type { Transaction } from "@/api/types";
+import { ru } from "@/i18n/ru";
+import { monthTotals, rateMap } from "@/lib/navigator-live";
+import { money } from "../model";
+import { DayDialog } from "../screens/DayDialog";
+import { TxDialog } from "./forms";
+import { liveDayEvents } from "./live-day";
+import { liveOpRows } from "./live-rows";
+import type { LiveProps } from "./types";
+
+/** The day of the working mode: operations of every account from the server. A row opens its editor. */
+export function LiveDay({
+  date,
+  onClose,
+  ...props
+}: LiveProps & { date: string; onClose: () => void }) {
+  const [picked, setPicked] = useState<Transaction | null>(null);
+  const query = useQuery(q.transactionsFor({ from: date, to: date }));
+  const rates = useQuery(q.rates);
+  const totals = monthTotals(query.data ?? [], rateMap(rates.data?.rates));
+  return (
+    <>
+      <DayDialog
+        date={date}
+        onClose={onClose}
+        rows={liveOpRows(query.data ?? [], props.accounts, setPicked)}
+        income={money(totals.income)}
+        expense={money(totals.expense)}
+        note={
+          (totals.own > 0 || totals.unconverted > 0) && (
+            <p className="nav-small">
+              {totals.own > 0 && "Переводы между своими счетами в суммы не входят."}
+              {totals.unconverted > 0 && ` ${ru.fx.unconverted(totals.unconverted)}`}
+            </p>
+          )
+        }
+        state={
+          query.isPending ? (
+            <p>{ru.common.loading}</p>
+          ) : query.isError ? (
+            <p className="nav-error" role="alert">
+              {query.error.message}
+            </p>
+          ) : undefined
+        }
+        events={liveDayEvents(date, props)}
+      />
+      <TxDialog
+        key={picked?.id ?? "none"}
+        tx={picked}
+        open={!!picked}
+        accounts={props.accounts}
+        today={props.today}
+        onClose={() => setPicked(null)}
+        notify={props.notify}
+      />
+    </>
+  );
+}

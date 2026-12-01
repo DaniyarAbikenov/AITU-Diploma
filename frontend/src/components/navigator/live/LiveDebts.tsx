@@ -7,6 +7,7 @@ import { dtiStatus, monthlyPayment } from "@/lib/finance";
 import { formatPercent } from "@/lib/format";
 import { cautiousIncome, formatDay, formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationsPanel } from "./LivePayments";
@@ -41,7 +42,7 @@ function DtiPayments({
       {(list.data ?? []).map((x) => (
         <div className="nav-live-row" key={x.id}>
           <div>
-            {formatDay(x.date)} · {x.merchant}
+            <DayButton date={x.date}>{formatDay(x.date)}</DayButton> · {x.merchant}
           </div>
           <strong>{money(x.amount)}</strong>
           <button

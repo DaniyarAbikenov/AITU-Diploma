@@ -14,6 +14,7 @@ import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
 import { daysInMonth, monthlyDate } from "@/lib/safe-to-spend";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
 import type { LiveProps } from "./types";
@@ -100,7 +101,7 @@ export function LiveCalendar({
                 key={i}
                 className={`${list.length ? "has-event" : ""} ${list.some((e) => e.pending) ? "pending-event" : ""}`}
               >
-                <span>{i + 1}</span>
+                <DayButton date={monthlyDate(y, m, i + 1)}>{i + 1}</DayButton>
                 {list.slice(0, 2).map((e) => (
                   <small key={e.key}>
                     {e.pending ? "? " : ""}
@@ -119,7 +120,7 @@ export function LiveCalendar({
           {snap.unlocks.map((u) => (
             <div className="nav-account" key={u.name + u.date}>
               <span>
-                {formatDay(u.date)} · {u.name}
+                <DayButton date={u.date}>{formatDay(u.date)}</DayButton> · {u.name}
               </span>
               <strong>{ru.dep.unlockEvent(money(u.amount))}</strong>
             </div>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatDate, formatDayShort } from "@/lib/format";
+import { DayButton } from "./DayButton";
 
 export type Figure = { label: string; value: string; strong?: boolean };
 export type PlanRow = { key: string; name: string; note?: string; plan: string; fact: string };
@@ -120,10 +121,10 @@ export function PlanDatesScreen({
           <ol className="nv-dates">
             {events.map((e) => (
               <li key={e.key} className={e.next ? "next" : undefined}>
-                <span className="nv-date" aria-hidden="true">
+                <DayButton date={e.date} className="nv-date">
                   <b>{Number(e.date.slice(8))}</b>
                   <small>{formatDayShort(e.date).split(" ")[1]}</small>
-                </span>
+                </DayButton>
                 <span className="nv-op-name">
                   <strong>{e.title}</strong>
                   <small>

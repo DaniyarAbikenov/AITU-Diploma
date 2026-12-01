@@ -374,7 +374,24 @@
 .navigator .nv-ops li.first:not(:first-child) {
   border-top: 1px solid var(--nv-line);
 }
-.navigator .nv-op,
+.navigator .nv-ops:not(.nv-undated) li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+}
+.navigator .nv-ops .nv-date {
+  padding: 6px 0;
+}
+.navigator .nv-op {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  text-align: left;
+}
 .navigator .nv-dates li {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -441,6 +458,76 @@
 }
 .navigator .nv-dates li.next small {
   color: #3d2f08;
+}
+
+/* ---- a date that opens its day, and the dialog of that day */
+.navigator .nv-day {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.navigator .nv-day:not(.nv-date) {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.navigator .nv-day:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.navigator .nv-day.nv-date {
+  align-content: start;
+}
+.navigator .nv-day.nv-date small {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.nav-calendar > div {
+  position: relative;
+}
+/* the whole cell of the calendar is the target */
+.navigator .nav-calendar .nv-day {
+  text-decoration: none;
+}
+.navigator .nav-calendar .nv-day::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.nav-calendar > div:has(.nv-day):hover {
+  border-color: var(--nv-muted);
+}
+.nv-day-dialog .nv-month-nav {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+.nv-day-dialog .nv-month-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.nv-day-dialog h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.nv-day-totals {
+  display: flex;
+  gap: 24px;
+  margin: 8px 0;
+}
+.nv-day-totals dt {
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.nv-day-totals dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- plan */
@@ -648,9 +735,12 @@
     padding: 10px 8px;
     gap: 8px;
   }
+  .navigator .nv-ops:not(.nv-undated) li {
+    gap: 8px;
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
   .navigator .nv-op {
     gap: 8px;
-    grid-template-columns: 36px minmax(0, 1fr) auto;
   }
   .navigator .nv-date b {
     font-size: 21px;
