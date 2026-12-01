@@ -20,6 +20,7 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
     {
       key: "today",
       kind: "today",
+      date: asOf,
       when: asOf === today ? `Сегодня, ${formatDate(asOf)}` : `На ${formatDate(asOf)}`,
       what: "Текущие счета и наличные",
       amount: money(data.liquid ?? 0),
@@ -57,6 +58,7 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
     const ranged = due.some((i) => i.amountMin != null);
     stops.push({
       key: "income",
+      date,
       kind: "salary",
       when: `${formatDate(date)} · не входит в расчёт`,
       what: due.length ? due.map((i) => i.name).join(", ") : "Выплата дохода",

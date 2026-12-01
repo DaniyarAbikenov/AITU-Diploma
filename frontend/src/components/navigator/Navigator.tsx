@@ -3,6 +3,7 @@ import { useSession } from "@/lib/auth";
 import { DemoNavigator } from "./DemoNavigator";
 import { LiveNavigator } from "./live/LiveNavigator";
 import type { NavMode } from "./NavigatorFrame";
+import { DayProvider } from "./screens/DayDialog";
 import "./navigator.css";
 
 const MODE_KEY = "financial-life-navigator-mode";
@@ -36,9 +37,13 @@ export function Navigator() {
       /* the choice then lasts for this visit only */
     }
   };
-  return mode === "demo" ? (
-    <DemoNavigator onMode={onMode} />
-  ) : (
-    <LiveNavigator onMode={onMode} signedIn={!!session} />
+  return (
+    <DayProvider key={mode}>
+      {mode === "demo" ? (
+        <DemoNavigator onMode={onMode} />
+      ) : (
+        <LiveNavigator onMode={onMode} signedIn={!!session} />
+      )}
+    </DayProvider>
   );
 }

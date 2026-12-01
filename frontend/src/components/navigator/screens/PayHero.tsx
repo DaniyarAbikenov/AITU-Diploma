@@ -6,11 +6,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DayButton } from "./DayButton";
 
 export type Stop = {
   key: string;
   kind: "today" | "next" | "payment" | "more" | "info" | "salary";
   when: string;
+  /** Set when the stop is one calendar day: its date opens that day. */
+  date?: string;
   /** Words that mark the nearest payment: colour alone does not carry it. */
   flag?: string;
   what: string;
@@ -76,7 +79,7 @@ export function PayHero({
               {stops.map((s) => (
                 <li key={s.key} className={s.kind}>
                   <span className="when">
-                    {s.when}
+                    {s.date ? <DayButton date={s.date}>{s.when}</DayButton> : s.when}
                     {s.flag && <b> · {s.flag}</b>}
                   </span>
                   {s.kind === "more" && calculation ? (

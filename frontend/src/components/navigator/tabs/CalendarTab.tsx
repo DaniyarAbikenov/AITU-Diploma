@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EstimateNote } from "@/components/kit";
 import { DEMO_DATE, NAV_MODEL, calendarMonth, type NavigatorState } from "@/lib/navigator";
-import { formatDate } from "@/lib/format";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { compact, money } from "../model";
 
@@ -24,7 +24,7 @@ export function CalendarTab({
       before = events.filter((e) => e.date <= iso),
       today = events.filter((e) => e.date === iso);
     const balances = [before.at(-1)?.balance ?? openingBalance, ...today.map((e) => e.balance)];
-    return { day, events: today, risk: balances.some((b) => b < 0) };
+    return { day, iso, events: today, risk: balances.some((b) => b < 0) };
   });
   const hasRisk = events.some((e) => e.balance < 0);
   return (
@@ -66,7 +66,7 @@ export function CalendarTab({
               key={r.day}
               className={`${r.events.length ? "has-event" : ""} ${r.risk ? "risk-day" : ""}`}
             >
-              <span>{r.day}</span>
+              <DayButton date={r.iso}>{r.day}</DayButton>
               {r.events.map((e) => (
                 <Fragment key={e.id}>
                   <small>{e.name}</small>
@@ -87,7 +87,7 @@ export function CalendarTab({
             <div>
               <strong>{e.name}</strong>
               <p className="nav-small">
-                {formatDate(e.date)} · остаток после операции: {money(e.balance)}
+                <DayButton date={e.date} /> · остаток после операции: {money(e.balance)}
               </p>
             </div>
             <strong className={e.amount > 0 ? "nav-positive" : ""}>{money(e.amount)}</strong>

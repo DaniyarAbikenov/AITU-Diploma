@@ -6,6 +6,7 @@ import { ru } from "@/i18n/ru";
 import { formatDay } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
 import { compact, money } from "../model";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
@@ -313,7 +314,7 @@ export function PlannedPanel({
                     {p.status[x.status]}
                   </span>
                   <p className="nav-small">
-                    {formatDay(x.dueOn)}
+                    <DayButton date={x.dueOn}>{formatDay(x.dueOn)}</DayButton>
                     {x.dueTo ? ` – ${formatDay(x.dueTo)}` : ""} ·{" "}
                     {x.repeat === "yearly" ? p.yearly : p.once}
                     {x.mandatory ? ` · ${p.mandatory.toLowerCase()}` : ""}

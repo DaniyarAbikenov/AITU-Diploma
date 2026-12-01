@@ -17,6 +17,7 @@ export function paymentStops(payments: Dated[], today: string): Stop[] {
   const total = (items: Dated[]) => items.reduce((a, p) => a + p.amount, 0);
   const stops = days.slice(0, SHOWN_DAYS).map(({ date, items }, i): Stop => ({
     key: date,
+    date,
     kind: i === 0 ? "next" : "payment",
     when: `${date === today ? "Сегодня, " : ""}${formatDate(date)}`,
     flag: i === 0 ? (items.length > 1 ? "ближайшие платежи" : "ближайший платёж") : undefined,
