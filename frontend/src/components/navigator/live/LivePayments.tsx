@@ -10,6 +10,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { MatchRules } from "./MatchRules";
 import { RuleLine } from "./RuleEditor";
 
 const t = ru.live.calendar;
@@ -61,6 +62,17 @@ function DecisionButtons({
         </button>
       )}
     </>
+  );
+}
+
+/** Paid or partly paid this month by linked operations. */
+function PaidPill({ o }: { o: Obligation }) {
+  const left = o.leftByMonth?.[todayIn().slice(0, 7)];
+  if (left == null) return null;
+  return (
+    <span className={`nav-pill ${left === 0 ? "ok" : "warn"}`}>
+      {left === 0 ? ru.match.paid : ru.match.partial(money(left))}
+    </span>
   );
 }
 
@@ -118,7 +130,7 @@ export function ObligationsPanel({
   const row = (o: Obligation) => (
     <div className="nav-live-row" key={o.id}>
       <div>
-        <strong>{o.name}</strong> <DecisionPill r={o} />
+        <strong>{o.name}</strong> <DecisionPill r={o} /> <PaidPill o={o} />
         <p className="nav-small">
           {ru.obligationKind[o.kind]} · {t.monthly(o.dayOfMonth)}
           {o.endsAt ? ` · до ${o.endsAt}` : ""}
@@ -126,6 +138,7 @@ export function ObligationsPanel({
         </p>
         <RuleLine rule={o.rule} />
         {o.rule && <MonthOverride id={o.id} notify={notify} />}
+        {!o.rejected && <MatchRules obligation={o} notify={notify} />}
       </div>
       <strong>
         {o.rule && o.rule.amountThisMonth == null

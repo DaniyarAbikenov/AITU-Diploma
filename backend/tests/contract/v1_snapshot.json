@@ -6,6 +6,7 @@
   "DELETE /me": "200 Ok",
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
+  "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /scenarios/{scenario_id}": "200 Ok",
@@ -35,6 +36,7 @@
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
   "GET /obligations/dti-history": "200 [DtiPointOut]",
   "GET /obligations/dti-payments": "200 [DtiPaymentOut]",
+  "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
   "GET /profile/basis": "200 any",
   "GET /rates": "200 RatesOut",
@@ -51,6 +53,7 @@
   "PATCH /insights/settings": "200 any",
   "PATCH /me": "200 UserOut",
   "PATCH /obligations/{ob_id}": "200 ObligationOut",
+  "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "PATCH /planned-payments/{pid}": "200 PlannedPaymentOut",
   "PATCH /transactions/{tx_id}": "200 TransactionOut",
   "PATCH /transactions/{tx_id}/kind": "200 TransactionOut",
@@ -72,6 +75,10 @@
   "POST /insights/{insight_id}/dismiss": "200 Ok",
   "POST /me/delete-account": "200 Ok",
   "POST /obligations": "201 ObligationOut",
+  "POST /obligations/match-preview": "200 MatchPreviewOut",
+  "POST /obligations/{ob_id}/match-rules": "201 ObligationOut",
+  "POST /obligations/{ob_id}/payments/{tx_id}/reject": "200 Ok",
+  "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /rules/preview": "200 RulePreviewOut",
@@ -274,6 +281,25 @@
    "value": "string",
    "why": "string"
   },
+  "MatchPreviewItem": {
+   "amount": "integer | number",
+   "currency": "string",
+   "date": "string",
+   "linkedTo": "null | string?",
+   "merchant": "string",
+   "transactionId": "string"
+  },
+  "MatchPreviewOut": {
+   "error": "null | string?",
+   "items": "[MatchPreviewItem]?",
+   "skipped": "integer?",
+   "total": "integer?"
+  },
+  "MatchRuleOut": {
+   "id": "string",
+   "operations": "integer?",
+   "pattern": "string"
+  },
   "MerchantRuleOut": {
    "categoryId": "string",
    "id": "string",
@@ -301,9 +327,22 @@
    "endsAt": "null | string?",
    "id": "string",
    "kind": "enum(credit,installment,rent,subscription,utility)",
+   "leftByMonth": "map<integer | number>?",
+   "matchRules": "[MatchRuleOut]?",
    "name": "string",
+   "paidByMonth": "map<integer | number>?",
    "rejected": "boolean?",
    "rule": "RuleInfoOut | null?"
+  },
+  "ObligationPaymentOut": {
+   "amount": "integer | number",
+   "currency": "string",
+   "date": "string",
+   "merchant": "string",
+   "month": "string",
+   "pattern": "null | string?",
+   "rejected": "boolean?",
+   "transactionId": "string"
   },
   "ObligationsCalendarOut": {
    "income": "integer | number",
@@ -474,6 +513,8 @@
    "merchant": "string",
    "needsReview": "boolean",
    "note": "null | string?",
+   "obligationId": "null | string?",
+   "obligationName": "null | string?",
    "original": "null | object?",
    "source": "enum(import,manual)?",
    "transferGroup": "null | string?",

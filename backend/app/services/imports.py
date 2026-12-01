@@ -18,7 +18,7 @@ from app.models import (
     User,
 )
 from app.parsers.base import ParsedStatement
-from app.services import fx
+from app.services import fx, matching
 from app.services.accounts import guess_kind
 
 
@@ -165,6 +165,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     db.flush()
     link_conversions(db, user)
     mark_internal_transfers(db, user)
+    matching.sync(db, user)
     detect_recurring(db, user)
     db.commit()
     return batch
@@ -254,6 +255,7 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
         groups[(t.merchant, t.amount_minor > 0)].append(t)
     existing_ob = {o.name for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id))}
     existing_in = {i.name for i in db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id))}
+    masks = [r.pattern_key for r in matching.active_rules(db, user)]
     new_ob = new_in = 0
     newest = max((t.booked_on for t in txs), default=None)
     for (merchant, is_income), items in groups.items():
@@ -283,7 +285,9 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
             continue
         is_sub = any(h in merchant.lower() for h in SUBSCRIPTION_HINTS)
         if category in ("housing", "credit") or is_sub:
-            if merchant not in existing_ob:
+            # a payment the user already has under another name is not proposed again
+            covered = any(matching.matches(k, matching.normalize(merchant)) for k in masks)
+            if merchant not in existing_ob and not covered:
                 ends = _installment_end(merchant)
                 db.add(Obligation(user_id=user.id, name=merchant, kind=_kind(merchant, "other" if is_sub else category),
                                   amount_minor=median, day_of_month=day, ends_at=ends, detected=True))

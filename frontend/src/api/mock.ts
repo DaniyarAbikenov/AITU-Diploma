@@ -1,7 +1,8 @@
 // In-memory mock backend with deterministic fixtures. Used when VITE_API_MODE !== "real".
+import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, BalancePoint, Category, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
-  Insight, MacroIndicator, MerchantRule, MonthEndForecast, BalanceForecast, Obligation, ObligationsCalendar, PersonalInflation,
+  Insight, MacroIndicator, MerchantRule, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
 } from "./types";
 import { liveSnapshot } from "@/lib/navigator-live";
@@ -392,6 +393,35 @@ export function setRule(type: string, id: string, r: RuleIn): RuleInfo {
   const row = type === "obligation" ? db.obligations.find((o) => o.id === id) : db.planned.find((x) => x.id === id);
   if (row) row.rule = info;
   return info;
+}
+/** Mock of the masks: the server also keeps links across months and resolves conflicts between payments. */
+const matchRejected = new Set<string>();
+const matching = (pattern: string) => db.transactions.filter((t) => t.amount < 0 && !t.voided && matchesMask(pattern, t.merchant));
+const rowsOf = (o: Obligation) => db.transactions.filter((t) => (o.matchRules ?? []).some((r) => matching(r.pattern).includes(t)));
+export function matchPreview(pattern: string, obligationId?: string): MatchPreview {
+  if (maskTooShort(pattern)) return { error: "В маске нужно минимум 3 буквы или цифры", total: 0, skipped: 0, items: [] };
+  const rows = matching(pattern);
+  return { total: rows.length, skipped: 0, items: rows.slice(0, 50).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant,
+    linkedTo: db.obligations.find((o) => o.id !== obligationId && rowsOf(o).includes(t))?.name ?? null })) };
+}
+export function saveMatchRule(id: string, pattern: string, ruleId?: string): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  const rule = { id: ruleId ?? "m" + Date.now(), pattern: pattern.trim(), operations: matching(pattern).length };
+  o.matchRules = ruleId ? (o.matchRules ?? []).map((r) => (r.id === ruleId ? rule : r)) : [...(o.matchRules ?? []), rule];
+  return o;
+}
+export function deleteMatchRule(id: string, ruleId: string): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  o.matchRules = (o.matchRules ?? []).filter((r) => r.id !== ruleId);
+  return o;
+}
+export function obligationPayments(id: string): ObligationPayment[] {
+  const o = db.obligations.find((x) => x.id === id)!;
+  return rowsOf(o).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, month: t.date.slice(0, 7), rejected: matchRejected.has(`${id}:${t.id}`) }));
+}
+export function decideMatch(id: string, txId: string, reject: boolean) {
+  if (reject) matchRejected.add(`${id}:${txId}`); else matchRejected.delete(`${id}:${txId}`);
+  return { ok: true };
 }
 export function deleteAmountRule(type: string, id: string) {
   const row = type === "obligation" ? db.obligations.find((o) => o.id === id) : db.planned.find((x) => x.id === id);

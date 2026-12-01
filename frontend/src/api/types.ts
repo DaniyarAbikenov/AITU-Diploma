@@ -43,7 +43,7 @@ export interface Transaction {
   merchant: string; categoryId: string; accountId: string; needsReview: boolean; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
   kind?: TxKind; kindSource?: "user" | "auto";
-  source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null;
+  source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null; obligationId?: string | null; obligationName?: string | null;
   /** Imported values when the user corrected amount or date (the original is never overwritten). */
   original?: { amount: number; date: string } | null;
 }
@@ -97,7 +97,14 @@ export interface RuleInfo {
   amountsByMonth: Record<string, number | null>;
 }
 export interface RulePreview { amount?: number | null; explanation?: string | null; estimate?: boolean; missing?: string | null; expression?: string | null; error?: string | null; errorPos?: number | null }
-export interface Obligation { rule?: RuleInfo | null; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility"; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null }
+/** Operations whose description fits the mask are payments of the obligation. */
+export interface MatchRule { id: string; pattern: string; operations: number }
+export interface MatchPreview {
+  error?: string | null; total: number; skipped: number;
+  items: { transactionId: string; date: string; amount: number; currency: string; merchant: string; linkedTo?: string | null }[];
+}
+export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean }
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility"; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null }
 export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { endsAt?: string | null; category?: string | null; debtLeft?: number | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }

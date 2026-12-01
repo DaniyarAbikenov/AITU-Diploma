@@ -224,6 +224,8 @@ PARAM = {"account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "go
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /transactions/{tx_id}/kind": {"kind": "income"}, "PATCH /obligations/{ob_id}": {"amount": 1},
+        "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
+        "POST /obligations/{ob_id}/payments/{tx_id}/reject": {},
         "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},

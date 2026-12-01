@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import as_of
@@ -10,7 +10,16 @@ from app.core.errors import ApiError
 from app.core.inputs import Month, PathId
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
-from app.models import Category, Goal, IncomeSource, Obligation, Transaction, User
+from app.models import (
+    Category,
+    Goal,
+    IncomeSource,
+    Obligation,
+    ObligationLink,
+    ObligationMatchRule,
+    Transaction,
+    User,
+)
 from app.schemas import (
     CalendarMonth,
     DtiPaymentOut,
@@ -21,27 +30,41 @@ from app.schemas import (
     IncomeSourceIn,
     IncomeSourceOut,
     IncomeSourcePatch,
+    MatchPreviewIn,
+    MatchPreviewItem,
+    MatchPreviewOut,
+    MatchRuleIn,
+    MatchRuleOut,
     ObligationIn,
     ObligationOut,
     ObligationPatch,
+    ObligationPaymentOut,
     ObligationsCalendarOut,
     Ok,
 )
 from app.services import goals as goal_svc
-from app.services.accounts import eff_amount, eff_date, is_cashflow
+from app.services import matching
+from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
 
 router = APIRouter(tags=["planning"])
 
 
-def ob_out(o: Obligation, db: Session | None = None, u: User | None = None) -> ObligationOut:
+def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
+           paid: dict[int, dict[str, int]] | None = None) -> ObligationOut:
     from app.routers.rules import rule_info
+    from app.services import rules as rule_svc
 
     out = ObligationOut(id=str(o.id), name=o.name, kind=o.kind, amount=to_major(o.amount_minor), dayOfMonth=o.day_of_month,
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, categoryId=o.category_id,
                          debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor))
     if db is not None and u is not None:
         out.rule = rule_info(db, u, "obligation", o.id)
+        out.matchRules = _match_rules(db, o)
+        for m, v in sorted((matching.paid_by_month(db, u) if paid is None else paid).get(o.id, {}).items()):
+            c = rule_svc.compute(db, u, "obligation", o.id, m, as_of(u))
+            due = o.amount_minor if c is None or c.amount is None else int(c.amount * 100)
+            out.paidByMonth[m], out.leftByMonth[m] = to_major(v), to_major(matching.left_minor(due, v))
     return out
 
 
@@ -73,7 +96,8 @@ def _own(db: Session, model, item_id: int, user: User, what: str):
 # ---- obligations
 @router.get("/obligations", response_model=list[ObligationOut])
 def obligations(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [ob_out(o, db, u) for o in db.scalars(select(Obligation).where(Obligation.user_id == u.id).order_by(Obligation.id))]
+    paid = matching.paid_by_month(db, u)
+    return [ob_out(o, db, u, paid) for o in db.scalars(select(Obligation).where(Obligation.user_id == u.id).order_by(Obligation.id))]
 
 
 @router.post("/obligations", response_model=ObligationOut, status_code=201)
@@ -108,14 +132,148 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
     if "debtLeft" in sent:
         o.debt_left_minor = None if body.debtLeft is None else to_minor(body.debtLeft)
     _apply_decision(o, body)
+    matching.sync(db, u)
     db.commit()
     return ob_out(o, db, u)
 
 
 @router.delete("/obligations/{ob_id}", response_model=Ok)
 def delete_obligation(ob_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.delete(_own(db, Obligation, ob_id, u, "Обязательство"))
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    matching.drop_obligation(db, o.id)
+    db.delete(o)
+    matching.sync(db, u)
     db.commit()
+    return Ok()
+
+
+# ---- masks: which operations pay an obligation
+MAX_RULES = 30
+PREVIEW_ITEMS = 50
+
+
+def _match_rules(db: Session, o: Obligation) -> list[MatchRuleOut]:
+    counts = dict(db.execute(select(ObligationLink.rule_id, func.count()).where(
+        ObligationLink.obligation_id == o.id, ObligationLink.rejected.is_(False)).group_by(ObligationLink.rule_id)).all())
+    rows = db.scalars(select(ObligationMatchRule).where(ObligationMatchRule.obligation_id == o.id)
+                      .order_by(ObligationMatchRule.id))
+    return [MatchRuleOut(id=str(r.id), pattern=r.pattern, operations=counts.get(r.id, 0)) for r in rows]
+
+
+def _own_rule(db: Session, o: Obligation, rule_id: int) -> ObligationMatchRule:
+    r = db.get(ObligationMatchRule, rule_id)
+    if r is None or r.obligation_id != o.id:
+        raise ApiError(404, "Правило не найдено")
+    return r
+
+
+def _mask(db: Session, o: Obligation, pattern: str, rule_id: int | None = None) -> str:
+    try:
+        key = matching.mask_key(pattern)
+    except ValueError as e:
+        raise ApiError(422, str(e)) from None
+    same = db.scalar(select(ObligationMatchRule).where(ObligationMatchRule.obligation_id == o.id,
+                                                       ObligationMatchRule.pattern_key == key))
+    if same is not None and same.id != rule_id:
+        raise ApiError(409, "Такая маска у этого платежа уже есть")
+    return key
+
+
+@router.post("/obligations/match-preview", response_model=MatchPreviewOut)
+def match_preview(body: MatchPreviewIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Search by a mask without saving: which operations it would link and which of them belong to another payment."""
+    try:
+        key = matching.mask_key(body.pattern)
+    except ValueError as e:
+        return MatchPreviewOut(error=str(e))
+
+    def fits(t: Transaction) -> bool:
+        return matching.matches(key, matching.normalize(t.merchant))
+
+    found = sorted((t for t in matching.candidates(db, u) if fits(t)), key=lambda t: (tx_date(t), t.id), reverse=True)
+    total_text = sum(fits(t) for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id)))
+    taken = {p.transaction.id: p.obligation.name for p in matching.paid_links(db, u)
+             if str(p.obligation.id) != body.obligationId}
+    return MatchPreviewOut(total=len(found), skipped=total_text - len(found), items=[
+        MatchPreviewItem(transactionId=str(t.id), date=tx_date(t).isoformat(), amount=to_major(tx_amount(t)),
+                         currency=t.currency, merchant=t.merchant, linkedTo=taken.get(t.id))
+        for t in found[:PREVIEW_ITEMS]])
+
+
+@router.post("/obligations/{ob_id}/match-rules", response_model=ObligationOut, status_code=201)
+def add_match_rule(ob_id: PathId, body: MatchRuleIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Add a mask: it is applied to every existing operation at once and to the future imports."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    if len(_match_rules(db, o)) >= MAX_RULES:
+        raise ApiError(422, f"Не больше {MAX_RULES} масок на один платёж")
+    db.add(ObligationMatchRule(user_id=u.id, obligation_id=o.id, pattern=body.pattern.strip(),
+                               pattern_key=_mask(db, o, body.pattern)))
+    matching.sync(db, u)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+@router.patch("/obligations/{ob_id}/match-rules/{rule_id}", response_model=ObligationOut)
+def update_match_rule(ob_id: PathId, rule_id: PathId, body: MatchRuleIn, u: User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    r = _own_rule(db, o, rule_id)
+    r.pattern_key, r.pattern = _mask(db, o, body.pattern, r.id), body.pattern.strip()
+    matching.sync(db, u)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+@router.delete("/obligations/{ob_id}/match-rules/{rule_id}", response_model=ObligationOut)
+def delete_match_rule(ob_id: PathId, rule_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Removes the mask and the links it made; the operations stay."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    db.delete(_own_rule(db, o, rule_id))
+    matching.sync(db, u)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+@router.get("/obligations/{ob_id}/payments", response_model=list[ObligationPaymentOut])
+def obligation_payments(ob_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Operations linked to the payment, newest first; rejected ones are marked."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    masks = dict(db.execute(select(ObligationMatchRule.id, ObligationMatchRule.pattern).where(
+        ObligationMatchRule.obligation_id == o.id)).all())
+    rows = [p for p in matching.paid_links(db, u, include_rejected=True) if p.obligation.id == o.id]
+    rows.sort(key=lambda p: (tx_date(p.transaction), p.transaction.id), reverse=True)
+    return [ObligationPaymentOut(transactionId=str(p.transaction.id), date=tx_date(p.transaction).isoformat(),
+                                 amount=to_major(tx_amount(p.transaction)), currency=p.transaction.currency,
+                                 merchant=p.transaction.merchant, month=p.month, pattern=masks.get(p.link.rule_id),
+                                 rejected=p.link.rejected) for p in rows]
+
+
+def _link(db: Session, o: Obligation, tx_id: int) -> ObligationLink:
+    x = db.scalar(select(ObligationLink).where(ObligationLink.obligation_id == o.id, ObligationLink.transaction_id == tx_id))
+    if x is None:
+        raise ApiError(404, "Привязка не найдена")
+    return x
+
+
+@router.post("/obligations/{ob_id}/payments/{tx_id}/reject", response_model=Ok)
+def reject_payment(ob_id: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Not this payment: the pair is never linked by a rule again."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    _link(db, o, tx_id).rejected = True
+    matching.sync(db, u)
+    db.commit()
+    return Ok()
+
+
+@router.post("/obligations/{ob_id}/payments/{tx_id}/restore", response_model=Ok)
+def restore_payment(ob_id: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Forget the rejection: the rules decide again."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    x = _link(db, o, tx_id)
+    if x.rejected:
+        db.delete(x)
+        matching.sync(db, u)
+        db.commit()
     return Ok()
 
 

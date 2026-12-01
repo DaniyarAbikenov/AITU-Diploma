@@ -231,3 +231,38 @@ describe("helpers", () => {
     expect(recentMonths("2026-01-10", 3)).toEqual(["2026-01", "2025-12", "2025-11"]);
   });
 });
+
+describe("payments linked by masks", () => {
+  it("does not deduct what is already paid this month", () => {
+    const base = {
+      today: "2026-10-20",
+      me: { id: "1" } as never,
+      accounts: [
+        {
+          id: "a",
+          bank: "K",
+          name: "G",
+          balance: 100000,
+          currency: "KZT",
+          kind: "current",
+          confirmed: true,
+          balanceKnown: true,
+        },
+      ] as never,
+      incomes: [],
+    };
+    const ob = {
+      id: "o",
+      name: "Интернет",
+      kind: "utility",
+      amount: 8000,
+      dayOfMonth: 25,
+      confirmed: true,
+    } as const;
+    const committed = (leftByMonth?: Record<string, number>) =>
+      liveSnapshot({ ...base, obligations: [{ ...ob, leftByMonth }] }).sts;
+    expect(committed()?.committed).toBe(8000);
+    expect(committed({ "2026-10": 5000 })?.committed).toBe(5000);
+    expect(committed({ "2026-10": 0 })?.payments).toEqual([]);
+  });
+});

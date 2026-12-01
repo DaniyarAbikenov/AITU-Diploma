@@ -1074,6 +1074,74 @@ export interface paths {
         patch: operations["patchRecurringRule"];
         trace?: never;
     };
+    "/recurring-rules/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Операции, привязанные к платежу по маске */
+        get: operations["listRecurringPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/{id}/payments/{transactionId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Операция не относится к платежу */
+        post: operations["rejectRecurringPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/{id}/payments/{transactionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Снова привязывать по маскам */
+        post: operations["restoreRecurringPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-rules/match-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Какие операции подходят под маску */
+        post: operations["previewMatchMask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/resilience": {
         parameters: {
             query?: never;
@@ -2096,6 +2164,25 @@ export interface components {
             source: string;
             value: components["schemas"]["DecimalString"];
         };
+        MatchPreview: {
+            error?: string | null;
+            items: components["schemas"]["MatchPreviewItem"][];
+            skipped: number;
+            total: number;
+        };
+        MatchPreviewItem: {
+            amountMinor: components["schemas"]["AmountMinor"];
+            /** Format: date */
+            bookedDate: string;
+            currency: components["schemas"]["Currency"];
+            description: string;
+            linkedTo?: string | null;
+            transactionId: components["schemas"]["Id"];
+        };
+        MatchPreviewRequest: {
+            pattern: string;
+            ruleId?: components["schemas"]["Id"];
+        };
         MerchantRule: {
             categoryId?: components["schemas"]["Id"] | null;
             id: components["schemas"]["Id"];
@@ -2380,6 +2467,17 @@ export interface components {
             dataVersion: string;
             differenceMinor: components["schemas"]["AmountMinor"];
         };
+        RecurringPayment: {
+            amountMinor: components["schemas"]["AmountMinor"];
+            /** Format: date */
+            bookedDate: string;
+            currency: components["schemas"]["Currency"];
+            description: string;
+            month: components["schemas"]["Month"];
+            pattern?: string | null;
+            rejected: boolean;
+            transactionId: components["schemas"]["Id"];
+        };
         RecurringRule: {
             accountId?: components["schemas"]["Id"] | null;
             amountMaxMinor?: components["schemas"]["AmountMinor"] | null;
@@ -2396,6 +2494,8 @@ export interface components {
             id: components["schemas"]["Id"];
             /** @enum {string} */
             kind: "income" | "rent" | "utility" | "subscription" | "credit" | "installment";
+            /** @description Маски описания операций; подстрока без учёта регистра, * — любой текст */
+            matchMasks?: string[];
             name: string;
             /** @enum {string} */
             source?: "user" | "detected";
@@ -2415,6 +2515,8 @@ export interface components {
             endMonth?: components["schemas"]["Month"];
             /** @enum {string} */
             kind: "income" | "rent" | "utility" | "subscription" | "credit" | "installment";
+            /** @description Маски описания операций; подстрока без учёта регистра, * — любой текст */
+            matchMasks?: string[];
             name: string;
             /** Format: date */
             startDate?: string;
@@ -2430,6 +2532,8 @@ export interface components {
             effectiveFrom?: components["schemas"]["Month"];
             endMonth?: components["schemas"]["Month"] | null;
             expectedVersion: number;
+            /** @description Маски описания операций; подстрока без учёта регистра, * — любой текст */
+            matchMasks?: string[];
             name?: string;
         };
         Resilience: {
@@ -5342,6 +5446,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecurringRule"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    listRecurringPayments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["RecurringPayment"][];
+                        meta: components["schemas"]["ReadMeta"];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    rejectRecurringPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+                transactionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandResult"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    restoreRecurringPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+                transactionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandResult"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    previewMatchMask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchPreview"];
                 };
             };
             400: components["responses"]["ValidationError"];
