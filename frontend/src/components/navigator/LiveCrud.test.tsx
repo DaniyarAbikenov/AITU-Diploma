@@ -166,9 +166,10 @@ describe("obligations and planned items", () => {
     fireEvent.change(d.getByLabelText("Сумма, ₸"), { target: { value: "300000" } });
     fireEvent.change(d.getByLabelText("Дата"), { target: { value: "2026-12-10" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
-    const row = (await screen.findByText("Взнос за магистратуру")).closest(
-      ".nav-live-row",
-    ) as HTMLElement;
+    // the calendar lists the item too when its month is the current one
+    const row = (await screen.findAllByText("Взнос за магистратуру"))
+      .map((x) => x.closest<HTMLElement>(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Отметить оплату" }));
     const pay = within(dialog());
     fireEvent.change(pay.getByLabelText("Сумма оплаты, ₸"), { target: { value: "100000" } });
