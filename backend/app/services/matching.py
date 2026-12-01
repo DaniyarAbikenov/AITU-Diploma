@@ -2,7 +2,8 @@
 
 A mask is searched anywhere in the description, case-insensitively; `*` stands for any text in between. Links made by
 masks are derived data: `sync` rebuilds them from the rules, so it is safe to call after any change. One operation pays
-at most one obligation; the user can reject a link, and a rejected pair is never linked again by a rule."""
+at most one obligation; the user can reject a link, and a rejected pair is never linked again by a rule. A link the user
+made by picking an operation (`manual`) wins over the masks and is never removed by them."""
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
@@ -66,14 +67,20 @@ def active_rules(db: Session, user: User) -> list[ObligationMatchRule]:
 def sync(db: Session, user: User) -> int:
     """Rebuild the links from the rules; returns how many links were added. Does not commit."""
     db.flush()
+    settled = select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == user.id)
+    db.execute(delete(ObligationLink).where(ObligationLink.user_id == user.id, ObligationLink.manual.is_(True),
+                                            ObligationLink.transaction_id.in_(settled)))
     rules = active_rules(db, user)
     links = list(db.scalars(select(ObligationLink).where(ObligationLink.user_id == user.id)))
     if not rules and not links:
         return 0
     rejected = {(x.obligation_id, x.transaction_id) for x in links if x.rejected}
-    current = {x.transaction_id: x for x in links if not x.rejected}
+    current = {x.transaction_id: x for x in links if not x.rejected and not x.manual}
+    kept = {x.transaction_id for x in links if x.manual}
     wanted: dict[int, ObligationMatchRule] = {}
     for t in candidates(db, user) if rules else []:
+        if t.id in kept:
+            continue  # the user's own choice
         text = normalize(t.merchant)
         for r in rules:
             if (r.obligation_id, t.id) not in rejected and matches(r.pattern_key, text):
@@ -93,6 +100,27 @@ def sync(db: Session, user: User) -> int:
             added += 1
     db.flush()
     return added
+
+
+def pick(db: Session, user: User, o: Obligation, t: Transaction) -> None:
+    """Link this very operation: a link to another payment moves here, a rejection of the pair is forgotten."""
+    for x in db.scalars(select(ObligationLink).where(ObligationLink.user_id == user.id, ObligationLink.transaction_id == t.id)):
+        if x.obligation_id == o.id or not x.rejected:
+            db.delete(x)
+    db.flush()
+    db.add(ObligationLink(user_id=user.id, obligation_id=o.id, transaction_id=t.id, manual=True))
+    sync(db, user)
+
+
+def unlink(db: Session, user: User, link: ObligationLink, t: Transaction) -> None:
+    """Not this payment. The rejection is kept only where a mask of the payment would link the pair again."""
+    keys = db.scalars(select(ObligationMatchRule.pattern_key).where(ObligationMatchRule.obligation_id == link.obligation_id))
+    text = normalize(t.merchant)
+    if link.manual and not any(matches(k, text) for k in keys):
+        db.delete(link)
+    else:
+        link.rejected, link.manual = True, False
+    sync(db, user)
 
 
 def drop_obligation(db: Session, obligation_id: int) -> None:

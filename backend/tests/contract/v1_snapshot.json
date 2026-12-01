@@ -36,6 +36,7 @@
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
   "GET /obligations/dti-history": "200 [DtiPointOut]",
   "GET /obligations/dti-payments": "200 [DtiPaymentOut]",
+  "GET /obligations/{ob_id}/payment-candidates": "200 LinkCandidatesOut",
   "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
   "GET /profile/basis": "200 any",
@@ -77,6 +78,7 @@
   "POST /obligations": "201 ObligationOut",
   "POST /obligations/match-preview": "200 MatchPreviewOut",
   "POST /obligations/{ob_id}/match-rules": "201 ObligationOut",
+  "POST /obligations/{ob_id}/payments": "201 ObligationOut",
   "POST /obligations/{ob_id}/payments/{tx_id}/reject": "200 Ok",
   "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
   "POST /planned-payments": "201 PlannedPaymentOut",
@@ -272,6 +274,10 @@
    "to": "string",
    "why": "string"
   },
+  "LinkCandidatesOut": {
+   "items": "[MatchPreviewItem]?",
+   "total": "integer"
+  },
   "MacroIndicatorOut": {
    "change": "string",
    "code": "string",
@@ -285,6 +291,7 @@
    "amount": "integer | number",
    "currency": "string",
    "date": "string",
+   "linked": "boolean?",
    "linkedTo": "null | string?",
    "merchant": "string",
    "transactionId": "string"
@@ -328,6 +335,7 @@
    "id": "string",
    "kind": "enum(credit,installment,rent,subscription,utility)",
    "leftByMonth": "map<integer | number>?",
+   "linkedOperations": "integer?",
    "matchRules": "[MatchRuleOut]?",
    "name": "string",
    "paidByMonth": "map<integer | number>?",
@@ -338,6 +346,7 @@
    "amount": "integer | number",
    "currency": "string",
    "date": "string",
+   "manual": "boolean?",
    "merchant": "string",
    "month": "string",
    "pattern": "null | string?",

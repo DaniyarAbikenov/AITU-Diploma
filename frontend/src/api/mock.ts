@@ -2,7 +2,7 @@
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, BalancePoint, Category, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
-  Insight, MacroIndicator, MerchantRule, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
+  Insight, MacroIndicator, MerchantRule, LinkCandidates, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
 } from "./types";
 import { liveSnapshot } from "@/lib/navigator-live";
@@ -397,7 +397,8 @@ export function setRule(type: string, id: string, r: RuleIn): RuleInfo {
 /** Mock of the masks: the server also keeps links across months and resolves conflicts between payments. */
 const matchRejected = new Set<string>();
 const matching = (pattern: string) => db.transactions.filter((t) => t.amount < 0 && !t.voided && matchesMask(pattern, t.merchant));
-const rowsOf = (o: Obligation) => db.transactions.filter((t) => (o.matchRules ?? []).some((r) => matching(r.pattern).includes(t)));
+const matchPicked = new Map<string, string>(); // operation -> payment
+const rowsOf = (o: Obligation) => db.transactions.filter((t) => matchPicked.has(t.id) ? matchPicked.get(t.id) === o.id : (o.matchRules ?? []).some((r) => matching(r.pattern).includes(t)));
 export function matchPreview(pattern: string, obligationId?: string): MatchPreview {
   if (maskTooShort(pattern)) return { error: "В маске нужно минимум 3 буквы или цифры", total: 0, skipped: 0, items: [] };
   const rows = matching(pattern);
@@ -417,9 +418,22 @@ export function deleteMatchRule(id: string, ruleId: string): Obligation {
 }
 export function obligationPayments(id: string): ObligationPayment[] {
   const o = db.obligations.find((x) => x.id === id)!;
-  return rowsOf(o).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, month: t.date.slice(0, 7), rejected: matchRejected.has(`${id}:${t.id}`) }));
+  return rowsOf(o).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, month: t.date.slice(0, 7), manual: matchPicked.get(t.id) === id, rejected: matchRejected.has(`${id}:${t.id}`) }));
+}
+export function paymentCandidates(id: string, query: string, limit: number): LinkCandidates {
+  const rows = db.transactions.filter((t) => t.amount < 0 && !t.voided && !t.internal && matchesMask(query, t.merchant)).sort((a, b) => b.date.localeCompare(a.date));
+  return { total: rows.length, items: rows.slice(0, limit).map((t) => {
+    const o = db.obligations.find((x) => rowsOf(x).includes(t) && !matchRejected.has(`${x.id}:${t.id}`));
+    return { transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, linked: o?.id === id, linkedTo: o && o.id !== id ? o.name : null };
+  }) };
+}
+export function pickPayment(id: string, txId: string): Obligation {
+  matchPicked.set(txId, id);
+  matchRejected.delete(`${id}:${txId}`);
+  return db.obligations.find((x) => x.id === id)!;
 }
 export function decideMatch(id: string, txId: string, reject: boolean) {
+  if (reject && matchPicked.get(txId) === id) { matchPicked.delete(txId); return { ok: true }; }
   if (reject) matchRejected.add(`${id}:${txId}`); else matchRejected.delete(`${id}:${txId}`);
   return { ok: true };
 }

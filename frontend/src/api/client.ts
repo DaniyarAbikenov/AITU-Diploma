@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import * as m from "./mock";
 import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
 import type { NavigatorAction } from "@/lib/navigator";
@@ -95,6 +95,8 @@ export const api = {
   updateMatchRule: (id: string, ruleId: string, pattern: string) => call<T.Obligation>(`/obligations/${id}/match-rules/${ruleId}`, () => m.saveMatchRule(id, pattern, ruleId), body("PATCH", { pattern })),
   deleteMatchRule: (id: string, ruleId: string) => call<T.Obligation>(`/obligations/${id}/match-rules/${ruleId}`, () => m.deleteMatchRule(id, ruleId), { method: "DELETE" }),
   obligationPayments: (id: string) => call<T.ObligationPayment[]>(`/obligations/${id}/payments`, () => m.obligationPayments(id)),
+  paymentCandidates: (id: string, query: string, limit: number) => call<T.LinkCandidates>(`/obligations/${id}/payment-candidates?` + new URLSearchParams({ q: query, limit: String(limit) }), () => m.paymentCandidates(id, query, limit)),
+  pickPayment: (id: string, transactionId: string) => call<T.Obligation>(`/obligations/${id}/payments`, () => m.pickPayment(id, transactionId), body("POST", { transactionId })),
   decideMatch: (id: string, txId: string, reject: boolean) => call(`/obligations/${id}/payments/${txId}/${reject ? "reject" : "restore"}`, () => m.decideMatch(id, txId, reject), { method: "POST" }),
   ruleVariables: () => call<{ name: string; description: string }[]>("/rules/variables", () => m.ruleVariables),
   rulePreview: (r: T.RuleIn & { month?: string }) => call<T.RulePreview>("/rules/preview", () => m.rulePreview(r), body("POST", r)),
@@ -165,6 +167,7 @@ export const q = {
   balance: (days: number) => queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days) }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights }),
   obligations: queryOptions({ queryKey: ["obligations"], queryFn: api.obligations }),
+  paymentCandidates: (id: string, query: string, limit: number) => queryOptions({ queryKey: ["obligations", id, "candidates", query, limit], queryFn: () => api.paymentCandidates(id, query, limit), placeholderData: keepPreviousData }),
   obligationPayments: (id: string) => queryOptions({ queryKey: ["obligations", id, "payments"], queryFn: () => api.obligationPayments(id) }),
   calendar: queryOptions({ queryKey: ["calendar"], queryFn: api.calendar }),
   dti: queryOptions({ queryKey: ["dti"], queryFn: api.dti }),

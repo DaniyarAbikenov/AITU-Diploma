@@ -1,13 +1,13 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
-from app.core.inputs import Month, PathId
+from app.core.inputs import Month, PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.models import (
@@ -30,6 +30,7 @@ from app.schemas import (
     IncomeSourceIn,
     IncomeSourceOut,
     IncomeSourcePatch,
+    LinkCandidatesOut,
     MatchPreviewIn,
     MatchPreviewItem,
     MatchPreviewOut,
@@ -41,6 +42,7 @@ from app.schemas import (
     ObligationPaymentOut,
     ObligationsCalendarOut,
     Ok,
+    PickPaymentIn,
 )
 from app.services import goals as goal_svc
 from app.services import matching
@@ -61,6 +63,10 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
     if db is not None and u is not None:
         out.rule = rule_info(db, u, "obligation", o.id)
         out.matchRules = _match_rules(db, o)
+        out.linkedOperations = db.scalar(
+            select(func.count()).select_from(ObligationLink)
+            .join(Transaction, Transaction.id == ObligationLink.transaction_id)
+            .where(ObligationLink.obligation_id == o.id, ObligationLink.rejected.is_(False), is_cashflow(), eff_amount < 0)) or 0
         for m, v in sorted((matching.paid_by_month(db, u) if paid is None else paid).get(o.id, {}).items()):
             c = rule_svc.compute(db, u, "obligation", o.id, m, as_of(u))
             due = o.amount_minor if c is None or c.amount is None else int(c.amount * 100)
@@ -194,10 +200,13 @@ def match_preview(body: MatchPreviewIn, u: User = Depends(current_user), db: Ses
     total_text = sum(fits(t) for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id)))
     taken = {p.transaction.id: p.obligation.name for p in matching.paid_links(db, u)
              if str(p.obligation.id) != body.obligationId}
-    return MatchPreviewOut(total=len(found), skipped=total_text - len(found), items=[
-        MatchPreviewItem(transactionId=str(t.id), date=tx_date(t).isoformat(), amount=to_major(tx_amount(t)),
-                         currency=t.currency, merchant=t.merchant, linkedTo=taken.get(t.id))
-        for t in found[:PREVIEW_ITEMS]])
+    return MatchPreviewOut(total=len(found), skipped=total_text - len(found),
+                           items=[_item(t, taken) for t in found[:PREVIEW_ITEMS]])
+
+
+def _item(t: Transaction, taken: dict[int, str], mine: frozenset[int] = frozenset()) -> MatchPreviewItem:
+    return MatchPreviewItem(transactionId=str(t.id), date=tx_date(t).isoformat(), amount=to_major(tx_amount(t)),
+                            currency=t.currency, merchant=t.merchant, linkedTo=taken.get(t.id), linked=t.id in mine)
 
 
 @router.post("/obligations/{ob_id}/match-rules", response_model=ObligationOut, status_code=201)
@@ -245,7 +254,39 @@ def obligation_payments(ob_id: PathId, u: User = Depends(current_user), db: Sess
     return [ObligationPaymentOut(transactionId=str(p.transaction.id), date=tx_date(p.transaction).isoformat(),
                                  amount=to_major(tx_amount(p.transaction)), currency=p.transaction.currency,
                                  merchant=p.transaction.merchant, month=p.month, pattern=masks.get(p.link.rule_id),
-                                 rejected=p.link.rejected) for p in rows]
+                                 rejected=p.link.rejected, manual=p.link.manual) for p in rows]
+
+
+@router.get("/obligations/{ob_id}/payment-candidates", response_model=LinkCandidatesOut)
+def payment_candidates(ob_id: PathId, q: str | None = Query(default=None, max_length=200),
+                       limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0, le=10**9),
+                       u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Past operations the user can pick as payments, newest first; `q` is a mask without the length limit."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    key = matching.search_key(q or "")
+    rows = [t for t in matching.candidates(db, u) if matching.matches(key, matching.normalize(t.merchant))]
+    rows.sort(key=lambda t: (tx_date(t), t.id), reverse=True)
+    links = matching.paid_links(db, u)
+    taken = {p.transaction.id: p.obligation.name for p in links if p.obligation.id != o.id}
+    mine = frozenset(p.transaction.id for p in links if p.obligation.id == o.id)
+    return LinkCandidatesOut(total=len(rows), items=[_item(t, taken, mine) for t in rows[offset:offset + limit]])
+
+
+@router.post("/obligations/{ob_id}/payments", response_model=ObligationOut, status_code=201)
+def pick_payment(ob_id: PathId, body: PickPaymentIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Link one existing operation by hand; nothing new is booked. A link to another payment moves here."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    if o.rejected:
+        raise ApiError(409, "Платёж отклонён")
+    n = parse_id(body.transactionId)
+    t = db.get(Transaction, n) if n else None
+    if t is None or t.user_id != u.id:
+        raise ApiError(404, "Операция не найдена")
+    if all(x.id != t.id for x in matching.candidates(db, u)):
+        raise ApiError(422, "Эту операцию нельзя привязать: поступление, свой перевод, отменённая или уже в плановой статье")
+    matching.pick(db, u, o, t)
+    db.commit()
+    return ob_out(o, db, u)
 
 
 def _link(db: Session, o: Obligation, tx_id: int) -> ObligationLink:
@@ -259,8 +300,7 @@ def _link(db: Session, o: Obligation, tx_id: int) -> ObligationLink:
 def reject_payment(ob_id: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Not this payment: the pair is never linked by a rule again."""
     o = _own(db, Obligation, ob_id, u, "Обязательство")
-    _link(db, o, tx_id).rejected = True
-    matching.sync(db, u)
+    matching.unlink(db, u, _link(db, o, tx_id), db.get(Transaction, tx_id))
     db.commit()
     return Ok()
 

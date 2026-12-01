@@ -101,10 +101,11 @@ export interface RulePreview { amount?: number | null; explanation?: string | nu
 export interface MatchRule { id: string; pattern: string; operations: number }
 export interface MatchPreview {
   error?: string | null; total: number; skipped: number;
-  items: { transactionId: string; date: string; amount: number; currency: string; merchant: string; linkedTo?: string | null }[];
+  items: { transactionId: string; date: string; amount: number; currency: string; merchant: string; linkedTo?: string | null; linked?: boolean }[];
 }
-export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility"; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null }
+export interface LinkCandidates { total: number; items: MatchPreview["items"] }
+export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility"; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null }
 export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { endsAt?: string | null; category?: string | null; debtLeft?: number | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }

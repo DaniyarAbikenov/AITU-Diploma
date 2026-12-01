@@ -107,7 +107,7 @@ describe("obligations and planned items", () => {
     fireEvent.click(within(await rowOf("Интернет")).getByRole("button", { name: "Удалить" }));
     await waitFor(() => expect(db.obligations.some((o) => o.name === "Интернет")).toBe(false));
   });
-  it("links operations to a payment by masks: search, add, reject, edit, delete", async () => {
+  it("links operations to a payment by picking one or by masks: search, add, reject, edit, delete", async () => {
     const slow = { timeout: 4000 };
     const tx = {
       ...db.transactions[0],
@@ -129,10 +129,17 @@ describe("obligations and planned items", () => {
     const row = (await screen.findAllByText("Домашний интернет"))
       .map((e) => e.closest(".nav-live-row"))
       .find(Boolean) as HTMLElement;
-    const r = within(row);
-    const details = r.getByText("Правила привязки операций").closest("details")!;
-    details.open = true;
-    fireEvent(details, new Event("toggle"));
+    fireEvent.click(within(row).getByRole("button", { name: "Привязка" }));
+    const r = within(dialog());
+    // first way: an operation that already happened
+    fireEvent.change(r.getByLabelText("Поиск по операциям"), { target: { value: "қазақ*счету" } });
+    expect(await r.findByText("Подходит операций: 1.", {}, slow)).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Привязать" }));
+    fireEvent.click(await r.findByRole("button", { name: "Отвязать" }, slow));
+    await r.findByRole("button", { name: "Привязать" }, slow);
+    fireEvent.click(r.getByRole("button", { name: "Взять как маску" }));
+    expect(r.getByLabelText("Новая маска")).toHaveValue("Услуги Қазақтелеком по лицевому счету");
+    // second way: a mask
     const input = await r.findByLabelText("Новая маска");
     fireEvent.change(input, { target: { value: "аб" } });
     expect(r.getByText("Введите минимум 3 буквы или цифры.")).toBeInTheDocument();
@@ -155,7 +162,7 @@ describe("obligations and planned items", () => {
     await waitFor(() => expect(db.obligations.find((o) => o.id === "net")?.matchRules).toEqual([]));
     db.obligations = db.obligations.filter((o) => o.id !== "net");
     db.transactions = db.transactions.filter((x) => x.id !== "kt1");
-  });
+  }, 20_000);
   it("plans a one-off expense and pays it partly", async () => {
     await open("Календарь");
     fireEvent.click(

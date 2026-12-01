@@ -462,6 +462,7 @@ class MatchPreviewItem(BaseModel):
     currency: str
     merchant: str
     linkedTo: str | None = None  # name of another payment this operation is linked to
+    linked: bool = False  # linked to the payment being edited
 
 
 class MatchPreviewOut(BaseModel):
@@ -469,6 +470,15 @@ class MatchPreviewOut(BaseModel):
     total: int = 0
     skipped: int = 0  # the text fits, but it is an income, an own transfer, a cancelled or a planned-item operation
     items: list[MatchPreviewItem] = []  # the newest ones
+
+
+class LinkCandidatesOut(BaseModel):
+    total: int
+    items: list[MatchPreviewItem] = []
+
+
+class PickPaymentIn(InModel):
+    transactionId: str = Field(max_length=20)
 
 
 class ObligationPaymentOut(BaseModel):
@@ -480,6 +490,7 @@ class ObligationPaymentOut(BaseModel):
     month: str  # the due month it pays
     pattern: str | None = None
     rejected: bool = False
+    manual: bool = False  # picked by the user, not linked by a mask
 
 
 class ObligationOut(BaseModel):
@@ -495,6 +506,7 @@ class ObligationOut(BaseModel):
     debtLeft: int | float | None = None
     rule: RuleInfoOut | None = None
     matchRules: list[MatchRuleOut] = []
+    linkedOperations: int = 0
     # months with linked operations: what is paid (tenge) and what is left (0 = paid)
     paidByMonth: dict[str, int | float] = {}
     leftByMonth: dict[str, int | float] = {}

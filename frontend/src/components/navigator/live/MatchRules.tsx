@@ -56,15 +56,17 @@ function Preview({ pattern, obligationId }: { pattern: string; obligationId: str
 function MaskForm({
   obligationId,
   rule,
+  initial = "",
   onDone,
   notify,
 }: {
   obligationId: string;
   rule?: MatchRule;
+  initial?: string;
   onDone?: () => void;
   notify: (m: string) => void;
 }) {
-  const [pattern, setPattern] = useState(rule?.pattern ?? "");
+  const [pattern, setPattern] = useState(rule?.pattern ?? initial);
   const save = useWrite(
     (value: string) =>
       rule
@@ -108,7 +110,7 @@ function MaskForm({
   );
 }
 
-function Payments({ id, notify }: { id: string; notify: (m: string) => void }) {
+export function LinkedPayments({ id, notify }: { id: string; notify: (m: string) => void }) {
   const list = useQuery(q.obligationPayments(id));
   const [all, setAll] = useState(false);
   const decide = useWrite(
@@ -126,6 +128,7 @@ function Payments({ id, notify }: { id: string; notify: (m: string) => void }) {
           <span className="nav-small">
             {formatDay(x.date)} · {x.merchant} · {moneyIn(Math.abs(x.amount), x.currency)} ·{" "}
             {x.rejected ? t.rejected : t.forMonth(formatMonth(x.month))}
+            {x.manual && ` · ${t.manual}`}
           </span>
           <button
             className="nav-text-button"
@@ -133,7 +136,7 @@ function Payments({ id, notify }: { id: string; notify: (m: string) => void }) {
             disabled={decide.isPending}
             onClick={() => decide.mutate({ tx: x.transactionId, reject: !x.rejected })}
           >
-            {x.rejected ? t.restore : t.reject}
+            {x.rejected ? t.restore : x.manual ? t.unlink : t.reject}
           </button>
         </div>
       ))}
@@ -147,64 +150,53 @@ function Payments({ id, notify }: { id: string; notify: (m: string) => void }) {
   );
 }
 
-/** Masks of one payment and the operations they link, inside its card. */
+/** Masks of one payment: add with a live search, edit, delete. */
 export function MatchRules({
   obligation: o,
+  initial,
   notify,
 }: {
   obligation: Obligation;
+  initial: string;
   notify: (m: string) => void;
 }) {
-  const [open, setOpen] = useState(false),
-    [editing, setEditing] = useState<string | null>(null);
-  const rules = o.matchRules ?? [];
+  const [editing, setEditing] = useState<string | null>(null);
   const remove = useWrite(
     (id: string) => api.deleteMatchRule(o.id, id),
     () => notify(ru.crud.deleted),
   );
   return (
-    <details className="nav-small" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{t.title(rules.length)}</summary>
-      {open && (
-        <>
-          <p className="nav-small">{t.hint}</p>
-          {rules.map((r) =>
-            editing === r.id ? (
-              <MaskForm
-                key={r.id}
-                obligationId={o.id}
-                rule={r}
-                onDone={() => setEditing(null)}
-                notify={notify}
-              />
-            ) : (
-              <div className="nav-actions" key={r.id}>
-                <span>
-                  <strong>{r.pattern}</strong> · {t.linked(r.operations)}
-                </span>
-                <button className="nav-text-button" onClick={() => setEditing(r.id)}>
-                  {t.change}
-                </button>
-                <button
-                  className="nav-text-button"
-                  disabled={remove.isPending}
-                  onClick={() => confirmed(t.deleteConfirm(r.pattern)) && remove.mutate(r.id)}
-                >
-                  {t.remove}
-                </button>
-              </div>
-            ),
-          )}
-          <FormError error={remove.error} />
-          <MaskForm obligationId={o.id} notify={notify} />
-          {rules.length > 0 && (
-            <>
-              <strong>{t.payments}</strong>
-              <Payments id={o.id} notify={notify} />
-            </>
-          )}
-        </>
+    <>
+      <p className="nav-small">{t.hint}</p>
+      {(o.matchRules ?? []).map((r) =>
+        editing === r.id ? (
+          <MaskForm
+            key={r.id}
+            obligationId={o.id}
+            rule={r}
+            onDone={() => setEditing(null)}
+            notify={notify}
+          />
+        ) : (
+          <div className="nav-actions" key={r.id}>
+            <span>
+              <strong>{r.pattern}</strong> · {t.linked(r.operations)}
+            </span>
+            <button className="nav-text-button" onClick={() => setEditing(r.id)}>
+              {t.change}
+            </button>
+            <button
+              className="nav-text-button"
+              disabled={remove.isPending}
+              onClick={() => confirmed(t.deleteConfirm(r.pattern)) && remove.mutate(r.id)}
+            >
+              {t.remove}
+            </button>
+          </div>
+        ),
       )}
-    </details>
+      <FormError error={remove.error} />
+      <MaskForm key={initial} obligationId={o.id} initial={initial} notify={notify} />
+    </>
   );
 }

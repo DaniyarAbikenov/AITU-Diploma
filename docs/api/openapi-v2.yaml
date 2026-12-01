@@ -1860,11 +1860,51 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/payment-candidates:
+    get:
+      operationId: listPaymentCandidates
+      tags: [planning]
+      summary: Прошлые операции, которые можно привязать
+      x-v1-status: implemented
+      x-v1-routes: ['GET /obligations/{ob_id}/payment-candidates']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      - name: q
+        in: query
+        schema: {type: string, maxLength: 200}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/MatchPreviewItem'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /recurring-rules/{id}/payments:
     get:
       operationId: listRecurringPayments
       tags: [planning]
-      summary: Операции, привязанные к платежу по маске
+      summary: Операции, привязанные к платежу
       x-v1-status: implemented
       x-v1-routes: ['GET /obligations/{ob_id}/payments']
       parameters:
@@ -1894,6 +1934,37 @@ paths:
         '401': {$ref: '#/components/responses/SessionExpired'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: pickRecurringPayment
+      tags: [planning]
+      summary: Привязать существующую операцию
+      x-v1-status: implemented
+      x-v1-routes: ['POST /obligations/{ob_id}/payments']
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PickPayment'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
@@ -4237,9 +4308,15 @@ components:
         amountMinor: {$ref: '#/components/schemas/AmountMinor'}
         currency: {$ref: '#/components/schemas/Currency'}
         description: {type: string}
+        linked: {type: boolean}
         linkedTo:
           type: [string, 'null']
       required: [transactionId, bookedDate, amountMinor, currency, description]
+    PickPayment:
+      type: object
+      properties:
+        transactionId: {$ref: '#/components/schemas/Id'}
+      required: [transactionId]
     RecurringPayment:
       type: object
       properties:
@@ -4252,6 +4329,7 @@ components:
         pattern:
           type: [string, 'null']
         rejected: {type: boolean}
+        manual: {type: boolean}
       required: [transactionId, bookedDate, amountMinor, currency, description, month, rejected]
     RecurringRule:
       type: object

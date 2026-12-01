@@ -246,6 +246,8 @@ class ObligationLink(Base):
     transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), index=True)
     rule_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # the user picked this very operation: masks neither move nor remove the link
+    manual: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

@@ -198,6 +198,72 @@ def test_forecast_uses_what_is_left(client, h):
     assert ctx.var_all.sum() == 0  # a linked payment is not variable spending
 
 
+def _pick(client, h, ob, t, code=201):
+    return ok(client.post(f"{API}/obligations/{ob}/payments", headers=h, json={"transactionId": t}), code)
+
+
+def _cands(client, h, ob, **params):
+    return ok(client.get(f"{API}/obligations/{ob}/payment-candidates", headers=h, params=params))
+
+
+def test_pick_an_existing_operation(client, h):
+    acc, ob = _account(client, h), _ob(client, h)
+    old, t = _tx(client, h, acc, on="2026-09-18"), _tx(client, h, acc, merchant="Перевод Нурлану", amount=-5000)
+    income = _tx(client, h, acc, amount=700)
+    c = _cands(client, h, ob)
+    assert c["total"] == 2 and [x["transactionId"] for x in c["items"]] == [t, old]  # only money out, newest first
+    assert _cands(client, h, ob, q="нурл")["total"] == 1 and _cands(client, h, ob, limit=1, offset=1)["items"][0]["transactionId"] == old
+    before = len(ok(client.get(f"{API}/transactions", headers=h)))
+    out = _pick(client, h, ob, t)
+    assert (out["linkedOperations"], out["leftByMonth"]) == (1, {"2026-10": 3000})
+    _pick(client, h, ob, t)  # the same again: one link
+    p = _payments(client, h, ob)
+    assert len(p) == 1 and p[0]["manual"] and len(ok(client.get(f"{API}/transactions", headers=h))) == before
+    assert [x["linked"] for x in _cands(client, h, ob)["items"]] == [True, False]
+    _pick(client, h, ob, income, 422)
+    _pick(client, h, ob, "999999", 404)
+    ok(client.post(f"{API}/obligations/{ob}/payments/{t}/reject", headers=h))
+    assert _payments(client, h, ob) == []  # no mask would bring it back: nothing to remember
+
+
+def test_picked_link_wins_over_masks(client, h):
+    acc, a, b = _account(client, h), _ob(client, h, "Интернет"), _ob(client, h, "Телефон")
+    t = _tx(client, h, acc)
+    rule = _mask(client, h, a, "Қазақтелеком")["matchRules"][0]["id"]
+    assert _cands(client, h, b)["items"][0]["linkedTo"] == "Интернет"
+    assert _pick(client, h, b, t)["linkedOperations"] == 1
+    _mask(client, h, a, "Услуги Қазақтелеком по лицевому")  # masks run again and leave it alone
+    assert _payments(client, h, a) == [] and len(_payments(client, h, b)) == 1
+    ok(client.delete(f"{API}/obligations/{a}/match-rules/{rule}", headers=h))
+    assert len(_payments(client, h, b)) == 1
+    ok(client.post(f"{API}/obligations/{b}/payments/{t}/reject", headers=h))
+    assert len(_payments(client, h, a)) == 1  # free again: the mask takes it
+
+
+def test_picking_forgets_a_rejection_and_unlink_remembers_it(client, h):
+    acc, ob = _account(client, h), _ob(client, h)
+    t = _tx(client, h, acc)
+    _mask(client, h, ob, "Қазақтелеком")
+    ok(client.post(f"{API}/obligations/{ob}/payments/{t}/reject", headers=h))
+    _pick(client, h, ob, t)
+    assert [(p["manual"], p["rejected"]) for p in _payments(client, h, ob)] == [(True, False)]
+    ok(client.post(f"{API}/obligations/{ob}/payments/{t}/reject", headers=h))
+    assert [(p["manual"], p["rejected"]) for p in _payments(client, h, ob)] == [(False, True)]
+
+
+def test_picked_operation_leaves_for_a_planned_item_or_void(client, h):
+    acc, ob = _account(client, h), _ob(client, h)
+    t = _tx(client, h, acc)
+    _pick(client, h, ob, t)
+    ok(client.post(f"{API}/transactions/{t}/void", headers=h))
+    assert _payments(client, h, ob) == []
+    ok(client.post(f"{API}/transactions/{t}/restore", headers=h))
+    assert len(_payments(client, h, ob)) == 1
+    plan = ok(client.post(f"{API}/planned-payments", headers=h, json={"name": "Роутер", "amount": 8000, "dueOn": "2026-10-18"}), 201)
+    ok(client.post(f"{API}/planned-payments/{plan['id']}/settle", headers=h, json={"transactionId": t}))
+    assert _payments(client, h, ob) == []
+
+
 def test_search_by_mask(client, h):
     acc = _account(client, h)
     t = _tx(client, h, acc)
@@ -245,6 +311,10 @@ def test_upgrade_of_an_existing_database(tmp_path):
         assert c.execute(text("SELECT count(*) FROM users")).scalar() == 1
         ins = "INSERT INTO obligation_links (user_id, obligation_id, transaction_id, rejected, created_at) VALUES (1, {}, 1, {}, '2026-01-01')"
         c.execute(text(ins.format(1, 0)))
+        c.execute(text("ALTER TABLE obligation_links DROP COLUMN manual"))  # the first version of the table
+    assert add_missing_columns(e) == ["obligation_links.manual"]
+    with e.begin() as c:
+        assert c.execute(text("SELECT manual FROM obligation_links")).scalar() == 0
         c.execute(text(ins.format(2, 1)))  # a rejected pair does not block the live one
         with pytest.raises(Exception, match="UNIQUE"):
             c.execute(text(ins.format(3, 0)))

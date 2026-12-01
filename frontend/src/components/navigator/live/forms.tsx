@@ -52,7 +52,7 @@ export function FormError({ error }: { error: Error | null | undefined | string 
   );
 }
 
-function Shell({
+export function Shell({
   open,
   title,
   hint,

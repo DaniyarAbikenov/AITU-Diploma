@@ -1074,6 +1074,23 @@ export interface paths {
         patch: operations["patchRecurringRule"];
         trace?: never;
     };
+    "/recurring-rules/{id}/payment-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Прошлые операции, которые можно привязать */
+        get: operations["listPaymentCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recurring-rules/{id}/payments": {
         parameters: {
             query?: never;
@@ -1081,10 +1098,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Операции, привязанные к платежу по маске */
+        /** Операции, привязанные к платежу */
         get: operations["listRecurringPayments"];
         put?: never;
-        post?: never;
+        /** Привязать существующую операцию */
+        post: operations["pickRecurringPayment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2176,6 +2194,7 @@ export interface components {
             bookedDate: string;
             currency: components["schemas"]["Currency"];
             description: string;
+            linked?: boolean;
             linkedTo?: string | null;
             transactionId: components["schemas"]["Id"];
         };
@@ -2300,6 +2319,9 @@ export interface components {
             }[];
             official: components["schemas"]["DecimalString"];
             personal: components["schemas"]["DecimalString"];
+        };
+        PickPayment: {
+            transactionId: components["schemas"]["Id"];
         };
         PlannedEvent: {
             accountId?: components["schemas"]["Id"] | null;
@@ -2473,6 +2495,7 @@ export interface components {
             bookedDate: string;
             currency: components["schemas"]["Currency"];
             description: string;
+            manual?: boolean;
             month: components["schemas"]["Month"];
             pattern?: string | null;
             rejected: boolean;
@@ -5458,6 +5481,43 @@ export interface operations {
             503: components["responses"]["TemporarilyUnavailable"];
         };
     };
+    listPaymentCandidates: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                q?: string;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MatchPreviewItem"][];
+                        meta: components["schemas"]["ReadMeta"];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
     listRecurringPayments: {
         parameters: {
             query?: {
@@ -5489,6 +5549,42 @@ export interface operations {
             401: components["responses"]["SessionExpired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    pickRecurringPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickPayment"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandResult"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["TemporarilyUnavailable"];

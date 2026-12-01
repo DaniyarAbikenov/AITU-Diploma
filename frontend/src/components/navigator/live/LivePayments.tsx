@@ -11,7 +11,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
-import { MatchRules } from "./MatchRules";
+import { LinkDialog } from "./LinkDialog";
 import { RuleLine } from "./RuleEditor";
 
 const t = ru.live.calendar;
@@ -117,6 +117,7 @@ export function ObligationsPanel({
   notify: (m: string) => void;
 }) {
   const [editing, setEditing] = useState<Obligation | "new" | null>(null),
+    [linking, setLinking] = useState<string | null>(null),
     [showRejected, setShowRejected] = useState(false);
   const decide = useWrite(
     ({ id, d }: { id: string; d: Decision }) => api.decideObligation(id, d),
@@ -139,7 +140,11 @@ export function ObligationsPanel({
         </p>
         <RuleLine rule={o.rule} />
         {o.rule && <MonthOverride id={o.id} notify={notify} />}
-        {!o.rejected && <MatchRules obligation={o} notify={notify} />}
+        {!o.rejected && !!(o.linkedOperations || o.matchRules?.length) && (
+          <p className="nav-small">
+            {ru.match.summary(o.linkedOperations ?? 0, o.matchRules?.length ?? 0)}
+          </p>
+        )}
       </div>
       <strong>
         {o.rule && o.rule.amountThisMonth == null
@@ -152,6 +157,11 @@ export function ObligationsPanel({
           busy={decide.isPending}
           decide={(d) => decide.mutate({ id: o.id, d })}
         />
+        {!o.rejected && (
+          <button className="nav-text-button" onClick={() => setLinking(o.id)}>
+            {ru.match.open}
+          </button>
+        )}
         <button className="nav-text-button" onClick={() => setEditing(o)}>
           Изменить
         </button>
@@ -191,6 +201,12 @@ export function ObligationsPanel({
         </>
       )}
       <FormError error={decide.error || remove.error} />
+      <LinkDialog
+        key={linking ?? "none"}
+        obligation={active.find((o) => o.id === linking) ?? null}
+        onClose={() => setLinking(null)}
+        notify={notify}
+      />
       <ObligationDialog value={editing} onClose={() => setEditing(null)} notify={notify} />
     </Panel>
   );
