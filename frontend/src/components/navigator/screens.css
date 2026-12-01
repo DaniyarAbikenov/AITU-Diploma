@@ -6,8 +6,8 @@
   margin-bottom: 20px;
   padding: 26px 30px 20px;
   border-radius: 20px;
-  background: var(--nv-lime);
-  color: #17332a;
+  background: var(--nv-hero);
+  color: var(--nv-hero-ink);
 }
 .navigator .nv-hero-head {
   display: flex;
@@ -21,8 +21,8 @@
   letter-spacing: normal;
 }
 .navigator .nv-hero .nav-pill.warn {
-  background: #fff;
-  color: #704708;
+  background: var(--nv-surface);
+  color: var(--nv-warn-ink);
 }
 .navigator .nv-hero-amount {
   display: flex;
@@ -56,8 +56,8 @@
   margin-top: 8px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #fff;
-  color: #8a2f1d;
+  background: var(--nv-surface);
+  color: var(--nv-risk-ink);
   font-weight: 600;
 }
 .navigator .nv-hero-note {
@@ -65,7 +65,7 @@
   gap: 6px;
   max-width: 65ch;
   margin-top: 6px;
-  color: #33503f;
+  color: var(--nv-hero-muted);
   font-size: 14px;
   line-height: 1.55;
 }
@@ -74,8 +74,8 @@
   margin: 0;
   border: 0;
   border-radius: 10px;
-  background: #fff;
-  color: #1b2e27;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
 }
 .navigator .nv-hero-state {
   margin-top: 12px;
@@ -108,7 +108,7 @@
   height: 20px;
   border: 5px solid var(--nv-deep);
   border-radius: 50%;
-  background: #f6f9dc;
+  background: var(--nv-hero-paper);
 }
 .navigator .nv-stops li.today::before {
   background: var(--nv-deep);
@@ -128,15 +128,15 @@
   left: 25px;
   height: 4px;
   border-radius: 4px;
-  background: #9dbd8d;
+  background: var(--nv-hero-line);
 }
 .navigator .nv-stops .when {
-  color: #33503f;
+  color: var(--nv-hero-muted);
   font-size: 13px;
   line-height: 1.45;
 }
 .navigator .nv-stops .when b {
-  color: #17332a;
+  color: var(--nv-hero-ink);
 }
 .navigator .nv-stops .what {
   font-size: 14px;
@@ -161,14 +161,14 @@
   align-items: center;
   column-gap: 16px;
   margin-top: 14px;
-  color: #33503f;
+  color: var(--nv-hero-muted);
   font-size: 14px;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
 .navigator .nv-hero-link {
   min-height: 44px;
-  color: #17332a;
+  color: var(--nv-hero-ink);
   font-size: 14px;
   font-weight: 600;
   text-decoration: underline;
@@ -240,7 +240,7 @@
   padding: 20px 22px;
   border: 1px solid var(--nv-line);
   border-radius: 18px;
-  background: #fff;
+  background: var(--nv-surface);
 }
 .navigator .nv-block h2 {
   font-size: 19px;
@@ -255,12 +255,12 @@
   margin-bottom: 8px;
 }
 .navigator .nv-block.check {
-  border-color: #f3dfb4;
-  background: var(--nv-peach);
+  border-color: var(--nv-hero);
+  background: var(--nv-ok-soft);
 }
 .navigator .nv-block.warn {
-  border-color: #e8b9a8;
-  background: #fde9e2;
+  border-color: var(--nv-risk-line);
+  background: var(--nv-risk-soft);
 }
 .navigator .nv-block.check p,
 .navigator .nv-block.warn p {
@@ -441,7 +441,7 @@
   white-space: nowrap;
 }
 .navigator .nv-amount.positive {
-  color: #146c43;
+  color: var(--nv-ok-ink);
 }
 .navigator .nv-dates li {
   padding: 10px 12px;
@@ -454,10 +454,10 @@
   border-top-color: transparent;
   border-radius: 12px;
   background: var(--nv-amber);
-  color: #231a04;
+  color: var(--nv-amber-ink);
 }
 .navigator .nv-dates li.next small {
-  color: #3d2f08;
+  color: var(--nv-amber-ink);
 }
 
 /* ---- a date that opens its day, and the dialog of that day */
@@ -558,18 +558,18 @@
   justify-content: space-between;
   gap: 4px;
   padding: 14px 20px;
-  background: #fff;
+  background: var(--nv-surface);
 }
 .navigator .nv-figures > div.strong {
   background: var(--nv-deep);
-  color: #fff;
+  color: var(--nv-on-deep);
 }
 .navigator .nv-figures dt {
   color: var(--nv-muted);
   font-size: 13px;
 }
 .navigator .nv-figures .strong dt {
-  color: #cfe3d6;
+  color: var(--nv-on-deep-muted);
 }
 .navigator .nv-figures dd {
   margin: 0;
@@ -671,7 +671,7 @@
     padding: 0 16px;
     border: 1px solid var(--nv-line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--nv-surface);
     font-weight: 600;
     text-align: left;
   }

@@ -34,8 +34,14 @@ export function ForecastView({
         label={`Прогноз капитала: ${money(last.low)}–${money(last.high)}`}
         option={(p) => ({
           ...baseAxis(p),
-          grid: { left: 2, right: 10, top: 25, bottom: 5, containLabel: true },
-          legend: { show: detail, bottom: 0 },
+          grid: { left: 2, right: 10, top: detail ? 44 : 25, bottom: 5, containLabel: true },
+          legend: {
+            show: detail,
+            top: 0,
+            itemWidth: 34,
+            itemStyle: { opacity: 0 },
+            textStyle: { color: p["muted-foreground"] },
+          },
           xAxis: {
             type: "category",
             data: series.map((d) =>
