@@ -99,6 +99,30 @@ export function PlanMonthScreen({
   );
 }
 
+export function EventList({ events }: { events: DatedEvent[] }) {
+  return (
+    <ol className="nv-dates">
+      {events.map((e) => (
+        <li key={e.key} className={e.next ? "next" : undefined}>
+          <DayButton date={e.date} className="nv-date">
+            <b>{Number(e.date.slice(8))}</b>
+            <small>{formatDayShort(e.date).split(" ")[1]}</small>
+          </DayButton>
+          <span className="nv-op-name">
+            <strong>{e.title}</strong>
+            <small>
+              <span className="sr-only">{formatDate(e.date)}. </span>
+              {e.next ? "ближайший платёж · " : ""}
+              {e.note}
+            </small>
+          </span>
+          <strong className={`nv-amount ${e.positive ? "positive" : ""}`}>{e.amount}</strong>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** "By date": what happens next and, where it is calculated, what is left after it. */
 export function PlanDatesScreen({
   figures,
@@ -117,29 +141,7 @@ export function PlanDatesScreen({
     <>
       {figures.length > 0 && <Figures figures={figures} />}
       <section className="nv-block">
-        {events.length ? (
-          <ol className="nv-dates">
-            {events.map((e) => (
-              <li key={e.key} className={e.next ? "next" : undefined}>
-                <DayButton date={e.date} className="nv-date">
-                  <b>{Number(e.date.slice(8))}</b>
-                  <small>{formatDayShort(e.date).split(" ")[1]}</small>
-                </DayButton>
-                <span className="nv-op-name">
-                  <strong>{e.title}</strong>
-                  <small>
-                    <span className="sr-only">{formatDate(e.date)}. </span>
-                    {e.next ? "ближайший платёж · " : ""}
-                    {e.note}
-                  </small>
-                </span>
-                <strong className={`nv-amount ${e.positive ? "positive" : ""}`}>{e.amount}</strong>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          empty
-        )}
+        {events.length ? <EventList events={events} /> : empty}
         <p className="nv-hint">{footnote}</p>
       </section>
       {extra}

@@ -105,66 +105,6 @@
   align-items: center;
   gap: 12px;
 }
-.nav-kpis {
-  display: grid;
-  grid-template-columns: 1.1fr 1.2fr 1fr;
-  gap: 16px;
-  margin: 22px 0 28px;
-}
-.nav-kpis > button {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 14px;
-  border: 1px solid var(--nv-line);
-  border-radius: 12px;
-  background: var(--nv-surface);
-  padding: 20px;
-  min-width: 0;
-}
-.nav-kpi-icon {
-  align-self: flex-start;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  background: var(--nv-inset);
-  border-radius: 9px;
-  color: var(--nv-muted);
-  flex-shrink: 0;
-}
-.nav-kpi-icon svg {
-  width: 17px;
-}
-.nav-kpi-icon.warm {
-  background: var(--nv-inset);
-  color: var(--nv-muted);
-}
-.nav-kpis small {
-  display: block;
-  font-size: 12px;
-  color: var(--nv-muted);
-}
-.nav-kpis strong {
-  display: block;
-  font-size: 24px;
-  letter-spacing: -0.7px;
-  margin: 4px 0;
-}
-.nav-kpis em {
-  font-size: 14px;
-  font-weight: 400;
-  font-style: normal;
-  color: var(--nv-muted);
-}
-.nav-section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin: 8px 0 17px;
-}
-.nav-section-title > button,
 .nav-text-button {
   display: inline-flex;
   align-items: center;
@@ -173,22 +113,11 @@
   font-weight: 600;
   font-size: 12px !important;
 }
-.nav-section-title > p {
-  color: var(--nv-muted);
-  font-size: 14px;
-}
 .nav-goal-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 17px;
   margin-bottom: 19px;
-}
-.nav-goal {
-  background: var(--nv-surface);
-  border: 1px solid var(--nv-line);
-  border-radius: 12px;
-  padding: 21px;
-  min-width: 0;
 }
 .nav-icon {
   width: 41px;
@@ -200,15 +129,6 @@
   place-items: center;
   flex-shrink: 0;
 }
-.nav-goal-home .nav-icon {
-  background: var(--nv-inset);
-  color: var(--nv-muted);
-}
-.nav-goal-car .nav-icon {
-  background: var(--nv-inset);
-  color: var(--nv-muted);
-}
-.nav-goal-reserve .nav-icon,
 .nav-icon.positive {
   background: var(--nv-ok-soft);
   color: var(--nv-ok-ink);
@@ -220,23 +140,6 @@
   border-radius: 5px;
   padding: 4px 7px;
   white-space: nowrap;
-}
-.nav-goal h3 {
-  margin-top: 18px;
-  font-size: 14px;
-  letter-spacing: -0.3px;
-}
-.nav-goal-amount {
-  font-size: 17px;
-  font-weight: 700;
-  margin: 8px 0 12px !important;
-  letter-spacing: -0.5px;
-}
-.nav-goal-amount > span {
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--nv-muted);
-  letter-spacing: 0;
 }
 .nav-progress {
   height: 5px;
@@ -251,17 +154,6 @@
   background: var(--nv-progress);
   border-radius: 8px;
   transition: width 0.3s;
-}
-.nav-goal-home .nav-progress > span {
-  background: var(--nv-progress);
-}
-.nav-goal-car .nav-progress > span {
-  background: var(--nv-progress);
-}
-.nav-goal-bottom {
-  margin-top: 13px;
-  font-size: 12px;
-  color: var(--nv-muted);
 }
 .nav-panel {
   background: var(--nv-surface);
@@ -503,67 +395,6 @@
   display: block;
   margin: 16px 0;
 }
-.nav-progress-hero {
-  background: var(--nv-ok-soft);
-  border: 1px solid var(--nv-line);
-  padding: 30px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  gap: 25px;
-  margin-bottom: 23px;
-}
-.nav-progress-hero > div {
-  flex: 1;
-}
-.nav-progress-hero p {
-  font-size: 12px;
-  color: var(--nv-muted);
-}
-.nav-progress-hero h2 {
-  font-size: 24px;
-  margin: 8px 0;
-}
-.nav-progress-hero > span {
-  font-size: 12px;
-  color: var(--nv-muted);
-}
-.nav-quest-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-.nav-quest-grid .nav-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 15px;
-}
-.nav-quest-grid .nav-between {
-  width: 100%;
-}
-.nav-quest-grid p {
-  font-size: 14px;
-  color: var(--nv-muted);
-  flex: 1;
-}
-.nav-skills {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
-}
-.nav-skills > div {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  text-align: center;
-  gap: 10px;
-  padding: 15px 0;
-}
-.nav-skills small {
-  color: var(--nv-muted);
-  font-size: 12px;
-}
 .nav-profile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -604,19 +435,6 @@
   background: var(--nv-risk-soft);
   border-color: var(--nv-risk-line);
 }
-.nav-event {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--nv-line);
-}
-.nav-event > strong {
-  margin-left: auto;
-}
-.nav-event p {
-  margin-top: 2px !important;
-}
 .nav-loading {
   width: min(600px, 90%);
   margin: 15vh auto;
@@ -631,54 +449,10 @@
   margin: 15px 10px 0 0;
   border-radius: 7px;
 }
-.nav-kpis.compact {
-  grid-template-columns: repeat(3, 1fr);
-}
-.nav-kpis.compact .nav-panel {
-  margin: 0;
-}
-.nav-kpis.compact p {
-  font-size: 12px;
-  color: var(--nv-muted);
-  margin-bottom: 9px;
-}
 .navigator .text-muted-foreground {
   color: var(--nv-muted);
 }
-@media (min-width: 1550px) {
-  .nav-kpis small {
-    font-size: 12px;
-  }
-  .nav-goal h3 {
-    font-size: 16px;
-  }
-  .nav-goal-bottom {
-    font-size: 12px;
-  }
-}
 @media (max-width: 1200px) {
-  .nav-kpis {
-    gap: 10px;
-  }
-  .nav-kpis > button {
-    padding: 15px;
-    gap: 9px;
-  }
-  .nav-kpis strong {
-    font-size: 22px;
-  }
-  .nav-goal {
-    padding: 17px;
-  }
-  .nav-goal .nav-tag {
-    font-size: 12px;
-  }
-  .nav-goal-amount {
-    font-size: 15px;
-  }
-  .nav-goal-amount > span {
-    display: block;
-  }
   .nav-simulation {
     grid-template-columns: 270px 1fr;
   }
@@ -689,17 +463,6 @@
   }
 }
 @media (max-width: 900px) {
-  .nav-kpi-icon {
-    display: none;
-  }
-  .nav-kpis small {
-    font-size: 12px;
-  }
-  .nav-goal-bottom {
-    align-items: flex-start;
-    gap: 6px;
-    flex-direction: column;
-  }
   .nav-panel {
     padding: 20px;
   }
@@ -709,66 +472,13 @@
   .nav-profile-grid {
     grid-template-columns: 1fr 1fr;
   }
-  .nav-skills {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 @media (max-width: 650px) {
   .navigator {
     font-size: 14px;
   }
-  .nav-kpis {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    margin: 17px 0 26px;
-  }
-  .nav-kpis > button {
-    padding: 17px;
-    gap: 13px;
-  }
-  .nav-kpi-icon {
-    display: grid;
-    width: 38px;
-    height: 38px;
-    align-self: center;
-  }
-  .nav-kpis > button > span:nth-child(2) {
-    flex: 1;
-  }
-  .nav-kpis small {
-    font-size: 12px;
-  }
-  .nav-kpis strong {
-    font-size: 27px;
-    margin: 2px 0;
-  }
-  .nav-section-title h2 {
-    font-size: 17px;
-  }
   .nav-goal-grid {
     grid-template-columns: 1fr;
-  }
-  .nav-goal {
-    padding: 21px;
-  }
-  .nav-goal .nav-tag {
-    font-size: 12px;
-  }
-  .nav-goal h3 {
-    font-size: 17px;
-    margin-top: 15px;
-  }
-  .nav-goal-amount {
-    font-size: 21px;
-  }
-  .nav-goal-amount > span {
-    display: inline;
-    font-size: 12px;
-  }
-  .nav-goal-bottom {
-    flex-direction: row;
-    align-items: center;
-    font-size: 12px;
   }
   .nav-text-button {
     font-size: 12px !important;
@@ -791,15 +501,8 @@
     max-width: 90%;
     font-size: 14px;
   }
-  .nav-section-title {
-    align-items: flex-start;
-    flex-direction: column;
-  }
   .nav-actions {
     flex-wrap: wrap;
-  }
-  .nav-kpis.compact {
-    grid-template-columns: 1fr;
   }
   .nav-budget-grid {
     grid-template-columns: 1fr;
@@ -817,23 +520,9 @@
     flex: none;
     min-height: 44px;
   }
-  .nav-quest-grid,
   .nav-profile-grid {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-  .nav-progress-hero {
-    padding: 23px;
-    gap: 15px;
-  }
-  .nav-progress-hero > svg {
-    width: 25px;
-  }
-  .nav-progress-hero h2 {
-    font-size: 20px;
-  }
-  .nav-progress-hero > span {
-    display: none;
   }
   .nav-strategies {
     grid-template-columns: 1fr;
@@ -859,18 +548,6 @@
     padding: 3px;
     font-size: 12px;
   }
-  .nav-event {
-    gap: 10px;
-    font-size: 12px;
-  }
-  .nav-event .nav-icon {
-    width: 30px;
-    height: 30px;
-  }
-  .nav-event > strong {
-    font-size: 12px;
-    white-space: nowrap;
-  }
   .nav-dialog {
     padding: 24px !important;
     width: calc(100% - 30px) !important;
@@ -894,25 +571,16 @@
 .navigator {
   font-size: 16px;
 }
-.nav-goal-bottom,
 .nav-field,
 .nav-budget-grid .nav-between,
 .nav-account {
   font-size: 14px;
 }
-.nav-panel > p,
-.nav-quest-grid p {
+.nav-panel > p {
   font-size: 16px;
 }
 .nav-eyebrow {
   font-size: 12px !important;
-}
-.nav-goal .nav-tag {
-  font-size: 12px;
-}
-.nav-goal-amount > span {
-  display: block;
-  font-size: 12px;
 }
 .nav-dialog .nav-small {
   font-size: 14px !important;
@@ -924,9 +592,6 @@
 }
 .nav-calendar > div {
   min-height: 105px;
-}
-.nav-progress-hero p {
-  font-size: 14px;
 }
 @media (max-width: 650px) {
   .nav-calendar {

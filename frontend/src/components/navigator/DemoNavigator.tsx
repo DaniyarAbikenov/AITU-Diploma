@@ -4,8 +4,11 @@ import { Check, Compass, Plus } from "lucide-react";
 import { ru } from "@/i18n/ru";
 import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
-import { NAV_QUESTS, navMetrics, type NavigatorAction } from "@/lib/navigator";
+import { navMetrics, type NavigatorAction, type NavigatorState } from "@/lib/navigator";
+import { readAnimations, saveAnimations } from "@/lib/navigator-effects";
+import { reactionFor, type Reaction } from "@/lib/navigator-reactions";
 import { DayOutlet } from "./screens/DayDialog";
+import { ReactionLayer } from "./screens/ReactionLayer";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
 import { initialTab, type Modal, type Tab } from "./model";
@@ -27,6 +30,8 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
   const [tab, setTab] = useState<Tab>(initialTab),
     [modal, setModal] = useState<Modal>(null),
     [toast, setToast] = useState(""),
+    [reaction, setReaction] = useState<Reaction | null>(null),
+    [animations, setAnimations] = useState(true),
     [formError, setFormError] = useState("");
   const [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -45,12 +50,17 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
     const timer = setTimeout(() => setToast(""), 4500);
     return () => clearTimeout(timer);
   }, [toast]);
+  useEffect(() => setAnimations(readAnimations()), []);
   const mutate = useMutation({
     mutationFn: api.updateNavigator,
-    onSuccess: (state) => {
+    onSuccess: (state, action) => {
+      const before = qc.getQueryData<NavigatorState>(["navigator"]);
+      const next = before ? reactionFor(before, state, action) : null;
       qc.setQueryData(["navigator"], state);
       setModal(null);
-      setToast("Изменения сохранены");
+      setReaction(next);
+      // a reaction says what happened; the plain confirmation covers everything else
+      setToast(next ? "" : "Изменения сохранены");
       setFormError("");
     },
     onError: (e) => setFormError(e.message),
@@ -61,6 +71,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       qc.setQueryData(["navigator"], state);
       setModal(null);
       setTab("home");
+      setReaction(null);
       setToast("Демо восстановлено");
     },
     onError: (e) => setFormError(e.message),
@@ -136,6 +147,11 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
               {toast}
             </div>
           )}
+          <ReactionLayer
+            reaction={reaction}
+            animate={animations}
+            onClose={() => setReaction(null)}
+          />
           <DayOutlet>
             {(date, close) => <DemoDay s={s} open={open} date={date} onClose={close} />}
           </DayOutlet>
@@ -155,7 +171,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       {tab === "home" && <HomeTab {...props} />}
       {tab === "month" && <DemoPlanMonth s={s} go={go} />}
       {tab === "dates" && <DemoPlanDates s={s} />}
-      {tab === "goals" && <GoalsTab {...props} />}
+      {tab === "goals" && <GoalsTab {...props} animate={animations} />}
       {tab === "transactions" && (
         <TransactionsTab
           {...props}
@@ -179,7 +195,18 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           setExtra={setExtra}
         />
       )}
-      {tab === "quests" && <QuestsTab {...props} />}
+      {tab === "quests" && (
+        <QuestsTab
+          {...props}
+          animations={{
+            on: animations,
+            set: (on) => {
+              setAnimations(on);
+              saveAnimations(on);
+            },
+          }}
+        />
+      )}
       {tab === "profile" && <ProfileTab {...props} />}
       {(tab === "debts" || tab === "macro") && (
         <div className="nav-panel">
