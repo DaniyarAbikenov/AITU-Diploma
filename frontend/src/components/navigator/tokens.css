@@ -7,15 +7,15 @@
    - red (hue 20): a shortage, an error, a deletion. */
 :root {
   /* structure */
-  --nv-ground: oklch(0.962 0 0);
+  --nv-ground: oklch(1 0 0);
   --nv-surface: oklch(1 0 0);
-  --nv-inset: oklch(0.975 0 0);
-  --nv-soft: oklch(0.925 0 0);
-  --nv-track: oklch(0.915 0 0);
-  --nv-line: oklch(0.905 0 0);
-  --nv-control: oklch(0.8 0 0);
-  --nv-ink: oklch(0.22 0 0);
-  --nv-muted: oklch(0.45 0 0);
+  --nv-inset: oklch(0.97 0 0);
+  --nv-soft: oklch(0.945 0 0);
+  --nv-track: oklch(0.91 0 0);
+  --nv-line: oklch(0.86 0 0);
+  --nv-control: oklch(0.68 0 0);
+  --nv-ink: oklch(0.13 0 0);
+  --nv-muted: oklch(0.34 0 0);
   --nv-graphite: oklch(0.5 0 0);
   --nv-shadow: oklch(0 0 0 / 12%);
   --nv-shadow-strong: oklch(0 0 0 / 45%);
@@ -25,36 +25,36 @@
   --nv-rail-active: oklch(0.34 0 0);
   --nv-rail-hover: oklch(1 0 0 / 7%);
   --nv-rail-line: oklch(1 0 0 / 18%);
-  --nv-rail-ink: oklch(0.93 0 0);
-  --nv-rail-muted: oklch(0.78 0 0);
+  --nv-rail-ink: oklch(0.97 0 0);
+  --nv-rail-muted: oklch(0.84 0 0);
   --nv-rail-mark: oklch(0.6 0 0);
 
   /* action and income */
-  --nv-deep: oklch(0.42 0.075 178);
-  --nv-deep-hover: oklch(0.36 0.065 178);
+  --nv-deep: oklch(0.39 0.075 178);
+  --nv-deep-hover: oklch(0.32 0.062 178);
   --nv-on-deep: oklch(1 0 0);
   --nv-on-deep-muted: oklch(0.91 0.02 178);
   --nv-progress: oklch(0.545 0.092 178);
   --nv-focus: oklch(0.545 0.092 178);
-  --nv-ok-ink: oklch(0.45 0.085 178);
+  --nv-ok-ink: oklch(0.39 0.08 178);
   --nv-ok-soft: oklch(0.95 0.022 178);
 
   /* the main answer of a screen */
   --nv-hero: oklch(0.87 0.046 178);
   --nv-hero-paper: oklch(0.975 0.01 178);
   --nv-hero-line: oklch(0.7 0.05 178);
-  --nv-hero-ink: oklch(0.22 0 0);
-  --nv-hero-muted: oklch(0.36 0.02 178);
+  --nv-hero-ink: oklch(0.13 0 0);
+  --nv-hero-muted: oklch(0.25 0.02 178);
 
   /* attention */
   --nv-amber: oklch(0.77 0.16 62);
-  --nv-amber-ink: oklch(0.22 0 0);
+  --nv-amber-ink: oklch(0.13 0 0);
   --nv-warn-soft: oklch(0.955 0.032 70);
-  --nv-warn-ink: oklch(0.45 0.1 55);
+  --nv-warn-ink: oklch(0.39 0.095 52);
 
   /* shortage and errors */
   --nv-risk: oklch(0.53 0.19 22);
   --nv-risk-soft: oklch(0.955 0.02 18);
   --nv-risk-line: oklch(0.84 0.07 18);
-  --nv-risk-ink: oklch(0.45 0.16 22);
+  --nv-risk-ink: oklch(0.4 0.155 22);
 }
