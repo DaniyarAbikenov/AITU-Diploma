@@ -17,7 +17,7 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--nv-lime);
+  background: var(--nv-hero);
   color: var(--nv-deep);
 }
 .navigator .nav-brand-text {
@@ -41,8 +41,8 @@
   width: 232px;
   overflow-y: auto;
   padding: 22px 14px 18px;
-  background: var(--nv-deep);
-  color: #eef6ee;
+  background: var(--nv-rail);
+  color: var(--nv-rail-ink);
 }
 .navigator .nav-rail .nav-brand {
   padding: 0 10px 24px;
@@ -60,17 +60,17 @@
   min-height: 44px;
   padding: 0 12px;
   border-radius: 10px;
-  color: #d8e8dd;
+  color: var(--nv-rail-ink);
   font-size: 15px;
   font-weight: 500;
   text-align: left;
 }
 .navigator .nav-rail button:hover {
-  background: #ffffff12;
+  background: var(--nv-rail-hover);
 }
 .navigator .nav-rail button.active {
   background: var(--nv-rail-active);
-  color: #fff;
+  color: var(--nv-on-deep);
   font-weight: 600;
 }
 /* A station mark: the active section is the current stop. */
@@ -78,10 +78,10 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #9dbdac;
+  background: var(--nv-rail-mark);
 }
 .navigator .nav-rail nav button.active i {
-  background: var(--nv-lime);
+  background: var(--nv-hero);
 }
 .navigator .nav-account-block {
   display: grid;
@@ -98,17 +98,17 @@
 }
 .navigator .nav-account-block > :first-child {
   padding-top: 14px;
-  border-top: 1px solid #ffffff2e;
+  border-top: 1px solid var(--nv-rail-line);
 }
 .navigator .nav-account-block > span {
-  color: #bcd4c5;
+  color: var(--nv-rail-muted);
 }
 .navigator .nav-account-block button {
   margin-top: 8px;
 }
 .navigator .nav-rail :focus-visible,
 .navigator .nav-bar :focus-visible {
-  outline: 2px solid var(--nv-lime);
+  outline: 2px solid var(--nv-hero);
   outline-offset: -2px;
 }
 
@@ -139,8 +139,8 @@
   letter-spacing: 0.04em;
 }
 .navigator .nav-mode-badge.nav-mode-label-live {
-  background: var(--nv-peach);
-  color: #704708;
+  background: var(--nv-ink);
+  color: var(--nv-on-deep);
 }
 
 .navigator .nav-main {
@@ -185,7 +185,7 @@
   font-weight: 500;
 }
 .navigator .nav-subnav button.active {
-  background: #fff;
+  background: var(--nv-surface);
   font-weight: 600;
 }
 
@@ -313,7 +313,7 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    background: var(--nv-deep);
+    background: var(--nv-rail);
   }
   .navigator .nav-bar > button {
     display: flex;
@@ -324,12 +324,12 @@
     min-width: 0;
     min-height: 52px;
     border-radius: 10px;
-    color: #bcd4c5;
+    color: var(--nv-rail-muted);
     font-size: 12px;
     font-weight: 500;
   }
   .navigator .nav-bar > button.active {
-    color: var(--nv-lime);
+    color: var(--nv-hero);
     font-weight: 700;
   }
 }

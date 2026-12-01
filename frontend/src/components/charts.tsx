@@ -33,7 +33,7 @@ export function Chart({ option, height = 280, label, paletteScope }: { option: (
   return (
     <figure role="img" aria-label={label}>
       <Suspense fallback={<Skeleton style={{ height }} className="w-full" />}>
-        <ReactECharts option={option(p) as EChartsOption} style={{ height }} notMerge opts={{ renderer: "svg" }} />
+        <ReactECharts option={{ color: [p.primary, p["muted-foreground"], p.accent, p.risk], ...option(p) } as EChartsOption} style={{ height }} notMerge opts={{ renderer: "svg" }} />
       </Suspense>
     </figure>
   );
@@ -59,7 +59,7 @@ export function fanSeries(points: BalancePoint[], color: string, name: string, p
     { type: "line" as const, data: b50, stack: stackB, symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: alpha(color, 0.26) }, tooltip: { show: false }, silent: true },
     {
       type: "line" as const, name, data: points.map((d) => d.p50), symbol: "none", lineStyle: { color, width: 2.5 },
-      markPoint: riskDates.length ? { symbol: "pin", symbolSize: 34, itemStyle: { color: p.risk }, label: { formatter: "!", color: "#fff", fontWeight: "bold" },
+      markPoint: riskDates.length ? { symbol: "pin", symbolSize: 34, itemStyle: { color: p.risk }, label: { formatter: "!", color: p.card, fontWeight: "bold" },
         data: riskDates.map((dt) => { const i = points.findIndex((x) => x.date === dt); return { name: "Риск", coord: [i, points[i]?.p10 ?? 0] }; }).filter((x) => x.coord[0] >= 0) } : undefined,
     },
   ];
