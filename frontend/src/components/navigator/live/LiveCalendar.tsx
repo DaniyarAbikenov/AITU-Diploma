@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "@/api/client";
 import type { IncomeIn, IncomeSource } from "@/api/types";
 import {
@@ -13,7 +12,8 @@ import {
 import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
-import { daysInMonth, monthlyDate } from "@/lib/safe-to-spend";
+import { monthlyDate } from "@/lib/safe-to-spend";
+import { CalendarScreen, type CalendarCell } from "../screens/CalendarScreen";
 import { Panel } from "../shared";
 import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
 import type { LiveProps } from "./types";
@@ -35,84 +35,84 @@ export function LiveCalendar({
   y += Math.floor((m - 1) / 12);
   m = ((m - 1) % 12) + 1;
   const monthKey = `${y}-${String(m).padStart(2, "0")}`;
-  const days = daysInMonth(y, m),
-    first = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-  type Cell = { key: string; name: string; pending: boolean };
-  const byDay = new Map<number, Cell[]>();
-  const put = (day: number, c: Cell) => byDay.set(day, [...(byDay.get(day) ?? []), c]);
+  type Item = CalendarCell & { day: number; note: string; pending: boolean; payment: boolean };
+  const items: Item[] = [];
+  const put = (day: number, item: Omit<Item, "day">) => items.push({ day, ...item });
+  const state = (confirmed: boolean) => (confirmed ? "" : " · ждёт подтверждения");
   for (const i of incomes.filter((x) => !x.rejected))
     put(+monthlyDate(y, m, i.dayOfMonth).slice(8), {
       key: "i" + i.id,
       name: i.name,
+      note: `доход${i.amountMin != null ? ", нижняя граница" : ""}${state(i.confirmed)}`,
+      amount: `+${money(i.amountMin ?? i.amount)}`,
+      positive: true,
       pending: !i.confirmed,
+      payment: false,
     });
-  for (const o of obligations.filter((x) => !x.rejected && (!x.endsAt || monthKey <= x.endsAt)))
+  for (const o of obligations.filter((x) => !x.rejected && (!x.endsAt || monthKey <= x.endsAt))) {
+    const amount = o.rule ? o.rule.amountsByMonth?.[monthKey] : o.amount;
     put(+monthlyDate(y, m, o.dayOfMonth).slice(8), {
       key: "o" + o.id,
       name: o.name,
+      note: `обязательный платёж${state(o.confirmed)}`,
+      // a rule that has no figure for this month shows none rather than the typed one
+      amount: amount == null ? "—" : money(-amount),
       pending: !o.confirmed,
+      payment: true,
     });
+  }
   for (const pl of planned.filter(
     (x) => x.status !== "cancelled" && x.dueOn.slice(0, 7) === monthKey,
-  ))
-    put(+pl.dueOn.slice(8), { key: "p" + pl.id, name: pl.name, pending: pl.status !== "paid" });
+  )) {
+    const out = pl.direction === "expense";
+    put(+pl.dueOn.slice(8), {
+      key: "p" + pl.id,
+      name: pl.name,
+      note: `плановая статья${pl.status === "paid" ? " · оплачена" : ""}`,
+      amount: out ? money(-pl.amount) : `+${money(pl.amount)}`,
+      positive: !out,
+      pending: pl.status !== "paid",
+      payment: out && pl.status !== "paid",
+    });
+  }
   for (const u of snap.unlocks.filter((x) => x.date.slice(0, 7) === monthKey))
     put(+u.date.slice(8), {
       key: "u" + u.name + u.date,
       name: ru.dep.unlockEvent(compact(u.amount)),
+      note: u.name,
       pending: false,
+      payment: false,
     });
+  items.sort((a, b) => a.day - b.day);
+  const date = (day: number) => `${monthKey}-${String(day).padStart(2, "0")}`;
+  const nextPayment =
+    items.find((x) => x.payment && !x.pending && date(x.day) >= today) ??
+    items.find((x) => x.payment && date(x.day) >= today);
+  const cells: Record<number, CalendarCell[]> = {};
+  for (const x of items)
+    (cells[x.day] ??= []).push({ key: x.key, name: `${x.pending ? "? " : ""}${x.name}` });
   return (
     <>
-      <Panel
+      <CalendarScreen
         title={formatMonth(monthKey)}
-        action={
-          <div className="nav-actions">
-            <button
-              aria-label="Предыдущий месяц"
-              disabled={offset <= 0}
-              onClick={() => setOffset(offset - 1)}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              aria-label="Следующий месяц"
-              disabled={offset >= 11}
-              onClick={() => setOffset(offset + 1)}
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
-        }
-      >
-        <p className="nav-small">{t.gridNote}</p>
-        <div className="nav-calendar">
-          {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
-            <strong key={d}>{d}</strong>
-          ))}
-          {Array.from({ length: first }, (_, i) => (
-            <span key={`blank${i}`} />
-          ))}
-          {Array.from({ length: days }, (_, i) => {
-            const list = byDay.get(i + 1) ?? [];
-            return (
-              <div
-                key={i}
-                className={`${list.length ? "has-event" : ""} ${list.some((e) => e.pending) ? "pending-event" : ""}`}
-              >
-                <span>{i + 1}</span>
-                {list.slice(0, 2).map((e) => (
-                  <small key={e.key}>
-                    {e.pending ? "? " : ""}
-                    {e.name}
-                  </small>
-                ))}
-                {list.length > 2 && <small>+{list.length - 2}</small>}
-              </div>
-            );
-          })}
-        </div>
-      </Panel>
+        prev={offset > 0 ? () => setOffset(offset - 1) : undefined}
+        next={offset < 11 ? () => setOffset(offset + 1) : undefined}
+        gridNote={t.gridNote}
+        year={y}
+        month={m}
+        cells={cells}
+        pendingDays={items.filter((x) => x.pending).map((x) => x.day)}
+        events={items.map((x) => ({
+          key: x.key,
+          date: date(x.day),
+          title: x.name,
+          note: x.note,
+          amount: x.amount ?? "",
+          positive: x.positive,
+          next: x === nextPayment,
+        }))}
+        empty={<p>В этом месяце событий нет.</p>}
+      />
       {snap.unlocks.length > 0 && (
         <Panel title={ru.dep.unlockTitle}>
           <p className="nav-small">{ru.dep.unlockHint}</p>

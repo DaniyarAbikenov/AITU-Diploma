@@ -9,12 +9,12 @@ import { todayIn } from "@/lib/safe-to-spend";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { initialTab, type Tab } from "../model";
 import { Panel } from "../shared";
-import { Missing } from "./common";
 import { LiveCalendar } from "./LiveCalendar";
 import { LiveForecast } from "./LiveForecast";
 import { LiveDebts } from "./LiveDebts";
 import { LiveGoals } from "./LiveGoals";
 import { LiveMacro } from "./LiveMacro";
+import { LivePath } from "./LivePath";
 import { LiveHome } from "./LiveHome";
 import { LivePlanDates, LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
@@ -142,11 +142,7 @@ export function LiveNavigator({
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "debts" && <LiveDebts {...props} />}
       {tab === "macro" && <LiveMacro {...props} />}
-      {tab === "quests" && (
-        <Panel>
-          <Missing>{ru.live.quests.empty}</Missing>
-        </Panel>
-      )}
+      {tab === "quests" && <LivePath />}
       {tab === "profile" && <LiveProfile {...props} />}
       <TxDialog
         key={txOpen ? "tx-open" : "tx-closed"}

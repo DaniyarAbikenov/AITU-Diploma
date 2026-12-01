@@ -1,9 +1,6 @@
-import { Fragment } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EstimateNote } from "@/components/kit";
 import { DEMO_DATE, NAV_MODEL, calendarMonth, type NavigatorState } from "@/lib/navigator";
-import { formatDate } from "@/lib/format";
-import { Panel } from "../shared";
+import { CalendarScreen, type CalendarCell } from "../screens/CalendarScreen";
 import { compact, money } from "../model";
 
 export function CalendarTab({
@@ -15,99 +12,68 @@ export function CalendarTab({
   offset: number;
   onOffset: (n: number) => void;
 }) {
-  const { first: monthStart, year, month, days, openingBalance, events } = calendarMonth(s, offset);
-  const date = new Date(year, month - 1, 1),
-    first = (date.getDay() + 6) % 7;
-  const rows = Array.from({ length: days }, (_, i) => {
-    const day = i + 1,
-      iso = `${monthStart.slice(0, 8)}${String(day).padStart(2, "0")}`,
-      before = events.filter((e) => e.date <= iso),
-      today = events.filter((e) => e.date === iso);
-    const balances = [before.at(-1)?.balance ?? openingBalance, ...today.map((e) => e.balance)];
-    return { day, events: today, risk: balances.some((b) => b < 0) };
-  });
-  const hasRisk = events.some((e) => e.balance < 0);
+  const { first, year, month, days, openingBalance, events } = calendarMonth(s, offset);
+  const cells: Record<number, CalendarCell[]> = {},
+    riskDays: number[] = [];
+  let balance = openingBalance;
+  for (let day = 1; day <= days; day++) {
+    const iso = `${first.slice(0, 8)}${String(day).padStart(2, "0")}`;
+    // the balance carried into the day, then after each of its events
+    const before = events.filter((e) => e.date < iso).at(-1)?.balance ?? openingBalance;
+    const today = events.filter((e) => e.date === iso);
+    balance = before;
+    if ([balance, ...today.map((e) => e.balance)].some((b) => b < 0)) riskDays.push(day);
+    if (today.length)
+      cells[day] = today.map((e) => ({
+        key: e.id,
+        name: e.name,
+        amount: `${e.amount > 0 ? "+" : ""}${compact(e.amount)}`,
+        positive: e.amount > 0,
+      }));
+  }
+  const risk = openingBalance < 0 || events.some((e) => e.balance < 0);
+  const nextPayment = offset === 0 ? events.find((e) => e.amount < 0) : undefined;
   return (
-    <>
-      <Panel
-        title={date.toLocaleDateString("ru-RU", { month: "long", year: "numeric" })}
-        action={
-          <div className="nav-actions">
-            <button
-              aria-label="Предыдущий месяц"
-              disabled={offset <= 0}
-              onClick={() => onOffset(offset - 1)}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              aria-label="Следующий месяц"
-              disabled={offset >= 11}
-              onClick={() => onOffset(offset + 1)}
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
-        }
-      >
-        <p className="nav-small">
-          Демонстрационный план. Каждый месяц рассчитывается отдельно от текущего баланса;
-          повседневные расходы не включены.
-        </p>
-        <div className="nav-calendar">
-          {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
-            <strong key={d}>{d}</strong>
-          ))}
-          {Array.from({ length: first }, (_, i) => (
-            <span key={`blank${i}`} />
-          ))}
-          {rows.map((r) => (
-            <div
-              key={r.day}
-              className={`${r.events.length ? "has-event" : ""} ${r.risk ? "risk-day" : ""}`}
-            >
-              <span>{r.day}</span>
-              {r.events.map((e) => (
-                <Fragment key={e.id}>
-                  <small>{e.name}</small>
-                  <b className={e.amount > 0 ? "nav-positive" : ""}>
-                    {e.amount > 0 ? "+" : ""}
-                    {compact(e.amount)}
-                  </b>
-                </Fragment>
-              ))}
-            </div>
-          ))}
-        </div>
-      </Panel>
-      <Panel title="Ближайшие события">
-        {events.map((e) => (
-          <div key={`${e.id}-${e.date}`} className="nav-event">
-            <span className="nav-icon">{Number(e.date.slice(8))}</span>
-            <div>
-              <strong>{e.name}</strong>
-              <p className="nav-small">
-                {formatDate(e.date)} · остаток после операции: {money(e.balance)}
-              </p>
-            </div>
-            <strong className={e.amount > 0 ? "nav-positive" : ""}>{money(e.amount)}</strong>
-          </div>
-        ))}
-        {!events.some((e) => e.amount < 0) && (
-          <p className="nav-small">Обязательных платежей в расписании за этот период нет.</p>
-        )}
-        <p className={hasRisk || openingBalance < 0 ? "nav-warning" : "nav-small"}>
-          {hasRisk || openingBalance < 0
-            ? "При таком плане возникает кассовый разрыв. Проверьте даты платежей и доступный остаток."
-            : "По перечисленным событиям отрицательного остатка нет. Повседневные расходы могут изменить результат."}
-        </p>
-        <p className="nav-small">
-          Диапазон доступного остатка: от расчётного остатка минус {money(s.essential * 0.2)} до
-          расчётного остатка; учитывает возможные дополнительные расходы до 20% месячных
-          обязательств.
-        </p>
-        <EstimateNote asOf={DEMO_DATE} model={NAV_MODEL} />
-      </Panel>
-    </>
+    <CalendarScreen
+      title={new Date(year, month - 1, 1).toLocaleDateString("ru-RU", {
+        month: "long",
+        year: "numeric",
+      })}
+      prev={offset > 0 ? () => onOffset(offset - 1) : undefined}
+      next={offset < 11 ? () => onOffset(offset + 1) : undefined}
+      gridNote="Демонстрационный план. Каждый месяц рассчитывается отдельно от текущего баланса; повседневные расходы не включены."
+      year={year}
+      month={month}
+      cells={cells}
+      riskDays={riskDays}
+      events={events.map((e) => ({
+        key: `${e.id}-${e.date}`,
+        date: e.date,
+        title: e.name,
+        note: `останется ${money(e.balance)}`,
+        amount: `${e.amount > 0 ? "+" : ""}${money(e.amount)}`,
+        positive: e.amount > 0,
+        next: e === nextPayment,
+      }))}
+      empty={<p>В этом месяце событий нет.</p>}
+      notes={
+        <>
+          {!events.some((e) => e.amount < 0) && (
+            <p className="nv-hint">Обязательных платежей в расписании за этот период нет.</p>
+          )}
+          <p className={risk ? "nav-warning" : "nv-hint"}>
+            {risk
+              ? "При таком плане возникает кассовый разрыв. Проверьте даты платежей и доступный остаток."
+              : "По перечисленным событиям отрицательного остатка нет. Повседневные расходы могут изменить результат."}
+          </p>
+          <p className="nv-hint">
+            Диапазон доступного остатка: от расчётного остатка минус {money(s.essential * 0.2)} до
+            расчётного остатка; учитывает возможные дополнительные расходы до 20% месячных
+            обязательств.
+          </p>
+          <EstimateNote asOf={DEMO_DATE} model={NAV_MODEL} />
+        </>
+      }
+    />
   );
 }

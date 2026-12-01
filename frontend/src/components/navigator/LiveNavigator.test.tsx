@@ -104,8 +104,10 @@ describe("Navigator modes (FR-01)", () => {
     show();
     await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
     fireEvent.click(screen.getAllByRole("button", { name: /Календарь/ })[0]);
-    const name = await screen.findByText("Yandex Plus");
-    const row = name.closest(".nav-live-row") as HTMLElement;
+    // the name is in the month list too; the decision is made in the payments panel
+    const row = (await screen.findAllByText("Yandex Plus"))
+      .map((e) => e.closest(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Отклонить" }));
     await waitFor(() =>
       expect(db.obligations.find((o) => o.name === "Yandex Plus")?.rejected).toBe(true),
