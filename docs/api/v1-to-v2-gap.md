@@ -2,7 +2,7 @@
 
 Составлено 29.11.2026 по коду ветки `dev` (`8a67d42`) и ТЗ v1.0 §15, §18–21. Контракт — [openapi-v2.yaml](openapi-v2.yaml), решения — [../adr](../adr/README.md).
 
-v2: 99 операций. По состоянию в v1: implemented 39, partial 35, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
+v2: 103 операции. По состоянию в v1: implemented 43, partial 35, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
 
 Пакет: 2 — финансовое ядро (E2), 3 — личный старт (E3), 4 — план и факт (E4), 5 — импорт и расчёты (E5), 6 — прогресс и пилот (E6). Размер: S — до дня, M — 1–3 дня, L — больше 3 дней. Оценка предварительная, по объёму кода, не по замерам.
 
@@ -76,6 +76,13 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | `GET /obligations/dti-history` | `GET /debts/dti-history` | implemented | единицы, обёртка meta | позже | S |
 | `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
 | `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
+| `POST /obligations/match-preview` | `POST /recurring-rules/match-preview` | implemented | единицы, обёртка meta | 3 | S |
+| `POST /obligations/{ob_id}/match-rules` | `PATCH /recurring-rules/{id}` | partial | маска — отдельный ресурс, в v2 список `matchMasks` | 3 | S |
+| `PATCH /obligations/{ob_id}/match-rules/{rule_id}` | `PATCH /recurring-rules/{id}` | partial | маска — отдельный ресурс, в v2 список `matchMasks` | 3 | S |
+| `DELETE /obligations/{ob_id}/match-rules/{rule_id}` | `PATCH /recurring-rules/{id}` | partial | маска — отдельный ресурс, в v2 список `matchMasks` | 3 | S |
+| `GET /obligations/{ob_id}/payments` | `GET /recurring-rules/{id}/payments` | implemented | единицы, обёртка meta | 3 | S |
+| `POST /obligations/{ob_id}/payments/{tx_id}/reject` | `POST /recurring-rules/{id}/payments/{transactionId}/reject` | implemented | единицы, обёртка meta | 3 | S |
+| `POST /obligations/{ob_id}/payments/{tx_id}/restore` | `POST /recurring-rules/{id}/payments/{transactionId}/restore` | implemented | единицы, обёртка meta | 3 | S |
 | `PATCH /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
 | `PUT /overrides/{target_type}/{target_id}/{month}` | `PUT /calculation-rules/{targetType}/{targetId}/overrides/{month}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `GET /planned-payments` | `GET /planned-events` | partial | нет confidence, planId, version | 3 | M |

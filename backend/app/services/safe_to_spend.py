@@ -85,8 +85,9 @@ def compute(today: date, balance_minor: int, income_days: list[int],
             if not ends_at or key <= ends_at:
                 a = (by_month or {}).get(key)
                 a = amount if a is None else a
-                due[(d - today).days] += a
-                inside.append(Payment(d, a, name, ref))
+                if a > 0:  # already paid by linked operations
+                    due[(d - today).days] += a
+                    inside.append(Payment(d, a, name, ref))
             d = next_monthly(d + timedelta(days=1), day)
     for p in one_off:
         d = max(p.due, today)

@@ -35,7 +35,7 @@ def fixed_flow(ctx: Context, d: date, income_mult: float = 1.0, job_loss: bool =
         if ob.ends_at and month_key(d) > ob.ends_at:
             continue
         if d.day == clamp_day(d.year, d.month, ob.day):
-            total -= ob.amount
+            total -= ob.due(month_key(d))
     return total
 
 

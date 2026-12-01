@@ -22,6 +22,10 @@ class Ob:
     amount: float  # tenge
     day: int
     ends_at: str | None = None
+    left: dict[str, float] = field(default_factory=dict)  # months with linked payments: what is still to be paid
+
+    def due(self, month: str) -> float:
+        return self.left.get(month, self.amount)
 
 
 @dataclass
@@ -36,6 +40,7 @@ class Tx:
     on: date
     amount: float  # tenge, negative = expense
     category: str
+    obligation: bool = False  # pays an obligation, so it is not variable spending
 
 
 @dataclass
@@ -76,10 +81,19 @@ def clamp_day(year: int, month: int, day: int) -> int:
 
 
 def build_context(db: Session, user: User, as_of: date) -> Context:
+    from app.services import matching
+
     accounts = db.scalars(select(Account).where(Account.user_id == user.id)).all()
+    paid = matching.paid_by_month(db, user)
+    linked = {p.transaction.id for p in matching.paid_links(db, user)}
+
+    def ob(o: Obligation) -> Ob:
+        amount = _rule_amount(db, user, o, as_of)
+        left = {m: matching.left_minor(round(amount * 100), v) / 100 for m, v in paid.get(o.id, {}).items()}
+        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left)
+
     obligations = [
-        Ob(o.name, o.kind, _rule_amount(db, user, o, as_of), o.day_of_month, o.ends_at)
-        for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))
+        ob(o) for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))
     ]
     incomes = [
         Inc(i.name, i.amount_minor / 100, i.day_of_month)
@@ -87,11 +101,11 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     ]
     horizon_start = as_of - timedelta(days=400)
     rows = db.execute(
-        select(eff_date, eff_amount, Transaction.category_id).where(
+        select(eff_date, eff_amount, Transaction.category_id, Transaction.id).where(
             Transaction.user_id == user.id, is_cashflow(), Transaction.currency == "KZT",
             eff_date >= horizon_start, eff_date <= as_of)
     ).all()
-    txs = [Tx(r[0], r[1] / 100, r[2]) for r in rows]
+    txs = [Tx(r[0], r[1] / 100, r[2], r[3] in linked) for r in rows]
     cats = db.scalars(select(Category)).all()
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
     ctx = Context(
@@ -137,7 +151,7 @@ def _fill_variable_spend(ctx: Context) -> None:
     per_day: dict[date, float] = defaultdict(float)
     by_cat: dict[str, float] = defaultdict(float)
     for t in ctx.txs:
-        if start <= t.on < ctx.as_of and t.amount < 0 and t.category not in FIXED_CATEGORIES:
+        if start <= t.on < ctx.as_of and t.amount < 0 and t.category not in FIXED_CATEGORIES and not t.obligation:
             per_day[t.on] += -t.amount
             by_cat[t.category] += -t.amount
     days = [start + timedelta(days=i) for i in range((ctx.as_of - start).days)]

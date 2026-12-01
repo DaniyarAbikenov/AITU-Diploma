@@ -30,6 +30,9 @@ def everyday_ops(s: Snapshot, start: date, end: date) -> list[tuple[date, int | 
     payments, paid planned items and moves between own accounts. Foreign money by the official rate of that day, else
     by the current one."""
     paid = set(s.db.scalars(select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == s.user.id)))
+    # linked by a mask: a payment, not everyday spending (unless the payment itself is everyday, like food)
+    paid |= {p.transaction.id for p in s.paid_links
+             if p.obligation.confirmed and not is_everyday_payment(s, p.obligation, s.month)}
     names = [o.name.lower() for o in s.obligations if o.confirmed and not is_everyday_payment(s, o, s.month)]
     out = []
     for t in s.transactions:

@@ -199,6 +199,8 @@ class TransactionOut(BaseModel):
     note: str | None = None
     voided: bool = False
     transferGroup: str | None = None
+    obligationId: str | None = None  # the payment this operation is linked to by a mask
+    obligationName: str | None = None
     # imported values when the user corrected them (null = no correction)
     original: dict | None = None
 
@@ -438,6 +440,48 @@ class RuleVariableOut(BaseModel):
     description: str
 
 
+class MatchRuleIn(InModel):
+    """A mask: text searched anywhere in the description, case-insensitive; * stands for any text."""
+    pattern: str = Field(min_length=1, max_length=200)
+
+
+class MatchRuleOut(BaseModel):
+    id: str
+    pattern: str
+    operations: int = 0  # operations linked by this mask now
+
+
+class MatchPreviewIn(MatchRuleIn):
+    obligationId: str | None = None  # the payment being edited: its own links are not reported as taken
+
+
+class MatchPreviewItem(BaseModel):
+    transactionId: str
+    date: str
+    amount: int | float
+    currency: str
+    merchant: str
+    linkedTo: str | None = None  # name of another payment this operation is linked to
+
+
+class MatchPreviewOut(BaseModel):
+    error: str | None = None
+    total: int = 0
+    skipped: int = 0  # the text fits, but it is an income, an own transfer, a cancelled or a planned-item operation
+    items: list[MatchPreviewItem] = []  # the newest ones
+
+
+class ObligationPaymentOut(BaseModel):
+    transactionId: str
+    date: str
+    amount: int | float
+    currency: str
+    merchant: str
+    month: str  # the due month it pays
+    pattern: str | None = None
+    rejected: bool = False
+
+
 class ObligationOut(BaseModel):
     id: str
     name: str
@@ -450,6 +494,10 @@ class ObligationOut(BaseModel):
     categoryId: str | None = None
     debtLeft: int | float | None = None
     rule: RuleInfoOut | None = None
+    matchRules: list[MatchRuleOut] = []
+    # months with linked operations: what is paid (tenge) and what is left (0 = paid)
+    paidByMonth: dict[str, int | float] = {}
+    leftByMonth: dict[str, int | float] = {}
 
 
 class ObligationIn(InModel):

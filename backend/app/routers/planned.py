@@ -21,6 +21,7 @@ from app.schemas import (
     SettleIn,
     SettlementOut,
 )
+from app.services import matching
 from app.services.accounts import tx_amount
 from app.services.ledger import month_key
 
@@ -142,6 +143,7 @@ def delete_planned(pid: PathId, u: User = Depends(current_user), db: Session = D
     p = _own(db, u, pid)
     db.execute(delete(PlannedSettlement).where(PlannedSettlement.planned_id == p.id))
     db.delete(p)
+    matching.sync(db, u)
     db.commit()
     return Ok()
 
@@ -189,6 +191,7 @@ def settle(pid: PathId, body: SettleIn, u: User = Depends(current_user), db: Ses
         p.due_on = _next_year(p.due_on)  # the next occurrence starts unpaid; history keeps the old period
         if p.due_to:
             p.due_to = _next_year(p.due_to)
+    matching.sync(db, u)  # an operation that pays a planned item does not pay an obligation as well
     db.commit()
     return out(db, p)
 

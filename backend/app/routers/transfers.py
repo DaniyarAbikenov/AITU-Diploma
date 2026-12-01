@@ -18,6 +18,7 @@ from app.models import Account, Transaction, TransactionEdit, TransferRequest, U
 from app.routers.data import tx_out
 from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn
 from app.services import accounts as acc_svc
+from app.services import matching
 from app.services.imports import transfer_candidates
 
 router = APIRouter(tags=["data"])
@@ -118,5 +119,6 @@ def link(body: LinkIn, u: User = Depends(current_user), db: Session = Depends(ge
     group = f"link-{uuid.uuid4().hex[:12]}"
     for t in pair:
         t.internal, t.user_kind, t.needs_review, t.transfer_group = True, "transfer_own", False, group
+    matching.sync(db, u)
     db.commit()
     return [tx_out(t) for t in pair]

@@ -9,10 +9,12 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
     false,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -214,6 +216,37 @@ class Obligation(Base):
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     debt_left_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # remaining loan, if known
+
+
+class ObligationMatchRule(Base):
+    """A mask that links operations to an obligation by their description (app/services/matching.py)."""
+    __tablename__ = "obligation_match_rules"
+    __table_args__ = (UniqueConstraint("obligation_id", "pattern_key", name="uq_match_rule"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    pattern: Mapped[str] = mapped_column(String(200))  # as the user typed it
+    pattern_key: Mapped[str] = mapped_column(String(400))  # normalized (NFKC may lengthen the text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ObligationLink(Base):
+    """An operation that pays an obligation. `rejected` = the user said it is not this payment: kept so that a rule
+    never links the pair again."""
+    __tablename__ = "obligation_links"
+    __table_args__ = (
+        UniqueConstraint("obligation_id", "transaction_id", name="uq_obligation_link"),
+        # one operation pays one obligation
+        Index("uq_obligation_link_live", "transaction_id", unique=True, sqlite_where=text("NOT rejected"),
+              postgresql_where=text("NOT rejected")),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), index=True)
+    rule_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class IncomeSource(Base):

@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 from starlette.datastructures import UploadFile
 
 from app.core.config import as_of
@@ -18,6 +18,8 @@ from app.models import (
     Category,
     ImportBatch,
     MerchantRule,
+    Obligation,
+    ObligationLink,
     PlannedSettlement,
     Transaction,
     TransactionEdit,
@@ -46,21 +48,38 @@ from app.schemas import (
     TxKindIn,
 )
 from app.services import accounts as acc_svc
-from app.services import imports
+from app.services import imports, matching
 
 router = APIRouter(tags=["data"])
 MAX_UPLOAD = 10 * 1024 * 1024
 SYNTHETIC_DAYS = 130
 
 
-def tx_out(t: Transaction) -> TransactionOut:
+def _linked(db: Session, u_id: int, tx_id: int | None = None) -> dict[int, tuple[int, str]]:
+    """Operation id -> (id, name) of the payment it is linked to."""
+    stmt = (select(ObligationLink.transaction_id, Obligation.id, Obligation.name)
+            .join(Obligation, Obligation.id == ObligationLink.obligation_id)
+            .join(Transaction, Transaction.id == ObligationLink.transaction_id)
+            .where(ObligationLink.user_id == u_id, ObligationLink.rejected.is_(False), Obligation.rejected.is_(False),
+                   acc_svc.is_cashflow()))
+    if tx_id is not None:
+        stmt = stmt.where(ObligationLink.transaction_id == tx_id)
+    return {t: (o, name) for t, o, name in db.execute(stmt)}
+
+
+def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None) -> TransactionOut:
+    if links is None:
+        db = object_session(t)
+        links = _linked(db, t.user_id, t.id) if db is not None else {}
+    ob = links.get(t.id)
     corrected = t.source == "import" and (t.user_amount_minor is not None or t.user_booked_on is not None)
     original = {"amount": to_major(t.amount_minor), "date": t.booked_on.isoformat()} if corrected else None
     return TransactionOut(id=str(t.id), date=acc_svc.tx_date(t).isoformat(), amount=to_major(acc_svc.tx_amount(t)),
                           currency=t.currency, merchant=t.merchant, categoryId=t.category_id, accountId=str(t.account_id),
                           needsReview=t.needs_review, internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
-                          voided=t.voided, original=original, transferGroup=t.transfer_group)
+                          voided=t.voided, original=original, transferGroup=t.transfer_group,
+                          obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None)
 
 
 def _snapshot(t: Transaction) -> dict:
@@ -201,10 +220,14 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
         stmt = stmt.where(Transaction.category_id == category)
     if account:
         stmt = stmt.where(Transaction.account_id == account)
-    if q:
-        stmt = stmt.where(Transaction.merchant.ilike(f"%{q}%"))
-    rows = db.scalars(stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc()).limit(min(limit, 10000)).offset(offset))
-    return [tx_out(t) for t in rows]
+    stmt = stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc())
+    if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
+        key = matching.search_key(q)
+        rows = [t for t in db.scalars(stmt) if matching.matches(key, matching.normalize(t.merchant))][offset:offset + limit]
+    else:
+        rows = db.scalars(stmt.limit(limit).offset(offset))
+    links = _linked(db, u.id)
+    return [tx_out(t, links) for t in rows]
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=201)
@@ -225,6 +248,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
     db.add(t)
     db.flush()
     _audit(db, t, "create", None)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -264,6 +288,7 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     db.flush()
     if _snapshot(t) != before:
         _audit(db, t, "update", before)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -281,6 +306,7 @@ def delete_transaction(tx_id: PathId, u: User = Depends(current_user), db: Sessi
     for leg in legs:
         _audit(db, leg, "delete", _snapshot(leg))
         db.execute(delete(PlannedSettlement).where(PlannedSettlement.transaction_id == leg.id))
+        db.execute(delete(ObligationLink).where(ObligationLink.transaction_id == leg.id))
         db.delete(leg)
     db.commit()
     return Ok()
@@ -293,6 +319,7 @@ def void_transaction(tx_id: PathId, u: User = Depends(current_user), db: Session
     before = _snapshot(t)
     t.voided = True
     _audit(db, t, "void", before)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -303,6 +330,7 @@ def restore_transaction(tx_id: PathId, u: User = Depends(current_user), db: Sess
     before = _snapshot(t)
     t.voided = False
     _audit(db, t, "restore", before)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -333,6 +361,7 @@ def set_kind(tx_id: PathId, body: TxKindIn, u: User = Depends(current_user), db:
             rule.kind = body.kind
         elif body.kind:
             db.add(MerchantRule(user_id=u.id, merchant=t.merchant, category_id=t.category_id, kind=body.kind))
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 

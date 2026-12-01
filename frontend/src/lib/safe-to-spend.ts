@@ -113,8 +113,10 @@ export function safeToSpend(input: {
     while (d <= until) {
       if (!p.endsAt || d.slice(0, 7) <= p.endsAt) {
         const amount = p.amountsByMonth?.[d.slice(0, 7)] ?? p.amount;
-        due[daysBetween(today, d)] += amount;
-        inside.push({ date: d, amount, name: p.name });
+        if (amount > 0) {
+          due[daysBetween(today, d)] += amount;
+          inside.push({ date: d, amount, name: p.name });
+        }
       }
       d = nextMonthly(addDays(d, 1), p.dayOfMonth);
     }

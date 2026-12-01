@@ -107,6 +107,55 @@ describe("obligations and planned items", () => {
     fireEvent.click(within(await rowOf("Интернет")).getByRole("button", { name: "Удалить" }));
     await waitFor(() => expect(db.obligations.some((o) => o.name === "Интернет")).toBe(false));
   });
+  it("links operations to a payment by masks: search, add, reject, edit, delete", async () => {
+    const slow = { timeout: 4000 };
+    const tx = {
+      ...db.transactions[0],
+      id: "kt1",
+      merchant: "Услуги Қазақтелеком по лицевому счету",
+      amount: -8000,
+      voided: false,
+    };
+    db.transactions.unshift(tx);
+    db.obligations.push({
+      id: "net",
+      name: "Домашний интернет",
+      kind: "utility",
+      amount: 8000,
+      dayOfMonth: 25,
+      confirmed: true,
+    });
+    await open("Календарь");
+    const row = (await screen.findAllByText("Домашний интернет"))
+      .map((e) => e.closest(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
+    const r = within(row);
+    const details = r.getByText("Правила привязки операций").closest("details")!;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    const input = await r.findByLabelText("Новая маска");
+    fireEvent.change(input, { target: { value: "аб" } });
+    expect(r.getByText("Введите минимум 3 буквы или цифры.")).toBeInTheDocument();
+    expect(r.getByRole("button", { name: "Добавить маску" })).toBeDisabled();
+    fireEvent.change(input, { target: { value: "ҚАЗАҚТЕЛЕКОМ*счету" } });
+    expect(await r.findByText("Подходит операций: 1.")).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Добавить маску" }));
+    fireEvent.click(await r.findByRole("button", { name: "Не тот платёж" }, slow));
+    fireEvent.click(await r.findByRole("button", { name: "Вернуть" }, slow));
+    await r.findByRole("button", { name: "Не тот платёж" }, slow);
+    fireEvent.click(r.getByRole("button", { name: "Изменить маску" }));
+    fireEvent.change(r.getByLabelText("Маска"), { target: { value: "лицевому" } });
+    fireEvent.click(r.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.id === "net")?.matchRules).toMatchObject([
+        { pattern: "лицевому" },
+      ]),
+    );
+    fireEvent.click(await r.findByRole("button", { name: "Удалить маску" }, slow));
+    await waitFor(() => expect(db.obligations.find((o) => o.id === "net")?.matchRules).toEqual([]));
+    db.obligations = db.obligations.filter((o) => o.id !== "net");
+    db.transactions = db.transactions.filter((x) => x.id !== "kt1");
+  });
   it("plans a one-off expense and pays it partly", async () => {
     await open("Календарь");
     fireEvent.click(

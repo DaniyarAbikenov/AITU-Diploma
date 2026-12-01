@@ -12,6 +12,7 @@ import {
   recentMonths,
   txKind,
 } from "@/lib/navigator-live";
+import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen } from "../screens/OperationsScreen";
 import { liveOpRows } from "./live-rows";
@@ -38,7 +39,7 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
   );
   const banks = [...new Set(accounts.map((a) => a.bank))];
   const rows = (query.data ?? []).filter(
-    (x) => (!kind || txKind(x) === kind) && x.merchant.toLowerCase().includes(search.toLowerCase()),
+    (x) => (!kind || txKind(x) === kind) && matchesMask(search, x.merchant),
   );
   const rates = useQuery(q.rates);
   const totals = monthTotals(query.data ?? [], rateMap(rates.data?.rates));
