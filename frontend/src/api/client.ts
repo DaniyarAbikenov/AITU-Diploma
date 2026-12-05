@@ -92,6 +92,8 @@ export const api = {
   confirmObligation: (id: string, confirmed: boolean) => call("/obligations/" + id, () => { const o = m.db.obligations.find((x) => x.id === id); if (o) o.confirmed = confirmed; return o; }, body("PATCH", { confirmed })),
   addObligation: (o: T.ObligationIn) => call<T.Obligation>("/obligations", () => { const n = { ...o, id: "o" + Date.now(), confirmed: true, rejected: false, categoryId: o.category ?? null }; m.db.obligations.push(n); return n; }, body("POST", o)),
   updateObligation: (id: string, patch: Partial<T.ObligationIn>) => call<T.Obligation>("/obligations/" + id, () => Object.assign(m.db.obligations.find((x) => x.id === id)!, patch), body("PATCH", patch)),
+  setObligationAmount: (id: string, month: string, amount: number) => call<T.Obligation>(`/obligations/${id}/amounts/${month}`, () => m.setObligationAmount(id, month, amount), body("PUT", { amount })),
+  deleteObligationAmount: (id: string, month: string) => call<T.Obligation>(`/obligations/${id}/amounts/${month}`, () => m.setObligationAmount(id, month, null), { method: "DELETE" }),
   deleteObligation: (id: string) => call("/obligations/" + id, () => { m.db.obligations = m.db.obligations.filter((x) => x.id !== id); return { ok: true }; }, { method: "DELETE" }),
   matchPreview: (pattern: string, obligationId?: string) => call<T.MatchPreview>("/obligations/match-preview", () => m.matchPreview(pattern, obligationId), body("POST", { pattern, obligationId })),
   addMatchRule: (id: string, pattern: string) => call<T.Obligation>(`/obligations/${id}/match-rules`, () => m.saveMatchRule(id, pattern), body("POST", { pattern })),

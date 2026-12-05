@@ -7,6 +7,7 @@
   "DELETE /me": "200 Ok",
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
+  "DELETE /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "DELETE /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
@@ -102,6 +103,7 @@
   "POST /transfers/link": "200 [TransactionOut]",
   "PUT /allocation-rules": "200 any",
   "PUT /daily-needs/{need_id}": "200 Ok",
+  "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
   "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut"
@@ -344,8 +346,14 @@
    "prevMonth": "integer | number",
    "spentSoFar": "integer | number"
   },
+  "ObligationAmountOut": {
+   "amount": "integer | number",
+   "from": "string"
+  },
   "ObligationOut": {
    "amount": "integer | number",
+   "amountHistory": "[ObligationAmountOut]?",
+   "baseAmount": "integer | number?",
    "categoryId": "null | string?",
    "confirmed": "boolean",
    "dayOfMonth": "integer",
@@ -360,7 +368,8 @@
    "name": "string",
    "paidByMonth": "map<integer | number>?",
    "rejected": "boolean?",
-   "rule": "RuleInfoOut | null?"
+   "rule": "RuleInfoOut | null?",
+   "startsAt": "null | string?"
   },
   "ObligationPaymentOut": {
    "amount": "integer | number",

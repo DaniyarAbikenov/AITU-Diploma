@@ -92,7 +92,7 @@ def r007(s: Snapshot) -> Signal:
 def r009(s: Snapshot) -> Signal:
     """missing = count(active debts with principal = unknown)."""
     debts = [o for o in s.obligations if o.kind in ("credit", "installment") and o.confirmed
-             and (not o.ends_at or o.ends_at >= s.month)]
+             and o.active_in(s.month)]
     if not debts:
         return not_ready("R009", "нет подтверждённых кредитов")
     missing = [o for o in debts if o.debt_left_minor is None]

@@ -16,7 +16,7 @@ from sqlalchemy import (
     false,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
 
@@ -231,6 +231,29 @@ class Obligation(Base):
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     debt_left_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # remaining loan, if known
+    starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
+    # changes of the amount from a month on; `amount_minor` applies before the first of them
+    amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",
+                                                            order_by="ObligationAmount.valid_from")
+
+    def amount_minor_in(self, month: str) -> int:
+        """The entered amount that applies in a month (a rule or a month override may still replace it)."""
+        past = [a for a in self.amounts if a.valid_from <= month]
+        return max(past, key=lambda a: a.valid_from).amount_minor if past else self.amount_minor
+
+    def active_in(self, month: str) -> bool:
+        return (self.starts_at is None or month >= self.starts_at) and (self.ends_at is None or month <= self.ends_at)
+
+
+class ObligationAmount(Base):
+    """A new amount of an obligation from a month on: earlier months keep what was true for them."""
+    __tablename__ = "obligation_amounts"
+    __table_args__ = (UniqueConstraint("obligation_id", "valid_from", name="uq_obligation_amount"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    valid_from: Mapped[str] = mapped_column(String(7))  # YYYY-MM
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
 
 
 class ObligationMatchRule(Base):

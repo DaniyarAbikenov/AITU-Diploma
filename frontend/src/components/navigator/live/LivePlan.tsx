@@ -3,7 +3,7 @@ import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
 import { formatMonth, monthRange, monthTotals, rateMap } from "@/lib/navigator-live";
-import { addDays, nextMonthly } from "@/lib/safe-to-spend";
+import { addDays, enteredAmount, nextMonthly, owedIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
 import { Panel } from "../shared";
 import {
@@ -15,13 +15,22 @@ import {
 } from "../screens/PlanScreens";
 import { MonthEndPanel } from "./LiveInsights";
 import { incomeStatus } from "./income-status";
+import { ObligationsQuick } from "./ObligationChanges";
 import { EverydayPanel, SetAsidePanel } from "./MoneyPlan";
 import type { LiveProps } from "./types";
 
 const known = (n: number | null | undefined, missing = "не задано") =>
   n == null ? missing : money(n);
 
-export function LivePlanMonth({ today, goals, planned, incomes, go }: LiveProps) {
+export function LivePlanMonth({
+  today,
+  goals,
+  planned,
+  incomes,
+  obligations,
+  go,
+  notify,
+}: LiveProps) {
   const month = today.slice(0, 7);
   const plan = useQuery(q.moneyPlan),
     basis = useQuery(q.planBasis(month)),
@@ -134,6 +143,7 @@ export function LivePlanMonth({ today, goals, planned, incomes, go }: LiveProps)
       check={check}
       side={
         <>
+          <ObligationsQuick obligations={obligations} today={today} notify={notify} />
           <SetAsidePanel go={go} />
           <MonthEndPanel />
           <EverydayPanel go={go} />
@@ -155,8 +165,9 @@ export function LivePlanDates({ today, snap, planned, obligations, incomes, go }
   };
   for (const o of snap.confirmedPayments)
     monthly(o.dayOfMonth, (date) => {
-      if (o.endsAt && date.slice(0, 7) > o.endsAt) return;
-      const amount = o.rule?.amountsByMonth?.[date.slice(0, 7)] ?? o.amount;
+      const month = date.slice(0, 7);
+      if (!owedIn(o, month)) return;
+      const amount = o.rule?.amountsByMonth?.[month] ?? enteredAmount(o, month);
       items.push({
         key: `o${o.id}${date}`,
         date,

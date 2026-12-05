@@ -523,6 +523,15 @@ class ObligationPaymentOut(BaseModel):
     manual: bool = False  # picked by the user, not linked by a mask
 
 
+class ObligationAmountOut(BaseModel):
+    from_: str = Field(serialization_alias="from", validation_alias="from")
+    amount: int | float
+
+
+class ObligationAmountIn(InModel):
+    amount: float = Field(gt=0, le=1e12)
+
+
 class ObligationOut(BaseModel):
     id: str
     name: str
@@ -530,6 +539,9 @@ class ObligationOut(BaseModel):
     amount: int | float
     dayOfMonth: int
     endsAt: str | None = None
+    startsAt: str | None = None
+    baseAmount: int | float = 0  # applies before the first change of `amountHistory`
+    amountHistory: list["ObligationAmountOut"] = []  # changes of the entered amount, oldest first
     confirmed: bool
     rejected: bool = False
     categoryId: str | None = None
@@ -549,6 +561,7 @@ class ObligationIn(InModel):
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
     endsAt: Month | None = None
+    startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
 
@@ -560,6 +573,7 @@ class ObligationPatch(InModel):
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
+    startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     confirmed: bool | None = None

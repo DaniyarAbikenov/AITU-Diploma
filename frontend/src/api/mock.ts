@@ -1,3 +1,4 @@
+import { enteredAmount, todayIn } from "@/lib/safe-to-spend";
 // In-memory mock backend with deterministic fixtures. Used when VITE_API_MODE !== "real".
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
@@ -555,4 +556,16 @@ export function planBasis(month = AS_OF.slice(0, 7)): PlanBasis {
       source: mi !== null ? (inc.length ? "manual" : "fallback") : inc.length ? "auto" : "none", manual: mi, manualOn: mi !== null ? AS_OF : null,
       items: inc.map((i) => ({ name: i.name, amount: i.amount, day: i.dayOfMonth })) },
   };
+}
+
+/** Mock of the amount changes: the amount shown is the one of the current month. */
+export function setObligationAmount(id: string, month: string, amount: number | null): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  o.baseAmount ??= o.amount;
+  const rest = (o.amountHistory ?? []).filter((a) => a.from !== month);
+  o.amountHistory = (amount === null ? rest : [...rest, { from: month, amount }]).sort((a, b) =>
+    a.from.localeCompare(b.from),
+  );
+  o.amount = enteredAmount(o, todayIn().slice(0, 7));
+  return o;
 }

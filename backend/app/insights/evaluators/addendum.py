@@ -82,7 +82,7 @@ def a003(s: Snapshot) -> Signal:
             if p is not None and p.due_on <= add_months(first, 2) and s.planned_left_minor(p) > 0:
                 due.append((p.name, s.planned_left_minor(p), f"planned:{p.id}"))
         else:
-            o = next((x for x in s.obligations if x.id == tid and x.confirmed), None)
+            o = next((x for x in s.obligations if x.id == tid and x.confirmed and x.active_in(s.month)), None)
             amt = s.rule_amount_minor("obligation", tid, s.month) if o else None
             if o and amt:
                 due.append((o.name, amt, f"obligation:{o.id}"))

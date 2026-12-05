@@ -9,7 +9,7 @@ import type {
   TxKind,
   User,
 } from "@/api/types";
-import { reserveDays, safeToSpend, type SafeToSpend } from "./safe-to-spend";
+import { amountsFrom, owedIn, reserveDays, safeToSpend, type SafeToSpend } from "./safe-to-spend";
 
 /** Money of the account now in tenge: a foreign-currency account at the latest official rate, never unconverted. */
 export const accountKzt = (a: Account): number | null =>
@@ -94,8 +94,17 @@ export function liveSnapshot(input: {
             amount: o.amount,
             name: o.name,
             endsAt: o.endsAt,
-            // months already (partly) paid by linked operations need only the rest
-            amountsByMonth: { ...o.rule?.amountsByMonth, ...o.leftByMonth },
+            // by month: the amount that applies then (0 before a start), a rule's figure over it, and for months
+            // already (partly) paid by linked operations only the rest
+            amountsByMonth: {
+              ...amountsFrom(o, input.today.slice(0, 7)),
+              ...Object.fromEntries(
+                Object.entries(o.rule?.amountsByMonth ?? {}).filter(
+                  ([month, v]) => v != null && owedIn(o, month),
+                ),
+              ),
+              ...o.leftByMonth,
+            },
           })),
           oneOff: openPlannedExpenses(input.planned ?? []).map((p) => ({
             date: p.dueOn,

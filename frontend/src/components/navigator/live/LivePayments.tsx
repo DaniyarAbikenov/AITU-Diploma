@@ -3,8 +3,9 @@ import { Plus } from "lucide-react";
 import { api } from "@/api/client";
 import type { Account, Decision, IncomeSource, Obligation, PlannedPayment } from "@/api/types";
 import { ru } from "@/i18n/ru";
-import { formatDay } from "@/lib/navigator-live";
+import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
+import { AmountChangeLine, CloseButtons, useObligationChanges } from "./ObligationChanges";
 import { compact, money } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
@@ -139,7 +140,12 @@ export function ObligationsPanel({
     (id: string) => api.deleteObligation(id),
     () => notify(ru.crud.deleted),
   );
-  const active = obligations.filter((o) => !o.rejected),
+  const [showClosed, setShowClosed] = useState(false);
+  const changes = useObligationChanges(obligations, notify);
+  const month = todayIn().slice(0, 7);
+  const live = obligations.filter((o) => !o.rejected),
+    active = live.filter((o) => !o.endsAt || o.endsAt >= month),
+    closed = live.filter((o) => !!o.endsAt && o.endsAt < month),
     rejected = obligations.filter((o) => o.rejected);
   const row = (o: Obligation) => (
     <div className="nav-live-row" key={o.id}>
@@ -147,9 +153,15 @@ export function ObligationsPanel({
         <strong>{o.name}</strong> <DecisionPill r={o} /> <PaidPill o={o} />
         <p className="nav-small">
           {ru.obligationKind[o.kind]} · {t.monthly(o.dayOfMonth)}
-          {o.endsAt ? ` · до ${o.endsAt}` : ""}
+          {o.startsAt && o.startsAt > month
+            ? ` · ${ru.obChange.startsFrom(formatMonth(o.startsAt))}`
+            : ""}
+          {o.endsAt
+            ? ` · ${o.endsAt < month ? ru.obChange.closedSince(formatMonth(o.endsAt)) : `до ${formatMonth(o.endsAt)}`}`
+            : ""}
           {o.debtLeft != null ? ` · остаток долга ${money(o.debtLeft)}` : ""}
         </p>
+        <AmountChangeLine o={o} />
         <RuleLine rule={o.rule} />
         {o.rule && <MonthOverride id={o.id} notify={notify} />}
         {!o.rejected && !!(o.linkedOperations || o.matchRules?.length) && (
@@ -175,13 +187,14 @@ export function ObligationsPanel({
             {ru.match.open}
           </button>
         )}
+        <CloseButtons o={o} changes={changes} />
         <button className="nav-text-button" onClick={() => setEditing(o)}>
           Изменить
         </button>
         <button
           className="nav-text-button"
           disabled={remove.isPending}
-          onClick={() => confirmed(p.deleteConfirm(o.name)) && remove.mutate(o.id)}
+          onClick={() => confirmed(ru.obChange.deleteConfirm(o.name)) && remove.mutate(o.id)}
         >
           {p.delete}
         </button>
@@ -205,6 +218,15 @@ export function ObligationsPanel({
           {p.emptyObligations}
         </Missing>
       )}
+      {closed.length > 0 && (
+        <>
+          <button className="nav-text-button" onClick={() => setShowClosed(!showClosed)}>
+            {ru.obChange.closedList(closed.length)}
+          </button>
+          {showClosed && <div className="nav-live-list">{closed.map(row)}</div>}
+        </>
+      )}
+      {changes.dialogs}
       {rejected.length > 0 && (
         <>
           <button className="nav-text-button" onClick={() => setShowRejected(!showRejected)}>
@@ -228,7 +250,7 @@ export function ObligationsPanel({
       />
       <LinkDialog
         key={linking ?? "none"}
-        obligation={active.find((o) => o.id === linking) ?? null}
+        obligation={live.find((o) => o.id === linking) ?? null}
         onClose={() => setLinking(null)}
         notify={notify}
       />

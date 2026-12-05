@@ -2,7 +2,7 @@
 
 Составлено 29.11.2026 по коду ветки `dev` (`8a67d42`) и ТЗ v1.0 §15, §18–21. Контракт — [openapi-v2.yaml](openapi-v2.yaml), решения — [../adr](../adr/README.md).
 
-v2: 111 операций. По состоянию в v1: implemented 51, partial 35, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
+v2: 113 операций. По состоянию в v1: implemented 51, partial 37, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
 
 Пакет: 2 — финансовое ядро (E2), 3 — личный старт (E3), 4 — план и факт (E4), 5 — импорт и расчёты (E5), 6 — прогресс и пилот (E6). Размер: S — до дня, M — 1–3 дня, L — больше 3 дней. Оценка предварительная, по объёму кода, не по замерам.
 
@@ -126,6 +126,8 @@ v2: 111 операций. По состоянию в v1: implemented 51, partial
 | `POST /transfers` | `POST /transfers` | partial | 422 вместо INSUFFICIENT_FUNDS; нет allocation | 2 | M |
 | `GET /transfers/candidates` | `GET /transfers/candidates` | implemented | единицы, обёртка meta | 2 | S |
 | `POST /transfers/link` | `POST /transfers/link` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+| `PUT /obligations/{ob_id}/amounts/{month}` | `PUT /recurring-rules/{id}/amounts/{month}` | partial | в v1 сумма числом, нет версии записи | 2 | S |
+| `DELETE /obligations/{ob_id}/amounts/{month}` | `DELETE /recurring-rules/{id}/amounts/{month}` | partial | в v1 нет версии записи | 2 | S |
 
 ## Новое в v2 (в v1 нет)
 

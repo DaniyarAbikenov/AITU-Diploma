@@ -88,9 +88,22 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     marked = matching.marked_months(db, user)
     linked = {p.transaction.id for p in matching.paid_links(db, user)}
 
+    from app.services import rules
+
     def ob(o: Obligation) -> Ob:
-        amount = _rule_amount(db, user, o, as_of)
-        left = {m: matching.left_minor(round(amount * 100), v) / 100 for m, v in paid.get(o.id, {}).items()}
+        month = month_key(as_of)
+        amount = _rule_amount(db, user, o, as_of) if o.active_in(month) else 0.0
+        by_rule = rules.rule_for(db, user, "obligation", o.id, month) is not None
+
+        def in_month(m: str) -> float:
+            if not o.active_in(m):
+                return 0.0
+            return amount if by_rule and o.active_in(month) else o.amount_minor_in(m) / 100
+
+        # months ahead whose amount differs: a change from a month, a payment that has not started yet
+        left = {m: v for m in (month_key(add_months(as_of.replace(day=1), k)) for k in range(24))
+                if (v := in_month(m)) != amount}
+        left |= {m: matching.left_minor(round(in_month(m) * 100), v) / 100 for m, v in paid.get(o.id, {}).items()}
         left.update(dict.fromkeys(marked.get(o.id, ()), 0.0))
         return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left)
 
@@ -129,7 +142,7 @@ def _rule_amount(db: Session, user: User, o: Obligation, as_of: date) -> float:
     from app.services import rules
 
     c = rules.compute(db, user, "obligation", o.id, month_key(as_of), as_of)
-    return float(c.amount) if c is not None and c.amount is not None else o.amount_minor / 100
+    return float(c.amount) if c is not None and c.amount is not None else o.amount_minor_in(month_key(as_of)) / 100
 
 
 def _balance_kzt(db: Session, accounts: list[Account]) -> int:

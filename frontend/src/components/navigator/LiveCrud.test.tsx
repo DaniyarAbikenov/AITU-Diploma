@@ -5,6 +5,7 @@ import { Navigator } from "./Navigator";
 import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
 import { signIn, signOut } from "@/lib/auth";
+import { todayIn } from "@/lib/safe-to-spend";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -97,15 +98,50 @@ describe("obligations and planned items", () => {
       amount: 9000,
       dayOfMonth: 31,
     });
+    // editing keeps the amount; a new amount is given from a month, so the past stays as it was
     fireEvent.click(within(row).getByRole("button", { name: "Изменить" }));
     d = within(dialog());
-    fireEvent.change(d.getByLabelText("Сумма, ₸"), { target: { value: "9900" } });
+    expect(d.queryByLabelText("Сумма, ₸")).toBeNull();
+    fireEvent.click(d.getByRole("button", { name: "Close" }));
+    fireEvent.click(
+      within(await rowOf("Интернет")).getByRole("button", { name: "Изменить сумму" }),
+    );
+    d = within(dialog());
+    fireEvent.change(d.getByLabelText("Новая сумма в месяц, ₸"), { target: { value: "9900" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(db.obligations.find((o) => o.name === "Интернет")?.amount).toBe(9900),
+      expect(db.obligations.find((o) => o.name === "Интернет")).toMatchObject({
+        amount: 9900,
+        baseAmount: 9000,
+      }),
+    );
+    fireEvent.click(within(await rowOf("Интернет")).getByRole("button", { name: "Закрыть" }));
+    d = within(dialog());
+    fireEvent.change(d.getByLabelText("Последний месяц, в котором ещё платим"), {
+      target: { value: "2099-01" },
+    });
+    fireEvent.click(d.getByRole("button", { name: "Закрыть платёж" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.name === "Интернет")?.endsAt).toBe("2099-01"),
+    );
+    fireEvent.click(
+      await within(await rowOf("Интернет")).findByRole("button", { name: "Отменить закрытие" }),
+    );
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.name === "Интернет")?.endsAt).toBeNull(),
     );
     fireEvent.click(within(await rowOf("Интернет")).getByRole("button", { name: "Удалить" }));
     await waitFor(() => expect(db.obligations.some((o) => o.name === "Интернет")).toBe(false));
+  });
+  it("offers the short way on the month plan: add a payment, change an amount, close one", async () => {
+    await open("План");
+    expect(await screen.findByText(/Появился новый кредит/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Изменить сумму" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Закрыть" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Добавить платёж" })[0]);
+    expect(within(dialog()).getByLabelText("Первый месяц платежа")).toHaveValue(
+      todayIn().slice(0, 7),
+    );
   });
   it("links operations to a payment by picking one or by masks: search, add, reject, edit, delete", async () => {
     const slow = { timeout: 4000 };

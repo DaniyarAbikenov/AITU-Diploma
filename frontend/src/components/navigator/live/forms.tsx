@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDay, txKind } from "@/lib/navigator-live";
-import { addDays } from "@/lib/safe-to-spend";
+import { addDays, todayIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
 
 const c = ru.crud;
@@ -411,12 +411,18 @@ export function ObligationDialog({
         kind: str(f.get("kind")) as Obligation["kind"],
         amount: Number(f.get("amount")),
         dayOfMonth: Number(f.get("day")),
+        startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
         category,
         debtLeft: num(f.get("debtLeft")),
       };
+      // the amount of a saved payment is changed from a month ("Изменить сумму"); here only a rule sets its fallback
+      const { amount, ...rest } = o;
       const saved = current
-        ? await api.updateObligation(current.id, o)
+        ? await api.updateObligation(
+            current.id,
+            f.get("amount") === null ? rest : { ...rest, amount },
+          )
         : await api.addObligation(o);
       await applyRule("obligation", saved.id, rule, !!current?.rule);
       return saved;
@@ -456,17 +462,21 @@ export function ObligationDialog({
           {p.name}
           <input name="name" required maxLength={200} defaultValue={current?.name ?? ""} />
         </label>
-        <label className="nav-field">
-          {rule.on ? ru.rules.fallback : c.tx.amount}
-          <input
-            name="amount"
-            type="number"
-            min={1}
-            step={1}
-            required
-            defaultValue={current?.amount ?? ""}
-          />
-        </label>
+        {current && !rule.on ? (
+          <p className="nav-small">{ru.obChange.editAmountHint}</p>
+        ) : (
+          <label className="nav-field">
+            {rule.on ? ru.rules.fallback : c.tx.amount}
+            <input
+              name="amount"
+              type="number"
+              min={1}
+              step={1}
+              required
+              defaultValue={current?.amount ?? ""}
+            />
+          </label>
+        )}
         {monthly ? (
           <>
             <label className="nav-field">
@@ -488,6 +498,14 @@ export function ObligationDialog({
                 max={31}
                 required
                 defaultValue={current?.dayOfMonth ?? ""}
+              />
+            </label>
+            <label className="nav-field">
+              {ru.obChange.startsAt}
+              <input
+                name="startsAt"
+                type="month"
+                defaultValue={current ? (current.startsAt ?? "") : todayIn().slice(0, 7)}
               />
             </label>
             <label className="nav-field">

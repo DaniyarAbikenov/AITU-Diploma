@@ -37,7 +37,7 @@ def r182(s: Snapshot) -> Signal:
     from app.services import safe_to_spend as sts_svc
 
     monthly = [(o.day_of_month, s.obligation_month_minor(o, month_key(d1)), o.name, f"ob_{o.id}", o.ends_at, None)
-               for o in s.obligations if o.confirmed]
+               for o in s.obligations if o.confirmed and o.active_in(month_key(d1))]
     before = sum(p.amount_minor for p in s.sts.payments if p.due < d1)
     after_first = s.liquid_minor - before + (i1.amount_min_minor or i1.amount_minor)
     between = sts_svc.compute(d1, after_first, [d2.day], monthly)
@@ -80,7 +80,7 @@ def r183(s: Snapshot) -> Signal:
 @signal("R185")
 def r185(s: Snapshot) -> Signal:
     """dateConflict = 1[a payment date in 31 days falls on Saturday/Sunday AND the settlement rule is unknown]."""
-    obs = [o for o in s.obligations if o.confirmed]
+    obs = [o for o in s.obligations if o.confirmed and o.active_in(s.month)]
     if not obs:
         return not_ready("R185", "нет подтверждённых платежей")
     hits = []
@@ -122,13 +122,13 @@ def r188(s: Snapshot) -> Signal:
     nkey = month_key(nxt)
     first_pay = min(monthly_date(nxt.year, nxt.month, i.day_of_month) for i in s.confirmed_incomes)
     carry = sum(s.obligation_month_minor(o, nkey) for o in s.obligations if o.confirmed
-                and monthly_date(nxt.year, nxt.month, o.day_of_month) < first_pay and (not o.ends_at or o.ends_at >= nkey))
+                and monthly_date(nxt.year, nxt.month, o.day_of_month) < first_pay and o.active_in(nkey))
     carry += s.living_between(nxt, first_pay - timedelta(days=1))
     month_end = monthly_date(s.as_of.year, s.as_of.month, 31)
     # every payment to the month end, also those after the next payout (the spending horizon stops before it)
     this_month_pay = sum(s.obligation_month_minor(o, s.month) for o in s.obligations if o.confirmed
                          and s.as_of <= monthly_date(s.as_of.year, s.as_of.month, o.day_of_month)
-                         and (not o.ends_at or o.ends_at >= s.month))
+                         and o.active_in(s.month))
     this_month_pay += sum(p.amount_minor for p in s.sts_one_off() if p.due <= month_end)
     income_left = sum(i.amount_min_minor or i.amount_minor for i in s.confirmed_incomes
                       if s.as_of < monthly_date(s.as_of.year, s.as_of.month, i.day_of_month) <= month_end)

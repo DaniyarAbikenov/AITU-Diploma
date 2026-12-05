@@ -36,7 +36,8 @@ def build(ctx: Context, me: MonthEnd, risk_days: list[dict], personal: dict, inc
                     "why": f"Цены на то, что покупаете именно вы, растут на {personal['personal'] * 100:.1f}% против {personal['official'] * 100:.1f}% в среднем по стране.",
                     "action": "Почему так", "to": "/macro"})
     debt = sum(o.amount for o in ctx.obligations if o.kind in ("credit", "installment"))
-    ending = sorted((o for o in ctx.obligations if o.kind in ("credit", "installment") and o.ends_at), key=lambda o: o.ends_at)
+    ending = sorted((o for o in ctx.obligations if o.kind in ("credit", "installment") and o.ends_at
+                     and o.amount > 0 and o.ends_at >= ctx.as_of.strftime("%Y-%m")), key=lambda o: o.ends_at)
     if ending and income_monthly > 0:
         o = ending[0]
         y, m = (int(x) for x in o.ends_at.split("-"))

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import { Chart, baseAxis } from "@/components/charts";
+import { owedIn, todayIn } from "@/lib/safe-to-spend";
 import { ru } from "@/i18n/ru";
 import { dtiStatus, monthlyPayment } from "@/lib/finance";
 import { formatPercent } from "@/lib/format";
@@ -73,7 +74,7 @@ export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
   );
   const known = credits.filter((o) => o.debtLeft != null);
   const fixed = obligations
-    .filter((o) => o.confirmed && !o.rejected)
+    .filter((o) => o.confirmed && !o.rejected && owedIn(o, todayIn().slice(0, 7)))
     .reduce((a, o) => a + o.amount, 0);
   const months = cal.data?.months ?? [];
   const empty = months.every((m) => m.credit + m.installment + m.regular === 0);

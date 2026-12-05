@@ -11,7 +11,7 @@ INCOMPLETE_SHARE = 0.5  # same threshold as /obligations/dti-history
 
 def _debts(s: Snapshot):
     return [o for o in s.obligations if o.kind in ("credit", "installment") and o.confirmed
-            and (not o.ends_at or o.ends_at >= s.month)]
+            and o.active_in(s.month)]
 
 
 @signal("R081")

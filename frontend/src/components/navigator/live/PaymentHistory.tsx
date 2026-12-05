@@ -5,7 +5,7 @@ import type { Obligation, PaymentStatus } from "@/api/types";
 import { ru } from "@/i18n/ru";
 import { formatMonth } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
-import { todayIn } from "@/lib/safe-to-spend";
+import { owedIn, todayIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
 import { FormError, Shell } from "./forms";
 import { confirmed, useWrite } from "./hooks";
@@ -27,7 +27,7 @@ export function MarkPaidButton({ o, notify }: { o: Obligation; notify: (m: strin
   const save = useMark(notify);
   const marked = !!o.markedPaid?.includes(month);
   if (!o.confirmed || o.rejected || (!marked && o.leftByMonth?.[month] === 0)) return null;
-  if (o.endsAt && month > o.endsAt) return null;
+  if (!marked && !owedIn(o, month)) return null;
   return (
     <>
       <button

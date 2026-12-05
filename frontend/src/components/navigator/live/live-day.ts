@@ -1,5 +1,5 @@
 import { ru } from "@/i18n/ru";
-import { monthlyDate } from "@/lib/safe-to-spend";
+import { enteredAmount, monthlyDate, owedIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
 import type { DayEvent } from "../screens/DayDialog";
 import type { LiveProps } from "./types";
@@ -18,8 +18,8 @@ export function liveDayEvents(
   // regular events say nothing about months before the current one: they may not have existed yet
   if (month >= today.slice(0, 7)) {
     for (const o of obligations) {
-      if (o.rejected || (o.endsAt && month > o.endsAt) || !on(o.dayOfMonth)) continue;
-      const amount = o.rule ? o.rule.amountsByMonth?.[month] : o.amount;
+      if (o.rejected || !owedIn(o, month) || !on(o.dayOfMonth)) continue;
+      const amount = o.rule ? o.rule.amountsByMonth?.[month] : enteredAmount(o, month);
       events.push({
         key: `o${o.id}`,
         title: o.name,

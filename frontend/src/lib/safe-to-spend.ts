@@ -148,3 +148,39 @@ export function reserveDays(
   if (mandatoryMonthly == null || mandatoryMonthly <= 0) return null;
   return Math.floor((Math.max(0, reserve) * 30) / mandatoryMonthly);
 }
+
+type ObligationMonths = {
+  amount: number;
+  baseAmount?: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  amountHistory?: { from: string; amount: number }[];
+};
+
+/** Is the payment owed in this month (YYYY-MM): not before it started, not after it was closed. */
+export const owedIn = (o: ObligationMonths, month: string) =>
+  (!o.startsAt || month >= o.startsAt) && (!o.endsAt || month <= o.endsAt);
+
+/** The entered amount that applies in a month: the latest change not after it, else the amount before all changes. */
+export function enteredAmount(o: ObligationMonths, month: string) {
+  const past = (o.amountHistory ?? []).filter((a) => a.from <= month);
+  if (past.length) return past.reduce((a, b) => (b.from > a.from ? b : a)).amount;
+  return o.amountHistory?.length ? (o.baseAmount ?? o.amount) : o.amount;
+}
+
+/** Amounts of a payment for `count` months from `month`: 0 where it is not owed. */
+export function amountsFrom(o: ObligationMonths, month: string, count = 4) {
+  let y = +month.slice(0, 4),
+    m = +month.slice(5, 7);
+  return Object.fromEntries(
+    Array.from({ length: count }, () => {
+      const key = `${y}-${String(m).padStart(2, "0")}`;
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+      return [key, owedIn(o, key) ? enteredAmount(o, key) : 0] as const;
+    }),
+  );
+}

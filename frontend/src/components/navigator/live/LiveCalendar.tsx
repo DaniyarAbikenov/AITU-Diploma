@@ -12,7 +12,7 @@ import {
 import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
-import { monthlyDate } from "@/lib/safe-to-spend";
+import { enteredAmount, monthlyDate, owedIn } from "@/lib/safe-to-spend";
 import { DayButton } from "../screens/DayButton";
 import { CalendarScreen, type CalendarCell } from "../screens/CalendarScreen";
 import { Panel } from "../shared";
@@ -52,8 +52,8 @@ export function LiveCalendar({
       pending: !i.confirmed,
       payment: false,
     });
-  for (const o of obligations.filter((x) => !x.rejected && (!x.endsAt || monthKey <= x.endsAt))) {
-    const amount = o.rule ? o.rule.amountsByMonth?.[monthKey] : o.amount;
+  for (const o of obligations.filter((x) => !x.rejected && owedIn(x, monthKey))) {
+    const amount = o.rule ? o.rule.amountsByMonth?.[monthKey] : enteredAmount(o, monthKey);
     put(+monthlyDate(y, m, o.dayOfMonth).slice(8), {
       key: "o" + o.id,
       name: o.name,
