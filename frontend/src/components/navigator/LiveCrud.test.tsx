@@ -124,9 +124,11 @@ describe("obligations and planned items", () => {
     await waitFor(() =>
       expect(db.obligations.find((o) => o.name === "Интернет")?.endsAt).toBe("2099-01"),
     );
+    // an end that is still ahead is a term, which can be moved or removed
     fireEvent.click(
-      await within(await rowOf("Интернет")).findByRole("button", { name: "Отменить закрытие" }),
+      await within(await rowOf("Интернет")).findByRole("button", { name: "Изменить срок" }),
     );
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Убрать дату окончания" }));
     await waitFor(() =>
       expect(db.obligations.find((o) => o.name === "Интернет")?.endsAt).toBeNull(),
     );

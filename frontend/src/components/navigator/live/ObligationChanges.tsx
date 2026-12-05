@@ -118,10 +118,10 @@ function CloseDialog({
 }) {
   const month = thisMonth();
   const save = useWrite(
-    (endsAt: string) => api.updateObligation(o.id, { endsAt }),
-    () => {
+    (endsAt: string | null) => api.updateObligation(o.id, { endsAt }),
+    (saved) => {
       onClose();
-      notify(t.closed);
+      notify(saved.endsAt ? t.closed : t.reopened);
     },
   );
   return (
@@ -140,12 +140,22 @@ function CloseDialog({
             type="month"
             required
             min={o.startsAt ?? undefined}
-            defaultValue={settled(o, month) ? month : shiftMonth(month, -1)}
+            defaultValue={o.endsAt ?? (settled(o, month) ? month : shiftMonth(month, -1))}
           />
         </label>
         <button className="nav-primary" disabled={save.isPending}>
           {t.closeSave}
         </button>
+        {o.endsAt && (
+          <button
+            type="button"
+            className="nav-secondary"
+            disabled={save.isPending}
+            onClick={() => save.mutate(null)}
+          >
+            {t.noEnd}
+          </button>
+        )}
         <FormError error={save.error} />
       </form>
     </Shell>
@@ -191,7 +201,7 @@ export function CloseButtons({
           {t.amount}
         </button>
       )}
-      {o.endsAt ? (
+      {over ? (
         <button
           type="button"
           className="nav-text-button"
@@ -202,7 +212,7 @@ export function CloseButtons({
         </button>
       ) : (
         <button type="button" className="nav-text-button" onClick={() => changes.close(o.id)}>
-          {t.close}
+          {o.endsAt ? t.term : t.close}
         </button>
       )}
     </>
@@ -231,20 +241,20 @@ export function ObligationsQuick({
       {rows.length ? (
         <div className="nav-live-list">
           {rows.map((o) => (
-            <div className="nav-account" key={o.id}>
-              <span>
+            <div className="nav-live-row" key={o.id}>
+              <div>
                 <strong>{o.name}</strong>
-                <small className="nav-small">
-                  {" "}
+                <p className="nav-small">
                   {owedIn(o, month)
                     ? t.perMonth(money(o.rule?.amountThisMonth ?? enteredAmount(o, month)))
                     : t.startsFrom(formatMonth(o.startsAt!))}
-                </small>
+                  {o.endsAt ? ` · ${t.until(formatMonth(o.endsAt))}` : ""}
+                </p>
                 <AmountChangeLine o={o} />
-              </span>
-              <span className="nav-actions">
+              </div>
+              <div className="nav-actions">
                 <CloseButtons o={o} changes={changes} />
-              </span>
+              </div>
             </div>
           ))}
         </div>

@@ -160,7 +160,7 @@ def pair_with_account(body: TransferPairIn, u: User = Depends(current_user), db:
     if created:
         if not body.createMissing:
             raise ApiError(422, f"На счёте «{other.name}» нет операции на {to_major(size):g} {other.currency} "
-                                f"в пределах {PAIR_DAYS} дней. Если выписки по этому счёту нет, отметьте «записать вручную».")
+                                f"в пределах {PAIR_DAYS} дней. Если выписки по этому счёту нет, отметьте «записать вручную»")
         twin = Transaction(user_id=u.id, account_id=other.id, booked_on=acc_svc.tx_date(t), amount_minor=amount,
                            currency=other.currency, merchant=f"Перевод {'с' if amount > 0 else 'на'} {mine.name}", category_id="transfers", category_source="user",
                            needs_review=False, source="manual", dedup_key="manual-" + uuid.uuid4().hex)
