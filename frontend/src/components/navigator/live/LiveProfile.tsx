@@ -16,7 +16,7 @@ import { formatDay } from "@/lib/navigator-live";
 import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { KztHint, Missing } from "./common";
-import { ObligationsPanel } from "./LivePayments";
+import { PaymentsLink } from "./PaymentsLink";
 import { PlanBasisPanel } from "./PlanBasis";
 import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { PrivacyPanel } from "./PrivacyPanel";
@@ -151,7 +151,11 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
           </ol>
         </details>
       </Panel>
-      <ObligationsPanel obligations={obligations} notify={notify} />
+      <PaymentsLink
+        title="Обязательные платежи и доходы"
+        text="Они добавляются и меняются в одном месте, в «Плане»."
+        go={go}
+      />
       <CategoriesPanel notify={notify} />
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />

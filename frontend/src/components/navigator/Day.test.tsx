@@ -147,6 +147,16 @@ describe("schedule of a working-mode day", () => {
     ];
     expect(liveDayEvents("2026-12-31", data({ obligations: gone }))).toEqual([]);
   });
+  it("says which payments are paid and which wait for confirmation", () => {
+    const list = [
+      { ...rent, markedPaid: ["2026-12"] },
+      { ...rent, id: "2", name: "Интернет", confirmed: false },
+    ];
+    expect(liveDayEvents("2026-12-31", data({ obligations: list })).map((e) => e.note)).toEqual([
+      "обязательный платёж · оплачен",
+      "обязательный платёж · ждёт подтверждения",
+    ]);
+  });
   it("shows no figure when a rule has none for the month", () => {
     const ruled = { ...rent, rule: { amountsByMonth: {} } };
     expect(liveDayEvents("2026-12-31", data({ obligations: [ruled] }))[0].amount).toBe("—");

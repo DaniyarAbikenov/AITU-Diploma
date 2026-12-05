@@ -10,7 +10,8 @@ import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { initialTab, type Tab } from "../model";
 import { DayOutlet } from "../screens/DayDialog";
 import { Panel } from "../shared";
-import { LiveCalendar } from "./LiveCalendar";
+import { LiveDates } from "./LiveDates";
+import { LivePlanPayments } from "./LivePlanPayments";
 import { LiveForecast } from "./LiveForecast";
 import { LiveDay } from "./LiveDay";
 import { LiveDebts } from "./LiveDebts";
@@ -18,7 +19,7 @@ import { LiveGoals } from "./LiveGoals";
 import { LiveMacro } from "./LiveMacro";
 import { LivePath } from "./LivePath";
 import { LiveHome } from "./LiveHome";
-import { LivePlanDates, LivePlanMonth } from "./LivePlan";
+import { LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
 import { TxDialog } from "./forms";
@@ -137,10 +138,10 @@ export function LiveNavigator({
     <>
       {tab === "home" && <LiveHome {...props} />}
       {tab === "month" && <LivePlanMonth {...props} />}
-      {tab === "dates" && <LivePlanDates {...props} />}
+      {tab === "dates" && <LiveDates {...props} />}
+      {tab === "payments" && <LivePlanPayments {...props} />}
       {tab === "goals" && <LiveGoals {...props} />}
       {tab === "transactions" && <LiveTransactions {...props} />}
-      {tab === "calendar" && <LiveCalendar {...props} />}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "debts" && <LiveDebts {...props} />}
       {tab === "macro" && <LiveMacro {...props} />}

@@ -39,9 +39,9 @@ export const tabs = [
   { id: "home", name: ru.tabs.home, icon: LayoutDashboard },
   { id: "goals", name: ru.tabs.goals, icon: Target },
   { id: "transactions", name: ru.tabs.transactions, icon: Wallet },
-  { id: "calendar", name: ru.tabs.calendar, icon: CalendarDays },
   { id: "month", name: ru.tabs.month, icon: CalendarDays },
   { id: "dates", name: ru.tabs.dates, icon: CalendarDays },
+  { id: "payments", name: ru.tabs.payments, icon: Wallet },
   { id: "forecast", name: ru.tabs.forecast, icon: TrendingUp },
   { id: "debts", name: ru.tabs.debts, icon: CreditCard },
   { id: "macro", name: ru.tabs.macro, icon: Globe2 },
@@ -50,12 +50,14 @@ export const tabs = [
 ] as const;
 export type Tab = (typeof tabs)[number]["id"];
 /** Views that live inside the "Plan" section. */
-export const PLAN_VIEWS = ["month", "dates", "forecast", "debts", "macro"] as const;
-/** The six sections of the sidebar; `tab` is the view a section opens. */
+export const PLAN_MAIN = ["month", "dates", "payments"] as const;
+/** Behind "More" inside the plan. */
+export const PLAN_MORE = ["forecast", "debts", "macro"] as const;
+export const PLAN_VIEWS = [...PLAN_MAIN, ...PLAN_MORE] as const;
+/** The five sections of the sidebar; `tab` is the view a section opens. */
 export const SECTIONS = [
   { key: "home", name: ru.tabs.home, tab: "home", icon: LayoutDashboard },
   { key: "plan", name: ru.nav.plan, tab: "month", icon: TrendingUp },
-  { key: "calendar", name: ru.tabs.calendar, tab: "calendar", icon: CalendarDays },
   { key: "transactions", name: ru.tabs.transactions, tab: "transactions", icon: Wallet },
   { key: "goals", name: ru.tabs.goals, tab: "goals", icon: Target },
   { key: "quests", name: ru.tabs.quests, tab: "quests", icon: Route },
@@ -63,7 +65,7 @@ export const SECTIONS = [
 export const PHONE_SECTIONS = SECTIONS.filter((s) =>
   ["home", "plan", "transactions", "quests"].includes(s.key),
 );
-export const MORE_TABS: Tab[] = ["calendar", "goals", "profile"];
+export const MORE_TABS: Tab[] = ["goals", "profile"];
 export const sectionOf = (tab: Tab) =>
   (PLAN_VIEWS as readonly Tab[]).includes(tab) ? "plan" : tab;
 /** The view named in ?tab= (old page URLs redirect there; "plan" opens its first view), otherwise the overview. */
@@ -71,7 +73,16 @@ export const initialTab = (): Tab => {
   const v =
     typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
   if (v === "plan") return PLAN_VIEWS[0];
+  // the former "Calendar" section is the grid of "Dates"
+  if (v === "calendar") return "dates";
   return tabs.some((t) => t.id === v) ? (v as Tab) : "home";
+};
+export type DatesView = "feed" | "grid";
+/** A phone starts with the feed, a wide screen with the grid and the list beside it; old calendar links ask for the grid. */
+export const initialDatesView = (): DatesView => {
+  if (typeof window === "undefined") return "grid";
+  if (new URLSearchParams(window.location.search).get("tab") === "calendar") return "grid";
+  return window.matchMedia?.("(max-width: 650px)").matches ? "feed" : "grid";
 };
 export type Modal =
   | { type: "transaction"; entry?: NavTransaction }

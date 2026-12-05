@@ -59,11 +59,11 @@ describe("wording of a shortage while income is not confirmed", () => {
     const month = { ...plan, horizon: "month-end" as const, until: "2026-12-31" };
     expect(incomeStatus(data({ deficit: 107_190, items: [] }), month, []).action).toBe("add");
   });
-  it("sends a covering one-off planned income to the calendar: there is nothing to confirm", () => {
+  it("sends a covering one-off planned income to the dates: there is nothing to confirm", () => {
     const s = incomeStatus(data({ deficit: 0, items: [{ ...salary, type: "planned" }] }), plan, [
       income("2", 15, true),
     ]);
     expect(s.notice?.title).toBe("Ожидаемый доход ещё не пришёл");
-    expect(s.action).toBe("calendar");
+    expect(s.action).toBe("dates");
   });
 });

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Compass, Database, Ellipsis, FlaskConical } from "lucide-react";
+import { Compass, Database, ChevronDown, Ellipsis, FlaskConical } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,8 @@ import { ru } from "@/i18n/ru";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
-  PLAN_VIEWS,
+  PLAN_MAIN,
+  PLAN_MORE,
   SECTIONS,
   sectionOf,
   tabs,
@@ -136,6 +137,18 @@ export function NavigatorFrame({
   overlay?: ReactNode;
 }) {
   const section = sectionOf(tab);
+  const [planMore, setPlanMore] = useState(false);
+  const inPlanMore = (PLAN_MORE as readonly Tab[]).includes(tab);
+  const planButton = (view: Tab) => (
+    <button
+      key={view}
+      className={tab === view ? "active" : ""}
+      aria-current={tab === view ? "page" : undefined}
+      onClick={() => go(view)}
+    >
+      {ru.tabs[view]}
+    </button>
+  );
   const Profile = tabs.find((t) => t.id === "profile")!;
   return (
     <div className={`navigator nav-app nav-mode-${mode}`}>
@@ -183,16 +196,19 @@ export function NavigatorFrame({
           </div>
           {section === "plan" && (
             <nav className="nav-subnav" aria-label={ru.nav.planLabel}>
-              {PLAN_VIEWS.map((view) => (
-                <button
-                  key={view}
-                  className={tab === view ? "active" : ""}
-                  aria-current={tab === view ? "page" : undefined}
-                  onClick={() => go(view)}
-                >
-                  {ru.tabs[view]}
-                </button>
-              ))}
+              {PLAN_MAIN.map(planButton)}
+              <button
+                type="button"
+                className={inPlanMore ? "within" : ""}
+                aria-expanded={planMore || inPlanMore}
+                onClick={() => setPlanMore(!planMore)}
+              >
+                {ru.nav.more}
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
+              {(planMore || inPlanMore) && (
+                <div className="nav-subnav-more">{PLAN_MORE.map(planButton)}</div>
+              )}
             </nav>
           )}
           {error}

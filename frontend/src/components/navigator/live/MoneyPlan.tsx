@@ -40,7 +40,7 @@ export function SetAsidePanel({ go }: { go: (tab: Tab) => void }) {
           action={t.addNeeds}
           onAction={() =>
             go(
-              a.missing.includes("income") && !a.missing.includes("needs") ? "calendar" : "profile",
+              a.missing.includes("income") && !a.missing.includes("needs") ? "payments" : "profile",
             )
           }
         >

@@ -35,7 +35,9 @@ const explain = () => {
   return { rows, all };
 };
 const calendarRows = () => {
-  fireEvent.click(screen.getAllByRole("button", { name: "Календарь" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "План" })[0]);
+  const plan = within(screen.getByRole("navigation", { name: "Разделы плана" }));
+  fireEvent.click(plan.getByRole("button", { name: "Даты" }));
   return [...document.querySelectorAll(".nv-month-events .nv-dates li")].map(text);
 };
 

@@ -593,11 +593,6 @@
 .nav-calendar > div {
   min-height: 105px;
 }
-@media (max-width: 650px) {
-  .nav-calendar {
-    display: none;
-  }
-}
 
 /* ---- modes (FR-01) and working-mode blocks */
 .nav-mode-switch {

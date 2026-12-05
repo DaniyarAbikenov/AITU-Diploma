@@ -68,7 +68,7 @@ describe("Navigator modes (FR-01)", () => {
     expect(await screen.findByText("Подушка безопасности")).toBeInTheDocument();
     expect(screen.queryByText("Своя квартира")).toBeNull();
     // each screen keeps the label
-    for (const name of ["Операции", "Календарь", "План", "Мой путь", "Профиль"]) {
+    for (const name of ["Операции", "План", "Мой путь", "Профиль"]) {
       fireEvent.click(screen.getAllByRole("button", { name: new RegExp(name) })[0]);
       expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
     }
@@ -103,8 +103,8 @@ describe("Navigator modes (FR-01)", () => {
     await signIn();
     show();
     await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
-    fireEvent.click(screen.getAllByRole("button", { name: /Календарь/ })[0]);
-    // the name is in the month list too; the decision is made in the payments panel
+    fireEvent.click(screen.getAllByRole("button", { name: "План" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Платежи и доходы" }));
     const row = (await screen.findAllByText("Yandex Plus"))
       .map((e) => e.closest(".nav-live-row"))
       .find(Boolean) as HTMLElement;

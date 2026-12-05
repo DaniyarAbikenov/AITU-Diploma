@@ -2,7 +2,13 @@ import type { ReactNode } from "react";
 import { formatDate, formatDayShort } from "@/lib/format";
 import { DayButton } from "./DayButton";
 
-export type Figure = { label: string; value: string; strong?: boolean };
+export type Figure = {
+  label: string;
+  value: string;
+  /** Where the amount comes from. */
+  note?: string;
+  strong?: boolean;
+};
 export type PlanRow = { key: string; name: string; note?: string; plan: string; fact: string };
 export type PlanCheck = {
   tone: "ok" | "warn";
@@ -19,6 +25,12 @@ export type DatedEvent = {
   positive?: boolean;
   /** The nearest payment. */
   next?: boolean;
+  /** Already paid or received. */
+  dim?: boolean;
+  /** Waits for the user's confirmation. */
+  pending?: boolean;
+  /** Its date has passed with money still owed. */
+  overdue?: boolean;
 };
 
 export function Figures({ figures }: { figures: Figure[] }) {
@@ -28,6 +40,7 @@ export function Figures({ figures }: { figures: Figure[] }) {
         <div key={f.label} className={f.strong ? "strong" : undefined}>
           <dt>{f.label}</dt>
           <dd>{f.value}</dd>
+          {f.note && <dd className="nv-figure-note">{f.note}</dd>}
         </div>
       ))}
     </dl>
@@ -103,7 +116,14 @@ export function EventList({ events }: { events: DatedEvent[] }) {
   return (
     <ol className="nv-dates">
       {events.map((e) => (
-        <li key={e.key} className={e.next ? "next" : undefined}>
+        <li
+          key={e.key}
+          className={
+            [e.next && "next", e.dim && "dim", e.pending && "pending", e.overdue && "overdue"]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+        >
           <DayButton date={e.date} className="nv-date">
             <b>{Number(e.date.slice(8))}</b>
             <small>{formatDayShort(e.date).split(" ")[1]}</small>
@@ -120,31 +140,5 @@ export function EventList({ events }: { events: DatedEvent[] }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-/** "By date": what happens next and, where it is calculated, what is left after it. */
-export function PlanDatesScreen({
-  figures,
-  events,
-  empty,
-  footnote,
-  extra,
-}: {
-  figures: Figure[];
-  events: DatedEvent[];
-  empty: ReactNode;
-  footnote: string;
-  extra?: ReactNode;
-}) {
-  return (
-    <>
-      {figures.length > 0 && <Figures figures={figures} />}
-      <section className="nv-block">
-        {events.length ? <EventList events={events} /> : empty}
-        <p className="nv-hint">{footnote}</p>
-      </section>
-      {extra}
-    </>
   );
 }

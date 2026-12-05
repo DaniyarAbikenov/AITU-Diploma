@@ -11,7 +11,7 @@ import { compact, money } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
-import { ObligationsPanel } from "./LivePayments";
+import { PaymentsLink } from "./PaymentsLink";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
 import type { LiveProps } from "./types";
@@ -60,8 +60,8 @@ function DtiPayments({
   );
 }
 
-/** Debts: 12-month payment calendar, debt-to-income, installment simulator and the obligations list. */
-export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
+/** Debts: 12 months of payments, debt-to-income and the installment simulator. */
+export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
   const cal = useQuery(q.calendar);
   const dti = useQuery(q.dti);
   const [sim, setSim] = useState<{ pay: number; months: number; price: number } | null>(null);
@@ -286,7 +286,11 @@ export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
           )}
         </Panel>
       </div>
-      <ObligationsPanel obligations={obligations} notify={notify} />
+      <PaymentsLink
+        title="Платежи по кредитам и прочие"
+        text="Новый кредит, изменение суммы или закрытие платежа отмечаются в общем списке."
+        go={go}
+      />
     </>
   );
 }

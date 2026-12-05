@@ -12,12 +12,12 @@ import { ReactionLayer } from "./screens/ReactionLayer";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
 import { initialTab, type Modal, type Tab } from "./model";
-import { CalendarTab } from "./tabs/CalendarTab";
+import { DemoDates } from "./tabs/DemoDates";
 import { ForecastTab } from "./tabs/ForecastTab";
 import { GoalsTab } from "./tabs/GoalsTab";
 import { DemoDay } from "./tabs/DemoDay";
 import { HomeTab } from "./tabs/HomeTab";
-import { DemoPlanDates, DemoPlanMonth } from "./tabs/PlanTab";
+import { DemoPlanMonth } from "./tabs/PlanTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { QuestsTab } from "./tabs/QuestsTab";
 import { TransactionsTab } from "./tabs/TransactionsTab";
@@ -170,7 +170,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
     >
       {tab === "home" && <HomeTab {...props} />}
       {tab === "month" && <DemoPlanMonth s={s} go={go} />}
-      {tab === "dates" && <DemoPlanDates s={s} />}
+      {tab === "dates" && <DemoDates state={s} offset={monthOffset} onOffset={setMonthOffset} />}
       {tab === "goals" && <GoalsTab {...props} animate={animations} />}
       {tab === "transactions" && (
         <TransactionsTab
@@ -180,9 +180,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           filter={filter}
           setFilter={setFilter}
         />
-      )}
-      {tab === "calendar" && (
-        <CalendarTab state={s} offset={monthOffset} onOffset={setMonthOffset} />
       )}
       {tab === "forecast" && (
         <ForecastTab
@@ -208,7 +205,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
         />
       )}
       {tab === "profile" && <ProfileTab {...props} />}
-      {(tab === "debts" || tab === "macro") && (
+      {(tab === "payments" || tab === "debts" || tab === "macro") && (
         <div className="nav-panel">
           <p>{ru.demoOnlyLive}</p>
           <button className="nav-primary" onClick={() => onMode("live")}>

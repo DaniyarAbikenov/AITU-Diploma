@@ -118,13 +118,20 @@ const TABS: Tab[] = [
   "home",
   "goals",
   "transactions",
-  "calendar",
+  "dates",
+  "payments",
   "forecast",
   "debts",
   "macro",
   "quests",
   "profile",
 ];
+
+/** The server names the former "Calendar" section: its lists now live in "Payments and incomes". */
+const cardTab = (tab: string): Tab => {
+  if (tab === "calendar") return "payments";
+  return TABS.includes(tab as Tab) ? (tab as Tab) : "home";
+};
 
 /** One smart card: fact, one action that opens a view, hide / remind later, and «why I see this». */
 export function SmartCardView({ card, go }: { card: SmartCard; go: (t: Tab) => void }) {
@@ -145,10 +152,7 @@ export function SmartCardView({ card, go }: { card: SmartCard; go: (t: Tab) => v
         <strong>{card.title}</strong>
         <p className="nav-small">{card.text}</p>
         <div className="nav-actions">
-          <button
-            className="nav-secondary"
-            onClick={() => go(TABS.includes(card.tab as Tab) ? (card.tab as Tab) : "home")}
-          >
+          <button className="nav-secondary" onClick={() => go(cardTab(card.tab))}>
             {card.actionLabel}
           </button>
           <button

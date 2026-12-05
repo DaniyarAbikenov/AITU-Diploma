@@ -53,14 +53,14 @@ beforeEach(() => {
 });
 
 describe("demo: Plan", () => {
-  it("shows the December figures taken from the calendar and says what is not set", async () => {
+  it("shows the December figures taken from the schedule and says what is not set", async () => {
     await show("month");
     await screen.findByText("Статьи месяца");
     expect(all(".nv-figures > div")).toEqual([
-      "На счёте 27 ноября485 000 ₸",
-      "Доход по календарю+550 000 ₸",
-      "Платежи по расписанию−177 900 ₸",
-      "Остаток по календарю857 100 ₸",
+      "На счёте 27 ноября485 000 ₸расчётный остаток демо",
+      "Доход по расписанию+550 000 ₸выплаты декабря",
+      "Платежи по расписанию−177 900 ₸обязательные платежи декабря",
+      "Остаток в конце месяца857 100 ₸счёт плюс доход минус платежи",
     ]);
     const rows = all(".nv-table tbody tr");
     expect(rows[0]).toContain("177 900 ₸");
@@ -72,6 +72,7 @@ describe("demo: Plan", () => {
   });
   it("lists the remainder after each event and marks the nearest payment", async () => {
     await show("dates");
+    fireEvent.click(await screen.findByRole("button", { name: "Лента" }));
     await screen.findByText("Самый низкий остаток до зарплаты");
     expect(all(".nv-dates li")).toEqual([
       "5декАренда5 декабря. ближайший платёж · останется 340 000 ₸−145 000 ₸",
@@ -146,13 +147,13 @@ describe("working mode uses the same screens", () => {
   ])("draws only the server total when %s", (_, committed, sts) => {
     const result = stops(committed, sts);
     expect(result.some((x) => x.kind === "next")).toBe(false);
-    expect(result[1].what).toBe("Подтверждённые платежи за срок. Даты — в календаре.");
+    expect(result[1].what).toBe("Подтверждённые платежи за срок. Даты смотрите в «Плане».");
     expect(result[1].amount).toContain(committed.toLocaleString("ru-RU").replace(/\s/g, " "));
   });
   it("lists confirmed events by date without inventing a remainder", async () => {
     db.obligations[0].confirmed = true;
     await show("dates", "live");
-    await screen.findByText(/Остаток после каждого события в «Моих данных» не считается/);
+    await screen.findByText(/Неподтверждённые помечены и в расчёты не входят/);
     expect(all(".nv-dates li").length).toBeGreaterThan(0);
     expect(all(".nv-dates li").join(" ")).not.toContain("останется");
   });

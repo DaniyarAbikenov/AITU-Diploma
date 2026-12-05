@@ -46,7 +46,7 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       when: `По ${formatDay(p.until)}`,
       what:
         p.committed > 0
-          ? "Подтверждённые платежи за срок. Даты — в календаре."
+          ? "Подтверждённые платежи за срок. Даты смотрите в «Плане»."
           : "Подтверждённых платежей за этот срок нет.",
       amount: p.committed > 0 ? minus(p.committed) : undefined,
     });

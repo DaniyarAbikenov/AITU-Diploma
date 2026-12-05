@@ -70,7 +70,7 @@ export function PlanBasisPanel({
         notify={notify}
       >
         {e.source === "none" && (
-          <Missing action={t.toCalendar} onAction={() => go("calendar")}>
+          <Missing action={t.toPayments} onAction={() => go("payments")}>
             {t.none}
           </Missing>
         )}
@@ -109,7 +109,7 @@ export function PlanBasisPanel({
         notify={notify}
       >
         {i.source === "none" && (
-          <Missing action={t.toCalendar} onAction={() => go("calendar")}>
+          <Missing action={t.toPayments} onAction={() => go("payments")}>
             {t.incomeNone}
           </Missing>
         )}

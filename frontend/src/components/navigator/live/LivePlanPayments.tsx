@@ -1,0 +1,156 @@
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/api/client";
+import type { IncomeIn, IncomeSource } from "@/api/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ru } from "@/i18n/ru";
+import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
+import type { LiveProps } from "./types";
+
+const t = ru.live.calendar;
+
+/** "Payments and incomes": the one place where what the plan is made of is added and changed. */
+export function LivePlanPayments({
+  obligations,
+  incomes,
+  planned,
+  accounts,
+  today,
+  notify,
+}: LiveProps) {
+  const [editing, setEditing] = useState<IncomeSource | "new" | null>(null);
+  return (
+    <>
+      <IncomesPanel incomes={incomes} onEdit={setEditing} notify={notify} />
+      <ObligationsPanel obligations={obligations} notify={notify} />
+      <PlannedPanel planned={planned} accounts={accounts} today={today} notify={notify} />
+      <IncomeDialog
+        value={editing}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null);
+          notify(ru.crud.saved);
+        }}
+      />
+    </>
+  );
+}
+
+const num = (v: FormDataEntryValue | null) => (v === null || v === "" ? null : Number(v));
+
+function IncomeDialog({
+  value,
+  onClose,
+  onSaved,
+}: {
+  value: IncomeSource | "new" | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const qc = useQueryClient();
+  const current = value && value !== "new" ? value : null;
+  const save = useMutation({
+    mutationFn: (v: IncomeIn) => (current ? api.updateIncome(current.id, v) : api.addIncome(v)),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["income"] });
+      onSaved();
+    },
+  });
+  const [error, setError] = useState("");
+  return (
+    <Dialog open={!!value} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="navigator nav-dialog">
+        <DialogHeader>
+          <DialogTitle>{current ? t.editIncome : t.addIncome}</DialogTitle>
+          <DialogDescription>{t.incomeHint}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="nav-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const v: IncomeIn = {
+              name: String(f.get("name")).trim(),
+              dayOfMonth: Number(f.get("day")),
+              amount: Number(f.get("amount")),
+              amountMin: num(f.get("min")),
+              amountMax: num(f.get("max")),
+            };
+            if (v.amountMin != null && v.amountMax != null && v.amountMin > v.amountMax) {
+              setError("Минимум больше максимума.");
+              return;
+            }
+            setError("");
+            save.mutate(v);
+          }}
+        >
+          <label className="nav-field">
+            {t.incomeName}
+            <input
+              name="name"
+              required
+              maxLength={200}
+              defaultValue={current?.name ?? "Зарплата"}
+            />
+          </label>
+          <label className="nav-field">
+            {t.incomeDay}
+            <input
+              name="day"
+              type="number"
+              min={1}
+              max={31}
+              required
+              defaultValue={current?.dayOfMonth}
+            />
+          </label>
+          <label className="nav-field">
+            {t.incomeAmount}
+            <input
+              name="amount"
+              type="number"
+              min={1}
+              step={1}
+              required
+              defaultValue={current?.amount}
+            />
+          </label>
+          <label className="nav-field">
+            {t.incomeMin}
+            <input
+              name="min"
+              type="number"
+              min={1}
+              step={1}
+              defaultValue={current?.amountMin ?? ""}
+            />
+          </label>
+          <label className="nav-field">
+            {t.incomeMax}
+            <input
+              name="max"
+              type="number"
+              min={1}
+              step={1}
+              defaultValue={current?.amountMax ?? ""}
+            />
+          </label>
+          <button className="nav-primary" disabled={save.isPending}>
+            {ru.common.save}
+          </button>
+          {(error || save.isError) && (
+            <p className="nav-error" role="alert">
+              {error || save.error?.message}
+            </p>
+          )}
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

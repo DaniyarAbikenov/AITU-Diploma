@@ -40,20 +40,13 @@ beforeEach(() => {
 });
 
 describe("Navigator shell", () => {
-  it("has the six sections in order, with the profile apart from them", async () => {
+  it("has the five sections in order, with the profile apart from them", async () => {
     await show();
-    expect(names("Разделы навигатора")).toEqual([
-      "Обзор",
-      "План",
-      "Календарь",
-      "Операции",
-      "Цели",
-      "Мой путь",
-    ]);
+    expect(names("Разделы навигатора")).toEqual(["Обзор", "План", "Операции", "Цели", "Мой путь"]);
     expect(names("Мобильная навигация")).toEqual(["Обзор", "План", "Операции", "Мой путь", "Ещё"]);
     expect(screen.getByRole("button", { name: "Профиль" })).toBeInTheDocument();
   });
-  it("opens calendar, goals and profile from More and marks More as current", async () => {
+  it("opens goals and profile from More and marks More as current", async () => {
     await show();
     fireEvent.click(nav("Мобильная навигация").getByRole("button", { name: "Ещё" }));
     const sheet = within(screen.getByRole("dialog"));
@@ -62,7 +55,7 @@ describe("Navigator shell", () => {
         .getAllByRole("button")
         .map((b) => b.textContent)
         .filter((t) => t !== "Close"),
-    ).toEqual(["Календарь", "Цели", "Профиль"]);
+    ).toEqual(["Цели", "Профиль"]);
     fireEvent.click(sheet.getByRole("button", { name: "Цели" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Цели" })).toBeInTheDocument();
@@ -75,14 +68,18 @@ describe("Navigator shell", () => {
     await show();
     fireEvent.click(nav("Разделы навигатора").getByRole("button", { name: "План" }));
     expect(screen.getByRole("heading", { level: 1, name: "План" })).toBeInTheDocument();
+    expect(names("Разделы плана")).toEqual(["Месяц", "Даты", "Платежи и доходы", "Ещё"]);
+    expect(current("Разделы плана")).toEqual(["Месяц"]);
+    fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Ещё" }));
     expect(names("Разделы плана")).toEqual([
       "Месяц",
-      "По датам",
+      "Даты",
+      "Платежи и доходы",
+      "Ещё",
       "Прогноз",
       "Долги",
       "Цены и курс",
     ]);
-    expect(current("Разделы плана")).toEqual(["Месяц"]);
     fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Долги" }));
     expect(current("Разделы плана")).toEqual(["Долги"]);
     expect(current("Разделы навигатора")).toEqual(["План"]);
@@ -91,7 +88,9 @@ describe("Navigator shell", () => {
   it.each([
     ["plan", "План", "Месяц"],
     ["month", "План", "Месяц"],
-    ["dates", "План", "По датам"],
+    ["dates", "План", "Даты"],
+    ["payments", "План", "Платежи и доходы"],
+    ["calendar", "План", "Даты"],
     ["forecast", "План", "Прогноз"],
     ["debts", "План", "Долги"],
     ["macro", "План", "Цены и курс"],
@@ -101,7 +100,6 @@ describe("Navigator shell", () => {
     expect(current("Разделы плана")).toEqual([view]);
   });
   it.each([
-    ["calendar", "Календарь"],
     ["transactions", "Операции"],
     ["goals", "Цели"],
     ["quests", "Мой путь"],
@@ -109,6 +107,15 @@ describe("Navigator shell", () => {
   ])("opens the old address ?tab=%s", async (tab, title) => {
     await show(`/navigator?mode=demo&tab=${tab}`);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  });
+  it("shows the dates as a grid for the old calendar address and switches to the feed", async () => {
+    await show("/navigator?mode=demo&tab=calendar");
+    const view = within(screen.getByRole("group", { name: "Вид дат" }));
+    expect(view.getByRole("button", { name: "Сетка" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector(".nav-calendar")).not.toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Лента" }));
+    expect(document.querySelector(".nav-calendar")).toBeNull();
+    expect(screen.getByRole("region", { name: "Лента событий" })).toBeInTheDocument();
   });
   it("keeps the mode switch and the mode label outside the sidebar", async () => {
     await show();

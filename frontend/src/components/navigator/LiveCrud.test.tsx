@@ -35,6 +35,12 @@ async function open(tab?: string) {
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
 }
 const dialog = () => screen.getByRole("dialog");
+const planNav = () => within(screen.getByRole("navigation", { name: "Разделы плана" }));
+/** "Plan → Payments and incomes", where the lists are edited. */
+async function openPayments() {
+  await open("План");
+  fireEvent.click(planNav().getByRole("button", { name: "Платежи и доходы" }));
+}
 
 beforeEach(() => {
   cleanup();
@@ -82,7 +88,7 @@ describe("manual operations", () => {
 
 describe("obligations and planned items", () => {
   it("adds, edits and deletes a monthly obligation", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
     let d = within(dialog());
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "Интернет" } });
@@ -135,15 +141,30 @@ describe("obligations and planned items", () => {
     fireEvent.click(within(await rowOf("Интернет")).getByRole("button", { name: "Удалить" }));
     await waitFor(() => expect(db.obligations.some((o) => o.name === "Интернет")).toBe(false));
   });
-  it("offers the short way on the month plan: add a payment, change an amount, close one", async () => {
+  it("leads from the month plan to the one list of payments", async () => {
     await open("План");
-    expect(await screen.findByText(/Появился новый кредит/)).toBeInTheDocument();
+    const block = await screen.findByRole("region", { name: "Обязательные расходы" });
+    expect(within(block).getByText(/Появился новый кредит/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Изменить сумму" })).toBeNull();
+    fireEvent.click(within(block).getByRole("button", { name: "Платежи и доходы" }));
     expect(screen.getAllByRole("button", { name: "Изменить сумму" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Закрыть" }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Добавить платёж" })[0]);
     expect(within(dialog()).getByLabelText("Первый месяц платежа")).toHaveValue(
       todayIn().slice(0, 7),
     );
+  });
+  it.each(["Профиль", "Долги"])("keeps no second list of payments in %s", async (where) => {
+    if (where === "Долги") {
+      await open("План");
+      fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
+      fireEvent.click(planNav().getByRole("button", { name: where }));
+    } else await open(where);
+    const link = (await screen.findAllByRole("button", { name: "Платежи и доходы" })).at(-1)!;
+    expect(screen.queryByRole("button", { name: "Добавить платёж" })).toBeNull();
+    fireEvent.click(link);
+    expect(
+      (await screen.findAllByRole("button", { name: "Добавить платёж" })).length,
+    ).toBeGreaterThan(0);
   });
   it("links operations to a payment by picking one or by masks: search, add, reject, edit, delete", async () => {
     const slow = { timeout: 4000 };
@@ -163,7 +184,7 @@ describe("obligations and planned items", () => {
       dayOfMonth: 25,
       confirmed: true,
     });
-    await open("Календарь");
+    await openPayments();
     const row = (await screen.findAllByText("Домашний интернет"))
       .map((e) => e.closest(".nav-live-row"))
       .find(Boolean) as HTMLElement;
@@ -211,7 +232,7 @@ describe("obligations and planned items", () => {
       voided: false,
       internal: false,
     });
-    await open("Календарь");
+    await openPayments();
     const row = (await screen.findAllByText("Аванс — ТОО «Технодом»"))
       .map((e) => e.closest(".nav-live-row"))
       .find(Boolean) as HTMLElement;
@@ -268,7 +289,7 @@ describe("obligations and planned items", () => {
       confirmed: true,
     });
     const gym = () => db.obligations.find((o) => o.id === "gym")!;
-    await open("Календарь");
+    await openPayments();
     const row = async () =>
       (await screen.findAllByText("Абонемент в зал"))
         .map((e) => e.closest(".nav-live-row"))
@@ -289,7 +310,7 @@ describe("obligations and planned items", () => {
     db.obligations = db.obligations.filter((o) => o.id !== "gym");
   }, 20_000);
   it("plans a one-off expense and pays it partly", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click(
       (await screen.findAllByRole("button", { name: "Добавить плановую статью" }))[0],
     );
@@ -340,7 +361,8 @@ describe("foreign-currency accounts", () => {
   });
   it("converts in the Macro tab", async () => {
     await open("План");
-    fireEvent.click(screen.getByRole("button", { name: "Цены и курс" }));
+    fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
+    fireEvent.click(planNav().getByRole("button", { name: "Цены и курс" }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
   });
 });
@@ -385,7 +407,7 @@ describe("statement import", () => {
 
 describe("amount rules", () => {
   it("sets «food 5 000 a day» on an obligation and shows the formula", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
     const d = within(dialog());
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "Питание" } });
@@ -402,7 +424,7 @@ describe("amount rules", () => {
     expect((await screen.findAllByText(/по правилу: 5000 ₸ × 30 дн\./)).length).toBeGreaterThan(0);
   });
   it("shows a formula error instead of saving a wrong amount", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click(
       (await screen.findAllByRole("button", { name: "Добавить плановую статью" }))[0],
     );

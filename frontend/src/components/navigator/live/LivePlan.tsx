@@ -2,35 +2,27 @@ import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
-import { formatMonth, monthRange, monthTotals, rateMap } from "@/lib/navigator-live";
-import { addDays, enteredAmount, nextMonthly, owedIn } from "@/lib/safe-to-spend";
+import { formatDay, formatMonth, monthRange, monthTotals, rateMap } from "@/lib/navigator-live";
 import { money } from "../model";
 import { Panel } from "../shared";
-import {
-  PlanDatesScreen,
-  PlanMonthScreen,
-  type DatedEvent,
-  type PlanCheck,
-  type PlanRow,
-} from "../screens/PlanScreens";
+import { PlanMonthScreen, type PlanCheck, type PlanRow } from "../screens/PlanScreens";
 import { MonthEndPanel } from "./LiveInsights";
 import { incomeStatus } from "./income-status";
-import { ObligationsQuick } from "./ObligationChanges";
+import { PaymentsLink } from "./PaymentsLink";
 import { EverydayPanel, SetAsidePanel } from "./MoneyPlan";
 import type { LiveProps } from "./types";
 
 const known = (n: number | null | undefined, missing = "не задано") =>
   n == null ? missing : money(n);
 
-export function LivePlanMonth({
-  today,
-  goals,
-  planned,
-  incomes,
-  obligations,
-  go,
-  notify,
-}: LiveProps) {
+/** Where a figure of the plan basis came from, in a few words. */
+function sourceNote(source: string | undefined, auto: string, none: string) {
+  if (source === "manual" || source === "fallback") return "введено вручную в профиле";
+  if (source === "partial") return "не хватает ежедневных нужд, они задаются в профиле";
+  return source === "auto" ? auto : none;
+}
+
+export function LivePlanMonth({ today, goals, planned, incomes, obligations, go }: LiveProps) {
   const month = today.slice(0, 7);
   const plan = useQuery(q.moneyPlan),
     basis = useQuery(q.planBasis(month)),
@@ -119,7 +111,7 @@ export function LivePlanMonth({
           waiting?.lines[0] ??
           status?.alert ??
           `Предварительный расчёт по ${formatDate(p.until)}. Учтены только подтверждённые данные.`,
-        action: { label: "Открыть календарь", onClick: () => go("calendar") },
+        action: { label: "Открыть даты", onClick: () => go("dates") },
       };
   const title = formatMonth(month);
   return (
@@ -129,10 +121,30 @@ export function LivePlanMonth({
         {
           label: "На текущих счетах и наличными",
           value: known(plan.data?.liquid, "не посчитано"),
+          note: "остатки подтверждённых счетов",
         },
-        { label: "Доход по плану", value: known(income?.value) },
-        { label: "Обязательные расходы", value: known(essential?.value) },
-        { label: "Можно тратить в день", value: known(p?.safeDaily, "не посчитано"), strong: true },
+        {
+          label: "Доход по плану",
+          value: known(income?.value),
+          note: sourceNote(income?.source, "подтверждённые выплаты", "нет подтверждённых выплат"),
+        },
+        {
+          label: "Обязательные расходы",
+          value: known(essential?.value),
+          note: sourceNote(
+            essential?.source,
+            "платежи, 1/12 годовых и разовых, ежедневные нужды",
+            "нет платежей и нужд",
+          ),
+        },
+        {
+          label: "Можно тратить в день",
+          value: known(p?.safeDaily, "не посчитано"),
+          note: p
+            ? `деньги на счетах минус отложенное и платежи, по дням до ${formatDay(p.until)}`
+            : "нужен подтверждённый счёт с остатком",
+          strong: true,
+        },
       ]}
       rows={rows}
       tableNote={
@@ -143,88 +155,11 @@ export function LivePlanMonth({
       check={check}
       side={
         <>
-          <ObligationsQuick obligations={obligations} today={today} notify={notify} />
+          <PaymentsLink title={ru.obChange.quickTitle} text={ru.obChange.quickHint} go={go} />
           <SetAsidePanel go={go} />
           <MonthEndPanel />
           <EverydayPanel go={go} />
         </>
-      }
-    />
-  );
-}
-
-/** Days of the list ahead, counting today. */
-const AHEAD = 30;
-
-export function LivePlanDates({ today, snap, planned, obligations, incomes, go }: LiveProps) {
-  const last = addDays(today, AHEAD - 1);
-  type Item = Omit<DatedEvent, "next"> & { order: number; payment: boolean };
-  const items: Item[] = [];
-  const monthly = (day: number, add: (date: string) => void) => {
-    for (let d = nextMonthly(today, day); d <= last; d = nextMonthly(addDays(d, 1), day)) add(d);
-  };
-  for (const o of snap.confirmedPayments)
-    monthly(o.dayOfMonth, (date) => {
-      const month = date.slice(0, 7);
-      if (!owedIn(o, month)) return;
-      const amount = o.rule?.amountsByMonth?.[month] ?? enteredAmount(o, month);
-      items.push({
-        key: `o${o.id}${date}`,
-        date,
-        title: o.name,
-        note: "обязательный платёж",
-        amount: money(-amount),
-        order: 0,
-        payment: true,
-      });
-    });
-  for (const i of snap.confirmedIncomes)
-    monthly(i.dayOfMonth, (date) =>
-      items.push({
-        key: `i${i.id}${date}`,
-        date,
-        title: i.name,
-        note: `доход${i.amountMin != null ? ", нижняя граница" : ""} · зафиксировано`,
-        amount: `+${money(i.amountMin ?? i.amount)}`,
-        positive: true,
-        order: 1,
-        payment: false,
-      }),
-    );
-  for (const x of planned) {
-    if (x.status === "cancelled" || x.status === "paid" || x.left <= 0) continue;
-    const date = x.dueOn < today ? today : x.dueOn;
-    if (date > last) continue;
-    const out = x.direction === "expense";
-    items.push({
-      key: `p${x.id}`,
-      date,
-      title: x.name,
-      note: x.dueOn < today ? "плановая статья, срок прошёл" : "плановая статья",
-      amount: out ? money(-x.left) : `+${money(x.left)}`,
-      positive: !out,
-      order: out ? 0 : 1,
-      payment: out,
-    });
-  }
-  items.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
-  const next = items.find((x) => x.payment);
-  const pending = [...obligations, ...incomes].filter((x) => !x.confirmed && !x.rejected).length;
-  return (
-    <PlanDatesScreen
-      figures={[]}
-      events={items.map((x) => ({ ...x, next: x === next }))}
-      empty={<p>Подтверждённых событий на {AHEAD} дней вперёд нет.</p>}
-      footnote={`Подтверждённые события на ${AHEAD} дней вперёд. Остаток после каждого события в «Моих данных» не считается; прогноз с диапазоном — в «Прогнозе».${pending ? ` Ждут подтверждения: ${pending}, они сюда не входят.` : ""}`}
-      extra={
-        <div className="nav-actions">
-          <button className="nav-secondary" onClick={() => go("calendar")}>
-            Открыть календарь
-          </button>
-          <button className="nav-secondary" onClick={() => go("forecast")}>
-            Открыть прогноз
-          </button>
-        </div>
       }
     />
   );

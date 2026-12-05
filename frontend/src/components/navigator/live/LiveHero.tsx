@@ -53,14 +53,14 @@ export function LiveHero(props: LiveProps) {
     <button
       type="button"
       className="nav-primary"
-      onClick={() => (status.action === "calendar" ? go("calendar") : setConfirming(true))}
+      onClick={() => (status.action === "dates" ? go("dates") : setConfirming(true))}
     >
       {
         {
           receive: h.expected.confirm,
           confirm: h.expected.confirm,
           add: h.expected.add,
-          calendar: h.expected.openCalendar,
+          dates: h.expected.openDates,
         }[status.action]
       }
     </button>
@@ -102,7 +102,7 @@ export function LiveHero(props: LiveProps) {
           )}
           {!!data.setAside.amount && <p>{t.asideNote(money(data.setAside.amount))}</p>}
           {snap.confirmedPayments.length === 0 && (
-            <Missing action="Открыть календарь" onAction={() => go("calendar")}>
+            <Missing action="Открыть платежи и доходы" onAction={() => go("payments")}>
               {h.noPayments}
             </Missing>
           )}

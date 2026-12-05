@@ -188,6 +188,22 @@
   background: var(--nv-surface);
   font-weight: 600;
 }
+.navigator .nav-subnav > button[aria-expanded] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.navigator .nav-subnav button.within {
+  font-weight: 600;
+}
+.navigator .nav-subnav-more {
+  display: flex;
+  flex-basis: 100%;
+  gap: 2px;
+  padding-top: 3px;
+  border-top: 1px solid var(--nv-line);
+}
 
 .navigator .nav-footer {
   margin-top: 32px;

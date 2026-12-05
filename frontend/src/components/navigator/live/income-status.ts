@@ -23,7 +23,7 @@ export type IncomeStatus = {
   alert?: string;
   /** Neutral: income is waiting to be confirmed or to arrive. */
   notice?: { title: string; lines: string[] };
-  action?: "receive" | "confirm" | "add" | "calendar";
+  action?: "receive" | "confirm" | "add" | "dates";
 };
 
 export function incomeStatus(data: MoneyPlan, p: Plan, incomes: IncomeSource[]): IncomeStatus {
@@ -43,7 +43,7 @@ export function incomeStatus(data: MoneyPlan, p: Plan, incomes: IncomeSource[]):
   if (p.deficit > 0 && left <= 0)
     return {
       notice: { title, lines: [e.covered(money(p.deficit), until), ...lines] },
-      action: action ?? "calendar",
+      action: action ?? "dates",
     };
   const hasFixed = incomes.some((i) => i.confirmed && !i.rejected);
   const alert =

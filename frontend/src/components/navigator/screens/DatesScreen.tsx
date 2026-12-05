@@ -1,17 +1,75 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthlyDate } from "@/lib/safe-to-spend";
+import type { DatesView } from "../model";
 import { DayButton } from "./DayButton";
 import { EventList, type DatedEvent } from "./PlanScreens";
 
-export type CalendarCell = { key: string; name: string; amount?: string; positive?: boolean };
+export type CalendarCell = {
+  key: string;
+  name: string;
+  amount?: string;
+  positive?: boolean;
+  dim?: boolean;
+};
 
-/** A month grid on wide screens and the same month as a list, which is all a phone shows. */
-export function CalendarScreen({
+const VIEWS: [DatesView, string][] = [
+  ["feed", "Лента"],
+  ["grid", "Сетка"],
+];
+
+/** "Dates": when money comes and goes. One month at a time, as a feed or as a calendar. */
+export function DatesScreen({
   title,
   prev,
   next,
-  gridNote,
+  view,
+  onView,
+  hint,
+  feed,
+  grid,
+  below,
+}: {
+  title: string;
+  /** Absent when there is no such month to show. */
+  prev?: () => void;
+  next?: () => void;
+  view: DatesView;
+  onView: (v: DatesView) => void;
+  hint: string;
+  feed: ReactNode;
+  grid: ReactNode;
+  below?: ReactNode;
+}) {
+  return (
+    <>
+      <div className="nv-dates-head nv-month">
+        <div className="nv-switch" role="group" aria-label="Вид дат">
+          {VIEWS.map(([id, name]) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => onView(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="nv-month-nav">
+          <button aria-label="Предыдущий месяц" disabled={!prev} onClick={prev}>
+            <ChevronLeft size={20} />
+          </button>
+          <h2>{title}</h2>
+          <button aria-label="Следующий месяц" disabled={!next} onClick={next}>
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      </div>
+      <p className="nv-hint nv-dates-hint">{hint}</p>
+      {view === "feed" ? feed : grid}
+      {below}
+    </>
+  );
+}
+
+/** The month as a calendar with the same events as a list beside it (below it on narrow screens). */
+export function MonthGrid({
   year,
   month,
   cells,
@@ -20,13 +78,7 @@ export function CalendarScreen({
   events,
   empty,
   notes,
-  below,
 }: {
-  title: string;
-  /** Absent when there is no such month to show. */
-  prev?: () => void;
-  next?: () => void;
-  gridNote: string;
   year: number;
   /** 1–12 */
   month: number;
@@ -36,25 +88,12 @@ export function CalendarScreen({
   events: DatedEvent[];
   empty: ReactNode;
   notes?: ReactNode;
-  below?: ReactNode;
 }) {
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const blank = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
   return (
-    <>
-      <section className="nv-block nv-month">
-        <div className="nv-block-head">
-          <h2>{title}</h2>
-          <div className="nv-month-nav">
-            <button aria-label="Предыдущий месяц" disabled={!prev} onClick={prev}>
-              <ChevronLeft size={20} />
-            </button>
-            <button aria-label="Следующий месяц" disabled={!next} onClick={next}>
-              <ChevronRight size={20} />
-            </button>
-          </div>
-        </div>
-        <p className="nv-hint">{gridNote}</p>
+    <div className="nv-dates-split">
+      <section className="nv-block" aria-label="Сетка месяца">
         <div className="nav-calendar">
           {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
             <strong key={d}>{d}</strong>
@@ -70,6 +109,7 @@ export function CalendarScreen({
                 key={day}
                 className={[
                   list.length && "has-event",
+                  list.length && list.every((e) => e.dim) && "done-day",
                   riskDays.includes(day) && "risk-day",
                   pendingDays.includes(day) && "pending-event",
                 ]
@@ -78,7 +118,7 @@ export function CalendarScreen({
               >
                 <DayButton date={monthlyDate(year, month, day)}>{day}</DayButton>
                 {list.slice(0, 2).map((e) => (
-                  <span key={e.key} className="nv-cell-event">
+                  <span key={e.key} className={`nv-cell-event${e.dim ? " dim" : ""}`}>
                     <small>{e.name}</small>
                     {e.amount && <b className={e.positive ? "nav-positive" : ""}>{e.amount}</b>}
                   </span>
@@ -96,7 +136,6 @@ export function CalendarScreen({
         {events.length ? <EventList events={events} /> : empty}
         {notes}
       </section>
-      {below}
-    </>
+    </div>
   );
 }
