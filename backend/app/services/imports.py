@@ -1,6 +1,7 @@
 """Statement import pipeline: accounts -> dedup -> categorization -> internal transfers -> recurring detection."""
 import hashlib
 from collections import Counter, defaultdict
+from datetime import date
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
@@ -19,7 +20,7 @@ from app.models import (
 )
 from app.parsers.base import ParsedStatement
 from app.services import fx, matching
-from app.services.accounts import guess_kind
+from app.services.accounts import add_checkpoint, guess_kind, latest_checkpoint
 
 
 def user_rules(db: Session, user: User) -> dict[str, str]:
@@ -64,8 +65,6 @@ def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, targ
                       confirmed=False)
         db.add(acc)
         db.flush()
-    elif parsed.closing_balance_minor is not None and not _older_than_known(db, acc, parsed):
-        acc.balance_minor = parsed.closing_balance_minor  # the newest statement carries the current balance
     # a number from the header upgrades a name-based key; a key never changes when the account is renamed
     if acc.statement_key is None or (parsed.account_mask and acc.number_mask is None):
         acc.statement_key = parsed.statement_key
@@ -97,16 +96,20 @@ def statement_currency(parsed: ParsedStatement) -> str:
 
 
 def record_statement_checkpoint(db: Session, acc: Account, parsed: ParsedStatement) -> None:
-    """The closing balance from the statement header becomes a dated checkpoint (FR-12), once per statement."""
+    """The closing balance from the statement header becomes a dated checkpoint (FR-12), once per statement. The account
+    balance follows the newest known balance, so an older statement only adds history."""
     end = parsed.period_to or max((r.booked_on for r in parsed.rows), default=None)
     if parsed.closing_balance_minor is None or end is None:
         return
     exists = db.scalar(select(AccountCheckpoint.id).where(
         AccountCheckpoint.account_id == acc.id, AccountCheckpoint.as_of == end, AccountCheckpoint.source == "statement",
         AccountCheckpoint.balance_minor == parsed.closing_balance_minor))
-    if not exists:
-        db.add(AccountCheckpoint(user_id=acc.user_id, account_id=acc.id, balance_minor=parsed.closing_balance_minor,
-                                 as_of=end, source="statement"))
+    if exists:
+        return
+    # A balance stored before checkpoints existed came from a newer statement: an older one must not take its place.
+    if latest_checkpoint(db, acc) is None and acc.balance_minor and _older_than_known(db, acc, end):
+        return
+    add_checkpoint(db, acc, parsed.closing_balance_minor, end, "statement")
 
 
 def user_kind_rules(db: Session, user: User) -> dict[str, str]:
@@ -114,10 +117,11 @@ def user_kind_rules(db: Session, user: User) -> dict[str, str]:
     return {r.merchant: r.kind for r in rows}
 
 
-def _older_than_known(db: Session, acc: Account, parsed: ParsedStatement) -> bool:
-    end = parsed.period_to or max((r.booked_on for r in parsed.rows), default=None)
-    last = db.scalar(select(func.max(Transaction.booked_on)).where(Transaction.account_id == acc.id))
-    return end is not None and last is not None and end < last
+def _older_than_known(db: Session, acc: Account, end: date) -> bool:
+    """True when the account already has imported operations after the end of this statement."""
+    last = db.scalar(select(func.max(Transaction.booked_on)).where(Transaction.account_id == acc.id,
+                                                                  Transaction.source != "manual"))
+    return last is not None and end < last
 
 
 def dedup_key(user_id: int, account_id: int, row, seq: int) -> str:
