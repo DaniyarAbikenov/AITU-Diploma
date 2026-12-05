@@ -462,3 +462,20 @@ describe("goals", () => {
     await waitFor(() => expect(goal.saved).toBe(before + 7000));
   });
 });
+
+describe("goal of a transfer", () => {
+  it("offers the goal for a new transfer and keeps the choice", async () => {
+    await open();
+    const goal = db.goals[1] ?? db.goals[0];
+    const before = goal.saved;
+    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    const d = within(dialog());
+    expect(d.queryByLabelText("На цель")).toBeNull();
+    fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
+    fireEvent.change(await d.findByLabelText("На цель"), { target: { value: goal.id } });
+    fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "1200" } });
+    fireEvent.change(d.getByLabelText("Описание"), { target: { value: "В копилку" } });
+    fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(goal.saved).toBe(before + 1200));
+  });
+});

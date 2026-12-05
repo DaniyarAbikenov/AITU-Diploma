@@ -25,7 +25,7 @@ export function liveOpRows(
       id: x.id,
       date: x.date,
       title: x.merchant,
-      sub: `${x.voided ? `${ru.crud.tx.voided} · ` : ""}${ru.txKind[kind]}${source} · ${a ? bankName(a.bank) : "—"}${x.obligationName ? ` · платёж «${x.obligationName}»` : ""}`,
+      sub: `${x.voided ? `${ru.crud.tx.voided} · ` : ""}${ru.txKind[kind]}${source} · ${a ? bankName(a.bank) : "—"}${x.obligationName ? ` · платёж «${x.obligationName}»` : ""}${x.goalName ? ` · ${ru.dep.goalLabel(x.goalName)}` : ""}`,
       amount: `${own ? "" : x.amount > 0 ? "+" : "−"}${moneyIn(Math.abs(x.amount), x.currency)}`,
       positive: x.amount > 0 && !own,
       onClick: onPick ? () => onPick(x) : undefined,

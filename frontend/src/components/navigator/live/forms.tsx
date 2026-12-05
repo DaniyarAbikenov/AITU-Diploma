@@ -149,6 +149,9 @@ export function TxDialog({
   const manual = !tx || tx.source === "manual";
   const [kind, setKind] = useState<TxKind>(tx ? txKind(tx) : "expense");
   const transfer = !tx && kind === "transfer_own";
+  const goals = useQuery(q.goals);
+  // an existing operation can go to a goal while it is a move between own accounts
+  const toGoal = kind === "transfer_own" && !tx?.voided;
   // one id per opened form: a repeated submit (double click, retry) cannot create a second transfer
   const [requestId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   const save = useWrite(async (f: FormData) => {
@@ -172,6 +175,7 @@ export function TxDialog({
         toAmount: num(f.get("toAmount")),
         date: fields.date,
         note: fields.note,
+        goalId: str(f.get("goal")) || null,
         requestId,
       });
     }
@@ -187,8 +191,11 @@ export function TxDialog({
       ...(manual ? { merchant: str(f.get("merchant")), accountId: str(f.get("account")) } : {}),
     });
     const rule = f.get("rule") === "on";
-    if (kind !== txKind(tx) || rule) return api.setTxKind(tx.id, kind, rule);
-    return out;
+    const typed = kind !== txKind(tx) || rule ? await api.setTxKind(tx.id, kind, rule) : out;
+    const goal = f.get("goal");
+    if (goal !== null && String(goal) !== (tx.goalId ?? ""))
+      return api.setTxGoal(tx.id, String(goal) || null);
+    return typed;
   }, done(c.saved));
   const remove = useWrite((id: string) => api.deleteTx(id), done(c.deleted));
   const voiding = useWrite(
@@ -274,6 +281,19 @@ export function TxDialog({
                 />
               </label>
             </>
+          )}
+          {toGoal && !!goals.data?.length && (
+            <label className="nav-field">
+              {ru.dep.transferGoal}
+              <select name="goal" key={tx?.goalId ?? "none"} defaultValue={tx?.goalId ?? ""}>
+                <option value="">{ru.dep.noGoal}</option>
+                {goals.data.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
           {manual ? (
             <label className="nav-field">
