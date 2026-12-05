@@ -35,6 +35,7 @@ export interface Account {
 export type Availability = Partial<Pick<Account, "frozenUntil" | "interestRate" | "earlyWithdrawal">> & { frozenAmount?: number | null };
 export interface SavingsMask { id: string; pattern: string; operations: number }
 export interface AccountIn extends Availability { bank: string; name: string; kind: AccountKind; currency?: AccountCurrency; balance?: number | null; balanceAsOf?: string | null }
+export interface TransferPairIn { transactionId: string; accountId: string; amount?: number | null; createMissing?: boolean }
 export interface TransferIn { fromAccountId: string; toAccountId: string; amount: number; toAmount?: number | null; date: string; note?: string | null; requestId: string; goalId?: string | null }
 export interface TransferCandidate { outId: string; inIds: string[] }
 export interface Checkpoint { id: string; accountId: string; balance: number; asOf: string; source: "manual" | "statement" }
@@ -46,7 +47,7 @@ export interface Transaction { goalId?: string | null; goalName?: string | null;
   merchant: string; categoryId: string; accountId: string; needsReview: boolean; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
   kind?: TxKind; kindSource?: "user" | "auto";
-  source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null; obligationId?: string | null; obligationName?: string | null;
+  source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null; counterAccountId?: string | null; obligationId?: string | null; obligationName?: string | null;
   /** Imported values when the user corrected amount or date (the original is never overwritten). */
   original?: { amount: number; date: string } | null;
 }

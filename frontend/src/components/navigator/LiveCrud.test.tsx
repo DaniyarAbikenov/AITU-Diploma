@@ -351,7 +351,6 @@ describe("transfers between own accounts", () => {
     fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
     expect(d.getByText(/две связанные операции/)).toBeInTheDocument();
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "50000" } });
-    fireEvent.change(d.getByLabelText("Описание"), { target: { value: "На депозит" } });
     const spy = vi.spyOn(api, "createTransfer");
     const save = d.getByRole("button", { name: "Сохранить" });
     fireEvent.click(save);
@@ -474,8 +473,31 @@ describe("goal of a transfer", () => {
     fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
     fireEvent.change(await d.findByLabelText("На цель"), { target: { value: goal.id } });
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "1200" } });
-    fireEvent.change(d.getByLabelText("Описание"), { target: { value: "В копилку" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
     await waitFor(() => expect(goal.saved).toBe(before + 1200));
+  });
+});
+
+describe("accounts of a transfer", () => {
+  it("asks where from and where to, and never the same account twice", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    const d = within(dialog());
+    fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
+    const from = d.getByLabelText("Со счёта (откуда)") as HTMLSelectElement;
+    const to = d.getByLabelText("На счёт (куда)") as HTMLSelectElement;
+    expect(d.queryByLabelText("Описание")).toBeNull();
+    const [a, b] = [from.value, to.value];
+    expect(a).not.toBe(b);
+    fireEvent.change(from, { target: { value: b } });
+    expect([from.value, to.value]).toEqual([b, a]);
+    fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "777" } });
+    fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(db.transactions.find((x) => x.amount === -777)).toMatchObject({
+        accountId: b,
+        counterAccountId: a,
+      }),
+    );
   });
 });

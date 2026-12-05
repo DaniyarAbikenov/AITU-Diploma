@@ -3677,6 +3677,43 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transfers/pair:
+    post:
+      operationId: pairTransfer
+      tags: [transfers]
+      summary: Указать счёт на другой стороне перевода
+      x-v1-status: partial
+      x-v1-routes: ['POST /transfers/pair']
+      x-v1-gap: v1 принимает сумму числом в тенге и отвечает списком из двух операций
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                transactionId: {$ref: '#/components/schemas/Id'}
+                accountId: {$ref: '#/components/schemas/Id'}
+                amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+                createMissing: {type: boolean}
+              required: [transactionId, accountId]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
 components:
   securitySchemes:
     sessionCookie: {type: apiKey, in: cookie, name: fln_session}

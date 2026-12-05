@@ -4,7 +4,7 @@ import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
-  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
+  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
 } from "./types";
 import { liveSnapshot } from "@/lib/navigator-live";
 
@@ -374,12 +374,27 @@ export function createTransfer(tr: TransferIn): Transaction[] {
   const done = db.transactions.filter((t) => t.transferGroup === group);
   if (done.length) return done;
   const legs: Transaction[] = [
-    { id: "m" + Date.now(), date: tr.date, amount: -tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.fromAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
-    { id: "m" + (Date.now() + 1), date: tr.date, amount: tr.toAmount ?? tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.toAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
+    { id: "m" + Date.now(), date: tr.date, amount: -tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.fromAccountId, counterAccountId: tr.toAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
+    { id: "m" + (Date.now() + 1), date: tr.date, amount: tr.toAmount ?? tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.toAccountId, counterAccountId: tr.fromAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
   ];
   db.transactions.unshift(...legs);
   if (tr.goalId) setTxGoal(legs[1].id, tr.goalId);
   return legs;
+}
+
+/** Name the other account of an operation: link the matching operation there, or record it when asked. */
+export function pairTransfer(p: TransferPairIn): Transaction[] {
+  const t = db.transactions.find((x) => x.id === p.transactionId)!;
+  const amount = -Math.sign(t.amount) * (p.amount ?? Math.abs(t.amount));
+  let twin = db.transactions.find((x) => x.accountId === p.accountId && !x.transferGroup && x.amount === amount);
+  if (!twin) {
+    if (!p.createMissing) throw new Error("На этом счёте нет подходящей операции. Если выписки по нему нет, отметьте «записать вручную».");
+    twin = { ...t, id: "m" + Date.now(), amount, accountId: p.accountId, merchant: "Перевод", source: "manual", categoryId: "transfers" };
+    db.transactions.unshift(twin);
+  }
+  const group = "link-" + t.id;
+  for (const [x, other] of [[t, twin], [twin, t]]) Object.assign(x, { transferGroup: group, counterAccountId: other.accountId, internal: true, kind: "transfer_own", kindSource: "user" });
+  return [t, twin];
 }
 
 export function fakePreview(bank: string): ImportPreview {

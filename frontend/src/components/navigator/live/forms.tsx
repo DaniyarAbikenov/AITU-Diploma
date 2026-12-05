@@ -24,6 +24,7 @@ import { bankName, ru } from "@/i18n/ru";
 import { formatDay, txKind } from "@/lib/navigator-live";
 import { addDays, todayIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
+import { accountLabel } from "./account-label";
 
 const c = ru.crud;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -99,14 +100,16 @@ function AccountSelect({
   accounts,
   value,
   optional = false,
+  label = c.tx.account,
 }: {
+  label?: string;
   accounts: Account[];
   value?: string | null;
   optional?: boolean;
 }) {
   return (
     <label className="nav-field">
-      {c.tx.account}
+      {label}
       <select
         name="account"
         defaultValue={value ?? (optional ? "" : accounts[0]?.id)}
@@ -115,7 +118,7 @@ function AccountSelect({
         {optional && <option value="">{c.payments.noAccount}</option>}
         {accounts.map((a) => (
           <option key={a.id} value={a.id}>
-            {bankName(a.bank)} · {a.name}
+            {accountLabel(a)}
           </option>
         ))}
       </select>
@@ -149,15 +152,26 @@ export function TxDialog({
   const manual = !tx || tx.source === "manual";
   const [kind, setKind] = useState<TxKind>(tx ? txKind(tx) : "expense");
   const transfer = !tx && kind === "transfer_own";
+  // a move between own accounts has two sides and can go to a goal
+  const move = kind === "transfer_own" && !tx?.voided;
+  const [fromId, setFromId] = useState(accounts[0]?.id ?? "");
+  const [toId, setToId] = useState(accounts[1]?.id ?? accounts[0]?.id ?? "");
+  // for a saved operation: the account on the other side, when it is not known yet
+  const [otherId, setOtherId] = useState("");
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const mine = tx ? byId.get(tx.accountId) : undefined;
+  const counter = tx?.counterAccountId ? byId.get(tx.counterAccountId) : undefined;
+  const incoming = !!tx && tx.amount > 0;
+  const other = byId.get(otherId);
   const goals = useQuery(q.goals);
-  // an existing operation can go to a goal while it is a move between own accounts
-  const toGoal = kind === "transfer_own" && !tx?.voided;
   // one id per opened form: a repeated submit (double click, retry) cannot create a second transfer
   const [requestId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   const save = useWrite(async (f: FormData) => {
     const kind = str(f.get("kind")) as TxKind;
     const abs = Number(f.get("amount"));
-    const sign = tx && !manual ? Math.sign(tx.amount) || -1 : kind.startsWith("income") ? 1 : -1;
+    // a transfer keeps its side: editing the incoming one must not turn it into money going out
+    const keep = tx && (!manual || kind.startsWith("transfer"));
+    const sign = keep ? Math.sign(tx.amount) || -1 : kind.startsWith("income") ? 1 : -1;
     const fields = {
       amount: sign * abs,
       date: str(f.get("date")),
@@ -191,7 +205,17 @@ export function TxDialog({
       ...(manual ? { merchant: str(f.get("merchant")), accountId: str(f.get("account")) } : {}),
     });
     const rule = f.get("rule") === "on";
-    const typed = kind !== txKind(tx) || rule ? await api.setTxKind(tx.id, kind, rule) : out;
+    let typed = kind !== txKind(tx) || rule ? await api.setTxKind(tx.id, kind, rule) : out;
+    const otherAccount = str(f.get("otherAccount"));
+    if (otherAccount) {
+      const legs = await api.pairTransfer({
+        transactionId: tx.id,
+        accountId: otherAccount,
+        amount: num(f.get("otherAmount")),
+        createMissing: f.get("createMissing") === "on",
+      });
+      typed = legs.find((x) => x.id === tx.id) ?? typed;
+    }
     const goal = f.get("goal");
     if (goal !== null && String(goal) !== (tx.goalId ?? ""))
       return api.setTxGoal(tx.id, String(goal) || null);
@@ -256,18 +280,100 @@ export function TxDialog({
             {c.tx.date}
             <input name="date" type="date" required max={today} defaultValue={tx?.date ?? today} />
           </label>
-          {manual && <AccountSelect accounts={accounts} value={tx?.accountId} />}
           {transfer && (
             <>
               <p className="nav-small">{ru.dep.transferHint}</p>
               <label className="nav-field">
-                {ru.dep.transferTo}
-                <select name="toAccount" required defaultValue={accounts[1]?.id ?? accounts[0]?.id}>
+                {ru.dep.transferFrom}
+                <select
+                  name="account"
+                  required
+                  value={fromId}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    // the two sides stay different: choosing the target as the source swaps them
+                    if (next === toId) setToId(fromId);
+                    setFromId(next);
+                  }}
+                >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {bankName(a.bank)} · {a.name} ({a.currency})
+                      {accountLabel(a)}
                     </option>
                   ))}
+                </select>
+              </label>
+            </>
+          )}
+          {!transfer && manual && (
+            <AccountSelect
+              accounts={accounts}
+              value={tx?.accountId}
+              label={move ? (incoming ? ru.dep.transferTo : ru.dep.transferFrom) : undefined}
+            />
+          )}
+          {move && tx && mine && counter && (
+            <p>
+              {incoming
+                ? ru.dep.routeText(accountLabel(counter), accountLabel(mine))
+                : ru.dep.routeText(accountLabel(mine), accountLabel(counter))}
+            </p>
+          )}
+          {move && tx && !tx.transferGroup && (
+            <>
+              {!manual && mine && (
+                <p className="nav-small">
+                  {(incoming ? ru.dep.toOnly : ru.dep.fromOnly)(accountLabel(mine))}
+                </p>
+              )}
+              <label className="nav-field">
+                {incoming ? ru.dep.transferFrom : ru.dep.transferTo}
+                <select
+                  name="otherAccount"
+                  value={otherId}
+                  onChange={(e) => setOtherId(e.target.value)}
+                >
+                  <option value="">{ru.dep.otherUnset}</option>
+                  {accounts
+                    .filter((a) => a.id !== tx.accountId)
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {accountLabel(a)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {other && mine && other.currency !== mine.currency && (
+                <label className="nav-field">
+                  {ru.dep.otherAmount}
+                  <input name="otherAmount" type="number" min={0.01} step={0.01} required />
+                </label>
+              )}
+              {other && (
+                <label className="nav-checkbox">
+                  <input type="checkbox" name="createMissing" />
+                  {ru.dep.createMissing}
+                </label>
+              )}
+            </>
+          )}
+          {transfer && (
+            <>
+              <label className="nav-field">
+                {ru.dep.transferTo}
+                <select
+                  name="toAccount"
+                  required
+                  value={toId}
+                  onChange={(e) => setToId(e.target.value)}
+                >
+                  {accounts
+                    .filter((a) => a.id !== fromId)
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {accountLabel(a)}
+                      </option>
+                    ))}
                 </select>
               </label>
               <label className="nav-field">
@@ -282,7 +388,7 @@ export function TxDialog({
               </label>
             </>
           )}
-          {toGoal && !!goals.data?.length && (
+          {move && !!goals.data?.length && (
             <label className="nav-field">
               {ru.dep.transferGoal}
               <select name="goal" key={tx?.goalId ?? "none"} defaultValue={tx?.goalId ?? ""}>
@@ -295,7 +401,7 @@ export function TxDialog({
               </select>
             </label>
           )}
-          {manual ? (
+          {transfer ? null : manual ? (
             <label className="nav-field">
               {c.tx.description}
               <input
@@ -311,7 +417,7 @@ export function TxDialog({
               <strong>{tx!.merchant}</strong>
             </p>
           )}
-          <CategorySelect value={tx?.categoryId} />
+          {!transfer && <CategorySelect value={tx?.categoryId} />}
           <label className="nav-field">
             {c.tx.note}
             <input name="note" maxLength={200} defaultValue={tx?.note ?? ""} />

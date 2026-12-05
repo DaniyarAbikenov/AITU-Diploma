@@ -166,6 +166,14 @@ class LinkIn(InModel):
     inId: str
 
 
+class TransferPairIn(InModel):
+    """Name the account on the other side of an operation that is a move between own accounts."""
+    transactionId: str
+    accountId: str  # the other account: where the money went to, or where it came from
+    amount: float | None = Field(default=None, gt=0, le=1e12)  # on that account, when the currencies differ
+    createMissing: bool = False  # record that side by hand when the account has no matching operation
+
+
 class CheckpointIn(InModel):
     balance: float = Field(ge=-1e12, le=1e12)
     asOf: IsoDate
@@ -203,6 +211,7 @@ class TransactionOut(BaseModel):
     note: str | None = None
     voided: bool = False
     transferGroup: str | None = None
+    counterAccountId: str | None = None  # the account on the other side of the transfer, when it is known
     obligationId: str | None = None  # the payment this operation is linked to by a mask
     obligationName: str | None = None
     goalId: str | None = None  # the goal this move between own accounts was put towards

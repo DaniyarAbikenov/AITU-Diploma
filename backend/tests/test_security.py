@@ -287,6 +287,8 @@ def test_ids_inside_bodies_belong_to_the_user(client, pair):
                     ("POST", "/planned-payments", {"name": "x", "amount": 1, "dueOn": d, "accountId": ia["acc"]}),
                     ("POST", "/transfers", {"fromAccountId": ia["acc"], "toAccountId": ib["acc"], "amount": 1, "date": d, "requestId": uuid.uuid4().hex}),
                     ("POST", "/transfers", {"fromAccountId": ib["acc"], "toAccountId": ia["acc"], "amount": 1, "date": d, "requestId": uuid.uuid4().hex}),
+                    ("POST", "/transfers/pair", {"transactionId": ia["tx"], "accountId": ib["acc"]}),
+                    ("POST", "/transfers/pair", {"transactionId": ib["tx"], "accountId": ia["acc"]}),
                     ("POST", "/transfers/link", {"outId": ia["tx"], "inId": ia["tx2"]}), ("POST", "/transfers/link", {"outId": ib["tx"], "inId": ia["tx2"]})]:
         r = client.request(m, API + p, headers=b, json=j)
         assert r.status_code == 404 and "MARK-a" not in r.text, (m, p, r.status_code, r.text)

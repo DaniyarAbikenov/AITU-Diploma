@@ -476,6 +476,14 @@ export const ru = {
     unlockEvent: (a: string) => `Депозит открывается: доступно ${a}`,
     unlockHint: "После этой даты сумма войдёт в доступные деньги. Это не доход: деньги уже ваши.",
     transferFrom: "Со счёта (откуда)",
+    route: (from: string, to: string) => `${from} → ${to}`,
+    routeText: (from: string, to: string) => `Откуда: ${from}. Куда: ${to}.`,
+    fromOnly: (a: string) => `со счёта ${a}, куда: не указано`,
+    toOnly: (a: string) => `на счёт ${a}, откуда: не указано`,
+    otherUnset: "Не указывать",
+    otherAmount: "Сумма на другом счёте (в его валюте)",
+    createMissing:
+      "Если на том счёте нет такой операции, записать её вручную (выписки по нему нет)",
     transferTo: "На счёт (куда)",
     transferToAmount: "Сумма зачисления (в валюте счёта получателя)",
     transferHint:

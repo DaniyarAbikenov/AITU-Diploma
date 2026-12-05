@@ -85,7 +85,29 @@ def _goals(db: Session, u_id: int) -> dict:
     return out
 
 
-def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None) -> TransactionOut:
+def _pairs(db: Session, u_id: int, group: str | None = None) -> dict[str, list[tuple[int, int]]]:
+    """Transfer group -> (operation id, account id) of its sides."""
+    stmt = select(Transaction.transfer_group, Transaction.id, Transaction.account_id).where(
+        Transaction.user_id == u_id, Transaction.transfer_group.is_not(None)).order_by(Transaction.id)
+    if group is not None:
+        stmt = stmt.where(Transaction.transfer_group == group)
+    out: dict[str, list[tuple[int, int]]] = {}
+    for g, t, a in db.execute(stmt):
+        out.setdefault(g, []).append((t, a))
+    return out
+
+
+def _counter(t: Transaction, pairs: dict | None) -> int | None:
+    if not t.transfer_group:
+        return None
+    if pairs is None:
+        db = object_session(t)
+        pairs = _pairs(db, t.user_id, t.transfer_group) if db is not None else {}
+    return next((a for i, a in pairs.get(t.transfer_group, []) if i != t.id and a != t.account_id), None)
+
+
+def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None,
+           pairs: dict | None = None) -> TransactionOut:
     if goals is None:
         db = object_session(t)
         goals = _goals(db, t.user_id) if db is not None else {}
@@ -94,6 +116,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
         db = object_session(t)
         links = _linked(db, t.user_id, t.id) if db is not None else {}
     ob = links.get(t.id)
+    other = _counter(t, pairs)
     corrected = t.source == "import" and (t.user_amount_minor is not None or t.user_booked_on is not None)
     original = {"amount": to_major(t.amount_minor), "date": t.booked_on.isoformat()} if corrected else None
     return TransactionOut(id=str(t.id), date=acc_svc.tx_date(t).isoformat(), amount=to_major(acc_svc.tx_amount(t)),
@@ -101,6 +124,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
                           needsReview=t.needs_review, internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
                           voided=t.voided, original=original, transferGroup=t.transfer_group,
+                          counterAccountId=str(other) if other else None,
                           obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
                           goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None)
 
@@ -252,7 +276,8 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
         rows = db.scalars(stmt.limit(limit).offset(offset))
     links = _linked(db, u.id)
     goals = _goals(db, u.id)
-    return [tx_out(t, links, goals) for t in rows]
+    pairs = _pairs(db, u.id)
+    return [tx_out(t, links, goals, pairs) for t in rows]
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=201)
@@ -307,7 +332,10 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
         if body.merchant:
             t.merchant = body.merchant.strip()
         if body.accountId:
-            t.account_id = _own_account(db, u, int(body.accountId)).id
+            target = _own_account(db, u, int(body.accountId)).id
+            if target != t.account_id and target == _counter(t, None):
+                raise ApiError(422, "На этом счёте другая сторона перевода: счета «откуда» и «куда» должны различаться")
+            t.account_id = target
     elif body.merchant and body.merchant.strip() != t.merchant:
         t.user_note = body.merchant.strip()  # the imported description stays; the user's wording goes to the note
     db.flush()
@@ -320,14 +348,19 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
 
 @router.delete("/transactions/{tx_id}", response_model=Ok)
 def delete_transaction(tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Manual operations are deleted. Imported ones cannot be: cancel them with POST /transactions/{id}/void."""
+    """Manual operations are deleted. Imported ones cannot be: cancel them with POST /transactions/{id}/void.
+    The imported side of a transfer stays and only loses its pair."""
     t = _own_tx(db, u, tx_id)
     if t.source != "manual":
         raise ApiError(409, "Операцию из выписки нельзя удалить, её можно только отменить")
     legs = [t]
-    if t.transfer_group:  # a transfer is two linked operations: both go together
-        legs = list(db.scalars(select(Transaction).where(Transaction.user_id == u.id,
-                                                         Transaction.transfer_group == t.transfer_group)))
+    if t.transfer_group:  # a transfer is two linked operations: those entered by hand go together
+        sides = list(db.scalars(select(Transaction).where(Transaction.user_id == u.id,
+                                                          Transaction.transfer_group == t.transfer_group)))
+        legs = [x for x in sides if x.source == "manual"]
+        for kept in sides:
+            if kept.source != "manual":
+                kept.transfer_group = None
     for leg in legs:
         _audit(db, leg, "delete", _snapshot(leg))
         db.execute(delete(PlannedSettlement).where(PlannedSettlement.transaction_id == leg.id))
