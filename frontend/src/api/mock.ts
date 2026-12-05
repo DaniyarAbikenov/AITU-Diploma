@@ -2,7 +2,7 @@ import { enteredAmount, todayIn } from "@/lib/safe-to-spend";
 // In-memory mock backend with deterministic fixtures. Used when VITE_API_MODE !== "real".
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
-  Account, BalancePoint, Category, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
+  Account, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
 } from "./types";
@@ -378,6 +378,7 @@ export function createTransfer(tr: TransferIn): Transaction[] {
     { id: "m" + (Date.now() + 1), date: tr.date, amount: tr.toAmount ?? tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.toAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
   ];
   db.transactions.unshift(...legs);
+  if (tr.goalId) setTxGoal(legs[1].id, tr.goalId);
   return legs;
 }
 
@@ -568,4 +569,36 @@ export function setObligationAmount(id: string, month: string, amount: number | 
   );
   o.amount = enteredAmount(o, todayIn().slice(0, 7));
   return o;
+}
+
+/** Mock of goal contributions: the saved amount follows them. */
+export function addContribution(goalId: string, c: ContributionIn, tx?: Transaction): Goal {
+  const g = db.goals.find((x) => x.id === goalId)!;
+  const legs = tx ? db.transactions.filter((t) => t === tx || (!!tx.transferGroup && t.transferGroup === tx.transferGroup)) : [];
+  g.contributions = [{ id: "c" + Date.now() + (g.contributions?.length ?? 0), date: c.date, amount: c.amount, note: c.note, transactionId: tx?.id,
+    fromAccountId: legs.find((t) => t.amount < 0)?.accountId, toAccountId: legs.find((t) => t.amount > 0)?.accountId }, ...(g.contributions ?? [])];
+  g.saved += c.amount;
+  if (c.date.slice(0, 7) === todayIn().slice(0, 7)) g.savedThisMonth = (g.savedThisMonth ?? 0) + c.amount;
+  return g;
+}
+export function deleteContribution(goalId: string, id: string): Goal {
+  const g = db.goals.find((x) => x.id === goalId)!;
+  const c = g.contributions!.find((x) => x.id === id)!;
+  g.contributions = g.contributions!.filter((x) => x !== c);
+  g.saved -= c.amount;
+  if (c.date.slice(0, 7) === todayIn().slice(0, 7)) g.savedThisMonth = (g.savedThisMonth ?? 0) - c.amount;
+  db.transactions.filter((t) => t.id === c.transactionId).forEach((t) => Object.assign(t, { goalId: null, goalName: null }));
+  return g;
+}
+export function setTxGoal(txId: string, goalId: string | null): Transaction {
+  const t = db.transactions.find((x) => x.id === txId)!;
+  const legs = db.transactions.filter((x) => x === t || (!!t.transferGroup && x.transferGroup === t.transferGroup));
+  for (const g of db.goals)
+    for (const c of g.contributions ?? [])
+      if (legs.some((x) => x.id === c.transactionId)) deleteContribution(g.id, c.id);
+  const goal = db.goals.find((g) => g.id === goalId);
+  const side = legs.find((x) => x.amount > 0) ?? t;
+  if (goal) addContribution(goal.id, { amount: Math.abs(side.amount), date: side.date }, side);
+  legs.forEach((x) => Object.assign(x, { goalId: goal?.id ?? null, goalName: goal?.name ?? null }));
+  return t;
 }

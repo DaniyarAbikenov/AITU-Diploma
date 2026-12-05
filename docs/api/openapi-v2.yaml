@@ -3570,6 +3570,113 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /goals/{id}/contributions:
+    post:
+      operationId: addGoalContribution
+      tags: [goals]
+      summary: Отложенные деньги в цель
+      x-v1-status: partial
+      x-v1-routes: ['POST /goals/{goal_id}/contributions']
+      x-v1-gap: в v1 вложение без счёта, не allocation; нет идемпотентности
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+                bookedDate: {type: string, format: date}
+              required: [amountMinor, bookedDate]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /goals/{id}/contributions/{contributionId}:
+    delete:
+      operationId: deleteGoalContribution
+      tags: [goals]
+      summary: Убрать вложение из цели
+      x-v1-status: partial
+      x-v1-routes: ['DELETE /goals/{goal_id}/contributions/{contribution_id}']
+      x-v1-gap: в v2 это освобождение распределения
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: contributionId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions/{id}/goal:
+    put:
+      operationId: setTransferGoal
+      tags: [transfers]
+      summary: Записать перевод в цель
+      x-v1-status: partial
+      x-v1-routes: ['PUT /transactions/{tx_id}/goal']
+      x-v1-gap: в v2 goalId задаётся у перевода
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                goalId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              required: [goalId]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
 components:
   securitySchemes:
     sessionCookie: {type: apiKey, in: cookie, name: fln_session}

@@ -1,0 +1,200 @@
+import { useState } from "react";
+import { api } from "@/api/client";
+import type { Account } from "@/api/types";
+import { ru } from "@/i18n/ru";
+import { formatDay } from "@/lib/navigator-live";
+import { money } from "../model";
+import { accountLabel } from "./account-label";
+import { FormError, Shell } from "./forms";
+import { confirmed, useWrite } from "./hooks";
+import type { LiveGoal } from "./types";
+
+const t = ru.live.goals;
+const SAVING = ["savings", "deposit"];
+
+/** Put money towards a goal: record a move between own accounts, or say that it is already set aside. */
+export function ContributeDialog({
+  goal,
+  accounts,
+  today,
+  onClose,
+  onProfile,
+  notify,
+}: {
+  goal: LiveGoal;
+  accounts: Account[];
+  today: string;
+  onClose: () => void;
+  onProfile: () => void;
+  notify: (m: string) => void;
+}) {
+  const canMove = accounts.length > 1;
+  const [mode, setMode] = useState<"transfer" | "word">(canMove ? "transfer" : "word");
+  const target = accounts.find((a) => SAVING.includes(a.kind ?? "")) ?? accounts[1];
+  const [from, setFrom] = useState(
+    () => (accounts.find((a) => a.id !== target?.id && a.kind === "current") ?? accounts[0])?.id,
+  );
+  const [to, setTo] = useState(target?.id);
+  const [requestId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+  const src = accounts.find((a) => a.id === from),
+    dst = accounts.find((a) => a.id === to);
+  const transfer = mode === "transfer" && canMove;
+  const exchange =
+    transfer && !!src && !!dst && (src.currency ?? "KZT") !== (dst.currency ?? "KZT");
+  const left = Math.max(0, goal.target - goal.saved);
+  const suggested = left && goal.monthly ? Math.min(goal.monthly, left) : "";
+  const save = useWrite(
+    async (f: FormData): Promise<unknown> => {
+      const amount = Number(f.get("amount")),
+        date = String(f.get("date")),
+        note = String(f.get("note") ?? "").trim() || null;
+      if (!transfer) return api.addContribution(goal.id, { amount, date, note });
+      if (from === to) throw new Error(ru.dep.transferSame);
+      const toAmount = f.get("toAmount");
+      return api.createTransfer({
+        fromAccountId: from!,
+        toAccountId: to!,
+        amount,
+        toAmount: toAmount ? Number(toAmount) : null,
+        date,
+        note,
+        goalId: goal.id,
+        requestId,
+      });
+    },
+    () => {
+      onClose();
+      notify(t.done);
+    },
+  );
+  const select = (label: string, value: string | undefined, set: (v: string) => void) => (
+    <label className="nav-field">
+      {label}
+      <select value={value} onChange={(e) => set(e.target.value)}>
+        {accounts.map((a) => (
+          <option key={a.id} value={a.id}>
+            {accountLabel(a)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <Shell open title={t.investTitle(goal.name)} hint={t.investHint} onClose={onClose}>
+      <form
+        className="nav-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate(new FormData(e.currentTarget));
+        }}
+      >
+        <p className="nav-small">{left ? t.left(money(left)) : t.reached}</p>
+        <div className="nav-mode-switch" role="group">
+          {(["transfer", "word"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={mode === m ? "active" : ""}
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+            >
+              {m === "transfer" ? t.byTransfer : t.byWord}
+            </button>
+          ))}
+        </div>
+        {mode === "transfer" && !canMove ? (
+          <p className="nav-warning">
+            {t.needAccounts}{" "}
+            <button type="button" className="nav-text-button" onClick={onProfile}>
+              {ru.tabs.profile}
+            </button>
+          </p>
+        ) : (
+          <>
+            <p className="nav-small">{transfer ? t.byTransferHint : t.byWordHint}</p>
+            {transfer && (
+              <>
+                {select(ru.dep.transferFrom, from, setFrom)}
+                {select(ru.dep.transferTo, to, setTo)}
+              </>
+            )}
+            <label className="nav-field">
+              {exchange ? t.amountFrom(src!.currency ?? "KZT") : t.amount}
+              <input
+                name="amount"
+                type="number"
+                min={1}
+                step={1}
+                required
+                inputMode="numeric"
+                defaultValue={suggested}
+              />
+            </label>
+            {exchange && (
+              <label className="nav-field">
+                {t.amountTo(dst!.currency ?? "KZT")}
+                <input name="toAmount" type="number" min={0.01} step={0.01} required />
+              </label>
+            )}
+            <label className="nav-field">
+              {t.date}
+              <input name="date" type="date" required max={today} defaultValue={today} />
+            </label>
+            <label className="nav-field">
+              {t.note}
+              <input name="note" maxLength={200} />
+            </label>
+            <button className="nav-primary" disabled={save.isPending}>
+              {t.save}
+            </button>
+          </>
+        )}
+        <FormError error={save.error} />
+      </form>
+    </Shell>
+  );
+}
+
+export function ContributionHistory({
+  goal,
+  accounts,
+  notify,
+}: {
+  goal: LiveGoal;
+  accounts: Account[];
+  notify: (m: string) => void;
+}) {
+  const remove = useWrite(
+    (id: string) => api.deleteContribution(goal.id, id),
+    () => notify(ru.crud.deleted),
+  );
+  const rows = goal.contributions ?? [];
+  if (!rows.length) return null;
+  const name = (id?: string | null) => {
+    const a = accounts.find((x) => x.id === id);
+    return a ? accountLabel(a) : "—";
+  };
+  return (
+    <details>
+      <summary>{t.history(rows.length)}</summary>
+      {rows.map((c) => (
+        <p key={c.id}>
+          {formatDay(c.date)} · <strong>{money(c.amount)}</strong> ·{" "}
+          {c.transactionId
+            ? t.byTransferLine(name(c.fromAccountId), name(c.toAccountId))
+            : t.byWordLine}
+          {c.note ? ` · ${c.note}` : ""}{" "}
+          <button
+            type="button"
+            className="nav-text-button"
+            disabled={remove.isPending}
+            onClick={() => confirmed(t.removeConfirm) && remove.mutate(c.id)}
+          >
+            {t.removeContribution}
+          </button>
+        </p>
+      ))}
+      <FormError error={remove.error} />
+    </details>
+  );
+}

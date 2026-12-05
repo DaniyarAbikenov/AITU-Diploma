@@ -16,6 +16,8 @@ from app.models import (
     Account,
     AccountCheckpoint,
     Category,
+    Goal,
+    GoalContribution,
     ImportBatch,
     IncomeLink,
     MerchantRule,
@@ -46,9 +48,11 @@ from app.schemas import (
     TransactionEditOut,
     TransactionIn,
     TransactionOut,
+    TxGoalIn,
     TxKindIn,
 )
 from app.services import accounts as acc_svc
+from app.services import goals as goals_svc
 from app.services import imports, matching
 
 router = APIRouter(tags=["data"])
@@ -68,7 +72,24 @@ def _linked(db: Session, u_id: int, tx_id: int | None = None) -> dict[int, tuple
     return {t: (o, name) for t, o, name in db.execute(stmt)}
 
 
-def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None) -> TransactionOut:
+def _goals(db: Session, u_id: int) -> dict:
+    """Operation id or transfer group -> (id, name) of the goal the money went to."""
+    stmt = (select(Transaction.id, Transaction.transfer_group, Goal.id, Goal.name)
+            .join(GoalContribution, GoalContribution.transaction_id == Transaction.id)
+            .join(Goal, Goal.id == GoalContribution.goal_id).where(GoalContribution.user_id == u_id))
+    out: dict = {}
+    for t, group, goal, name in db.execute(stmt):
+        out[t] = (goal, name)
+        if group:
+            out[group] = (goal, name)
+    return out
+
+
+def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None) -> TransactionOut:
+    if goals is None:
+        db = object_session(t)
+        goals = _goals(db, t.user_id) if db is not None else {}
+    goal = goals.get(t.id) or goals.get(t.transfer_group)
     if links is None:
         db = object_session(t)
         links = _linked(db, t.user_id, t.id) if db is not None else {}
@@ -80,7 +101,8 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None) -> T
                           needsReview=t.needs_review, internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
                           voided=t.voided, original=original, transferGroup=t.transfer_group,
-                          obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None)
+                          obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
+                          goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None)
 
 
 def _snapshot(t: Transaction) -> dict:
@@ -229,7 +251,8 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
     else:
         rows = db.scalars(stmt.limit(limit).offset(offset))
     links = _linked(db, u.id)
-    return [tx_out(t, links) for t in rows]
+    goals = _goals(db, u.id)
+    return [tx_out(t, links, goals) for t in rows]
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=201)
@@ -311,6 +334,8 @@ def delete_transaction(tx_id: PathId, u: User = Depends(current_user), db: Sessi
         db.execute(delete(ObligationLink).where(ObligationLink.transaction_id == leg.id))
         db.execute(delete(IncomeLink).where(IncomeLink.transaction_id == leg.id))
         db.delete(leg)
+    db.flush()
+    goals_svc.sync(db, u)  # money that went to a goal leaves it with the transfer
     db.commit()
     return Ok()
 
@@ -344,6 +369,32 @@ def transaction_history(tx_id: PathId, u: User = Depends(current_user), db: Sess
     rows = db.scalars(select(TransactionEdit).where(TransactionEdit.transaction_id == t.id,
                                                     TransactionEdit.user_id == u.id).order_by(TransactionEdit.id))
     return [TransactionEditOut(action=e.action, before=e.before, after=e.after, at=e.created_at.isoformat()) for e in rows]
+
+
+@router.put("/transactions/{tx_id}/goal", response_model=TransactionOut)
+def set_goal(tx_id: PathId, body: TxGoalIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Put a move between own accounts towards a goal, move it to another one or take it out. One transfer is
+    counted once, whichever of its two sides is named."""
+    t = _own_tx(db, u, tx_id)
+    goal = None
+    if body.goalId is not None:
+        goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
+        if goal is None or goal.user_id != u.id:
+            raise ApiError(404, "Цель не найдена")
+        if t.voided or not goals_svc.own_move(t):
+            raise ApiError(422, "В цель можно записать только действующий перевод между своими счетами")
+    have = goals_svc.of_transaction(db, t)
+    if have is not None:
+        goals_svc.withdraw(db, have)
+        db.flush()
+    if goal is not None:
+        side = max(goals_svc.legs(db, t), key=lambda x: x.amount_minor)  # the receiving side
+        value = goals_svc.value_minor(db, side)
+        if value is None:
+            raise ApiError(422, "Нет курса валюты: сумму в тенге посчитать нельзя")
+        goals_svc.contribute(db, goal, value, acc_svc.tx_date(side), transaction_id=side.id)
+    db.commit()
+    return tx_out(t)
 
 
 @router.patch("/transactions/{tx_id}/kind", response_model=TransactionOut)

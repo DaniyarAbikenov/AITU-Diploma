@@ -430,3 +430,35 @@ describe("insight settings", () => {
     expect(insightSettings.sensitive[0].enabled).toBe(true);
   });
 });
+
+describe("goals", () => {
+  it("invests in a goal by a transfer between named accounts or by the user's word, and takes it back", async () => {
+    await open("Цели");
+    const goal = db.goals[0];
+    const before = goal.saved;
+    fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
+    let d = within(dialog());
+    fireEvent.change(d.getByLabelText("Со счёта (откуда)"), { target: { value: accounts[0].id } });
+    fireEvent.change(d.getByLabelText("На счёт (куда)"), { target: { value: accounts[1].id } });
+    fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "7000" } });
+    fireEvent.click(d.getByRole("button", { name: "Вложить" }));
+    await waitFor(() => expect(goal.saved).toBe(before + 7000));
+    expect(goal.contributions?.[0]).toMatchObject({
+      fromAccountId: accounts[0].id,
+      toAccountId: accounts[1].id,
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getAllByRole("button", { name: "Вложить" })[0]);
+    d = within(dialog());
+    fireEvent.click(d.getByRole("button", { name: "Деньги уже отложены" }));
+    expect(d.queryByLabelText("Со счёта (откуда)")).toBeNull();
+    fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "3000" } });
+    fireEvent.click(d.getByRole("button", { name: "Вложить" }));
+    await waitFor(() => expect(goal.saved).toBe(before + 10_000));
+    await screen.findByText("История вложений (2)");
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "Убрать из цели", hidden: true }))[0],
+    );
+    await waitFor(() => expect(goal.saved).toBe(before + 7000));
+  });
+});

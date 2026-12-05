@@ -23,6 +23,7 @@ from app.models import (
     DailyNeed,
     ForecastRun,
     Goal,
+    GoalContribution,
     ImportBatch,
     IncomeAllocation,
     IncomeLink,
@@ -54,7 +55,7 @@ TEST_NAME = "Тестовый пользователь"
 
 
 def _wipe(db, user: User) -> None:
-    for model in (ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
+    for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, ImportBatch, AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Goal,
                   SavedScenario, InsightDismissal, ResilienceSnapshot):
         db.execute(delete(model).where(model.user_id == user.id))

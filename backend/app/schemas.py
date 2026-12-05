@@ -153,6 +153,7 @@ class TransferIn(InModel):
     date: IsoDate
     note: str | None = Field(default=None, max_length=200)
     requestId: str = Field(min_length=8, max_length=40)
+    goalId: str | None = Field(default=None, max_length=20)  # this move is money put towards the goal
 
 
 class TransferCandidate(BaseModel):
@@ -204,6 +205,8 @@ class TransactionOut(BaseModel):
     transferGroup: str | None = None
     obligationId: str | None = None  # the payment this operation is linked to by a mask
     obligationName: str | None = None
+    goalId: str | None = None  # the goal this move between own accounts was put towards
+    goalName: str | None = None
     # imported values when the user corrected them (null = no correction)
     original: dict | None = None
 
@@ -844,6 +847,27 @@ class GoalProjectionOut(BaseModel):
     onTrack: bool
 
 
+class GoalContributionIn(InModel):
+    """Money the user has already set aside: no operation is booked and no balance changes."""
+    amount: float = Field(gt=0, le=MAX_MONEY)
+    date: IsoDate
+    note: str | None = Field(default=None, max_length=200)
+
+
+class TxGoalIn(InModel):
+    goalId: str | None = Field(max_length=20)  # null takes the operation out of its goal
+
+
+class GoalContributionOut(BaseModel):
+    id: str
+    date: str
+    amount: int | float  # tenge counted in the goal now (0 for a cancelled transfer)
+    transactionId: str | None = None
+    fromAccountId: str | None = None
+    toAccountId: str | None = None
+    note: str | None = None
+
+
 class GoalOut(BaseModel):
     id: str
     name: str
@@ -852,3 +876,5 @@ class GoalOut(BaseModel):
     monthly: int | float
     deadline: str
     projection: GoalProjectionOut
+    contributions: list[GoalContributionOut] = []  # newest first
+    savedThisMonth: int | float = 0  # by contributions dated in the current month

@@ -208,6 +208,7 @@ def pair(client):
         x["pl"] = post(h, "/planned-payments", {"name": f"MARK-{who}", "amount": 100, "dueOn": d}).json()["id"]
         post(h, "/goals", {"name": f"MARK-{who}", "target": 100, "deadline": "2028-01"})
         x["goal"] = client.get(f"{API}/goals", headers=h).json()[0]["id"]
+        x["contribution"] = post(h, f"/goals/{x['goal']}/contributions", {"amount": 5, "date": d}).json()["contributions"][0]["id"]
         post(h, "/daily-needs", {"name": f"MARK-{who}", "amount": 10})
         x["need"] = client.get(f"{API}/money-plan", headers=h).json()["needs"][0]["id"]
         post(h, "/scenarios", {"name": f"MARK-{who}", "shocks": []})
@@ -221,7 +222,7 @@ def pair(client):
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+PARAM = {"contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob"}
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
@@ -229,6 +230,7 @@ BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_
         "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
         "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},
         "PUT /obligations/{ob_id}/paid-months/{month}": {}, "PUT /obligations/{ob_id}/amounts/{month}": {"amount": 5},
+        "POST /goals/{goal_id}/contributions": {"amount": 5, "date": "D"}, "PUT /transactions/{tx_id}/goal": {"goalId": None},
         "POST /income-sources/{inc_id}/receipts": {"transactionId": "1"},
         "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},

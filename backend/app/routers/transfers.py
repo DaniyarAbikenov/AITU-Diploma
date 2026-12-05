@@ -14,10 +14,11 @@ from app.core.errors import ApiError
 from app.core.inputs import parse_id
 from app.core.money import to_minor
 from app.core.security import current_user
-from app.models import Account, Transaction, TransactionEdit, TransferRequest, User
+from app.models import Account, Goal, Transaction, TransactionEdit, TransferRequest, User
 from app.routers.data import tx_out
 from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn
 from app.services import accounts as acc_svc
+from app.services import goals as goals_svc
 from app.services import matching
 from app.services.imports import transfer_candidates
 
@@ -81,6 +82,11 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
     if (info.balanceKnown and info.availableBalance is not None
             and to_minor(info.availableBalance) + _same_day_minor(db, src, info.balanceAsOf) < out_minor):
         raise ApiError(422, "На счёте-источнике недостаточно доступных средств")
+    goal = None
+    if body.goalId is not None:
+        goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
+        if goal is None or goal.user_id != u.id:
+            raise ApiError(404, "Цель не найдена")
     legs = []
     for acc, amount, name in ((src, -out_minor, f"Перевод на {dst.name}"), (dst, in_minor, f"Перевод с {src.name}")):
         t = Transaction(user_id=u.id, account_id=acc.id, booked_on=on, amount_minor=amount, currency=acc.currency,
@@ -91,6 +97,13 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
         legs.append(t)
     matching.sync(db, u)
     db.flush()
+    if goal is not None:
+        side = legs[1]
+        value = goals_svc.value_minor(db, side)
+        if value is None:
+            raise ApiError(422, "Нет курса валюты: сумму в тенге посчитать нельзя")
+        goals_svc.contribute(db, goal, value, on, transaction_id=side.id)
+        db.flush()
     for t in legs:
         db.add(TransactionEdit(user_id=u.id, transaction_id=t.id, action="create", before=None,
                                after={"transfer": group, "amount": t.amount_minor / 100, "account": str(t.account_id)}))

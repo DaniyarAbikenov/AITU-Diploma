@@ -35,13 +35,13 @@ export interface Account {
 export type Availability = Partial<Pick<Account, "frozenUntil" | "interestRate" | "earlyWithdrawal">> & { frozenAmount?: number | null };
 export interface SavingsMask { id: string; pattern: string; operations: number }
 export interface AccountIn extends Availability { bank: string; name: string; kind: AccountKind; currency?: AccountCurrency; balance?: number | null; balanceAsOf?: string | null }
-export interface TransferIn { fromAccountId: string; toAccountId: string; amount: number; toAmount?: number | null; date: string; note?: string | null; requestId: string }
+export interface TransferIn { fromAccountId: string; toAccountId: string; amount: number; toAmount?: number | null; date: string; note?: string | null; requestId: string; goalId?: string | null }
 export interface TransferCandidate { outId: string; inIds: string[] }
 export interface Checkpoint { id: string; accountId: string; balance: number; asOf: string; source: "manual" | "statement" }
 export type TxKind = "expense" | "income" | "income_salary" | "income_other" | "income_interest" | "transfer_own" | "transfer_third_party";
 
 export interface Category { id: string; name: string; color: string }
-export interface Transaction {
+export interface Transaction { goalId?: string | null; goalName?: string | null;
   id: string; date: string; amount: number; currency: string;
   merchant: string; categoryId: string; accountId: string; needsReview: boolean; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
@@ -146,7 +146,9 @@ export interface MacroIndicator { code: string; name: string; value: string; cha
 export interface PersonalInflation extends Forecasted { personal: number; official: number; contributions: { category: string; pp: number }[] }
 export interface CityPrice { item: string; unit: string; price: number; change: number }
 
-export interface Goal { id: string; name: string; target: number; saved: number; monthly: number; deadline: string }
+export interface GoalContribution { id: string; date: string; amount: number; transactionId?: string | null; fromAccountId?: string | null; toAccountId?: string | null; note?: string | null }
+export interface Goal { id: string; name: string; target: number; saved: number; monthly: number; deadline: string; contributions?: GoalContribution[]; savedThisMonth?: number }
+export interface ContributionIn { amount: number; date: string; note?: string | null }
 export interface GoalProjection { goalId: string; etaMonth: string; requiredMonthly: number; onTrack: boolean }
 
 export interface MerchantRule { id: string; merchant: string; categoryId: string; kind?: TxKind | null }

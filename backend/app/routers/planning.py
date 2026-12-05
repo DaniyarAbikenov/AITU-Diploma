@@ -14,6 +14,7 @@ from app.insights.snapshot import Snapshot
 from app.models import (
     Category,
     Goal,
+    GoalContribution,
     IncomeLink,
     IncomeSource,
     Obligation,
@@ -29,6 +30,8 @@ from app.schemas import (
     CalendarMonth,
     DtiPaymentOut,
     DtiPointOut,
+    GoalContributionIn,
+    GoalContributionOut,
     GoalIn,
     GoalOut,
     GoalProjectionOut,
@@ -677,16 +680,34 @@ def unlink_receipt(inc_id: PathId, tx_id: PathId, u: User = Depends(current_user
 
 
 # ---- goals
-def goal_out(g: Goal, u: User) -> GoalOut:
+def _contribution(db: Session, c: GoalContribution) -> GoalContributionOut:
+    out = GoalContributionOut(id=str(c.id), date=c.on.isoformat(), amount=to_major(c.applied_minor), note=c.note)
+    t = db.get(Transaction, c.transaction_id) if c.transaction_id else None
+    if t is not None:
+        out.transactionId = str(t.id)
+        for x in goal_svc.legs(db, t):
+            if x.amount_minor < 0:
+                out.fromAccountId = str(x.account_id)
+            else:
+                out.toAccountId = str(x.account_id)
+    return out
+
+
+def goal_out(db: Session, g: Goal, u: User) -> GoalOut:
     proj = goal_svc.projection(g.target_minor / 100, g.saved_minor / 100, g.monthly_minor / 100, g.deadline, as_of(u))
+    rows = list(db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)
+                           .order_by(GoalContribution.on.desc(), GoalContribution.id.desc())))
+    month = month_key(as_of(u))
     return GoalOut(id=str(g.id), name=g.name, target=to_major(g.target_minor), saved=to_major(g.saved_minor),
                    monthly=to_major(g.monthly_minor), deadline=g.deadline,
-                   projection=GoalProjectionOut(goalId=str(g.id), **proj))
+                   projection=GoalProjectionOut(goalId=str(g.id), **proj),
+                   contributions=[_contribution(db, c) for c in rows],
+                   savedThisMonth=to_major(sum(c.applied_minor for c in rows if month_key(c.on) == month)))
 
 
 @router.get("/goals", response_model=list[GoalOut])
 def goals(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [goal_out(g, u) for g in db.scalars(select(Goal).where(Goal.user_id == u.id).order_by(Goal.id))]
+    return [goal_out(db, g, u) for g in db.scalars(select(Goal).where(Goal.user_id == u.id).order_by(Goal.id))]
 
 
 @router.post("/goals", response_model=Ok, status_code=201)
@@ -699,9 +720,37 @@ def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depend
 
 @router.delete("/goals/{goal_id}", response_model=Ok)
 def delete_goal(goal_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.delete(_own(db, Goal, goal_id, u, "Цель"))
+    g = _own(db, Goal, goal_id, u, "Цель")
+    goal_svc.drop_goal(db, g.id)  # the operations stay
+    db.delete(g)
     db.commit()
     return Ok()
+
+
+@router.post("/goals/{goal_id}/contributions", response_model=GoalOut, status_code=201)
+def add_contribution(goal_id: PathId, body: GoalContributionIn, u: User = Depends(current_user),
+                     db: Session = Depends(get_db)):
+    """Money already set aside. A move between accounts is POST /transfers with goalId."""
+    g = _own(db, Goal, goal_id, u, "Цель")
+    on = date.fromisoformat(body.date)
+    if on > as_of(u):
+        raise ApiError(422, "Вложение не может быть в будущем")
+    goal_svc.contribute(db, g, to_minor(body.amount), on, note=(body.note or "").strip() or None)
+    db.commit()
+    return goal_out(db, g, u)
+
+
+@router.delete("/goals/{goal_id}/contributions/{contribution_id}", response_model=GoalOut)
+def delete_contribution(goal_id: PathId, contribution_id: PathId, u: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    """Take the money out of the goal. A transfer behind it stays among the operations."""
+    g = _own(db, Goal, goal_id, u, "Цель")
+    c = db.get(GoalContribution, contribution_id)
+    if c is None or c.goal_id != g.id:
+        raise ApiError(404, "Вложение не найдено")
+    goal_svc.withdraw(db, c)
+    db.commit()
+    return goal_out(db, g, u)
 
 
 _ = date  # (date kept for type-checkers on query params)

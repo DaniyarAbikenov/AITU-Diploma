@@ -447,6 +447,20 @@ class Goal(Base):
     deadline: Mapped[str] = mapped_column(String(7))  # YYYY-MM
 
 
+class GoalContribution(Base):
+    """Money put towards a goal: a move between own accounts (`transaction_id`) or the user's word that it is set
+    aside. `applied_minor` is what of it is in the goal's saved amount now (app/services/goals.py)."""
+    __tablename__ = "goal_contributions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"), index=True)
+    transaction_id: Mapped[int | None] = mapped_column(Integer, nullable=True, unique=True)
+    amount_minor: Mapped[int] = mapped_column(BigInteger)  # tenge
+    applied_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    on: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
 class SavedScenario(Base):
     __tablename__ = "scenarios"
     id: Mapped[int] = mapped_column(primary_key=True)

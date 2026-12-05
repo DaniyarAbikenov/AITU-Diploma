@@ -2,6 +2,7 @@
  "routes": {
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
+  "DELETE /goals/{goal_id}/contributions/{contribution_id}": "200 GoalOut",
   "DELETE /income-sources/{inc_id}": "200 Ok",
   "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
@@ -74,6 +75,7 @@
   "POST /auth/register": "201 AuthOut",
   "POST /daily-needs": "201 Ok",
   "POST /goals": "201 Ok",
+  "POST /goals/{goal_id}/contributions": "201 GoalOut",
   "POST /imports": "201 ImportReportOut",
   "POST /imports/preview": "200 ImportPreviewOut",
   "POST /income-allocations/{tx_id}": "200 Ok",
@@ -106,7 +108,8 @@
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
-  "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut"
+  "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut",
+  "PUT /transactions/{tx_id}/goal": "200 TransactionOut"
  },
  "schemas": {
   "AccountOut": {
@@ -219,13 +222,24 @@
    "payments": "integer?",
    "status": "enum(check,incomplete_income,no_income,ok)?"
   },
+  "GoalContributionOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "fromAccountId": "null | string?",
+   "id": "string",
+   "note": "null | string?",
+   "toAccountId": "null | string?",
+   "transactionId": "null | string?"
+  },
   "GoalOut": {
+   "contributions": "[GoalContributionOut]?",
    "deadline": "string",
    "id": "string",
    "monthly": "integer | number",
    "name": "string",
    "projection": "GoalProjectionOut",
    "saved": "integer | number",
+   "savedThisMonth": "integer | number?",
    "target": "integer | number"
   },
   "GoalProjectionOut": {
@@ -563,6 +577,8 @@
    "categoryId": "string",
    "currency": "string",
    "date": "string",
+   "goalId": "null | string?",
+   "goalName": "null | string?",
    "id": "string",
    "internal": "boolean?",
    "kind": "enum(expense,income,income_interest,income_other,income_salary,transfer_own,transfer_third_party)?",

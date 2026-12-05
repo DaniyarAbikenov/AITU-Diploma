@@ -8,15 +8,17 @@ import { money } from "../model";
 import { GoalsScreen } from "../screens/GoalsScreen";
 import { Panel } from "../shared";
 import { Missing, Preliminary } from "./common";
+import { ContributeDialog, ContributionHistory } from "./GoalContribute";
 import type { LiveGoal, LiveProps } from "./types";
 
 const t = ru.live.goals;
 
 /** Goals from /api/v1/goals only: no demo goals here, amounts and dates come from the user. */
-export function LiveGoals({ goals, today, notify }: LiveProps) {
+export function LiveGoals({ goals, accounts, today, notify, go }: LiveProps) {
   const qc = useQueryClient();
   const [formOpen, setFormOpen] = useState(false),
-    [name, setName] = useState("");
+    [name, setName] = useState(""),
+    [investing, setInvesting] = useState<string | null>(null);
   const add = useMutation({
     mutationFn: api.addGoal,
     onSuccess: () => {
@@ -49,16 +51,25 @@ export function LiveGoals({ goals, today, notify }: LiveProps) {
         <Missing>{t.noMonthly}</Missing>
       ),
       t.required(money(g.projection.requiredMonthly)),
+      g.monthly > 0
+        ? t.thisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
+        : t.thisMonth(money(g.savedThisMonth ?? 0)),
+      <ContributionHistory goal={g} accounts={accounts} notify={notify} />,
     ],
     actions: (
-      <button
-        className="nav-text-button"
-        onClick={() => {
-          if (window.confirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
-        }}
-      >
-        <Trash2 size={14} /> {ru.common.delete}
-      </button>
+      <div className="nav-actions">
+        <button className="nav-primary" onClick={() => setInvesting(g.id)}>
+          {t.invest}
+        </button>
+        <button
+          className="nav-text-button"
+          onClick={() => {
+            if (window.confirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
+          }}
+        >
+          <Trash2 size={14} /> {ru.common.delete}
+        </button>
+      </div>
     ),
   });
   return (
@@ -81,6 +92,18 @@ export function LiveGoals({ goals, today, notify }: LiveProps) {
       }
       below={
         <>
+          {goals.length > 0 && <p className="nv-hint">{t.how}</p>}
+          {investing && (
+            <ContributeDialog
+              key={investing}
+              goal={goals.find((g) => g.id === investing)!}
+              accounts={accounts}
+              today={today}
+              onClose={() => setInvesting(null)}
+              onProfile={() => go("profile")}
+              notify={notify}
+            />
+          )}
           {formOpen && (
             <Panel title={t.add}>
               <div className="nav-actions">

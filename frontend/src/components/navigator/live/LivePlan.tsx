@@ -90,7 +90,7 @@ export function LivePlanMonth({
       key: `goal-${g.id}`,
       name: `Взнос: ${g.name}`,
       plan: money(g.monthly),
-      fact: "—",
+      fact: g.savedThisMonth ? money(g.savedThisMonth) : "—",
     })),
     ...(oneOff.length
       ? oneOff.map((x) => ({
