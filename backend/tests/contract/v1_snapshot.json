@@ -40,6 +40,7 @@
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
   "GET /obligations/dti-history": "200 [DtiPointOut]",
   "GET /obligations/dti-payments": "200 [DtiPaymentOut]",
+  "GET /obligations/payment-history": "200 [PaymentHistoryMonthOut]",
   "GET /obligations/{ob_id}/payment-candidates": "200 LinkCandidatesOut",
   "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
@@ -378,6 +379,20 @@
   },
   "Ok": {
    "ok": "boolean?"
+  },
+  "PaymentHistoryItemOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "left": "integer | number",
+   "name": "string",
+   "obligationId": "string",
+   "paid": "integer | number",
+   "status": "enum(marked,paid,partial,unknown,unpaid,upcoming)"
+  },
+  "PaymentHistoryMonthOut": {
+   "coveredDays": "integer",
+   "items": "[PaymentHistoryItemOut]?",
+   "month": "string"
   },
   "PaymentOut": {
    "amount": "integer | number",

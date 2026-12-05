@@ -1178,6 +1178,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recurring-rules/payment-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Оплата обязательств по прошлым месяцам */
+        get: operations["listPaymentHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/resilience": {
         parameters: {
             query?: never;
@@ -2365,6 +2382,21 @@ export interface components {
             /** @enum {string} */
             state: "todo" | "skipped" | "confirmed_none" | "done";
             step: number;
+        };
+        PaymentHistoryMonth: {
+            coveredDays: number;
+            items: {
+                amountMinor: components["schemas"]["AmountMinor"];
+                /** Format: date */
+                date: string;
+                leftMinor: components["schemas"]["AmountMinor"];
+                name: string;
+                obligationId: components["schemas"]["Id"];
+                paidMinor: components["schemas"]["AmountMinor"];
+                /** @enum {string} */
+                status: "paid" | "marked" | "partial" | "unpaid" | "unknown" | "upcoming";
+            }[];
+            month: string;
         };
         PersonalInflation: {
             contributions: {
@@ -5800,6 +5832,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchPreview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    listPaymentHistory: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PaymentHistoryMonth"][];
+                        meta: components["schemas"]["ReadMeta"];
+                    };
                 };
             };
             400: components["responses"]["ValidationError"];

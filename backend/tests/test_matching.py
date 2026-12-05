@@ -320,24 +320,38 @@ def test_upgrade_of_an_existing_database(tmp_path):
             c.execute(text(ins.format(3, 0)))
 
 
-def test_a_payment_can_be_marked_paid_by_hand(client):
+def test_a_payment_can_be_marked_paid_by_hand_and_past_months_show_what_was_not_found(client):
     """Tests run on 20 October."""
     email = f"mark-{uuid.uuid4().hex[:8]}@example.com"
     h = {"Authorization": f"Bearer {client.post(f'{API}/auth/register', json={'email': email, 'password': 'secret-test-12', 'name': 'T'}).json()['token']}"}
-    client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Gold", "kind": "current", "balance": 500_000,
-                                                    "balanceAsOf": "2026-10-19"})
+    a = client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Gold", "kind": "current", "balance": 500_000,
+                                                      "balanceAsOf": "2026-10-19"}).json()
     o = client.post(f"{API}/obligations", headers=h, json={"name": "Аренда квартиры", "kind": "rent", "amount": 100_000, "dayOfMonth": 25}).json()
+    paid = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-08-25", "amount": -100_000,
+                                                             "merchant": "Хозяин квартиры"}).json()["id"]
+    client.post(f"{API}/obligations/{o['id']}/payments", headers=h, json={"transactionId": paid})
+    client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-09-10", "amount": -500, "merchant": "Хлеб"})
+    client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-04-02", "amount": -500, "merchant": "Хлеб"})
 
-    def committed():
-        return client.get(f"{API}/money-plan", headers=h).json()["plan"]["committed"]
+    def history():
+        r = client.get(f"{API}/obligations/payment-history?months=4", headers=h)
+        assert r.status_code == 200, r.text
+        return {m["month"]: m["items"][0]["status"] for m in r.json()}
 
-    assert committed() == 100_000
+    assert history() == {"2026-10": "upcoming", "2026-09": "unpaid", "2026-08": "paid", "2026-07": "unknown"}
+    older = client.get(f"{API}/obligations/payment-history?months=8", headers=h).json()
+    assert {m["month"]: m["items"][0]["status"] for m in older}["2026-04"] == "unpaid"  # older than the snapshot window
+    plan = client.get(f"{API}/money-plan", headers=h).json()["plan"]
+    assert plan["committed"] == 100_000
     r = client.put(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h)
     assert r.status_code == 200 and r.json()["markedPaid"] == ["2026-10"] and r.json()["leftByMonth"]["2026-10"] == 0, r.text
-    assert client.put(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h).json()["markedPaid"] == ["2026-10"]
-    assert committed() == 0
+    client.put(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h)  # repeated: still one mark
+    client.put(f"{API}/obligations/{o['id']}/paid-months/2026-09", headers=h)
+    assert history() == {"2026-10": "marked", "2026-09": "marked", "2026-08": "paid", "2026-07": "unknown"}
+    assert client.get(f"{API}/money-plan", headers=h).json()["plan"]["committed"] == 0
     assert client.put(f"{API}/obligations/{o['id']}/paid-months/2027-02", headers=h).status_code == 422
     assert client.put(f"{API}/obligations/{o['id']}/paid-months/2026-13", headers=h).status_code in (400, 422)
-    assert client.delete(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h).json()["markedPaid"] == []
-    assert committed() == 100_000
+    r = client.delete(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h)
+    assert r.json()["markedPaid"] == ["2026-09"]
+    assert client.get(f"{API}/money-plan", headers=h).json()["plan"]["committed"] == 100_000
     assert client.delete(f"{API}/obligations/{o['id']}", headers=h).status_code == 200

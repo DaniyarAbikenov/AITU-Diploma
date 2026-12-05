@@ -218,7 +218,7 @@ describe("obligations and planned items", () => {
       1,
     );
   }, 20_000);
-  it("marks a payment paid by hand and takes the mark back", async () => {
+  it("marks a payment paid by hand and finds unpaid payments of past months", async () => {
     const slow = { timeout: 4000 };
     vi.spyOn(window, "confirm").mockReturnValue(true);
     db.obligations.push({
@@ -240,6 +240,14 @@ describe("obligations and planned items", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Снять отметку" }, slow));
     await waitFor(() => expect(gym().markedPaid).toHaveLength(0), slow);
 
+    fireEvent.click(screen.getByRole("button", { name: "Прошлые месяцы" }));
+    const d = within(dialog());
+    const item = async () =>
+      (await d.findAllByText("Абонемент в зал", {}, slow))[0].closest("li") as HTMLElement;
+    expect(within(await item()).getByText("Оплата не найдена")).toBeInTheDocument();
+    const before = d.getAllByText("Абонемент в зал").length;
+    fireEvent.click(within(await item()).getByRole("button", { name: "Отметить оплаченным" }));
+    await waitFor(() => expect(d.getAllByText("Абонемент в зал")).toHaveLength(before - 1), slow);
     db.obligations = db.obligations.filter((o) => o.id !== "gym");
   }, 20_000);
   it("plans a one-off expense and pays it partly", async () => {

@@ -106,6 +106,8 @@ export interface MatchPreview {
   error?: string | null; total: number; skipped: number;
   items: { transactionId: string; date: string; amount: number; currency: string; merchant: string; linkedTo?: string | null; linked?: boolean }[];
 }
+export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown" | "upcoming";
+export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
 export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility"; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null }

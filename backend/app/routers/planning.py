@@ -10,6 +10,7 @@ from app.core.errors import ApiError
 from app.core.inputs import Month, PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
+from app.insights.snapshot import Snapshot
 from app.models import (
     Category,
     Goal,
@@ -46,6 +47,8 @@ from app.schemas import (
     ObligationPaymentOut,
     ObligationsCalendarOut,
     Ok,
+    PaymentHistoryItemOut,
+    PaymentHistoryMonthOut,
     PickPaymentIn,
     PickReceiptIn,
     SavingsMaskIn,
@@ -55,6 +58,8 @@ from app.services import goals as goal_svc
 from app.services import income_links, matching
 from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
+from app.services.money_plan import covered_days
+from app.services.safe_to_spend import monthly_date
 
 router = APIRouter(tags=["planning"])
 
@@ -113,6 +118,42 @@ def _own(db: Session, model, item_id: int, user: User, what: str):
 def obligations(u: User = Depends(current_user), db: Session = Depends(get_db)):
     paid = matching.paid_by_month(db, u)
     return [ob_out(o, db, u, paid) for o in db.scalars(select(Obligation).where(Obligation.user_id == u.id).order_by(Obligation.id))]
+
+
+@router.get("/obligations/payment-history", response_model=list[PaymentHistoryMonthOut])
+def payment_history(months: int = Query(default=6, ge=1, le=24), u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Confirmed payments of the current and the previous months, newest first: what was paid and what was not found."""
+    s = Snapshot(db, u)
+    start = add_months(s.as_of.replace(day=1), 1 - months)
+    covered = covered_days(s, start, s.as_of)  # statements and the recent operations
+    covered |= set(db.scalars(select(eff_date).where(Transaction.user_id == u.id, Transaction.voided.is_(False),
+                                                     eff_date >= start, eff_date <= s.as_of)))  # older ones too
+    out = []
+    for k in range(months):
+        first = add_months(s.as_of.replace(day=1), -k)
+        key = month_key(first)
+        days = sum(1 for d in covered if month_key(d) == key)
+        items = []
+        for o in sorted(s.obligations, key=lambda x: (x.day_of_month, x.id)):
+            if not o.confirmed or (o.ends_at and key > o.ends_at):
+                continue
+            due = monthly_date(first.year, first.month, o.day_of_month)
+            amount, paid = s.obligation_month_minor(o, key), s.obligation_paid_minor(o, key)
+            left = s.obligation_left_minor(o, key)
+            if s.obligation_marked(o, key):
+                status = "marked"
+            elif paid and not left:
+                status = "paid"
+            elif due >= s.as_of:
+                status = "partial" if paid else "upcoming"
+            elif paid:
+                status = "partial"
+            else:
+                status = "unpaid" if days else "unknown"
+            items.append(PaymentHistoryItemOut(obligationId=str(o.id), name=o.name, date=due.isoformat(),
+                                               amount=to_major(amount), paid=to_major(paid), left=to_major(left), status=status))
+        out.append(PaymentHistoryMonthOut(month=key, coveredDays=days, items=items))
+    return out
 
 
 @router.put("/obligations/{ob_id}/paid-months/{month}", response_model=ObligationOut)

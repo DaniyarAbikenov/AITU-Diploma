@@ -2,7 +2,7 @@
 
 Составлено 29.11.2026 по коду ветки `dev` (`8a67d42`) и ТЗ v1.0 §15, §18–21. Контракт — [openapi-v2.yaml](openapi-v2.yaml), решения — [../adr](../adr/README.md).
 
-v2: 110 операций. По состоянию в v1: implemented 50, partial 35, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
+v2: 111 операций. По состоянию в v1: implemented 51, partial 35, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
 
 Пакет: 2 — финансовое ядро (E2), 3 — личный старт (E3), 4 — план и факт (E4), 5 — импорт и расчёты (E5), 6 — прогресс и пилот (E6). Размер: S — до дня, M — 1–3 дня, L — больше 3 дней. Оценка предварительная, по объёму кода, не по замерам.
 
@@ -80,6 +80,7 @@ v2: 110 операций. По состоянию в v1: implemented 50, partial
 | `GET /savings-masks` | `GET /savings-masks` | implemented | обёртка meta | 3 | S |
 | `POST /savings-masks` | `POST /savings-masks` | implemented | обёртка meta | 3 | S |
 | `DELETE /savings-masks/{mask_id}` | `DELETE /savings-masks/{id}` | implemented | обёртка meta | 3 | S |
+| `GET /obligations/payment-history` | `GET /recurring-rules/payment-history` | implemented | единицы, обёртка meta | 3 | S |
 | `PUT /obligations/{ob_id}/paid-months/{month}` | `PUT /recurring-rules/{id}/paid-months/{month}` | implemented | в v2 отдаётся список отметок | 3 | S |
 | `DELETE /obligations/{ob_id}/paid-months/{month}` | `DELETE /recurring-rules/{id}/paid-months/{month}` | implemented | в v2 отдаётся список отметок | 3 | S |
 | `POST /obligations/{ob_id}/match-rules` | `PATCH /recurring-rules/{id}` | partial | маска — отдельный ресурс, в v2 список `matchMasks` | 3 | S |

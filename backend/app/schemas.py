@@ -490,6 +490,23 @@ class SavingsMaskOut(BaseModel):
     operations: int  # outgoing operations counted as spending that the mask fits
 
 
+class PaymentHistoryItemOut(BaseModel):
+    obligationId: str
+    name: str
+    date: str  # the due date
+    amount: int | float
+    paid: int | float  # by linked operations
+    left: int | float
+    # unknown: no operations of that month are loaded, so nothing can be said
+    status: Literal["paid", "marked", "partial", "unpaid", "unknown", "upcoming"]
+
+
+class PaymentHistoryMonthOut(BaseModel):
+    month: str
+    coveredDays: int  # days of the month the loaded data speaks about
+    items: list[PaymentHistoryItemOut] = []
+
+
 class PickPaymentIn(InModel):
     transactionId: str = Field(max_length=20)
 

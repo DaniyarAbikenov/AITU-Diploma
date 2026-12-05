@@ -12,7 +12,7 @@ import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import { LinkDialog } from "./LinkDialog";
-import { MarkPaidButton } from "./PaymentHistory";
+import { MarkPaidButton, PaymentHistoryDialog } from "./PaymentHistory";
 import { ReceiptLines, ReceiptsDialog } from "./IncomeReceipts";
 import { RuleLine } from "./RuleEditor";
 
@@ -129,7 +129,8 @@ export function ObligationsPanel({
 }) {
   const [editing, setEditing] = useState<Obligation | "new" | null>(null),
     [linking, setLinking] = useState<string | null>(null),
-    [showRejected, setShowRejected] = useState(false);
+    [showRejected, setShowRejected] = useState(false),
+    [history, setHistory] = useState(false);
   const decide = useWrite(
     ({ id, d }: { id: string; d: Decision }) => api.decideObligation(id, d),
     () => notify(ru.crud.saved),
@@ -212,7 +213,19 @@ export function ObligationsPanel({
           {showRejected && <div className="nav-live-list">{rejected.map(row)}</div>}
         </>
       )}
+      <button className="nav-secondary" onClick={() => setHistory(true)}>
+        {ru.paidMarks.open}
+      </button>
       <FormError error={decide.error || remove.error} />
+      <PaymentHistoryDialog
+        open={history}
+        onClose={() => setHistory(false)}
+        onLink={(id) => {
+          setHistory(false);
+          setLinking(id);
+        }}
+        notify={notify}
+      />
       <LinkDialog
         key={linking ?? "none"}
         obligation={active.find((o) => o.id === linking) ?? null}

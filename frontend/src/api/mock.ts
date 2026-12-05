@@ -2,7 +2,7 @@
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, BalancePoint, Category, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
-  Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
+  Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
 } from "./types";
 import { liveSnapshot } from "@/lib/navigator-live";
@@ -432,7 +432,7 @@ export function obligationPayments(id: string): ObligationPayment[] {
   const o = db.obligations.find((x) => x.id === id)!;
   return rowsOf(o).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, month: t.date.slice(0, 7), manual: matchPicked.get(t.id) === id, rejected: matchRejected.has(`${id}:${t.id}`) }));
 }
-/** Mock of manual paid marks. */
+/** Mock of manual paid marks and the history of payments: the server also counts linked operations. */
 export function markPaid(id: string, month: string, paid: boolean): Obligation {
   const o = db.obligations.find((x) => x.id === id)!;
   const rest = (o.markedPaid ?? []).filter((x) => x !== month);
@@ -441,6 +441,19 @@ export function markPaid(id: string, month: string, paid: boolean): Obligation {
   if (paid) left[month] = 0; else delete left[month];
   o.leftByMonth = left;
   return o;
+}
+export function paymentHistory(months: number): PaymentHistoryMonth[] {
+  const [y, m] = AS_OF.split("-").map(Number);
+  return Array.from({ length: months }, (_, k) => {
+    const month = new Date(Date.UTC(y, m - 1 - k, 1)).toISOString().slice(0, 7);
+    const items = db.obligations.filter((o) => o.confirmed && !o.rejected).map((o) => {
+      const date = `${month}-${String(Math.min(o.dayOfMonth, 28)).padStart(2, "0")}`;
+      const marked = !!o.markedPaid?.includes(month);
+      const status = marked ? "marked" as const : date >= AS_OF ? "upcoming" as const : "unpaid" as const;
+      return { obligationId: o.id, name: o.name, date, amount: o.amount, paid: 0, left: marked ? 0 : o.amount, status };
+    });
+    return { month, coveredDays: 28, items };
+  });
 }
 export function paymentCandidates(id: string, query: string, limit: number): LinkCandidates {
   const rows = db.transactions.filter((t) => t.amount < 0 && !t.voided && !t.internal && matchesMask(query, t.merchant)).sort((a, b) => b.date.localeCompare(a.date));

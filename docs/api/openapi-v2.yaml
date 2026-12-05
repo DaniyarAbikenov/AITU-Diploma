@@ -1934,6 +1934,39 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/payment-history:
+    get:
+      operationId: listPaymentHistory
+      tags: [planning]
+      summary: Оплата обязательств по прошлым месяцам
+      x-v1-status: implemented
+      x-v1-routes: [GET /obligations/payment-history]
+      parameters:
+      - name: months
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 24}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 24
+                    items: {$ref: '#/components/schemas/PaymentHistoryMonth'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /recurring-rules/{id}/paid-months/{month}:
     put:
       operationId: markPaymentPaid
@@ -4462,6 +4495,25 @@ components:
         pattern: {type: string, maxLength: 200}
         operations: {type: integer, minimum: 0}
       required: [id, pattern, operations]
+    PaymentHistoryMonth:
+      type: object
+      properties:
+        month: {type: string}
+        coveredDays: {type: integer, minimum: 0}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              obligationId: {$ref: '#/components/schemas/Id'}
+              name: {type: string}
+              date: {type: string, format: date}
+              amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+              paidMinor: {$ref: '#/components/schemas/AmountMinor'}
+              leftMinor: {$ref: '#/components/schemas/AmountMinor'}
+              status: {type: string, enum: [paid, marked, partial, unpaid, unknown, upcoming]}
+            required: [obligationId, name, date, amountMinor, paidMinor, leftMinor, status]
+      required: [month, coveredDays, items]
     MatchPreviewRequest:
       type: object
       properties:
