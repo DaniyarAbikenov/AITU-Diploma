@@ -318,3 +318,26 @@ def test_upgrade_of_an_existing_database(tmp_path):
         c.execute(text(ins.format(2, 1)))  # a rejected pair does not block the live one
         with pytest.raises(Exception, match="UNIQUE"):
             c.execute(text(ins.format(3, 0)))
+
+
+def test_a_payment_can_be_marked_paid_by_hand(client):
+    """Tests run on 20 October."""
+    email = f"mark-{uuid.uuid4().hex[:8]}@example.com"
+    h = {"Authorization": f"Bearer {client.post(f'{API}/auth/register', json={'email': email, 'password': 'secret-test-12', 'name': 'T'}).json()['token']}"}
+    client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Gold", "kind": "current", "balance": 500_000,
+                                                    "balanceAsOf": "2026-10-19"})
+    o = client.post(f"{API}/obligations", headers=h, json={"name": "Аренда квартиры", "kind": "rent", "amount": 100_000, "dayOfMonth": 25}).json()
+
+    def committed():
+        return client.get(f"{API}/money-plan", headers=h).json()["plan"]["committed"]
+
+    assert committed() == 100_000
+    r = client.put(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h)
+    assert r.status_code == 200 and r.json()["markedPaid"] == ["2026-10"] and r.json()["leftByMonth"]["2026-10"] == 0, r.text
+    assert client.put(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h).json()["markedPaid"] == ["2026-10"]
+    assert committed() == 0
+    assert client.put(f"{API}/obligations/{o['id']}/paid-months/2027-02", headers=h).status_code == 422
+    assert client.put(f"{API}/obligations/{o['id']}/paid-months/2026-13", headers=h).status_code in (400, 422)
+    assert client.delete(f"{API}/obligations/{o['id']}/paid-months/2026-10", headers=h).json()["markedPaid"] == []
+    assert committed() == 100_000
+    assert client.delete(f"{API}/obligations/{o['id']}", headers=h).status_code == 200

@@ -521,6 +521,7 @@ class ObligationOut(BaseModel):
     matchRules: list[MatchRuleOut] = []
     linkedOperations: int = 0
     # months with linked operations: what is paid (tenge) and what is left (0 = paid)
+    markedPaid: list[str] = []  # months the user marked as paid by hand
     paidByMonth: dict[str, int | float] = {}
     leftByMonth: dict[str, int | float] = {}
 

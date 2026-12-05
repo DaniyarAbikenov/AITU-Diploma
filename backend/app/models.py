@@ -266,6 +266,17 @@ class ObligationLink(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class ObligationPaidMark(Base):
+    """The user's word that the payment of this month is paid, without a linked operation (cash, another account)."""
+    __tablename__ = "obligation_paid_marks"
+    __table_args__ = (UniqueConstraint("obligation_id", "month", name="uq_paid_mark"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    month: Mapped[str] = mapped_column(String(7))  # YYYY-MM of the due date
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class IncomeSource(Base):
     __tablename__ = "income_sources"
     id: Mapped[int] = mapped_column(primary_key=True)

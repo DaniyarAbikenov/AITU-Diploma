@@ -1934,6 +1934,79 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/paid-months/{month}:
+    put:
+      operationId: markPaymentPaid
+      tags: [planning]
+      summary: Отметить месяц оплаченным
+      x-v1-status: implemented
+      x-v1-routes: ['PUT /obligations/{ob_id}/paid-months/{month}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: month
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  markedPaid:
+                    type: array
+                    maxItems: 100
+                    items: {type: string}
+                required: [markedPaid]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    delete:
+      operationId: unmarkPaymentPaid
+      tags: [planning]
+      summary: Снять отметку об оплате
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /obligations/{ob_id}/paid-months/{month}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: month
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  markedPaid:
+                    type: array
+                    maxItems: 100
+                    items: {type: string}
+                required: [markedPaid]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /recurring-rules/match-preview:
     post:
       operationId: previewMatchMask

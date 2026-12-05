@@ -85,11 +85,13 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
 
     accounts = db.scalars(select(Account).where(Account.user_id == user.id)).all()
     paid = matching.paid_by_month(db, user)
+    marked = matching.marked_months(db, user)
     linked = {p.transaction.id for p in matching.paid_links(db, user)}
 
     def ob(o: Obligation) -> Ob:
         amount = _rule_amount(db, user, o, as_of)
         left = {m: matching.left_minor(round(amount * 100), v) / 100 for m, v in paid.get(o.id, {}).items()}
+        left.update(dict.fromkeys(marked.get(o.id, ()), 0.0))
         return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left)
 
     obligations = [

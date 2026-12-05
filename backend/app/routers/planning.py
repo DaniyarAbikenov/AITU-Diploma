@@ -18,6 +18,7 @@ from app.models import (
     Obligation,
     ObligationLink,
     ObligationMatchRule,
+    ObligationPaidMark,
     SavingsMask,
     Transaction,
     User,
@@ -77,6 +78,8 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
             c = rule_svc.compute(db, u, "obligation", o.id, m, as_of(u))
             due = o.amount_minor if c is None or c.amount is None else int(c.amount * 100)
             out.paidByMonth[m], out.leftByMonth[m] = to_major(v), to_major(matching.left_minor(due, v))
+        out.markedPaid = sorted(matching.marked_months(db, u).get(o.id, ()))
+        out.leftByMonth.update(dict.fromkeys(out.markedPaid, 0))
     return out
 
 
@@ -110,6 +113,28 @@ def _own(db: Session, model, item_id: int, user: User, what: str):
 def obligations(u: User = Depends(current_user), db: Session = Depends(get_db)):
     paid = matching.paid_by_month(db, u)
     return [ob_out(o, db, u, paid) for o in db.scalars(select(Obligation).where(Obligation.user_id == u.id).order_by(Obligation.id))]
+
+
+@router.put("/obligations/{ob_id}/paid-months/{month}", response_model=ObligationOut)
+def mark_paid(ob_id: PathId, month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The user's word that this month's payment is paid. Nothing is booked; the limit stops subtracting it."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    if o.rejected:
+        raise ApiError(409, "Платёж отклонён")
+    if month > month_key(add_months(as_of(u).replace(day=1), 1)):
+        raise ApiError(422, "Отметить можно прошлые месяцы, текущий и следующий")
+    if month not in matching.marked_months(db, u).get(o.id, ()):
+        db.add(ObligationPaidMark(user_id=u.id, obligation_id=o.id, month=month))
+        db.commit()
+    return ob_out(o, db, u)
+
+
+@router.delete("/obligations/{ob_id}/paid-months/{month}", response_model=ObligationOut)
+def unmark_paid(ob_id: PathId, month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    db.execute(delete(ObligationPaidMark).where(ObligationPaidMark.obligation_id == o.id, ObligationPaidMark.month == month))
+    db.commit()
+    return ob_out(o, db, u)
 
 
 @router.post("/obligations", response_model=ObligationOut, status_code=201)

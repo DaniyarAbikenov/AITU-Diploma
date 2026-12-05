@@ -12,7 +12,15 @@ from datetime import date
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import Obligation, ObligationLink, ObligationMatchRule, PlannedSettlement, Transaction, User
+from app.models import (
+    Obligation,
+    ObligationLink,
+    ObligationMatchRule,
+    ObligationPaidMark,
+    PlannedSettlement,
+    Transaction,
+    User,
+)
 from app.services import fx
 from app.services.accounts import eff_amount, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
@@ -128,6 +136,7 @@ def unlink(db: Session, user: User, link: ObligationLink, t: Transaction) -> Non
 def drop_obligation(db: Session, obligation_id: int) -> None:
     db.execute(delete(ObligationLink).where(ObligationLink.obligation_id == obligation_id))
     db.execute(delete(ObligationMatchRule).where(ObligationMatchRule.obligation_id == obligation_id))
+    db.execute(delete(ObligationPaidMark).where(ObligationPaidMark.obligation_id == obligation_id))
 
 
 def period_of(day_of_month: int, on: date) -> str:
@@ -174,6 +183,15 @@ def paid_by_month(db: Session, user: User) -> dict[int, dict[str, int]]:
     out: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for p in paid_links(db, user):
         out[p.obligation.id][p.month] += kzt_minor(db, p.transaction) or 0
+    return out
+
+
+def marked_months(db: Session, user: User) -> dict[int, set[str]]:
+    """Obligation id -> months the user marked as paid."""
+    out: dict[int, set[str]] = defaultdict(set)
+    for o, m in db.execute(select(ObligationPaidMark.obligation_id, ObligationPaidMark.month)
+                           .where(ObligationPaidMark.user_id == user.id)):
+        out[o].add(m)
     return out
 
 

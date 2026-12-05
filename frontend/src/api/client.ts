@@ -98,6 +98,7 @@ export const api = {
   updateMatchRule: (id: string, ruleId: string, pattern: string) => call<T.Obligation>(`/obligations/${id}/match-rules/${ruleId}`, () => m.saveMatchRule(id, pattern, ruleId), body("PATCH", { pattern })),
   deleteMatchRule: (id: string, ruleId: string) => call<T.Obligation>(`/obligations/${id}/match-rules/${ruleId}`, () => m.deleteMatchRule(id, ruleId), { method: "DELETE" }),
   obligationPayments: (id: string) => call<T.ObligationPayment[]>(`/obligations/${id}/payments`, () => m.obligationPayments(id)),
+  markPaid: (id: string, month: string, paid: boolean) => call<T.Obligation>(`/obligations/${id}/paid-months/${month}`, () => m.markPaid(id, month, paid), { method: paid ? "PUT" : "DELETE" }),
   paymentCandidates: (id: string, query: string, limit: number) => call<T.LinkCandidates>(`/obligations/${id}/payment-candidates?` + new URLSearchParams({ q: query, limit: String(limit) }), () => m.paymentCandidates(id, query, limit)),
   pickPayment: (id: string, transactionId: string) => call<T.Obligation>(`/obligations/${id}/payments`, () => m.pickPayment(id, transactionId), body("POST", { transactionId })),
   decideMatch: (id: string, txId: string, reject: boolean) => call(`/obligations/${id}/payments/${txId}/${reject ? "reject" : "restore"}`, () => m.decideMatch(id, txId, reject), { method: "POST" }),

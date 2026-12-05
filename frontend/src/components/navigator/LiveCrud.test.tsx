@@ -218,6 +218,30 @@ describe("obligations and planned items", () => {
       1,
     );
   }, 20_000);
+  it("marks a payment paid by hand and takes the mark back", async () => {
+    const slow = { timeout: 4000 };
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    db.obligations.push({
+      id: "gym",
+      name: "Абонемент в зал",
+      kind: "subscription",
+      amount: 15_000,
+      dayOfMonth: 2,
+      confirmed: true,
+    });
+    const gym = () => db.obligations.find((o) => o.id === "gym")!;
+    await open("Календарь");
+    const row = async () =>
+      (await screen.findAllByText("Абонемент в зал"))
+        .map((e) => e.closest(".nav-live-row"))
+        .find(Boolean) as HTMLElement;
+    fireEvent.click(within(await row()).getByRole("button", { name: "Отметить оплаченным" }));
+    await waitFor(() => expect(gym().markedPaid).toHaveLength(1), slow);
+    fireEvent.click(await screen.findByRole("button", { name: "Снять отметку" }, slow));
+    await waitFor(() => expect(gym().markedPaid).toHaveLength(0), slow);
+
+    db.obligations = db.obligations.filter((o) => o.id !== "gym");
+  }, 20_000);
   it("plans a one-off expense and pays it partly", async () => {
     await open("Календарь");
     fireEvent.click(

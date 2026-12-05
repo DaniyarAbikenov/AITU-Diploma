@@ -432,6 +432,16 @@ export function obligationPayments(id: string): ObligationPayment[] {
   const o = db.obligations.find((x) => x.id === id)!;
   return rowsOf(o).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, month: t.date.slice(0, 7), manual: matchPicked.get(t.id) === id, rejected: matchRejected.has(`${id}:${t.id}`) }));
 }
+/** Mock of manual paid marks. */
+export function markPaid(id: string, month: string, paid: boolean): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  const rest = (o.markedPaid ?? []).filter((x) => x !== month);
+  o.markedPaid = paid ? [...rest, month].sort() : rest;
+  const left = { ...o.leftByMonth };
+  if (paid) left[month] = 0; else delete left[month];
+  o.leftByMonth = left;
+  return o;
+}
 export function paymentCandidates(id: string, query: string, limit: number): LinkCandidates {
   const rows = db.transactions.filter((t) => t.amount < 0 && !t.voided && !t.internal && matchesMask(query, t.merchant)).sort((a, b) => b.date.localeCompare(a.date));
   return { total: rows.length, items: rows.slice(0, limit).map((t) => {

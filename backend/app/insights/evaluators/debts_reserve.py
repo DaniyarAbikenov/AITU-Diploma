@@ -68,8 +68,8 @@ def r089(s: Snapshot) -> Signal:
         due = monthly_date(s.as_of.year, s.as_of.month, o.day_of_month)
         if due >= s.as_of - timedelta(days=grace):
             continue
-        if s.obligation_paid_minor(o, s.month) and not s.obligation_left_minor(o, s.month):
-            continue  # paid by a linked operation
+        if s.obligation_settled(o, s.month):
+            continue  # paid by a linked operation or marked as paid
         amount = s.obligation_month_minor(o, s.month)
         paid = [t for t in s.transactions if t.category_id == "credit" and -s.amount(t) >= amount * 0.9
                 and abs((s.day(t) - due).days) <= grace + 3]

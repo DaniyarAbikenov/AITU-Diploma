@@ -40,6 +40,7 @@ from app.models import (
     Obligation,
     ObligationLink,
     ObligationMatchRule,
+    ObligationPaidMark,
     PlannedPayment,
     PlannedSettlement,
     ResilienceSnapshot,
@@ -165,7 +166,7 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
 
 
 def _erase(db: Session, u: User) -> None:
-    for model in (SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
+    for model in (ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Goal, SavedScenario,
                   InsightDismissal, ResilienceSnapshot):

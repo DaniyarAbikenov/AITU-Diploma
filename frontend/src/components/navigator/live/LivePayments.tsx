@@ -12,6 +12,7 @@ import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import { LinkDialog } from "./LinkDialog";
+import { MarkPaidButton } from "./PaymentHistory";
 import { ReceiptLines, ReceiptsDialog } from "./IncomeReceipts";
 import { RuleLine } from "./RuleEditor";
 
@@ -75,7 +76,10 @@ function DecisionButtons({
 
 /** Paid or partly paid this month by linked operations. */
 function PaidPill({ o }: { o: Obligation }) {
-  const left = o.leftByMonth?.[todayIn().slice(0, 7)];
+  const month = todayIn().slice(0, 7);
+  const left = o.leftByMonth?.[month];
+  if (o.markedPaid?.includes(month))
+    return <span className="nav-pill ok">{ru.paidMarks.pill}</span>;
   if (left == null) return null;
   return (
     <span className={`nav-pill ${left === 0 ? "ok" : "warn"}`}>
@@ -164,6 +168,7 @@ export function ObligationsPanel({
           busy={decide.isPending}
           decide={(d) => decide.mutate({ id: o.id, d })}
         />
+        <MarkPaidButton o={o} notify={notify} />
         {!o.rejected && (
           <button className="nav-text-button" onClick={() => setLinking(o.id)}>
             {ru.match.open}

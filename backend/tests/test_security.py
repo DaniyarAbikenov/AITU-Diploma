@@ -216,17 +216,19 @@ def pair(client):
         x["rule"] = client.get(f"{API}/merchant-rules", headers=h).json()[0]["id"]
         client.put(f"{API}/allocation-rules", headers=h, json=[{"name": "Налог", "kind": "tax", "mode": "percent", "value": 3}])
         x["mask"] = post(h, "/savings-masks", {"pattern": f"MARK-{who}"}).json()[0]["id"]
+        x["month"] = d[:7]
         ids[who] = x
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"mask_id": "mask", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+PARAM = {"mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob"}
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /transactions/{tx_id}/kind": {"kind": "income"}, "PATCH /obligations/{ob_id}": {"amount": 1},
         "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
-        "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"}, "POST /income-sources/{inc_id}/receipts": {"transactionId": "1"},
+        "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},
+        "PUT /obligations/{ob_id}/paid-months/{month}": {}, "POST /income-sources/{inc_id}/receipts": {"transactionId": "1"},
         "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},

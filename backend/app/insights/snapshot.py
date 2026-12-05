@@ -189,8 +189,22 @@ class Snapshot:
     def obligation_paid_minor(self, o: Obligation, month: str) -> int:
         return self._paid_by_month.get(o.id, {}).get(month, 0)
 
+    @cached_property
+    def _marked(self) -> dict[int, set[str]]:
+        return matching.marked_months(self.db, self.user)
+
+    def obligation_marked(self, o: Obligation, month: str) -> bool:
+        return month in self._marked.get(o.id, ())
+
+    def obligation_settled(self, o: Obligation, month: str) -> bool:
+        """Marked as paid by the user, or covered by linked operations."""
+        return self.obligation_marked(o, month) or bool(
+            self.obligation_paid_minor(o, month) and not self.obligation_left_minor(o, month))
+
     def obligation_left_minor(self, o: Obligation, month: str) -> int:
-        """What is still to be paid this month: linked operations reduce it."""
+        """What is still to be paid this month: linked operations reduce it, the user's mark closes it."""
+        if self.obligation_marked(o, month):
+            return 0
         return matching.left_minor(self.obligation_month_minor(o, month), self.obligation_paid_minor(o, month))
 
     @cached_property
@@ -245,8 +259,8 @@ class Snapshot:
     def sts_monthly(self) -> list[tuple]:
         months = rule_svc.months_ahead(self.as_of, 4)
         return [(o.day_of_month, o.amount_minor, o.name, f"ob_{o.id}", o.ends_at,
-                 {m: self.obligation_left_minor(o, m) if self.obligation_paid_minor(o, m)
-                  else self.rule_amount_minor("obligation", o.id, m) for m in months})
+                 {m: self.obligation_left_minor(o, m)
+                  if self.obligation_paid_minor(o, m) or self.obligation_marked(o, m) else self.rule_amount_minor("obligation", o.id, m) for m in months})
                 for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:

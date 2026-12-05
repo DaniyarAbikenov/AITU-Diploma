@@ -8,6 +8,7 @@
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
   "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
+  "DELETE /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
@@ -100,6 +101,7 @@
   "POST /transfers/link": "200 [TransactionOut]",
   "PUT /allocation-rules": "200 any",
   "PUT /daily-needs/{need_id}": "200 Ok",
+  "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
   "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut"
  },
@@ -352,6 +354,7 @@
    "kind": "enum(credit,installment,rent,subscription,utility)",
    "leftByMonth": "map<integer | number>?",
    "linkedOperations": "integer?",
+   "markedPaid": "[string]?",
    "matchRules": "[MatchRuleOut]?",
    "name": "string",
    "paidByMonth": "map<integer | number>?",
