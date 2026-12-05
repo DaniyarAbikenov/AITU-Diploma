@@ -10,6 +10,7 @@
   "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
+  "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
   "DELETE /scenarios/{scenario_id}": "200 Ok",
   "DELETE /transactions/{tx_id}": "200 Ok",
   "GET /accounts": "200 [AccountOut]",
@@ -46,6 +47,7 @@
   "GET /resilience": "200 ResilienceOut",
   "GET /resilience/history": "200 [ResilienceHistoryPoint]",
   "GET /rules/variables": "200 [RuleVariableOut]",
+  "GET /savings-masks": "200 [SavingsMaskOut]",
   "GET /scenarios": "200 [SavedScenarioOut]",
   "GET /scenarios/presets": "200 [ScenarioPresetOut]",
   "GET /transactions": "200 [TransactionOut]",
@@ -87,6 +89,7 @@
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /rules/preview": "200 RulePreviewOut",
+  "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /scenarios": "201 Ok",
   "POST /scenarios/run": "200 ScenarioResultOut",
   "POST /transactions": "201 TransactionOut",
@@ -111,6 +114,7 @@
    "balanceSource": "enum(manual,statement) | null?",
    "bank": "string",
    "confirmed": "boolean?",
+   "countTopups": "boolean?",
    "currency": "enum(EUR,KZT,RUB,USD)",
    "currentBalance": "integer | null | number?",
    "currentBalanceKzt": "integer | null | number?",
@@ -471,6 +475,11 @@
    "id": "string",
    "name": "string",
    "shocks": "[Shock]"
+  },
+  "SavingsMaskOut": {
+   "id": "string",
+   "operations": "integer",
+   "pattern": "string"
   },
   "ScenarioPresetOut": {
    "description": "string",

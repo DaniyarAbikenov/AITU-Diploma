@@ -1211,6 +1211,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/savings-masks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Маски пополнений накоплений, считающихся тратой */
+        get: operations["listSavingsMasks"];
+        put?: never;
+        /** Добавить маску пополнения накоплений */
+        post: operations["addSavingsMask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/savings-masks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить маску пополнения накоплений */
+        delete: operations["deleteSavingsMask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scenarios": {
         parameters: {
             query?: never;
@@ -2614,6 +2649,11 @@ export interface components {
             planId?: components["schemas"]["Id"] | null;
             poolMinor?: components["schemas"]["AmountMinor"] | null;
             safeDailyMinor?: components["schemas"]["AmountMinor"] | null;
+        };
+        SavingsMask: {
+            id: components["schemas"]["Id"];
+            operations: number;
+            pattern: string;
         };
         Scenario: {
             baseRunId?: components["schemas"]["Id"] | null;
@@ -5780,6 +5820,107 @@ export interface operations {
             401: components["responses"]["SessionExpired"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    listSavingsMasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SavingsMask"][];
+                        meta: components["schemas"]["ReadMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    addSavingsMask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pattern: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SavingsMask"][];
+                        meta: components["schemas"]["ReadMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["TemporarilyUnavailable"];
+        };
+    };
+    deleteSavingsMask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SavingsMask"][];
+                        meta: components["schemas"]["ReadMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["SessionExpired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["TemporarilyUnavailable"];

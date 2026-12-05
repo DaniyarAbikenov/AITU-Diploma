@@ -176,7 +176,7 @@ def transfer_candidates(db: Session, user: User) -> list[tuple[Transaction, list
     amount and currency within +-1 day."""
     txs = db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.internal.is_(False),
                                                Transaction.user_kind.is_(None), Transaction.voided.is_(False),
-                                               Transaction.category_id == "transfers")).all()
+                                               Transaction.category_id.in_(("transfers", "savings")))).all()
     outs = [t for t in txs if t.amount_minor < 0]
     ins = [t for t in txs if t.amount_minor > 0]
     out = []

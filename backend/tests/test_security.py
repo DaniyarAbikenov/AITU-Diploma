@@ -215,11 +215,12 @@ def pair(client):
         post(h, "/transactions/bulk-categorize", {"merchant": f"MARK-{who}", "category": "food"})
         x["rule"] = client.get(f"{API}/merchant-rules", headers=h).json()[0]["id"]
         client.put(f"{API}/allocation-rules", headers=h, json=[{"name": "Налог", "kind": "tax", "mode": "percent", "value": 3}])
+        x["mask"] = post(h, "/savings-masks", {"pattern": f"MARK-{who}"}).json()[0]["id"]
         ids[who] = x
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+PARAM = {"mask_id": "mask", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob"}
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},

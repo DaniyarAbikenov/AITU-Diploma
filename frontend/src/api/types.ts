@@ -25,12 +25,15 @@ export interface Account {
   /** Last digits of the card/account number from statements ("*1234"). */
   numberMask?: string | null;
   kind?: AccountKind | null; confirmed?: boolean;
+  /** Savings or deposit: transfers into this account count as spending. */
+  countTopups?: boolean;
   /** false: no checkpoint or statement balance, `balance` is a placeholder and must not be shown as 0. */
   balanceKnown?: boolean; balanceAsOf?: string | null; balanceSource?: "manual" | "statement" | null;
   /** Checkpoint plus manual operations after it; null when the balance is unknown. */
   currentBalance?: number | null;
 }
 export type Availability = Partial<Pick<Account, "frozenUntil" | "interestRate" | "earlyWithdrawal">> & { frozenAmount?: number | null };
+export interface SavingsMask { id: string; pattern: string; operations: number }
 export interface AccountIn extends Availability { bank: string; name: string; kind: AccountKind; currency?: AccountCurrency; balance?: number | null; balanceAsOf?: string | null }
 export interface TransferIn { fromAccountId: string; toAccountId: string; amount: number; toAmount?: number | null; date: string; note?: string | null; requestId: string }
 export interface TransferCandidate { outId: string; inIds: string[] }

@@ -2,7 +2,7 @@
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, BalancePoint, Category, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
-  Insight, MacroIndicator, MerchantRule, LinkCandidates, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
+  Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
 } from "./types";
 import { liveSnapshot } from "@/lib/navigator-live";
@@ -27,6 +27,7 @@ export const categories: Category[] = [
   { id: "shopping", name: "Покупки", color: "chart-2" },
   { id: "transfers", name: "Переводы", color: "chart-5" },
   { id: "income", name: "Доход", color: "chart-3" },
+  { id: "savings", name: "Накопления", color: "chart-2" },
   { id: "other", name: "Другое", color: "chart-5" },
 ];
 
@@ -109,6 +110,17 @@ export const rates: Rates = {
   ],
 };
 
+/** Mock of the savings masks: the server also recounts the operations as spending. */
+export let savingsMasks: SavingsMask[] = [];
+export function addSavingsMask(pattern: string): SavingsMask[] {
+  const operations = db.transactions.filter((t) => t.amount < 0 && !t.voided && matchesMask(pattern, t.merchant)).length;
+  savingsMasks = [...savingsMasks, { id: "sm" + Date.now(), pattern, operations }];
+  return savingsMasks;
+}
+export function deleteSavingsMask(id: string): SavingsMask[] {
+  savingsMasks = savingsMasks.filter((x) => x.id !== id);
+  return savingsMasks;
+}
 export function createAccount(a: AccountIn): Account {
   const acc: Account = { id: "acc-" + Date.now(), bank: a.bank, name: a.name, kind: a.kind, currency: a.currency ?? "KZT", balance: a.balance ?? 0,
     confirmed: true, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };

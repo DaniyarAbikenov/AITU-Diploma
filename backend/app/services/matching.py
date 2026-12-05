@@ -66,7 +66,9 @@ def active_rules(db: Session, user: User) -> list[ObligationMatchRule]:
 
 def sync(db: Session, user: User) -> int:
     """Rebuild the links from the rules; returns how many links were added. Does not commit."""
-    db.flush()
+    from app.services import savings  # it uses the masks of this module
+
+    savings.sync(db, user)  # first: a top-up counted as spending can pay an obligation
     settled = select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == user.id)
     db.execute(delete(ObligationLink).where(ObligationLink.user_id == user.id, ObligationLink.manual.is_(True),
                                             ObligationLink.transaction_id.in_(settled)))

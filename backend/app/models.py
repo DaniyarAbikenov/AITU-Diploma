@@ -70,6 +70,8 @@ class Account(Base):
     early_withdrawal: Mapped[str | None] = mapped_column(String(20), nullable=True)  # yes | no | lose_interest
     # accounts created by an import are proposals until the user confirms them in the UI
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # transfers into this savings or deposit account count as spending
+    count_topups: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class AuthSession(Base):
@@ -190,6 +192,19 @@ class Transaction(Base):
     # id of a currency conversion (request number and rate), the same on both of its legs
     deal_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
     dedup_key: Mapped[str] = mapped_column(String(64))
+    # a top-up of savings the user's rules count as spending (derived, app/services/savings.py)
+    savings_topup: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    savings_optout: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # the user typed it by hand
+
+
+class SavingsMask(Base):
+    """Operations whose description matches are top-ups of savings and count as spending."""
+    __tablename__ = "savings_masks"
+    __table_args__ = (UniqueConstraint("user_id", "pattern_key", name="uq_savings_mask"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    pattern: Mapped[str] = mapped_column(String(200))
+    pattern_key: Mapped[str] = mapped_column(String(400))
 
 
 class MerchantRule(Base):

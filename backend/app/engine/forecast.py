@@ -59,7 +59,7 @@ def _drivers(ctx: Context, key: str, prev_key: str, day: int, dim: int) -> list[
     """Categories whose projected month total differs most from last month (variable categories only)."""
     out = []
     for cat, name in ctx.cat_names.items():
-        if cat in FIXED_CATEGORIES or cat in ("income", "transfers"):
+        if cat in FIXED_CATEGORIES or cat in ("income", "transfers", "savings"):
             continue
         now = _month_expense(ctx, key, cat) / max(day, 1) * dim
         prev = _month_expense(ctx, prev_key, cat)

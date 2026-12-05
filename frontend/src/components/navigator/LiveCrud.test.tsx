@@ -190,6 +190,34 @@ describe("obligations and planned items", () => {
     await waitFor(() => expect(db.income.find((i) => i.id === "i2")?.receipts).toEqual([]));
     db.transactions = db.transactions.filter((x) => x.id !== "pay1");
   }, 20_000);
+  it("maps savings top-ups to spending: a flag on the account and a mask of the description", async () => {
+    const slow = { timeout: 4000 };
+    accounts.push({
+      id: "sav1",
+      bank: "Halyk Bank",
+      name: "Копилка",
+      currency: "KZT",
+      balance: 0,
+      kind: "savings",
+      confirmed: true,
+    });
+    await open("Профиль");
+    fireEvent.click(
+      await screen.findByLabelText("Пополнения этого счёта считать тратой: Копилка", {}, slow),
+    );
+    await waitFor(() => expect(accounts.find((a) => a.id === "sav1")?.countTopups).toBe(true));
+    fireEvent.change(screen.getByLabelText("Маска пополнения"), {
+      target: { value: "отбасы*депозит" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить маску" }));
+    expect(await screen.findByText("отбасы*депозит", {}, slow)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Удалить маску" }));
+    await waitFor(() => expect(screen.queryByText("отбасы*депозит")).not.toBeInTheDocument(), slow);
+    accounts.splice(
+      accounts.findIndex((a) => a.id === "sav1"),
+      1,
+    );
+  }, 20_000);
   it("plans a one-off expense and pays it partly", async () => {
     await open("Календарь");
     fireEvent.click(

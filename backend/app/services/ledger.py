@@ -151,7 +151,7 @@ def _fill_variable_spend(ctx: Context) -> None:
     per_day: dict[date, float] = defaultdict(float)
     by_cat: dict[str, float] = defaultdict(float)
     for t in ctx.txs:
-        if start <= t.on < ctx.as_of and t.amount < 0 and t.category not in FIXED_CATEGORIES and not t.obligation:
+        if start <= t.on < ctx.as_of and t.amount < 0 and t.category not in FIXED_CATEGORIES and t.category != "savings" and not t.obligation:
             per_day[t.on] += -t.amount
             by_cat[t.category] += -t.amount
     days = [start + timedelta(days=i) for i in range((ctx.as_of - start).days)]

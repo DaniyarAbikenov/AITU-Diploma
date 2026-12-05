@@ -12,7 +12,7 @@ from app.services.basis import is_everyday_payment
 from app.services.safe_to_spend import monthly_date, next_monthly
 
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
-NOT_DAILY = {"housing", "credit"}
+NOT_DAILY = {"housing", "credit", "savings"}
 AWAITED_DAYS = 3  # a payout of today or of the last days may still be on its way; also how early it may come
 RECEIVED_KINDS = {"income", "income_salary", "income_other"}
 

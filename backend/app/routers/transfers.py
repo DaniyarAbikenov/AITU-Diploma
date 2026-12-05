@@ -89,6 +89,7 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
                         user_note=(body.note or "").strip() or None, dedup_key="manual-" + uuid.uuid4().hex)
         db.add(t)
         legs.append(t)
+    matching.sync(db, u)
     db.flush()
     for t in legs:
         db.add(TransactionEdit(user_id=u.id, transaction_id=t.id, action="create", before=None,
@@ -119,6 +120,7 @@ def link(body: LinkIn, u: User = Depends(current_user), db: Session = Depends(ge
     group = f"link-{uuid.uuid4().hex[:12]}"
     for t in pair:
         t.internal, t.user_kind, t.needs_review, t.transfer_group = True, "transfer_own", False, group
+        t.savings_optout = False
     matching.sync(db, u)
     db.commit()
     return [tx_out(t) for t in pair]

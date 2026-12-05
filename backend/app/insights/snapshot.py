@@ -142,7 +142,7 @@ class Snapshot:
         return t.user_booked_on or t.booked_on
 
     def is_own_transfer(self, t: Transaction) -> bool:
-        return t.user_kind == "transfer_own" or (t.user_kind is None and t.internal)
+        return not t.savings_topup and (t.user_kind == "transfer_own" or (t.user_kind is None and t.internal))
 
     def cashflow(self, start, end, currency: str = "KZT") -> list[Transaction]:
         """Income and spending operations in [start, end] (own transfers excluded)."""

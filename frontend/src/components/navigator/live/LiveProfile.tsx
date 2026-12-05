@@ -24,6 +24,7 @@ import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
+import { CountTopups, SavingsMasks } from "./SavingsRules";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -139,6 +140,7 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
           <Missing>{t.noAccounts}</Missing>
         )}
         <NewAccount today={today} notify={notify} />
+        <SavingsMasks notify={notify} />
         <details className="nav-small">
           <summary>{ru.dep.howTitle}</summary>
           <ol>
@@ -208,6 +210,7 @@ function AccountRow({
               }`}
         </p>
         <KztHint a={a} />
+        <CountTopups a={a} notify={notify} />
         {(a.frozenAmount ?? 0) > 0 && a.frozenUntil && (
           <p className="nav-small">
             {ru.dep.rowFrozen(

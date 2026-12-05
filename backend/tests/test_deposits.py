@@ -107,3 +107,47 @@ def test_ambiguous_pairs_wait_for_confirmation(client):
     assert client.get(f"{API}/transfers/candidates", headers=h).json() == []
     with SessionLocal() as db:
         assert db.query(Account).filter(Account.id == int(a["id"])).one().user_id
+
+
+def test_topups_of_savings_count_as_spending_by_the_users_rules(client):
+    h, _ = _user(client)
+    cur, dep = _acc(client, h), _acc(client, h, name="Копилка", kind="savings", balance=0)
+    month, day = as_of().isoformat()[:7], as_of().isoformat()
+
+    def expense():
+        return client.get(f"{API}/dashboard/summary?month={month}", headers=h).json()
+
+    before = expense()
+    legs = client.post(f"{API}/transfers", headers=h, json={"fromAccountId": cur["id"], "toAccountId": dep["id"],
+                       "amount": 50000, "date": day, "requestId": "req-topup-01"}).json()
+    assert expense()["expense"] == before["expense"]  # no rule yet: a move between own accounts
+    client.patch(f"{API}/accounts/{dep['id']}", headers=h, json={"countTopups": True})
+    after = expense()
+    assert after["expense"] == before["expense"] + 50000 and after["income"] == before["income"]
+    ops = {t["id"]: t for t in client.get(f"{API}/transactions", headers=h).json()}
+    out, into = sorted(legs, key=lambda t: t["amount"])
+    assert (ops[out["id"]]["kind"], ops[out["id"]]["categoryId"]) == ("expense", "savings")
+    assert ops[into["id"]]["kind"] == "transfer_own"
+    accs = {a["id"]: a for a in client.get(f"{API}/accounts", headers=h).json()}
+    assert accs[cur["id"]]["currentBalance"] == 150000 and accs[dep["id"]]["currentBalance"] == 50000
+
+    # a deposit that is not an account in the app: a mask of the description
+    r = client.post(f"{API}/transactions", headers=h, json={"accountId": cur["id"], "date": day, "amount": -20000,
+                    "merchant": "Отбасы банк. Пополнение депозита", "kind": "transfer_own"})
+    assert r.status_code == 201, r.text
+    plain = r.json()["id"]
+    client.patch(f"{API}/transactions/{plain}/kind", headers=h, json={"kind": None})
+    client.post(f"{API}/transfers", headers=h, json={"fromAccountId": cur["id"], "toAccountId": _acc(client, h, name="Другой", balance=0)["id"],
+                "amount": 1000, "date": day, "requestId": "req-topup-02"})
+    base = expense()["expense"]
+    masks = client.post(f"{API}/savings-masks", headers=h, json={"pattern": "отбасы*депозит"})
+    assert masks.status_code == 201 and masks.json()[0]["operations"] == 1, masks.text
+    ops = {t["id"]: t for t in client.get(f"{API}/transactions", headers=h).json()}
+    assert ops[plain]["categoryId"] == "savings" and expense()["expense"] == base + 20000
+
+    # the type set by hand wins over the rule; "auto" returns to the rule
+    client.patch(f"{API}/transactions/{out['id']}/kind", headers=h, json={"kind": "transfer_own"})
+    assert expense()["expense"] == before["expense"] + 20000
+    client.delete(f"{API}/savings-masks/{masks.json()[0]['id']}", headers=h)
+    client.patch(f"{API}/accounts/{dep['id']}", headers=h, json={"countTopups": False})
+    assert expense()["expense"] == before["expense"]

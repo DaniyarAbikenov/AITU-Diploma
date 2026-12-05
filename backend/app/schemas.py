@@ -105,6 +105,7 @@ class AccountOut(BaseModel):
     revaluationKzt: int | float | None = None
     # availability: frozen money stays in capital but not in the liquid pool until frozenUntil
     frozenUntil: str | None = None
+    countTopups: bool = False  # transfers into this savings or deposit account count as spending
     frozenAmount: int | float | None = None  # in the account currency, 0 when nothing is frozen today
     availableBalance: int | float | None = None
     frozenKzt: int | float | None = None
@@ -125,6 +126,7 @@ class AccountIn(InModel):
     earlyWithdrawal: Early | None = None
     balance: float | None = Field(default=None, ge=-1e12, le=1e12)
     balanceAsOf: IsoDate | None = None
+    countTopups: bool = False
 
 
 class AccountPatch(InModel):
@@ -134,6 +136,7 @@ class AccountPatch(InModel):
     kind: AccountKind | None = None
     currency: Currency | None = None
     confirmed: bool | None = None
+    countTopups: bool | None = None
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
@@ -475,6 +478,16 @@ class MatchPreviewOut(BaseModel):
 class LinkCandidatesOut(BaseModel):
     total: int
     items: list[MatchPreviewItem] = []
+
+
+class SavingsMaskIn(InModel):
+    pattern: str = Field(min_length=1, max_length=200)
+
+
+class SavingsMaskOut(BaseModel):
+    id: str
+    pattern: str
+    operations: int  # outgoing operations counted as spending that the mask fits
 
 
 class PickPaymentIn(InModel):

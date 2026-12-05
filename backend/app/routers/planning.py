@@ -18,6 +18,7 @@ from app.models import (
     Obligation,
     ObligationLink,
     ObligationMatchRule,
+    SavingsMask,
     Transaction,
     User,
 )
@@ -46,6 +47,8 @@ from app.schemas import (
     Ok,
     PickPaymentIn,
     PickReceiptIn,
+    SavingsMaskIn,
+    SavingsMaskOut,
 )
 from app.services import goals as goal_svc
 from app.services import income_links, matching
@@ -400,6 +403,46 @@ def dti_payments(month: Month, u: User = Depends(current_user), db: Session = De
     rows = _dti_rows(db, u, first, add_months(first, 1) - timedelta(days=1))
     return [DtiPaymentOut(id=str(i), date=on.isoformat(), merchant=merchant, amount=to_major(-amount))
             for i, on, amount, cat, merchant in rows if cat == "credit" and amount < 0]
+
+
+# ---- savings top-ups counted as spending
+def _savings_masks(db: Session, u: User) -> list[SavingsMaskOut]:
+    counted = [matching.normalize(m) for m in db.scalars(
+        select(Transaction.merchant).where(Transaction.user_id == u.id, Transaction.savings_topup.is_(True)))]
+    rows = db.scalars(select(SavingsMask).where(SavingsMask.user_id == u.id).order_by(SavingsMask.id))
+    return [SavingsMaskOut(id=str(r.id), pattern=r.pattern,
+                           operations=sum(matching.matches(r.pattern_key, m) for m in counted)) for r in rows]
+
+
+@router.get("/savings-masks", response_model=list[SavingsMaskOut])
+def savings_masks(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _savings_masks(db, u)
+
+
+@router.post("/savings-masks", response_model=list[SavingsMaskOut], status_code=201)
+def add_savings_mask(body: SavingsMaskIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Outgoing operations whose description matches are top-ups of savings and count as spending."""
+    try:
+        key = matching.mask_key(body.pattern)
+    except ValueError as e:
+        raise ApiError(422, str(e)) from e
+    rows = list(db.scalars(select(SavingsMask).where(SavingsMask.user_id == u.id)))
+    if any(r.pattern_key == key for r in rows):
+        raise ApiError(409, "Такая маска уже есть")
+    if len(rows) >= 20:
+        raise ApiError(422, "Не больше 20 масок")
+    db.add(SavingsMask(user_id=u.id, pattern=body.pattern.strip(), pattern_key=key))
+    matching.sync(db, u)
+    db.commit()
+    return _savings_masks(db, u)
+
+
+@router.delete("/savings-masks/{mask_id}", response_model=list[SavingsMaskOut])
+def delete_savings_mask(mask_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.delete(_own(db, SavingsMask, mask_id, u, "Маска"))
+    matching.sync(db, u)
+    db.commit()
+    return _savings_masks(db, u)
 
 
 # ---- income

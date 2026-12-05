@@ -1834,6 +1834,106 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /savings-masks:
+    get:
+      operationId: listSavingsMasks
+      tags: [planning]
+      summary: Маски пополнений накоплений, считающихся тратой
+      x-v1-status: implemented
+      x-v1-routes: [GET /savings-masks]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 20
+                    items: {$ref: '#/components/schemas/SavingsMask'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: addSavingsMask
+      tags: [planning]
+      summary: Добавить маску пополнения накоплений
+      x-v1-status: implemented
+      x-v1-routes: [POST /savings-masks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pattern: {type: string, minLength: 1, maxLength: 200}
+              required: [pattern]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 20
+                    items: {$ref: '#/components/schemas/SavingsMask'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /savings-masks/{id}:
+    delete:
+      operationId: deleteSavingsMask
+      tags: [planning]
+      summary: Удалить маску пополнения накоплений
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /savings-masks/{mask_id}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 20
+                    items: {$ref: '#/components/schemas/SavingsMask'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /recurring-rules/match-preview:
     post:
       operationId: previewMatchMask
@@ -4282,6 +4382,13 @@ components:
         overpaidMinor: {$ref: '#/components/schemas/AmountMinor'}
         dataVersion: {type: string}
       required: [id, plannedEventId, ledgerEntryId, settledMinor, remainingMinor, overpaidMinor, dataVersion]
+    SavingsMask:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        pattern: {type: string, maxLength: 200}
+        operations: {type: integer, minimum: 0}
+      required: [id, pattern, operations]
     MatchPreviewRequest:
       type: object
       properties:
