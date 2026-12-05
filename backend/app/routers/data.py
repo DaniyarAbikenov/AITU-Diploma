@@ -34,7 +34,9 @@ from app.schemas import (
     AccountOut,
     AccountPatch,
     BulkCategorizeIn,
+    CategoryIn,
     CategoryOut,
+    CategoryPatch,
     CheckpointIn,
     CheckpointOut,
     ImportAccountOption,
@@ -52,6 +54,7 @@ from app.schemas import (
     TxKindIn,
 )
 from app.services import accounts as acc_svc
+from app.services import categories as categories_svc
 from app.services import goals as goals_svc
 from app.services import imports, matching
 
@@ -162,11 +165,6 @@ def _default_category(kind: str | None, amount_minor: int) -> str:
     return "other"
 
 
-def _category_or_422(db: Session, category_id: str) -> None:
-    if db.get(Category, category_id) is None:
-        raise ApiError(422, f"Неизвестная категория: {category_id}")
-
-
 @router.get("/accounts", response_model=list[AccountOut])
 def accounts(u: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)).all()
@@ -247,9 +245,53 @@ def add_checkpoint(account_id: PathId, body: CheckpointIn, u: User = Depends(cur
     return acc_svc.account_out(db, a)
 
 
+def _categories_out(db: Session, u: User) -> list[CategoryOut]:
+    mine, counts = categories_svc.prefs(db, u.id), categories_svc.used(db, u.id)
+    out = []
+    for c in categories_svc.rows(db, u.id):
+        p = mine.get(c.id)
+        renamed = p.name if p else None
+        out.append(CategoryOut(id=c.id, name=renamed or c.name, color=c.color, custom=c.user_id is not None,
+                               hidden=bool(p and p.hidden), system=c.id in categories_svc.SYSTEM,
+                               builtinName=c.name if renamed else None, used=counts.get(c.id, 0)))
+    return out
+
+
+def _own_category(db: Session, u: User, category_id: str) -> Category:
+    c = categories_svc.get(db, u.id, category_id)
+    if c is None:
+        raise ApiError(404, "Категория не найдена")
+    return c
+
+
 @router.get("/categories", response_model=list[CategoryOut])
-def categories(_: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [CategoryOut(id=c.id, name=c.name, color=c.color) for c in db.scalars(select(Category))]
+def categories(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _categories_out(db, u)
+
+
+@router.post("/categories", response_model=CategoryOut, status_code=201)
+def create_category(body: CategoryIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = categories_svc.create(db, u.id, body.name)
+    db.commit()
+    return next(x for x in _categories_out(db, u) if x.id == c.id)
+
+
+@router.patch("/categories/{category_id}", response_model=CategoryOut)
+def update_category(category_id: str, body: CategoryPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Rename or hide a category. Operations are not touched: they show the new name."""
+    c = _own_category(db, u, category_id)
+    categories_svc.change(db, u.id, c, body.model_fields_set, body.name, body.hidden)
+    db.commit()
+    return next(x for x in _categories_out(db, u) if x.id == c.id)
+
+
+@router.delete("/categories/{category_id}", response_model=Ok)
+def delete_category(category_id: str, moveTo: str | None = Query(default=None, max_length=40),
+                    u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Delete an own category; its operations, rules and payments move to `moveTo`."""
+    categories_svc.remove(db, u.id, _own_category(db, u, category_id), moveTo)
+    db.commit()
+    return Ok()
 
 
 @router.get("/transactions", response_model=list[TransactionOut])
@@ -290,7 +332,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
         raise ApiError(404, "Счёт не найден")
     amount = to_minor(body.amount)
     category = body.category or _default_category(body.kind, amount)
-    _category_or_422(db, category)
+    categories_svc.check(db, u.id, category)
     t = Transaction(user_id=u.id, account_id=acc.id, booked_on=_parse_day(body.date, u), amount_minor=amount,
                     currency=acc.currency, merchant=body.merchant.strip(), category_id=category, category_source="user",
                     needs_review=False, internal=body.kind == "transfer_own", user_kind=body.kind, source="manual",
@@ -311,7 +353,7 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     before = _snapshot(t)
     sent = body.model_fields_set
     if body.category is not None:
-        _category_or_422(db, body.category)
+        categories_svc.check(db, u.id, body.category)
         t.category_id, t.category_source, t.needs_review = body.category, "user", False
     if body.amount is not None:
         if body.amount == 0:
@@ -458,7 +500,7 @@ def set_kind(tx_id: PathId, body: TxKindIn, u: User = Depends(current_user), db:
 @router.post("/transactions/bulk-categorize", response_model=Ok)
 def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Apply a category to every operation of a merchant and remember it as a rule for future imports."""
-    _category_or_422(db, body.category)
+    categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
         t.category_id, t.category_source, t.needs_review = body.category, "user", False
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))

@@ -27,6 +27,8 @@ from app.models import (
     AmountOverride,
     AmountRule,
     AuthSession,
+    Category,
+    CategoryPref,
     DailyNeed,
     ForecastRun,
     Goal,
@@ -171,7 +173,8 @@ def _erase(db: Session, u: User) -> None:
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Goal, SavedScenario,
-                  InsightDismissal, ResilienceSnapshot):
+                  InsightDismissal, ResilienceSnapshot, CategoryPref,
+                  Category):
         db.execute(delete(model).where(model.user_id == u.id))
     u.planned_income_minor = u.planned_income_set_on = u.essential_expenses_minor = u.essential_set_on = None
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False

@@ -32,6 +32,35 @@ export const categories: Category[] = [
   { id: "other", name: "Другое", color: "chart-5" },
 ];
 
+const SYSTEM_CATEGORIES = ["income", "transfers", "savings", "other"];
+const usedCategory = (id: string) => db.transactions.filter((t) => t.categoryId === id).length + db.rules.filter((r) => r.categoryId === id).length;
+export function listCategories(): Category[] {
+  return categories.map((c) => ({ ...c, system: SYSTEM_CATEGORIES.includes(c.id), used: usedCategory(c.id) }));
+}
+export function addCategory(name: string): Category {
+  if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) throw new Error(`Категория «${name}» уже есть`);
+  const c: Category = { id: "u" + Date.now(), name, color: "chart-1", custom: true, hidden: false };
+  categories.push(c);
+  return c;
+}
+export function updateCategory(id: string, p: { name?: string | null; hidden?: boolean }): Category {
+  const c = categories.find((x) => x.id === id)!;
+  if (p.name !== undefined) {
+    const usual = c.builtinName ?? c.name;
+    if (!c.custom) c.builtinName = p.name === null || p.name === usual ? null : usual;
+    c.name = p.name ?? usual;
+  }
+  if (p.hidden !== undefined) c.hidden = p.hidden;
+  return c;
+}
+export function deleteCategory(id: string, moveTo?: string) {
+  if (usedCategory(id) && !moveTo) throw new Error("В категории есть записи: выберите, куда их перенести");
+  for (const t of db.transactions) if (t.categoryId === id) t.categoryId = moveTo!;
+  for (const r of db.rules) if (r.categoryId === id) r.categoryId = moveTo!;
+  categories.splice(categories.findIndex((c) => c.id === id), 1);
+  return { ok: true };
+}
+
 const MERCHANTS: [string, string, number, number][] = [
   ["Magnum Cash&Carry", "food", 4000, 22000], ["Small", "food", 1500, 9000], ["Galmart", "food", 5000, 30000],
   ["Glovo", "cafe", 2500, 9000], ["Wolt", "cafe", 3000, 8000], ["Coffee Boom", "cafe", 1200, 3500],

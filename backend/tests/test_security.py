@@ -209,6 +209,7 @@ def pair(client):
         post(h, "/goals", {"name": f"MARK-{who}", "target": 100, "deadline": "2028-01"})
         x["goal"] = client.get(f"{API}/goals", headers=h).json()[0]["id"]
         x["contribution"] = post(h, f"/goals/{x['goal']}/contributions", {"amount": 5, "date": d}).json()["contributions"][0]["id"]
+        x["cat"] = post(h, "/categories", {"name": f"MARK-{who}"}).json()["id"]
         post(h, "/daily-needs", {"name": f"MARK-{who}", "amount": 10})
         x["need"] = client.get(f"{API}/money-plan", headers=h).json()["needs"][0]["id"]
         post(h, "/scenarios", {"name": f"MARK-{who}", "shocks": []})
@@ -222,10 +223,11 @@ def pair(client):
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+PARAM = {"category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob"}
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
+        "PATCH /categories/{category_id}": {"hidden": True},
         "PATCH /transactions/{tx_id}/kind": {"kind": "income"}, "PATCH /obligations/{ob_id}": {"amount": 1},
         "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
         "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},
@@ -240,7 +242,7 @@ NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss"
 
 
 def _state(client, h):
-    paths = ("/accounts", "/transactions", "/obligations", "/income-sources", "/goals", "/planned-payments", "/scenarios", "/merchant-rules", "/money-plan")
+    paths = ("/accounts", "/categories", "/transactions", "/obligations", "/income-sources", "/goals", "/planned-payments", "/scenarios", "/merchant-rules", "/money-plan")
     return {p: client.get(API + p, headers=h).json() for p in paths}
 
 

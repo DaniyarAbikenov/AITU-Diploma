@@ -501,3 +501,33 @@ describe("accounts of a transfer", () => {
     );
   });
 });
+
+describe("register of categories", () => {
+  it("adds an own category, renames and hides it, and offers new ones inside an operation", async () => {
+    await open("Операции");
+    const panel = within(
+      (await screen.findByRole("heading", { name: "Категории" })).closest("section")!,
+    );
+    fireEvent.change(panel.getByLabelText("Название новой категории"), {
+      target: { value: "Питомец" },
+    });
+    fireEvent.click(panel.getByRole("button", { name: "Добавить категорию" }));
+    fireEvent.click(await panel.findByRole("button", { name: "Переименовать: Питомец" }));
+    const field = panel.getByLabelText("Новое название для «Питомец»");
+    fireEvent.change(field, { target: { value: "Кот" } });
+    fireEvent.click(panel.getByRole("button", { name: "Сохранить" }));
+    fireEvent.click(await panel.findByRole("button", { name: "Скрыть: Кот" }));
+    expect(await panel.findByRole("button", { name: "Показать: Кот" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    const d = within(dialog());
+    const select = d.getByLabelText("Категория") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).not.toContain("Кот");
+    fireEvent.change(select, { target: { value: "__new" } });
+    fireEvent.change(d.getByLabelText("Название новой категории"), {
+      target: { value: "Подарки" },
+    });
+    fireEvent.click(d.getByRole("button", { name: "Создать" }));
+    await waitFor(() => expect(select.selectedOptions[0]?.text).toBe("Подарки"));
+  });
+});

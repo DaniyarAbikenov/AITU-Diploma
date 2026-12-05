@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import FIXED_CATEGORIES
-from app.models import Account, Category, IncomeSource, MacroSeries, Obligation, Transaction, User
+from app.models import Account, IncomeSource, MacroSeries, Obligation, Transaction, User
+from app.services import categories
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 WINDOW_DAYS = 90
@@ -121,11 +122,11 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
             eff_date >= horizon_start, eff_date <= as_of)
     ).all()
     txs = [Tx(r[0], r[1] / 100, r[2], r[3] in linked) for r in rows]
-    cats = db.scalars(select(Category)).all()
+    cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
     ctx = Context(
         as_of=as_of, balance=_balance_kzt(db, accounts) / 100, obligations=obligations, incomes=incomes,
-        txs=txs, cat_names={c.id: c.name for c in cats}, cat_fx={c.id: c.fx_sensitivity for c in cats},
+        txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
         cpi_now=cpi.value if cpi else 9.0,
     )
     _fill_variable_spend(ctx)

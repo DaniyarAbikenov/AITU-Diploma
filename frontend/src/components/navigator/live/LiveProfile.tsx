@@ -25,6 +25,7 @@ import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
 import { CountTopups, SavingsMasks } from "./SavingsRules";
+import { CategoriesPanel } from "./Categories";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -151,6 +152,7 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
         </details>
       </Panel>
       <ObligationsPanel obligations={obligations} notify={notify} />
+      <CategoriesPanel notify={notify} />
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />
       <InsightSettingsPanel notify={notify} />

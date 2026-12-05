@@ -63,7 +63,10 @@ export const api = {
   linkTransfer: (outId: string, inId: string) => call<T.Transaction[]>("/transfers/link", () => [], body("POST", { outId, inId })),
   setTxKind: (id: string, kind: T.TxKind | null, saveRule = false) =>
     call<T.Transaction>(`/transactions/${id}/kind`, () => m.setTxKind(id, kind, saveRule), body("PATCH", { kind, saveRule })),
-  categories: () => call<T.Category[]>("/categories", () => m.categories),
+  categories: () => call<T.Category[]>("/categories", () => m.listCategories()),
+  addCategory: (name: string) => call<T.Category>("/categories", () => m.addCategory(name), body("POST", { name })),
+  updateCategory: (id: string, p: T.CategoryPatch) => call<T.Category>(`/categories/${id}`, () => m.updateCategory(id, p), body("PATCH", p)),
+  deleteCategory: (id: string, moveTo?: string) => call(`/categories/${id}${moveTo ? `?moveTo=${encodeURIComponent(moveTo)}` : ""}`, () => m.deleteCategory(id, moveTo), { method: "DELETE" }),
   transactions: () => call<T.Transaction[]>("/transactions", () => m.db.transactions),
   recategorize: (id: string, categoryId: string) => call("/transactions/" + id, () => {
     const t = m.db.transactions.find((x) => x.id === id); if (t) { t.categoryId = categoryId; t.needsReview = false; } return t;

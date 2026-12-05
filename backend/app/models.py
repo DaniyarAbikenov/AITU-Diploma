@@ -136,14 +136,27 @@ class FxRateHistory(Base):
 
 
 class Category(Base):
-    """Global categories. `cpi_group` links a category to a CPI series, `fx_sensitivity` is the share of
-    the category price that follows the exchange rate (expert estimate, see docs/decisions.md)."""
+    """Built-in categories (no owner) and the user's own ones. `cpi_group` links a category to a CPI series,
+    `fx_sensitivity` is the share of the category price that follows the exchange rate (expert estimate, see
+    docs/decisions.md)."""
     __tablename__ = "categories"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
     color: Mapped[str] = mapped_column(String(20))
     cpi_group: Mapped[str | None] = mapped_column(String(40), nullable=True)
     fx_sensitivity: Mapped[float] = mapped_column(Float, default=0.0)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+
+
+class CategoryPref(Base):
+    """What one user changed about a category: their own name for it, or that it is not offered in lists."""
+    __tablename__ = "category_prefs"
+    __table_args__ = (UniqueConstraint("user_id", "category_id", name="uq_category_pref"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
+    name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class ImportBatch(Base):

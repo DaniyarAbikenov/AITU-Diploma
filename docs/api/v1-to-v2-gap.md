@@ -2,7 +2,7 @@
 
 Составлено 29.11.2026 по коду ветки `dev` (`8a67d42`) и ТЗ v1.0 §15, §18–21. Контракт — [openapi-v2.yaml](openapi-v2.yaml), решения — [../adr](../adr/README.md).
 
-v2: 117 операций. По состоянию в v1: implemented 51, partial 41, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
+v2: 120 операций. По состоянию в v1: implemented 51, partial 44, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
 
 Пакет: 2 — финансовое ядро (E2), 3 — личный старт (E3), 4 — план и факт (E4), 5 — импорт и расчёты (E5), 6 — прогресс и пилот (E6). Размер: S — до дня, M — 1–3 дня, L — больше 3 дней. Оценка предварительная, по объёму кода, не по замерам.
 
@@ -132,6 +132,9 @@ v2: 117 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /goals/{goal_id}/contributions/{contribution_id}` | `DELETE /goals/{id}/contributions/{contributionId}` | partial | в v2 это освобождение распределения | 2 | S |
 | `PUT /transactions/{tx_id}/goal` | `PUT /transactions/{id}/goal` | partial | в v2 goalId задаётся у перевода | 2 | S |
 | `POST /transfers/pair` | `POST /transfers/pair` | partial | v1 принимает сумму числом в тенге и отвечает списком из двух операций | 2 | S |
+| `POST /categories` | `POST /categories` | partial | v1 отвечает категорией без версии | 2 | S |
+| `PATCH /categories/{category_id}` | `PATCH /categories/{category_id}` | partial | v1 без версии объекта | 2 | S |
+| `DELETE /categories/{category_id}` | `DELETE /categories/{category_id}` | partial | v1 принимает категорию для переноса параметром moveTo | 2 | S |
 
 ## Новое в v2 (в v1 нет)
 

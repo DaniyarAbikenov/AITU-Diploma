@@ -15,6 +15,7 @@ import {
 import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen } from "../screens/OperationsScreen";
+import { CategoriesPanel } from "./Categories";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
 import { ImportPanel } from "./ImportPanel";
@@ -143,6 +144,7 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
             <TransferPairsPanel notify={notify} />
             <ReviewPanel notify={notify} />
             <RulesPanel notify={notify} />
+            <CategoriesPanel notify={notify} />
           </>
         }
       />

@@ -79,20 +79,69 @@ export function Shell({
   );
 }
 
+const NEW_CATEGORY = "__new";
+
+/** Choosing a category; a missing one can be created right here. Hidden ones are not offered. */
 function CategorySelect({ value, name = "category" }: { value?: string | null; name?: string }) {
   const cats = useQuery(q.categories);
+  const [picked, setPicked] = useState(value ?? "");
+  const [fresh, setFresh] = useState("");
+  const add = useWrite(
+    (n: string) => api.addCategory(n),
+    (made) => {
+      setFresh("");
+      setPicked(made.id);
+    },
+  );
+  const create = () => {
+    if (fresh.trim()) add.mutate(fresh.trim());
+  };
+  const creating = picked === NEW_CATEGORY;
   return (
-    <label className="nav-field">
-      {c.tx.category}
-      <select name={name} defaultValue={value ?? ""}>
-        <option value="">—</option>
-        {(cats.data ?? []).map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label className="nav-field">
+        {c.tx.category}
+        <select value={picked} onChange={(e) => setPicked(e.target.value)}>
+          <option value="">—</option>
+          {(cats.data ?? [])
+            .filter((x) => !x.hidden || x.id === value)
+            .map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          <option value={NEW_CATEGORY}>{ru.cats.createOption}</option>
+        </select>
+      </label>
+      <input type="hidden" name={name} value={creating ? "" : picked} />
+      {creating && (
+        <>
+          <label className="nav-field">
+            {ru.cats.newName}
+            <input
+              value={fresh}
+              maxLength={80}
+              autoFocus
+              onChange={(e) => setFresh(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault(); // the outer form is not sent
+                create();
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="nav-secondary"
+            disabled={add.isPending || !fresh.trim()}
+            onClick={create}
+          >
+            {ru.cats.create}
+          </button>
+          <FormError error={add.error} />
+        </>
+      )}
+    </>
   );
 }
 

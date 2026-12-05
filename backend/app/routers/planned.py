@@ -12,7 +12,7 @@ from app.core.errors import ApiError
 from app.core.inputs import PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
-from app.models import Account, Category, PlannedPayment, PlannedSettlement, Transaction, TransactionEdit, User
+from app.models import Account, PlannedPayment, PlannedSettlement, Transaction, TransactionEdit, User
 from app.schemas import (
     Ok,
     PlannedPaymentIn,
@@ -21,6 +21,7 @@ from app.schemas import (
     SettleIn,
     SettlementOut,
 )
+from app.services import categories as categories_svc
 from app.services import matching
 from app.services.accounts import tx_amount
 from app.services.ledger import month_key
@@ -42,12 +43,6 @@ def _account(db: Session, u: User, account_id: str | None) -> int | None:
     if not a or a.user_id != u.id:
         raise ApiError(404, "Счёт не найден")
     return a.id
-
-
-def _category(db: Session, category: str | None) -> str | None:
-    if category is not None and db.get(Category, category) is None:
-        raise ApiError(422, f"Неизвестная категория: {category}")
-    return category
 
 
 def _check_window(p: PlannedPayment) -> None:
@@ -98,7 +93,7 @@ def planned(u: User = Depends(current_user), db: Session = Depends(get_db)):
 def add_planned(body: PlannedPaymentIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     p = PlannedPayment(user_id=u.id, name=body.name.strip(), direction=body.direction, amount_minor=to_minor(body.amount),
                        due_on=date.fromisoformat(body.dueOn), due_to=date.fromisoformat(body.dueTo) if body.dueTo else None,
-                       repeat=body.repeat, category_id=_category(db, body.category),
+                       repeat=body.repeat, category_id=categories_svc.check(db, u.id, body.category),
                        account_id=_account(db, u, body.accountId), mandatory=body.mandatory, movable=body.movable)
     _check_window(p)
     db.add(p)
@@ -129,7 +124,7 @@ def update_planned(pid: PathId, body: PlannedPaymentPatch, u: User = Depends(cur
     if "dueTo" in sent:
         p.due_to = date.fromisoformat(body.dueTo) if body.dueTo else None
     if "category" in sent:
-        p.category_id = _category(db, body.category)
+        p.category_id = categories_svc.check(db, u.id, body.category)
     if "accountId" in sent:
         p.account_id = _account(db, u, body.accountId)
     _check_window(p)

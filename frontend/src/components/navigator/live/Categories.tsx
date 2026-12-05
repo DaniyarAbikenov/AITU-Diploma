@@ -1,0 +1,212 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, q } from "@/api/client";
+import type { Category } from "@/api/types";
+import { ru } from "@/i18n/ru";
+import { Panel } from "../shared";
+import { Missing } from "./common";
+import { FormError, Shell } from "./forms";
+import { confirmed, useWrite } from "./hooks";
+
+const t = ru.cats;
+
+/** The register of categories: own ones are added and deleted, any may be renamed, unused ones hidden. */
+export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
+  const cats = useQuery(q.categories);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Category | null>(null);
+  const [fresh, setFresh] = useState("");
+  const add = useWrite(
+    (name: string) => api.addCategory(name),
+    () => {
+      setFresh("");
+      notify(ru.crud.saved);
+    },
+  );
+  const change = useWrite(
+    (v: { id: string; name?: string | null; hidden?: boolean }) =>
+      api.updateCategory(v.id, { name: v.name, hidden: v.hidden }),
+    () => {
+      setEditing(null);
+      notify(ru.crud.saved);
+    },
+  );
+  const remove = useWrite(
+    (v: { id: string; moveTo?: string }) => api.deleteCategory(v.id, v.moveTo),
+    () => {
+      setRemoving(null);
+      notify(ru.crud.deleted);
+    },
+  );
+  const rows = cats.data ?? [];
+  return (
+    <Panel title={t.title}>
+      <p className="nav-small">{t.text}</p>
+      <form
+        className="nav-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (fresh.trim()) add.mutate(fresh.trim());
+        }}
+      >
+        <label className="nav-field">
+          {t.newName}
+          <input value={fresh} maxLength={80} onChange={(e) => setFresh(e.target.value)} />
+        </label>
+        <div className="nav-actions">
+          <button className="nav-secondary" disabled={add.isPending || !fresh.trim()}>
+            {t.add}
+          </button>
+        </div>
+        <FormError error={add.error} />
+      </form>
+      <details>
+        <summary>{t.list(rows.length)}</summary>
+        {cats.isPending ? (
+          <p className="nav-small">{ru.common.loading}</p>
+        ) : !rows.length ? (
+          <Missing>{t.empty}</Missing>
+        ) : (
+          <div className="nav-live-list">
+            {rows.map((x) => (
+              <div className="nav-live-row" key={x.id}>
+                <div>
+                  <strong>{x.name}</strong>
+                  <p className="nav-small">{describe(x)}</p>
+                </div>
+                {editing === x.id ? (
+                  <form
+                    className="nav-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const name = String(new FormData(e.currentTarget).get("name")).trim();
+                      if (name) change.mutate({ id: x.id, name });
+                    }}
+                  >
+                    <label className="nav-field">
+                      {t.renameLabel(x.name)}
+                      <input name="name" required maxLength={80} defaultValue={x.name} autoFocus />
+                    </label>
+                    <div className="nav-actions">
+                      <button className="nav-primary" disabled={change.isPending}>
+                        {ru.common.save}
+                      </button>
+                      <button
+                        type="button"
+                        className="nav-text-button"
+                        onClick={() => setEditing(null)}
+                      >
+                        {ru.common.cancel}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="nav-actions">
+                    <button
+                      className="nav-text-button"
+                      aria-label={`${t.rename}: ${x.name}`}
+                      onClick={() => setEditing(x.id)}
+                    >
+                      {t.rename}
+                    </button>
+                    {x.builtinName && (
+                      <button
+                        className="nav-text-button"
+                        disabled={change.isPending}
+                        onClick={() => change.mutate({ id: x.id, name: null })}
+                      >
+                        {t.restoreName(x.builtinName)}
+                      </button>
+                    )}
+                    {!x.system && (
+                      <button
+                        className="nav-text-button"
+                        aria-label={`${x.hidden ? t.show : t.hide}: ${x.name}`}
+                        disabled={change.isPending}
+                        onClick={() => change.mutate({ id: x.id, hidden: !x.hidden })}
+                      >
+                        {x.hidden ? t.show : t.hide}
+                      </button>
+                    )}
+                    {x.custom && (
+                      <button
+                        className="nav-text-button nav-danger"
+                        aria-label={`${t.remove}: ${x.name}`}
+                        disabled={remove.isPending}
+                        onClick={() => {
+                          if (x.used) setRemoving(x);
+                          else if (confirmed(t.removeConfirm(x.name))) remove.mutate({ id: x.id });
+                        }}
+                      >
+                        {t.remove}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </details>
+      <FormError error={change.error || (!removing && remove.error) || null} />
+      <Shell
+        open={!!removing}
+        title={removing ? t.removeTitle(removing.name) : ""}
+        hint={removing ? t.removeHint(removing.used ?? 0) : ""}
+        onClose={() => setRemoving(null)}
+      >
+        {removing && (
+          <form
+            className="nav-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const moveTo = String(new FormData(e.currentTarget).get("moveTo"));
+              remove.mutate({ id: removing.id, moveTo });
+            }}
+          >
+            <label className="nav-field">
+              {t.moveTo}
+              <select name="moveTo" defaultValue="other">
+                {rows
+                  .filter((x) => x.id !== removing.id && (!x.hidden || x.id === "other"))
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <div className="nav-actions">
+              <button className="nav-primary" disabled={remove.isPending}>
+                {t.moveAndRemove}
+              </button>
+              <button
+                type="button"
+                className="nav-secondary"
+                disabled={change.isPending}
+                onClick={() => {
+                  change.mutate({ id: removing.id, hidden: true });
+                  setRemoving(null);
+                }}
+              >
+                {t.hideInstead}
+              </button>
+            </div>
+            <FormError error={remove.error} />
+          </form>
+        )}
+      </Shell>
+    </Panel>
+  );
+}
+
+function describe(x: Category) {
+  return [
+    x.custom ? t.own : t.builtin,
+    x.builtinName ? t.was(x.builtinName) : null,
+    x.hidden ? t.hidden : null,
+    x.used ? t.used(x.used) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

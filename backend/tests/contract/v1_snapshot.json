@@ -1,5 +1,6 @@
 {
  "routes": {
+  "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
   "DELETE /goals/{goal_id}/contributions/{contribution_id}": "200 GoalOut",
@@ -58,6 +59,7 @@
   "GET /transactions/{tx_id}/history": "200 [TransactionEditOut]",
   "GET /transfers/candidates": "200 [TransferCandidate]",
   "PATCH /accounts/{account_id}": "200 AccountOut",
+  "PATCH /categories/{category_id}": "200 CategoryOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 any",
   "PATCH /me": "200 UserOut",
@@ -73,6 +75,7 @@
   "POST /auth/logout": "200 Ok",
   "POST /auth/password": "200 AuthOut",
   "POST /auth/register": "201 AuthOut",
+  "POST /categories": "201 CategoryOut",
   "POST /daily-needs": "201 Ok",
   "POST /goals": "201 Ok",
   "POST /goals/{goal_id}/contributions": "201 GoalOut",
@@ -168,9 +171,14 @@
    "regular": "integer | number"
   },
   "CategoryOut": {
+   "builtinName": "null | string?",
    "color": "string",
+   "custom": "boolean?",
+   "hidden": "boolean?",
    "id": "string",
-   "name": "string"
+   "name": "string",
+   "system": "boolean?",
+   "used": "integer?"
   },
   "CheckpointOut": {
    "accountId": "string",

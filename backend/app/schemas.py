@@ -192,6 +192,20 @@ class CategoryOut(BaseModel):
     id: str
     name: str
     color: str
+    custom: bool = False  # created by this user: it can be deleted
+    hidden: bool = False  # not offered when choosing a category; operations keep it
+    system: bool = False  # the app fills it itself: it cannot be hidden
+    builtinName: str | None = None  # the usual name of a built-in category the user renamed
+    used: int = 0  # operations, rules and payments of this user that name it
+
+
+class CategoryIn(InModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class CategoryPatch(InModel):
+    name: str | None = Field(default=None, max_length=80)  # null: the usual name of a built-in category
+    hidden: bool | None = None
 
 
 class TransactionOut(BaseModel):

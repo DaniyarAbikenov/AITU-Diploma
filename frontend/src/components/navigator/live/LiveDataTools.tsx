@@ -69,7 +69,7 @@ function ReviewRow({
   onAll,
 }: {
   tx: Transaction;
-  cats: { id: string; name: string }[];
+  cats: { id: string; name: string; hidden?: boolean }[];
   busy: boolean;
   onOne: (c: string) => void;
   onAll: (c: string) => void;
@@ -94,11 +94,13 @@ function ReviewRow({
           }}
           disabled={busy}
         >
-          {cats.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+          {cats
+            .filter((c) => !c.hidden || c.id === tx.categoryId)
+            .map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
         </select>
       </label>
       <button className="nav-text-button" disabled={busy} onClick={() => onAll(cat)}>

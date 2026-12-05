@@ -41,7 +41,8 @@ export interface TransferCandidate { outId: string; inIds: string[] }
 export interface Checkpoint { id: string; accountId: string; balance: number; asOf: string; source: "manual" | "statement" }
 export type TxKind = "expense" | "income" | "income_salary" | "income_other" | "income_interest" | "transfer_own" | "transfer_third_party";
 
-export interface Category { id: string; name: string; color: string }
+export interface Category { id: string; name: string; color: string; custom?: boolean; hidden?: boolean; system?: boolean; builtinName?: string | null; used?: number }
+export interface CategoryPatch { name?: string | null; hidden?: boolean }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
   id: string; date: string; amount: number; currency: string;
   merchant: string; categoryId: string; accountId: string; needsReview: boolean; internal?: boolean;

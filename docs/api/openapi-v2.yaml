@@ -428,6 +428,39 @@ paths:
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /categories:
+    post:
+      operationId: createCategory
+      tags: [transactions]
+      summary: Своя категория
+      x-v1-status: partial
+      x-v1-routes: ['POST /categories']
+      x-v1-gap: v1 отвечает категорией без версии
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 80}
+              required: [name]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
     get:
       operationId: listCategories
       tags: [transactions]
@@ -3700,6 +3733,72 @@ paths:
                 amountMinor: {$ref: '#/components/schemas/AmountMinor'}
                 createMissing: {type: boolean}
               required: [transactionId, accountId]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /categories/{category_id}:
+    patch:
+      operationId: updateCategory
+      tags: [transactions]
+      summary: Переименовать или скрыть категорию
+      x-v1-status: partial
+      x-v1-routes: ['PATCH /categories/{category_id}']
+      x-v1-gap: v1 без версии объекта
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: {type: [string, 'null'], maxLength: 80}
+                hidden: {type: boolean}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    delete:
+      operationId: deleteCategory
+      tags: [transactions]
+      summary: Удалить свою категорию, записи перенести (moveTo)
+      x-v1-status: partial
+      x-v1-routes: ['DELETE /categories/{category_id}']
+      x-v1-gap: v1 принимает категорию для переноса параметром moveTo
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {name: moveTo, in: query, required: false, schema: {$ref: '#/components/schemas/Id'}}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
       responses:
         '200':
           description: OK

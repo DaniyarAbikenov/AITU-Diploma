@@ -12,7 +12,6 @@ from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import (
-    Category,
     Goal,
     GoalContribution,
     IncomeLink,
@@ -59,6 +58,7 @@ from app.schemas import (
     SavingsMaskIn,
     SavingsMaskOut,
 )
+from app.services import categories as categories_svc
 from app.services import goals as goal_svc
 from app.services import income_links, matching
 from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
@@ -108,11 +108,6 @@ def _apply_decision(row, body) -> None:
             row.confirmed = False
         if body.rejected is False:
             row.rejected = False
-
-
-def _category_ok(db: Session, category: str | None) -> None:
-    if category is not None and db.get(Category, category) is None:
-        raise ApiError(422, f"Неизвестная категория: {category}")
 
 
 def _check_months(starts: str | None, ends: str | None) -> None:
@@ -195,7 +190,7 @@ def unmark_paid(ob_id: PathId, month: Month, u: User = Depends(current_user), db
 
 @router.post("/obligations", response_model=ObligationOut, status_code=201)
 def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    _category_ok(db, body.category)
+    categories_svc.check(db, u.id, body.category)
     _check_months(body.startsAt, body.endsAt)
     o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount),
                    day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
@@ -227,7 +222,7 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
     if "endsAt" in sent or "startsAt" in sent:
         _check_months(o.starts_at, o.ends_at)
     if "category" in sent:
-        _category_ok(db, body.category)
+        categories_svc.check(db, u.id, body.category)
         o.category_id = body.category
     if "debtLeft" in sent:
         o.debt_left_minor = None if body.debtLeft is None else to_minor(body.debtLeft)
