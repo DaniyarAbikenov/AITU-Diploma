@@ -12,6 +12,7 @@ import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import { LinkDialog } from "./LinkDialog";
+import { ReceiptLines, ReceiptsDialog } from "./IncomeReceipts";
 import { RuleLine } from "./RuleEditor";
 
 const t = ru.live.calendar;
@@ -241,6 +242,7 @@ export function IncomesPanel({
     (id: string) => api.deleteIncome(id),
     () => notify(ru.crud.deleted),
   );
+  const [receiving, setReceiving] = useState<string | null>(null);
   return (
     <Panel
       title="Доходы"
@@ -258,6 +260,7 @@ export function IncomesPanel({
               <div>
                 <strong>{i.name}</strong> <DecisionPill r={i} labels={ru.live.home.incomeStatus} />
                 <p className="nav-small">{t.monthly(i.dayOfMonth)}</p>
+                <ReceiptLines source={i} max={1} />
               </div>
               <strong className="nav-positive">+{incomeAmount(i)}</strong>
               <div className="nav-actions">
@@ -266,6 +269,12 @@ export function IncomesPanel({
                   busy={decide.isPending}
                   decide={(d) => decide.mutate({ id: i.id, d })}
                 />
+                {!i.rejected && (
+                  <button className="nav-text-button" onClick={() => setReceiving(i.id)}>
+                    {ru.receipts.open}
+                    {i.receipts?.length ? ` (${i.receipts.length})` : ""}
+                  </button>
+                )}
                 <button className="nav-text-button" onClick={() => onEdit(i)}>
                   Изменить
                 </button>
@@ -286,6 +295,12 @@ export function IncomesPanel({
         </Missing>
       )}
       <FormError error={decide.error || remove.error} />
+      <ReceiptsDialog
+        key={receiving ?? "none"}
+        source={incomes.find((i) => i.id === receiving) ?? null}
+        onClose={() => setReceiving(null)}
+        notify={notify}
+      />
     </Panel>
   );
 }

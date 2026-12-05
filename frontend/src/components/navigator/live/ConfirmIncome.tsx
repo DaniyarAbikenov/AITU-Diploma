@@ -7,8 +7,10 @@ import { addDays, nextMonthly } from "@/lib/safe-to-spend";
 import { FormError, Shell } from "./forms";
 import { useWrite } from "./hooks";
 import { pendingIncomes } from "./income-status";
+import { PickReceipt, ReceiptLines } from "./IncomeReceipts";
 
 const t = ru.live.home.expected;
+const r = ru.receipts;
 
 type Props = {
   incomes: IncomeSource[];
@@ -83,57 +85,74 @@ function IncomeForm({
     },
   );
   return (
-    <form
-      className="nav-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (ok) save.mutate({ name: name.trim(), amount: Number(amount), dayOfMonth: day });
-      }}
-    >
-      {!source && (
+    <>
+      <form
+        className="nav-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok) save.mutate({ name: name.trim(), amount: Number(amount), dayOfMonth: day });
+        }}
+      >
+        {!source && (
+          <label className="nav-field">
+            {t.name}
+            <input
+              required
+              maxLength={200}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+        )}
         <label className="nav-field">
-          {t.name}
-          <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+          {t.amount}
+          <input
+            type="number"
+            min={1}
+            step="any"
+            required
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
         </label>
+        <label className="nav-field">
+          {t.date}
+          <input
+            type="date"
+            required
+            min={first}
+            max={last}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        {date && (
+          <p className="nav-small" role="status">
+            {ok ? t.effect(day, formatDay(addDays(nextMonthly(first, day), -1))) : t.wrongDate}
+          </p>
+        )}
+        <div className="nav-actions">
+          <button className="nav-primary" disabled={save.isPending || (!!date && !ok)}>
+            {t.save}
+          </button>
+          <button type="button" className="nav-secondary" onClick={onClose}>
+            {ru.common.cancel}
+          </button>
+        </div>
+        <FormError error={save.error} />
+      </form>
+      {source && (
+        <details className="nav-small">
+          <summary>{r.optional}</summary>
+          <ReceiptLines source={source} />
+          <PickReceipt
+            incomeId={source.id}
+            onPicked={(linked) => notify(linked ? r.picked : r.unlinked)}
+          />
+        </details>
       )}
-      <label className="nav-field">
-        {t.amount}
-        <input
-          type="number"
-          min={1}
-          step="any"
-          required
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
-      <label className="nav-field">
-        {t.date}
-        <input
-          type="date"
-          required
-          min={first}
-          max={last}
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </label>
-      {date && (
-        <p className="nav-small" role="status">
-          {ok ? t.effect(day, formatDay(addDays(nextMonthly(first, day), -1))) : t.wrongDate}
-        </p>
-      )}
-      <div className="nav-actions">
-        <button className="nav-primary" disabled={save.isPending || (!!date && !ok)}>
-          {t.save}
-        </button>
-        <button type="button" className="nav-secondary" onClick={onClose}>
-          {ru.common.cancel}
-        </button>
-      </div>
-      <FormError error={save.error} />
-    </form>
+    </>
   );
 }
 
@@ -151,6 +170,7 @@ type ReceiveProps = {
  * balance grows and the limit is recomputed by the same formula. */
 export function ReceiveIncomeDialog({ items, accounts, asOf, onClose, notify }: ReceiveProps) {
   const [id, setId] = useState(items[0]?.id ?? "");
+  const [byOperation, setByOperation] = useState(true);
   const item = items.find((x) => x.id === id) ?? items[0];
   return (
     <Shell open title={t.receiveTitle} hint={t.receiveHint} onClose={onClose}>
@@ -166,7 +186,36 @@ export function ReceiveIncomeDialog({ items, accounts, asOf, onClose, notify }: 
           </select>
         </label>
       )}
-      {!item || !accounts.length ? (
+      {item && (
+        <div className="nav-mode-switch" role="group" aria-label={t.receiveTitle}>
+          {[true, false].map((m) => (
+            <button
+              key={String(m)}
+              type="button"
+              className={byOperation === m ? "active" : ""}
+              aria-pressed={byOperation === m}
+              onClick={() => setByOperation(m)}
+            >
+              {m ? r.byOperation : r.byHand}
+            </button>
+          ))}
+        </div>
+      )}
+      {item && byOperation ? (
+        <div className="nav-form">
+          <p className="nav-small">{r.pickHint}</p>
+          <PickReceipt
+            key={item.id + item.date}
+            incomeId={item.id}
+            period={item.date}
+            onPicked={(linked) => {
+              if (!linked) return;
+              onClose();
+              notify(r.received);
+            }}
+          />
+        </div>
+      ) : !item || !accounts.length ? (
         <p className="nav-warning">{t.noAccount}</p>
       ) : (
         <ReceiveForm

@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.insights.snapshot import Snapshot
 from app.models import PlannedSettlement
-from app.services import fx
+from app.services import fx, income_links
 from app.services.basis import is_everyday_payment
 from app.services.safe_to_spend import monthly_date, next_monthly
 
@@ -117,7 +117,8 @@ def lowest_balance(s: Snapshot) -> int:
 def awaited_payouts(s: Snapshot) -> list[tuple]:
     """Confirmed payouts dated today or in the last AWAITED_DAYS days with no matching income operation yet, as
     (source, date). The limit counts them nowhere: the money is not on the accounts and the horizon already runs to
-    the next payout. An operation matches by the payout's name or by at least half of its lower bound."""
+    the next payout. An operation the user linked to the payout settles it; otherwise one matches by the payout's name
+    or by at least half of its lower bound."""
     due = []
     for i in s.confirmed_incomes:
         d = monthly_date(s.as_of.year, s.as_of.month, i.day_of_month)
@@ -126,8 +127,12 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
             d = monthly_date(before.year, before.month, i.day_of_month)
         if (s.as_of - d).days <= AWAITED_DAYS:
             due.append((i, d))
-    used, out = set(), []
+    picked = income_links.by_payout(s.db, s.user)
+    # an operation the user linked to a payout answers only for that payout
+    used, out = {t.id for ts in picked.values() for t in ts}, []
     for i, d in sorted(due, key=lambda x: (x[1], x[0].id)):
+        if picked.get((i.id, d)):
+            continue
         low = i.amount_min_minor or i.amount_minor
         got = next((t for t in s.cashflow(d - timedelta(days=AWAITED_DAYS), s.as_of)
                     if t.id not in used and s.amount(t) > 0

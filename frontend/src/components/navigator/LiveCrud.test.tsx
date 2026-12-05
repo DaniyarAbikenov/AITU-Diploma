@@ -163,6 +163,33 @@ describe("obligations and planned items", () => {
     db.obligations = db.obligations.filter((o) => o.id !== "net");
     db.transactions = db.transactions.filter((x) => x.id !== "kt1");
   }, 20_000);
+  it("links an income operation to a payout and shows it on the payout", async () => {
+    const slow = { timeout: 4000 };
+    db.transactions.unshift({
+      ...db.transactions[0],
+      id: "pay1",
+      merchant: "ТОО Ромашка перевод заработной платы",
+      amount: 250_000,
+      voided: false,
+      internal: false,
+    });
+    await open("Календарь");
+    const row = (await screen.findAllByText("Аванс — ТОО «Технодом»"))
+      .map((e) => e.closest(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Поступления" }));
+    const r = within(dialog());
+    fireEvent.change(r.getByLabelText("Поиск по поступлениям"), { target: { value: "ромашка" } });
+    expect(await r.findByText("Подходит операций: 1.", {}, slow)).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Это эта выплата" }));
+    await waitFor(() =>
+      expect(db.income.find((i) => i.id === "i2")?.receipts?.[0]?.transactionId).toBe("pay1"),
+    );
+    expect(await r.findByText(/пришло .*250\s000 ₸ · ТОО Ромашка/, {}, slow)).toBeInTheDocument();
+    fireEvent.click(r.getAllByRole("button", { name: "Отвязать" })[0]);
+    await waitFor(() => expect(db.income.find((i) => i.id === "i2")?.receipts).toEqual([]));
+    db.transactions = db.transactions.filter((x) => x.id !== "pay1");
+  }, 20_000);
   it("plans a one-off expense and pays it partly", async () => {
     await open("Календарь");
     fireEvent.click(

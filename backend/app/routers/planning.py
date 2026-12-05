@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import as_of
@@ -13,6 +13,7 @@ from app.core.security import current_user
 from app.models import (
     Category,
     Goal,
+    IncomeLink,
     IncomeSource,
     Obligation,
     ObligationLink,
@@ -27,6 +28,7 @@ from app.schemas import (
     GoalIn,
     GoalOut,
     GoalProjectionOut,
+    IncomeReceiptOut,
     IncomeSourceIn,
     IncomeSourceOut,
     IncomeSourcePatch,
@@ -43,9 +45,10 @@ from app.schemas import (
     ObligationsCalendarOut,
     Ok,
     PickPaymentIn,
+    PickReceiptIn,
 )
 from app.services import goals as goal_svc
-from app.services import matching
+from app.services import income_links, matching
 from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
 
@@ -400,11 +403,20 @@ def dti_payments(month: Month, u: User = Depends(current_user), db: Session = De
 
 
 # ---- income
-def inc_out(i: IncomeSource) -> IncomeSourceOut:
-    return IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
-                           confirmed=i.confirmed, rejected=i.rejected,
-                           amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
-                           amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
+def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
+    out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
+                          confirmed=i.confirmed, rejected=i.rejected,
+                          amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
+                          amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
+    if db is not None and u is not None:
+        out.receipts = [_receipt(r) for r in income_links.receipts(db, u, i.id)]
+    return out
+
+
+def _receipt(r: income_links.Receipt) -> IncomeReceiptOut:
+    t = r.transaction
+    return IncomeReceiptOut(transactionId=str(t.id), date=tx_date(t).isoformat(), amount=to_major(tx_amount(t)),
+                            currency=t.currency, merchant=t.merchant, period=r.link.period.isoformat())
 
 
 def _check_range(i: IncomeSource) -> None:
@@ -416,7 +428,7 @@ def _check_range(i: IncomeSource) -> None:
 @router.get("/income-sources", response_model=list[IncomeSourceOut])
 def income_sources(u: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(IncomeSource).where(IncomeSource.user_id == u.id).order_by(IncomeSource.day_of_month, IncomeSource.id))
-    return [inc_out(i) for i in rows]
+    return [inc_out(i, db, u) for i in rows]
 
 
 @router.post("/income-sources", response_model=IncomeSourceOut, status_code=201)
@@ -448,14 +460,61 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
     _check_range(i)
     _apply_decision(i, body)
     db.commit()
-    return inc_out(i)
+    return inc_out(i, db, u)
 
 
 @router.delete("/income-sources/{inc_id}", response_model=Ok)
 def delete_income(inc_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.delete(_own(db, IncomeSource, inc_id, u, "Источник дохода"))
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    db.execute(delete(IncomeLink).where(IncomeLink.income_id == i.id))
+    db.delete(i)
     db.commit()
     return Ok()
+
+
+@router.get("/income-sources/{inc_id}/receipt-candidates", response_model=LinkCandidatesOut)
+def receipt_candidates(inc_id: PathId, q: str | None = Query(default=None, max_length=200),
+                       limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0, le=10**9),
+                       u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Income operations the user can pick as this payout, newest first; `q` is a mask without the length limit."""
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    key = matching.search_key(q or "")
+    rows = [t for t in income_links.candidates(db, u) if matching.matches(key, matching.normalize(t.merchant))]
+    rows.sort(key=lambda t: (tx_date(t), t.id), reverse=True)
+    links = income_links.receipts(db, u)
+    taken = {r.transaction.id: r.income.name for r in links if r.income.id != i.id}
+    mine = frozenset(r.transaction.id for r in links if r.income.id == i.id)
+    return LinkCandidatesOut(total=len(rows), items=[_item(t, taken, mine) for t in rows[offset:offset + limit]])
+
+
+@router.post("/income-sources/{inc_id}/receipts", response_model=IncomeSourceOut, status_code=201)
+def pick_receipt(inc_id: PathId, body: PickReceiptIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """This existing operation is that payout; nothing new is booked. A link to another payout moves here."""
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    if i.rejected:
+        raise ApiError(409, "Доход отклонён")
+    n = parse_id(body.transactionId)
+    t = db.get(Transaction, n) if n else None
+    if t is None or t.user_id != u.id:
+        raise ApiError(404, "Операция не найдена")
+    if all(x.id != t.id for x in income_links.candidates(db, u)):
+        raise ApiError(422, "Эту операцию нельзя привязать: это не поступление, свой перевод или отменённая операция")
+    try:
+        income_links.link(db, u, i, t, None if body.period is None else date.fromisoformat(body.period))
+    except ValueError as e:
+        raise ApiError(422, str(e)) from e
+    db.commit()
+    return inc_out(i, db, u)
+
+
+@router.delete("/income-sources/{inc_id}/receipts/{tx_id}", response_model=IncomeSourceOut)
+def unlink_receipt(inc_id: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    gone = db.execute(delete(IncomeLink).where(IncomeLink.income_id == i.id, IncomeLink.transaction_id == tx_id)).rowcount
+    if not gone:
+        raise ApiError(404, "Связь не найдена")
+    db.commit()
+    return inc_out(i, db, u)
 
 
 # ---- goals

@@ -120,7 +120,10 @@ export interface IncomeSource {
   id: string; name: string; amount: number; dayOfMonth: number; confirmed: boolean; rejected?: boolean;
   /** Payout varies: cautious plans use amountMin (FR-29). */
   amountMin?: number | null; amountMax?: number | null;
+  /** Income operations the user linked to this payout, the newest first; `period` is the payout date. */
+  receipts?: IncomeReceipt[];
 }
+export interface IncomeReceipt { transactionId: string; date: string; amount: number; currency: string; merchant: string; period: string }
 export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & { amountMin?: number | null; amountMax?: number | null };
 
 export interface ResilienceComponent { key: string; name: string; status: Status; value: string; explain: string; action: string }

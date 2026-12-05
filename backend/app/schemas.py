@@ -639,6 +639,16 @@ class DtiPaymentOut(BaseModel):
     amount: int | float
 
 
+class IncomeReceiptOut(BaseModel):
+    """An income operation the user linked to a payout."""
+    transactionId: str
+    date: str
+    amount: int | float
+    currency: str
+    merchant: str
+    period: str  # the payout date it answers
+
+
 class IncomeSourceOut(BaseModel):
     id: str
     name: str
@@ -648,6 +658,12 @@ class IncomeSourceOut(BaseModel):
     rejected: bool = False
     amountMin: int | float | None = None
     amountMax: int | float | None = None
+    receipts: list[IncomeReceiptOut] = []  # linked operations, the newest first
+
+
+class PickReceiptIn(InModel):
+    transactionId: str = Field(max_length=20)
+    period: IsoDate | None = None  # the payout date; empty = the one closest to the operation
 
 
 class IncomeSourceIn(InModel):

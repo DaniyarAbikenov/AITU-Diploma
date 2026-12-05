@@ -3,6 +3,7 @@
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
   "DELETE /income-sources/{inc_id}": "200 Ok",
+  "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
@@ -21,6 +22,7 @@
   "GET /goals": "200 [GoalOut]",
   "GET /income-allocations": "200 any",
   "GET /income-sources": "200 [IncomeSourceOut]",
+  "GET /income-sources/{inc_id}/receipt-candidates": "200 LinkCandidatesOut",
   "GET /insights": "200 [InsightOut]",
   "GET /insights/knowledge-base": "200 any",
   "GET /insights/settings": "200 any",
@@ -71,6 +73,7 @@
   "POST /imports/preview": "200 ImportPreviewOut",
   "POST /income-allocations/{tx_id}": "200 Ok",
   "POST /income-sources": "201 IncomeSourceOut",
+  "POST /income-sources/{inc_id}/receipts": "201 IncomeSourceOut",
   "POST /insights/smart/hide": "200 Ok",
   "POST /insights/smart/snooze": "200 Ok",
   "POST /insights/{insight_id}/dismiss": "200 Ok",
@@ -256,6 +259,14 @@
    "status": "enum(done,failed,processing)",
    "warnings": "[string]?"
   },
+  "IncomeReceiptOut": {
+   "amount": "integer | number",
+   "currency": "string",
+   "date": "string",
+   "merchant": "string",
+   "period": "string",
+   "transactionId": "string"
+  },
   "IncomeSourceOut": {
    "amount": "integer | number",
    "amountMax": "integer | null | number?",
@@ -264,6 +275,7 @@
    "dayOfMonth": "integer",
    "id": "string",
    "name": "string",
+   "receipts": "[IncomeReceiptOut]?",
    "rejected": "boolean?"
   },
   "InsightOut": {

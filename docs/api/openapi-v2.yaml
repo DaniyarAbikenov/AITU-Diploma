@@ -1866,7 +1866,7 @@ paths:
       tags: [planning]
       summary: Прошлые операции, которые можно привязать
       x-v1-status: implemented
-      x-v1-routes: ['GET /obligations/{ob_id}/payment-candidates']
+      x-v1-routes: ['GET /obligations/{ob_id}/payment-candidates', 'GET /income-sources/{inc_id}/receipt-candidates']
       parameters:
       - name: id
         in: path
@@ -1942,7 +1942,7 @@ paths:
       tags: [planning]
       summary: Привязать существующую операцию
       x-v1-status: implemented
-      x-v1-routes: ['POST /obligations/{ob_id}/payments']
+      x-v1-routes: ['POST /obligations/{ob_id}/payments', 'POST /income-sources/{inc_id}/receipts']
       parameters:
       - {$ref: '#/components/parameters/IdempotencyKey'}
       - name: id
@@ -1974,7 +1974,7 @@ paths:
       tags: [planning]
       summary: Операция не относится к платежу
       x-v1-status: implemented
-      x-v1-routes: ['POST /obligations/{ob_id}/payments/{tx_id}/reject']
+      x-v1-routes: ['POST /obligations/{ob_id}/payments/{tx_id}/reject', 'DELETE /income-sources/{inc_id}/receipts/{tx_id}']
       parameters:
       - {$ref: '#/components/parameters/IdempotencyKey'}
       - name: id

@@ -83,6 +83,9 @@ v2: 105 операций. По состоянию в v1: implemented 45, partial
 | `GET /obligations/{ob_id}/payments` | `GET /recurring-rules/{id}/payments` | implemented | единицы, обёртка meta | 3 | S |
 | `POST /obligations/{ob_id}/payments` | `POST /recurring-rules/{id}/payments` | implemented | единицы, обёртка meta | 3 | S |
 | `GET /obligations/{ob_id}/payment-candidates` | `GET /recurring-rules/{id}/payment-candidates` | implemented | единицы, обёртка meta | 3 | S |
+| `GET /income-sources/{inc_id}/receipt-candidates` | `GET /recurring-rules/{id}/payment-candidates` | partial | в v1 у дохода свой путь; кандидаты — поступления | 3 | S |
+| `POST /income-sources/{inc_id}/receipts` | `POST /recurring-rules/{id}/payments` | partial | в v1 у дохода свой путь и поле period (дата выплаты) | 3 | S |
+| `DELETE /income-sources/{inc_id}/receipts/{tx_id}` | `POST /recurring-rules/{id}/payments/{transactionId}/reject` | partial | в v1 связь удаляется, отказа не запоминает | 3 | S |
 | `POST /obligations/{ob_id}/payments/{tx_id}/reject` | `POST /recurring-rules/{id}/payments/{transactionId}/reject` | implemented | единицы, обёртка meta | 3 | S |
 | `POST /obligations/{ob_id}/payments/{tx_id}/restore` | `POST /recurring-rules/{id}/payments/{transactionId}/restore` | implemented | единицы, обёртка meta | 3 | S |
 | `PATCH /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |

@@ -17,6 +17,7 @@ from app.models import (
     AccountCheckpoint,
     Category,
     ImportBatch,
+    IncomeLink,
     MerchantRule,
     Obligation,
     ObligationLink,
@@ -307,6 +308,7 @@ def delete_transaction(tx_id: PathId, u: User = Depends(current_user), db: Sessi
         _audit(db, leg, "delete", _snapshot(leg))
         db.execute(delete(PlannedSettlement).where(PlannedSettlement.transaction_id == leg.id))
         db.execute(delete(ObligationLink).where(ObligationLink.transaction_id == leg.id))
+        db.execute(delete(IncomeLink).where(IncomeLink.transaction_id == leg.id))
         db.delete(leg)
     db.commit()
     return Ok()

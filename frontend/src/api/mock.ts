@@ -432,6 +432,26 @@ export function pickPayment(id: string, txId: string): Obligation {
   matchRejected.delete(`${id}:${txId}`);
   return db.obligations.find((x) => x.id === id)!;
 }
+/** Mock of income links: an income operation picked as the arrival of a payout. */
+export function receiptCandidates(id: string, query: string, limit: number): LinkCandidates {
+  const rows = db.transactions.filter((t) => t.amount > 0 && !t.voided && !t.internal && matchesMask(query, t.merchant)).sort((a, b) => b.date.localeCompare(a.date));
+  return { total: rows.length, items: rows.slice(0, limit).map((t) => {
+    const i = db.income.find((x) => x.receipts?.some((r) => r.transactionId === t.id));
+    return { transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, linked: i?.id === id, linkedTo: i && i.id !== id ? i.name : null };
+  }) };
+}
+export function pickReceipt(id: string, txId: string, period?: string): IncomeSource {
+  const t = db.transactions.find((x) => x.id === txId)!;
+  db.income.forEach((x) => { x.receipts = (x.receipts ?? []).filter((r) => r.transactionId !== txId); });
+  const i = db.income.find((x) => x.id === id)!;
+  i.receipts = [{ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, period: period ?? t.date }, ...(i.receipts ?? [])];
+  return i;
+}
+export function unlinkReceipt(id: string, txId: string): IncomeSource {
+  const i = db.income.find((x) => x.id === id)!;
+  i.receipts = (i.receipts ?? []).filter((r) => r.transactionId !== txId);
+  return i;
+}
 export function decideMatch(id: string, txId: string, reject: boolean) {
   if (reject && matchPicked.get(txId) === id) { matchPicked.delete(txId); return { ok: true }; }
   if (reject) matchRejected.add(`${id}:${txId}`); else matchRejected.delete(`${id}:${txId}`);

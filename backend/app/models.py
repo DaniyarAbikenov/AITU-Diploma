@@ -266,6 +266,18 @@ class IncomeSource(Base):
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
+class IncomeLink(Base):
+    """An income operation the user picked as the arrival of a payout. `period` is the payout date it answers, so
+    the overview stops waiting for that payout. One operation answers one payout."""
+    __tablename__ = "income_links"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    income_id: Mapped[int] = mapped_column(ForeignKey("income_sources.id"), index=True)
+    transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), unique=True)
+    period: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class PlannedPayment(Base):
     """A planned item that is not a monthly obligation: a one-off or yearly expense or income on a date
     (optionally a window due_on..due_to). Payment is recorded by linking actual operations (settlements)."""
