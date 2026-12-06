@@ -30,6 +30,7 @@ import { CategoriesPanel } from "./Categories";
 import { AssetsPanel } from "./AssetsPanel";
 import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
+import { CityPicker } from "../CityPicker";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -49,6 +50,7 @@ const opt = (v: FormDataEntryValue | null) =>
 export function LiveProfile({ me, accounts, obligations, today, notify, go }: LiveProps) {
   const qc = useQueryClient();
   const assetsQ = useQuery(q.assets);
+  const [city, setCity] = useState(me.city);
   const saveMe = useMutation({
     mutationFn: (p: ProfilePatch) => api.updateMe(p),
     onSuccess: (u) => {
@@ -79,10 +81,10 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
               {t.name}
               <input name="name" required maxLength={120} defaultValue={me.name} />
             </label>
-            <label className="nav-field">
+            <div className="nav-field">
               {t.city}
-              <input name="city" maxLength={80} defaultValue={me.city} />
-            </label>
+              <CityPicker name="city" value={city} onChange={setCity} />
+            </div>
             <label className="nav-field">
               {t.timezone}
               <select name="timezone" defaultValue={me.timezone ?? "Asia/Almaty"}>

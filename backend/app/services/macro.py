@@ -93,10 +93,16 @@ def personal_inflation(db: Session, ctx: Context, model_version: str) -> dict:
             "official": round(official / 100, 4), "contributions": contributions}
 
 
+def _city_key(name: str) -> str:
+    """Loose form of a city name: no case, ё=е, no spaces/hyphens, so "Усть Каменогорск" finds "Усть-Каменогорск"."""
+    return re.sub(r"[\s\-'’`]+", "", name.casefold().replace("ё", "е"))
+
+
 def city_prices(db: Session, city: str) -> list[dict]:
-    rows = db.scalars(select(CityPrice).where(CityPrice.city == city)).all()
-    if not rows:
-        rows = db.scalars(select(CityPrice).where(CityPrice.city == "Астана")).all()
+    """Prices of the city. A city with no price data (most of them, and every city in production) gives an empty
+    list, never another city's prices under its name: the client shows "no prices for your city yet"."""
+    key = _city_key(city)
+    rows = [r for r in db.scalars(select(CityPrice)).all() if _city_key(r.city) == key]
     return [{"item": r.item, "unit": r.unit, "price": round(r.price), "change": r.change} for r in rows]
 
 
