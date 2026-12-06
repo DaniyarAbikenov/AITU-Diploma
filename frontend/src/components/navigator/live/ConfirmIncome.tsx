@@ -203,7 +203,6 @@ export function ReceiveIncomeDialog({ items, accounts, asOf, onClose, notify }: 
       )}
       {item && byOperation ? (
         <div className="nav-form">
-          <p className="nav-small">{r.pickHint}</p>
           <PickReceipt
             key={item.id + item.date}
             incomeId={item.id}

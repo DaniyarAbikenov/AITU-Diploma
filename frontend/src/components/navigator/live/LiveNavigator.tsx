@@ -9,6 +9,7 @@ import { todayIn } from "@/lib/safe-to-spend";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { type Tab } from "../model";
 import { useUrlTab } from "../url-state";
+import { FaqTab } from "../FaqTab";
 import { DayOutlet } from "../screens/DayDialog";
 import { Panel } from "../shared";
 import { LiveDates } from "./LiveDates";
@@ -148,6 +149,7 @@ export function LiveNavigator({
       {tab === "macro" && <LiveMacro {...props} />}
       {tab === "quests" && <LivePath />}
       {tab === "profile" && <LiveProfile {...props} />}
+      {tab === "faq" && <FaqTab />}
       <DayOutlet>{(date, close) => <LiveDay {...props} date={date} onClose={close} />}</DayOutlet>
       <TxDialog
         key={txOpen ? "tx-open" : "tx-closed"}

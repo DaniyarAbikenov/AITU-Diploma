@@ -92,7 +92,6 @@ export function LiveGoals({ goals, accounts, today, notify, go }: LiveProps) {
       }
       below={
         <>
-          {goals.length > 0 && <p className="nv-hint">{t.how}</p>}
           {investing && (
             <ContributeDialog
               key={investing}

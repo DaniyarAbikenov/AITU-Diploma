@@ -19,7 +19,6 @@ export function RatesPanel() {
   const result = convert(Number(amount) || 0, from, to, map);
   return (
     <Panel title={t.ratesTitle}>
-      <p className="nav-small">{t.ratesText}</p>
       {rates.isPending ? (
         <p className="nav-small">{ru.common.loading}</p>
       ) : rates.isError ? (

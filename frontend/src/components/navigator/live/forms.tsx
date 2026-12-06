@@ -331,7 +331,6 @@ export function TxDialog({
           </label>
           {transfer && (
             <>
-              <p className="nav-small">{ru.dep.transferHint}</p>
               <label className="nav-field">
                 {ru.dep.transferFrom}
                 <select

@@ -210,7 +210,6 @@ export function ObligationsPanel({
         </button>
       }
     >
-      <p className="nav-small">{t.hint}</p>
       {active.length ? (
         <div className="nav-live-list">{active.map(row)}</div>
       ) : (
@@ -376,7 +375,6 @@ export function PlannedPanel({
         </button>
       }
     >
-      <p className="nav-small">{p.plannedHint}</p>
       {planned.length ? (
         <div className="nav-live-list">
           {planned.map((x) => {

@@ -373,7 +373,6 @@ describe("transfers between own accounts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
     fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
-    expect(d.getByText(/две связанные операции/)).toBeInTheDocument();
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "50000" } });
     const spy = vi.spyOn(api, "createTransfer");
     const save = d.getByRole("button", { name: "Сохранить" });

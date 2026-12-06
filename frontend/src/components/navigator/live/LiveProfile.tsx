@@ -98,7 +98,6 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
                 defaultValue={me.workHours ?? ""}
               />
             </label>
-            <p className="nav-small">{t.unknownHint}</p>
             <button className="nav-primary" disabled={saveMe.isPending}>
               {ru.common.save}
             </button>
@@ -130,7 +129,6 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
       </div>
       <PlanBasisPanel today={today} notify={notify} go={go} />
       <Panel title={t.accountsTitle}>
-        <p className="nav-small">{t.accountsHint}</p>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (

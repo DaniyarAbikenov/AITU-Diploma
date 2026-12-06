@@ -48,7 +48,6 @@ function Accounts({ snap, obligations }: LiveProps) {
               {ru.dep.frozenUntil(money(snap.frozen), formatDate(snap.unlocks[0].date, true))}
             </strong>
           </div>
-          <p className="nav-small">{ru.dep.capitalHint}</p>
         </>
       )}
       {credits.length > 0 && <p className="nav-small">{t.debtUnknown}</p>}

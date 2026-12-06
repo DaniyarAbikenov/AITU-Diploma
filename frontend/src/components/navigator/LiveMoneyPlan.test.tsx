@@ -92,7 +92,6 @@ describe("money plan on the overview and in Plan", () => {
     await open("План");
     fireEvent.click(await screen.findByRole("button", { name: "Посмотреть распределение" }));
     expect(screen.getByText("Резерв")).toBeInTheDocument();
-    expect(screen.getByText(/Ничего не переводится автоматически/)).toBeInTheDocument();
   });
   it("names the missing inputs instead of proposing a number", async () => {
     await open("План");

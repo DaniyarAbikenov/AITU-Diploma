@@ -205,10 +205,8 @@ export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
                   ],
                 })}
               />
-              <p className="nav-small">{t.dtiGaps}</p>
             </>
           )}
-          <p className="nav-small">{t.dtiHint}</p>
         </Panel>
         <Panel title={t.simTitle}>
           <form

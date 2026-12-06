@@ -13,6 +13,7 @@ import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
 import { type Modal, type Tab } from "./model";
 import { useUrlTab } from "./url-state";
+import { FaqTab } from "./FaqTab";
 import { DemoDates } from "./tabs/DemoDates";
 import { ForecastTab } from "./tabs/ForecastTab";
 import { GoalsTab } from "./tabs/GoalsTab";
@@ -206,6 +207,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
         />
       )}
       {tab === "profile" && <ProfileTab {...props} />}
+      {tab === "faq" && <FaqTab />}
       {(tab === "payments" || tab === "debts" || tab === "macro") && (
         <div className="nav-panel">
           <p>{ru.demoOnlyLive}</p>

@@ -36,7 +36,6 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
         <p className="nav-small">{t.reviewEmpty}</p>
       ) : (
         <>
-          <p className="nav-small">{t.reviewText}</p>
           <div className="nav-live-list">
             {rows.slice(0, limit).map((x: Transaction) => (
               <ReviewRow

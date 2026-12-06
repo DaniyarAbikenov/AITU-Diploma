@@ -3,6 +3,7 @@ import {
   CreditCard,
   Globe2,
   Car,
+  CircleHelp,
   Home,
   LayoutDashboard,
   Leaf,
@@ -47,6 +48,7 @@ export const tabs = [
   { id: "macro", name: ru.tabs.macro, icon: Globe2 },
   { id: "quests", name: ru.tabs.quests, icon: Leaf },
   { id: "profile", name: ru.tabs.profile, icon: Settings2 },
+  { id: "faq", name: ru.tabs.faq, icon: CircleHelp },
 ] as const;
 export type Tab = (typeof tabs)[number]["id"];
 /** Views that live inside the "Plan" section. */
@@ -65,7 +67,7 @@ export const SECTIONS = [
 export const PHONE_SECTIONS = SECTIONS.filter((s) =>
   ["home", "plan", "transactions", "quests"].includes(s.key),
 );
-export const MORE_TABS: Tab[] = ["goals", "profile"];
+export const MORE_TABS: Tab[] = ["goals", "profile", "faq"];
 export const sectionOf = (tab: Tab) =>
   (PLAN_VIEWS as readonly Tab[]).includes(tab) ? "plan" : tab;
 export type DatesView = "feed" | "grid";

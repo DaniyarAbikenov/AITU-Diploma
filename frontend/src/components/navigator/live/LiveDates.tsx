@@ -125,7 +125,6 @@ export function LiveDates(props: LiveProps) {
           </section>
           {snap.unlocks.length > 0 && (
             <Panel title={ru.dep.unlockTitle}>
-              <p className="nav-small">{ru.dep.unlockHint}</p>
               {snap.unlocks.map((u) => (
                 <div className="nav-account" key={u.name + u.date}>
                   <span>

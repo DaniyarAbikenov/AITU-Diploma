@@ -41,7 +41,6 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
   const rows = cats.data ?? [];
   return (
     <Panel title={t.title}>
-      <p className="nav-small">{t.text}</p>
       <form
         className="nav-form"
         onSubmit={(e) => {

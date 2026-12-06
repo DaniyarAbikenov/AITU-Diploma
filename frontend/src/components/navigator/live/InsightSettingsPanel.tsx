@@ -16,7 +16,6 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
   if (!st.data) return null;
   return (
     <Panel title={t.title}>
-      <p className="nav-small">{t.text}</p>
       <form
         className="nav-form"
         onSubmit={(e) => {

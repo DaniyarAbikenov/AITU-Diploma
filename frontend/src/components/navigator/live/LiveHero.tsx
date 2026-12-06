@@ -93,14 +93,11 @@ export function LiveHero(props: LiveProps) {
       }
       note={
         <>
-          {data.everydayKnown ? (
-            <p>{h.ceilingNote}</p>
-          ) : (
+          {!data.everydayKnown && (
             <Missing action={t.addNeeds} onAction={() => go("profile")}>
               {t.needsMissing}
             </Missing>
           )}
-          {!!data.setAside.amount && <p>{t.asideNote(money(data.setAside.amount))}</p>}
           {snap.confirmedPayments.length === 0 && (
             <Missing action="Открыть платежи и доходы" onAction={() => go("payments")}>
               {h.noPayments}

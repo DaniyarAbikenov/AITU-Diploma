@@ -149,7 +149,7 @@ export function NavigatorFrame({
       {ru.tabs[view]}
     </button>
   );
-  const Profile = tabs.find((t) => t.id === "profile")!;
+  const accountLinks = tabs.filter((t) => t.id === "profile" || t.id === "faq");
   return (
     <div className={`navigator nav-app nav-mode-${mode}`}>
       <aside className="nav-rail">
@@ -172,14 +172,17 @@ export function NavigatorFrame({
         <div className="nav-account-block">
           {name && <strong data-testid="nav-account-name">{name}</strong>}
           <span>{mode === "demo" ? ru.mode.demoNote : ru.mode.liveNote}</span>
-          <button
-            className={tab === "profile" ? "active" : ""}
-            aria-current={tab === "profile" ? "page" : undefined}
-            onClick={() => go("profile")}
-          >
-            <Profile.icon size={18} />
-            {Profile.name}
-          </button>
+          {accountLinks.map(({ id, name: label, icon: Icon }) => (
+            <button
+              key={id}
+              className={tab === id ? "active" : ""}
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => go(id)}
+            >
+              <Icon size={18} />
+              {label}
+            </button>
+          ))}
         </div>
       </aside>
       <div className="nav-workspace">

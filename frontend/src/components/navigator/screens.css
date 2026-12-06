@@ -1274,3 +1274,19 @@
     height: auto;
   }
 }
+.navigator .nav-faq-item {
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nav-faq-item:first-of-type {
+  border-top: 0;
+}
+.navigator .nav-faq-item summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+}
+.navigator .nav-faq-item p {
+  margin: 0 0 12px;
+}

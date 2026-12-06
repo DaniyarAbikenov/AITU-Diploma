@@ -88,9 +88,7 @@ function Balance() {
               onDay={openDay}
               height={300}
             />
-            <p className="nav-small">
-              {t.legend} {t.dayHint}
-            </p>
+            <p className="nav-small">{t.legend}</p>
             <EstimateNote asOf={d.as_of} model={d.model_version} />
           </>
         )}
@@ -247,7 +245,6 @@ function Scenarios({ notify }: { notify: (m: string) => void }) {
   return (
     <>
       <Panel title={t.scenariosTitle}>
-        <p className="nav-small">{t.scenariosText}</p>
         <div className="nav-actions">
           {(presets.data ?? []).map((p) => (
             <button

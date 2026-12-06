@@ -49,16 +49,12 @@ export function SetAsidePanel({ go }: { go: (tab: Tab) => void }) {
       ) : a.amount > 0 ? (
         <>
           <p className="nav-large">{money(a.amount)}</p>
-          <p className="nav-small">{t.asideText(a.days)}</p>
           <button className="nav-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
             {t.view}
           </button>
           {open && (
             <>
               <Split items={a.items} />
-              <p className="nav-small">
-                {t.order} {t.noAuto}
-              </p>
             </>
           )}
         </>
@@ -165,7 +161,6 @@ export function NeedsPanel({
   const payments = obligations.filter((o) => o.confirmed && !o.rejected);
   return (
     <Panel title={t.needsTitle}>
-      <p className="nav-small">{t.needsHint}</p>
       {data.needs.map((n) => (
         <div className="nav-live-row" key={n.id}>
           <div>
@@ -316,7 +311,6 @@ export function PayoutRulesPanel({ notify }: { notify: (m: string) => void }) {
   if (!data) return null;
   return (
     <Panel title={t.rulesTitle}>
-      <p className="nav-small">{t.rulesHint}</p>
       {!data.length && <p className="nav-small">{t.noRules}</p>}
       {data.map((r, i) => (
         <div className="nav-live-row" key={i}>

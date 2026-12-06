@@ -46,6 +46,13 @@ describe("Navigator shell", () => {
     expect(names("Мобильная навигация")).toEqual(["Обзор", "План", "Операции", "Мой путь", "Ещё"]);
     expect(screen.getByRole("button", { name: "Профиль" })).toBeInTheDocument();
   });
+  it("opens the FAQ from the side menu and keeps the explanations there", async () => {
+    await show();
+    fireEvent.click(screen.getByRole("button", { name: "Вопросы и ответы" }));
+    expect(window.location.search).toContain("tab=faq");
+    expect(await screen.findByText("Что значит «Можно тратить не больше»?")).toBeInTheDocument();
+    expect(screen.getByText(/Это потолок, а не цель/)).toBeInTheDocument();
+  });
   it("opens goals and profile from More and marks More as current", async () => {
     await show();
     fireEvent.click(nav("Мобильная навигация").getByRole("button", { name: "Ещё" }));
@@ -55,7 +62,7 @@ describe("Navigator shell", () => {
         .getAllByRole("button")
         .map((b) => b.textContent)
         .filter((t) => t !== "Close"),
-    ).toEqual(["Цели", "Профиль"]);
+    ).toEqual(["Цели", "Профиль", "Вопросы и ответы"]);
     fireEvent.click(sheet.getByRole("button", { name: "Цели" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Цели" })).toBeInTheDocument();
