@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Plus } from "lucide-react";
+import { Check, History, Pencil, Plus, Scale, Snowflake } from "lucide-react";
 import { api, q } from "@/api/client";
 import type {
   Account,
@@ -18,7 +18,8 @@ import { Panel } from "../shared";
 import { KztHint, Missing } from "./common";
 import { PlanBasisPanel } from "./PlanBasis";
 import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
-import { PrivacyPanel } from "./PrivacyPanel";
+import { GeneralSection } from "./ProfileGeneral";
+import { useUrlParam } from "../url-state";
 import { StaffLink } from "./SharingPanel";
 import { SecurityPanel } from "./SecurityPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
@@ -47,95 +48,83 @@ const ZONES = [
 const opt = (v: FormDataEntryValue | null) =>
   v === null || String(v).trim() === "" ? null : Number(v);
 
-export function LiveProfile({ me, accounts, obligations, today, notify, go }: LiveProps) {
-  const qc = useQueryClient();
-  const assetsQ = useQuery(q.assets);
-  const [city, setCity] = useState(me.city);
-  const saveMe = useMutation({
-    mutationFn: (p: ProfilePatch) => api.updateMe(p),
-    onSuccess: (u) => {
-      qc.setQueryData(["me"], u);
-      updateSession({ user: { name: u.name, city: u.city } });
-      notify(t.saved);
-    },
-  });
-  const hourly = me.plannedIncome != null && me.workHours ? me.plannedIncome / me.workHours : null;
+const SECTIONS = ["general", "security", "finance", "categories"] as const;
+type Section = (typeof SECTIONS)[number];
+
+/** The open section lives in ?section=; the old address /navigator?tab=profile#security still opens "Безопасность". */
+function useSection(): [Section, (s: Section) => void] {
+  const [raw, set] = useUrlParam("section", "general");
+  const legacy =
+    typeof window !== "undefined" && window.location.hash === "#security" ? "security" : null;
+  const value = SECTIONS.find((x) => x === raw) ?? legacy ?? "general";
+  return [value, (v) => set(v)];
+}
+
+export function LiveProfile(props: LiveProps) {
+  const { me } = props;
+  const [section, setSection] = useSection();
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    const next = SECTIONS[(SECTIONS.indexOf(section) + step + SECTIONS.length) % SECTIONS.length];
+    setSection(next);
+    document.getElementById(`profile-tab-${next}`)?.focus();
+    e.preventDefault();
+  };
   return (
     <>
-      <div className="nav-profile-grid">
-        <Panel title={t.planTitle}>
-          <form
-            className="nav-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              saveMe.mutate({
-                name: String(f.get("name")).trim(),
-                city: String(f.get("city")).trim(),
-                timezone: String(f.get("timezone")),
-                workHours: opt(f.get("hours")),
-              });
-            }}
+      <div className="nav-profile-tabs" role="tablist" aria-label={ru.prof.nav} onKeyDown={onKey}>
+        {SECTIONS.map((k) => (
+          <button
+            key={k}
+            id={`profile-tab-${k}`}
+            role="tab"
+            type="button"
+            aria-selected={section === k}
+            aria-controls="profile-panel"
+            tabIndex={section === k ? 0 : -1}
+            className="nav-secondary"
+            onClick={() => setSection(k)}
           >
-            <label className="nav-field">
-              {t.name}
-              <input name="name" required maxLength={120} defaultValue={me.name} />
-            </label>
-            <div className="nav-field">
-              {t.city}
-              <CityPicker name="city" value={city} onChange={setCity} />
-            </div>
-            <label className="nav-field">
-              {t.timezone}
-              <select name="timezone" defaultValue={me.timezone ?? "Asia/Almaty"}>
-                {[...new Set([me.timezone ?? "Asia/Almaty", ...ZONES])].map((z) => (
-                  <option key={z}>{z}</option>
-                ))}
-              </select>
-            </label>
-            <label className="nav-field">
-              {t.hours}
-              <input
-                name="hours"
-                type="number"
-                min={1}
-                max={744}
-                step={1}
-                placeholder={ru.common.unknown}
-                defaultValue={me.workHours ?? ""}
-              />
-            </label>
-            <button className="nav-primary" disabled={saveMe.isPending}>
-              {ru.common.save}
-            </button>
-            {saveMe.isError && (
-              <p className="nav-error" role="alert">
-                {saveMe.error.message}
-              </p>
-            )}
-          </form>
-        </Panel>
-        <Panel title={t.hourTitle}>
-          <span className="nav-icon">
-            <Activity />
-          </span>
-          {hourly ? (
-            <>
-              <p className="nav-large">
-                {money(hourly)} <span className="nav-small">/ час</span>
-              </p>
-              <p className="nav-small">
-                Покупка за 10 000 ₸ — примерно {(10000 / hourly).toFixed(1).replace(".", ",")} ч.
-                работы.
-              </p>
-            </>
-          ) : (
-            <Missing>{t.hourEmpty}</Missing>
-          )}
-        </Panel>
+            {ru.prof.tabs[k]}
+          </button>
+        ))}
       </div>
+      <div id="profile-panel" role="tabpanel" aria-labelledby={`profile-tab-${section}`}>
+        {section === "general" && (
+          <>
+            <GeneralSection me={me} notify={props.notify} />
+            <StaffLink role={me.role} />
+          </>
+        )}
+        {section === "security" && <SecurityPanel email={me.email} />}
+        {section === "finance" && <FinanceSection {...props} />}
+        {section === "categories" && (
+          <>
+            <p className="nav-small">{ru.prof.categoriesIntro}</p>
+            <CategoriesPanel notify={props.notify} />
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Money settings: currency, accounts and cards, what the plan is built from, history of operations. */
+function FinanceSection({ accounts, obligations, today, notify, go }: LiveProps) {
+  const assetsQ = useQuery(q.assets);
+  return (
+    <>
+      <p className="nav-small">{ru.prof.financeIntro}</p>
+      <Panel title={ru.prof.currencyTitle}>
+        <p>
+          <strong>{ru.prof.currencyBase}</strong>
+        </p>
+        <p className="nav-small">{ru.prof.currencyText}</p>
+      </Panel>
       <PlanBasisPanel today={today} notify={notify} go={go} />
       <Panel title={t.accountsTitle}>
+        <p className="nav-small">{ru.prof.methodsText}</p>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (
@@ -158,13 +147,17 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
       </Panel>
       <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
       <BankReportPanel />
-      <CategoriesPanel notify={notify} />
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />
       <InsightSettingsPanel notify={notify} />
-      <StaffLink role={me.role} />
-      <PrivacyPanel email={me.email} />
-      <SecurityPanel />
+      <Panel title={ru.prof.historyTitle}>
+        <p className="nav-small">{ru.prof.historyText}</p>
+        <div className="nav-actions">
+          <button className="nav-secondary" onClick={() => go("transactions")}>
+            <History size={16} /> {ru.prof.historyOps}
+          </button>
+        </div>
+      </Panel>
     </>
   );
 }
@@ -213,15 +206,21 @@ function AccountRow({
         </strong>{" "}
         {!a.confirmed && <span className="nav-pill warn">{t.notConfirmed}</span>}
         {a.forGoals && <span className="nav-pill ok">{ru.savings.forGoalsBadge}</span>}
-        <p className="nav-small">
-          {a.balanceKnown === false || !a.balanceAsOf
-            ? t.balanceUnknown
-            : `${moneyIn(a.balance, a.currency)} · ${t.balanceFrom(a.balanceSource ?? "manual", formatDay(a.balanceAsOf))}${
-                a.currentBalance != null && a.currentBalance !== a.balance
-                  ? ` · с ручными операциями после этой даты: ${moneyIn(a.currentBalance, a.currency)}`
-                  : ""
-              }`}
-        </p>
+        {a.balanceKnown === false || !a.balanceAsOf ? (
+          <p className="nav-small">{t.balanceUnknown}</p>
+        ) : (
+          <>
+            <p className="nav-account-balance">
+              <span className="nav-small">{t.balanceLabel}</span> <strong>{moneyIn(a.balance, a.currency)}</strong>
+            </p>
+            <p className="nav-small">
+              {t.balanceFrom(a.balanceSource ?? "manual", formatDay(a.balanceAsOf))}
+              {a.currentBalance != null && a.currentBalance !== a.balance
+                ? ` · с ручными операциями после этой даты: ${moneyIn(a.currentBalance, a.currency)}`
+                : ""}
+            </p>
+          </>
+        )}
         <KztHint a={a} />
         <ForGoals a={a} notify={notify} />
         <CountTopups a={a} notify={notify} />
@@ -271,7 +270,7 @@ function AccountRow({
           ))}
         </select>
       </label>
-      <div className="nav-actions">
+      <div className="nav-actions nav-account-actions">
         {!a.confirmed && (
           <button
             className="nav-primary"
@@ -279,7 +278,7 @@ function AccountRow({
             title={!a.kind ? t.kindRequired : undefined}
             onClick={() => patch.mutate({ confirmed: true })}
           >
-            {t.confirmAccount}
+            <Check size={14} aria-hidden="true" /> {t.confirmAccount}
           </button>
         )}
         <button
@@ -287,17 +286,17 @@ function AccountRow({
           onClick={() => setEditName(!editName)}
           aria-expanded={editName}
         >
-          {t.editName}
+          <Pencil size={14} aria-hidden="true" /> {t.editName}
         </button>
         <button className="nav-secondary" onClick={() => setEditBalance(!editBalance)}>
-          {t.setBalance}
+          <Scale size={14} aria-hidden="true" /> {t.setBalance}
         </button>
         <button
-          className="nav-text-button"
+          className="nav-secondary"
           onClick={() => setEditAvail(!editAvail)}
           aria-expanded={editAvail}
         >
-          {ru.dep.availability}
+          <Snowflake size={14} aria-hidden="true" /> {ru.dep.availability}
         </button>
       </div>
       {all.length > 1 && <MoveOperations a={a} all={all} notify={notify} />}
@@ -499,14 +498,31 @@ function AvailabilityFields({ a }: { a?: Account }) {
   );
 }
 
-export function NewAccount({ today, notify }: { today: string; notify: (m: string) => void }) {
+export function NewAccount({
+  today,
+  notify,
+  balanceRequired = false,
+  alwaysOpen = false,
+}: {
+  today: string;
+  notify: (m: string) => void;
+  /** the balance is what the plan is built from: a form that is the main way in does not let it be skipped */
+  balanceRequired?: boolean;
+  /** shown as an open form (a card of its own), not behind a button */
+  alwaysOpen?: boolean;
+}) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(false);
+  const open = openState || alwaysOpen;
+  const [formKey, setFormKey] = useState(0);
   const create = useMutation({
     mutationFn: api.createAccount,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["resilience"] });
+      qc.invalidateQueries({ queryKey: ["balance"] });
       setOpen(false);
+      setFormKey((k) => k + 1); // an always-open form starts empty for the next account
       notify(t.saved);
     },
   });
@@ -518,6 +534,7 @@ export function NewAccount({ today, notify }: { today: string; notify: (m: strin
     );
   return (
     <form
+      key={formKey}
       className="nav-form"
       onSubmit={(e) => {
         e.preventDefault();
@@ -569,7 +586,12 @@ export function NewAccount({ today, notify }: { today: string; notify: (m: strin
       </label>
       <label className="nav-field">
         {ru.fx.amountInAccount}
-        <MoneyInput name="balance" step={0.01} placeholder={ru.common.unknown} />
+        <MoneyInput
+          name="balance"
+          step={0.01}
+          required={balanceRequired}
+          placeholder={balanceRequired ? undefined : ru.common.unknown}
+        />
       </label>
       <label className="nav-field">
         {t.balanceDate}
@@ -588,9 +610,11 @@ export function NewAccount({ today, notify }: { today: string; notify: (m: strin
         <button className="nav-primary" disabled={create.isPending}>
           {ru.common.save}
         </button>
-        <button type="button" className="nav-secondary" onClick={() => setOpen(false)}>
-          {ru.common.cancel}
-        </button>
+        {!alwaysOpen && (
+          <button type="button" className="nav-secondary" onClick={() => setOpen(false)}>
+            {ru.common.cancel}
+          </button>
+        )}
       </div>
       {create.isError && (
         <p className="nav-error" role="alert">

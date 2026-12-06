@@ -44,6 +44,10 @@ export const api = {
   rates: () => call<T.Rates>("/rates", () => m.rates),
   me: () => call<T.User>("/me", () => m.db.me),
   updateMe: (patch: T.ProfilePatch) => call<T.User>("/me", () => Object.assign(m.db.me, patch), body("PATCH", patch)),
+  sessions: () => call<T.AuthSessionInfo[]>("/auth/sessions", () => m.sessions),
+  endSession: (id: string) => call("/auth/sessions/" + id, () => m.endSession(id), { method: "DELETE" }),
+  endOtherSessions: () => call("/auth/sessions/others", () => m.endOtherSessions(), { method: "POST" }),
+  endAllSessions: () => call("/auth/sessions/all", () => ({ ok: true }), { method: "POST" }),
   accounts: () => call<T.Account[]>("/accounts", () => m.accounts),
   savingsMasks: () => call<T.SavingsMask[]>("/savings-masks", () => m.savingsMasks),
   addSavingsMask: (pattern: string) => call<T.SavingsMask[]>("/savings-masks", () => m.addSavingsMask(pattern), body("POST", { pattern })),
@@ -77,6 +81,7 @@ export const api = {
   categories: () => call<T.Category[]>("/categories", () => m.listCategories()),
   addCategory: (name: string) => call<T.Category>("/categories", () => m.addCategory(name), body("POST", { name })),
   updateCategory: (id: string, p: T.CategoryPatch) => call<T.Category>(`/categories/${id}`, () => m.updateCategory(id, p), body("PATCH", p)),
+  reorderCategories: (ids: string[]) => call<T.Category[]>("/categories/order", () => m.reorderCategories(ids), body("PUT", { ids })),
   deleteCategory: (id: string, moveTo?: string) => call(`/categories/${id}${moveTo ? `?moveTo=${encodeURIComponent(moveTo)}` : ""}`, () => m.deleteCategory(id, moveTo), { method: "DELETE" }),
   transactions: () => call<T.Transaction[]>("/transactions", () => m.db.transactions),
   recategorize: (id: string, categoryId: string) => call("/transactions/" + id, () => {

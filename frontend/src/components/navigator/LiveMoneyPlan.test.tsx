@@ -31,6 +31,9 @@ async function open(tab?: string) {
   );
   await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
+  // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
+  if (tab === "Профиль")
+    fireEvent.click(await screen.findByRole("tab", { name: "Финансовые параметры" }));
 }
 const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;
 
@@ -129,6 +132,7 @@ describe("money plan on the overview and in Plan", () => {
         left: 388_000,
       },
     ];
+    accounts[0].balanceSource = "statement"; // proposals are offered only after a statement is imported
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "Подтвердить распределение" }));
     await waitFor(() => expect(db.incomeAllocations.proposals).toHaveLength(0));

@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -15,6 +16,7 @@ from app.core.ratelimit import clear, client_ip, hit
 from app.core.security import (
     DUMMY_HASH,
     create_token,
+    device_label,
     current_session,
     current_user,
     hash_password,
@@ -59,7 +61,7 @@ from app.models import (
     TransferRequest,
     User,
 )
-from app.schemas import AuthOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, UserOut
+from app.schemas import AuthOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, SessionOut, UserOut
 from app.services import basis
 
 router = APIRouter(tags=["auth"])
@@ -77,7 +79,8 @@ def user_out(db: Session, u: User) -> UserOut:
                    pinnedToday=p.isoformat() if (p := pinned_today(u)) else None,
                    plannedIncome=_major(basis.income(snap)["valueMinor"]), essentialExpenses=_major(snap.essential_minor),
                    workHours=u.work_hours_month, role=u.role, mustChangePassword=bool(u.must_change_password),
-                   consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version)
+                   consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version,
+                   phone=u.phone, language=u.language or "ru", avatar=u.avatar)
 
 
 def onboarded(db: Session, u: User) -> bool:
@@ -100,7 +103,7 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
              consent_version=CONSENT_VERSION if body.consent else None)
     db.add(u)
     db.commit()
-    return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=False)
+    return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=False)
 
 
 @router.post("/auth/login", response_model=AuthOut)
@@ -112,7 +115,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     if not u or not ok or not u.is_active or demo_account_off(u.email):
         raise ApiError(401, "Неверный email или пароль")
     clear(db, "login", email, ip)
-    return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=onboarded(db, u))
+    return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
 
 
 @router.post("/auth/logout", response_model=Ok)
@@ -139,7 +142,44 @@ def change_password(body: PasswordChangeIn, request: Request, u: User = Depends(
     u.must_change_password = False
     revoke_sessions(db, u.id)
     db.commit()
-    return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=onboarded(db, u))
+    return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
+
+
+@router.get("/auth/sessions", response_model=list[SessionOut])
+def list_sessions(s: AuthSession = Depends(current_session), db: Session = Depends(get_db)):
+    """Where the person is signed in now: every live session of this user, the current one marked."""
+    now = datetime.now(timezone.utc)
+    rows = db.scalars(select(AuthSession).where(AuthSession.user_id == s.user_id).order_by(AuthSession.created_at.desc())).all()
+    aware = lambda d: d if d.tzinfo else d.replace(tzinfo=timezone.utc)  # noqa: E731 (SQLite returns naive datetimes)
+    return [SessionOut(id=r.id, device=r.device, createdAt=aware(r.created_at).isoformat(), expiresAt=aware(r.expires_at).isoformat(),
+                       current=r.id == s.id) for r in rows if aware(r.expires_at) > now]
+
+
+@router.post("/auth/sessions/others", response_model=Ok)
+def end_other_sessions(s: AuthSession = Depends(current_session), db: Session = Depends(get_db)):
+    """Signs out every device except this one."""
+    db.execute(delete(AuthSession).where(AuthSession.user_id == s.user_id, AuthSession.id != s.id))
+    db.commit()
+    return Ok()
+
+
+@router.post("/auth/sessions/all", response_model=Ok)
+def end_all_sessions(s: AuthSession = Depends(current_session), db: Session = Depends(get_db)):
+    """Signs out every device, this one included: the client drops its token afterwards."""
+    revoke_sessions(db, s.user_id)
+    db.commit()
+    return Ok()
+
+
+@router.delete("/auth/sessions/{session_id}", response_model=Ok)
+def end_session(session_id: str, s: AuthSession = Depends(current_session), db: Session = Depends(get_db)):
+    """Ends one of the person's own sessions; another person's id answers 404, never 403."""
+    row = db.get(AuthSession, session_id)
+    if row is None or row.user_id != s.user_id:
+        raise ApiError(404, "Сессия не найдена")
+    db.delete(row)
+    db.commit()
+    return Ok()
 
 
 @router.get("/me", response_model=UserOut)
@@ -176,6 +216,17 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
         u.essential_set_on = None if v is None else snap.as_of
     if "workHours" in sent:
         u.work_hours_month = body.workHours
+    if "phone" in sent:
+        phone = (body.phone or "").strip()
+        if phone and not re.fullmatch(r"\+?[0-9 ()\-]{6,24}", phone):
+            raise ApiError(422, "Телефон: только цифры, пробелы, скобки и дефис, например +7 700 123 45 67")
+        u.phone = phone or None
+    if body.language:
+        u.language = body.language
+    if "avatar" in sent:
+        if body.avatar and not re.fullmatch(r"data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+", body.avatar):
+            raise ApiError(422, "Аватар: PNG, JPEG или WebP")
+        u.avatar = body.avatar or None
     db.commit()
     return user_out(db, u)
 
@@ -194,6 +245,7 @@ def _erase(db: Session, u: User) -> None:
     u.planned_income_minor = u.planned_income_set_on = u.essential_expenses_minor = u.essential_set_on = None
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False
     u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
+    u.phone, u.avatar = None, None
     revoke_sessions(db, u.id)
 
 

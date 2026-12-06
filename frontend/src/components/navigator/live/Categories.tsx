@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { Category } from "@/api/types";
 import { ru } from "@/i18n/ru";
@@ -38,7 +39,21 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
       notify(ru.crud.deleted);
     },
   );
+  const qc = useQueryClient();
   const rows = cats.data ?? [];
+  const reorder = useWrite(
+    (ids: string[]) => api.reorderCategories(ids),
+    (fresh) => {
+      qc.setQueryData(["categories"], fresh);
+      qc.invalidateQueries({ queryKey: ["categories"] });
+      notify(ru.prof.orderSaved);
+    },
+  );
+  const move = (i: number, by: -1 | 1) => {
+    const ids = rows.map((x) => x.id);
+    [ids[i], ids[i + by]] = [ids[i + by], ids[i]];
+    reorder.mutate(ids);
+  };
   return (
     <Panel title={t.title}>
       <form
@@ -59,7 +74,7 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
         </div>
         <FormError error={add.error} />
       </form>
-      <details>
+      <details open>
         <summary>{t.list(rows.length)}</summary>
         {cats.isPending ? (
           <p className="nav-small">{ru.common.loading}</p>
@@ -67,7 +82,7 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
           <Missing>{t.empty}</Missing>
         ) : (
           <div className="nav-live-list">
-            {rows.map((x) => (
+            {rows.map((x, i) => (
               <div className="nav-live-row" key={x.id}>
                 <div>
                   <strong>{x.name}</strong>
@@ -101,6 +116,24 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
                   </form>
                 ) : (
                   <div className="nav-actions">
+                    <button
+                      className="nav-text-button"
+                      aria-label={`${ru.prof.moveUp}: ${x.name}`}
+                      title={ru.prof.moveUp}
+                      disabled={i === 0 || reorder.isPending}
+                      onClick={() => move(i, -1)}
+                    >
+                      <ArrowUp size={14} />
+                    </button>
+                    <button
+                      className="nav-text-button"
+                      aria-label={`${ru.prof.moveDown}: ${x.name}`}
+                      title={ru.prof.moveDown}
+                      disabled={i === rows.length - 1 || reorder.isPending}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown size={14} />
+                    </button>
                     <button
                       className="nav-text-button"
                       aria-label={`${t.rename}: ${x.name}`}
@@ -147,7 +180,7 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
           </div>
         )}
       </details>
-      <FormError error={change.error || (!removing && remove.error) || null} />
+      <FormError error={change.error || reorder.error || (!removing && remove.error) || null} />
       <Shell
         open={!!removing}
         title={removing ? t.removeTitle(removing.name) : ""}

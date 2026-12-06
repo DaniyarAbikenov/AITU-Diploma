@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ru } from "@/i18n/ru";
-import { KZ_CITIES, QUICK_CITIES, findCity, searchCities, type KzCity } from "@/lib/kz-cities";
+import { KZ_CITIES, searchCities, type KzCity } from "@/lib/kz-cities";
 
 const t = ru.city;
 const ALL = [...KZ_CITIES].sort((a, b) => a.name.localeCompare(b.name, "ru"));
@@ -20,14 +20,15 @@ export function CityPicker({
   name?: string;
 }) {
   const uid = useId();
-  const [query, setQuery] = useState("");
+  // null: the field shows the chosen city; a string: the person is typing a search
+  const [typed, setTyped] = useState<string | null>(null);
+  const query = typed ?? "";
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const results = useMemo<readonly KzCity[]>(
     () => (query.trim() ? searchCities(query) : ALL),
     [query],
   );
-  const known = findCity(value);
   const listId = `${uid}-list`;
   const optId = (i: number) => `${uid}-opt-${i}`;
   const showList = open && results.length > 0;
@@ -35,7 +36,7 @@ export function CityPicker({
 
   const pick = (city: string) => {
     onChange(city);
-    setQuery("");
+    setTyped(null);
     setOpen(false);
     setActive(0);
   };
@@ -63,11 +64,11 @@ export function CityPicker({
         e.preventDefault();
       }
     } else if (e.key === "Escape") {
-      if (open || query) {
+      if (open || typed !== null) {
         e.preventDefault();
         e.stopPropagation();
         setOpen(false);
-        setQuery("");
+        setTyped(null);
       }
     }
   };
@@ -75,19 +76,6 @@ export function CityPicker({
   return (
     <div className="nav-city">
       {name && <input type="hidden" name={name} value={value} />}
-      <div className="nav-choice-grid" role="group" aria-label={t.quick}>
-        {QUICK_CITIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={value === c ? "active" : ""}
-            aria-pressed={value === c}
-            onClick={() => pick(c)}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
       <label className="nav-field" htmlFor={`${uid}-input`}>
         {t.searchLabel}
         <input
@@ -101,15 +89,21 @@ export function CityPicker({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={showList ? optId(active) : undefined}
-          value={query}
+          value={typed ?? value}
           onChange={(e) => {
-            setQuery(e.target.value);
+            setTyped(e.target.value);
             setActive(0);
             setOpen(true);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={(e) => {
+            e.currentTarget.select(); // typing replaces the chosen city
+            setOpen(true);
+          }}
           onClick={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onBlur={() => {
+            setOpen(false);
+            setTyped(null); // leaving the field keeps the chosen city
+          }}
           onKeyDown={onKey}
         />
       </label>
@@ -148,13 +142,6 @@ export function CityPicker({
       {showList && query.trim() !== "" && (
         <p className="nav-small" role="status">
           {t.count(results.length)}
-        </p>
-      )}
-      {value && (
-        <p className="nav-small" aria-live="polite">
-          {t.chosen}
-          <strong>{value}</strong>
-          {known && known.status !== 1 ? `, ${known.region}` : ""}
         </p>
       )}
     </div>

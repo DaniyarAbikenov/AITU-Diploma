@@ -53,6 +53,17 @@ export function updateCategory(id: string, p: { name?: string | null; hidden?: b
   if (p.hidden !== undefined) c.hidden = p.hidden;
   return c;
 }
+export function reorderCategories(ids: string[]): Category[] {
+  const rank = (c: Category) => { const i = ids.indexOf(c.id); return i < 0 ? ids.length : i; };
+  categories.sort((a, b) => rank(a) - rank(b));
+  return listCategories();
+}
+export let sessions: import("./types").AuthSessionInfo[] = [
+  { id: "s-this", device: "Этот браузер (демо)", createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 864e5).toISOString(), current: true },
+  { id: "s-phone", device: "Safari · iPhone", createdAt: new Date(Date.now() - 36e5 * 5).toISOString(), expiresAt: new Date(Date.now() + 864e5).toISOString(), current: false },
+];
+export const endSession = (id: string) => { sessions = sessions.filter((s) => s.id !== id); return { ok: true }; };
+export const endOtherSessions = () => { sessions = sessions.filter((s) => s.current); return { ok: true }; };
 export function deleteCategory(id: string, moveTo?: string) {
   if (usedCategory(id) && !moveTo) throw new Error("В категории есть записи: выберите, куда их перенести");
   for (const t of db.transactions) if (t.categoryId === id) t.categoryId = moveTo!;

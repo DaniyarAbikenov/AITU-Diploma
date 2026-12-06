@@ -16,11 +16,10 @@ const box = () => screen.getByRole("combobox") as HTMLInputElement;
 const chosen = () => (document.querySelector('input[name="city"]') as HTMLInputElement).value;
 
 describe("CityPicker", () => {
-  it("keeps the big cities as buttons and picks one", () => {
+  it("shows no highlighted cities, only the search box with the chosen city in it", () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: "Астана" }));
-    expect(chosen()).toBe("Астана");
-    expect(screen.getByRole("button", { name: "Астана" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Астана" })).toBeNull();
+    expect(box().value).toBe("Алматы");
   });
 
   it("filters while typing and picks with the mouse", () => {
@@ -32,8 +31,7 @@ describe("CityPicker", () => {
     expect(opts[0]).toHaveTextContent("Акмолинская область");
     fireEvent.click(opts[0]);
     expect(chosen()).toBe("Кокшетау");
-    expect(box().value).toBe("");
-    expect(screen.getByText(/Выбран:/)).toHaveTextContent("Кокшетау, Акмолинская область");
+    expect(box().value).toBe("Кокшетау");
   });
 
   it("works from the keyboard: arrows move, Enter picks, Escape closes", () => {
@@ -56,7 +54,7 @@ describe("CityPicker", () => {
     expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(screen.queryAllByRole("option")).toHaveLength(0);
-    expect(box().value).toBe("");
+    expect(box().value).toBe(chosen());
   });
 
   it("searches in Latin and Kazakh", () => {
@@ -85,7 +83,7 @@ describe("CityPicker", () => {
 
   it("shows a stored city that is not in the list as it is", () => {
     render(<Harness start="Бишкек" />);
-    expect(screen.getByText(/Выбран:/)).toHaveTextContent("Бишкек");
+    expect(box().value).toBe("Бишкек");
     expect(chosen()).toBe("Бишкек");
   });
 });

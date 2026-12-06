@@ -252,6 +252,67 @@
   font-weight: 600;
   font-size: 14px;
 }
+/* One look for every field in every browser: the native chrome of select, date, number and file is switched off. */
+.navigator input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+.navigator select,
+.navigator textarea {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  box-sizing: border-box;
+}
+.navigator input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.navigator input[type="number"]::-webkit-outer-spin-button,
+.navigator input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.navigator input[type="date"],
+.navigator input[type="month"] {
+  min-height: 44px;
+}
+.navigator input[type="date"]::-webkit-calendar-picker-indicator,
+.navigator input[type="month"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+}
+.navigator input[type="file"]::file-selector-button {
+  appearance: none;
+  margin-right: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--nv-line);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.navigator select {
+  padding-right: 34px !important;
+  /* the arrow is drawn from two gradients in the muted token, so no image and no colour literal */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--nv-muted) 50%),
+    linear-gradient(135deg, var(--nv-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.navigator input[type="checkbox"],
+.navigator input[type="radio"] {
+  accent-color: var(--nv-deep);
+}
+.navigator input:focus-visible,
+.navigator select:focus-visible,
+.navigator textarea:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 1px;
+}
 .nav-field input,
 .nav-field select,
 .nav-filters select {

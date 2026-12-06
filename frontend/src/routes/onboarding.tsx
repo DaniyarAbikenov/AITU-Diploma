@@ -82,7 +82,8 @@ function Onboarding() {
     updateSession({ onboarded: true });
     navigate({ to: "/navigator" });
   };
-  const known = (accounts.data ?? []).filter((a) => a.confirmed && a.balanceKnown !== false);
+  // accounts created by a statement import are still unconfirmed proposals, but they are the step done too
+  const known = (accounts.data ?? []).filter((a) => a.balanceKnown !== false);
   const incomes = (income.data ?? []).filter((i) => !i.rejected);
   const counts = [
     1,
@@ -168,12 +169,19 @@ function Onboarding() {
               ) : (
                 <p className="nav-small">{t.accountsEmpty}</p>
               )}
-              <NewAccount today={today} notify={setToast} />
             </Step>
-            <details className="nav-small">
-              <summary>{t.statement}</summary>
-              <ImportPanel />
-            </details>
+            <div className="nav-profile-grid nav-account-ways">
+              <section className="nav-panel" aria-labelledby="way-statement">
+                <h2 id="way-statement">{t.wayStatement}</h2>
+                <p className="nav-small">{t.wayStatementText}</p>
+                <ImportPanel />
+              </section>
+              <section className="nav-panel" aria-labelledby="way-manual">
+                <h2 id="way-manual">{t.wayManual}</h2>
+                <p className="nav-small">{t.wayManualText}</p>
+                <NewAccount today={today} notify={setToast} balanceRequired alwaysOpen />
+              </section>
+            </div>
             {nav()}
           </>
         )}

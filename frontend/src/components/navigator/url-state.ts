@@ -127,6 +127,7 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
         view: t === "dates" ? params().get("view") : null,
         n: null,
         ref: null,
+        section: null, // the open section of the profile belongs to the profile
         ...noOperationParams,
         ...extra,
       },
