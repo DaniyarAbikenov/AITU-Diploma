@@ -144,6 +144,11 @@ export function Stress({ go }: Pick<LiveProps, "go">) {
         <section aria-live="polite" aria-label={run.data.title}>
           <h3>{run.data.title}</h3>
           <p className="nav-small">{run.data.description}</p>
+          {run.data.needsVerification && (
+            <p className="nav-small">
+              {t.check}: {run.data.needsVerification}
+            </p>
+          )}
           <Result r={run.data} go={go} />
         </section>
       )}

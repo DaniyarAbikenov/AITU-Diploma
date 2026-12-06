@@ -1,4 +1,5 @@
 """Cushion in months, stress scenarios, debt payoff plans and asset liquidity (fresh users, as of 2026-10-20)."""
+import json
 import uuid
 
 import pytest
@@ -16,6 +17,30 @@ def register(client):
 @pytest.fixture()
 def h(client):
     return register(client)
+
+
+@pytest.fixture(autouse=True)
+def only_defaults():
+    """Other test modules upload a scenario reference and set variables into the shared test database; here the module
+    starts from the temporary defaults and puts everything back."""
+    from app.core.db import SessionLocal
+    from app.models import ScenarioEntry, SystemVariable
+
+    with SessionLocal() as db:
+        was = {r.id: r.active for r in db.query(ScenarioEntry)}
+        vars_ = {r.id: r.value for r in db.query(SystemVariable).filter(SystemVariable.key.like("liquidity.%") | SystemVariable.key.like("stress.%"))}
+        db.query(ScenarioEntry).update({"active": False})
+        for r in db.query(SystemVariable).filter(SystemVariable.id.in_(vars_)):
+            r.value = None
+        db.commit()
+    yield
+    with SessionLocal() as db:
+        for r in db.query(ScenarioEntry):
+            if r.id in was:
+                r.active = was[r.id]
+        for r in db.query(SystemVariable).filter(SystemVariable.id.in_(vars_)):
+            r.value = vars_[r.id]
+        db.commit()
 
 
 def post(client, h, path, body, ok=(200, 201)):
@@ -240,3 +265,79 @@ def test_asset_options_are_variants_with_checks(client, full):
     assert by["Квартира"]["rent"]["monthly"]["low"] > 0
     assert any("ваша цифра" in a for a in by["Квартира"]["rent"]["assumptions"])
     assert o["status"] == "temporary" and "не рекомендации" in " ".join(o["notes"])
+
+
+# ---- the admin's directory replaces the temporary defaults
+
+def _clean(keys=(), scenario_ids=()):
+    from sqlalchemy import delete
+
+    from app.core.db import SessionLocal
+    from app.models import ScenarioEntry, SystemVariable, SystemVariableVersion
+
+    with SessionLocal() as db:
+        ids = [v.id for v in db.query(SystemVariable).filter(SystemVariable.key.in_(keys))]
+        db.execute(delete(SystemVariableVersion).where(SystemVariableVersion.variable_id.in_(ids)))
+        db.execute(delete(SystemVariable).where(SystemVariable.id.in_(ids)))
+        db.execute(delete(ScenarioEntry).where(ScenarioEntry.id.in_(scenario_ids)))
+        db.commit()
+
+
+def _admin(client):
+    from sqlalchemy import select
+
+    from app.core.db import SessionLocal
+    from app.models import User
+    from tests.test_roles import person
+
+    who = person(client, "admin")
+    with SessionLocal() as db:
+        assert db.scalar(select(User).where(User.id == who["id"])).role == "admin"
+    return who["h"]
+
+
+def test_liquidity_comes_from_system_variables_and_the_rest_stays_temporary(client, full):
+    admin = _admin(client)
+    try:
+        asset(client, full, type="car", name="Авто", value=6_000_000)
+        before = get(client, full, "/cushion")
+        assert before["status"] == "temporary"
+        r = client.put(f"{API}/admin/variables/liquidity.car", headers=admin, json={
+            "value": {"daysToSellMin": 300, "daysToSellMax": 360, "discountPctMin": 50, "discountPctMax": 50, "commissionPct": 0},
+            "category": "liquidity"})
+        assert r.status_code in (200, 201), r.text
+        after = get(client, full, "/cushion")
+        car = next(a for a in after["assets"] if a["name"] == "Авто")
+        assert car["daysMin"] == 300 and car["net"] == 3_000_000  # half the price, from the admin's value
+        assert after["monthsWithAssets"] == after["monthsCash"]  # it now sells too late to help
+        assert "liquidity.car" not in get(client, full, "/stress/scenarios")["defaultsUsed"]
+        assert "liquidity.realty" in get(client, full, "/stress/scenarios")["defaultsUsed"]
+        client.put(f"{API}/admin/variables/liquidity.car", headers=admin, json={"value": {"daysToSellMin": "x"}})
+        assert next(a for a in get(client, full, "/cushion")["assets"])["daysMin"] == 14  # unusable value: the default again
+    finally:
+        _clean(["liquidity.car"])
+
+
+def test_scenarios_come_from_the_uploaded_reference(client, full):
+    admin = _admin(client)
+    rec = [{"id": "t_layoff", "title_ru": "Сокращение", "kind": "shock", "category": "work", "risks_ru": "Доход пропадает",
+            "effects": [{"target": "income", "change": "remove", "amount_min": 1, "amount_max": 1, "period": "monthly", "duration_months": 3, "start_delay_months": 0}]},
+           {"id": "t_both", "title_ru": "Сокращение и долг", "kind": "shock", "category": "work", "includes": ["t_layoff"],
+            "effects": [{"target": "expense", "change": "add", "amount_min": 1000, "amount_max": 1000, "period": "weekly"}]},
+           {"id": "t_bad", "title_ru": "Нельзя применить", "kind": "shock", "category": "x",
+            "effects": [{"target": "asset", "change": "add", "amount_min": 1, "amount_max": 2, "period": "once"}]}]
+    try:
+        r = client.post(f"{API}/admin/scenarios/import?skip_invalid=true", headers=admin,
+                        files={"file": ("s.json", json.dumps(rec), "application/json")})
+        assert r.status_code == 200, r.text
+        cat = get(client, full, "/stress/scenarios")
+        assert cat["source"] == "reference" and {s["id"] for s in cat["scenarios"]} >= {"t_layoff", "t_both"}
+        assert "scenarios" not in cat["defaultsUsed"]
+        both = next(s for s in cat["scenarios"] if s["id"] == "t_both")
+        assert len(both["effects"]) == 2  # its own effect and the included one
+        assert "4333" in both["effects"][0].replace(" ", "")  # 1000 a week = about 4 333 a month
+        assert get(client, full, "/stress/scenarios/t_layoff")["cushionMonths"]["base"] > 0
+        assert client.get(f"{API}/stress/scenarios/job_loss", headers=full).status_code == 404  # the defaults are replaced
+    finally:
+        _clean(scenario_ids=["t_layoff", "t_both", "t_bad"])
+    assert get(client, full, "/stress/scenarios")["source"] == "default"

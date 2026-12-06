@@ -724,15 +724,15 @@ export function cushion(): import("./types").Cushion {
   return { ...base, missing: [], monthsCash: months, monthsWithAssets: months, margin: Math.round((months - 6) * 10) / 10, level: months >= 6 ? "ok" : months >= 3 ? "warn" : "risk" };
 }
 export function stressCatalog(): import("./types").StressCatalog {
-  return { source: "default", status: "temporary", note: "Временные значения.", version: "mock", scenarios: [
-    { id: "job_loss", title: "Потеря работы", description: "Доход пропадает полностью на несколько месяцев.", effects: ["Нет дохода: −100%, 6 мес."] },
-    { id: "illness", title: "Болезнь", description: "Доход частично падает, нужны деньги на лечение.", effects: ["Лечение: 100 000–400 000 ₸, разово"] },
+  return { source: "default", status: "temporary", note: "Временные значения.", version: "mock", defaultsUsed: [], skipped: [], scenarios: [
+    { id: "job_loss", title: "Потеря работы", description: "Доход пропадает полностью на несколько месяцев.", needsVerification: "", effects: ["Нет дохода: −100%, 6 мес."] },
+    { id: "illness", title: "Болезнь", description: "Доход частично падает, нужны деньги на лечение.", needsVerification: "", effects: ["Лечение: 100 000–400 000 ₸, разово"] },
   ] };
 }
 export function stressRun(id: string): import("./types").StressRun {
   const c = cushion(), sc = stressCatalog().scenarios.find((s) => s.id === id) ?? stressCatalog().scenarios[0];
   const base = { id: sc.id, title: sc.title, description: sc.description, asOf: AS_OF, source: "default", status: "temporary", version: "mock", modelVersion: "mock",
-    effects: sc.effects, horizonMonths: 12, draws: 0, notes: ["Это демонстрационный расчёт: настоящий считает сервер."] };
+    effects: sc.effects, needsVerification: "", horizonMonths: 12, draws: 0, notes: ["Это демонстрационный расчёт: настоящий считает сервер."] };
   if (c.missing.length) return { ...base, missing: c.missing };
   return { ...base, missing: [], cushionMonths: { base: c.monthsCash!, stress: Math.max(0, c.monthsCash! - 1) }, runwayMonths: { base: null, stress: 5 },
     gapProbability: { base: 0, stress: 0.6 }, limit: { base: 8_000, stress: 5_000 }, level: "warn" };

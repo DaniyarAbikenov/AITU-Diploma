@@ -26,13 +26,13 @@ def cushion(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @router.get("/stress/scenarios")
-def scenarios(_: User = Depends(current_user)):
-    return service.scenarios_public()
+def scenarios(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return service.scenarios_public(db)
 
 
 @router.get("/stress/scenarios/{sc_id}")
 def run_scenario(sc_id: str, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    sc = config.scenario(sc_id)
+    sc = config.scenario(db, sc_id)
     if sc is None:
         raise ApiError(404, "Такого сценария нет")
     return service.run_scenario(Snapshot(db, u), sc)

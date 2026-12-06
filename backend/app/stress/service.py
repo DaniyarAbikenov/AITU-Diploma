@@ -76,7 +76,7 @@ class Base:
 
 
 def base_of(s: Snapshot) -> Base:
-    cfg = config.load()
+    cfg = config.load(s.db)
     liquid, sav = s.liquid_minor, s.savings_available_minor
     cash = None if liquid is None and sav is None else (liquid or 0) + (sav or 0)
     inc = basis_svc.income(s)
@@ -146,7 +146,8 @@ def describe(e: dict) -> str:
     else:
         sign = "+" if lo >= 0 else "−"
         amount = sign + rng(pct, "%")
-    return f"{e['label']}: {amount}, {when}{delay}"
+    label = e.get("label") or {"income": "Доход", "expense": "Расходы", "asset": "Имущество", "debt": "Долги"}[e["target"]]
+    return f"{label}: {amount}, {when}{delay}"
 
 
 def _mid_effects(effects: list[dict]) -> list[engine.Effect]:
@@ -179,11 +180,13 @@ def _limit_under(b: Base, effects: list[engine.Effect]) -> int | None:
     return sts_svc.compute(s.as_of, free, income_days, s.sts_monthly(), s.sts_one_off(), needs).safe_daily_minor
 
 
-def scenarios_public() -> dict:
-    cfg = config.load()
+def scenarios_public(db) -> dict:
+    cfg = config.load(db)
     return {"source": cfg["source"], "status": cfg["status"], "note": cfg["note"], "version": cfg["version"],
+            "defaultsUsed": cfg["defaultsUsed"], "skipped": cfg["skipped"],
             "scenarios": [{"id": sc["id"], "title": sc["title"], "description": sc["description"],
-                           "effects": [describe(e) for e in sc["effects"]]} for sc in config.scenarios()]}
+                           "needsVerification": sc.get("needsVerification", ""), "effects": [describe(e) for e in sc["effects"]]}
+                          for sc in cfg["scenarios"]]}
 
 
 def run_scenario(s: Snapshot, sc: dict) -> dict:
@@ -191,6 +194,7 @@ def run_scenario(s: Snapshot, sc: dict) -> dict:
     m = b.cfg["model"]
     out = {"id": sc["id"], "title": sc["title"], "description": sc["description"], "asOf": s.as_of.isoformat(),
            "source": b.cfg["source"], "status": b.cfg["status"], "version": b.cfg["version"], "modelVersion": MODEL,
+           "needsVerification": sc.get("needsVerification", ""),
            "effects": [describe(e) for e in sc["effects"]], "missing": b.missing, "horizonMonths": m["horizonMonths"],
            "draws": m["draws"], "notes": []}
     if b.missing:

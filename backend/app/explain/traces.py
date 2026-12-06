@@ -257,7 +257,7 @@ def asset_net(s: Snapshot, ref_id: str | None) -> Trace:
     a = next((x for x in stress_svc.assets_of(s) if str(x.id) == ref_id), None)
     if a is None:
         raise ApiError(404, "Имущество не найдено")
-    cfg = stress_svc.config.load()
+    cfg = stress_svc.config.load(s.db)
     it = stress_svc.sale_item(cfg, a)
     price = round(a.value_minor * (1 - it.discount_pct / 100))
     fee = round(price * it.commission_pct / 100)

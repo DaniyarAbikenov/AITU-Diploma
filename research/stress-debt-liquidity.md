@@ -12,12 +12,18 @@
 - **Имущество** (`GET/POST/PATCH/DELETE /assets`, `GET /assets/options`): тип, название, оценка, дата оценки, доход/аренда, обременение. Варианты «продать», «сдать в аренду» (недвижимость), «подработка на авто» (автомобиль) идут с допущениями и списком «проверить»; налоги не заложены.
 - **Карточки «откуда число»**: `cushion_months`, `asset_net` (`ref` = имущество), `debt_months` (`ref` = платёж).
 
-## Что временное
+## Откуда берутся справочные числа
 
-Все справочные числа лежат в одном файле `backend/app/stress/defaults.json` с пометкой `"status": "temporary"`; в коде чисел нет. Клиент получает `status` и показывает пометку. Когда появится справочник системных переменных, заменяется только `config.load()`: он должен вернуть ту же форму (`model`, `liquidity`, `options`, `scenarios`).
+Порядок: 1) системные переменные админа (`app/services/sysvars.py`), 2) справочник сценариев, загруженный админом JSON-ом (`ScenarioEntry`, виды `shock` и `macro` с эффектами; `includes` раскрывается в составной сценарий), 3) `backend/app/stress/defaults.json` — заглушки с пометкой «временно» для всего, что админ ещё не задал. В коде чисел нет. Ответ говорит, что взято из заглушек (`defaultsUsed`), а `status` равен `temporary`, пока этот список не пуст; экран показывает пометку.
 
-Форма сценария: `{id, title, description, effects: [effect]}`; эффект: `{target: income|expense|asset|debt, change: add|remove|scale, label, amount_min, amount_max, period: once|month, duration_months?, start_delay_months, asset_type?}`.
-Смысл суммы: `add` — тенге (в месяц или разово), `remove` — доля цели, которая исчезает (0..1), `scale` — доля со знаком (0,1 — это +10%, −0,3 — это −30%). Для имущества допустимы только `remove` и `scale`. `config.validate_scenario` проверяет форму (его можно вызывать при загрузке JSON админом).
+Ключи системных переменных:
+- `liquidity.realty`, `liquidity.car`, `liquidity.valuables`, `liquidity.other`: `{daysToSellMin, daysToSellMax, discountPctMin, discountPctMax, commissionPct, label?}`. Непригодное значение (не число, min > max) игнорируется, берётся заглушка.
+- `stress.model`: `{horizonMonths, cushionCapMonths, targetMonths, draws, staleValuationMonths}`; задаётся целиком.
+- `stress.options`: допущения вариантов «сдать» и «подработка на авто» (форма в `defaults.json`); задаётся целиком.
+- Налоги и ставки налогов в расчёты пока не входят: вариант говорит «проверить», а когда админ заведёт переменные, их можно подключить через `sysvars.get`.
+
+Эффект сценария: `{target: income|expense|asset|debt, change: add|remove|scale, label, amount_min, amount_max, period, duration_months?, start_delay_months, asset_type?}`.
+Смысл суммы: `add` — тенге (в месяц или разово), `remove` — доля цели, которая исчезает (0..1), `scale` — доля со знаком (0,1 — это +10%, −0,3 — это −30%). Период из справочника `daily`, `weekly`, `monthly`, `yearly` пересчитывается в месяц (для `add`). Для имущества допустимы только `remove` и `scale`; такой сценарий в расчёт не попадает, а ответ называет его в `skipped`. Поля `requires`, `probability_hint` и `upfront_cost_kzt` расчёт пока не читает (`probability_hint` отдаётся, `needs_verification_ru` показывается как «Проверить»).
 
 ## Допущения и границы
 
