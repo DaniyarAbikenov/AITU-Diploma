@@ -799,6 +799,14 @@ export function scenarioRun(id: string, params: Record<string, number>): import(
   for (const p of d.calc.params) if (p.required && params[p.key] === undefined) throw new Error(`Заполните поле «${p.label}»`);
   return { ...stressRun("job_loss"), id, title: d.title, effects: [`Эффект: ${JSON.stringify(params)}`], params, assumptions: d.calc.assumptions, kind: d.kind, needsSpecialist: d.needsSpecialist, specialist: d.specialist, investment: d.investment };
 }
+export function scenarioCompare(items: { id: string; params: Record<string, number> }[]): import("./types").ScenarioCompare {
+  if (items.length < 2) throw new Error("Для сравнения нужно хотя бы два сценария");
+  const base = stressRun("job_loss");
+  const runs = items.map((i) => scenarioRun(i.id, i.params));
+  return { ...base, id: "combo", title: runs.map((r) => r.title).join(" + "),
+    items: runs.map((r) => ({ id: r.id, title: r.title, params: r.params, effects: r.effects, cushionMonths: r.cushionMonths, runwayMonths: r.runwayMonths, gapProbability: r.gapProbability, limit: r.limit, level: r.level, missing: r.missing })),
+    scenarios: runs.map((r) => ({ id: r.id, title: r.title, assumptions: r.assumptions, needsSpecialist: r.needsSpecialist, specialist: r.specialist, investment: r.investment })) };
+}
 export function debtPlan(extra: number): import("./types").DebtPlan {
   const debts = db.obligations.filter((o) => o.confirmed && (o.kind === "credit" || o.kind === "installment") && o.debtLeft != null);
   const rows = debts.map((o) => ({ id: o.id, name: o.name, balance: o.debtLeft!, payment: o.amount, rate: o.interestRate ?? null, rateKnown: o.interestRate != null, estimated: false }));

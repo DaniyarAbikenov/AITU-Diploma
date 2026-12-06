@@ -128,8 +128,8 @@ export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown"
 export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax"; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
-export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax"; currency?: Currency; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
+export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { currency?: Currency; endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }
 /** dti is null when the month has no usable income (no income, or far below the confirmed expected one). */
@@ -141,7 +141,7 @@ export interface DtiPayment { id: string; date: string; merchant: string; amount
 
 export interface IncomeSource {
   kind?: IncomeKind;
-  id: string; name: string; amount: number; dayOfMonth: number; confirmed: boolean; rejected?: boolean;
+  id: string; name: string; amount: number; dayOfMonth: number; confirmed: boolean; rejected?: boolean; currency?: Currency;
   /** Found in a statement (a proposal to confirm); absent or false = the user entered it. */
   detected?: boolean;
   /** Payout varies: cautious plans use amountMin (FR-29). */
@@ -150,7 +150,7 @@ export interface IncomeSource {
   receipts?: IncomeReceipt[];
 }
 export interface IncomeReceipt { transactionId: string; date: string; amount: number; currency: string; merchant: string; period: string }
-export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & { amountMin?: number | null; amountMax?: number | null; kind?: IncomeKind };
+export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & { currency?: Currency; amountMin?: number | null; amountMax?: number | null; kind?: IncomeKind };
 
 /** Type of an income: help from relatives counts only when the user marks it. */
 export type IncomeKind = "salary" | "family_help" | "rental" | "other";
@@ -294,9 +294,32 @@ export interface ScenarioCatalog {
   version: number; prevalenceNote: string; categories: { no: number; title: string; note: string }[];
   tags: { id: string; label: string; auto: boolean }[]; scenarios: ScenarioItem[];
 }
-export interface ScenarioParam { key: string; label: string; unit: "kzt" | "percent" | "months"; min: number | null; max: number | null; required: boolean; hint: string | null }
-export interface ScenarioDetail extends ScenarioItem { calc: { params: ScenarioParam[]; assumptions: string[] } | null }
-export interface ScenarioRun extends StressRun { params: Record<string, number>; assumptions: string[]; kind: ScenarioKind; needsSpecialist: boolean; specialist: Specialist[]; investment: boolean }
+export type Currency = "KZT" | "USD" | "EUR" | "RUB";
+/** default and defaultReason come from the person's own data (never invented): the reason says where the number is from. */
+export interface ScenarioParam { key: string; label: string; unit: "kzt" | "percent" | "months"; min: number | null; max: number | null; required: boolean; hint: string | null; default?: number | null; defaultReason?: string | null }
+export interface ScenarioChoices {
+  currencies: Currency[];
+  incomes: { id: string; name: string; currency: Currency; confirmed: boolean; monthly: number }[];
+  accounts: { id: string; name: string; currency: Currency; kind: string; available: number | null; availableKzt: number; saving: boolean; forGoals: boolean }[];
+}
+export interface ScenarioCondition { tag: string; label: string; auto: boolean; met: boolean; reason: string | null }
+export interface ScenarioDetail extends ScenarioItem {
+  calc: { params: ScenarioParam[]; assumptions: string[]; scope?: ("income" | "account")[]; money?: boolean; fx?: boolean } | null;
+  choices?: ScenarioChoices; applicability?: ScenarioCondition[];
+}
+/** What the person typed and chose for one scenario: the same body for a run and for a comparison. */
+export interface ScenarioRequest { params: Record<string, number>; currency?: Currency; incomeId?: string; accountId?: string; tags?: string[] }
+export interface ScenarioRun extends StressRun {
+  params: Record<string, number>; assumptions: string[]; kind: ScenarioKind; needsSpecialist: boolean; specialist: Specialist[]; investment: boolean;
+  currency?: Currency; incomeName?: string | null; accountName?: string | null; applicability?: ScenarioCondition[];
+}
+export type ScenarioMetrics = Pick<StressRun, "cushionMonths" | "runwayMonths" | "gapProbability" | "limit" | "level" | "missing">;
+export interface ScenarioCompare extends StressRun {
+  items: (ScenarioMetrics & { id: string; title: string; currency?: Currency; incomeName?: string | null; accountName?: string | null; params: Record<string, number>; effects: string[] })[];
+  scenarios: { id: string; title: string; assumptions: string[]; needsSpecialist: boolean; specialist: Specialist[]; investment: boolean }[];
+}
+/** The net foreign-currency position in tenge (GET /fx-position); the money fields are whole tenge. */
+export interface FxPosition { [k: string]: unknown }
 export type DebtStrategy = "minimum" | "avalanche" | "snowball";
 export interface DebtPlanRow { id: string; name: string; closedMonth: number | null; closedDate: string | null; interest: number; paid: number; freedMonthly: number | null; limitGainDaily: number | null; cushionMonthsAfter: number | null }
 export interface DebtPlanVariant { strategy: DebtStrategy; months: number | null; debtFreeDate: string | null; interest: number; paid: number; debts: DebtPlanRow[]; never: string[]; monthsSaved?: number | null; interestSaved?: number }

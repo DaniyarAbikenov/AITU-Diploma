@@ -7,7 +7,13 @@ SPECIALIST = ("legal", "tax", "financial")
 AREAS = ("income", "expense", "liquidity", "debt", "assets", "other")
 DIRECTIONS = ("up", "down", "both", None)
 UNITS = ("kzt", "percent", "months")
-TARGETS = ("income", "expense", "debt")  # asset effects need the user's property and are not part of the catalogue
+TARGETS = ("income", "expense", "debt", "fx")  # asset effects need the user's property and are not part of the catalogue
+# where the app finds a starting value of a parameter in the person's own data (the value is not in the catalogue;
+# see app/scenario_catalog/defaults.py). A person can always overwrite it
+DEFAULT_SOURCES = ("utilities_month", "subscriptions_month", "rent_income_month", "savings_available", "transport_month",
+                   "fx_pass_through")
+SCOPES = ("income", "account")  # what the person may pick for the scenario: an income source, an account
+FX_CURRENCIES = ("USD", "EUR", "RUB")
 CHANGES = ("add", "remove", "scale")
 PERIODS = ("once", "month")
 ID_RE = re.compile(r"^cat-\d{3}$")
@@ -46,9 +52,14 @@ def _check_calc(calc, path: str, kind: str, err: list) -> None:
         if _num(p.get("min")) and _num(p.get("max")) and p["min"] > p["max"]:
             bad(f"{q}.min", "min больше max")
         if "default" in p:
-            bad(f"{q}.default", "Значений по умолчанию нет: суммы вводит пользователь")
+            bad(f"{q}.default", "Значений по умолчанию нет: суммы вводит пользователь; начальное значение берётся из данных (default_from)")
+        if "default_from" in p and p["default_from"] not in DEFAULT_SOURCES:
+            bad(f"{q}.default_from", f"default_from: одно из {', '.join(DEFAULT_SOURCES)}")
         if not isinstance(p.get("required"), bool):
             bad(f"{q}.required", "required: true или false")
+    scope = calc.get("scope", [])
+    if not isinstance(scope, list) or any(x not in SCOPES for x in scope):
+        bad("scope", f"scope: список из {', '.join(SCOPES)}")
     if not isinstance(effects, list) or not effects:
         return bad("effects", "effects: непустой список эффектов")
     for i, e in enumerate(effects):
@@ -76,9 +87,16 @@ def _check_calc(calc, path: str, kind: str, err: list) -> None:
                 bad(f"{q}.params", "params: список ключей параметров этого сценария")
             if not _num(e.get("factor")) or e["factor"] <= 0:
                 bad(f"{q}.factor", "factor: положительное число (перевод единиц: % → доля, год → месяц)")
+        if "pass_param" in e and (e.get("target") != "fx" or e["pass_param"] not in keys
+                                  or next(p for p in params if p["key"] == e["pass_param"])["unit"] != "percent"):
+            bad(f"{q}.pass_param", "pass_param: ключ параметра в процентах, только у эффекта курса")
         for f in ("duration_param", "delay_param"):
             if f in e and (e[f] not in keys or next(p for p in params if p["key"] == e[f])["unit"] != "months"):
                 bad(f"{q}.{f}", f"{f}: ключ параметра в месяцах")
+        if "after_duration" in e and (e["after_duration"] is not True or e.get("period") != "once" or "duration_param" not in e):
+            bad(f"{q}.after_duration", "after_duration: true только у разового эффекта, у которого есть duration_param")
+        if e.get("target") == "fx" and (e.get("change") != "scale" or e.get("period") != "month"):
+            bad(q, "Эффект курса: change scale, period month; валюту выбирает человек")
         if e.get("target") == "income" and e.get("change") == "remove" and not has_fixed:
             bad(q, "Доля потери дохода задаётся определением сценария, не числом из каталога")
     if not isinstance(calc.get("assumptions_ru"), list) or not calc["assumptions_ru"] or not all(

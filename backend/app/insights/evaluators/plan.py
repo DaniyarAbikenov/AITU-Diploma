@@ -5,6 +5,7 @@ from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date
+from app.services import plan_money as pm
 
 
 def _plan(s: Snapshot):
@@ -44,12 +45,12 @@ def r038(s: Snapshot) -> Signal:
         due = monthly_date(s.as_of.year, s.as_of.month, i.day_of_month)
         if due >= s.as_of - timedelta(days=grace):
             continue
-        floor = (i.amount_min_minor or i.amount_minor) // 2
+        floor = pm.inc_low(s.db, i) // 2
         got = [t for t in s.transactions if abs((s.day(t) - due).days) <= grace + 2 and s.amount(t) >= floor
                and t.category_id == "income" and not s.is_own_transfer(t)]
         if not got:
             missing.append((i, due))
-    total = sum(i.amount_min_minor or i.amount_minor for i, _ in missing)
+    total = sum(pm.inc_low(s.db, i) for i, _ in missing)
     return Signal("R038", ready=True, triggered=bool(missing), evidence_valid=True, values={"unmatchedDue": money(total)},
                   evidence_ids=[f"income:{i.id}" for i, _ in missing],
                   summary="Ожидаемая выплата не найдена в операциях: " + "; ".join(

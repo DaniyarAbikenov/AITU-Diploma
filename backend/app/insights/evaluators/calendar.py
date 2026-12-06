@@ -5,6 +5,7 @@ from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date, next_monthly
+from app.services import plan_money as pm
 
 
 def _paydays(s: Snapshot):
@@ -130,7 +131,7 @@ def r188(s: Snapshot) -> Signal:
                          and s.as_of <= monthly_date(s.as_of.year, s.as_of.month, o.day_of_month)
                          and o.active_in(s.month))
     this_month_pay += sum(p.amount_minor for p in s.sts_one_off() if p.due <= month_end)
-    income_left = sum(i.amount_min_minor or i.amount_minor for i in s.confirmed_incomes
+    income_left = sum(pm.inc_low(s.db, i) for i in s.confirmed_incomes
                       if s.as_of < monthly_date(s.as_of.year, s.as_of.month, i.day_of_month) <= month_end)
     end_free = s.liquid_minor + income_left - this_month_pay - s.living_between(s.as_of, month_end)
     return Signal("R188", ready=True, triggered=end_free < carry, evidence_valid=True,

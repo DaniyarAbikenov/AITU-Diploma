@@ -73,7 +73,8 @@ def test_usd_account_keeps_its_currency_and_shows_tenge_equivalent(client, rates
     assert kzt["rate"] is None and kzt["balanceKzt"] == 30000
     with SessionLocal() as db:  # totals for the engines are in tenge, the USD account converted
         user = db.query(User).filter(User.email == email).one()
-        assert build_context(db, user, as_of()).balance == 470000 + 30000
+        # today's balance: the 100 $ spent after the statement is already out (the forecast used to start from the statement's 1000 $)
+        assert build_context(db, user, as_of()).balance == 423000 + 30000
     assert client.patch(f"{API}/accounts/{kzt['id']}", headers=h, json={"currency": "EUR"}).json()["rate"] == 520.0
     assert client.post(f"{API}/accounts", headers=h, json={"bank": "x", "name": "x", "kind": "cash",
                                                         "currency": "GBP"}).status_code == 422

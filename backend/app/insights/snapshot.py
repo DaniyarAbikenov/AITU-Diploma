@@ -29,6 +29,7 @@ from app.services import fx, matching
 from app.services import rules as rule_svc
 from app.services import safe_to_spend as sts_svc
 from app.services.ledger import month_key
+from app.services import plan_money as pm
 
 HISTORY_DAYS = 120
 
@@ -172,11 +173,11 @@ class Snapshot:
     def income_floor_minor(self) -> int | None:
         """Cautious monthly income: the lower bound of each confirmed payout (FR-29), None when none is confirmed."""
         inc = self.confirmed_incomes
-        return sum(i.amount_min_minor or i.amount_minor for i in inc) if inc else None
+        return sum(pm.inc_low(self.db, i) for i in inc) if inc else None
 
     def obligation_month_minor(self, o: Obligation, month: str) -> int:
         r = self.rule_amount_minor("obligation", o.id, month)
-        return o.amount_minor_in(month) if r is None else r
+        return pm.ob_minor(self.db, o, month) if r is None else r
 
     @cached_property
     def paid_links(self) -> list[matching.Paid]:
@@ -266,7 +267,7 @@ class Snapshot:
                 return self.obligation_left_minor(o, month)
             return self.obligation_month_minor(o, month)
 
-        return [(o.day_of_month, o.amount_minor_in(self.month), o.name, f"ob_{o.id}", o.ends_at,
+        return [(o.day_of_month, pm.ob_minor(self.db, o, self.month), o.name, f"ob_{o.id}", o.ends_at,
                  {m: still_due(o, m) for m in months}) for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:

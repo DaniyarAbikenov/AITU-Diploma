@@ -42,18 +42,20 @@ def _monthly_income(ctx: Context) -> float:
 
 def compute(ctx: Context, p_shortfall: float, shocks: Shocks | None = None) -> Result:
     shocks = shocks or Shocks()
-    income = _monthly_income(ctx) * (1 - shocks.income_cut / 100)
+    k = shocks.fx / 100  # a foreign currency is worth (1 + k) times more tenge
+    income = (_monthly_income(ctx) + ctx.fx_income * k) * (1 - shocks.income_cut / 100)  # foreign income follows the rate
     if shocks.job_loss_months:
         income = 0.0
-    debt = sum(o.amount for o in ctx.obligations if o.kind in ("credit", "installment"))
-    fixed = sum(o.amount for o in ctx.obligations)
+    debt = sum(o.amount * (1 + k if o.currency != "KZT" else 1) for o in ctx.obligations if o.kind in ("credit", "installment"))
+    fixed = sum(o.amount * (1 + k if o.currency != "KZT" else 1) for o in ctx.obligations)
     essential = sum(v for c, v in ctx.var_by_category.items() if c in ("food", "transport", "health"))
     window = max(len(ctx.var_all), 1)
     if ctx.essential is not None:  # the same base as the reserve and the month plan
-        mandatory = ctx.essential + ctx.living * shocks.fx / 100 * ctx.fx_weight
+        mandatory = ctx.essential + ctx.living * k * ctx.fx_follow + ctx.fx_obligations * k
     else:  # unknown: estimated from statements
-        mandatory = fixed + essential / window * 30 * (1 + shocks.fx / 100 * ctx.fx_weight)
-    runway = ctx.balance / mandatory if mandatory > 0 else 12.0
+        mandatory = fixed + essential / window * 30 * (1 + k * ctx.fx_follow)
+    # money on foreign-currency accounts is worth the shocked rate too
+    runway = (ctx.balance + ctx.fx_cash * k) / mandatory if mandatory > 0 else 12.0
     dti = debt / income if income > 0 else (1.0 if debt > 0 else 0.0)
 
     totals = [v for k, v in monthly_totals(ctx, 6).items() if month_has_data(ctx, k) and v["expense"] > 0]
@@ -65,6 +67,12 @@ def compute(ctx: Context, p_shortfall: float, shocks: Shocks | None = None) -> R
     recent = list(monthly_totals(ctx, 3).values())
     income_months = sum(1 for v in recent if v["income"] > 0)
     fx_share = ctx.fx_weight
+    foreign = ctx.fx_obligations > 0 or ctx.fx_income > 0 or ctx.var_foreign > 0 or ctx.fx_cash > 0
+    if foreign:  # the net position: what follows the rate in spending, less what the person earns in foreign currency
+        base = ctx.essential if ctx.essential is not None else fixed + essential / window * 30
+        living = ctx.living if ctx.living is not None else essential / window * 30
+        exposed = ctx.fx_obligations + living * ctx.fx_follow
+        fx_share = max(0.0, exposed - ctx.fx_income) / base if base > 0 else 0.0
 
     comps = []
 
@@ -97,7 +105,9 @@ def compute(ctx: Context, p_shortfall: float, shocks: Shocks | None = None) -> R
                   "action": "Всё в порядке, ничего делать не нужно" if st == "ok" else "Проверьте, все ли источники дохода есть в выписках"})
     st = status(fx_share, 0.15, 0.30)
     comps.append({"key": "fx", "name": "Валютный риск", "status": st, "value": _fmt_pct(fx_share) + " расходов",
-                  "explain": f"Около {_fmt_pct(fx_share)} ваших трат следует за курсом доллара (оценка по категориям).",
+                  "explain": (f"Около {_fmt_pct(fx_share)} ваших трат следует за курсом доллара (оценка по категориям)." if not foreign else
+                              f"Около {_fmt_pct(fx_share)} обязательных трат следует за курсом и не покрыто доходом в валюте "
+                              "(платежи и траты в валюте, цены по категориям, за вычетом валютного дохода)."),
                   "action": "Следить за покупками импортной техники" if st != "ok" else "Зависимость от курса небольшая"})
 
     parts = {

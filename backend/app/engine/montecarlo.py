@@ -26,42 +26,52 @@ class Shocks:
         return bool(self.fx or self.inflation or self.income_cut or self.job_loss_months)
 
 
-def obligation_flow(ctx: Context, d: date) -> float:
+def fx_mult(shocks: Shocks) -> float:
+    """What a foreign currency is worth in tenge after the shock, relative to today."""
+    return 1.0 + shocks.fx / 100
+
+
+def obligation_flow(ctx: Context, d: date, shocks: Shocks | None = None) -> float:
+    """Payments of the day (negative). A payment in a foreign currency follows the shocked rate."""
+    k = fx_mult(shocks) if shocks else 1.0
     total = 0.0
     for ob in ctx.obligations:
         if ob.ends_at and month_key(d) > ob.ends_at:
             continue
         if d.day == clamp_day(d.year, d.month, ob.day):
-            total -= ob.due(month_key(d))
+            total -= ob.due(month_key(d)) * (k if ob.currency != "KZT" else 1.0)
     return total
 
 
-def draw_income(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
+def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None) -> np.ndarray:
     """(n, days) matrix of income arrivals; column i is day as_of + i + 1. Confirmed payouts always arrive, within their
     range; expected and planned ones exist in a draw with their probability (see engine/income_model.py). The draws
-    do not depend on the shocks, so base and scenario share them."""
+    do not depend on the shocks, so base and scenario share them; a source paid in a foreign currency is then worth
+    the shocked rate (the same draws, scaled)."""
+    k = fx_mult(shocks) if shocks else 1.0
     rng = np.random.default_rng(seed + 7919)
     out = np.zeros((n, days))
     for p in ctx.income_payouts:
         exists = rng.random(n) < p.prob if p.prob < 1 else np.ones(n, dtype=bool)
+        kk = k if p.currency != "KZT" else 1.0
         if p.monthly:
             for i in range(days):
                 d = ctx.as_of + timedelta(days=i + 1)
                 if d.day == clamp_day(d.year, d.month, p.day):
                     amount = p.lo + (p.hi - p.lo) * rng.random(n) if p.hi > p.lo else np.full(n, p.lo)
-                    out[:, i] += np.where(exists, amount, 0.0)
+                    out[:, i] += np.where(exists, amount, 0.0) * kk
         else:
             first = (p.on - ctx.as_of).days
             span = (p.on_to - p.on).days if p.on_to else 0
             amount = p.lo + (p.hi - p.lo) * rng.random(n) if p.hi > p.lo else np.full(n, p.lo)
             col = first + (rng.random(n) * (span + 1)).astype(int) if span else np.full(n, first)
             ok = exists & (col >= 1) & (col <= days)  # an income due today is already in the balance
-            out[np.flatnonzero(ok), col[ok] - 1] += amount[ok]
+            out[np.flatnonzero(ok), col[ok] - 1] += amount[ok] * kk
     return out
 
 
 def var_multiplier(ctx: Context, shocks: Shocks, day_idx: int) -> float:
-    fx = shocks.fx / 100 * ctx.fx_weight
+    fx = shocks.fx / 100 * ctx.fx_follow  # foreign-currency spending fully, tenge prices by category
     infl = max(0.0, shocks.inflation - ctx.cpi_now) / 100 * day_idx / 365
     return 1.0 + fx + infl
 
@@ -92,12 +102,14 @@ def simulate(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None =
     paths[:, 0] = ctx.balance
     income_mult = 1.0 - shocks.income_cut / 100
     job_days = int(round(shocks.job_loss_months * 30))
-    income = draw_income(ctx, days, n, seed) * income_mult
+    income = draw_income(ctx, days, n, seed, shocks) * income_mult
     income[:, :min(job_days, days)] = 0.0
     bal = np.full(n, ctx.balance)
     for i in range(1, days + 1):
         d = ctx.as_of + timedelta(days=i)
-        bal = bal + income[:, i - 1] + obligation_flow(ctx, d) - spend[:, i - 1] * var_multiplier(ctx, shocks, i)
+        if i == 1:
+            bal = bal + shocks.fx / 100 * ctx.fx_cash  # money on foreign-currency accounts is worth the shocked rate
+        bal = bal + income[:, i - 1] + obligation_flow(ctx, d, shocks) - spend[:, i - 1] * var_multiplier(ctx, shocks, i)
         paths[:, i] = bal
     return paths
 

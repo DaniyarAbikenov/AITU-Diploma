@@ -10,8 +10,12 @@ Where the values come from, in this order:
 No number lives in code.
 
 Shape of a scenario: {id, title, description, effects: [effect]}.
-Effect: {target: income | expense | asset | debt, change: add | remove | scale, label, amount_min, amount_max,
-period: once | month, duration_months?, start_delay_months, asset_type?}. Amounts: `add` is tenge (per month or once),
+Effect: {target: income | expense | asset | debt | fx, change: add | remove | scale, label, amount_min, amount_max,
+period: once | month, duration_months?, start_delay_months, asset_type?, currency?}.
+`currency` (default KZT) is the currency an `add` amount is paid in: it is in tenge at today's rate and moves with an `fx`
+effect of that currency. `fx` (change `scale`, `currency` USD, EUR or RUB) moves the rate of the currency by the fraction
+`amount` (0.1 = +10%): what the person holds, earns and owes in it is worth more or less tenge by their net position
+(app/services/fx_position.py); `pass_through` (0..1) is the share of everyday spending in tenge that follows the rate. Amounts: `add` is tenge (per month or once),
 `remove` is the share of the target that disappears (0..1), `scale` is a signed fraction of it (0.1 is +10%, -0.3 is -30%).
 A reference record may also say `daily`, `weekly`, `monthly` or `yearly`; an `add` amount is converted to a month.
 """
@@ -26,7 +30,7 @@ from sqlalchemy.orm import Session
 from app.models import ScenarioEntry
 from app.services import sysvars
 
-TARGETS = ("income", "expense", "asset", "debt")
+TARGETS = ("income", "expense", "asset", "debt", "fx")
 CHANGES = ("add", "remove", "scale")
 PERIODS = ("once", "month")
 _FILE = Path(__file__).with_name("defaults.json")
@@ -59,7 +63,8 @@ def _merge_numbers(base: dict, over) -> dict | None:
 
 def _convert_effect(e: dict) -> dict:
     period, k = TO_MONTH.get(e.get("period", "month"), ("month", 1.0))
-    out = {kk: e[kk] for kk in ("target", "change", "label", "duration_months", "start_delay_months", "asset_type") if kk in e}
+    out = {kk: e[kk] for kk in ("target", "change", "label", "duration_months", "start_delay_months", "asset_type", "currency",
+                                 "pass_through") if kk in e}
     out["label"] = e.get("label") or ""
     out["period"] = period
     f = k if e["change"] == "add" and e.get("period") != "once" else 1.0
@@ -143,6 +148,10 @@ def validate_scenario(sc: dict) -> None:
             raise ValueError(f"bad effect in {sc['id']}: {e}")
         if e["target"] == "asset" and e["change"] == "add":
             raise ValueError(f"an asset effect can only scale or remove: {sc['id']}")
+        if e["target"] == "fx" and (e["change"] != "scale" or e.get("currency", "USD") not in ("USD", "EUR", "RUB")):
+            raise ValueError(f"an fx effect scales the rate of USD, EUR or RUB: {sc['id']}")
+        if e.get("currency", "KZT") not in ("KZT", "USD", "EUR", "RUB"):
+            raise ValueError(f"unknown currency in {sc['id']}")
         if float(e["amount_min"]) > float(e["amount_max"]):
             raise ValueError(f"amount_min > amount_max in {sc['id']}")
 

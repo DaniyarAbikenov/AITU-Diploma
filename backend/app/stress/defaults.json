@@ -36,9 +36,9 @@
     },
     {
       "id": "fx_up", "title": "Рост курса доллара",
-      "description": "Расходы растут из-за подорожания импортного. Валютные счета и долги в валюте здесь не пересчитываются.",
+      "description": "Курс доллара растёт. Деньги, доход и платежи в долларах пересчитываются в тенге по вашей нетто-позиции: рост помогает, если долларов на счетах и в доходе больше, чем платежей в долларах. Цены в тенге следуют за курсом на долю трат, которую дают категории.",
       "effects": [
-        {"target": "expense", "change": "scale", "label": "Подорожание", "amount_min": 0.05, "amount_max": 0.12, "period": "month", "duration_months": 12, "start_delay_months": 0}
+        {"target": "fx", "change": "scale", "currency": "USD", "label": "Курс доллара", "amount_min": 0.05, "amount_max": 0.12, "period": "month", "duration_months": 12, "start_delay_months": 0}
       ]
     },
     {

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.engine.income_model import Payout, monthly_payout, planned_payout
 from app.models import IncomeSource, PlannedPayment, User
+from app.services import plan_money as pm
 
 
 def _next_occurrence(on: date, as_of: date) -> date:
@@ -21,9 +22,9 @@ def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[P
     """Monthly sources (rejected ones excluded) and planned one-off or yearly incomes due within the horizon."""
     from app.routers.planned import out
 
-    res = [monthly_payout(i.name, i.amount_minor / 100, i.day_of_month, i.confirmed, i.detected,
-                          i.amount_min_minor / 100 if i.amount_min_minor else None,
-                          i.amount_max_minor / 100 if i.amount_max_minor else None)
+    res = [monthly_payout(i.name, pm.inc_minor(db, i) / 100, i.day_of_month, i.confirmed, i.detected,
+                          pm.inc_low(db, i) / 100 if i.amount_min_minor else None,
+                          pm.inc_high(db, i) / 100 if i.amount_max_minor else None, i.currency or "KZT")
            for i in db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id, IncomeSource.rejected.is_(False)))]
     until = as_of + timedelta(days=horizon_days)
     for p in db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == user.id, PlannedPayment.direction == "income",

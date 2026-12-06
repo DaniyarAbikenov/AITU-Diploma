@@ -96,3 +96,24 @@
   padding-top: 10px;
   border-top: 1px solid var(--nv-line);
 }
+.navigator .sc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.navigator .sc-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.navigator .sc-table-wrap {
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  .navigator .sc-actions > button {
+    flex: 1 1 100%;
+  }
+}

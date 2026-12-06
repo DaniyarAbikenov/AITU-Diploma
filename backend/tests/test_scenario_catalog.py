@@ -80,8 +80,8 @@ def test_overlapping_scenarios_point_to_each_other():
 CALC_NOS = [r["no"] for r in RECS if r["calc"]]
 
 
-def test_fifteen_scenarios_have_a_calculation_and_none_has_a_default_amount():
-    assert len(CALC_NOS) == 15
+def test_sixteen_scenarios_have_a_calculation_and_none_has_a_default_amount():
+    assert len(CALC_NOS) == 16
     for n in CALC_NOS:
         c = by_no(n)["calc"]
         assert all("default" not in p for p in c["params"]), n
@@ -265,7 +265,7 @@ def test_list_needs_a_signed_in_user_and_serves_the_catalogue(client, ready):
     cat = client.get(f"{API}/scenarios/catalog", headers=h).json()
     assert len(cat["scenarios"]) == 500 and len(cat["categories"]) == 28
     assert {"id", "title", "kind", "requires", "needsSpecialist", "investment", "prevalence", "hasCalc"} <= set(cat["scenarios"][0])
-    assert sum(s["hasCalc"] for s in cat["scenarios"]) == 15
+    assert sum(s["hasCalc"] for s in cat["scenarios"]) == 16
     assert any(c["note"] for c in cat["categories"]) and "не вероятность" in cat["prevalenceNote"] + "не вероятность"
     assert {t["id"] for t in cat["tags"] if t["auto"]} == {"job", "car", "realty", "savings", "debt", "renter"}
 
@@ -287,14 +287,20 @@ def test_profile_tags_come_from_the_persons_data(client, full):
 
 def test_detail_lists_the_parameters_and_the_assumptions(client, full):
     d = client.get(f"{API}/scenarios/catalog/cat-018", headers=full).json()
-    assert d["calc"]["params"][0]["key"] == "months" and d["calc"]["assumptions"] and "default" not in d["calc"]["params"][0]
+    assert d["calc"]["params"][0]["key"] == "months" and d["calc"]["assumptions"] and d["calc"]["params"][0]["default"] is None
     assert client.get(f"{API}/scenarios/catalog/cat-001", headers=full).json()["calc"]["params"][0]["unit"] == "kzt"
     assert client.get(f"{API}/scenarios/catalog/cat-002", headers=full).json()["calc"] is None
     assert client.get(f"{API}/scenarios/catalog/nope", headers=full).status_code == 404
 
 
-def run(client, h, no, **params):
-    return client.post(f"{API}/scenarios/catalog/cat-{no:03d}/run", headers=h, json={"params": params})
+MANUAL = [t["id"] for t in DATA["tags"] if not t["auto"]]
+
+
+def run(client, h, no, currency=None, incomeId=None, accountId=None, tags=MANUAL, **params):
+    """Runs a scenario; by default the person has marked every condition the app cannot see as theirs."""
+    body = {"params": params, "tags": tags}
+    body |= {k: v for k, v in (("currency", currency), ("incomeId", incomeId), ("accountId", accountId)) if v is not None}
+    return client.post(f"{API}/scenarios/catalog/cat-{no:03d}/run", headers=h, json=body)
 
 
 def test_job_loss_uses_only_the_months_the_person_typed(client, full):
@@ -338,8 +344,14 @@ def test_installment_adds_a_payment_and_a_down_payment(client, full):
 def test_deposit_interest_is_the_typed_sum_times_the_typed_rate(client, full):
     d = by_no(325)["calc"]
     eff = calc.build_effects(d, {"principal": 1_200_000, "rate": 10})
-    assert len(eff) == 1 and eff[0]["amount_min"] == pytest.approx(10_000)  # 1.2 million at 10% a year = 10 000 a month
-    assert eff[0]["target"] == "income" and eff[0]["change"] == "add"
+    interest = [e for e in eff if e["label"] == "Проценты по депозиту"][0]
+    assert interest["amount_min"] == pytest.approx(10_000)  # 1.2 million at 10% a year = 10 000 a month
+    assert interest["target"] == "income" and interest["change"] == "add"
+    # the money is locked for the term: out at the start, back after it (no term: it does not come back in the horizon)
+    assert len(eff) == 2 and eff[0]["target"] == "expense" and eff[0]["amount_min"] == 1_200_000
+    back = calc.build_effects(d, {"principal": 1_200_000, "rate": 10, "months": 6, "delay": 1})
+    ret = [e for e in back if e["label"] == "Возврат вклада"][0]
+    assert ret["start_delay_months"] == 7 and ret["amount_min"] == 1_200_000 and ret["period"] == "once"
 
 
 def test_fuel_and_utilities_grow_by_the_typed_share(client, full):
@@ -362,8 +374,11 @@ def test_every_calculated_scenario_runs_on_valid_input(client, full):
     inputs = {1: {"raise": 50_000}, 8: {"bonus": 300_000, "delay": 2}, 15: {"cut": 20}, 18: {"months": 3}, 21: {"months": 1},
               26: {"extra": 60_000}, 118: {"repair": 400_000}, 122: {"fuel": 50_000, "growth": 20},
               143: {"rent": 150_000}, 325: {"principal": 1_000_000, "rate": 12}, 346: {"payment": 30_000, "months": 10},
-              386: {"saving": 8_000}, 428: {"cost": 500_000}, 495: {"infl": 10}, 499: {"utilities": 30_000, "growth": 15}}
+              386: {"saving": 8_000}, 428: {"cost": 500_000}, 495: {"infl": 10}, 499: {"utilities": 30_000, "growth": 15},
+              496: {"change": 10, "currency": "USD"}}
     assert set(inputs) == set(CALC_NOS)
+    post(client, full, "/assets", {"kind": "vehicle", "name": "Авто", "value": 5_000_000, "valuedOn": "2026-09-01"})
+    post(client, full, "/assets", {"kind": "property", "name": "Квартира", "value": 30_000_000, "valuedOn": "2026-09-01"})
     for n, params in inputs.items():
         r = run(client, full, n, **params)
         assert r.status_code == 200, (n, r.text)
@@ -389,8 +404,11 @@ def test_a_catalogue_only_scenario_has_no_calculation(client, full):
 
 def test_a_user_without_data_gets_the_missing_list_not_an_error(client, ready):
     h = register(client)
-    r = run(client, h, 18, months=3)
+    r = run(client, h, 495, infl=10)
     assert r.status_code == 200 and r.json()["missing"] == ["cash", "expenses"]
+    # nobody to lose a job: the scenario is about someone else
+    r = run(client, h, 18, months=3)
+    assert r.status_code == 422 and "Есть работа" in r.text
 
 
 def test_a_deactivated_record_is_hidden(client, session, ready):

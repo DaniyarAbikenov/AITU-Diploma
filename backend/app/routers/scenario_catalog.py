@@ -1,5 +1,8 @@
 """The catalogue of life and money scenarios: search and filters happen on the client, the calculation here."""
-from fastapi import APIRouter, Depends
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -8,6 +11,7 @@ from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import ScenarioEntry, User
 from app.scenario_catalog import calc, loader, service
+from app.stress import service as stress
 from app.schemas import InModel
 
 router = APIRouter(tags=["scenario-catalog"])
@@ -15,6 +19,30 @@ router = APIRouter(tags=["scenario-catalog"])
 
 class RunIn(InModel):
     params: dict[str, float | int | None] = {}
+    currency: Literal["KZT", "USD", "EUR", "RUB"] | None = None  # the currency of the money amounts
+    incomeId: str | None = Field(default=None, max_length=20)  # a salary scenario about one income source
+    accountId: str | None = Field(default=None, max_length=20)  # a scenario about one account
+    tags: list[str] = Field(default=[], max_length=40)  # conditions the person marked as theirs
+
+
+class CompareItem(RunIn):
+    id: str = Field(max_length=80)
+
+
+class CompareIn(InModel):
+    items: list[CompareItem] = Field(min_length=2, max_length=6)
+    tags: list[str] = Field(default=[], max_length=40)
+
+
+def _req(b: RunIn, extra_tags: list[str] | None = None) -> service.Request:
+    return service.Request(b.params, b.currency, b.incomeId, b.accountId, list({*b.tags, *(extra_tags or [])}))
+
+
+def _rec(db: Session, sid: str) -> ScenarioEntry:
+    rec = db.get(ScenarioEntry, sid)
+    if rec is None or rec.source != loader.SOURCE or not rec.active:
+        raise ApiError(404, "Такого сценария нет")
+    return rec
 
 
 @router.get("/scenarios/catalog")
@@ -30,8 +58,10 @@ def profile(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @router.get("/scenarios/catalog/{sid}")
-def one(sid: str, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    out = service.detail(db, sid)
+def one(sid: str, currency: Literal["KZT", "USD", "EUR", "RUB"] = "KZT", accountId: str | None = Query(default=None, max_length=20),
+        u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The scenario with its parameters; the starting values come from the person's own data in `currency`."""
+    out = service.detail(db, sid, Snapshot(db, u), currency, accountId)
     if out is None:
         raise ApiError(404, "Такого сценария нет")
     return out
@@ -40,10 +70,27 @@ def one(sid: str, u: User = Depends(current_user), db: Session = Depends(get_db)
 @router.post("/scenarios/catalog/{sid}/run")
 def run(sid: str, body: RunIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Runs the scenario on the person's data with the values they typed; the amounts are theirs, none comes from the catalogue."""
-    rec = db.get(ScenarioEntry, sid)
-    if rec is None or rec.source != loader.SOURCE or not rec.active:
-        raise ApiError(404, "Такого сценария нет")
+    rec = _rec(db, sid)
     try:
-        return service.run(Snapshot(db, u), rec, body.params)
+        return service.run(Snapshot(db, u), rec, _req(body))
     except calc.ParamError as err:
         raise ApiError(422, str(err)) from None
+
+
+@router.post("/scenarios/compare")
+def compare(body: CompareIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Several scenarios one by one and together against the base."""
+    items = [(_rec(db, i.id), _req(i, body.tags)) for i in body.items]
+    try:
+        return service.compare(db, Snapshot(db, u), items)
+    except calc.ParamError as err:
+        raise ApiError(422, str(err)) from None
+
+
+@router.get("/fx-position")
+def fx_position_view(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The net foreign-currency position in tenge: what a move of the rate does to the money, income and payments."""
+    from app.services import fx_position
+
+    s = Snapshot(db, u)
+    return fx_position.public(s, stress.expected_of(s))

@@ -129,10 +129,12 @@ def impact_of(text: str) -> list[dict]:
 
 
 # ---- scenarios that can be calculated: every amount is typed by the user
-def P(key, label, unit, lo=0, hi=None, required=True, hint=None):
+def P(key, label, unit, lo=0, hi=None, required=True, hint=None, default_from=None):
     d = {"key": key, "label_ru": label, "unit": unit, "min": lo, "max": hi, "required": required}
     if hint:
         d["hint_ru"] = hint
+    if default_from:
+        d["default_from"] = default_from
     return d
 
 
@@ -142,8 +144,10 @@ EXPENSE_NOTE = "Расчёт берёт ваши данные из прилож�
 NET = "Вводите сумму, которую получаете на руки: налоги и взносы расчёт не вычитает."
 
 
-def eff(target, change, period, params, label, sign=1, factor=1.0, fixed=None, months="months", delay="delay"):
+def eff(target, change, period, params, label, sign=1, factor=1.0, fixed=None, months="months", delay="delay", after=False):
     e = {"target": target, "change": change, "period": period, "label": label, "sign": sign}
+    if after:
+        e["after_duration"] = True
     if fixed is not None:
         e["fixed"] = fixed
     else:
@@ -156,43 +160,46 @@ def eff(target, change, period, params, label, sign=1, factor=1.0, fixed=None, m
 
 
 CALC = {
-    1: dict(params=[P("raise", "Прибавка к зарплате, ₸ в месяц", "kzt", 0, 1e9, hint=NET), P_DELAY()],
+    1: dict(scope=["income"], params=[P("raise", "Прибавка к зарплате, ₸ в месяц", "kzt", 0, 1e9, hint=NET), P_DELAY()],
             effects=[eff("income", "add", "month", ["raise"], "Прибавка к зарплате", months=None)],
             assumptions=["Прибавка идёт до конца расчёта.", NET]),
-    8: dict(params=[P("bonus", "Сумма премии, ₸", "kzt", 0, 1e9, hint=NET), P_DELAY()],
+    8: dict(scope=["income"], params=[P("bonus", "Сумма премии, ₸", "kzt", 0, 1e9, hint=NET), P_DELAY()],
             effects=[eff("income", "add", "once", ["bonus"], "Годовая премия", months=None)],
             assumptions=["Премия приходит один раз.", NET]),
-    15: dict(params=[P("cut", "На сколько процентов ниже доход", "percent", 0, 100), P_MONTHS_OPT(), P_DELAY()],
+    15: dict(scope=["income"], params=[P("cut", "На сколько процентов ниже доход", "percent", 0, 100), P_MONTHS_OPT(), P_DELAY()],
              effects=[eff("income", "scale", "month", ["cut"], "Снижение зарплаты", sign=-1, factor=0.01)],
-             assumptions=["Снижается весь подтверждённый и ожидаемый доход."]),
-    18: dict(params=[P("months", "Сколько месяцев без работы", "months", 1, 60), P_DELAY()],
+             assumptions=["Если источник не выбран, снижается весь подтверждённый и ожидаемый доход; если выбран, только он."]),
+    18: dict(scope=["income"], params=[P("months", "Сколько месяцев без работы", "months", 1, 60), P_DELAY()],
              effects=[eff("income", "remove", "month", None, "Работы нет", fixed=1.0)],
-             assumptions=["Весь доход пропадает на указанный срок, расходы остаются.",
+             assumptions=["Если источник не выбран, пропадает весь доход, если выбран, только он; расходы остаются.",
                           "Пособие и выходное не входят: добавьте их отдельными сценариями «подработка» или вручную."]),
-    21: dict(params=[P("months", "Сколько месяцев длится отпуск", "months", 1, 60), P_DELAY()],
+    21: dict(scope=["income"], params=[P("months", "Сколько месяцев длится отпуск", "months", 1, 60), P_DELAY()],
              effects=[eff("income", "remove", "month", None, "Отпуск без сохранения зарплаты", fixed=1.0)],
-             assumptions=["Весь доход пропадает на время отпуска, расходы остаются."]),
+             assumptions=["Если источник не выбран, пропадает весь доход, если выбран, только он; расходы остаются."]),
     26: dict(params=[P("extra", "Дополнительный доход, ₸ в месяц", "kzt", 0, 1e9, hint=NET), P_MONTHS_OPT(), P_DELAY()],
              effects=[eff("income", "add", "month", ["extra"], "Дополнительная работа")],
              assumptions=[NET, "Расходы на дорогу и питание в расчёт не входят: вычтите их из суммы сами."]),
     118: dict(params=[P("repair", "Сумма ремонта и штрафов, ₸", "kzt", 0, 1e9), P_DELAY()],
               effects=[eff("expense", "add", "once", ["repair"], "Ремонт после ДТП", months=None)],
               assumptions=["Платёж один, из ваших денег; страховая выплата не учитывается."]),
-    122: dict(params=[P("fuel", "Сколько тратите на топливо в месяц, ₸", "kzt", 0, 1e9),
+    122: dict(params=[P("fuel", "Сколько тратите на топливо в месяц, ₸", "kzt", 0, 1e9, hint="Подставлены траты в категории «Транспорт» за 30 дней: там не только топливо, поправьте сумму", default_from="transport_month"),
                       P("growth", "На сколько процентов дорожает топливо", "percent", 0, 1000), P_MONTHS_OPT(), P_DELAY()],
               effects=[eff("expense", "add", "month", ["fuel", "growth"], "Подорожание топлива", factor=0.01)],
               assumptions=["Расход растёт на долю от вашей суммы на топливо; расход топлива в литрах не меняется."]),
-    143: dict(params=[P("rent", "Арендная плата, ₸ в месяц", "kzt", 0, 1e9, hint="С учётом простоя, на руки"),
+    143: dict(params=[P("rent", "Арендная плата, ₸ в месяц", "kzt", 0, 1e9, hint="С учётом простоя, на руки; подставлена аренда из «Имущества»", default_from="rent_income_month"),
                       P_MONTHS_OPT(), P_DELAY()],
               effects=[eff("income", "add", "month", ["rent"], "Аренда квартиры")],
               assumptions=["Налоги, простой и расходы на содержание не вычитаются: введите сумму после них.",
                            "Сдача не меняет оценку жилья в «Запасе прочности»."]),
-    325: dict(params=[P("principal", "Сумма на депозите, ₸", "kzt", 0, 1e12),
+    325: dict(scope=["account"], params=[P("principal", "Сумма на депозите, ₸", "kzt", 0, 1e12, hint="Подставлены доступные деньги выбранного счёта", default_from="savings_available"),
                       P("rate", "Ставка, % годовых", "percent", 0, 100, hint="Ставку вводите вы: приложение её не знает"),
                       P_MONTHS_OPT(), P_DELAY()],
-              effects=[eff("income", "add", "month", ["principal", "rate"], "Проценты по депозиту", factor=0.01 / 12)],
+              effects=[eff("expense", "add", "once", ["principal"], "Деньги ушли на депозит (недоступны)", months=None),
+                       eff("income", "add", "month", ["principal", "rate"], "Проценты по депозиту", factor=0.01 / 12),
+                       eff("income", "add", "once", ["principal"], "Возврат вклада", after=True)],
               assumptions=["Простые проценты раз в месяц, без капитализации и налога.",
-                           "Деньги на депозите остаются вашими и в расходы не попадают; недоступность вклада не моделируется.",
+                           "Деньги на срок вклада недоступны: они уходят из свободных денег в начале и возвращаются в конце срока. "
+                           "Если срок пуст, вклад не возвращается в расчётный период. Досрочное снятие не моделируется.",
                            "Это моделирование последствий, не рекомендация."]),
     346: dict(params=[P("payment", "Ежемесячный платёж по рассрочке, ₸", "kzt", 0, 1e9),
                       P("months", "На сколько месяцев рассрочка", "months", 1, 120),
@@ -200,7 +207,7 @@ CALC = {
               effects=[eff("debt", "add", "month", ["payment"], "Платёж по рассрочке"),
                        eff("expense", "add", "once", ["down"], "Первый взнос", months=None)],
               assumptions=["Платёж идёт до конца срока рассрочки.", "Сама покупка в расчёт не входит: учтены только платежи."]),
-    386: dict(params=[P("saving", "Сколько вы тратите на них, ₸ в месяц", "kzt", 0, 1e9), P_MONTHS_OPT(), P_DELAY()],
+    386: dict(params=[P("saving", "Сколько вы тратите на них, ₸ в месяц", "kzt", 0, 1e9, hint="Подставлены подписки из обязательных платежей", default_from="subscriptions_month"), P_MONTHS_OPT(), P_DELAY()],
               effects=[eff("expense", "add", "month", ["saving"], "Отменённые подписки", sign=-1)],
               assumptions=["Экономия равна указанной сумме: её не проверяют по вашим операциям."]),
     428: dict(params=[P("cost", "Стоимость лечения, ₸", "kzt", 0, 1e9), P_DELAY()],
@@ -209,8 +216,20 @@ CALC = {
                            "Потеря дохода во время болезни здесь не считается: смоделируйте её сценарием «потеря работы» или «отпуск»."]),
     495: dict(params=[P("infl", "Насколько растут цены, %", "percent", 0, 1000), P_MONTHS_OPT(), P_DELAY()],
               effects=[eff("expense", "scale", "month", ["infl"], "Рост цен", factor=0.01)],
-              assumptions=["Растут все ваши обязательные расходы одинаково; доход не индексируется."]),
-    499: dict(params=[P("utilities", "Сколько платите за коммунальные услуги, ₸ в месяц", "kzt", 0, 1e9),
+              assumptions=["Дорожают ваши обычные траты (продукты, услуги, коммунальные, подписки); платежи по кредитам и рассрочкам "
+                           "фиксированы и не растут; доход не индексируется."]),
+    496: dict(params=[P("change", "Как меняется курс валюты к тенге, % (минус: курс падает)", "percent", -90, 1000,
+                        hint="Рост курса: тенге слабее. Считается по вашей нетто-позиции в этой валюте"),
+                      P("pass", "Какая доля трат в тенге следует за курсом, %", "percent", 0, 100, False,
+                        "Подставлена доля по категориям ваших трат (оценка по категориям, не данные рынка)", "fx_pass_through"),
+                      P_MONTHS_OPT(), P_DELAY()],
+              effects=[{**eff("fx", "scale", "month", ["change"], "Курс валюты", factor=0.01), "pass_param": "pass"}],
+              assumptions=["Валюту (доллар, евро, рубль) выбираете вы. Деньги на счетах, доход и платежи в этой валюте пересчитываются "
+                           "в тенге: рост курса помогает, если валюты на счетах и в доходе больше, чем платежей и трат в ней.",
+                           "Цены в тенге следуют за курсом только на указанную долю повседневных трат; доход в тенге не индексируется.",
+                           "Замороженные деньги дорожают тоже, но потратить их до конца срока нельзя: в расчёт они не входят.",
+                           "Курс меняется скачком в начале и держится весь срок; прогноза курса здесь нет."]),
+    499: dict(params=[P("utilities", "Сколько платите за коммунальные услуги, ₸ в месяц", "kzt", 0, 1e9, hint="Подставлены коммунальные платежи из обязательных", default_from="utilities_month"),
                       P("growth", "На сколько процентов растут тарифы", "percent", 0, 1000), P_MONTHS_OPT(), P_DELAY()],
               effects=[eff("expense", "add", "month", ["utilities", "growth"], "Рост тарифов", factor=0.01)],
               assumptions=["Расход растёт на долю от вашей суммы; потребление не меняется."]),
@@ -263,8 +282,10 @@ def record(cat: dict, cells: list[str]) -> dict:
         rec["overlaps"] = [f"cat-{n:03d}" for n in group]
     rec["calc"] = CALC.get(no)
     if rec["calc"]:
-        rec["calc"] = {"params": rec["calc"]["params"], "effects": rec["calc"]["effects"],
-                       "assumptions_ru": rec["calc"]["assumptions"]}
+        raw = rec["calc"]
+        rec["calc"] = {"params": raw["params"], "effects": raw["effects"], "assumptions_ru": raw["assumptions"]}
+        if raw.get("scope"):
+            rec["calc"]["scope"] = raw["scope"]
     return rec
 
 

@@ -642,6 +642,7 @@ class ObligationOut(BaseModel):
     debtLeft: int | float | None = None
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
+    currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
     rule: RuleInfoOut | None = None
     matchRules: list[MatchRuleOut] = []
     linkedOperations: int = 0
@@ -662,6 +663,7 @@ class ObligationIn(InModel):
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
+    currency: Currency = "KZT"
 
 
 class ObligationPatch(InModel):
@@ -676,6 +678,7 @@ class ObligationPatch(InModel):
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
+    currency: Currency | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -808,6 +811,7 @@ class IncomeSourceOut(BaseModel):
     amountMin: int | float | None = None
     amountMax: int | float | None = None
     kind: IncomeKind = "salary"
+    currency: Currency = "KZT"  # the currency of amount, amountMin and amountMax
     receipts: list[IncomeReceiptOut] = []  # linked operations, the newest first
 
 
@@ -823,6 +827,7 @@ class IncomeSourceIn(InModel):
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind = "salary"
+    currency: Currency = "KZT"
 
 
 class IncomeSourcePatch(InModel):
@@ -832,6 +837,7 @@ class IncomeSourcePatch(InModel):
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind | None = None
+    currency: Currency | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 

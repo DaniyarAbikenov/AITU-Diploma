@@ -4,7 +4,9 @@ import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { Panel } from "../../shared";
 import type { LiveProps } from "../types";
+import { CompareTray } from "./CompareTray";
 import { ScenarioCard } from "./ScenarioCard";
+import { addToTray, type TrayItem } from "./compare";
 import { applyFilters, changed, NO_FILTERS, readTags, saveTags, type Filters } from "./filter";
 import "./scenarios.css";
 
@@ -19,6 +21,7 @@ export function LiveScenarios({ go }: Pick<LiveProps, "go">) {
   const [f, setF] = useState<Filters>(NO_FILTERS);
   const [manual, setManual] = useState<string[]>(readTags);
   const [shown, setShown] = useState(PAGE);
+  const [tray, setTray] = useState<TrayItem[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const set = (patch: Partial<Filters>) => {
     setF((x) => ({ ...x, ...patch }));
@@ -153,6 +156,14 @@ export function LiveScenarios({ go }: Pick<LiveProps, "go">) {
           </>
         )}
       </Panel>
+      {tray.length > 0 && (
+        <CompareTray
+          tray={tray}
+          marked={manual}
+          onRemove={(id) => setTray((x) => x.filter((i) => i.id !== id))}
+          onClear={() => setTray([])}
+        />
+      )}
       {cat.data && (
         <Panel>
           <p className="nav-small" aria-live="polite">
@@ -172,6 +183,9 @@ export function LiveScenarios({ go }: Pick<LiveProps, "go">) {
                 categoryTitle={categories.get(s.categoryNo)?.title ?? ""}
                 byId={byId}
                 go={go}
+                marked={manual}
+                inTray={tray.some((x) => x.id === s.id)}
+                onAdd={(item) => setTray((x) => addToTray(x, item))}
               />
             ))}
           </ul>

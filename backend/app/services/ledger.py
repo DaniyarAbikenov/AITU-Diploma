@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from app.catalog import FIXED_CATEGORIES
 from app.engine.income_model import Payout, monthly_payout
 from app.models import Account, MacroSeries, Obligation, Transaction, User
-from app.services import categories
+from app.services import categories, fx
+from app.services import plan_money as pm
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 WINDOW_DAYS = 90
@@ -25,6 +26,7 @@ class Ob:
     day: int
     ends_at: str | None = None
     left: dict[str, float] = field(default_factory=dict)  # months with linked payments: what is still to be paid
+    currency: str = "KZT"  # the amounts are already in tenge at today's rate; the currency tells what a rate move changes
 
     def due(self, month: str) -> float:
         return self.left.get(month, self.amount)
@@ -43,6 +45,7 @@ class Tx:
     amount: float  # tenge, negative = expense
     category: str
     obligation: bool = False  # pays an obligation, so it is not variable spending
+    currency: str = "KZT"  # the amount is already in tenge (at the rate of its day); the currency tells what follows the rate
 
 
 @dataclass
@@ -57,7 +60,9 @@ class Context:
     cpi_now: float = 9.0  # headline inflation, %, y/y
     var_all: np.ndarray = field(default_factory=lambda: np.zeros(0))
     var_by_weekday: dict[int, np.ndarray] = field(default_factory=dict)
-    var_by_category: dict[str, float] = field(default_factory=dict)  # tenge over the window
+    var_by_category: dict[str, float] = field(default_factory=dict)  # tenge over the window, spending in tenge only
+    var_foreign: float = 0.0  # tenge over the window, spending in a foreign currency (it follows the rate fully)
+    fx_cash: float = 0.0  # tenge: spendable money on foreign-currency accounts (a part of `balance`)
     essential: float | None = None  # the user's monthly essential expenses (services/basis.py), None while unknown
     living: float | None = None  # the everyday part of them
     payouts: list[Payout] | None = None  # income the engines count on (confirmed in full, the rest discounted)
@@ -71,10 +76,33 @@ class Context:
 
     @property
     def fx_weight(self) -> float:
+        """The share of variable spending in tenge whose price follows the exchange rate (expert estimate by category)."""
         total = sum(self.var_by_category.values())
         if total <= 0:
             return 0.0
         return sum(v * self.cat_fx.get(c, 0.0) for c, v in self.var_by_category.items()) / total
+
+    @property
+    def foreign_share(self) -> float:
+        """The share of all variable spending that is paid in a foreign currency."""
+        total = sum(self.var_by_category.values()) + self.var_foreign
+        return self.var_foreign / total if total > 0 else 0.0
+
+    @property
+    def fx_follow(self) -> float:
+        """The share of variable spending that moves with the rate: foreign money fully, tenge prices by category."""
+        s = self.foreign_share
+        return s + (1 - s) * self.fx_weight
+
+    @property
+    def fx_obligations(self) -> float:
+        """Tenge a month of regular payments that are in a foreign currency."""
+        return sum(o.amount for o in self.obligations if o.currency != "KZT")
+
+    @property
+    def fx_income(self) -> float:
+        """Tenge a month: expected income of the sources paid in a foreign currency."""
+        return sum(p.expected for p in self.income_payouts if p.monthly and p.currency != "KZT")
 
 
 def month_key(d: date) -> str:
@@ -102,20 +130,21 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
 
     def ob(o: Obligation) -> Ob:
         month = month_key(as_of)
+        rate = fx.factor(db, o.currency or "KZT") or 0.0
         amount = _rule_amount(db, user, o, as_of) if o.active_in(month) else 0.0
         by_rule = rules.rule_for(db, user, "obligation", o.id, month) is not None
 
         def in_month(m: str) -> float:
             if not o.active_in(m):
                 return 0.0
-            return amount if by_rule and o.active_in(month) else o.amount_minor_in(m) / 100
+            return amount if by_rule and o.active_in(month) else o.amount_minor_in(m) / 100 * rate
 
         # months ahead whose amount differs: a change from a month, a payment that has not started yet
         left = {m: v for m in (month_key(add_months(as_of.replace(day=1), k)) for k in range(24))
                 if (v := in_month(m)) != amount}
         left |= {m: matching.left_minor(round(in_month(m) * 100), v) / 100 for m, v in paid.get(o.id, {}).items()}
         left.update(dict.fromkeys(marked.get(o.id, ()), 0.0))
-        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left)
+        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left, o.currency or "KZT")
 
     obligations = [
         ob(o) for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))
@@ -126,15 +155,15 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     incomes = [Inc(p.name, p.mid, p.day) for p in payouts if p.monthly]
     horizon_start = as_of - timedelta(days=400)
     rows = db.execute(
-        select(eff_date, eff_amount, Transaction.category_id, Transaction.id).where(
-            Transaction.user_id == user.id, is_cashflow(), Transaction.currency == "KZT",
-            eff_date >= horizon_start, eff_date <= as_of)
+        select(eff_date, eff_amount, Transaction.category_id, Transaction.id, Transaction.currency).where(
+            Transaction.user_id == user.id, is_cashflow(), eff_date >= horizon_start, eff_date <= as_of)
     ).all()
-    txs = [Tx(r[0], r[1] / 100, r[2], r[3] in linked) for r in rows]
+    txs = [Tx(r[0], _tenge(db, r[1], r[4], r[0]) / 100, r[2], r[3] in linked, r[4]) for r in rows]
     cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
+    balance, fx_cash = _balance_kzt(db, user, as_of, accounts)
     ctx = Context(
-        as_of=as_of, balance=_balance_kzt(db, accounts) / 100, obligations=obligations, incomes=incomes,
+        as_of=as_of, balance=balance / 100, fx_cash=fx_cash / 100, obligations=obligations, incomes=incomes,
         txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
         cpi_now=cpi.value if cpi else 9.0, payouts=payouts,
     )
@@ -152,22 +181,37 @@ def _rule_amount(db: Session, user: User, o: Obligation, as_of: date) -> float:
     from app.services import rules
 
     c = rules.compute(db, user, "obligation", o.id, month_key(as_of), as_of)
-    return float(c.amount) if c is not None and c.amount is not None else o.amount_minor_in(month_key(as_of)) / 100
+    if c is not None and c.amount is not None:
+        return float(c.amount)
+    return pm.ob_minor(db, o, month_key(as_of)) / 100
 
 
-def _balance_kzt(db: Session, accounts: list[Account]) -> int:
-    """All accounts in tenge: foreign-currency balances at the latest official rate (never summed unconverted)."""
-    from app.services import fx
-    from app.services.accounts import frozen_minor
+def _tenge(db: Session, minor: int, currency: str, day: date) -> int:
+    """An operation in tenge: foreign money by the official rate of its day, else by the current one (never dropped)."""
+    if currency == "KZT":
+        return minor
+    rate = fx.rate_on(db, currency, day)
+    if rate is None:
+        now = fx.latest(db, currency)
+        rate = now.rate if now else 0.0
+    return round(minor * rate)
 
-    total = 0
-    for a in accounts:
+
+def _balance_kzt(db: Session, user: User, as_of: date, accounts: list[Account]) -> tuple[int, int]:
+    """(all spendable money, the part of it on foreign-currency accounts) in tenge, by the same rule as the overview:
+    confirmed accounts with a type and a known balance, today's balance (with manual operations after the statement),
+    frozen money out, money for goals out, foreign currency at the latest official rate (never summed unconverted)."""
+    from app.insights.snapshot import Snapshot
+    snap = Snapshot(db, user, as_of)
+    total = foreign = 0
+    for a in snap.usable_accounts:
         if a.for_goals:  # money for goals is the user's, but not the pool the forecast spends from
             continue
-        available = a.balance_minor - frozen_minor(a, a.balance_minor)  # frozen deposits are not spendable money
-        kzt = fx.to_kzt_minor(available, fx.latest(db, a.currency))
-        total += kzt or 0
-    return total
+        v = snap.available_kzt_minor(a)
+        total += v
+        if a.currency != "KZT":
+            foreign += v
+    return total, foreign
 
 
 def _fill_variable_spend(ctx: Context) -> None:
@@ -177,14 +221,19 @@ def _fill_variable_spend(ctx: Context) -> None:
     start = max(start, first)
     per_day: dict[date, float] = defaultdict(float)
     by_cat: dict[str, float] = defaultdict(float)
+    foreign = 0.0
     for t in ctx.txs:
         if start <= t.on < ctx.as_of and t.amount < 0 and t.category not in FIXED_CATEGORIES and t.category != "savings" and not t.obligation:
             per_day[t.on] += -t.amount
-            by_cat[t.category] += -t.amount
+            if t.currency == "KZT":
+                by_cat[t.category] += -t.amount
+            else:
+                foreign += -t.amount
     days = [start + timedelta(days=i) for i in range((ctx.as_of - start).days)]
     values = np.array([per_day.get(d, 0.0) for d in days], dtype=float)
     ctx.var_all = values
     ctx.var_by_category = dict(by_cat)
+    ctx.var_foreign = foreign
     for w in range(7):
         pool = np.array([v for d, v in zip(days, values, strict=True) if d.weekday() == w], dtype=float)
         ctx.var_by_weekday[w] = pool

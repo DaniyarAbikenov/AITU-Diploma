@@ -272,6 +272,9 @@ class Obligation(Base):
     # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.
     # NULL = one amount without a breakdown (every payment saved before the breakdown existed).
     sub_items: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    # the currency of every amount of the payment (and of the debt left); tenge unless the payment is in another currency.
+    # Calculations read it in tenge at the latest official rate (app/services/fx.py)
+    currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")
     # changes of the amount from a month on; `amount_minor` applies before the first of them
     amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",
                                                             order_by="ObligationAmount.valid_from")
@@ -355,6 +358,8 @@ class IncomeSource(Base):
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # salary | family_help | rental | other. Help from relatives is an income only when the user marks it.
     kind: Mapped[str] = mapped_column(String(20), default="salary", server_default="salary")
+    # the currency of the amounts (a salary paid in dollars is entered in dollars); calculations read it in tenge
+    currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")
 
 
 class Asset(Base):

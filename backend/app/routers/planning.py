@@ -60,7 +60,7 @@ from app.schemas import (
 )
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
-from app.services import income_links, matching
+from app.services import fx, income_links, matching
 from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
 from app.services.money_plan import covered_days
@@ -81,7 +81,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, detected=o.detected, categoryId=o.category_id,
                          debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor),
-                         interestRate=o.interest_rate,
+                         interestRate=o.interest_rate, currency=o.currency or "KZT",
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
                                                                 for i in o.sub_items])
     if db is not None and u is not None:
@@ -93,7 +93,8 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
             .where(ObligationLink.obligation_id == o.id, ObligationLink.rejected.is_(False), is_cashflow(), eff_amount < 0)) or 0
         for m, v in sorted((matching.paid_by_month(db, u) if paid is None else paid).get(o.id, {}).items()):
             c = rule_svc.compute(db, u, "obligation", o.id, m, as_of(u))
-            due = o.amount_minor_in(m) if c is None or c.amount is None else int(c.amount * 100)
+            # what is due in tenge: linked operations are summed in tenge, the payment may be in another currency
+            due = fx.kzt(db, o.amount_minor_in(m), o.currency) if c is None or c.amount is None else int(c.amount * 100)
             out.paidByMonth[m], out.leftByMonth[m] = to_major(v), to_major(matching.left_minor(due, v))
         out.markedPaid = sorted(matching.marked_months(db, u).get(o.id, ()))
         out.leftByMonth.update(dict.fromkeys(out.markedPaid, 0))
@@ -213,7 +214,8 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
     categories_svc.check(db, u.id, body.category)
     _check_months(body.startsAt, body.endsAt)
     parts = _sub_items(body.kind, body.subItems)
-    o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount),
+    fx.require_rate(db, body.currency)
+    o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount), currency=body.currency,
                    day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
                    debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
                    interest_rate=body.interestRate, sub_items=parts)
@@ -234,6 +236,9 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.name = body.name.strip()
     if body.kind:
         o.kind = body.kind
+    if body.currency:
+        fx.require_rate(db, body.currency)
+        o.currency = body.currency
     if "subItems" in sent or ("kind" in sent and o.kind != "utility"):
         # the parts are the amount: the total follows them. Another kind than utility drops the breakdown
         parts = _sub_items(o.kind, body.subItems if "subItems" in sent else None)
@@ -477,7 +482,7 @@ def _monthly_income(db: Session, u: User, confirmed_only: bool = False) -> float
     stmt = select(IncomeSource).where(IncomeSource.user_id == u.id, IncomeSource.rejected.is_(False))
     if confirmed_only:
         stmt = stmt.where(IncomeSource.confirmed.is_(True))
-    return sum(i.amount_minor for i in db.scalars(stmt)) / 100
+    return sum(fx.kzt(db, i.amount_minor, i.currency) for i in db.scalars(stmt)) / 100
 
 
 @router.get("/obligations/calendar", response_model=ObligationsCalendarOut)
@@ -491,7 +496,7 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
         active = [o for o in obs if o.active_in(key)]
 
         def by(kinds: tuple[str, ...], active=active, key=key) -> float:
-            return to_major(sum(o.amount_minor_in(key) for o in active if o.kind in kinds))
+            return to_major(sum(fx.kzt(db, o.amount_minor_in(key), o.currency) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
                                  regular=by(("rent", "utility", "subscription", "tax"))))
@@ -599,6 +604,7 @@ def delete_savings_mask(mask_id: PathId, u: User = Depends(current_user), db: Se
 def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
     out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
                           confirmed=i.confirmed, rejected=i.rejected, detected=i.detected, kind=i.kind or "salary",
+                          currency=i.currency or "KZT",
                           amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
                           amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
     if db is not None and u is not None:
@@ -627,7 +633,8 @@ def income_sources(u: User = Depends(current_user), db: Session = Depends(get_db
 @router.post("/income-sources", response_model=IncomeSourceOut, status_code=201)
 def add_income(body: IncomeSourceIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """A payout the user enters (for example the second salary payment of the month). Confirmed by definition."""
-    i = IncomeSource(user_id=u.id, name=body.name.strip(), amount_minor=to_minor(body.amount), day_of_month=body.dayOfMonth,
+    fx.require_rate(db, body.currency)
+    i = IncomeSource(user_id=u.id, name=body.name.strip(), amount_minor=to_minor(body.amount), day_of_month=body.dayOfMonth, currency=body.currency,
                      amount_min_minor=None if body.amountMin is None else to_minor(body.amountMin),
                      amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True,
                      kind=body.kind)
@@ -649,6 +656,9 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
         i.day_of_month = body.dayOfMonth
     if body.kind:
         i.kind = body.kind
+    if body.currency:
+        fx.require_rate(db, body.currency)
+        i.currency = body.currency
     if "amountMin" in sent:
         i.amount_min_minor = None if body.amountMin is None else to_minor(body.amountMin)
     if "amountMax" in sent:

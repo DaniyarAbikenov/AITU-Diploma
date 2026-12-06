@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import type { IncomeIn, IncomeKind, IncomeSource } from "@/api/types";
+import type { Currency, IncomeIn, IncomeKind, IncomeSource } from "@/api/types";
 import {
   Dialog,
   DialogContent,
@@ -90,6 +90,7 @@ export function IncomeDialog({
               amountMin: num(f.get("min")),
               amountMax: num(f.get("max")),
               kind: String(f.get("kind")) as IncomeKind,
+              currency: String(f.get("currency")) as Currency,
             };
             if (v.amountMin != null && v.amountMax != null && v.amountMin > v.amountMax) {
               setError("Минимум больше максимума.");
@@ -119,6 +120,16 @@ export function IncomeDialog({
             </select>
           </label>
           <p className="nav-small">{ru.incomeKind.familyHint}</p>
+          <label className="nav-field">
+            {ru.scenarios.currency}
+            <select name="currency" defaultValue={current?.currency ?? "KZT"}>
+              {(["KZT", "USD", "EUR", "RUB"] as const).map((c) => (
+                <option key={c} value={c}>
+                  {ru.scenarios.currencyName[c]}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="nav-field">
             {t.incomeDay}
             <input

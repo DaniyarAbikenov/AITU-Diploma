@@ -6,6 +6,7 @@ import { ruleStateFrom, type RuleState } from "./rule-state";
 import { api, q } from "@/api/client";
 import type {
   Account,
+  Currency,
   Obligation,
   ObligationIn,
   PlannedIn,
@@ -660,6 +661,7 @@ function ObligationDialogBody({
         amount: items.length ? items.reduce((a, i) => a + i.amount, 0) : Number(f.get("amount")),
         subItems: items,
         dayOfMonth: Number(f.get("day")),
+        currency: (String(f.get("currency") ?? "KZT") || "KZT") as Currency,
         startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
         category,
@@ -768,6 +770,18 @@ function ObligationDialogBody({
               required
               defaultValue={current?.amount ?? ""}
             />
+          </label>
+        )}
+        {monthly && (
+          <label className="nav-field">
+            {ru.scenarios.currency}
+            <select name="currency" defaultValue={current?.currency ?? "KZT"}>
+              {(["KZT", "USD", "EUR", "RUB"] as const).map((c) => (
+                <option key={c} value={c}>
+                  {ru.scenarios.currencyName[c]}
+                </option>
+              ))}
+            </select>
           </label>
         )}
         {monthly ? (
