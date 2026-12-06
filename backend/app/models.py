@@ -60,6 +60,8 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     language: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
     avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # "My path": the companion character can be hidden (the path itself and the XP stay)
+    companion_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class Account(Base):
@@ -525,6 +527,20 @@ class SavedScenario(Base):
     name: Mapped[str] = mapped_column(String(200))
     shocks: Mapped[list] = mapped_column(JSON)
     created_at: Mapped[date] = mapped_column(Date)
+
+
+class ProgressAward(Base):
+    """XP for one station of "My path". `key` is the station id and is unique per user, so repeating the action,
+    or two requests at once, can never pay twice. `xp` is what was paid then: changing the table of rewards later
+    does not rewrite anyone's history (app/services/path.py)."""
+    __tablename__ = "progress_awards"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_progress_award"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(40))
+    xp: Mapped[int] = mapped_column(Integer)
+    awarded_on: Mapped[date] = mapped_column(Date)  # the user's own day (time zone of the profile)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class InsightState(Base):

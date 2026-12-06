@@ -81,3 +81,18 @@ def _rebuild_sqlite(engine: Engine, table: str) -> None:
         meta.create(conn)
         conn.execute(text(f"INSERT INTO {table} ({cols}) SELECT {cols} FROM {table}_old"))
         conn.execute(text(f"DROP TABLE {table}_old"))
+
+
+def drop_progress(engine: Engine) -> list[str]:
+    """Undo of the «Мой путь» change: the awards table and the hidden-companion column (used by tests and by hand;
+    the app itself never drops anything). `create_all` + `add_missing_columns` bring both back."""
+    insp = inspect(engine)
+    done: list[str] = []
+    with engine.begin() as conn:
+        if insp.has_table("progress_awards"):
+            conn.execute(text("DROP TABLE progress_awards"))
+            done.append("progress_awards")
+        if insp.has_table("users") and any(c["name"] == "companion_hidden" for c in insp.get_columns("users")):
+            conn.execute(text("ALTER TABLE users DROP COLUMN companion_hidden"))
+            done.append("users.companion_hidden")
+    return done

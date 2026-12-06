@@ -1,17 +1,71 @@
-import { useQuery } from "@tanstack/react-query";
-import { q } from "@/api/client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { api, q } from "@/api/client";
+import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
-import { PathScreen } from "../screens/PathScreen";
+import { readAnimations, saveAnimations } from "@/lib/navigator-effects";
+import { type Tab } from "../model";
+import { PathScreen, type PathTask } from "../screens/PathScreen";
 
-/** The same path without progress: tasks and XP are not stored for the user's own data yet. */
-export function LivePath() {
-  const plan = useQuery(q.moneyPlan);
+/** Where each station is passed: the view with the action that its condition looks at. */
+const WHERE: Record<string, { tab: Tab; action: string }> = {
+  accounts: { tab: "profile", action: "Открыть счета" },
+  plan: { tab: "payments", action: "Открыть платежи и доходы" },
+  week: { tab: "profile", action: "Обновить остатки" },
+  reserve: { tab: "reserve", action: "Открыть резерв" },
+  month: { tab: "transactions", action: "Открыть операции" },
+};
+
+/** The user's own path: level, XP and stations are kept on the server and paid once per station. */
+export function LivePath({ go }: { go: (t: Tab) => void }) {
+  const qc = useQueryClient(),
+    path = useQuery(q.path),
+    plan = useQuery(q.moneyPlan),
+    [animations, setAnimations] = useState(readAnimations),
+    hide = useMutation({
+      mutationFn: (hidden: boolean) => api.setCompanionHidden(hidden),
+      onSuccess: (data) => qc.setQueryData(q.path.queryKey, data),
+    });
+  if (path.isPending) return <Loading />;
+  if (path.isError || !path.data)
+    return (
+      <p role="alert">
+        {ru.common.loadError}{" "}
+        <button className="nav-secondary" onClick={() => path.refetch()}>
+          {ru.common.retry}
+        </button>
+      </p>
+    );
+  const p = path.data,
+    short = (plan.data?.expected?.deficit ?? 0) > 0,
+    tasks: PathTask[] = p.stations.map((s) => ({
+      id: s.id,
+      title: s.label,
+      text: s.hint,
+      xp: s.xp,
+      done: s.status === "done",
+      action: WHERE[s.id]?.action ?? "Открыть",
+      onAction: () => go(WHERE[s.id]?.tab ?? "home"),
+    }));
   return (
     <PathScreen
-      unavailable={ru.live.quests.empty}
-      done={[]}
-      tasks={[]}
-      companion={!((plan.data?.expected?.deficit ?? 0) > 0)}
+      level={{ number: p.level, xp: p.levelXp, of: p.levelSize }}
+      total={p.xp}
+      stations={p.stations}
+      done={p.stations.filter((s) => s.status === "done").map((s) => s.id)}
+      tasks={tasks}
+      note={false}
+      companion={!p.companionHidden}
+      mood={short ? "support" : "neutral"}
+      pending={hide.isPending}
+      animations={{
+        on: animations,
+        set: (on) => {
+          setAnimations(on);
+          saveAnimations(on);
+        },
+      }}
+      companionToggle={{ on: !p.companionHidden, set: (on) => hide.mutate(!on) }}
     />
   );
 }

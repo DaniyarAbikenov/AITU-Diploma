@@ -294,3 +294,8 @@ export interface AssetVariant {
   oneOff: { low: number; high: number } | null; monthly: { low: number; high: number } | null; cushionMonthsAfter: number | null;
 }
 export interface AssetOptions { asOf: string; source: string; status: string; missing: string[]; cushionMonthsNow: number | null; capMonths: number; assets: (AssetRow & { variants: AssetVariant[] })[]; notes: string[] }
+
+/** «Мой путь» on the server: XP and level, five stations, whether the companion is hidden. */
+export interface PathStation { id: string; label: string; skill: string; xp: number; hint: string; status: "done" | "current" | "ahead"; doneOn: string | null }
+export interface PathState { xp: number; level: number; levelXp: number; levelSize: number; current: string | null; stations: PathStation[]; companionHidden: boolean; model: string }
+export interface PathSync extends PathState { new: { id: string; label: string; xp: number }[]; levelUp: boolean }

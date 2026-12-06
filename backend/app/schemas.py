@@ -1030,3 +1030,39 @@ class GoalOut(BaseModel):
     projection: GoalProjectionOut
     contributions: list[GoalContributionOut] = []  # newest first
     savedThisMonth: int | float = 0  # by contributions dated in the current month
+
+
+class PathSettingsIn(InModel):
+    companionHidden: bool
+
+
+class PathStationOut(BaseModel):
+    id: str
+    label: str
+    skill: str
+    xp: int
+    hint: str
+    status: str  # done | current | ahead
+    doneOn: str | None
+
+
+class PathAwardOut(BaseModel):
+    id: str
+    label: str
+    xp: int
+
+
+class PathOut(BaseModel):
+    xp: int  # all XP paid so far
+    level: int
+    levelXp: int  # XP inside the current level
+    levelSize: int
+    current: str | None  # the first station not passed yet
+    stations: list[PathStationOut]
+    companionHidden: bool
+    model: str
+
+
+class PathSyncOut(PathOut):
+    new: list[PathAwardOut]  # stations paid by this very request
+    levelUp: bool

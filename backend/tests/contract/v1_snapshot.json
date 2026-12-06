@@ -62,6 +62,7 @@
   "GET /obligations/payment-history": "200 [PaymentHistoryMonthOut]",
   "GET /obligations/{ob_id}/payment-candidates": "200 LinkCandidatesOut",
   "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
+  "GET /path": "200 PathOut",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
   "GET /profile/basis": "200 any",
   "GET /rates": "200 RatesOut",
@@ -94,6 +95,7 @@
   "PATCH /me": "200 UserOut",
   "PATCH /obligations/{ob_id}": "200 ObligationOut",
   "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
+  "PATCH /path/settings": "200 PathOut",
   "PATCH /planned-payments/{pid}": "200 PlannedPaymentOut",
   "PATCH /transactions/{tx_id}": "200 TransactionOut",
   "PATCH /transactions/{tx_id}/kind": "200 TransactionOut",
@@ -129,6 +131,7 @@
   "POST /obligations/{ob_id}/payments": "201 ObligationOut",
   "POST /obligations/{ob_id}/payments/{tx_id}/reject": "200 Ok",
   "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
+  "POST /path/sync": "200 PathSyncOut",
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /rules/preview": "200 RulePreviewOut",
@@ -501,6 +504,42 @@
   },
   "Ok": {
    "ok": "boolean?"
+  },
+  "PathAwardOut": {
+   "id": "string",
+   "label": "string",
+   "xp": "integer"
+  },
+  "PathOut": {
+   "companionHidden": "boolean",
+   "current": "null | string",
+   "level": "integer",
+   "levelSize": "integer",
+   "levelXp": "integer",
+   "model": "string",
+   "stations": "[PathStationOut]",
+   "xp": "integer"
+  },
+  "PathStationOut": {
+   "doneOn": "null | string",
+   "hint": "string",
+   "id": "string",
+   "label": "string",
+   "skill": "string",
+   "status": "string",
+   "xp": "integer"
+  },
+  "PathSyncOut": {
+   "companionHidden": "boolean",
+   "current": "null | string",
+   "level": "integer",
+   "levelSize": "integer",
+   "levelUp": "boolean",
+   "levelXp": "integer",
+   "model": "string",
+   "new": "[PathAwardOut]",
+   "stations": "[PathStationOut]",
+   "xp": "integer"
   },
   "PaymentHistoryItemOut": {
    "amount": "integer | number",

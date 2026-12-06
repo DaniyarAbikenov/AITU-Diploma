@@ -46,6 +46,13 @@
   --nv-hero-ink: oklch(0.13 0 0);
   --nv-hero-muted: oklch(0.25 0.02 178);
 
+  /* the companion: a lime melon, used only by the character */
+  --nv-mate: oklch(0.89 0.17 125);
+  --nv-mate-shade: oklch(0.74 0.15 128);
+  --nv-mate-leaf: oklch(0.5 0.1 160);
+  --nv-mate-ink: oklch(0.13 0 0);
+  --nv-mate-cheek: oklch(0.8 0.1 25);
+
   /* attention */
   --nv-amber: oklch(0.77 0.16 62);
   --nv-amber-ink: oklch(0.13 0 0);

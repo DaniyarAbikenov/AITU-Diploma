@@ -14,7 +14,8 @@ export function QuestsTab({
     <PathScreen
       level={{ number: m.level, xp: m.levelXP, of: 300 }}
       done={s.completed}
-      companion={m.deficit === 0}
+      companion
+      mood={m.deficit > 0 ? "support" : "neutral"}
       pending={pending}
       animations={animations}
       tasks={NAV_QUESTS.map((quest) => ({

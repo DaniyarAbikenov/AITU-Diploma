@@ -773,3 +773,37 @@ export function assetOptions(): import("./types").AssetOptions {
     assets: db.assets.map((a) => ({ ...assetRow(a), variants: [{ id: "sell" as const, title: "Продать", assumptions: ["Срок и скидка — временные значения."], check: ["Проверить цену по объявлениям."],
       oneOff: { low: assetRow(a).netLow, high: assetRow(a).netHigh }, monthly: null, cushionMonthsAfter: null }] })) };
 }
+
+// «Мой путь» in the mock: the same five stations and rewards as the server (backend/app/services/path.py), two conditions
+const PATH_STATIONS = [
+  { id: "accounts", label: "Счета", skill: "Учёт денег", xp: 15, hint: "Добавьте и подтвердите счёт, у которого известен остаток." },
+  { id: "plan", label: "Первый план", skill: "Планирование", xp: 25, hint: "Подтвердите доход и добавьте хотя бы один обязательный платёж." },
+  { id: "week", label: "Сверка недели", skill: "Точные остатки", xp: 25, hint: "Обновите остаток на каждом счёте после первого ввода: сверка не старше 7 дней." },
+  { id: "reserve", label: "Резерв", skill: "Финансовый резерв", xp: 30, hint: "Накопите денег хотя бы на месяц обязательных расходов." },
+  { id: "month", label: "Итог месяца", skill: "Разбор месяца", xp: 30, hint: "Проверьте категории операций за прошлый месяц: операции не меньше чем в 10 днях." },
+];
+const pathAwards = new Map<string, number>();
+let pathHidden = false;
+export function pathState(): import("./types").PathState {
+  const total = [...pathAwards.values()].reduce((a, b) => a + b, 0);
+  const current = PATH_STATIONS.find((s) => !pathAwards.has(s.id))?.id ?? null;
+  return {
+    xp: total, level: 1 + Math.floor(total / 50), levelXp: total % 50, levelSize: 50, current, companionHidden: pathHidden, model: "path-1",
+    stations: PATH_STATIONS.map((s) => ({ ...s, status: pathAwards.has(s.id) ? "done" : s.id === current ? "current" : "ahead", doneOn: pathAwards.has(s.id) ? AS_OF : null })),
+  };
+}
+export function pathSync(): import("./types").PathSync {
+  const level = pathState().level, fresh: { id: string; label: string; xp: number }[] = [];
+  const met: Record<string, boolean> = { accounts: accounts.some((a) => a.confirmed), reserve: (cushion().monthsCash ?? 0) >= 1 };
+  for (const s of PATH_STATIONS) if (met[s.id] && !pathAwards.has(s.id)) { pathAwards.set(s.id, s.xp); fresh.push({ id: s.id, label: s.label, xp: s.xp }); }
+  const now = pathState();
+  return { ...now, new: fresh, levelUp: fresh.length > 0 && now.level > level };
+}
+export function pathHide(hidden: boolean): import("./types").PathState {
+  pathHidden = hidden;
+  return pathState();
+}
+export function pathReset() {
+  pathAwards.clear();
+  pathHidden = false;
+}

@@ -36,7 +36,7 @@ export function ReactionLayer({
       <div role="status">
         {reaction && reaction.kind !== "reached" && (
           <div className={`nv-reaction ${motion} ${reaction.kind}`}>
-            <Companion size={reaction.kind === "level" ? 72 : 56} />
+            <Companion size={reaction.kind === "level" ? 72 : 56} mood="happy" />
             <div>
               <strong>{reaction.title}</strong>
               <p>{reaction.text}</p>
@@ -49,7 +49,7 @@ export function ReactionLayer({
       </div>
       <Dialog open={reaction?.kind === "reached"} onOpenChange={(v) => !v && onClose()}>
         <DialogContent className={`navigator nav-dialog nv-reached ${motion}`}>
-          <Companion size={136} />
+          <Companion size={136} mood="happy" />
           <DialogHeader>
             <DialogTitle>{reaction?.title}</DialogTitle>
             <DialogDescription>{reaction?.text}</DialogDescription>

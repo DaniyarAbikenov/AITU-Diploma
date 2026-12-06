@@ -1,6 +1,7 @@
+import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { Progress } from "../shared";
-import { Companion } from "./Companion";
+import { Companion, type Mood } from "./Companion";
 
 export type Station = { id: string; label: string; skill: string };
 export type PathTask = {
@@ -23,21 +24,30 @@ export const STATIONS: Station[] = [
 
 export function PathScreen({
   level,
-  unavailable,
+  total,
   done,
   tasks,
+  stations = STATIONS,
   companion,
+  mood = "neutral",
+  note = true,
   pending,
   animations,
+  companionToggle,
 }: {
-  level?: { number: number; xp: number; of: number };
-  /** Why there is no progress to show in this mode. */
-  unavailable?: string;
+  level: { number: number; xp: number; of: number };
+  /** All XP so far, shown next to the level when the server keeps it. */
+  total?: number;
+  stations?: Station[];
+  mood?: Mood;
+  /** The reminder under the tasks (demo only: the working mode keeps such words in the FAQ). */
+  note?: boolean;
   done: string[];
   tasks: PathTask[];
   companion: boolean;
   pending?: boolean;
   animations?: { on: boolean; set: (on: boolean) => void };
+  companionToggle?: { on: boolean; set: (on: boolean) => void };
 }) {
   const current = tasks.find((t) => !t.done);
   const rest = tasks.filter((t) => t !== current);
@@ -46,22 +56,23 @@ export function PathScreen({
       <section className="nv-hero nv-path" aria-labelledby="nv-path-title">
         <div className="nv-path-head">
           <div>
-            <h2 id="nv-path-title">{level ? `Уровень ${level.number}` : "Станции вашего пути"}</h2>
-            {level ? (
-              <>
-                <p>
-                  {level.xp} из {level.of} XP до следующего уровня
-                </p>
-                <Progress value={(level.xp / level.of) * 100} label="Ваш опыт" />
-              </>
-            ) : (
-              <p>{unavailable}</p>
-            )}
+            <h2 id="nv-path-title">
+              Уровень {level.number}
+              {total !== undefined && <span className="nav-tag nv-total">{total} XP</span>}
+            </h2>
+            <p>
+              {level.xp} из {level.of} XP до следующего уровня
+            </p>
+            <Progress value={(level.xp / level.of) * 100} label="Ваш опыт" />
           </div>
-          {companion && <Companion size={128} />}
+          {companion && <Companion size={128} mood={mood} animated={animations?.on ?? true} />}
         </div>
-        <ol className="nv-stations" aria-label="Станции">
-          {STATIONS.map((s, i) => {
+        <ol
+          className="nv-stations"
+          aria-label="Станции"
+          style={{ "--nv-stations-n": stations.length } as CSSProperties}
+        >
+          {stations.map((s, i) => {
             const passed = done.includes(s.id),
               here = current?.id === s.id;
             return (
@@ -129,26 +140,42 @@ export function PathScreen({
           </section>
         </div>
       )}
-      {tasks.length > 0 && (
+      {tasks.length > 0 && note && (
         <p className="nv-hint">
           XP начисляется один раз за задание. Отметки не создают доход и не подтверждают отмену
           подписок в банке. Без стриков и штрафов — в своём темпе.
         </p>
       )}
-      {animations && (
+      {(animations || companionToggle) && (
         <section className="nv-block nv-effects" aria-labelledby="nv-effects-title">
-          <h2 id="nv-effects-title">Эффекты</h2>
-          <label>
-            <input
-              type="checkbox"
-              checked={animations.on}
-              onChange={(e) => animations.set(e.target.checked)}
-            />
-            Мягкие анимации реакций
-          </label>
-          <p className="nv-hint">
-            Если в системе включено уменьшение движения, реакции остаются неподвижными.
-          </p>
+          <h2 id="nv-effects-title">{companionToggle ? "Спутник" : "Эффекты"}</h2>
+          {companionToggle && (
+            <label>
+              <input
+                type="checkbox"
+                checked={companionToggle.on}
+                onChange={(e) => companionToggle.set(e.target.checked)}
+              />
+              Показывать спутника
+            </label>
+          )}
+          {animations && (
+            <>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={animations.on}
+                  onChange={(e) => animations.set(e.target.checked)}
+                />
+                Мягкие анимации реакций
+              </label>
+              {!companionToggle && (
+                <p className="nv-hint">
+                  Если в системе включено уменьшение движения, реакции остаются неподвижными.
+                </p>
+              )}
+            </>
+          )}
         </section>
       )}
     </>
