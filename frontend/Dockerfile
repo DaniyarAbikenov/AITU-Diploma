@@ -1,8 +1,17 @@
-FROM oven/bun:1
+FROM oven/bun:1.3.14 AS bun
+
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
-# bun.lock is not used: it pins tarballs to a private Lovable mirror that returns 403 outside it.
-COPY package.json bunfig.toml ./
-RUN bun install
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY package.json bun.lock bunfig.toml ./
+RUN bun install --frozen-lockfile
 COPY . .
+RUN VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRESET=node-server bun run build
+
+FROM node:24-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
+COPY --from=build /app/.output ./.output
+USER node
 EXPOSE 8080
-CMD ["bun", "run", "dev", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["node", ".output/server/index.mjs"]
