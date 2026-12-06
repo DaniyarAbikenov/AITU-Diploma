@@ -15,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     text,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -46,6 +47,12 @@ class User(Base):
     # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
+    role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # consent to personal data processing: when and to which text version (NULL = not given yet)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
 class Account(Base):
@@ -549,3 +556,67 @@ class ForecastRun(Base):
     params: Mapped[dict] = mapped_column(JSON)
     result: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AccountShare(Base):
+    """An observer may read one account of its owner. Revoked by deleting the row."""
+    __tablename__ = "account_shares"
+    __table_args__ = (UniqueConstraint("account_id", "observer_id", name="uq_account_share"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    observer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SystemVariable(Base):
+    """A value set by the admin that calculations read (taxes, rates, liquidity, thresholds); every change is a version."""
+    __tablename__ = "system_variables"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    category: Mapped[str] = mapped_column(String(40), default="other")
+    title_ru: Mapped[str] = mapped_column(String(200), default="")
+    unit: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    value: Mapped[dict | list | float | int | str | bool | None] = mapped_column(JSON, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class SystemVariableVersion(Base):
+    __tablename__ = "system_variable_versions"
+    __table_args__ = (UniqueConstraint("variable_id", "version", name="uq_sysvar_version"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    variable_id: Mapped[int] = mapped_column(ForeignKey("system_variables.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    value: Mapped[dict | list | float | int | str | bool | None] = mapped_column(JSON, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    changed_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ScenarioEntry(Base):
+    """Reference of scenarios and events (opportunity | shock | decision | macro) uploaded by the admin as JSON."""
+    __tablename__ = "scenario_entries"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), index=True)
+    category: Mapped[str] = mapped_column(String(60), default="")
+    title_ru: Mapped[str] = mapped_column(String(200))
+    data: Mapped[dict] = mapped_column(JSON)  # the whole validated record
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class AuditLog(Base):
+    """What operators and admins did: reading someone's data, changing roles, variables, the scenario reference.
+    Kept when the person concerned deletes their data; holds no request bodies."""
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    actor_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    actor_role: Mapped[str] = mapped_column(String(12))
+    action: Mapped[str] = mapped_column(String(60))
+    subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    detail: Mapped[str | None] = mapped_column(String(400), nullable=True)

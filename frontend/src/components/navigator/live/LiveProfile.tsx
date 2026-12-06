@@ -20,6 +20,7 @@ import { PaymentsLink } from "./PaymentsLink";
 import { PlanBasisPanel } from "./PlanBasis";
 import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { PrivacyPanel } from "./PrivacyPanel";
+import { SharingPanel, StaffLink } from "./SharingPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
@@ -158,6 +159,8 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />
       <InsightSettingsPanel notify={notify} />
+      <StaffLink role={me.role} />
+      <SharingPanel />
       <PrivacyPanel email={me.email} />
     </>
   );

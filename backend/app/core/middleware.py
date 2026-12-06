@@ -8,7 +8,7 @@ from app.core.errors import problem
 
 MAX_BODY = 256 * 1024
 MAX_UPLOAD_BODY = 11 * 1024 * 1024
-UPLOADS = ("/api/v1/imports", "/api/v1/imports/preview")
+UPLOADS = ("/api/v1/imports", "/api/v1/imports/preview", "/api/v1/admin/scenarios/validate", "/api/v1/admin/scenarios/import")
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store", "Cross-Origin-Resource-Policy": "cross-origin",

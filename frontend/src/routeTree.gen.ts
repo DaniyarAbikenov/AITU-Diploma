@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DebtsRouteImport } from './routes/debts'
 import { Route as ExpensesRouteImport } from './routes/expenses'
@@ -18,6 +19,7 @@ import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MacroRouteImport } from './routes/macro'
 import { Route as NavigatorRouteImport } from './routes/navigator'
+import { Route as ObserverRouteImport } from './routes/observer'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResilienceRouteImport } from './routes/resilience'
@@ -27,6 +29,11 @@ import { Route as SettingsRouteImport } from './routes/settings'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -69,6 +76,11 @@ const NavigatorRoute = NavigatorRouteImport.update({
   path: '/navigator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ObserverRoute = ObserverRouteImport.update({
+  id: '/observer',
+  path: '/observer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -97,6 +109,7 @@ const SettingsRoute = SettingsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/dashboard': typeof DashboardRoute
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
@@ -105,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/resilience': typeof ResilienceRoute
@@ -113,6 +127,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/dashboard': typeof DashboardRoute
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
@@ -121,6 +136,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/resilience': typeof ResilienceRoute
@@ -130,6 +146,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/dashboard': typeof DashboardRoute
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
@@ -138,6 +155,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/resilience': typeof ResilienceRoute
@@ -148,6 +166,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/dashboard'
     | '/debts'
     | '/expenses'
@@ -156,6 +175,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/observer'
     | '/onboarding'
     | '/register'
     | '/resilience'
@@ -164,6 +184,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/dashboard'
     | '/debts'
     | '/expenses'
@@ -172,6 +193,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/observer'
     | '/onboarding'
     | '/register'
     | '/resilience'
@@ -180,6 +202,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/dashboard'
     | '/debts'
     | '/expenses'
@@ -188,6 +211,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/observer'
     | '/onboarding'
     | '/register'
     | '/resilience'
@@ -197,6 +221,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   DashboardRoute: typeof DashboardRoute
   DebtsRoute: typeof DebtsRoute
   ExpensesRoute: typeof ExpensesRoute
@@ -205,6 +230,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MacroRoute: typeof MacroRoute
   NavigatorRoute: typeof NavigatorRoute
+  ObserverRoute: typeof ObserverRoute
   OnboardingRoute: typeof OnboardingRoute
   RegisterRoute: typeof RegisterRoute
   ResilienceRoute: typeof ResilienceRoute
@@ -219,6 +245,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -277,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NavigatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/observer': {
+      id: '/observer'
+      path: '/observer'
+      fullPath: '/observer'
+      preLoaderRoute: typeof ObserverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding': {
       id: '/onboarding'
       path: '/onboarding'
@@ -317,6 +357,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   DashboardRoute: DashboardRoute,
   DebtsRoute: DebtsRoute,
   ExpensesRoute: ExpensesRoute,
@@ -325,6 +366,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MacroRoute: MacroRoute,
   NavigatorRoute: NavigatorRoute,
+  ObserverRoute: ObserverRoute,
   OnboardingRoute: OnboardingRoute,
   RegisterRoute: RegisterRoute,
   ResilienceRoute: ResilienceRoute,

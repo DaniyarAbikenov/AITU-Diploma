@@ -21,23 +21,11 @@ export function PrivacyPanel({ email }: { email: string }) {
   };
   const exportJson = useMutation({
     mutationFn: async () => {
-      const [transactions, goals, accounts, obligations, income, planned] = await Promise.all([
-        api.transactions(),
-        api.goals(),
-        api.accounts(),
-        api.obligations(),
-        api.income(),
-        api.planned(),
-      ]);
-      const blob = new Blob(
-        [JSON.stringify({ accounts, transactions, obligations, income, planned, goals }, null, 2)],
-        { type: "application/json" },
-      );
+      const blob = new Blob([JSON.stringify(await api.exportMyData(), null, 2)], {
+        type: "application/json",
+      });
       const url = URL.createObjectURL(blob);
-      Object.assign(document.createElement("a"), {
-        href: url,
-        download: "navigator-export.json",
-      }).click();
+      Object.assign(document.createElement("a"), { href: url, download: "zapas-export.json" }).click();
       URL.revokeObjectURL(url);
     },
   });

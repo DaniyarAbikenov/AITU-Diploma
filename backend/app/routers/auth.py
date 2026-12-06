@@ -1,12 +1,14 @@
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core import passwords
 from app.core.config import DEMO_EMAIL, pinned_today, settings
-from app.core.db import get_db
+from app.core.db import Base, get_db
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
 from app.core.ratelimit import clear, client_ip, hit
@@ -23,6 +25,7 @@ from app.insights.snapshot import Snapshot
 from app.models import (
     Account,
     AccountCheckpoint,
+    AccountShare,
     AllocationRule,
     AmountOverride,
     AmountRule,
@@ -59,6 +62,7 @@ from app.schemas import AuthOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, Prof
 from app.services import basis
 
 router = APIRouter(tags=["auth"])
+CONSENT_VERSION = "2026-12"  # version of the consent text shown at sign-up (frontend ru.pub.consent)
 
 
 def _major(minor: int | None):
@@ -71,7 +75,8 @@ def user_out(db: Session, u: User) -> UserOut:
     return UserOut(id=str(u.id), email=u.email, name=u.name, city=u.city, timezone=u.timezone or "Asia/Almaty",
                    pinnedToday=p.isoformat() if (p := pinned_today(u)) else None,
                    plannedIncome=_major(basis.income(snap)["valueMinor"]), essentialExpenses=_major(snap.essential_minor),
-                   workHours=u.work_hours_month)
+                   workHours=u.work_hours_month, role=u.role,
+                   consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version)
 
 
 def onboarded(db: Session, u: User) -> bool:
@@ -82,12 +87,16 @@ def onboarded(db: Session, u: User) -> bool:
 def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
     hit(db, [(10, ("register-ip", client_ip(request)))])
+    if settings.require_consent and not body.consent:
+        raise ApiError(422, "Нужно согласие на обработку персональных данных")
     if why := passwords.problem_with(body.password, email):
         raise ApiError(422, why)
     digest = hash_password(body.password)  # always, so an existing address is not answered faster
     if db.scalar(select(User.id).where(User.email == email)):
         raise ApiError(409, "Не удалось создать аккаунт с этими данными. Если он у вас уже есть, войдите.")
-    u = User(email=email, name=body.name.strip(), city=body.city or "Алматы", password_hash=digest)
+    u = User(email=email, name=body.name.strip(), city=body.city or "Алматы", password_hash=digest,
+             role=body.role, consent_at=datetime.now(timezone.utc) if body.consent else None,
+             consent_version=CONSENT_VERSION if body.consent else None)
     db.add(u)
     db.commit()
     return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=False)
@@ -99,7 +108,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     hit(db, [(5, ("login", email, ip)), (50, ("login-account", email)), (60, ("login-ip", ip))])
     u = db.scalar(select(User).where(User.email == email))
     ok = verify_password(body.password, u.password_hash if u else DUMMY_HASH)
-    if not u or not ok or (u.email == DEMO_EMAIL and not settings.seed_demo):
+    if not u or not ok or not u.is_active or (u.email == DEMO_EMAIL and not settings.seed_demo):
         raise ApiError(401, "Неверный email или пароль")
     clear(db, "login", email, ip)
     return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=onboarded(db, u))
@@ -170,12 +179,16 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
 
 
 def _erase(db: Session, u: User) -> None:
+    db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Goal, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, CategoryPref,
                   Category):
         db.execute(delete(model).where(model.user_id == u.id))
+    for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
+        if "user_id" in table.c and table.name != "auth_sessions":
+            db.execute(delete(table).where(table.c.user_id == u.id))
     u.planned_income_minor = u.planned_income_set_on = u.essential_expenses_minor = u.essential_set_on = None
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False
     u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
@@ -199,3 +212,42 @@ def delete_account(body: PasswordIn, request: Request, u: User = Depends(current
     db.delete(u)
     db.commit()
     return Ok()
+
+
+@router.post("/me/consent", response_model=UserOut)
+def give_consent(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """For accounts created before consent was asked at sign-up."""
+    u.consent_at, u.consent_version = datetime.now(timezone.utc), CONSENT_VERSION
+    db.commit()
+    return user_out(db, u)
+
+
+SECRET_COLUMNS = {"users": {"password_hash"}}
+
+
+def _plain(v):
+    if isinstance(v, (datetime, date)):
+        return v.isoformat()
+    return v
+
+
+@router.get("/me/export")
+def export_my_data(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Everything stored about the person, as JSON: the profile (without the password hash) and every table that has
+    their user_id. Money is in minor units (tiyn), as stored."""
+    out: dict = {"exportedAt": datetime.now(timezone.utc).isoformat(), "format": "zapas-export-1", "tables": {}}
+    for table in Base.metadata.sorted_tables:
+        if table.name == "users":
+            cond = table.c.id == u.id
+        elif table.name == "auth_sessions":
+            continue
+        elif "user_id" in table.c:
+            cond = table.c.user_id == u.id
+        elif table.name == "account_shares":
+            cond = (table.c.owner_id == u.id) | (table.c.observer_id == u.id)
+        else:
+            continue
+        hidden = SECRET_COLUMNS.get(table.name, set())
+        rows = db.execute(select(table).where(cond)).mappings().all()
+        out["tables"][table.name] = [{k: _plain(v) for k, v in r.items() if k not in hidden} for r in rows]
+    return JSONResponse(out, headers={"Content-Disposition": 'attachment; filename="zapas-export.json"'})

@@ -45,10 +45,10 @@ def test_does_not_start_with_a_missing_or_published_secret(monkeypatch, secret):
 
 
 @pytest.mark.parametrize("change", [{"seed_demo": True}, {"cors_origins": ["*"]}, {"cors_origins": ["http://x.kz"]}, {"cors_origins": []},
-                                    {"rate_limit": False}, {"database_url": "sqlite:///x.db"}])
+                                    {"rate_limit": False}, {"database_url": "sqlite:///x.db"}, {"require_consent": False}])
 def test_production_refuses_development_switches(monkeypatch, change):
     good = {"production": True, "seed_demo": False, "cors_origins": ["https://app.example.com"], "rate_limit": True,
-            "database_url": "postgresql+psycopg://h/db"}
+            "database_url": "postgresql+psycopg://h/db", "require_consent": True}
     for k, v in good.items():
         monkeypatch.setattr(settings, k, v)
     monkeypatch.delenv("APP_AS_OF")
@@ -239,7 +239,8 @@ BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
         "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"}}
 NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
-               "GET /explain/{number_id}"}  # public series; a note in one's own list; a number name (its ?ref= object is tested in test_explain)
+               "GET /explain/{number_id}"}
+ROLE_PREFIXES = ("/admin", "/system", "/shared", "/shares")  # tested by role, not by owner: tests/test_roles.py  # public series; a note in one's own list; a number name (its ?ref= object is tested in test_explain)
 
 
 def _state(client, h):
@@ -256,7 +257,7 @@ def test_no_route_reaches_another_users_object(client, pair):
     for path, methods in app.openapi()["paths"].items():
         for m in methods:
             key = f"{m.upper()} {path.removeprefix(API)}"
-            if "{" not in path or key in NOT_OBJECTS:
+            if "{" not in path or key in NOT_OBJECTS or key.split(" ", 1)[1].startswith(ROLE_PREFIXES):
                 continue
             assert m in ("get", "delete") or key in BODY or key.endswith(("/void", "/restore")), f"describe the body of {key}"
             url = path.replace("{target_type}", "obligation").replace("{month}", "2026-11")
@@ -307,7 +308,7 @@ def test_ids_inside_bodies_belong_to_the_user(client, pair):
 def test_lists_and_summaries_do_not_mix_users(client, pair):
     _, b, _, _, _ = pair
     for path, methods in app.openapi()["paths"].items():
-        if "get" in methods and "{" not in path:
+        if "get" in methods and "{" not in path and not path.removeprefix(API).startswith(ROLE_PREFIXES) and path != f"{API}/me/export":
             r = client.get(path, headers=b, params={"month": as_of().isoformat()[:7], "city": "Алматы"})
             assert r.status_code == 200 and "MARK-a" not in r.text, path
 

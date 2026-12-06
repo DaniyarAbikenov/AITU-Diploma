@@ -1,0 +1,59 @@
+.navigator .adm-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 16px 48px;
+  display: grid;
+  gap: 16px;
+}
+.navigator .adm-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.navigator .adm-tabs button[aria-selected="true"] {
+  font-weight: 700;
+  border-color: currentColor;
+}
+.navigator .adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.navigator .adm-table th,
+.navigator .adm-table td {
+  padding: 8px 10px 8px 0;
+  border-top: 1px solid var(--nv-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.navigator .adm-table thead th {
+  border-top: 0;
+  color: var(--nv-muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+.navigator .adm-scroll {
+  overflow-x: auto;
+}
+.navigator .adm-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.navigator .adm-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.navigator textarea.adm-json {
+  width: 100%;
+  min-height: 84px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+}
+.navigator .adm-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}

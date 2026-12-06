@@ -8,6 +8,7 @@ class Settings:
     production: bool = os.getenv("APP_ENV", "") == "production"
     jwt_secret: str = os.getenv("JWT_SECRET", "")  # no default: the app does not start without it
     enable_docs: bool = os.getenv("ENABLE_DOCS", "0") == "1" and not production
+    require_consent: bool = os.getenv("REQUIRE_CONSENT", "1") == "1"  # sign-up needs the consent to data processing
     rate_limit: bool = os.getenv("RATE_LIMIT", "1") == "1"
     trusted_proxy: bool = os.getenv("TRUSTED_PROXY", "0") == "1"
     jwt_ttl_hours: int = int(os.getenv("JWT_TTL_HOURS", "12"))
@@ -37,8 +38,8 @@ def check_settings() -> None:
         raise RuntimeError("JWT_SECRET is missing, shorter than 32 characters or was published: "
                            "set a random value, for example `openssl rand -hex 32` (see SECURITY.md)")
     if settings.production:
-        if settings.seed_demo or os.getenv("APP_AS_OF") or not settings.rate_limit:
-            raise RuntimeError("SEED_DEMO, APP_AS_OF and RATE_LIMIT=0 are not allowed in production")
+        if settings.seed_demo or os.getenv("APP_AS_OF") or not settings.rate_limit or not settings.require_consent:
+            raise RuntimeError("SEED_DEMO, APP_AS_OF, RATE_LIMIT=0 and REQUIRE_CONSENT=0 are not allowed in production")
         if not settings.cors_origins or any(o == "*" or not o.startswith("https://") for o in settings.cors_origins):
             raise RuntimeError("CORS_ORIGINS must list exact https origins in production")
         if settings.database_url.startswith("sqlite"):

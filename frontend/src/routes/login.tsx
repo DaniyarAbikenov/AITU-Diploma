@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { ru } from "@/i18n/ru";
-import { signIn } from "@/lib/auth";
+import { getRole, signIn } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -46,7 +46,7 @@ function Login() {
           onSubmit={handleSubmit(async (v) => {
             try {
               await signIn(v.email, v.password);
-              navigate({ to: safeNext() });
+              navigate({ to: getRole() === "observer" ? "/observer" : safeNext() });
             } catch (e) {
               setError("password", { message: (e as Error).message });
             }

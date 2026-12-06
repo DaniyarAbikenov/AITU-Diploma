@@ -16,9 +16,12 @@
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
   "DELETE /scenarios/{scenario_id}": "200 Ok",
+  "DELETE /shares/{share_id}": "200 Ok",
   "DELETE /transactions/{tx_id}": "200 Ok",
   "GET /accounts": "200 [AccountOut]",
   "GET /accounts/{account_id}/checkpoints": "200 [CheckpointOut]",
+  "GET /admin/audit": "200 [AuditOut]",
+  "GET /admin/users": "200 [StaffUserOut]",
   "GET /allocation-rules": "200 any",
   "GET /categories": "200 [CategoryOut]",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
@@ -39,6 +42,7 @@
   "GET /macro/personal-inflation": "200 PersonalInflationOut",
   "GET /macro/series/{code}": "200 any",
   "GET /me": "200 UserOut",
+  "GET /me/export": "200 any",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 any",
   "GET /obligations": "200 [ObligationOut]",
@@ -57,10 +61,19 @@
   "GET /savings-masks": "200 [SavingsMaskOut]",
   "GET /scenarios": "200 [SavedScenarioOut]",
   "GET /scenarios/presets": "200 [ScenarioPresetOut]",
+  "GET /shared/accounts": "200 [SharedAccountOut]",
+  "GET /shared/accounts/{account_id}/transactions": "200 [TransactionOut]",
+  "GET /shares": "200 [ShareOut]",
+  "GET /system/scenarios": "200 [ScenarioOut]",
+  "GET /system/variables": "200 [VariableOut]",
+  "GET /system/variables/{key}": "200 VariableOut",
+  "GET /system/variables/{key}/versions": "200 [VariableVersionOut]",
   "GET /transactions": "200 [TransactionOut]",
   "GET /transactions/{tx_id}/history": "200 [TransactionEditOut]",
   "GET /transfers/candidates": "200 [TransferCandidate]",
   "PATCH /accounts/{account_id}": "200 AccountOut",
+  "PATCH /admin/scenarios/{scenario_id}": "200 ScenarioOut",
+  "PATCH /admin/users/{user_id}": "200 StaffUserOut",
   "PATCH /categories/{category_id}": "200 CategoryOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 any",
@@ -73,6 +86,8 @@
   "POST /accounts": "201 AccountOut",
   "POST /accounts/{account_id}/checkpoints": "201 AccountOut",
   "POST /accounts/{account_id}/move-operations": "200 Ok",
+  "POST /admin/scenarios/import": "200 any",
+  "POST /admin/scenarios/validate": "200 any",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
   "POST /auth/password": "200 AuthOut",
@@ -89,6 +104,7 @@
   "POST /insights/smart/hide": "200 Ok",
   "POST /insights/smart/snooze": "200 Ok",
   "POST /insights/{insight_id}/dismiss": "200 Ok",
+  "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
   "POST /obligations": "201 ObligationOut",
   "POST /obligations/match-preview": "200 MatchPreviewOut",
@@ -102,6 +118,7 @@
   "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /scenarios": "201 Ok",
   "POST /scenarios/run": "200 ScenarioResultOut",
+  "POST /shares": "201 ShareOut",
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/bulk-categorize": "200 Ok",
   "POST /transactions/{tx_id}/restore": "200 TransactionOut",
@@ -109,6 +126,7 @@
   "POST /transfers": "201 [TransactionOut]",
   "POST /transfers/link": "200 [TransactionOut]",
   "POST /transfers/pair": "200 [TransactionOut]",
+  "PUT /admin/variables/{key}": "200 VariableOut",
   "PUT /allocation-rules": "200 any",
   "PUT /daily-needs/{need_id}": "200 Ok",
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
@@ -146,6 +164,15 @@
    "rateDate": "null | string?",
    "rateStale": "boolean?",
    "revaluationKzt": "integer | null | number?"
+  },
+  "AuditOut": {
+   "action": "string",
+   "actorId": "integer | null",
+   "actorRole": "string",
+   "at": "string",
+   "detail": "null | string",
+   "id": "integer",
+   "subjectId": "integer | null"
   },
   "AuthOut": {
    "onboarded": "boolean",
@@ -534,6 +561,16 @@
    "operations": "integer",
    "pattern": "string"
   },
+  "ScenarioOut": {
+   "active": "boolean",
+   "category": "string",
+   "data": "null | object?",
+   "id": "string",
+   "kind": "string",
+   "titleRu": "string",
+   "updatedAt": "string",
+   "version": "integer"
+  },
   "ScenarioPresetOut": {
    "description": "string",
    "id": "string",
@@ -551,6 +588,18 @@
    "amount": "integer | number",
    "period": "string",
    "transactionId": "string"
+  },
+  "ShareOut": {
+   "accountId": "integer",
+   "accountName": "string",
+   "createdAt": "string",
+   "id": "integer",
+   "observerEmail": "string"
+  },
+  "SharedAccountOut": {
+   "account": "AccountOut",
+   "ownerName": "string",
+   "shareId": "integer"
   },
   "Shock": {
    "type": "enum(fx,income,inflation,jobloss)",
@@ -571,6 +620,15 @@
    "tierName": "string",
    "title": "string",
    "why": "object"
+  },
+  "StaffUserOut": {
+   "consentAt": "null | string",
+   "createdAt": "string",
+   "email": "string",
+   "id": "integer",
+   "isActive": "boolean",
+   "name": "string",
+   "role": "string"
   },
   "TopCategory": {
    "amount": "integer | number",
@@ -612,6 +670,8 @@
   },
   "UserOut": {
    "city": "string",
+   "consentAt": "null | string?",
+   "consentVersion": "null | string?",
    "currency": "enum(KZT)?",
    "email": "string",
    "essentialExpenses": "integer | null | number?",
@@ -619,8 +679,25 @@
    "name": "string",
    "pinnedToday": "null | string?",
    "plannedIncome": "integer | null | number?",
+   "role": "string?",
    "timezone": "string?",
    "workHours": "integer | null?"
+  },
+  "VariableOut": {
+   "category": "string",
+   "key": "string",
+   "titleRu": "string",
+   "unit": "null | string",
+   "updatedAt": "string",
+   "value": "any",
+   "version": "integer"
+  },
+  "VariableVersionOut": {
+   "changedAt": "string",
+   "changedBy": "integer | null",
+   "note": "null | string",
+   "value": "any",
+   "version": "integer"
   }
  }
 }

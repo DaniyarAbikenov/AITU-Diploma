@@ -7,6 +7,8 @@ export interface User {
   id: string; email: string; name: string; city: string; currency: "KZT";
   /** IANA zone, Asia/Almaty by default. Plan fields: null = not provided yet (never read as 0). */
   timezone?: string; pinnedToday?: string | null; plannedIncome?: number | null; essentialExpenses?: number | null; workHours?: number | null;
+  /** admin | operator | user | observer; consentAt = when the consent to data processing was given. */
+  role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null;
 }
 export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours">>;
 export type AccountKind = "current" | "savings" | "deposit" | "cash";

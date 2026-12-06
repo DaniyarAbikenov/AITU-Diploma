@@ -22,7 +22,13 @@ SCHEMAS = SPEC["components"]["schemas"]
 # not part of v2: auth stays in v1 (ADR-0005); «Откуда это число» is new in v1 and gets its v2 place with the number
 # registry (research/number-cards-design.md)
 STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/password",
-               "POST /me/delete-account", "GET /explain", "GET /explain/{number_id}"}
+               "POST /me/delete-account", "GET /explain", "GET /explain/{number_id}",
+               # roles, system variables, scenario reference, sharing with observers, export and consent: new in v1, no v2 place yet
+               "GET /me/export", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
+               "GET /system/variables", "GET /system/variables/{key}", "GET /system/variables/{key}/versions",
+               "PUT /admin/variables/{key}", "GET /system/scenarios", "POST /admin/scenarios/validate",
+               "POST /admin/scenarios/import", "PATCH /admin/scenarios/{scenario_id}", "GET /shares", "POST /shares",
+               "DELETE /shares/{share_id}", "GET /shared/accounts", "GET /shared/accounts/{account_id}/transactions"}
 
 
 def _v1_routes():

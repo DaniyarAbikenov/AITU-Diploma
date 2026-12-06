@@ -11,7 +11,7 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export class ApiError extends Error { constructor(public status: number, public detail: string) { super(detail); } }
 
-async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
+export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
   const token = getToken();
   const res = await fetch(BASE + path, { ...init, headers: { ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
   if (res.status === 401 && token) dropSession();
@@ -167,6 +167,8 @@ export const api = {
   addGoal: (g: Omit<T.Goal, "id">) => call("/goals", () => { m.db.goals.push({ ...g, id: "g" + Date.now() }); return { ok: true }; }, body("POST", g)),
   deleteGoal: (id: string) => call("/goals/" + id, () => { m.db.goals = m.db.goals.filter((g) => g.id !== id); return { ok: true }; }, { method: "DELETE" }),
   deleteAccount: (password: string) => call("/me/delete-account", () => ({ ok: true }), body("POST", { password })),
+  /** Everything stored about the person (JSON from the server, without the password hash). */
+  exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
   deleteAllData: () => call("/me", () => { m.db.transactions = []; m.db.goals = []; m.db.scenarios = []; return { ok: true }; }, { method: "DELETE" }),
 };
 
