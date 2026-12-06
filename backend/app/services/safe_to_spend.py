@@ -45,6 +45,7 @@ class SafeToSpend:
     first_deficit_day: date | None
     payments: list[Payment] = field(default_factory=list)
     needs_minor: int = 0
+    due: list[int] = field(default_factory=list)  # everything due on each day of the horizon (payments and needs)
 
     @property
     def committed_minor(self) -> int:
@@ -66,6 +67,19 @@ def safe_daily(balance_minor: int, due_by_day: list[int]) -> tuple[int, int, int
     # floor in tenge: the daily amount is a whole number of tenge
     daily = max(0, min_ratio) // 100 * 100
     return daily, max(0, -min_f), first_neg
+
+
+def tightest_day(balance_minor: int, due_by_day: list[int]) -> tuple[int, int] | None:
+    """(index of the day that fixes the limit, money left on it): the day with the lowest left-per-day ratio, the
+    earliest on a tie. Same arithmetic as safe_daily, for explaining it."""
+    best: tuple[int, int, int] | None = None
+    f = balance_minor
+    for i, due in enumerate(due_by_day):
+        f -= due
+        ratio = f // (i + 1) if f >= 0 else -((-f) // (i + 1))
+        if best is None or ratio < best[0]:
+            best = (ratio, i, f)
+    return None if best is None else (best[1], best[2])
 
 
 def compute(today: date, balance_minor: int, income_days: list[int],
@@ -105,4 +119,4 @@ def compute(today: date, balance_minor: int, income_days: list[int],
     daily, deficit, first_neg = safe_daily(balance_minor, due)
     return SafeToSpend(days, until, "income" if nxt else "month-end", nxt, daily, deficit,
                        today + timedelta(days=first_neg) if first_neg is not None else None,
-                       sorted(inside, key=lambda p: p.due), needs_total)
+                       sorted(inside, key=lambda p: p.due), needs_total, due)

@@ -22,6 +22,8 @@
   "GET /allocation-rules": "200 any",
   "GET /categories": "200 [CategoryOut]",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
+  "GET /explain": "200 any",
+  "GET /explain/{number_id}": "200 any",
   "GET /forecast/balance": "200 BalanceForecastOut",
   "GET /forecast/month-end": "200 MonthEndForecastOut",
   "GET /goals": "200 [GoalOut]",

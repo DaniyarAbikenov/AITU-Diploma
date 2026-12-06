@@ -238,7 +238,8 @@ BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
         "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"}}
-NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss"}  # public series; a note in one's own list
+NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
+               "GET /explain/{number_id}"}  # public series; a note in one's own list; a number name (its ?ref= object is tested in test_explain)
 
 
 def _state(client, h):

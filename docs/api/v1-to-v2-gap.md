@@ -24,6 +24,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | v1 | v2 | Статус | Что меняется | Пакет | Размер |
 |---|---|---|---|---|---|
 | `POST /auth/register` | остаётся в v1 | — | единая сессия (ADR-0005) | до пилота | M |
+| `GET /explain`<br>`GET /explain/{number_id}` | остаётся в v1 | — | «Откуда это число»: справочник чисел и трассировка расчёта; место в v2 решается вместе с реестром (research/number-cards-design.md) | после первого среза | M |
 | `POST /auth/login` | остаётся в v1 | — | cookie, восстановление доступа | до пилота | M |
 | `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
