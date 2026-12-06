@@ -97,7 +97,7 @@ export function LiveHero(props: LiveProps) {
       note={
         <>
           {!data.everydayKnown && (
-            <Missing action={t.addNeeds} onAction={() => go("profile")}>
+            <Missing action={t.addNeeds} onAction={() => go("payments")}>
               {t.needsMissing}
             </Missing>
           )}

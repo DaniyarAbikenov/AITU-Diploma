@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, History, Pencil, Plus, Scale, Snowflake } from "lucide-react";
+import { Check, Pencil, Plus, Scale, Snowflake } from "lucide-react";
 import { api, q } from "@/api/client";
 import type {
   Account,
@@ -16,8 +16,6 @@ import { formatDay } from "@/lib/navigator-live";
 import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { KztHint, Missing } from "./common";
-import { PlanBasisPanel } from "./PlanBasis";
-import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { GeneralSection } from "./ProfileGeneral";
 import { useUrlParam } from "../url-state";
 import { StaffLink } from "./SharingPanel";
@@ -27,7 +25,6 @@ import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
 import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
-import { CategoriesPanel } from "./Categories";
 import { AssetsPanel } from "./AssetsPanel";
 import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -48,7 +45,7 @@ const ZONES = [
 const opt = (v: FormDataEntryValue | null) =>
   v === null || String(v).trim() === "" ? null : Number(v);
 
-const SECTIONS = ["general", "security", "finance", "categories"] as const;
+const SECTIONS = ["general", "security", "finance"] as const;
 type Section = (typeof SECTIONS)[number];
 
 /** The open section lives in ?section=; the old address /navigator?tab=profile#security still opens "Безопасность". */
@@ -99,32 +96,22 @@ export function LiveProfile(props: LiveProps) {
         )}
         {section === "security" && <SecurityPanel email={me.email} />}
         {section === "finance" && <FinanceSection {...props} />}
-        {section === "categories" && (
-          <>
-            <p className="nav-small">{ru.prof.categoriesIntro}</p>
-            <CategoriesPanel notify={props.notify} />
-          </>
-        )}
       </div>
     </>
   );
 }
 
 /** Money settings: currency, accounts and cards, what the plan is built from, history of operations. */
-function FinanceSection({ accounts, obligations, today, notify, go }: LiveProps) {
+function FinanceSection({ accounts, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
   return (
     <>
       <p className="nav-small">{ru.prof.financeIntro}</p>
-      <Panel title={ru.prof.currencyTitle}>
-        <p>
-          <strong>{ru.prof.currencyBase}</strong>
-        </p>
-        <p className="nav-small">{ru.prof.currencyText}</p>
-      </Panel>
-      <PlanBasisPanel today={today} notify={notify} go={go} />
       <Panel title={t.accountsTitle}>
         <p className="nav-small">{ru.prof.methodsText}</p>
+        <p className="nav-small">
+          <strong>{ru.prof.currencyBase}.</strong> {ru.prof.currencyText}
+        </p>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (
@@ -147,17 +134,7 @@ function FinanceSection({ accounts, obligations, today, notify, go }: LiveProps)
       </Panel>
       <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
       <BankReportPanel />
-      <NeedsPanel obligations={obligations} notify={notify} />
-      <PayoutRulesPanel notify={notify} />
       <InsightSettingsPanel notify={notify} />
-      <Panel title={ru.prof.historyTitle}>
-        <p className="nav-small">{ru.prof.historyText}</p>
-        <div className="nav-actions">
-          <button className="nav-secondary" onClick={() => go("transactions")}>
-            <History size={16} /> {ru.prof.historyOps}
-          </button>
-        </div>
-      </Panel>
     </>
   );
 }

@@ -31,7 +31,10 @@ export function Cushion({ go }: Pick<LiveProps, "go">) {
     return (
       <Panel title={t.title}>
         <p className="nav-small">{t.lead}</p>
-        <Missing action={t.fix} onAction={() => go("profile")}>
+        <Missing
+          action={c.missing.includes("cash") ? t.fix : t.fixExpenses}
+          onAction={() => go(c.missing.includes("cash") ? "profile" : "payments")}
+        >
           {missing}
         </Missing>
       </Panel>
