@@ -1,23 +1,66 @@
-# Local demo: docker compose up --build
-# Frontend http://localhost:8080, API docs http://localhost:8000/docs
-# First: cp .env.example .env and set JWT_SECRET (see SECURITY.md). The browser demo needs no account.
+name: aitu-diploma
+
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: diploma
+      POSTGRES_USER: diploma
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-diploma-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U diploma -d diploma"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   backend:
     build: ./backend
-    ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped
     environment:
-      DATABASE_URL: sqlite:///./data/app.db
-      JWT_SECRET: ${JWT_SECRET:?create .env from .env.example}
-      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
-      SEED_DEMO: ${SEED_DEMO:-0}  # 1 = the shared demo account, local use only
-      DEMO_AS_OF: "2026-10-20"  # only the demo account; everyone else lives in real time
-    volumes: ["backend-data:/app/data"]
+      DATABASE_URL: postgresql+psycopg://diploma:${POSTGRES_PASSWORD:-diploma-local}@db:5432/diploma
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      SEED_DEMO: ${SEED_DEMO:-0}
+      DEMO_AS_OF: "2026-10-20"
+      NBK_RATES: ${NBK_RATES:-1}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+
   frontend:
     build: ./frontend
-    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/navigator').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
     environment:
-      VITE_API_MODE: real
-      VITE_API_URL: http://localhost:8000/api/v1
-    depends_on: [backend]
+      SITE_ADDRESS: http://:80
+    ports: ["127.0.0.1:${HTTP_PORT:-8080}:80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
 volumes:
-  backend-data:
+  postgres-data:
+  caddy-data:
+  caddy-config:

@@ -53,10 +53,22 @@ pytest -q
 Единственный интерфейс приложения — `frontend/`, маршрут `/navigator`: режимы «Мои данные» (сервер) и «Демо». Обзор, цели и переводы, операции, календарь, сценарии, задания с XP и профиль работают на общей локальной модели. Регистрация и бэкенд не требуются. [Запуск, демонстрационные сценарии и ограничения](frontend/NAVIGATOR.md).
 
 ## Запуск в Docker
+
+Требуется Docker Compose 2.24.4 или новее.
+
 ```bash
-docker compose up --build
+cp .env.example .env
+# Задайте JWT_SECRET в .env, используя вывод openssl rand -hex 32.
+docker compose up --build --wait
 ```
-Сначала `cp .env.example .env` и случайный `JWT_SECRET` в нём. Фронтенд http://localhost:8080: демо без входа — режим «Демо», для своих данных зарегистрируйтесь. Порты открыты только на этом компьютере. Данные бэкенда хранятся в volume `backend-data`; сбросить сид: `docker compose down -v`.
+
+Откройте http://localhost:8080. Если порт занят, задайте `HTTP_PORT` в `.env`. Caddy обслуживает фронтенд и передаёт запросы `/api/*` в FastAPI. PostgreSQL доступен внутри сети Compose. Для ознакомления без регистрации выберите режим «Демо».
+
+PostgreSQL хранит данные в томе `postgres-data`. Обычный `docker compose down` сохраняет данные. При обновлении со старого Compose том `backend-data` с SQLite остаётся на диске. Данные из него требуют отдельного переноса в PostgreSQL.
+
+## CI/CD
+
+GitHub Actions запускает pytest, Vitest и проверку стека с PostgreSQL для pull request и при пуше в `dev` или `main`. После успешных проверок на `main` образы бэкенда и фронтенда публикуются в GHCR с тегом SHA коммита. Автоматическое развёртывание включается переменной `DEPLOY_ENABLED`. [Настройка сервера и GitHub Actions](docs/deployment.md).
 
 ## Структура репозитория
 ```
