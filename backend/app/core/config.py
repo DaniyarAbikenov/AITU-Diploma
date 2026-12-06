@@ -22,6 +22,9 @@ class Settings:
     # official USD/KZT from nationalbank.kz: loaded at startup and then every NBK_RATES_INTERVAL seconds
     nbk_rates: bool = os.getenv("NBK_RATES", "1") == "1"
     nbk_rates_interval: int = int(os.getenv("NBK_RATES_INTERVAL", "3600"))
+    # a statement is parsed in a separate process; a free 0.1 CPU instance needs far more than a laptop does
+    parse_timeout: int = int(os.getenv("PARSE_TIMEOUT", "80"))  # seconds; keep below the host's request limit (100 s)
+    parse_memory_mb: int = int(os.getenv("PARSE_MEMORY_MB", "1024"))  # address-space cap of that process (Linux)
     model_version: str = "fc-1.0-bootstrap"
 
 

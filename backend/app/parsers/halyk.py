@@ -62,7 +62,10 @@ class HalykParser:
         try:
             with pdfplumber.open(io.BytesIO(data)) as pdf:
                 text = pdf.pages[0].extract_text(x_tolerance=1.5) or ""
-                tables = [t for page in pdf.pages for t in page.extract_tables(TABLE)]
+                tables = []
+                for page in pdf.pages:
+                    tables.extend(page.extract_tables(TABLE))
+                    page.close()
         except Exception as e:  # pdfminer raises many different errors for broken files
             raise ValueError("файл не читается как PDF") from e
         if not self.detects(text):

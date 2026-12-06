@@ -5,6 +5,7 @@ import type { NavigatorAction } from "@/lib/navigator";
 import type * as T from "./types";
 import { dropSession, getToken } from "@/lib/auth";
 import { isProduction } from "@/lib/env";
+import { networkMessage, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
 
 /** VITE_API_MODE=real switches every call to the backend at VITE_API_URL (default /api/v1). */
 export const API_MODE = isProduction() || (import.meta.env.VITE_API_MODE as string | undefined) === "real" ? "real" : "mock"; // production never serves mock data
@@ -14,9 +15,18 @@ export class ApiError extends Error { constructor(public status: number, public 
 
 export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
   const token = getToken();
-  const res = await fetch(BASE + path, { ...init, headers: { ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
+  const upload = init.body instanceof FormData;
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, { ...(upload ? { signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) } : {}), ...init, headers: { ...(upload ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
+  } catch (e) {
+    throw new ApiError(0, networkMessage(e, upload)); // «Failed to fetch» tells nobody anything
+  }
   if (res.status === 401 && token) dropSession();
-  if (!res.ok) { const p = await res.json().catch(() => ({})); throw new ApiError(res.status, p.detail ?? p.title ?? res.statusText); }
+  if (!res.ok) {
+    const p = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, statusMessage(res.status, p.detail ?? p.title, Number(res.headers.get("Retry-After"))));
+  }
   return res.json() as Promise<R>;
 }
 const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));

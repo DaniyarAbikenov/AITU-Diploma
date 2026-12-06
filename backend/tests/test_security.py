@@ -478,7 +478,7 @@ def test_parser_process_gets_no_secrets(monkeypatch):
     real = subprocess.run
     monkeypatch.setattr(sandbox.subprocess, "run", lambda cmd, **kw: seen.update(kw) or real(cmd, **kw))
     sandbox._run(b"x", "kaspi")
-    assert set(seen["env"]) == {"PATH", "PYTHONPATH", "LANG", "PYTHONIOENCODING"}
+    assert set(seen["env"]) == {"PATH", "PYTHONPATH", "LANG", "PYTHONIOENCODING", "PARSE_MEMORY_MB"}
 
 
 # ---- headers

@@ -551,7 +551,7 @@ async def _parse_upload(request: Request, db: Session, u: User):
     except sandbox.Busy:
         raise ApiError(429, "Сейчас разбираются другие выписки. Повторите через минуту.", headers={"Retry-After": "60"}) from None
     except sandbox.ParseTimeout:
-        raise ApiError(422, "Файл слишком сложный: разбор занял больше допустимого времени") from None
+        raise ApiError(422, f"Разбор выписки занял больше {sandbox.TIMEOUT} с и был остановлен. Загрузите выписку по частям (например, по месяцам)") from None
     except LookupError as e:
         raise ApiError(422, str(e)) from None
     except NotImplementedError:

@@ -78,7 +78,8 @@ app = FastAPI(title="Financial Resilience API", version="0.1.0", lifespan=lifesp
               openapi_url="/openapi.json" if settings.enable_docs else None)
 app.add_middleware(GuardMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outermost: every answer carries its headers
-                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"],
+                   expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
 for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, explain.router, admin.router, shared.router, assets.router, stress.router, hidden.router):
     app.include_router(r, prefix=API_PREFIX)

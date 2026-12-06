@@ -34,6 +34,12 @@ class ParsedStatement:
         return f"{self.bank}|{self.account_mask}" if self.account_mask else f"{self.bank}|name:{self.account_name}"
 
 
+def needs_text(index: int, pages: int) -> bool:
+    """Plain text is only needed for the header and the balances: the first pages and the last one. Words of every
+    page are extracted anyway; extracting the text of all of them again would take as long a second time."""
+    return pages <= 6 or index < 2 or index == pages - 1
+
+
 MASK_RE = r"(?:KZ\d{2}[A-Z0-9]{9,}(\d{4})|\*{1,}\s?(\d{4})|\b\d{4}\s?\*+\s?(\d{4})\b)"
 
 
