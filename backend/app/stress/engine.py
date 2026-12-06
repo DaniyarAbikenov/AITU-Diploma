@@ -59,6 +59,7 @@ class Plan:
     expense_minor: int  # a month, debt payments included
     debt_minor: int = 0  # the part of expenses that is payments on credits and installments
     assets: list[SaleItem] = field(default_factory=list)
+    income_by_month: dict[int, int] = field(default_factory=dict)  # one-off planned incomes: month (1 = this one) → minor
 
 
 @dataclass
@@ -72,7 +73,7 @@ def run(plan: Plan, effects: list[Effect], months: int) -> Run:
     cash = plan.cash_minor
     low = cash
     for m in range(1, months + 1):
-        inc, exp, debt, one = float(plan.income_minor), float(plan.expense_minor), float(plan.debt_minor), 0.0
+        inc, exp, debt, one = float(plan.income_minor + plan.income_by_month.get(m, 0)), float(plan.expense_minor), float(plan.debt_minor), 0.0
         for e in effects:
             if e.target == "asset" or not e.active(m):
                 continue

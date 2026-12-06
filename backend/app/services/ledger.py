@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import FIXED_CATEGORIES
-from app.models import Account, IncomeSource, MacroSeries, Obligation, Transaction, User
+from app.engine.income_model import Payout, monthly_payout
+from app.models import Account, MacroSeries, Obligation, Transaction, User
 from app.services import categories
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
@@ -59,6 +60,14 @@ class Context:
     var_by_category: dict[str, float] = field(default_factory=dict)  # tenge over the window
     essential: float | None = None  # the user's monthly essential expenses (services/basis.py), None while unknown
     living: float | None = None  # the everyday part of them
+    payouts: list[Payout] | None = None  # income the engines count on (confirmed in full, the rest discounted)
+
+    @property
+    def income_payouts(self) -> list[Payout]:
+        """Monthly sources and dated one-offs of the forecast. Without an explicit list the declared incomes count as confirmed."""
+        if self.payouts is not None:
+            return self.payouts
+        return [monthly_payout(i.name, i.amount, i.day, True, False) for i in self.incomes]
 
     @property
     def fx_weight(self) -> float:
@@ -111,10 +120,10 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     obligations = [
         ob(o) for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))
     ]
-    incomes = [
-        Inc(i.name, i.amount_minor / 100, i.day_of_month)
-        for i in db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id, IncomeSource.rejected.is_(False)))
-    ]
+    from app.services import expected_income
+
+    payouts = expected_income.load(db, user, as_of, WINDOW_DAYS)
+    incomes = [Inc(p.name, p.mid, p.day) for p in payouts if p.monthly]
     horizon_start = as_of - timedelta(days=400)
     rows = db.execute(
         select(eff_date, eff_amount, Transaction.category_id, Transaction.id).where(
@@ -127,7 +136,7 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     ctx = Context(
         as_of=as_of, balance=_balance_kzt(db, accounts) / 100, obligations=obligations, incomes=incomes,
         txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
-        cpi_now=cpi.value if cpi else 9.0,
+        cpi_now=cpi.value if cpi else 9.0, payouts=payouts,
     )
     _fill_variable_spend(ctx)
     from app.insights.snapshot import Snapshot

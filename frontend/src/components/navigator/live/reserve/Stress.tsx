@@ -51,7 +51,11 @@ function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
     {
       key: "probability",
       label: `${t.probability} ${t.horizon(r.horizonMonths)}`,
-      base: formatPercent(r.gapProbability.base),
+      base: (
+        <NumberRef id="gap_probability">
+          {formatPercent(r.gapProbability.base)}
+        </NumberRef>
+      ),
       stress: formatPercent(r.gapProbability.stress),
       cls: worse(r.gapProbability.base, r.gapProbability.stress),
     },

@@ -244,7 +244,7 @@ export interface ExplainItem { label: string; amount: number | null; date: strin
 export interface ExplainInput { key: string; label: string; op: "plus" | "minus" | "info"; unit: string; amount: number | null; text: string | null; note: string | null; date: string | null; ref: ExplainRef | null; items: ExplainItem[] }
 export interface ExplainStep { label: string; expr: string | null; unit: string; amount: number | null; text: string | null }
 export interface Explain {
-  id: string; title: string; summary: string; unit: "money" | "days" | "months" | "points"; currency: string; value: number | null; subject: string | null;
+  id: string; title: string; summary: string; unit: "money" | "days" | "months" | "points" | "percent"; currency: string; value: number | null; subject: string | null;
   missing: string[]; how: string[]; asOf: string; modelVersion: string; calcVersion: string; formula: string; sources: string[];
   inputs: ExplainInput[]; steps: ExplainStep[]; notes: string[];
 }
@@ -264,9 +264,14 @@ export interface Cushion {
 }
 export interface StressCatalog { source: string; status: string; note: string; version: string; defaultsUsed: string[]; skipped: { id: string; reason: string }[]; scenarios: { id: string; title: string; description: string; needsVerification: string; effects: string[] }[] }
 export interface Before<T> { base: T; stress: T }
+export interface IncomeBasis {
+  confirmedLow: number | null; confirmedHigh: number | null; expectedMonthly: number;
+  expected: { name: string; status: "expected" | "planned"; probability: number; low: number; high: number; expectedValue: number; monthly: boolean; date: string | null }[];
+}
 export interface StressRun {
   id: string; title: string; description: string; asOf: string; source: string; status: string; version: string; modelVersion: string;
   effects: string[]; needsVerification: string; missing: string[]; horizonMonths: number; draws: number; notes: string[];
+  incomeBasis?: IncomeBasis;
   cushionMonths?: Before<number>; runwayMonths?: Before<number | null>; gapProbability?: Before<number>; limit?: Before<number | null>; level?: ReserveLevel;
 }
 export type DebtStrategy = "minimum" | "avalanche" | "snowball";
