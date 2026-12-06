@@ -302,7 +302,7 @@ def test_liquidity_comes_from_system_variables_and_the_rest_stays_temporary(clie
         asset(client, full, type="car", name="Авто", value=6_000_000)
         before = get(client, full, "/cushion")
         assert before["status"] == "temporary"
-        r = client.put(f"{API}/admin/variables/liquidity.car", headers=admin, json={
+        r = client.put(f"{API}/admin/variables/liquidity.vehicle", headers=admin, json={
             "value": {"daysToSellMin": 300, "daysToSellMax": 360, "discountPctMin": 50, "discountPctMax": 50, "commissionPct": 0},
             "category": "liquidity"})
         assert r.status_code in (200, 201), r.text
@@ -310,12 +310,12 @@ def test_liquidity_comes_from_system_variables_and_the_rest_stays_temporary(clie
         car = next(a for a in after["assets"] if a["name"] == "Авто")
         assert car["daysMin"] == 300 and car["net"] == 3_000_000  # half the price, from the admin's value
         assert after["monthsWithAssets"] == after["monthsCash"]  # it now sells too late to help
-        assert "liquidity.car" not in get(client, full, "/stress/scenarios")["defaultsUsed"]
-        assert "liquidity.realty" in get(client, full, "/stress/scenarios")["defaultsUsed"]
-        client.put(f"{API}/admin/variables/liquidity.car", headers=admin, json={"value": {"daysToSellMin": "x"}})
+        assert "liquidity.vehicle" not in get(client, full, "/stress/scenarios")["defaultsUsed"]
+        assert "liquidity.property" in get(client, full, "/stress/scenarios")["defaultsUsed"]
+        client.put(f"{API}/admin/variables/liquidity.vehicle", headers=admin, json={"value": {"daysToSellMin": "x"}})
         assert next(a for a in get(client, full, "/cushion")["assets"])["daysMin"] == 14  # unusable value: the default again
     finally:
-        _clean(["liquidity.car"])
+        _clean(["liquidity.vehicle"])
 
 
 def test_scenarios_come_from_the_uploaded_reference(client, full):
