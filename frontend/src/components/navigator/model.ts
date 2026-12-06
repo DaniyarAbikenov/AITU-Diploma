@@ -49,6 +49,8 @@ export const tabs = [
   { id: "quests", name: ru.tabs.quests, icon: Leaf },
   { id: "profile", name: ru.tabs.profile, icon: Settings2 },
   { id: "faq", name: ru.tabs.faq, icon: CircleHelp },
+  // reached from a number, not from the menu: /navigator?tab=explain&n=<number>&ref=<object>
+  { id: "explain", name: ru.tabs.explain, icon: CircleHelp },
 ] as const;
 export type Tab = (typeof tabs)[number]["id"];
 /** Views that live inside the "Plan" section. */

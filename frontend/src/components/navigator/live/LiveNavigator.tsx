@@ -12,6 +12,8 @@ import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { type Tab } from "../model";
 import { useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
+import { ExplainContext } from "../explain/context";
+import { ExplainView } from "../explain/ExplainView";
 import { DayOutlet } from "../screens/DayDialog";
 import { Panel } from "../shared";
 import { LiveDates } from "./LiveDates";
@@ -44,8 +46,8 @@ export function LiveNavigator({
     const timer = setTimeout(() => setToast(""), 4500);
     return () => clearTimeout(timer);
   }, [toast]);
-  const go = (t: Tab) => {
-    setTab(t);
+  const go = (t: Tab, extra?: Record<string, string | null>) => {
+    setTab(t, extra);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const on = { enabled: signedIn, retry: false } as const;
@@ -146,7 +148,7 @@ export function LiveNavigator({
   return frame(
     me.name,
     ru.footer.live(formatDay(today)),
-    <>
+    <ExplainContext.Provider value={(id, ref) => go("explain", { n: id, ref: ref ?? null })}>
       {tab === "home" && <LiveHome {...props} />}
       {tab === "month" && <LivePlanMonth {...props} />}
       {tab === "dates" && <LiveDates {...props} />}
@@ -159,6 +161,7 @@ export function LiveNavigator({
       {tab === "quests" && <LivePath />}
       {tab === "profile" && <LiveProfile {...props} />}
       {tab === "faq" && <FaqTab />}
+      {tab === "explain" && <ExplainView go={go} />}
       <DayOutlet>{(date, close) => <LiveDay {...props} date={date} onClose={close} />}</DayOutlet>
       <TxDialog
         key={txOpen ? "tx-open" : "tx-closed"}
@@ -169,7 +172,7 @@ export function LiveNavigator({
         onClose={() => setTxOpen(false)}
         notify={setToast}
       />
-    </>,
+    </ExplainContext.Provider>,
     <button className="nav-primary" onClick={() => setTxOpen(true)}>
       <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
     </button>,

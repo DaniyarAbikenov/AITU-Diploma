@@ -116,6 +116,7 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  explain: (id: string, ref?: string | null) => call<T.Explain>(`/explain/${id}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`, () => m.explain(id)),
   planBasis: (month?: string) => call<T.PlanBasis>("/profile/basis" + (month ? "?month=" + month : ""), () => m.planBasis(month)),
   addNeed: (n: T.DailyNeedIn) => call("/daily-needs", () => m.addNeed(n), body("POST", n)),
   updateNeed: (id: string, n: T.DailyNeedIn) => call("/daily-needs/" + id, () => Object.assign(m.db.needs.find((x) => x.id === id)!, n), body("PUT", n)),
@@ -205,6 +206,7 @@ export const q = {
   dtiPayments: (month: string) => queryOptions({ queryKey: ["dti", "payments", month], queryFn: () => api.dtiPayments(month) }),
   planBasis: (month?: string) => queryOptions({ queryKey: ["moneyPlan", "basis", month ?? ""], queryFn: () => api.planBasis(month) }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan }),
+  explain: (id: string, ref?: string | null) => queryOptions({ queryKey: ["explain", id, ref ?? ""], queryFn: () => api.explain(id, ref), retry: false }),
   allocationRules: queryOptions({ queryKey: ["moneyPlan", "rules"], queryFn: api.allocationRules }),
   incomeAllocations: queryOptions({ queryKey: ["moneyPlan", "income"], queryFn: api.incomeAllocations }),
   insightSettings: queryOptions({ queryKey: ["insightSettings"], queryFn: api.insightSettings }),

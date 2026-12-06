@@ -49,7 +49,7 @@ export function PayHero({
   action?: ReactNode;
   /** Shown instead of the figures: loading, an error or the data that is missing. */
   state?: ReactNode;
-  amount?: string;
+  amount?: ReactNode;
   period?: ReactNode;
   alert?: string;
   /** A neutral status with its action, e.g. income waiting to be confirmed. */

@@ -4,11 +4,18 @@ import { money } from "../model";
 import { Progress } from "../shared";
 import { OpList, type OpRow } from "./OpList";
 
-export type GoalRow = { id: string; name: string; saved: number; target: number };
+export type GoalRow = {
+  id: string;
+  name: string;
+  saved: number;
+  target: number;
+  /** The saved amount as a figure that explains itself; the plain text when absent. */
+  savedNode?: ReactNode;
+};
 export type Indicator = {
   key: string;
   label: string;
-  value?: string;
+  value?: ReactNode;
   hint?: ReactNode;
   /** Opens the explanation or the screen behind the figure. */
   action?: { label: string; onClick: () => void };
@@ -76,7 +83,7 @@ export function OverviewScreen({
                       <Progress value={(g.saved / g.target) * 100} label={g.name} />
                     </div>
                     <div className="nv-end">
-                      <strong>{money(g.saved)}</strong>
+                      <strong>{g.savedNode ?? money(g.saved)}</strong>
                       <small>из {money(g.target)}</small>
                     </div>
                   </li>

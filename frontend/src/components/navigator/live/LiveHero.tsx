@@ -11,6 +11,7 @@ import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { incomeStatus } from "./income-status";
 import { Missing, Preliminary } from "./common";
 import { useFreshness } from "./freshness";
+import { NumberRef } from "../explain/NumberRef";
 import type { LiveProps } from "./types";
 
 const t = ru.plan,
@@ -71,7 +72,7 @@ export function LiveHero(props: LiveProps) {
     <PayHero
       title={title}
       badge={<Preliminary />}
-      amount={money(p.safeDaily)}
+      amount={<NumberRef id="safe_daily">{money(p.safeDaily)}</NumberRef>}
       period={
         <>
           <span>до {formatDay(p.until)} включительно</span> <span>· {dayCount(p.days)}</span>

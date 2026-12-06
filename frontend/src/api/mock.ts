@@ -580,6 +580,21 @@ export function moneyPlan(): MoneyPlan {
   };
 }
 
+/** Mock of GET /explain/{id}: only the limit, laid out from the mock money plan (the server traces every number). */
+export function explain(id: string): import("./types").Explain {
+  if (id !== "safe_daily") throw new Error("Трассировка этого числа доступна только при работе с сервером");
+  const mp = moneyPlan(), p = mp.plan!;
+  const line = (key: string, label: string, op: "plus" | "minus", amount: number) =>
+    ({ key, label, op, unit: "money", amount, text: null, note: null, date: null, ref: null, items: [] });
+  return {
+    id, title: "Можно тратить в день", summary: "Сколько можно тратить каждый день до ближайшей выплаты.", unit: "money", currency: "KZT",
+    value: p.safeDaily, subject: null, missing: [], how: [], asOf: mp.asOf, modelVersion: "mock", calcVersion: "explain-1",
+    formula: "Свободные деньги минус платежи и нужды, поделённые на дни до выплаты.", sources: ["Остатки счетов", "Подтверждённые платежи"],
+    inputs: [line("liquid", "Текущие счета и наличные", "plus", mp.liquid ?? 0), line("payments", "Подтверждённые платежи в горизонте", "minus", p.committed)],
+    steps: [], notes: [],
+  };
+}
+
 /** Mock of GET /profile/basis (payments and needs only: the server has the full rules). */
 export function planBasis(month = AS_OF.slice(0, 7)): PlanBasis {
   const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();

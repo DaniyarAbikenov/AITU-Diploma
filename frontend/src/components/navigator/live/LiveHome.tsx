@@ -8,6 +8,7 @@ import { addDays } from "@/lib/safe-to-spend";
 import { money, moneyIn } from "../model";
 import { Companion } from "../screens/Companion";
 import { OverviewScreen, type Indicator } from "../screens/OverviewScreen";
+import { NumberRef } from "../explain/NumberRef";
 import { KztHint, Missing, Preliminary } from "./common";
 import { LiveHero } from "./LiveHero";
 import { InsightsPanel } from "./LiveInsights";
@@ -33,7 +34,9 @@ function Accounts({ snap, obligations }: LiveProps) {
             </small>
           </span>
           <strong>
-            {moneyIn(accountNow(a), a.currency)}
+            <NumberRef id="account_balance" refId={a.id}>
+              {moneyIn(accountNow(a), a.currency)}
+            </NumberRef>
             <br />
             <KztHint a={a} />
           </strong>
@@ -91,7 +94,10 @@ export function LiveHome(props: LiveProps) {
     {
       key: "reserve",
       label: t.reserveTitle,
-      value: snap.reserveDays !== null ? t.reserveDays(snap.reserveDays) : undefined,
+      value:
+        snap.reserveDays !== null ? (
+          <NumberRef id="reserve_days">{t.reserveDays(snap.reserveDays)}</NumberRef>
+        ) : undefined,
       hint: (
         <>
           <Preliminary />{" "}
@@ -128,7 +134,14 @@ export function LiveHome(props: LiveProps) {
       hero={<LiveHero {...props} />}
       attention={<IncomeSplitPanel notify={props.notify} />}
       goals={{
-        rows: goals.slice(0, 3),
+        rows: goals.slice(0, 3).map((g) => ({
+          ...g,
+          savedNode: (
+            <NumberRef id="goal_saved" refId={g.id}>
+              {money(g.saved)}
+            </NumberRef>
+          ),
+        })),
         empty: (
           <Missing action={ru.plan.createGoal} onAction={() => go("goals")}>
             Целей пока нет.

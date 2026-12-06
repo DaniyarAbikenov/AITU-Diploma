@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { PLAN_VIEWS, tabs, type DatesView, type Tab } from "./model";
 
 /**
@@ -42,9 +42,33 @@ export function writeUrl(patch: Record<string, string | null>, how: "push" | "re
   window.history[how === "push" ? "pushState" : "replaceState"](window.history.state, "", next);
 }
 
-/** The open view, kept in step with ?tab= in both directions (links, reload, back and forward). */
-export function useUrlTab(): [Tab, (t: Tab) => void] {
+/** The number named by ?tab=explain&n=<number>&ref=<object>: what the «Откуда это число» page shows. */
+export function explainFromUrl(): { id: string; ref: string | null } | null {
+  const p = params(),
+    id = p.get("n");
+  return p.get("tab") === "explain" && id && /^[a-z][a-z0-9_]{1,40}$/.test(id)
+    ? { id, ref: /^[0-9]{1,18}$/.test(p.get("ref") ?? "") ? p.get("ref") : null }
+    : null;
+}
+
+/** The address that opens the page of a number (a real link: it can be copied and opened in a new tab). */
+export function explainHref(id: string, ref?: string | null) {
+  const p = params(); // keeps ?mode=
+  p.delete("view");
+  p.set("tab", "explain");
+  p.set("n", id);
+  if (ref) p.set("ref", ref);
+  else p.delete("ref");
+  return `${window.location.pathname}?${p.toString()}`;
+}
+
+/**
+ * The open view, kept in step with ?tab= in both directions (links, reload, back and forward). `extra` adds other
+ * parameters of that view (n and ref of the explain page); they are dropped when another view opens.
+ */
+export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null>) => void] {
   const [tab, setTab] = useState<Tab>(tabFromUrl);
+  const [, bump] = useReducer((n: number) => n + 1, 0); // the same view with other parameters is a new screen
   useEffect(() => {
     // an old address is rewritten to the current one without adding a history entry
     const raw = params().get("tab");
@@ -53,14 +77,21 @@ export function useUrlTab(): [Tab, (t: Tab) => void] {
         { tab: tabFromUrl(), view: raw === "calendar" ? "grid" : params().get("view") },
         "replace",
       );
-    const sync = () => setTab(tabFromUrl());
+    const sync = () => {
+      setTab(tabFromUrl());
+      bump();
+    };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
-  const go = useCallback((t: Tab) => {
+  const go = useCallback((t: Tab, extra: Record<string, string | null> = {}) => {
     setTab(t);
     // the dates layout belongs to its own view only
-    writeUrl({ tab: t, view: t === "dates" ? params().get("view") : null }, "push");
+    writeUrl(
+      { tab: t, view: t === "dates" ? params().get("view") : null, n: null, ref: null, ...extra },
+      "push",
+    );
+    bump();
   }, []);
   return [tab, go];
 }

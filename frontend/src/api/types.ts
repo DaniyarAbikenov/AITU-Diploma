@@ -206,3 +206,14 @@ export interface PlanBasis {
   income: { value: number | null; auto: number | null; low: number | null; high: number | null; source: BasisSource; manual: number | null; manualOn: string | null;
     items: { name: string; amount: number; day: number }[] };
 }
+
+/** «Откуда это число»: what went into a figure (backend/app/explain). Amounts are in major units. */
+export type ExplainRef = { type: "account" | "obligation" | "income" | "planned" | "goal" | "transaction" | "need" | "setting"; id: string | null; date: string | null };
+export interface ExplainItem { label: string; amount: number | null; date: string | null; note: string | null; ref: ExplainRef | null }
+export interface ExplainInput { key: string; label: string; op: "plus" | "minus" | "info"; unit: string; amount: number | null; text: string | null; note: string | null; date: string | null; ref: ExplainRef | null; items: ExplainItem[] }
+export interface ExplainStep { label: string; expr: string | null; unit: string; amount: number | null; text: string | null }
+export interface Explain {
+  id: string; title: string; summary: string; unit: "money" | "days" | "points"; currency: string; value: number | null; subject: string | null;
+  missing: string[]; how: string[]; asOf: string; modelVersion: string; calcVersion: string; formula: string; sources: string[];
+  inputs: ExplainInput[]; steps: ExplainStep[]; notes: string[];
+}
