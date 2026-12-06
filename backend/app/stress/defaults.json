@@ -1,0 +1,68 @@
+{
+  "status": "temporary",
+  "note": "ВРЕМЕННО. Это не данные рынка и не рекомендации, а заглушки, пока справочник системных переменных не заведён. Все числа ниже нужно заменить значениями из справочника (его ведёт админ); код чисел не знает.",
+  "version": "defaults-0",
+  "model": {
+    "horizonMonths": 12,
+    "cushionCapMonths": 120,
+    "targetMonths": 6,
+    "draws": 400,
+    "staleValuationMonths": 12
+  },
+  "liquidity": {
+    "property": {"label": "Недвижимость", "daysToSellMin": 90, "daysToSellMax": 240, "discountPctMin": 5, "discountPctMax": 20, "commissionPct": 2},
+    "vehicle": {"label": "Транспорт", "daysToSellMin": 14, "daysToSellMax": 60, "discountPctMin": 3, "discountPctMax": 12, "commissionPct": 0},
+    "other": {"label": "Другое имущество", "daysToSellMin": 30, "daysToSellMax": 120, "discountPctMin": 10, "discountPctMax": 30, "commissionPct": 0}
+  },
+  "options": {
+    "rent": {"yieldPctYearMin": 4, "yieldPctYearMax": 8, "vacancyPct": 8, "startDelayMonths": 2},
+    "carGig": {"incomeMonthMin": 80000, "incomeMonthMax": 200000, "costsPctOfIncome": 40, "startDelayMonths": 1}
+  },
+  "scenarios": [
+    {
+      "id": "job_loss", "title": "Потеря работы",
+      "description": "Доход пропадает полностью на несколько месяцев, расходы остаются.",
+      "effects": [
+        {"target": "income", "change": "remove", "label": "Нет дохода", "amount_min": 1.0, "amount_max": 1.0, "period": "month", "duration_months": 6, "start_delay_months": 0}
+      ]
+    },
+    {
+      "id": "illness", "title": "Болезнь",
+      "description": "Доход частично падает, и разово нужны деньги на лечение.",
+      "effects": [
+        {"target": "income", "change": "remove", "label": "Часть дохода не получена", "amount_min": 0.3, "amount_max": 1.0, "period": "month", "duration_months": 2, "start_delay_months": 0},
+        {"target": "expense", "change": "add", "label": "Лечение и лекарства", "amount_min": 100000, "amount_max": 400000, "period": "once", "start_delay_months": 0}
+      ]
+    },
+    {
+      "id": "fx_up", "title": "Рост курса доллара",
+      "description": "Расходы растут из-за подорожания импортного. Валютные счета и долги в валюте здесь не пересчитываются.",
+      "effects": [
+        {"target": "expense", "change": "scale", "label": "Подорожание", "amount_min": 0.05, "amount_max": 0.12, "period": "month", "duration_months": 12, "start_delay_months": 0}
+      ]
+    },
+    {
+      "id": "new_credit", "title": "Новый кредит",
+      "description": "Появляется ещё один ежемесячный платёж.",
+      "effects": [
+        {"target": "debt", "change": "add", "label": "Платёж по новому кредиту", "amount_min": 40000, "amount_max": 100000, "period": "month", "duration_months": 24, "start_delay_months": 0}
+      ]
+    },
+    {
+      "id": "breadwinner", "title": "Потеря кормильца",
+      "description": "Составной сценарий: доход семьи заметно падает и сразу нужны разовые расходы.",
+      "effects": [
+        {"target": "income", "change": "remove", "label": "Потеря части дохода", "amount_min": 0.4, "amount_max": 0.7, "period": "month", "duration_months": 12, "start_delay_months": 0},
+        {"target": "expense", "change": "add", "label": "Разовые расходы", "amount_min": 300000, "amount_max": 800000, "period": "once", "start_delay_months": 0}
+      ]
+    },
+    {
+      "id": "fire", "title": "Пожар",
+      "description": "Предполагается, что имущество не застраховано. Разово нужны деньги на жильё, стоимость недвижимости падает.",
+      "effects": [
+        {"target": "expense", "change": "add", "label": "Временное жильё и первые траты", "amount_min": 500000, "amount_max": 2000000, "period": "once", "start_delay_months": 0},
+        {"target": "asset", "change": "scale", "asset_type": "property", "label": "Потеря стоимости недвижимости", "amount_min": -0.8, "amount_max": -0.3, "period": "once", "start_delay_months": 0}
+      ]
+    }
+  ]
+}

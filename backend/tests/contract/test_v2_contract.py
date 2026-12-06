@@ -30,7 +30,9 @@ STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login", "POST /auth/logout", "
                "POST /admin/scenarios/import", "PATCH /admin/scenarios/{scenario_id}", "GET /shares", "POST /shares",
                "DELETE /shares/{share_id}", "GET /shared/accounts", "GET /shared/accounts/{account_id}/transactions",
                "GET /assets", "POST /assets", "PATCH /assets/{asset_id}", "DELETE /assets/{asset_id}", "GET /capital",
-               "GET /report/bank"}
+               "GET /report/bank",
+               # stress, debts and the liquidity of property: new in v1, their v2 place is decided with the system-variables directory
+               "GET /assets/options", "GET /cushion", "GET /stress/scenarios", "GET /stress/scenarios/{sc_id}", "GET /debts/plan"}
 
 
 def _v1_routes():

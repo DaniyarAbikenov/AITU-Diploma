@@ -13,7 +13,7 @@ from app.insights.snapshot import Snapshot
 from app.models import User
 
 router = APIRouter(tags=["explain"])
-CALC_VERSION = "explain-1"  # bump when a trace's lines change shape, not when the data changes
+CALC_VERSION = "explain-2"  # bump when a trace's lines change shape, not when the data changes
 
 NumberId = Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{1,40}$")]
 Ref = Annotated[str | None, Query(pattern=r"^[0-9]{1,18}$")]

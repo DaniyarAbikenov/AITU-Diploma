@@ -580,6 +580,7 @@ class ObligationOut(BaseModel):
     rejected: bool = False
     categoryId: str | None = None
     debtLeft: int | float | None = None
+    interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     rule: RuleInfoOut | None = None
     matchRules: list[MatchRuleOut] = []
     linkedOperations: int = 0
@@ -598,6 +599,7 @@ class ObligationIn(InModel):
     startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    interestRate: float | None = Field(default=None, ge=0, le=300)
 
 
 class ObligationPatch(InModel):
@@ -610,6 +612,7 @@ class ObligationPatch(InModel):
     startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    interestRate: float | None = Field(default=None, ge=0, le=300)
     confirmed: bool | None = None
     rejected: bool | None = None
 

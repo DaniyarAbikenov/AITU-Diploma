@@ -32,6 +32,8 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /system/scenarios`<br>`POST /admin/scenarios/validate`<br>`POST /admin/scenarios/import`<br>`PATCH /admin/scenarios/{scenario_id}` | остаётся в v1 | — | Справочник сценариев и событий, загрузка JSON с отчётом об ошибках | после первого среза | M |
 | `GET /shares`<br>`POST /shares`<br>`DELETE /shares/{share_id}`<br>`GET /shared/accounts`<br>`GET /shared/accounts/{account_id}/transactions` | остаётся в v1 | — | Доступ наблюдателя к выбранным счетам: выдать, отозвать, читать | после первого среза | M |
 | `GET /me/export`<br>`POST /me/consent` | остаётся в v1 | — | Выгрузка всех своих данных (JSON) и согласие на обработку данных | после первого среза | S |
+| `GET /assets/options` | остаётся в v1 | — | имущество и варианты по нему (продать, сдать, подработка на авто); справочные значения временные, до справочника системных переменных | после справочника | M |
+| `GET /cushion`<br>`GET /stress/scenarios`<br>`GET /stress/scenarios/{sc_id}`<br>`GET /debts/plan` | остаются в v1 | — | подушка в месяцах, стресс-сценарии, план закрытия долгов; место в v2 решается вместе со справочником системных переменных | после справочника | M |
 | `POST /auth/login` | остаётся в v1 | — | cookie, восстановление доступа | до пилота | M |
 | `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |

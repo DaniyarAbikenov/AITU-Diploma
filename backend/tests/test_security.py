@@ -240,8 +240,8 @@ BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
         "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"}}
 NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
-               "GET /explain/{number_id}"}
-ROLE_PREFIXES = ("/admin", "/system", "/shared", "/shares")  # tested by role, not by owner: tests/test_roles.py  # public series; a note in one's own list; a number name (its ?ref= object is tested in test_explain)
+               "GET /explain/{number_id}", "GET /stress/scenarios/{sc_id}"}  # a number name (its ?ref= object is tested in test_explain); a catalogue scenario id, not an object
+ROLE_PREFIXES = ("/admin", "/system", "/shared", "/shares")  # tested by role, not by owner: tests/test_roles.py
 
 
 def _state(client, h):

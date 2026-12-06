@@ -254,6 +254,7 @@ class Obligation(Base):
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     debt_left_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # remaining loan, if known
+    interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # yearly percent, typed by the user
     starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
     # changes of the amount from a month on; `amount_minor` applies before the first of them
     amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",

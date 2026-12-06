@@ -9,7 +9,7 @@ Shape of a trace (amounts in major units, ids as text):
   input: {key, label, op: plus|minus|info, unit, amount|text, date?, note?, ref?, items[]}
   item:  {label, amount?, date?, note?, ref?}
   step:  {label, expr?, unit, amount|text}
-  ref:   {type: account|obligation|income|planned|goal|transaction|need|setting, id?, date?}
+  ref:   {type: account|obligation|income|planned|goal|transaction|need|setting|asset, id?, date?}
 """
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -22,6 +22,9 @@ from app.insights.snapshot import Snapshot
 from app.models import GoalContribution, IncomeAllocation, Transaction
 from app.services import accounts as acc_svc
 from app.services import safe_to_spend as sts_svc
+from app.stress import debts as debts_eng
+from app.stress import engine as stress_eng
+from app.stress import service as stress_svc
 
 SOURCE_WORDS = {"statement": "из выписки", "manual": "введён вручную"}
 
@@ -214,4 +217,82 @@ def goal_saved(s: Snapshot, ref_id: str | None) -> Trace:
     return Trace(money(g.saved_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
 
 
-BUILDERS = {"safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved}
+def _months(x: float) -> str:
+    return f"{x:.1f}".replace(".", ",").replace(",0", "")
+
+
+def cushion_months(s: Snapshot, _: str | None) -> Trace:
+    b = stress_svc.base_of(s)
+    if b.missing:
+        return Trace(None, "months", tuple(b.missing))
+    cap = b.cfg["model"]["cushionCapMonths"]
+    accounts = [a for a in s.usable_accounts if a.kind in ("current", "cash", "savings", "deposit")]
+    e = s.essential
+    inputs = [
+        line("cash", "Деньги на счетах и наличные", "plus", b.cash_minor,
+             [item(f"{a.bank} · {a.name}", s.available_kzt_minor(a), to=ref("account", a.id)) for a in accounts],
+             note="только доступные деньги, замороженное не входит"),
+        line("expenses", "Обязательные расходы в месяц", "info", b.expense_minor, [item(x["name"], x["amountMinor"], note=x.get("note")) for x in e.items]),
+    ]
+    items = b.plan().assets
+    for a, it in zip(b.assets, items, strict=True):
+        inputs.append(line(f"asset_{a.id}", f"Имущество: {a.name}", "plus", it.net_minor(),
+                           note=f"деньги придут через {it.arrival_month - 1} мес.", to=ref("asset", a.id)))
+    months_cash = stress_eng.cushion_months(b.cash_minor, b.expense_minor, [], cap)
+    months = stress_eng.cushion_months(b.cash_minor, b.expense_minor, items, cap)
+    steps = [step("Только деньги", unit="months", text=_months(months_cash), expr=f"{num(b.cash_minor)} ÷ {num(b.expense_minor)}")]
+    for it in sorted(items, key=lambda x: x.arrival_month):
+        steps.append(step(f"Продажа «{next(a.name for a in b.assets if a.id == it.id)}» добавит деньги в месяце {it.arrival_month}",
+                          it.net_minor(), expr="цена после скидки − комиссия − обременение"))
+    steps.append(step("Месяцев, пока деньги не кончатся", unit="months", text=_months(months)))
+    notes = ["Доход не учитывается: считаем худший случай, когда он пропал совсем."]
+    if months >= cap:
+        notes.append(f"Показан предел {cap} мес.: при таких расходах деньги практически не кончаются.")
+    if b.cfg["status"] == "temporary":
+        notes.append("Срок и скидка продажи имущества взяты из временных значений: справочник системных переменных ещё не подключён.")
+    return Trace(round(months, 1), "months", inputs=inputs, steps=steps, notes=notes)
+
+
+def asset_net(s: Snapshot, ref_id: str | None) -> Trace:
+    a = next((x for x in stress_svc.assets_of(s) if str(x.id) == ref_id), None)
+    if a is None:
+        raise ApiError(404, "Имущество не найдено")
+    cfg = stress_svc.config.load()
+    it = stress_svc.sale_item(cfg, a)
+    price = round(a.value_minor * (1 - it.discount_pct / 100))
+    fee = round(price * it.commission_pct / 100)
+    inputs = [
+        line("value", "Ваша оценка", "plus", a.value_minor, date=a.valued_on, to=ref("asset", a.id)),
+        line("discount", f"Скидка при продаже {it.discount_pct:g}%", "minus", a.value_minor - price, note="середина диапазона из справочника"),
+        line("commission", f"Комиссия {it.commission_pct:g}%", "minus", fee),
+        line("encumbrance", "Обременение", "minus", stress_svc.enc_minor(a), note="остаток долга под залог"),
+    ]
+    steps = [step("Цена продажи", price, expr="оценка × (1 − скидка)"), step("Остаётся в руках", it.net_minor(), expr="цена − комиссия − обременение")]
+    notes = [f"Продажа займёт около {round(it.days)} дн.; деньги придут через {it.arrival_month - 1} мес."]
+    if cfg["status"] == "temporary":
+        notes.append("Скидка, комиссия и срок временные: справочник системных переменных ещё не подключён.")
+    return Trace(money(it.net_minor()), inputs=inputs, steps=steps, notes=notes, subject=a.name)
+
+
+def debt_months(s: Snapshot, ref_id: str | None) -> Trace:
+    o = next((x for x in s.obligations if str(x.id) == ref_id and x.kind in stress_svc.LOAN_KINDS), None)
+    if o is None:
+        raise ApiError(404, "Долг не найден")
+    items, _skipped = stress_svc.debt_list(s)
+    d = next((x for x in items if x.id == str(o.id)), None)
+    if d is None:
+        return Trace(None, "months", ("debt_left",), subject=o.name)
+    p = debts_eng.simulate([d], "minimum")
+    inputs = [line("balance", "Остаток долга", "plus", d.balance_minor, note="оценка: платёж × месяцы до конца" if d.estimated else "введён вами",
+                   to=ref("obligation", o.id)),
+              line("payment", "Платёж в месяц", "minus", d.payment_minor, to=ref("obligation", o.id)),
+              line("rate", "Ставка в год", "info", unit="text", text=f"{d.rate_pct:g}%" if d.rate_pct is not None else "не указана")]
+    notes = [] if d.rate_pct is not None else ["Ставка не указана, проценты не считались: реальный срок может быть дольше."]
+    if p.months is None:
+        notes.append("Платёж не покрывает проценты: долг не закроется.")
+    steps = [step("Месяцев до закрытия", unit="months", text="—" if p.months is None else str(p.months), expr="остаток растёт на проценты и уменьшается на платёж")]
+    return Trace(p.months, "months", inputs=inputs, steps=steps, notes=notes, subject=o.name)
+
+
+BUILDERS = {"safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
+            "cushion_months": cushion_months, "asset_net": asset_net, "debt_months": debt_months}

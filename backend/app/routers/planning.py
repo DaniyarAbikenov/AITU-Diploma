@@ -80,7 +80,8 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                          amountHistory=[{"from": a.valid_from, "amount": to_major(a.amount_minor)}
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, categoryId=o.category_id,
-                         debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor))
+                         debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor),
+                         interestRate=o.interest_rate)
     if db is not None and u is not None:
         out.rule = rule_info(db, u, "obligation", o.id)
         out.matchRules = _match_rules(db, o)
@@ -194,7 +195,8 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
     _check_months(body.startsAt, body.endsAt)
     o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount),
                    day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
-                   debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft))
+                   debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
+                   interest_rate=body.interestRate)
     db.add(o)
     db.commit()
     return ob_out(o, db, u)
@@ -226,6 +228,8 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.category_id = body.category
     if "debtLeft" in sent:
         o.debt_left_minor = None if body.debtLeft is None else to_minor(body.debtLeft)
+    if "interestRate" in sent:
+        o.interest_rate = body.interestRate
     _apply_decision(o, body)
     matching.sync(db, u)
     db.commit()
