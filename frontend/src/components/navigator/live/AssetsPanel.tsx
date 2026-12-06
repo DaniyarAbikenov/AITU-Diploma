@@ -10,6 +10,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.assets;
 const KINDS = Object.keys(t.kind) as AssetKind[];
@@ -79,7 +80,7 @@ export function AssetForm({
       </label>
       <label className="nav-field">
         {t.value}
-        <input name="value" type="number" min={1} step={1} required defaultValue={asset?.value} />
+        <MoneyInput name="value" min={1} step={1} required defaultValue={asset?.value} />
       </label>
       <label className="nav-field">
         {t.valuedOn}
@@ -98,9 +99,9 @@ export function AssetForm({
       {income && (
         <label className="nav-field">
           {t.monthlyIncome}
-          <input
+          <MoneyInput
             name="monthlyIncome"
-            type="number"
+           
             min={1}
             step={1}
             defaultValue={asset?.monthlyIncome ?? ""}
@@ -114,7 +115,7 @@ export function AssetForm({
       {lien && (
         <label className="nav-field">
           {t.debt}
-          <input name="debt" type="number" min={0} step={1} defaultValue={asset?.debt ?? ""} />
+          <MoneyInput name="debt" min={0} step={1} defaultValue={asset?.debt ?? ""} />
         </label>
       )}
       <div className="nav-actions">

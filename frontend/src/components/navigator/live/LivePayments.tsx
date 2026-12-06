@@ -16,6 +16,7 @@ import { LinkDialog } from "./LinkDialog";
 import { MarkPaidButton, PaymentHistoryDialog } from "./PaymentHistory";
 import { ReceiptLines, ReceiptsDialog } from "./IncomeReceipts";
 import { RuleLine } from "./RuleEditor";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.calendar;
 const p = ru.crud.payments;
@@ -109,7 +110,7 @@ function MonthOverride({ id, notify }: { id: string; notify: (m: string) => void
       >
         <label className="nav-field">
           {ru.rules.monthAmountField(month)}
-          <input name="amount" type="number" min={0} step={1} />
+          <MoneyInput name="amount" min={0} step={1} />
         </label>
         <button className="nav-secondary" disabled={save.isPending}>
           {ru.common.save}

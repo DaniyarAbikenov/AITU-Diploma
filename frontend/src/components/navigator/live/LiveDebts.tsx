@@ -15,6 +15,7 @@ import { PaymentsLink } from "./PaymentsLink";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
 import type { LiveProps } from "./types";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.debts;
 
@@ -222,9 +223,9 @@ export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
           >
             <label className="nav-field">
               {t.price}
-              <input
+              <MoneyInput
                 name="price"
-                type="number"
+               
                 min={1000}
                 step={1}
                 required

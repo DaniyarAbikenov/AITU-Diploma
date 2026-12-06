@@ -29,6 +29,7 @@ import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
 import { CategoriesPanel } from "./Categories";
 import { AssetsPanel } from "./AssetsPanel";
 import { BankReportPanel } from "./BankReport";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -344,9 +345,9 @@ function AccountRow({
         >
           <label className="nav-field">
             {t.balance}
-            <input
+            <MoneyInput
               name="balance"
-              type="number"
+             
               step={0.01}
               required
               defaultValue={a.balanceKnown ? a.balance : ""}
@@ -435,9 +436,9 @@ function AvailabilityFields({ a }: { a?: Account }) {
       </label>
       <label className="nav-field">
         {ru.dep.frozenAmountField}
-        <input
+        <MoneyInput
           name="frozenAmount"
-          type="number"
+         
           min={0}
           step={0.01}
           defaultValue={
@@ -542,7 +543,7 @@ export function NewAccount({ today, notify }: { today: string; notify: (m: strin
       </label>
       <label className="nav-field">
         {ru.fx.amountInAccount}
-        <input name="balance" type="number" step={0.01} placeholder={ru.common.unknown} />
+        <MoneyInput name="balance" step={0.01} placeholder={ru.common.unknown} />
       </label>
       <label className="nav-field">
         {t.balanceDate}

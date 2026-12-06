@@ -11,6 +11,7 @@ import { Missing, Preliminary } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.plan;
 
@@ -237,14 +238,14 @@ export function NeedsPanel({
           </label>
           <label className="nav-field">
             {t.needAmount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+             
               min={1}
               step={1}
               required
               value={draft.amount}
-              onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
+              onValueChange={(v) => setDraft({ ...draft, amount: v })}
             />
           </label>
           <label className="nav-field">
@@ -371,7 +372,7 @@ export function PayoutRulesPanel({ notify }: { notify: (m: string) => void }) {
           </label>
           <label className="nav-field">
             {t.value}
-            <input name="value" type="number" min={0.01} step={0.01} required />
+            <MoneyInput name="value" min={0.01} step={0.01} required />
           </label>
           <div className="nav-actions">
             <button className="nav-primary" disabled={save.isPending}>

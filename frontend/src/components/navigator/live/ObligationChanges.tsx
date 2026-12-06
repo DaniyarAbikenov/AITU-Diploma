@@ -9,6 +9,7 @@ import { money } from "../model";
 import { Panel } from "../shared";
 import { FormError, ObligationDialog, Shell } from "./forms";
 import { useWrite } from "./hooks";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.obChange;
 
@@ -64,7 +65,7 @@ function AmountDialog({
         >
           <label className="nav-field">
             {t.newAmount}
-            <input name="amount" type="number" min={1} step={1} required inputMode="numeric" />
+            <MoneyInput name="amount" min={1} step={1} required inputMode="numeric" />
           </label>
           <label className="nav-field">
             {t.from}

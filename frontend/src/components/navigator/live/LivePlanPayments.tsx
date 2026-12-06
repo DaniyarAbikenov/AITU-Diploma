@@ -12,6 +12,7 @@ import {
 import { ru } from "@/i18n/ru";
 import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
 import type { LiveProps } from "./types";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.calendar;
 
@@ -125,9 +126,9 @@ export function IncomeDialog({
           </label>
           <label className="nav-field">
             {t.incomeAmount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+             
               min={1}
               step={1}
               required
@@ -136,9 +137,9 @@ export function IncomeDialog({
           </label>
           <label className="nav-field">
             {t.incomeMin}
-            <input
+            <MoneyInput
               name="min"
-              type="number"
+             
               min={1}
               step={1}
               defaultValue={current?.amountMin ?? ""}
@@ -146,9 +147,9 @@ export function IncomeDialog({
           </label>
           <label className="nav-field">
             {t.incomeMax}
-            <input
+            <MoneyInput
               name="max"
-              type="number"
+             
               min={1}
               step={1}
               defaultValue={current?.amountMax ?? ""}

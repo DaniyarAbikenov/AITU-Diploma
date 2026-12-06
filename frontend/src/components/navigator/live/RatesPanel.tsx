@@ -5,6 +5,7 @@ import { ru } from "@/i18n/ru";
 import { convert, formatDay, rateMap } from "@/lib/navigator-live";
 import { moneyIn } from "../model";
 import { Panel } from "../shared";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.fx;
 const CURRENCIES = ["KZT", "USD", "EUR", "RUB"];
@@ -41,12 +42,12 @@ export function RatesPanel() {
       <div className="nav-form">
         <label className="nav-field">
           {t.amount}
-          <input
-            type="number"
+          <MoneyInput
+           
             min={0}
             step={0.01}
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onValueChange={(v) => setAmount(v)}
           />
         </label>
         <label className="nav-field">

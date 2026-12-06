@@ -5,6 +5,7 @@ import type { Account } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
 import { remindSnoozed, snoozeReminder, staleBalances } from "@/lib/data-freshness";
 import { formatDay } from "@/lib/navigator-live";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.remind;
 
@@ -56,7 +57,7 @@ export function StaleReminder({
       >
         <label className="nav-field">
           {t.account(first.account.name)}
-          <input name="balance" type="number" step={0.01} required />
+          <MoneyInput name="balance" step={0.01} required />
         </label>
         <button className="nav-primary" disabled={save.isPending}>
           {t.save}

@@ -8,6 +8,7 @@ import { accountLabel } from "./account-label";
 import { FormError, Shell } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveGoal } from "./types";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.goals;
 const SAVING = ["savings", "deposit"];
@@ -136,9 +137,9 @@ export function ContributeDialog({
             )}
             <label className="nav-field">
               {exchange ? t.amountFrom(src!.currency ?? "KZT") : t.amount}
-              <input
+              <MoneyInput
                 name="amount"
-                type="number"
+               
                 min={1}
                 step={1}
                 required
@@ -149,7 +150,7 @@ export function ContributeDialog({
             {exchange && (
               <label className="nav-field">
                 {t.amountTo(dst!.currency ?? "KZT")}
-                <input name="toAmount" type="number" min={0.01} step={0.01} required />
+                <MoneyInput name="toAmount" min={0.01} step={0.01} required />
               </label>
             )}
             <label className="nav-field">

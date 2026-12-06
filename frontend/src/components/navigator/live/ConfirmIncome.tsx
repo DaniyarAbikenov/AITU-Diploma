@@ -8,6 +8,7 @@ import { FormError, Shell } from "./forms";
 import { useWrite } from "./hooks";
 import { pendingIncomes } from "./income-status";
 import { PickReceipt, ReceiptLines } from "./IncomeReceipts";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.home.expected;
 const r = ru.receipts;
@@ -106,14 +107,14 @@ function IncomeForm({
         )}
         <label className="nav-field">
           {t.amount}
-          <input
-            type="number"
+          <MoneyInput
+           
             min={1}
             step="any"
             required
             inputMode="decimal"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onValueChange={(v) => setAmount(v)}
           />
         </label>
         <label className="nav-field">
@@ -266,14 +267,14 @@ function ReceiveForm({
     >
       <label className="nav-field">
         {t.receiveAmount}
-        <input
-          type="number"
+        <MoneyInput
+         
           min={1}
           step="any"
           required
           inputMode="decimal"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onValueChange={(v) => setAmount(v)}
         />
       </label>
       <label className="nav-field">

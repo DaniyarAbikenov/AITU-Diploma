@@ -9,6 +9,7 @@ import { NumberRef } from "../../explain/NumberRef";
 import { Panel } from "../../shared";
 import { Missing } from "../common";
 import type { LiveProps } from "../types";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.reserve.debts;
 const months = ru.reserve.months;
@@ -124,14 +125,14 @@ export function DebtPlan({ go }: Pick<LiveProps, "go">) {
           <div className="rs-inline">
             <label className="nav-field">
               {t.extra}
-              <input
-                type="number"
+              <MoneyInput
+               
                 inputMode="numeric"
                 min={0}
                 step={1000}
                 value={text}
                 placeholder="0"
-                onChange={(e) => setText(e.target.value)}
+                onValueChange={(v) => setText(v)}
               />
             </label>
           </div>

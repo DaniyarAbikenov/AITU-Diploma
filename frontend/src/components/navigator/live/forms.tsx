@@ -25,6 +25,7 @@ import { formatDay, txKind } from "@/lib/navigator-live";
 import { addDays, todayIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
 import { accountLabel } from "./account-label";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const c = ru.crud;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -315,9 +316,9 @@ export function TxDialog({
           </label>
           <label className="nav-field">
             {ru.fx.amountInAccount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+             
               min={1}
               step={1}
               required
@@ -394,7 +395,7 @@ export function TxDialog({
               {other && mine && other.currency !== mine.currency && (
                 <label className="nav-field">
                   {ru.dep.otherAmount}
-                  <input name="otherAmount" type="number" min={0.01} step={0.01} required />
+                  <MoneyInput name="otherAmount" min={0.01} step={0.01} required />
                 </label>
               )}
               {other && (
@@ -426,9 +427,9 @@ export function TxDialog({
               </label>
               <label className="nav-field">
                 {ru.dep.transferToAmount}
-                <input
+                <MoneyInput
                   name="toAmount"
-                  type="number"
+                 
                   min={0.01}
                   step={0.01}
                   placeholder={ru.common.unknown}
@@ -642,9 +643,9 @@ export function ObligationDialog({
         ) : (
           <label className="nav-field">
             {rule.on ? ru.rules.fallback : c.tx.amount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+             
               min={1}
               step={1}
               required
@@ -689,9 +690,9 @@ export function ObligationDialog({
             </label>
             <label className="nav-field">
               {p.debtLeft}
-              <input
+              <MoneyInput
                 name="debtLeft"
-                type="number"
+               
                 min={0}
                 step={1}
                 defaultValue={current?.debtLeft ?? ""}
@@ -808,9 +809,9 @@ export function PlannedDialog({
         </label>
         <label className="nav-field">
           {rule.on ? ru.rules.fallback : c.tx.amount}
-          <input
+          <MoneyInput
             name="amount"
-            type="number"
+           
             min={1}
             step={1}
             required
@@ -912,9 +913,9 @@ export function SettleDialog({
           <p className="nav-small">{p.left(money(item.left))}</p>
           <label className="nav-field">
             {p.payAmount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+             
               min={1}
               max={item.left}
               step={1}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.goals;
 
@@ -63,15 +64,15 @@ export function GoalForm({
         </label>
         <label className="nav-field">
           {t.target}
-          <input name="target" type="number" min={1} step={1} required />
+          <MoneyInput name="target" min={1} step={1} required />
         </label>
         <label className="nav-field">
           {t.saved}
-          <input name="saved" type="number" min={0} step={1} placeholder="0" />
+          <MoneyInput name="saved" min={0} step={1} placeholder="0" />
         </label>
         <label className="nav-field">
           {t.monthly}
-          <input name="monthly" type="number" min={0} step={1} />
+          <MoneyInput name="monthly" min={0} step={1} />
         </label>
         <label className="nav-field">
           {t.deadline}

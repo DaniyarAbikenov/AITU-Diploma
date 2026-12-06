@@ -1,3 +1,4 @@
+import { MoneyInput } from "@/components/ui/money-input";
 import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import { ru } from "@/i18n/ru";
@@ -38,16 +39,23 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
         {st.data.thresholds.map((x) => (
           <label key={x.key} className="nav-field">
             {x.label} {x.unit === "share" ? "(%)" : ""}
-            <input
-              name={x.key}
-              type="number"
-              min={0}
-              step={x.unit === "share" ? 1 : x.unit === "money" ? 1 : 1}
-              defaultValue={
-                x.isDefault ? "" : x.unit === "share" ? Math.round(x.value * 100) : x.value
-              }
-              placeholder={t.default(fmt(x.default, x.unit))}
-            />
+            {x.unit === "money" ? (
+              <MoneyInput
+                name={x.key}
+                min={0}
+                defaultValue={x.isDefault ? "" : x.value}
+                placeholder={t.default(fmt(x.default, x.unit))}
+              />
+            ) : (
+              <input
+                name={x.key}
+                type="number"
+                min={0}
+                step={1}
+                defaultValue={x.isDefault ? "" : x.unit === "share" ? Math.round(x.value * 100) : x.value}
+                placeholder={t.default(fmt(x.default, x.unit))}
+              />
+            )}
             {x.isDefault && <small className="nav-small">{t.byDefault}</small>}
           </label>
         ))}
