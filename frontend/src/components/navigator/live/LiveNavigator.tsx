@@ -158,7 +158,7 @@ export function LiveNavigator({
       {tab === "transactions" && <LiveTransactions {...props} />}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "debts" && <LiveDebts {...props} />}
-      {tab === "reserve" && <LiveReserve go={go} notify={setToast} />}
+      {tab === "reserve" && <LiveReserve go={go} notify={setToast} today={today} />}
       {tab === "macro" && <LiveMacro {...props} />}
       {tab === "quests" && <LivePath />}
       {tab === "profile" && <LiveProfile {...props} />}

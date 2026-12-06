@@ -695,30 +695,16 @@ export function setTxGoal(txId: string, goalId: string | null): Transaction {
 }
 
 // ---- stress, debts, property: the mock lays out a small deterministic picture; the server computes the real one
-export const assets: import("./types").Asset[] = [];
-let assetSeq = 0;
-export function addAsset(a: import("./types").AssetIn): import("./types").Asset {
-  const made = { ...a, id: `as-${++assetSeq}`, income: a.income ?? null };
-  assets.push(made);
-  return made;
-}
-export function updateAsset(id: string, patch: import("./types").AssetPatch): import("./types").Asset {
-  return Object.assign(assets.find((x) => x.id === id)!, patch);
-}
-export function deleteAsset(id: string) {
-  const i = assets.findIndex((x) => x.id === id);
-  if (i >= 0) assets.splice(i, 1);
-  return { ok: true };
-}
 const MOCK_LIQ = { daysMin: 30, daysMax: 90, discountPctMin: 5, discountPctMax: 15, commissionPct: 1 };
 function assetRow(a: import("./types").Asset): import("./types").AssetRow {
-  const net = (d: number) => Math.max(0, Math.round(a.value * (1 - d / 100) * 0.99) - a.encumbrance);
-  return { ...a, typeLabel: a.type, stale: false, ...MOCK_LIQ, priceLow: Math.round(a.value * 0.85), priceHigh: Math.round(a.value * 0.95),
+  const lien = a.encumbered ? (a.debt ?? 0) : 0;
+  const net = (d: number) => Math.max(0, Math.round(a.value * (1 - d / 100) * 0.99) - lien);
+  return { id: a.id, kind: a.kind, name: a.name, value: a.value, valuedOn: a.valuedOn, income: a.producesIncome ? (a.monthlyIncome ?? null) : null, encumbrance: lien, typeLabel: a.kind, stale: false, ...MOCK_LIQ, priceLow: Math.round(a.value * 0.85), priceHigh: Math.round(a.value * 0.95),
     netLow: net(15), netHigh: net(5), net: net(10), arrivalMonth: 3 };
 }
 export function cushion(): import("./types").Cushion {
   const cash = accounts.reduce((s, a) => s + a.balance, 0), exp = db.me.essentialExpenses ?? null;
-  const base = { asOf: AS_OF, source: "default", status: "temporary", targetMonths: 6, capMonths: 120, assets: assets.map(assetRow), cash, expenses: exp };
+  const base = { asOf: AS_OF, source: "default", status: "temporary", targetMonths: 6, capMonths: 120, assets: db.assets.map(assetRow), cash, expenses: exp };
   if (!exp) return { ...base, missing: ["expenses"], monthsCash: null, monthsWithAssets: null, margin: null, level: null };
   const months = Math.round((cash / exp) * 10) / 10;
   return { ...base, missing: [], monthsCash: months, monthsWithAssets: months, margin: Math.round((months - 6) * 10) / 10, level: months >= 6 ? "ok" : months >= 3 ? "warn" : "risk" };
@@ -750,6 +736,6 @@ export function debtPlan(extra: number): import("./types").DebtPlan {
 export function assetOptions(): import("./types").AssetOptions {
   const c = cushion();
   return { asOf: AS_OF, source: "default", status: "temporary", missing: c.missing, cushionMonthsNow: c.monthsCash, capMonths: 120, notes: [],
-    assets: assets.map((a) => ({ ...assetRow(a), variants: [{ id: "sell" as const, title: "Продать", assumptions: ["Срок и скидка — временные значения."], check: ["Проверить цену по объявлениям."],
+    assets: db.assets.map((a) => ({ ...assetRow(a), variants: [{ id: "sell" as const, title: "Продать", assumptions: ["Срок и скидка — временные значения."], check: ["Проверить цену по объявлениям."],
       oneOff: { low: assetRow(a).netLow, high: assetRow(a).netHigh }, monthly: null, cushionMonthsAfter: null }] })) };
 }

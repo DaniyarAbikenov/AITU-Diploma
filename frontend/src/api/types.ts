@@ -242,12 +242,8 @@ export interface Explain {
 }
 
 /** Property of the user (backend/app/stress). Amounts in tenge. */
-export type AssetType = "realty" | "car" | "valuables" | "other";
-export interface Asset { id: string; type: AssetType; name: string; value: number; valuedOn: string; income: number | null; encumbrance: number }
-export type AssetIn = Omit<Asset, "id" | "income"> & { income?: number | null };
-export type AssetPatch = Partial<AssetIn>;
 export interface AssetRow {
-  id: string; type: AssetType; typeLabel: string; name: string; value: number; valuedOn: string; income: number | null; encumbrance: number; stale: boolean;
+  id: string; kind: AssetKind; typeLabel: string; name: string; value: number; valuedOn: string; income: number | null; encumbrance: number; stale: boolean;
   daysMin: number; daysMax: number; discountPctMin: number; discountPctMax: number; commissionPct: number;
   priceLow: number; priceHigh: number; netLow: number; netHigh: number; net: number; arrivalMonth: number;
 }

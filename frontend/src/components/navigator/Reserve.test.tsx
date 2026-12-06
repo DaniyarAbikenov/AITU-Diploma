@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
-import { accounts, assets, db } from "@/api/mock";
+import { accounts, db } from "@/api/mock";
 import { signIn, signOut } from "@/lib/auth";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.stubGlobal("confirm", () => true);
   vi.stubGlobal("scrollTo", () => {});
   signOut();
-  assets.length = 0;
+  db.assets = [];
   db.me.essentialExpenses = null;
   accounts.forEach((a) =>
     Object.assign(a, { kind: "current", confirmed: true, balanceKnown: true }),
@@ -80,20 +80,29 @@ describe("Запас прочности", () => {
     await waitFor(() => expect(within(stress).queryByRole("table")).toBeNull());
   });
 
-  it("adds property and shows what is left after a sale", async () => {
+  it("shows what is left after a sale, and the sale terms, for property from the profile", async () => {
     db.me.essentialExpenses = 100_000;
+    db.assets = [
+      {
+        id: "as-1",
+        kind: "property",
+        name: "Квартира",
+        value: 20_000_000,
+        valuedOn: "2026-06-01",
+        producesIncome: false,
+        encumbered: true,
+        debt: 5_000_000,
+        equity: 15_000_000,
+      },
+    ];
     await open();
     const panel = screen
-      .getByRole("heading", { name: "Имущество и его ликвидность" })
+      .getByRole("heading", { name: "Ликвидность имущества" })
       .closest("section")!;
-    expect(await within(panel).findByText(/Имущество не добавлено/)).toBeInTheDocument();
-    fireEvent.click(within(panel).getByRole("button", { name: "Добавить имущество" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Название"), { target: { value: "Квартира" } });
-    fireEvent.change(within(dialog).getByLabelText("Оценка, ₸"), { target: { value: "20000000" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Сохранить" }));
     const row = await within(panel).findByRole("article", { name: "Квартира" });
     expect(within(row).getByText(/В руки после продажи/)).toBeInTheDocument();
+    expect(within(row).getByText(/обременение 5/)).toBeInTheDocument();
     expect(within(row).getByText("Варианты")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Имущество" })).toBeInTheDocument(); // the property panel itself
   });
 });
