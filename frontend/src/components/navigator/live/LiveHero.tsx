@@ -10,6 +10,7 @@ import { liveStops, minus } from "./live-stops";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { incomeStatus } from "./income-status";
 import { Missing, Preliminary } from "./common";
+import { useFreshness } from "./freshness";
 import type { LiveProps } from "./types";
 
 const t = ru.plan,
@@ -18,6 +19,7 @@ const t = ru.plan,
 /** The spending limit of the working mode. The figures are computed by the server only. */
 export function LiveHero(props: LiveProps) {
   const { snap, go } = props;
+  const { stale } = useFreshness();
   const { data, isPending, error } = useQuery(q.moneyPlan);
   const [confirming, setConfirming] = useState(false);
   const p = data?.plan;
@@ -116,7 +118,9 @@ export function LiveHero(props: LiveProps) {
       }
       calculation={{
         title: h.howTitle,
-        description: `Предварительный расчёт на ${formatDate(data.asOf, true)}`,
+        description: stale
+          ? `Предварительный расчёт на ${formatDate(data.asOf, true)}`
+          : `Расчёт на ${formatDate(data.asOf, true)}`,
         rows: [...rows, ["Можно тратить в день", money(p.safeDaily)]],
         notes: [
           h.formula,

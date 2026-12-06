@@ -122,6 +122,7 @@ export function NavigatorFrame({
   action,
   error,
   footer,
+  note,
   children,
   overlay,
 }: {
@@ -133,6 +134,8 @@ export function NavigatorFrame({
   action?: ReactNode;
   error?: ReactNode;
   footer: string;
+  /** Sidebar caption under the name; defaults to the mode's own note. */
+  note?: string;
   children: ReactNode;
   overlay?: ReactNode;
 }) {
@@ -171,7 +174,7 @@ export function NavigatorFrame({
         </nav>
         <div className="nav-account-block">
           {name && <strong data-testid="nav-account-name">{name}</strong>}
-          <span>{mode === "demo" ? ru.mode.demoNote : ru.mode.liveNote}</span>
+          <span>{note ?? (mode === "demo" ? ru.mode.demoNote : ru.mode.liveNoteStale)}</span>
           {accountLinks.map(({ id, name: label, icon: Icon }) => (
             <button
               key={id}

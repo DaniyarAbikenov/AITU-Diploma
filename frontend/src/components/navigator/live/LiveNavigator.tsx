@@ -6,6 +6,8 @@ import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { formatDay, liveSnapshot } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
+import { dataFreshness, type Freshness } from "@/lib/data-freshness";
+import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { type Tab } from "../model";
 import { useUrlTab } from "../url-state";
@@ -55,27 +57,33 @@ export function LiveNavigator({
     planQ = useQuery({ ...q.planned, ...on });
   const results = [meQ, accQ, obQ, incQ, goalQ, planQ];
   const [txOpen, setTxOpen] = useState(false);
+  const fresh: { value?: Freshness } = {};
   const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
-    <NavigatorFrame
-      action={action}
-      mode="live"
-      onMode={onMode}
-      tab={tab}
-      go={go}
-      name={name}
-      footer={footer}
-      error={API_MODE === "mock" ? <p className="nav-warning">{ru.mode.mockWarning}</p> : undefined}
-      overlay={
-        toast && (
-          <div className="nav-toast" role="status">
-            <Check size={18} />
-            {toast}
-          </div>
-        )
-      }
-    >
-      {body}
-    </NavigatorFrame>
+    <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
+      <NavigatorFrame
+        note={fresh.value && !fresh.value.stale ? ru.mode.liveNote : undefined}
+        action={action}
+        mode="live"
+        onMode={onMode}
+        tab={tab}
+        go={go}
+        name={name}
+        footer={footer}
+        error={
+          API_MODE === "mock" ? <p className="nav-warning">{ru.mode.mockWarning}</p> : undefined
+        }
+        overlay={
+          toast && (
+            <div className="nav-toast" role="status">
+              <Check size={18} />
+              {toast}
+            </div>
+          )
+        }
+      >
+        {body}
+      </NavigatorFrame>
+    </FreshnessContext.Provider>
   );
   if (!signedIn)
     return frame(
@@ -122,6 +130,7 @@ export function LiveNavigator({
   // one clock with the server: the demo account lives on a fixed date, everyone else in their time zone
   const today = me.pinnedToday ?? todayIn(me.timezone || "Asia/Almaty");
   const snap = liveSnapshot({ today, me, accounts, obligations, incomes, planned });
+  fresh.value = dataFreshness(accounts, today);
   const props: LiveProps = {
     me,
     accounts,

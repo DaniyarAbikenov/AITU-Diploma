@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useFreshness } from "./freshness";
 import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
@@ -24,6 +25,7 @@ function sourceNote(source: string | undefined, auto: string, none: string) {
 
 export function LivePlanMonth({ today, goals, planned, incomes, obligations, go }: LiveProps) {
   const month = today.slice(0, 7);
+  const { stale } = useFreshness();
   const plan = useQuery(q.moneyPlan),
     basis = useQuery(q.planBasis(month)),
     operations = useQuery(q.transactionsFor(monthRange(month))),
@@ -110,7 +112,7 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
         text:
           waiting?.lines[0] ??
           status?.alert ??
-          `Предварительный расчёт по ${formatDate(p.until)}. Учтены только подтверждённые данные.`,
+          `${stale ? "Предварительный расчёт" : "Расчёт"} по ${formatDate(p.until)}. Учтены только подтверждённые данные.`,
         action: { label: "Открыть даты", onClick: () => go("dates") },
       };
   const title = formatMonth(month);
