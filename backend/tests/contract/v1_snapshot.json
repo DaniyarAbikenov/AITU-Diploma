@@ -445,7 +445,7 @@
    "endsAt": "null | string?",
    "id": "string",
    "interestRate": "null | number?",
-   "kind": "enum(credit,installment,rent,subscription,utility)",
+   "kind": "enum(credit,installment,rent,subscription,tax,utility)",
    "leftByMonth": "map<integer | number>?",
    "linkedOperations": "integer?",
    "markedPaid": "[string]?",
@@ -454,7 +454,8 @@
    "paidByMonth": "map<integer | number>?",
    "rejected": "boolean?",
    "rule": "RuleInfoOut | null?",
-   "startsAt": "null | string?"
+   "startsAt": "null | string?",
+   "subItems": "[SubItemOut] | null?"
   },
   "ObligationPaymentOut": {
    "amount": "integer | number",
@@ -661,6 +662,10 @@
    "isActive": "boolean",
    "name": "string",
    "role": "string"
+  },
+  "SubItemOut": {
+   "amount": "integer | number",
+   "name": "string"
   },
   "TopCategory": {
    "amount": "integer | number",

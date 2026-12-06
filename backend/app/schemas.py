@@ -567,10 +567,23 @@ class ObligationAmountIn(InModel):
     amount: float = Field(gt=0, le=1e12)
 
 
+MAX_SUB_ITEMS = 20
+
+
+class SubItemIn(InModel):
+    name: str = Field(min_length=1, max_length=120)
+    amount: float = Field(gt=0, le=1e12)
+
+
+class SubItemOut(BaseModel):
+    name: str
+    amount: int | float
+
+
 class ObligationOut(BaseModel):
     id: str
     name: str
-    kind: Literal["credit", "installment", "rent", "subscription", "utility"]
+    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax"]
     amount: int | float
     dayOfMonth: int
     endsAt: str | None = None
@@ -582,6 +595,7 @@ class ObligationOut(BaseModel):
     categoryId: str | None = None
     debtLeft: int | float | None = None
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
+    subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
     rule: RuleInfoOut | None = None
     matchRules: list[MatchRuleOut] = []
     linkedOperations: int = 0
@@ -593,7 +607,7 @@ class ObligationOut(BaseModel):
 
 class ObligationIn(InModel):
     name: str = Field(min_length=1, max_length=200)
-    kind: Literal["credit", "installment", "rent", "subscription", "utility"]
+    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax"]
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
     endsAt: Month | None = None
@@ -601,12 +615,13 @@ class ObligationIn(InModel):
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
+    subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
 
 
 class ObligationPatch(InModel):
     """Edit a regular payment and/or decide on it. endsAt: null clears the end month."""
     name: str | None = Field(default=None, min_length=1, max_length=200)
-    kind: Literal["credit", "installment", "rent", "subscription", "utility"] | None = None
+    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax"] | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
@@ -614,6 +629,7 @@ class ObligationPatch(InModel):
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
+    subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     confirmed: bool | None = None
     rejected: bool | None = None
 

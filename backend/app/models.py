@@ -247,7 +247,7 @@ class Obligation(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility
+    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility | tax
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     day_of_month: Mapped[int] = mapped_column(Integer)
     ends_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM
@@ -258,6 +258,9 @@ class Obligation(Base):
     debt_left_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # remaining loan, if known
     interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # yearly percent, typed by the user
     starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
+    # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.
+    # NULL = one amount without a breakdown (every payment saved before the breakdown existed).
+    sub_items: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     # changes of the amount from a month on; `amount_minor` applies before the first of them
     amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",
                                                             order_by="ObligationAmount.valid_from")

@@ -81,7 +81,9 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, categoryId=o.category_id,
                          debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor),
-                         interestRate=o.interest_rate)
+                         interestRate=o.interest_rate,
+                         subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
+                                                                for i in o.sub_items])
     if db is not None and u is not None:
         out.rule = rule_info(db, u, "obligation", o.id)
         out.matchRules = _match_rules(db, o)
@@ -109,6 +111,23 @@ def _apply_decision(row, body) -> None:
             row.confirmed = False
         if body.rejected is False:
             row.rejected = False
+
+
+def _sub_items(kind: str, items) -> list[dict] | None:
+    """The parts of a utility payment as stored. Only utilities have them; an empty list means no breakdown."""
+    if not items:
+        return None
+    if kind != "utility":
+        raise ApiError(422, "Состав платежа можно указать только для коммунальных услуг")
+    return [{"name": i.name.strip(), "amount_minor": to_minor(i.amount)} for i in items]
+
+
+def _tidy_debt(o: Obligation) -> None:
+    """A rate belongs to a credit and a debt balance to a credit or an installment: other kinds keep neither."""
+    if o.kind != "credit":
+        o.interest_rate = None
+    if o.kind not in ("credit", "installment"):
+        o.debt_left_minor = None
 
 
 def _check_months(starts: str | None, ends: str | None) -> None:
@@ -193,10 +212,14 @@ def unmark_paid(ob_id: PathId, month: Month, u: User = Depends(current_user), db
 def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     categories_svc.check(db, u.id, body.category)
     _check_months(body.startsAt, body.endsAt)
+    parts = _sub_items(body.kind, body.subItems)
     o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount),
                    day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
                    debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
-                   interest_rate=body.interestRate)
+                   interest_rate=body.interestRate, sub_items=parts)
+    if parts:
+        o.amount_minor = sum(i["amount_minor"] for i in parts)
+    _tidy_debt(o)
     db.add(o)
     db.commit()
     return ob_out(o, db, u)
@@ -211,6 +234,13 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.name = body.name.strip()
     if body.kind:
         o.kind = body.kind
+    if "subItems" in sent or ("kind" in sent and o.kind != "utility"):
+        # the parts are the amount: the total follows them. Another kind than utility drops the breakdown
+        parts = _sub_items(o.kind, body.subItems if "subItems" in sent else None)
+        o.sub_items = parts
+        if parts:
+            body.amount = to_major(sum(i["amount_minor"] for i in parts))
+            sent = sent | {"amount"}
     # a different amount sent here is a correction for all time; a change from a month goes to /amounts
     if body.amount is not None and to_minor(body.amount) != o.amount_minor_in(month_key(as_of(u))):
         o.amount_minor = to_minor(body.amount)
@@ -230,6 +260,8 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.debt_left_minor = None if body.debtLeft is None else to_minor(body.debtLeft)
     if "interestRate" in sent:
         o.interest_rate = body.interestRate
+    if sent & {"kind", "debtLeft", "interestRate"}:
+        _tidy_debt(o)
     _apply_decision(o, body)
     matching.sync(db, u)
     db.commit()
@@ -462,7 +494,7 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
             return to_major(sum(o.amount_minor_in(key) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
-                                 regular=by(("rent", "utility", "subscription"))))
+                                 regular=by(("rent", "utility", "subscription", "tax"))))
     return ObligationsCalendarOut(months=out, income=_monthly_income(db, u))
 
 
