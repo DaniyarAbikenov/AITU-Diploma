@@ -6,8 +6,7 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile
 COPY . .
-ENV VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRESET=node-server
-RUN bun run build
+RUN VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRESET=node-server bun run build
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
