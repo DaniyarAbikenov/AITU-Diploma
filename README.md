@@ -68,7 +68,7 @@ PostgreSQL хранит данные в томе `postgres-data`. Обычный
 
 ## CI/CD
 
-GitHub Actions запускает pytest, Vitest и проверку стека с PostgreSQL для pull request и при пуше в `dev` или `main`. После успешных проверок на `main` образы бэкенда и фронтенда публикуются в GHCR с тегом SHA коммита. Автоматическое развёртывание включается переменной `DEPLOY_ENABLED`. [Настройка сервера и GitHub Actions](docs/deployment.md).
+GitHub Actions запускает pytest, Vitest и проверку стека с PostgreSQL для pull request и при пуше в `main`. После успешных проверок на `main` образы бэкенда и фронтенда публикуются в GHCR с тегом SHA коммита. Автоматическое развёртывание включается переменной `DEPLOY_ENABLED`. [Настройка сервера и GitHub Actions](docs/deployment.md).
 
 ## Структура репозитория
 ```
