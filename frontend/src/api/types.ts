@@ -196,7 +196,9 @@ export interface InsightSettings {
   sensitive: { id: string; title: string; enabled: boolean }[];
 }
 
-export interface SplitItem { type: "tax" | "reserve" | "goal"; id: string | null; name: string; amount: number }
+export interface SplitItem { type: "tax" | "reserve" | "goal"; id: string | null; name: string; amount: number;
+  /** The allocation rule that put this sum aside: «name»: 3 % от поступления. Older confirmed splits have none. */
+  rule?: string | null }
 export interface DailyNeed { id: string; name: string; amount: number; period: "day" | "month"; coveredBy: string | null; skipped: boolean;
   /** The same need for the other period, by the days of the current month. */
   perDay: number; perMonth: number }

@@ -1,6 +1,10 @@
 import type { Account } from "@/api/types";
-import { bankName } from "@/i18n/ru";
+import { bankName, ru } from "@/i18n/ru";
 
-/** How an account is named in choices and in "from → to". */
+/** What the person calls the account: a deposit is a deposit, everything else with no special name is an ordinary account. */
+export const accountTypeLabel = (a: Pick<Account, "kind">) =>
+  ru.accountTypeShort[a.kind ?? "current"];
+
+/** How an account is named in choices and in "from → to": bank, name, type («депозит» or «обычный счёт»), currency. */
 export const accountLabel = (a: Account) =>
-  `${bankName(a.bank)} · ${a.name}${a.currency && a.currency !== "KZT" ? ` (${a.currency})` : ""}`;
+  `${bankName(a.bank)} · ${a.name} · ${accountTypeLabel(a)}${a.currency && a.currency !== "KZT" ? ` (${a.currency})` : ""}`;

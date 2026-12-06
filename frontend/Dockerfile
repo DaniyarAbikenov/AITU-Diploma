@@ -6,7 +6,9 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile
 COPY . .
-RUN VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRESET=node-server bun run build
+# VITE_APP_ENV=production (build arg) removes the Демо mode from the bundle's behaviour; empty keeps it for local runs
+ARG VITE_APP_ENV=
+RUN VITE_APP_ENV=$VITE_APP_ENV VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRESET=node-server bun run build
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app

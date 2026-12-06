@@ -65,6 +65,8 @@ function Onboarding() {
   const [editingIncome, setEditingIncome] = useState<IncomeSource | "new" | null>(null);
   useEffect(() => {
     if (session === null) navigate({ to: "/register" });
+    // the setup runs once, after sign-up: whoever has finished it (or already has data) goes to the app
+    else if (session?.onboarded) navigate({ to: "/navigator" });
   }, [session, navigate]);
   const signedIn = session !== null;
   const on = { enabled: signedIn, retry: false } as const;

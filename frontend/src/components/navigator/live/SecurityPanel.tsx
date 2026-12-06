@@ -1,0 +1,110 @@
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { api } from "@/api/client";
+import { ru } from "@/i18n/ru";
+import { changePassword, signOut } from "@/lib/auth";
+import { Panel } from "../shared";
+import { FormError } from "./forms";
+import { confirmed } from "./hooks";
+import { SharingPanel } from "./SharingPanel";
+
+const t = ru.privacy;
+
+/**
+ * Everything about who can get in, in one block of the profile: the password, leaving this device, access of other
+ * people to chosen accounts, and the deletion of the account. The block has its own address: /navigator?tab=profile#security.
+ */
+export function SecurityPanel() {
+  const qc = useQueryClient();
+  const [form, setForm] = useState<"password" | "delete" | null>(null);
+  const leave = async () => {
+    await signOut();
+    qc.clear();
+    window.location.href = "/";
+  };
+  const password = useMutation({
+    mutationFn: (v: { current: string; next: string }) => changePassword(v.current, v.next),
+    onSuccess: () => setForm(null),
+  });
+  const removeAccount = useMutation({ mutationFn: api.deleteAccount, onSuccess: leave });
+  return (
+    <section id="security" aria-labelledby="security-title" className="nav-security">
+      <h2 id="security-title" className="nav-section-title">
+        <ShieldCheck size={20} aria-hidden="true" /> {t.securityTitle}
+      </h2>
+      <Panel title={t.signInTitle}>
+        <p className="nav-small">{t.signInText}</p>
+        <div className="nav-actions">
+          <button
+            className="nav-secondary"
+            aria-expanded={form === "password"}
+            onClick={() => setForm(form === "password" ? null : "password")}
+          >
+            <KeyRound size={16} /> {t.changePassword}
+          </button>
+          <button className="nav-secondary" onClick={leave}>
+            <LogOut size={16} /> {t.logout}
+          </button>
+        </div>
+        {form && (
+          <form
+            className="nav-form"
+            key={form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const current = String(f.get("current"));
+              if (form === "password") password.mutate({ current, next: String(f.get("next")) });
+              else if (confirmed(t.deleteConfirm)) removeAccount.mutate(current);
+            }}
+          >
+            {form === "delete" && <p className="nav-small">{t.deleteText}</p>}
+            <label className="nav-field">
+              {t.currentPassword}
+              <input
+                name="current"
+                type="password"
+                required
+                maxLength={128}
+                autoComplete="current-password"
+              />
+            </label>
+            {form === "password" && (
+              <label className="nav-field">
+                {t.newPassword}
+                <input
+                  name="next"
+                  type="password"
+                  required
+                  minLength={10}
+                  maxLength={128}
+                  autoComplete="new-password"
+                />
+              </label>
+            )}
+            <button
+              className={form === "delete" ? "nav-secondary nav-danger" : "nav-primary"}
+              disabled={password.isPending || removeAccount.isPending}
+            >
+              {form === "delete" ? t.deleteAccount : ru.common.save}
+            </button>
+          </form>
+        )}
+        {password.isSuccess && <p className="nav-small">{t.passwordChanged}</p>}
+        <FormError error={password.error || removeAccount.error} />
+      </Panel>
+      <SharingPanel />
+      <Panel title={t.dangerTitle}>
+        <p className="nav-small">{t.deleteText}</p>
+        <button
+          className="nav-secondary nav-danger"
+          aria-expanded={form === "delete"}
+          onClick={() => setForm(form === "delete" ? null : "delete")}
+        >
+          {t.deleteAccount}
+        </button>
+      </Panel>
+    </section>
+  );
+}

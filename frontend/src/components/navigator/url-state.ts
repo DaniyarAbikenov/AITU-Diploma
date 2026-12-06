@@ -27,6 +27,40 @@ export function datesViewFromUrl(): DatesView | null {
   return p.get("tab") === "calendar" ? "grid" : null;
 }
 
+/** Filters and the open item of the operations screen: they belong to that screen and are dropped with it. */
+export const OPERATION_PARAMS = ["month", "bank", "account", "kind", "q", "review", "op"] as const;
+const noOperationParams = Object.fromEntries(OPERATION_PARAMS.map((k) => [k, null])) as Record<
+  string,
+  null
+>;
+
+/**
+ * One parameter of the address as state: a filter set from a link (?kind=transfers) is already chosen on arrival, a
+ * filter chosen by hand is written back, so a reload, the back button and a copied link keep it. The default value
+ * is never written.
+ */
+export function useUrlParam(key: string, fallback = ""): [string, (v: string) => void] {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener("popstate", bump);
+    return () => window.removeEventListener("popstate", bump);
+  }, []);
+  const set = useCallback(
+    (v: string) => {
+      writeUrl({ [key]: v && v !== fallback ? v : null }, "replace");
+      bump();
+    },
+    [key, fallback],
+  );
+  return [params().get(key) ?? fallback, set];
+}
+
+/** "transactions?kind=transfers" (what the server names as the target of a card) -> view and parameters. */
+export function parseTarget(target: string): { tab: string; extra: Record<string, string> } {
+  const [tab, query = ""] = target.split("?");
+  return { tab, extra: Object.fromEntries(new URLSearchParams(query)) };
+}
+
 /** Changes the query without touching the other parameters (mode, ...); a null value removes it. */
 export function writeUrl(patch: Record<string, string | null>, how: "push" | "replace") {
   if (typeof window === "undefined") return;
@@ -88,7 +122,14 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
     setTab(t);
     // the dates layout belongs to its own view only
     writeUrl(
-      { tab: t, view: t === "dates" ? params().get("view") : null, n: null, ref: null, ...extra },
+      {
+        tab: t,
+        view: t === "dates" ? params().get("view") : null,
+        n: null,
+        ref: null,
+        ...noOperationParams,
+        ...extra,
+      },
       "push",
     );
     bump();

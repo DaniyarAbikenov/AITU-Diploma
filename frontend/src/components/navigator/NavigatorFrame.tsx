@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Compass, Database, ChevronDown, Ellipsis, FlaskConical } from "lucide-react";
+import { Compass, Database, ChevronDown, Ellipsis, FlaskConical, LogOut } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +9,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
+import { demoEnabled } from "@/lib/env";
+import { signOut, useSession } from "@/lib/auth";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
@@ -38,6 +41,26 @@ export function ModeSwitch({ mode, onMode }: { mode: NavMode; onMode: (m: NavMod
         </button>
       ))}
     </div>
+  );
+}
+
+/** Always in sight at the top of every screen: ends the session here and on the server. */
+export function LogoutButton() {
+  const session = useSession();
+  const qc = useQueryClient();
+  if (!session) return null;
+  return (
+    <button
+      type="button"
+      className="nav-logout"
+      onClick={async () => {
+        await signOut();
+        qc.clear();
+        window.location.href = "/";
+      }}
+    >
+      <LogOut size={16} aria-hidden="true" /> {ru.nav.logout}
+    </button>
   );
 }
 
@@ -190,10 +213,13 @@ export function NavigatorFrame({
       </aside>
       <div className="nav-workspace">
         <header className="nav-modebar">
-          <ModeSwitch mode={mode} onMode={onMode} />
-          <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
-            {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
-          </span>
+          {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
+          {demoEnabled() && (
+            <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
+              {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
+            </span>
+          )}
+          <LogoutButton />
         </header>
         <main className="nav-main">
           <div className="nav-page-heading">

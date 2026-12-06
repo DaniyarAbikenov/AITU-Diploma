@@ -3,6 +3,7 @@ import { FileText, LineChart, ShieldCheck } from "lucide-react";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { ru } from "@/i18n/ru";
 import { useSession } from "@/lib/auth";
+import { demoEnabled } from "@/lib/env";
 import { formatMoney } from "@/lib/format";
 import { initialNavigator, navMetrics } from "@/lib/navigator";
 
@@ -46,18 +47,23 @@ function Landing() {
             <Link to={session ? "/navigator" : "/register"} className="nav-primary">
               {session ? ru.brand.app : t.register}
             </Link>
-            <a href="/navigator?mode=demo" className="nav-secondary">
-              {t.demo}
-            </a>
+            {demoEnabled() && (
+              <a href="/navigator?mode=demo" className="nav-secondary">
+                {t.demo}
+              </a>
+            )}
           </div>
         </div>
-        <div className="nav-panel">
-          <p className="nav-small">Можно тратить в день · пример из демо</p>
-          <p className="nav-large">{formatMoney(navMetrics(initialNavigator()).daily)}</p>
-          <p className="nav-small">
-            до 24 декабря включительно, после аренды и коммунальных услуг; взносы на цели не вычтены
-          </p>
-        </div>
+        {demoEnabled() && (
+          <div className="nav-panel">
+            <p className="nav-small">Можно тратить в день · пример из демо</p>
+            <p className="nav-large">{formatMoney(navMetrics(initialNavigator()).daily)}</p>
+            <p className="nav-small">
+              до 24 декабря включительно, после аренды и коммунальных услуг; взносы на цели не
+              вычтены
+            </p>
+          </div>
+        )}
       </section>
       <section className="nav-features">
         {t.features.map((f, i) => {

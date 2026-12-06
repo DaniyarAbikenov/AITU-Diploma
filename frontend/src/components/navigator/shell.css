@@ -129,6 +129,28 @@
   min-height: 36px;
   font-size: 13px;
 }
+.navigator .nav-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 2px solid var(--nv-ink);
+  border-radius: 30px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.navigator .nav-logout:hover {
+  background: var(--nv-ink);
+  color: var(--nv-on-deep);
+}
+.navigator .nav-logout:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
 .navigator .nav-mode-badge {
   padding: 5px 12px;
   border-radius: 30px;

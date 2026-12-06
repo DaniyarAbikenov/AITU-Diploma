@@ -47,7 +47,9 @@ def _need(n: DailyNeed, s: Snapshot) -> dict:
 
 
 def _items(items: list[dict]) -> list[dict]:
-    return [{"type": x["type"], "id": x.get("id"), "name": x["name"], "amount": to_major(x["amountMinor"])} for x in items]
+    """`rule` says which of the user's rules put this sum aside (items confirmed earlier may not carry it)."""
+    return [{"type": x["type"], "id": x.get("id"), "name": x["name"], "amount": to_major(x["amountMinor"]), "rule": x.get("rule")}
+            for x in items]
 
 
 @router.get("/money-plan")
@@ -164,6 +166,11 @@ def put_rules(body: list[RuleIn], u: User = Depends(current_user), db: Session =
     return [_rule(r) for r in _rules(db, u)]
 
 
+def _rule_text(r: AllocationRule) -> str:
+    v = r.value / 100
+    return f"«{r.name}»: " + (f"{v:g} % от поступления" if r.mode == "percent" else f"фиксированно {v:,.0f}".replace(",", " ") + " ₸")
+
+
 def _split(s: Snapshot, rules: list[AllocationRule], amount: int) -> tuple[list[dict], int]:
     left, where = amount, {t["type"] + str(t["id"]): dict(t) for t in svc.targets(s)}
     out: list[dict] = []
@@ -177,7 +184,7 @@ def _split(s: Snapshot, rules: list[AllocationRule], amount: int) -> tuple[list[
             for g in got:
                 where[g["type"] + str(g["id"])]["needMinor"] -= g["amountMinor"]
         left -= sum(g["amountMinor"] for g in got)
-        out += got
+        out += [{**g, "rule": _rule_text(r)} for g in got]
     return out, left
 
 

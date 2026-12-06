@@ -17,7 +17,7 @@ class Settings:
         for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:8080").split(",")
         if o.strip()
     ]
-    seed_demo: bool = os.getenv("SEED_DEMO", "0") == "1"
+    seed_demo: bool = os.getenv("SEED_DEMO", "0") == "1" and os.getenv("APP_ENV", "") != "production"
     mc_paths: int = int(os.getenv("MC_PATHS", "2000"))
     # official USD/KZT from nationalbank.kz: loaded at startup and then every NBK_RATES_INTERVAL seconds
     nbk_rates: bool = os.getenv("NBK_RATES", "1") == "1"
@@ -47,6 +47,13 @@ def check_settings() -> None:
 
 
 DEMO_EMAIL = "demo@zapas.kz"
+DEV_EMAIL = "navigator-test@example.com"  # app/dev_user.py
+RESERVED_EMAILS = (DEMO_EMAIL, DEV_EMAIL)  # nobody signs up with them in production
+
+
+def demo_allowed() -> bool:
+    """Demo data (the demo account, the dev user, their seeds) exists only outside production."""
+    return not settings.production
 DEFAULT_TZ = "Asia/Almaty"
 
 
@@ -57,6 +64,8 @@ def today_in(tz: str | None, now: datetime | None = None) -> date:
 
 def pinned_today(user=None) -> date | None:
     """APP_AS_OF pins everyone (tests only). DEMO_AS_OF pins the demo account, whose data ends on that date."""
+    if settings.production:  # the pin is for tests and the demo account: in production everyone lives in real time
+        return None
     pin = os.getenv("APP_AS_OF") or (os.getenv("DEMO_AS_OF") if user is not None and user.email == DEMO_EMAIL else None)
     return date.fromisoformat(pin) if pin else None
 
@@ -64,3 +73,8 @@ def pinned_today(user=None) -> date | None:
 def as_of(user=None) -> date:
     """"Today" for all calculations: in the user's time zone (BR-06)."""
     return pinned_today(user) or today_in(user.timezone if user is not None else None)
+
+
+def demo_account_off(email: str) -> bool:
+    """The demo account needs SEED_DEMO; in production neither it nor the dev user can sign in or be looked at."""
+    return (email == DEMO_EMAIL and not settings.seed_demo) or (settings.production and email in RESERVED_EMAILS)

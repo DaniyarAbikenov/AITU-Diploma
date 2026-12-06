@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import CATEGORIES
-from app.core.config import DEMO_EMAIL, as_of
+from app.core.config import DEMO_EMAIL, as_of, demo_allowed
 from app.core.security import hash_password
 from app.models import (
     Category,
@@ -58,6 +58,9 @@ def ensure_reference_data(db: Session) -> None:
     for cid, name, color, cpi, fx in CATEGORIES:  # added one by one so new categories reach existing databases
         if cid not in known:
             db.add(Category(id=cid, name=name, color=color, cpi_group=cpi, fx_sensitivity=fx))
+    if not demo_allowed():  # the series and prices below are placeholders: production shows only ingested official data
+        db.commit()
+        return
     if db.scalar(select(MacroSeries.id).limit(1)) is None:
         first = add_months(as_of().replace(day=1), -11)
         for code, values in MACRO.items():
@@ -71,6 +74,8 @@ def ensure_reference_data(db: Session) -> None:
 
 
 def seed_demo_user(db: Session) -> User:
+    if not demo_allowed():
+        raise RuntimeError("The demo account is not available in production")
     user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
     if user:
         return user
@@ -100,7 +105,8 @@ def seed_demo_user(db: Session) -> User:
 
 def seed_all(db: Session) -> None:
     ensure_reference_data(db)
-    seed_demo_user(db)
+    if demo_allowed():
+        seed_demo_user(db)
 
 
 if __name__ == "__main__":

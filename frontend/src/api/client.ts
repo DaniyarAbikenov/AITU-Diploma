@@ -4,9 +4,10 @@ import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-stor
 import type { NavigatorAction } from "@/lib/navigator";
 import type * as T from "./types";
 import { dropSession, getToken } from "@/lib/auth";
+import { isProduction } from "@/lib/env";
 
 /** VITE_API_MODE=real switches every call to the backend at VITE_API_URL (default /api/v1). */
-export const API_MODE = (import.meta.env.VITE_API_MODE as string | undefined) === "real" ? "real" : "mock";
+export const API_MODE = isProduction() || (import.meta.env.VITE_API_MODE as string | undefined) === "real" ? "real" : "mock"; // production never serves mock data
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export class ApiError extends Error { constructor(public status: number, public detail: string) { super(detail); } }

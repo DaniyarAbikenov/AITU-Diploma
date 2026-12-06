@@ -9,6 +9,10 @@ export type OpRow = {
   amount: string;
   positive?: boolean;
   onClick?: () => void;
+  /** The other leg of a transfer: one click goes to it. */
+  pair?: { label: string; onClick: () => void };
+  /** Shown as found (the pair that was just opened, an item named in the address). */
+  marked?: boolean;
 };
 
 /**
@@ -23,7 +27,14 @@ export function OpList({ rows, dated = true }: { rows: OpRow[]; dated?: boolean 
         const first = r.date !== sorted[i - 1]?.date;
         const Tag = r.onClick ? "button" : "div";
         return (
-          <li key={r.id} className={first ? "first" : undefined}>
+          <li
+            key={r.id}
+            id={`op-${r.id}`}
+            className={
+              [first ? "first" : "", r.marked ? "nv-marked" : ""].filter(Boolean).join(" ") ||
+              undefined
+            }
+          >
             {dated &&
               (first ? (
                 <DayButton date={r.date} className="nv-date">
@@ -33,16 +44,23 @@ export function OpList({ rows, dated = true }: { rows: OpRow[]; dated?: boolean 
               ) : (
                 <span className="nv-date" aria-hidden="true" />
               ))}
-            <Tag className="nv-op" onClick={r.onClick}>
-              <span className="nv-op-name">
-                <strong>{r.title}</strong>
-                <small>
-                  <span className="sr-only">{formatDate(r.date)}. </span>
-                  {r.sub}
-                </small>
-              </span>
-              <strong className={`nv-amount ${r.positive ? "positive" : ""}`}>{r.amount}</strong>
-            </Tag>
+            <div className="nv-op-cell">
+              <Tag className="nv-op" onClick={r.onClick}>
+                <span className="nv-op-name">
+                  <strong>{r.title}</strong>
+                  <small>
+                    <span className="sr-only">{formatDate(r.date)}. </span>
+                    {r.sub}
+                  </small>
+                </span>
+                <strong className={`nv-amount ${r.positive ? "positive" : ""}`}>{r.amount}</strong>
+              </Tag>
+              {r.pair && (
+                <button type="button" className="nv-op-pair" onClick={r.pair.onClick}>
+                  {r.pair.label}
+                </button>
+              )}
+            </div>
           </li>
         );
       })}

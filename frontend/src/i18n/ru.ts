@@ -17,6 +17,7 @@ export const ru = {
     railLabel: "Разделы навигатора",
     phoneLabel: "Мобильная навигация",
     planLabel: "Разделы плана",
+    logout: "Выйти",
   },
   mode: {
     switchLabel: "Режим навигатора",
@@ -189,6 +190,13 @@ export const ru = {
     savings: "Накопительный",
     deposit: "Депозит",
     cash: "Наличные",
+  } satisfies Record<AccountKind, string>,
+  /** Short type of an account in choices of accounts. */
+  accountTypeShort: {
+    current: "обычный счёт",
+    savings: "накопительный",
+    deposit: "депозит",
+    cash: "наличные",
   } satisfies Record<AccountKind, string>,
   txKind: {
     expense: "Расход",
@@ -408,6 +416,11 @@ export const ru = {
     addRule: "Добавить правило",
     noRules: "Правил нет.",
     rest: (v: string) => `Остальное на жизнь: ${v}`,
+    splitKind: { tax: "Отложить на налог", reserve: "Отложить в резерв", goal: "Отложить на цель" } as Record<
+      string,
+      string
+    >,
+    splitRule: (r: string) => `по вашему правилу ${r}`,
     proposal: (n: string, v: string) => `Распределить поступление: ${n}, ${v}`,
     confirm: "Подтвердить распределение",
     skip: "Не распределять",
@@ -517,7 +530,12 @@ export const ru = {
     deleteText: "Удаляются все данные, имя, город и email. Войти больше не получится.",
     deleteConfirm: "Удалить аккаунт безвозвратно?",
     email: (e: string) => `Аккаунт: ${e}`,
-    logout: "Выйти",
+    logout: "Выйти на этом устройстве",
+    securityTitle: "Безопасность",
+    signInTitle: "Вход и пароль",
+    signInText:
+      "Смена пароля завершает все остальные сеансы. Если вы вошли на чужом устройстве, нажмите «Выйти».",
+    dangerTitle: "Удаление аккаунта",
   },
   fx: {
     currency: "Валюта счёта",
@@ -1143,6 +1161,13 @@ export const ru = {
       saveRule: (merchant: string) =>
         `Применить ко всем операциям «${merchant}» и будущим импортам`,
       review: "Проверьте категорию",
+      allMonths: "Все месяцы",
+      kindTransfers: "Переводы между своими счетами и с неуказанными получателями",
+      reviewOnly: "Только операции с неподтверждённой категорией",
+      reviewOff: "Показать все операции",
+      pairOpen: (account: string) => `↔ Парная операция: ${account}`,
+      pair: "Парная операция",
+      pairOpenButton: "Открыть парную операцию",
     },
     calendar: {
       title: "Регулярные события",
@@ -1264,6 +1289,7 @@ export const ru = {
       balanceFrom: (src: "manual" | "statement", date: string) =>
         src === "statement" ? `из выписки на ${date}` : `введено вами на ${date}`,
       setBalance: "Задать остаток",
+      editName: "Изменить название",
       balance: "Остаток, ₸",
       balanceDate: "Дата остатка",
       confirmAccount: "Подтвердить счёт",

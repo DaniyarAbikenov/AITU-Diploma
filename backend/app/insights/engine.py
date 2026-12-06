@@ -25,6 +25,12 @@ TAB = {"onboarding": "profile", "transactions": "transactions", "cashflow": "hom
        "reserve": "home", "goals": "goals", "planned_events": "calendar", "business": "profile",
        "spending_habits": "transactions", "forecast": "forecast", "currencies": "macro", "deposits": "profile",
        "decisions": "forecast", "calendar": "calendar"}
+# where a card opens when its entry needs a view of its own: `tab?filter` (the filters of the operations screen live
+# in the address: review = operations whose category is not confirmed, kind=transfers = transfers between own
+# accounts and to people not named as recipients)
+ENTRY_TAB = {"K004": "transactions?review=1&month=all", "K005": "transactions?review=1&month=all",
+             "K199": "transactions?review=1&month=all",
+             "K012": "transactions?kind=transfers&month=all"}
 # sensitive wording: off until the user turns them on in the profile (addendum, review notes)
 OPT_IN = {"K064", "K065", "K066", "K070", "K075", "K076"}
 BUSINESS_REASON = "вне области продукта (физлица)"
@@ -146,7 +152,7 @@ def build_cards(s: Snapshot, settings: dict | None = None) -> list[Card]:
         cr = e.get("calculation_reference") or {}
         cards.append(Card(
             key=key, entry_id=e["id"], title=e["title"], text=f"{e['message']['base_text']} {fact}", fact=fact,
-            module=e["module"], tab=TAB.get(e["action"]["target_module"], TAB.get(e["module"], "home")),
+            module=e["module"], tab=ENTRY_TAB.get(e["id"]) or TAB.get(e["action"]["target_module"], TAB.get(e["module"], "home")),
             action_label=e["action"]["label"], action_intent=e["action"]["intent"], tier=_tier(e, sigs), rank=0.0,
             critical=any(x.critical for x in sigs), signals=[x.id for x in sigs],
             why={"signal": cr.get("id"), "formula": cr.get("formula") or "составная: " + " и ".join(x.id for x in sigs),

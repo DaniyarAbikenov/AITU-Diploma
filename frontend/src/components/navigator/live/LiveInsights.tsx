@@ -7,6 +7,7 @@ import { ru } from "@/i18n/ru";
 import type { Tab } from "../model";
 import { money } from "../model";
 import { Panel } from "../shared";
+import { parseTarget } from "../url-state";
 import { Missing, Preliminary } from "./common";
 import { useWrite } from "./hooks";
 
@@ -134,7 +135,13 @@ const cardTab = (tab: string): Tab => {
 };
 
 /** One smart card: fact, one action that opens a view, hide / remind later, and «why I see this». */
-export function SmartCardView({ card, go }: { card: SmartCard; go: (t: Tab) => void }) {
+export function SmartCardView({
+  card,
+  go,
+}: {
+  card: SmartCard;
+  go: (t: Tab, extra?: Record<string, string | null>) => void;
+}) {
   const s = ru.smart;
   const hide = useWrite(
     (key: string) => api.hideSmart(key),
@@ -152,7 +159,14 @@ export function SmartCardView({ card, go }: { card: SmartCard; go: (t: Tab) => v
         <strong>{card.title}</strong>
         <p className="nav-small">{card.text}</p>
         <div className="nav-actions">
-          <button className="nav-secondary" onClick={() => go(cardTab(card.tab))}>
+          <button
+            className="nav-secondary"
+            onClick={() => {
+              // «transactions?kind=transfers&month=all»: the view and the filters that are set when it opens
+              const { tab, extra } = parseTarget(card.tab);
+              go(cardTab(tab), extra);
+            }}
+          >
             {card.actionLabel}
           </button>
           <button

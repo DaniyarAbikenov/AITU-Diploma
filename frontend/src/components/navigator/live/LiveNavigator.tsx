@@ -4,6 +4,7 @@ import { Check, LogIn, Plus } from "lucide-react";
 import { API_MODE, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
+import { demoEnabled } from "@/lib/env";
 import { formatDay, liveSnapshot } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
 import { dataFreshness, type Freshness } from "@/lib/data-freshness";
@@ -102,9 +103,11 @@ export function LiveNavigator({
           <a className="nav-primary" href="/login?next=/navigator">
             <LogIn size={17} /> {ru.auth.login}
           </a>
-          <button className="nav-secondary" onClick={() => onMode("demo")}>
-            {ru.auth.backToDemo}
-          </button>
+          {demoEnabled() && (
+            <button className="nav-secondary" onClick={() => onMode("demo")}>
+              {ru.auth.backToDemo}
+            </button>
+          )}
         </div>
       </Panel>,
     );

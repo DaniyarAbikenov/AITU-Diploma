@@ -9,7 +9,7 @@ from fastapi import Depends, Header, Request
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from app.core.config import DEMO_EMAIL, settings
+from app.core.config import demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 
@@ -77,7 +77,7 @@ def principal(request: Request, session=Depends(current_session), db: Session = 
     from app.models import User
 
     user = db.get(User, session.user_id)
-    if user is None or not user.is_active or (user.email == DEMO_EMAIL and not settings.seed_demo):
+    if user is None or not user.is_active or demo_account_off(user.email):
         raise ApiError(401, "Пользователь не найден")
     request.state.principal = user
     return user
@@ -108,7 +108,7 @@ def current_user(request: Request, who=Depends(principal), x_view_as: str | None
     if not x_view_as.isdigit():
         raise ApiError(422, "X-View-As: нужен номер пользователя")
     target = db.get(User, int(x_view_as))
-    if target is None or target.email == DEMO_EMAIL and not settings.seed_demo:
+    if target is None or demo_account_off(target.email):
         raise ApiError(404, "Пользователь не найден")
     if target.id != who.id:
         audit(db, who, "view_user_data", target.id, f"GET {request.url.path}")
