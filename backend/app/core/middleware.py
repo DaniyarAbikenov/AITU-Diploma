@@ -1,4 +1,5 @@
 """Request size limit, protective headers and a request id. Plain ASGI: nothing is buffered."""
+import logging
 import uuid
 
 from starlette.datastructures import MutableHeaders
@@ -6,6 +7,7 @@ from starlette.datastructures import MutableHeaders
 from app.core.config import settings
 from app.core.errors import problem
 
+log = logging.getLogger("app.guard")
 MAX_BODY = 256 * 1024
 MAX_UPLOAD_BODY = 11 * 1024 * 1024
 UPLOADS = ("/api/v1/imports", "/api/v1/imports/preview", "/api/v1/admin/scenarios/validate", "/api/v1/admin/scenarios/import")
@@ -59,8 +61,8 @@ class GuardMiddleware:
             return message
 
         async def too_large():
-            r = problem(413, "Слишком большой запрос", "Запрос больше допустимого размера")
-            await r(scope, receive, send_guarded)
+            what = f"Файл больше {limit // (1024 * 1024) - 1} МБ" if path in UPLOADS else "Запрос больше допустимого размера"
+            await problem(413, "Слишком большой запрос", what)(scope, receive, send_guarded)
 
         if not length.isdigit() or int(length) > limit:
             return await too_large()
@@ -69,3 +71,10 @@ class GuardMiddleware:
         except _TooLarge:
             if not started:
                 await too_large()
+        except Exception:
+            # Starlette's own 500 answer is built outside CORSMiddleware, so it has no CORS headers and the browser
+            # shows only "Failed to fetch". Answer here instead: it passes through CORS like any other reply.
+            if started:
+                raise
+            log.exception("unhandled error in %s %s [%s]", scope.get("method"), path, rid)
+            await problem(500, "Внутренняя ошибка", "Что-то пошло не так. Попробуйте ещё раз.")(scope, receive, send_guarded)

@@ -8,7 +8,7 @@ import io
 import re
 from datetime import date
 
-from app.parsers.base import ParsedRow, ParsedStatement, find_mask
+from app.parsers.base import ParsedRow, ParsedStatement, find_mask, needs_text
 
 DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}$")
 AMOUNT_RE = re.compile(r"^([+-])\s*([\d,]+)\.(\d{2})\s*[₸$€]?$")
@@ -121,9 +121,12 @@ class FreedomParser:
         texts: list[str] = []
         try:
             with pdfplumber.open(io.BytesIO(data)) as pdf:
-                for page in pdf.pages:
+                pages = pdf.pages
+                for i, page in enumerate(pages):
                     pages_words.append(page.extract_words(x_tolerance=1.5))
-                    texts.append(page.extract_text(x_tolerance=1.5) or "")
+                    if needs_text(i, len(pages)):
+                        texts.append(page.extract_text(x_tolerance=1.5) or "")
+                    page.close()
         except Exception as e:  # pdfminer raises many different errors for broken files
             raise ValueError("файл не читается как PDF") from e
         text = "\n".join(texts)

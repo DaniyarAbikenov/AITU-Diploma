@@ -287,6 +287,7 @@ export const ru = {
     nextStep: "Проверьте счета в профиле и список в «Платежах и доходах».",
     previewTitle: "Проверьте перед загрузкой",
     reading2: "Читаем выписку…",
+    slow: "Большая выписка разбирается дольше: на бесплатном сервере это может занять до минуты. Не закрывайте страницу.",
     inStatement: (bank: string, name: string, mask: string) =>
       `В выписке: ${bank} · ${name}${mask ? ` · номер ${mask}` : ""}`,
     summary: (n: number, from: string, to: string) => `Операций: ${n} · период ${from} — ${to}`,

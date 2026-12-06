@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Lock } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { ImportPreview, ImportReport } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
+import { uploadSizeError } from "@/lib/http-errors";
 import { formatDay } from "@/lib/navigator-live";
 import { moneyIn } from "../model";
 import { Panel, Progress } from "../shared";
@@ -24,7 +25,9 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
     [drag, setDrag] = useState(false),
     [preview, setPreview] = useState<ImportPreview | null>(null),
     [target, setTarget] = useState("new"),
-    [report, setReport] = useState<ImportReport | null>(null);
+    [report, setReport] = useState<ImportReport | null>(null),
+    [tooBig, setTooBig] = useState<string | null>(null),
+    [slow, setSlow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const read = useMutation({
     mutationFn: (f: File) => api.previewStatement(bank, f),
@@ -47,10 +50,19 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
     run.reset();
     read.reset();
     setReport(null);
+    const big = uploadSizeError(f);
+    setTooBig(big); // checked here: the server would only refuse it after the whole file was sent
+    if (big) return;
     setFile(f);
     read.mutate(f);
   };
   const busy = read.isPending || run.isPending;
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const id = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(id);
+  }, [busy]);
   return (
     <Panel title={t.title}>
       <p className="nav-small">{t.text}</p>
@@ -175,6 +187,7 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
               <p>{file?.name}</p>
               <Progress value={60} label="Прогресс разбора" />
               <p className="nav-small">{read.isPending ? t.reading2 : t.categorizing}</p>
+              {slow && <p className="nav-small">{t.slow}</p>}
             </>
           ) : (
             <>
@@ -213,9 +226,9 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
           )}
         </div>
       )}
-      {(read.isError || run.isError) && (
+      {(tooBig || read.isError || run.isError) && (
         <p className="nav-error" role="alert">
-          {(read.error ?? run.error)?.message}
+          {tooBig ?? (read.error ?? run.error)?.message}
         </p>
       )}
       <details className="nav-small">

@@ -6,9 +6,10 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from app.core.config import settings
 from app.parsers.base import ParsedRow, ParsedStatement
 
-TIMEOUT = 25  # seconds
+TIMEOUT = settings.parse_timeout  # seconds
 PARALLEL = 2
 ROOT = Path(__file__).parents[2]
 _slots = asyncio.Semaphore(PARALLEL)
@@ -23,7 +24,8 @@ class Busy(Exception):
 
 
 def _run(data: bytes, bank: str) -> dict:
-    env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "LANG": "C.UTF-8", "PYTHONIOENCODING": "utf-8"}
+    env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT), "LANG": "C.UTF-8", "PYTHONIOENCODING": "utf-8",
+           "PARSE_MEMORY_MB": str(settings.parse_memory_mb)}
     try:
         p = subprocess.run([sys.executable, "-m", "app.parsers.worker", bank[:40]], input=data, capture_output=True,
                            timeout=TIMEOUT, cwd=ROOT, env=env)
@@ -32,6 +34,8 @@ def _run(data: bytes, bank: str) -> dict:
     try:
         return json.loads(p.stdout)
     except ValueError:
+        if p.returncode < 0:  # killed by a signal: the host ran out of memory
+            return {"error": "value", "message": "выписка слишком большая для разбора на этом сервере: загрузите её по частям (по месяцам)"}
         return {"error": "value", "message": "файл не удалось разобрать"}
 
 

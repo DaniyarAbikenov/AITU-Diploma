@@ -3,7 +3,7 @@ layout as the real one: Дата | Сумма | Операция | Детали,
 import io
 import os
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT = os.getenv("FIXTURE_FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")  # DejaVu: it has the tenge sign
 HEIGHT = 842
 
 PAGE1 = [
@@ -23,7 +23,15 @@ def font_available() -> bool:
     return os.path.exists(FONT)
 
 
-def build_pdf(opening: str = OPENING, closing: str = CLOSING) -> bytes:
+def _money(minor: int) -> str:
+    return f"{minor / 100:,.2f}".replace(",", " ").replace(".", ",")
+
+
+def build_pdf(opening: str = OPENING, closing: str = CLOSING, many: int = 0) -> bytes:
+    """`many` > 0 makes a long statement of that many extra operations (synthetic, for size and load tests); the
+    balances then add up to the rows."""
+    if many:
+        opening = _money(10_000_000 + sum((100 + (i * 37) % 9000) * 100 + 20 for i in range(many)))
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.pdfgen import canvas
@@ -67,5 +75,16 @@ def build_pdf(opening: str = OPENING, closing: str = CLOSING) -> bytes:
     text(40, 60, "Приложение к Справке №1 от 03 сентября 2026", 8)
     rows(PAGE2, 90)
     footer()
+    if many:
+        for i in range(many):
+            if i % 24 == 0:
+                c.showPage()
+                text(40, 60, "Приложение к Справке №1 от 03 сентября 2026", 8)
+                top = 90
+            amount = -(100 + (i * 37) % 9000) * 100 - 20
+            rows([("01.09.26", f"- {_money(-amount)} ₸", ["Покупка"], [f"Магазин Тест {i % 50} №{i}"])], top)
+            top += 26
+            if i % 24 == 23 or i == many - 1:
+                footer()
     c.save()
     return buf.getvalue()
