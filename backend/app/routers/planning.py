@@ -562,7 +562,7 @@ def delete_savings_mask(mask_id: PathId, u: User = Depends(current_user), db: Se
 # ---- income
 def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
     out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
-                          confirmed=i.confirmed, rejected=i.rejected,
+                          confirmed=i.confirmed, rejected=i.rejected, kind=i.kind or "salary",
                           amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
                           amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
     if db is not None and u is not None:
@@ -593,7 +593,8 @@ def add_income(body: IncomeSourceIn, u: User = Depends(current_user), db: Sessio
     """A payout the user enters (for example the second salary payment of the month). Confirmed by definition."""
     i = IncomeSource(user_id=u.id, name=body.name.strip(), amount_minor=to_minor(body.amount), day_of_month=body.dayOfMonth,
                      amount_min_minor=None if body.amountMin is None else to_minor(body.amountMin),
-                     amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True)
+                     amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True,
+                     kind=body.kind)
     _check_range(i)
     db.add(i)
     db.commit()
@@ -610,6 +611,8 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
         i.amount_minor = to_minor(body.amount)
     if body.dayOfMonth is not None:
         i.day_of_month = body.dayOfMonth
+    if body.kind:
+        i.kind = body.kind
     if "amountMin" in sent:
         i.amount_min_minor = None if body.amountMin is None else to_minor(body.amountMin)
     if "amountMax" in sent:

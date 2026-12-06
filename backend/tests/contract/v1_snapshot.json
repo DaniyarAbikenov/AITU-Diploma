@@ -1,5 +1,6 @@
 {
  "routes": {
+  "DELETE /assets/{asset_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
@@ -23,6 +24,8 @@
   "GET /admin/audit": "200 [AuditOut]",
   "GET /admin/users": "200 [StaffUserOut]",
   "GET /allocation-rules": "200 any",
+  "GET /assets": "200 [AssetOut]",
+  "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
   "GET /explain": "200 any",
@@ -55,6 +58,7 @@
   "GET /planned-payments": "200 [PlannedPaymentOut]",
   "GET /profile/basis": "200 any",
   "GET /rates": "200 RatesOut",
+  "GET /report/bank": "200 any",
   "GET /resilience": "200 ResilienceOut",
   "GET /resilience/history": "200 [ResilienceHistoryPoint]",
   "GET /rules/variables": "200 [RuleVariableOut]",
@@ -74,6 +78,7 @@
   "PATCH /accounts/{account_id}": "200 AccountOut",
   "PATCH /admin/scenarios/{scenario_id}": "200 ScenarioOut",
   "PATCH /admin/users/{user_id}": "200 StaffUserOut",
+  "PATCH /assets/{asset_id}": "200 AssetOut",
   "PATCH /categories/{category_id}": "200 CategoryOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 any",
@@ -88,6 +93,7 @@
   "POST /accounts/{account_id}/move-operations": "200 Ok",
   "POST /admin/scenarios/import": "200 any",
   "POST /admin/scenarios/validate": "200 any",
+  "POST /assets": "201 AssetOut",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
   "POST /auth/password": "200 AuthOut",
@@ -165,6 +171,18 @@
    "rateStale": "boolean?",
    "revaluationKzt": "integer | null | number?"
   },
+  "AssetOut": {
+   "debt": "integer | null | number?",
+   "encumbered": "boolean",
+   "equity": "integer | number",
+   "id": "string",
+   "kind": "enum(other,property,vehicle)",
+   "monthlyIncome": "integer | null | number?",
+   "name": "string",
+   "producesIncome": "boolean",
+   "value": "integer | number",
+   "valuedOn": "string"
+  },
   "AuditOut": {
    "action": "string",
    "actorId": "integer | null",
@@ -199,6 +217,13 @@
    "installment": "integer | number",
    "month": "string",
    "regular": "integer | number"
+  },
+  "CapitalOut": {
+   "accounts": "integer | null | number",
+   "asOf": "string",
+   "assets": "integer | number",
+   "liens": "integer | number",
+   "total": "integer | null | number"
   },
   "CategoryOut": {
    "builtinName": "null | string?",
@@ -336,6 +361,7 @@
    "confirmed": "boolean",
    "dayOfMonth": "integer",
    "id": "string",
+   "kind": "enum(family_help,other,rental,salary)?",
    "name": "string",
    "receipts": "[IncomeReceiptOut]?",
    "rejected": "boolean?"

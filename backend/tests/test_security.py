@@ -205,6 +205,7 @@ def pair(client):
         x["inc_tx"] = post(h, "/transactions", {"accountId": x["acc"], "date": d, "amount": 500, "merchant": f"MARK-{who}", "kind": "income_salary"}).json()["id"]
         x["ob"] = post(h, "/obligations", {"name": f"MARK-{who}", "kind": "rent", "amount": 100, "dayOfMonth": 5}).json()["id"]
         x["inc"] = post(h, "/income-sources", {"name": f"MARK-{who}", "amount": 100, "dayOfMonth": 5}).json()["id"]
+        x["asset"] = post(h, "/assets", {"kind": "vehicle", "name": f"MARK-{who}", "value": 100, "valuedOn": d}).json()["id"]
         x["pl"] = post(h, "/planned-payments", {"name": f"MARK-{who}", "amount": 100, "dueOn": d}).json()["id"]
         post(h, "/goals", {"name": f"MARK-{who}", "target": 100, "deadline": "2028-01"})
         x["goal"] = client.get(f"{API}/goals", headers=h).json()[0]["id"]
@@ -224,7 +225,7 @@ def pair(client):
 
 
 PARAM = {"category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
-         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob"}
+         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset"}
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /categories/{category_id}": {"hidden": True},
@@ -234,7 +235,7 @@ BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_
         "PUT /obligations/{ob_id}/paid-months/{month}": {}, "PUT /obligations/{ob_id}/amounts/{month}": {"amount": 5},
         "POST /goals/{goal_id}/contributions": {"amount": 5, "date": "D"}, "PUT /transactions/{tx_id}/goal": {"goalId": None},
         "POST /income-sources/{inc_id}/receipts": {"transactionId": "1"},
-        "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /planned-payments/{pid}": {"amount": 1},
+        "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /assets/{asset_id}": {"name": "x"}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
         "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"}}
@@ -244,7 +245,7 @@ ROLE_PREFIXES = ("/admin", "/system", "/shared", "/shares")  # tested by role, n
 
 
 def _state(client, h):
-    paths = ("/accounts", "/categories", "/transactions", "/obligations", "/income-sources", "/goals", "/planned-payments", "/scenarios", "/merchant-rules", "/money-plan")
+    paths = ("/accounts", "/categories", "/transactions", "/obligations", "/income-sources", "/goals", "/planned-payments", "/scenarios", "/merchant-rules", "/money-plan", "/assets")
     return {p: client.get(API + p, headers=h).json() for p in paths}
 
 

@@ -13,6 +13,7 @@ from app.core.middleware import GuardMiddleware
 from app.core.migrate import add_missing_columns
 from app.routers import (
     admin,
+    assets,
     auth,
     data,
     explain,
@@ -75,7 +76,7 @@ app.add_middleware(GuardMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outermost: every answer carries its headers
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, explain.router, admin.router, shared.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, explain.router, admin.router, shared.router, assets.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

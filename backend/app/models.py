@@ -336,6 +336,25 @@ class IncomeSource(Base):
     # The amount varies from payout to payout: cautious plans use the lower bound (FR-29).
     amount_min_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # salary | family_help | rental | other. Help from relatives is an income only when the user marks it.
+    kind: Mapped[str] = mapped_column(String(20), default="salary", server_default="salary")
+
+
+class Asset(Base):
+    """Property the user owns (real estate, a car, anything else) with a valuation. It counts in capital, never in
+    the liquid pool, Safe-to-Spend or the forecast start balance. Liquidity calculations read the lien and the rent."""
+    __tablename__ = "assets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # property | vehicle | other
+    name: Mapped[str] = mapped_column(String(200))
+    value_minor: Mapped[int] = mapped_column(BigInteger)  # valuation in tenge
+    valued_on: Mapped[date] = mapped_column(Date)
+    produces_income: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    monthly_income_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # rent a month
+    encumbered: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # pledge / mortgage
+    debt_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # what is left to pay on the lien
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class IncomeLink(Base):

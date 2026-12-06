@@ -28,7 +28,9 @@ STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login", "POST /auth/logout", "
                "GET /system/variables", "GET /system/variables/{key}", "GET /system/variables/{key}/versions",
                "PUT /admin/variables/{key}", "GET /system/scenarios", "POST /admin/scenarios/validate",
                "POST /admin/scenarios/import", "PATCH /admin/scenarios/{scenario_id}", "GET /shares", "POST /shares",
-               "DELETE /shares/{share_id}", "GET /shared/accounts", "GET /shared/accounts/{account_id}/transactions"}
+               "DELETE /shares/{share_id}", "GET /shared/accounts", "GET /shared/accounts/{account_id}/transactions",
+               "GET /assets", "POST /assets", "PATCH /assets/{asset_id}", "DELETE /assets/{asset_id}", "GET /capital",
+               "GET /report/bank"}
 
 
 def _v1_routes():
