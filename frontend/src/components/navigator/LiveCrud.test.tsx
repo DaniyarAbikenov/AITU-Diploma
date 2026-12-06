@@ -388,7 +388,7 @@ describe("obligations and planned items", () => {
 describe("foreign-currency accounts", () => {
   it("adds a USD account and shows its tenge equivalent with the NBK rate date", async () => {
     await open("Профиль");
-    fireEvent.click(await screen.findByRole("button", { name: /Добавить счёт/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Добавить вручную/ }));
     fireEvent.change(screen.getByLabelText("Банк или место хранения"), {
       target: { value: "Freedom Bank" },
     });
@@ -412,6 +412,57 @@ describe("foreign-currency accounts", () => {
     fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
     fireEvent.click(planNav().getByRole("button", { name: "Цены и курс" }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
+  });
+});
+
+describe("account cards", () => {
+  it("shows two cards, opens one context and returns to the cards after saving", async () => {
+    await open("Профиль");
+    expect(await screen.findByRole("button", { name: /Загрузить/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Добавить вручную/ }));
+    // the other card is not shown while one context is open
+    expect(screen.queryByRole("button", { name: /Загрузить/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Банк или место хранения"), {
+      target: { value: "Наличные" },
+    });
+    fireEvent.change(screen.getByLabelText("Название счёта"), { target: { value: "Кошелёк" } });
+    const form = screen.getByLabelText("Название счёта").closest("form")!;
+    fireEvent.change(within(form).getByLabelText("Сумма (в валюте счёта)"), {
+      target: { value: "5000" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(accounts.find((a) => a.name === "Кошелёк")).toBeTruthy());
+    expect(await screen.findByRole("button", { name: /Загрузить/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Добавить вручную/ })).toBeInTheDocument();
+  });
+  it("opens the statement context and goes back without saving", async () => {
+    await open("Профиль");
+    fireEvent.click(await screen.findByRole("button", { name: /Загрузить/ }));
+    expect(screen.queryByRole("button", { name: /Добавить вручную/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Назад" }));
+    expect(await screen.findByRole("button", { name: /Добавить вручную/ })).toBeInTheDocument();
+  });
+  it("edits name, bank and balance of an account in one form", async () => {
+    await open("Профиль");
+    const name = accounts[0].name;
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Изменить$/ }))[0]);
+    const form = screen.getByRole("form", { name: new RegExp(`Изменить: ${name}`) });
+    fireEvent.change(within(form).getByLabelText("Название счёта"), {
+      target: { value: "Переименован" },
+    });
+    fireEvent.change(within(form).getByLabelText("Банк или место хранения"), {
+      target: { value: "Другой банк" },
+    });
+    fireEvent.change(within(form).getByLabelText("Сумма (в валюте счёта)"), {
+      target: { value: "777" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(accounts.find((a) => a.name === "Переименован")).toMatchObject({
+        bank: "Другой банк",
+        balance: 777,
+      }),
+    );
   });
 });
 

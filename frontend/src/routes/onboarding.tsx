@@ -8,10 +8,9 @@ import { CityPicker } from "@/components/navigator/CityPicker";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { AssetForm, AssetRows } from "@/components/navigator/live/AssetsPanel";
 import { GoalForm } from "@/components/navigator/live/GoalForm";
-import { ImportPanel } from "@/components/navigator/live/ImportPanel";
+import { AccountEditForm, AccountWays } from "@/components/navigator/live/AccountWays";
 import { IncomeDialog } from "@/components/navigator/live/LivePlanPayments";
 import { IncomesPanel, ObligationsPanel } from "@/components/navigator/live/LivePayments";
-import { NewAccount } from "@/components/navigator/live/LiveProfile";
 import { money, moneyIn } from "@/components/navigator/model";
 import { bankName, ru } from "@/i18n/ru";
 import { updateSession, useSession } from "@/lib/auth";
@@ -53,6 +52,7 @@ function Onboarding() {
   const [step, setStep] = useState(CITY);
   const [city, setCity] = useState(session?.user.city ?? "Алматы");
   const [toast, setToast] = useState("");
+  const [editingAccount, setEditingAccount] = useState<string | null>(null);
   const [editingIncome, setEditingIncome] = useState<IncomeSource | "new" | null>(null);
   useEffect(() => {
     if (session === null) navigate({ to: "/register" });
@@ -156,13 +156,37 @@ function Onboarding() {
                 <div className="nav-live-list">
                   {(accounts.data ?? []).map((a) => (
                     <div className="nav-live-row" key={a.id}>
-                      <span>
-                        {bankName(a.bank)} · {a.name}
-                        {!a.confirmed && <> · {t.accountFromStatement}</>}
-                      </span>
-                      <strong>
-                        {a.balanceKnown === false ? t.balanceUnknown : moneyIn(a.balance, a.currency)}
-                      </strong>
+                      {editingAccount === a.id ? (
+                        <AccountEditForm
+                          a={a}
+                          today={today}
+                          onDone={() => {
+                            setEditingAccount(null);
+                            setToast(ru.crud.saved);
+                          }}
+                          onCancel={() => setEditingAccount(null)}
+                        />
+                      ) : (
+                        <>
+                          <span>
+                            {bankName(a.bank)} · {a.name}
+                            {!a.confirmed && <> · {t.accountFromStatement}</>}
+                          </span>
+                          <strong>
+                            {a.balanceKnown === false
+                              ? t.balanceUnknown
+                              : moneyIn(a.balance, a.currency)}
+                          </strong>
+                          <button
+                            type="button"
+                            className="nav-secondary"
+                            aria-label={`${ru.accountWays.edit}: ${a.name}`}
+                            onClick={() => setEditingAccount(a.id)}
+                          >
+                            {ru.accountWays.edit}
+                          </button>
+                        </>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -170,18 +194,7 @@ function Onboarding() {
                 <p className="nav-small">{t.accountsEmpty}</p>
               )}
             </Step>
-            <div className="nav-profile-grid nav-account-ways">
-              <section className="nav-panel" aria-labelledby="way-statement">
-                <h2 id="way-statement">{t.wayStatement}</h2>
-                <p className="nav-small">{t.wayStatementText}</p>
-                <ImportPanel />
-              </section>
-              <section className="nav-panel" aria-labelledby="way-manual">
-                <h2 id="way-manual">{t.wayManual}</h2>
-                <p className="nav-small">{t.wayManualText}</p>
-                <NewAccount today={today} notify={setToast} balanceRequired alwaysOpen />
-              </section>
-            </div>
+            <AccountWays today={today} notify={setToast} balanceRequired />
             {nav()}
           </>
         )}

@@ -1352,7 +1352,7 @@ export const ru = {
       balanceFrom: (src: "manual" | "statement", date: string) =>
         src === "statement" ? `по выписке на ${date}` : `введён вами на ${date}`,
       setBalance: "Задать остаток",
-      editName: "Изменить название",
+      editName: "Изменить",
       balance: "Остаток, ₸",
       balanceDate: "Дата остатка",
       confirmAccount: "Подтвердить счёт",
@@ -1445,6 +1445,17 @@ export const ru = {
     noItems: "Нет подтверждённых записей.",
     day: (n: number) => `${n}-го числа`,
     generated: (d: string) => `Сформирован ${d}`,
+  },
+  accountWays: {
+    group: "Как добавить счёт",
+    statement: "Загрузить",
+    statementText: "Выписка банка: счета, остатки и операции возьмём из неё.",
+    manual: "Добавить вручную",
+    manualText: "Для наличных или счёта без выписки.",
+    manualRequiredText: "Для наличных или счёта без выписки. Остаток обязателен.",
+    back: "Назад",
+    imported: (n: number) => (n ? `Из выписки добавлено операций: ${n}` : "Выписка обработана"),
+    edit: "Изменить",
   },
   onboarding: {
     steps: ["Город", "Счета", "Доходы", "Платежи", "Имущество", "Цели", "Итог"],

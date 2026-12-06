@@ -71,9 +71,9 @@ afterEach(() => {
 describe("profile", () => {
   it("lets the person rename an account", async () => {
     await open("/navigator?tab=profile&section=finance");
-    const row = (await screen.findAllByRole("button", { name: "Изменить название" }))[0];
+    const row = (await screen.findAllByRole("button", { name: /^Изменить$/ }))[0];
     fireEvent.click(row);
-    const form = await screen.findByRole("form", { name: /Изменить название/ });
+    const form = await screen.findByRole("form", { name: /^Изменить:/ });
     fireEvent.change(within(form).getByLabelText("Название счёта"), {
       target: { value: "Зарплатная" },
     });
