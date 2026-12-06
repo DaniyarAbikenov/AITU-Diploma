@@ -170,14 +170,17 @@ function Onboarding() {
         {step === ACCOUNTS && (
           <>
             <Step title={t.accountsTitle} text={t.accountsText}>
-              {known.length ? (
+              {(accounts.data ?? []).length ? (
                 <div className="nav-live-list">
-                  {known.map((a) => (
+                  {(accounts.data ?? []).map((a) => (
                     <div className="nav-live-row" key={a.id}>
                       <span>
                         {bankName(a.bank)} · {a.name}
+                        {!a.confirmed && <> · {t.accountFromStatement}</>}
                       </span>
-                      <strong>{moneyIn(a.balance, a.currency)}</strong>
+                      <strong>
+                        {a.balanceKnown === false ? t.balanceUnknown : moneyIn(a.balance, a.currency)}
+                      </strong>
                     </div>
                   ))}
                 </div>

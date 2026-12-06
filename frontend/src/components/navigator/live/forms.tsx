@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { confirmed, useWrite } from "./hooks";
 import { RuleEditor } from "./RuleEditor";
@@ -83,14 +83,41 @@ export function Shell({
 const NEW_CATEGORY = "__new";
 
 /** Choosing a category; a missing one can be created right here. Hidden ones are not offered. */
-function CategorySelect({ value, name = "category" }: { value?: string | null; name?: string }) {
+/** The category a payment kind points to: the user's category with that name, else the built-in housing one. */
+export function suggestedCategory(kind: string, cats: { id: string; name: string }[]): string {
+  const want =
+    kind === "rent"
+      ? ["жильё", "жилье", "аренда"]
+      : kind === "utility"
+        ? ["жку", "коммунальные услуги"]
+        : null;
+  if (!want) return "";
+  const hit = cats.find((x) => want.includes(x.name.trim().toLowerCase()));
+  return hit?.id ?? (cats.some((x) => x.id === "housing") ? "housing" : "");
+}
+
+function CategorySelect({
+  value,
+  name = "category",
+  suggested,
+}: {
+  value?: string | null;
+  name?: string;
+  /** Picked for the user until they choose themselves. */
+  suggested?: string;
+}) {
   const cats = useQuery(q.categories);
   const [picked, setPicked] = useState(value ?? "");
+  const [touched, setTouched] = useState(!!value);
+  useEffect(() => {
+    if (!touched && suggested !== undefined) setPicked(suggested);
+  }, [suggested, touched]);
   const [fresh, setFresh] = useState("");
   const add = useWrite(
     (n: string) => api.addCategory(n),
     (made) => {
       setFresh("");
+      setTouched(true);
       setPicked(made.id);
     },
   );
@@ -102,7 +129,13 @@ function CategorySelect({ value, name = "category" }: { value?: string | null; n
     <>
       <label className="nav-field">
         {c.tx.category}
-        <select value={picked} onChange={(e) => setPicked(e.target.value)}>
+        <select
+          value={picked}
+          onChange={(e) => {
+            setTouched(true);
+            setPicked(e.target.value);
+          }}
+        >
           <option value="">—</option>
           {(cats.data ?? [])
             .filter((x) => !x.hidden || x.id === value)
@@ -318,7 +351,7 @@ export function TxDialog({
             {ru.fx.amountInAccount}
             <MoneyInput
               name="amount"
-             
+
               min={1}
               step={1}
               required
@@ -429,7 +462,7 @@ export function TxDialog({
                 {ru.dep.transferToAmount}
                 <MoneyInput
                   name="toAmount"
-                 
+
                   min={0.01}
                   step={0.01}
                   placeholder={ru.common.unknown}
@@ -559,6 +592,11 @@ export function ObligationDialog({
   const current = value && value !== "new" ? value : null;
   const [period, setPeriod] = useState<"monthly" | "once" | "yearly">("monthly");
   const [rule, setRule] = useState<RuleState>(() => ruleStateFrom(current?.rule));
+  const [kind, setKind] = useState<Obligation["kind"]>(current?.kind ?? "rent");
+  const [parts, setParts] = useState<{ name: string; amount: string }[]>(() =>
+    (current?.subItems ?? []).map((i) => ({ name: i.name, amount: String(i.amount) })),
+  );
+  const cats = useQuery(q.categories);
   const obs = useQuery(q.obligations);
   const pls = useQuery(q.planned);
   const save = useWrite(
@@ -581,16 +619,23 @@ export function ObligationDialog({
         await applyRule("planned", created.id, rule, false);
         return created;
       }
+      const items =
+        kind === "utility"
+          ? parts
+              .filter((i) => i.name.trim() && Number(i.amount) > 0)
+              .map((i) => ({ name: i.name.trim(), amount: Number(i.amount) }))
+          : [];
       const o: ObligationIn = {
         name: str(f.get("name")),
-        kind: str(f.get("kind")) as Obligation["kind"],
-        amount: Number(f.get("amount")),
+        kind,
+        amount: items.length ? items.reduce((a, i) => a + i.amount, 0) : Number(f.get("amount")),
+        subItems: items,
         dayOfMonth: Number(f.get("day")),
         startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
         category,
-        debtLeft: num(f.get("debtLeft")),
-        interestRate: num(f.get("interestRate")),
+        debtLeft: kind === "credit" || kind === "installment" ? num(f.get("debtLeft")) : null,
+        interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
       };
       // the amount of a saved payment is changed from a month ("Изменить сумму"); here only a rule sets its fallback
       const { amount, ...rest } = o;
@@ -609,6 +654,7 @@ export function ObligationDialog({
     },
   );
   const monthly = !!current || period === "monthly";
+  const total = parts.reduce((a, i) => a + (Number(i.amount) > 0 ? Number(i.amount) : 0), 0);
   return (
     <Shell
       open={!!value}
@@ -638,14 +684,56 @@ export function ObligationDialog({
           {p.name}
           <input name="name" required maxLength={200} defaultValue={current?.name ?? ""} />
         </label>
-        {current && !rule.on ? (
+        {monthly && kind === "utility" && (
+          <fieldset className="nav-field">
+            <legend>{p.subItems}</legend>
+            {parts.map((it, i) => (
+              <div className="nav-actions" key={i}>
+                <input
+                  aria-label={p.subItemName}
+                  placeholder={p.subItemName}
+                  maxLength={120}
+                  value={it.name}
+                  onChange={(e) =>
+                    setParts(parts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))
+                  }
+                />
+                <MoneyInput
+                  aria-label={p.subItemAmount}
+                  placeholder={p.subItemAmount}
+                  min={1}
+                  value={it.amount}
+                  onValueChange={(v) =>
+                    setParts(parts.map((x, j) => (j === i ? { ...x, amount: v } : x)))
+                  }
+                />
+                <button
+                  type="button"
+                  className="nav-text-button"
+                  onClick={() => setParts(parts.filter((_, j) => j !== i))}
+                >
+                  {p.removeSubItem}
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="nav-secondary"
+              onClick={() => setParts([...parts, { name: "", amount: "" }])}
+            >
+              {p.addSubItem}
+            </button>
+            {total > 0 && <p className="nav-small">{p.subItemsTotal(money(total))}</p>}
+          </fieldset>
+        )}
+        {kind === "utility" && total > 0 && monthly ? null : current && !rule.on ? (
           <p className="nav-small">{ru.obChange.editAmountHint}</p>
         ) : (
           <label className="nav-field">
             {rule.on ? ru.rules.fallback : c.tx.amount}
             <MoneyInput
               name="amount"
-             
+
               min={1}
               step={1}
               required
@@ -657,7 +745,11 @@ export function ObligationDialog({
           <>
             <label className="nav-field">
               {p.kind}
-              <select name="kind" defaultValue={current?.kind ?? "rent"}>
+              <select
+                name="kind"
+                value={kind}
+                onChange={(e) => setKind(e.target.value as Obligation["kind"])}
+              >
                 {OB_KINDS.map((k) => (
                   <option key={k} value={k}>
                     {ru.obligationKind[k]}
@@ -688,27 +780,31 @@ export function ObligationDialog({
               {p.endsAt}
               <input name="endsAt" type="month" defaultValue={current?.endsAt ?? ""} />
             </label>
-            <label className="nav-field">
-              {p.debtLeft}
-              <MoneyInput
-                name="debtLeft"
-               
-                min={0}
-                step={1}
-                defaultValue={current?.debtLeft ?? ""}
-              />
-            </label>
-            <label className="nav-field">
-              {p.interestRate}
-              <input
-                name="interestRate"
-                type="number"
-                min={0}
-                max={300}
-                step="any"
-                defaultValue={current?.interestRate ?? ""}
-              />
-            </label>
+            {(kind === "credit" || kind === "installment") && (
+              <label className="nav-field">
+                {p.debtLeft}
+                <MoneyInput
+                  name="debtLeft"
+
+                  min={0}
+                  step={1}
+                  defaultValue={current?.debtLeft ?? ""}
+                />
+              </label>
+            )}
+            {kind === "credit" && (
+              <label className="nav-field">
+                {p.interestRate}
+                <input
+                  name="interestRate"
+                  type="number"
+                  min={0}
+                  max={300}
+                  step="any"
+                  defaultValue={current?.interestRate ?? ""}
+                />
+              </label>
+            )}
           </>
         ) : (
           <label className="nav-field">
@@ -716,7 +812,10 @@ export function ObligationDialog({
             <input name="dueOn" type="date" required />
           </label>
         )}
-        <CategorySelect value={current?.categoryId} />
+        <CategorySelect
+          value={current?.categoryId}
+          suggested={suggestedCategory(kind, cats.data ?? [])}
+        />
         <RuleEditor
           value={rule}
           onChange={setRule}
@@ -811,7 +910,7 @@ export function PlannedDialog({
           {rule.on ? ru.rules.fallback : c.tx.amount}
           <MoneyInput
             name="amount"
-           
+
             min={1}
             step={1}
             required
@@ -915,7 +1014,7 @@ export function SettleDialog({
             {p.payAmount}
             <MoneyInput
               name="amount"
-             
+
               min={1}
               max={item.left}
               step={1}

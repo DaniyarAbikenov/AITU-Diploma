@@ -87,6 +87,45 @@ describe("manual operations", () => {
 });
 
 describe("obligations and planned items", () => {
+  it("shows the rate only for a credit, the debt only for a credit or installment, and sums utility parts", async () => {
+    await openPayments();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
+    const d = within(dialog());
+    const kind = d.getByLabelText("Тип");
+    expect(Array.from((kind as HTMLSelectElement).options).map((o) => o.text)).toContain("Налоги");
+    const rate = () => d.queryByLabelText("Ставка по долгу, % в год (если известна)");
+    const debt = () => d.queryByLabelText("Остаток долга, ₸ (если известен)");
+    fireEvent.change(kind, { target: { value: "rent" } });
+    expect([rate(), debt()]).toEqual([null, null]);
+    fireEvent.change(kind, { target: { value: "installment" } });
+    expect([rate(), debt() === null]).toEqual([null, false]);
+    fireEvent.change(kind, { target: { value: "credit" } });
+    expect(rate()).not.toBeNull();
+    expect(debt()).not.toBeNull();
+    fireEvent.change(kind, { target: { value: "utility" } });
+    fireEvent.change(d.getByLabelText("Название"), { target: { value: "ЖКУ" } });
+    fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));
+    fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));
+    const names = d.getAllByLabelText("Название (интернет, вода, свет)");
+    const sums = d.getAllByLabelText("Сумма части, ₸");
+    fireEvent.change(names[0], { target: { value: "Интернет" } });
+    fireEvent.change(sums[0], { target: { value: "5000" } });
+    fireEvent.change(names[1], { target: { value: "Свет" } });
+    fireEvent.change(sums[1], { target: { value: "7 500" } });
+    expect(sums[1]).toHaveValue("7 500");
+    fireEvent.change(d.getByLabelText("День месяца"), { target: { value: "10" } });
+    fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.name === "ЖКУ")).toMatchObject({
+        amount: 12500,
+        subItems: [
+          { name: "Интернет", amount: 5000 },
+          { name: "Свет", amount: 7500 },
+        ],
+      }),
+    );
+  });
+
   it("adds, edits and deletes a monthly obligation", async () => {
     await openPayments();
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
