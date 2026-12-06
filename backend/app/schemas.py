@@ -57,6 +57,17 @@ class UserOut(BaseModel):
     mustChangePassword: bool = False
     consentAt: str | None = None
     consentVersion: str | None = None
+    phone: str | None = None
+    language: str = "ru"
+    avatar: str | None = None  # data URL of a small image, null = initials
+
+
+class SessionOut(BaseModel):
+    id: str
+    device: str | None = None
+    createdAt: str
+    expiresAt: str
+    current: bool = False
 
 
 class AuthOut(BaseModel):
@@ -73,6 +84,9 @@ class ProfilePatch(InModel):
     plannedIncome: float | None = Field(default=None, ge=0, le=1e12)
     essentialExpenses: float | None = Field(default=None, ge=0, le=1e12)
     workHours: int | None = Field(default=None, ge=1, le=744)
+    phone: str | None = Field(default=None, max_length=32)
+    language: Literal["ru", "kk", "en"] | None = None
+    avatar: str | None = Field(default=None, max_length=200_000)  # "" or null removes it
 
 
 class Ok(BaseModel):
@@ -210,6 +224,10 @@ class CategoryOut(BaseModel):
 
 class CategoryIn(InModel):
     name: str = Field(min_length=1, max_length=80)
+
+
+class CategoryOrderIn(InModel):
+    ids: list[str] = Field(max_length=200)
 
 
 class CategoryPatch(InModel):

@@ -70,7 +70,7 @@ afterEach(() => {
 
 describe("profile", () => {
   it("lets the person rename an account", async () => {
-    await open("/navigator?tab=profile");
+    await open("/navigator?tab=profile&section=finance");
     const row = (await screen.findAllByRole("button", { name: "Изменить название" }))[0];
     fireEvent.click(row);
     const form = await screen.findByRole("form", { name: /Изменить название/ });
@@ -81,7 +81,7 @@ describe("profile", () => {
     await waitFor(() => expect(accounts[0].name).toBe("Зарплатная"));
   });
   it("keeps security in a block of its own and no setup or payments link", async () => {
-    await open("/navigator?tab=profile");
+    await open("/navigator?tab=profile&section=security");
     const block = (await screen.findByRole("heading", { name: /Безопасность/ })).closest(
       "section",
     )!;

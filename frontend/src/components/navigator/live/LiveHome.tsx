@@ -157,7 +157,10 @@ export function LiveHome(props: LiveProps) {
             userId={props.me.id}
             notify={props.notify}
           />
-          <IncomeSplitPanel notify={props.notify} />
+          {/* split proposals only once a statement is imported: before that the money may already be gone */}
+          {accounts.some((a) => a.balanceSource === "statement") && (
+            <IncomeSplitPanel notify={props.notify} />
+          )}
         </>
       }
       goals={{

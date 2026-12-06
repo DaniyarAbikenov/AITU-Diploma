@@ -36,6 +36,8 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /cushion`<br>`GET /stress/scenarios`<br>`GET /stress/scenarios/{sc_id}`<br>`GET /debts/plan` | остаются в v1 | — | подушка в месяцах, стресс-сценарии, план закрытия долгов; место в v2 решается вместе со справочником системных переменных | после справочника | M |
 | `POST /auth/login` | остаётся в v1 | — | cookie, восстановление доступа | до пилота | M |
 | `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
+| `GET /auth/sessions`<br>`POST /auth/sessions/others`<br>`POST /auth/sessions/all`<br>`DELETE /auth/sessions/{session_id}` | остаются в v1 | — | список своих сессий и их завершение (профиль → «Безопасность»); второй фактор не реализован | — | — |
+| `PUT /categories/order` | остаётся в v1 | — | личный порядок категорий в списках (профиль → «Категории») | — | — |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
 | `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |

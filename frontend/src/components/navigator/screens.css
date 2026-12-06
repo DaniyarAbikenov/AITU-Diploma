@@ -1357,3 +1357,55 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ---- profile: four sections, account actions, avatar */
+.navigator .nav-profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.navigator .nav-profile-tabs button[aria-selected="true"] {
+  background: var(--nv-deep);
+  border-color: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.navigator #profile-panel .nav-security {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.navigator .nav-account-actions {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.navigator .nav-account-actions button.nav-secondary,
+.navigator .nav-account-actions button.nav-primary {
+  padding: 7px 11px !important;
+  font-size: 13px !important;
+  gap: 6px;
+}
+.navigator .nav-account-balance {
+  margin: 4px 0 0;
+}
+.navigator .nav-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.navigator .nav-avatar {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--nv-line);
+}
+.navigator .nav-avatar-initials {
+  display: grid;
+  place-items: center;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  font-size: 28px;
+  font-weight: 700;
+}

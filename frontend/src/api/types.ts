@@ -11,8 +11,12 @@ export interface User {
   role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null;
   /** An administrator created from the environment: asked to change the password after the first sign-in. */
   mustChangePassword?: boolean;
+  /** Contact phone, interface language and a small avatar (data URL; null = initials). */
+  phone?: string | null; language?: "ru" | "kk" | "en"; avatar?: string | null;
 }
-export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours">>;
+export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours" | "phone" | "language" | "avatar">>;
+/** One place where the person is signed in; `current` is this browser. */
+export interface AuthSessionInfo { id: string; device: string | null; createdAt: string; expiresAt: string; current: boolean }
 export type AccountKind = "current" | "savings" | "deposit" | "cash";
 export type AccountCurrency = "KZT" | "USD" | "EUR" | "RUB";
 export interface Rate { currency: string; rate: number; rateDate: string; fetchedAt?: string | null; source: string; stale: boolean }

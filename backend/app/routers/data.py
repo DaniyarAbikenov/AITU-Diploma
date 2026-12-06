@@ -37,6 +37,7 @@ from app.schemas import (
     BulkCategorizeIn,
     CategoryIn,
     CategoryOut,
+    CategoryOrderIn,
     CategoryPatch,
     CheckpointIn,
     CheckpointOut,
@@ -275,6 +276,14 @@ def create_category(body: CategoryIn, u: User = Depends(current_user), db: Sessi
     c = categories_svc.create(db, u.id, body.name)
     db.commit()
     return next(x for x in _categories_out(db, u) if x.id == c.id)
+
+
+@router.put("/categories/order", response_model=list[CategoryOut])
+def reorder_categories(body: CategoryOrderIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The person's own order of categories in lists (ids sent first, the rest after them)."""
+    categories_svc.reorder(db, u.id, body.ids)
+    db.commit()
+    return _categories_out(db, u)
 
 
 @router.patch("/categories/{category_id}", response_model=CategoryOut)

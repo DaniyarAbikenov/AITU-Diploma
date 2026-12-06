@@ -17,9 +17,29 @@ _REFERENCES = (Transaction, MerchantRule, Obligation, PlannedPayment)
 
 
 def rows(db: Session, user_id: int) -> list[Category]:
-    """Built-in categories in catalogue order, then the user's own in the order of creation."""
+    """The user's own order when they set one; otherwise built-in categories in catalogue order, then their own by creation."""
     found = db.scalars(select(Category).where(or_(Category.user_id.is_(None), Category.user_id == user_id)))
-    return sorted(found, key=lambda c: (c.user_id is not None, _ORDER.get(c.id, len(_ORDER)), c.id))
+    place = {cid: p.position for cid, p in prefs(db, user_id).items() if p.position is not None}
+    return sorted(found, key=lambda c: (c.id not in place, place.get(c.id, 0), c.user_id is not None,
+                                        _ORDER.get(c.id, len(_ORDER)), c.id))
+
+
+def reorder(db: Session, user_id: int, ids: list[str]) -> None:
+    """Save the order of lists: the ids sent come first in that order, the rest keep their relative order after them."""
+    if len(set(ids)) != len(ids):
+        raise ApiError(422, "Категории в порядке не должны повторяться")
+    known = {c.id for c in rows(db, user_id)}
+    if unknown := [i for i in ids if i not in known]:
+        raise ApiError(422, f"Неизвестная категория: {unknown[0]}")
+    ordered = ids + [c.id for c in rows(db, user_id) if c.id not in ids]
+    mine = prefs(db, user_id)
+    for i, cid in enumerate(ordered):
+        pref = mine.get(cid)
+        if pref is None:
+            pref = CategoryPref(user_id=user_id, category_id=cid, hidden=False)
+            db.add(pref)
+        pref.position = i
+    db.flush()
 
 
 def prefs(db: Session, user_id: int) -> dict[str, CategoryPref]:

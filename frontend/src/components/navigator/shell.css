@@ -329,6 +329,18 @@
     width: 44px;
     padding: 0 !important;
   }
+  /* Adding an operation: a round plus in the middle, just above the bottom bar, reachable with a thumb. */
+  .navigator .nav-page-heading .nav-primary {
+    position: fixed;
+    left: 50%;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 31;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    box-shadow: var(--nv-shadow-strong);
+  }
   .navigator .nav-action-text {
     position: absolute;
     width: 1px;

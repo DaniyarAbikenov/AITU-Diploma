@@ -33,6 +33,9 @@ async function open(tab?: string) {
   );
   await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
+  // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
+  if (tab === "Профиль")
+    fireEvent.click(await screen.findByRole("tab", { name: "Финансовые параметры" }));
 }
 const dialog = () => screen.getByRole("dialog");
 const planNav = () => within(screen.getByRole("navigation", { name: "Разделы плана" }));
@@ -603,8 +606,8 @@ describe("register of categories", () => {
     const field = panel.getByLabelText("Новое название для «Питомец»");
     fireEvent.change(field, { target: { value: "Кот" } });
     fireEvent.click(panel.getByRole("button", { name: "Сохранить" }));
-    fireEvent.click(await panel.findByRole("button", { name: "Скрыть: Кот" }));
-    expect(await panel.findByRole("button", { name: "Показать: Кот" })).toBeInTheDocument();
+    fireEvent.click(await panel.findByRole("button", { name: "В архив: Кот" }));
+    expect(await panel.findByRole("button", { name: "Вернуть из архива: Кот" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());

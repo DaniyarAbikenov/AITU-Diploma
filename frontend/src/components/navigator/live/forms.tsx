@@ -596,7 +596,12 @@ function diff(a: Record<string, unknown>, b: Record<string, unknown>) {
 }
 
 /** A regular monthly payment, or (on create) a one-off / yearly mandatory item stored as a planned item. */
-export function ObligationDialog({
+export function ObligationDialog(props: Parameters<typeof ObligationDialogBody>[0]) {
+  // the form state (kind, parts, rule) belongs to one opening: mounting it afresh each time keeps a new payment empty
+  return props.value ? <ObligationDialogBody key={props.value === "new" ? "new" : props.value.id} {...props} /> : null;
+}
+
+function ObligationDialogBody({
   value,
   onClose,
   notify,

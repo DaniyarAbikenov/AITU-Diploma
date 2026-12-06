@@ -12,6 +12,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     false,
     text,
@@ -55,6 +56,10 @@ class User(Base):
     # consent to personal data processing: when and to which text version (NULL = not given yet)
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # profile: contact phone, interface language and a small avatar (data URL, checked on save)
+    phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    language: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Account(Base):
@@ -93,6 +98,7 @@ class AuthSession(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    device: Mapped[str | None] = mapped_column(String(120), nullable=True)  # short "Browser · system" label for the list of sessions
 
 
 class RateCounter(Base):
@@ -169,6 +175,7 @@ class CategoryPref(Base):
     category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
     name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the user's own order in lists; NULL = catalogue order
 
 
 class ImportBatch(Base):

@@ -32,12 +32,24 @@ def verify_password(password: str, stored: str) -> bool:
 DUMMY_HASH = hash_password("not a real password")  # verified for an unknown address, so the time is the same
 
 
-def create_token(db: Session, user_id: int) -> str:
+def device_label(request: Request | None) -> str | None:
+    """A short "Browser · system" label from the User-Agent, for the list of sessions; never the raw header."""
+    ua = (request.headers.get("user-agent") if request else None) or ""
+    if not ua:
+        return None
+    browser = next((n for k, n in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"),
+                                   ("Safari/", "Safari")) if k in ua), "Браузер")
+    system = next((n for k, n in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"),
+                                  ("Mac OS X", "macOS"), ("Linux", "Linux")) if k in ua), None)
+    return f"{browser} · {system}" if system else browser
+
+
+def create_token(db: Session, user_id: int, device: str | None = None) -> str:
     from app.models import AuthSession
 
     now = datetime.now(timezone.utc)
     exp = now + timedelta(hours=settings.jwt_ttl_hours)
-    row = AuthSession(id=secrets.token_hex(16), user_id=user_id, created_at=now, expires_at=exp)
+    row = AuthSession(id=secrets.token_hex(16), user_id=user_id, created_at=now, expires_at=exp, device=device)
     db.execute(delete(AuthSession).where(AuthSession.expires_at < now))
     db.add(row)
     db.commit()
@@ -69,7 +81,7 @@ def current_session(authorization: str | None = Header(default=None), db: Sessio
 
 
 # observers and operators read only: these are the only writes they may make (their own sign-in)
-OWN_SESSION_WRITES = ("/api/v1/auth/logout", "/api/v1/auth/password")
+OWN_SESSION_WRITES = ("/api/v1/auth/logout", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/others")
 
 
 def principal(request: Request, session=Depends(current_session), db: Session = Depends(get_db)):

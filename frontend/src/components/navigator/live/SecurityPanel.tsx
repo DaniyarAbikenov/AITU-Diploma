@@ -8,6 +8,8 @@ import { Panel } from "../shared";
 import { FormError } from "./forms";
 import { confirmed } from "./hooks";
 import { SharingPanel } from "./SharingPanel";
+import { SessionsPanel, TwoFactorPanel } from "./SessionsPanel";
+import { PrivacyPanel } from "./PrivacyPanel";
 
 const t = ru.privacy;
 
@@ -15,7 +17,7 @@ const t = ru.privacy;
  * Everything about who can get in, in one block of the profile: the password, leaving this device, access of other
  * people to chosen accounts, and the deletion of the account. The block has its own address: /navigator?tab=profile#security.
  */
-export function SecurityPanel() {
+export function SecurityPanel({ email }: { email: string }) {
   const qc = useQueryClient();
   const [form, setForm] = useState<"password" | "delete" | null>(null);
   const leave = async () => {
@@ -94,7 +96,10 @@ export function SecurityPanel() {
         {password.isSuccess && <p className="nav-small">{t.passwordChanged}</p>}
         <FormError error={password.error || removeAccount.error} />
       </Panel>
+      <TwoFactorPanel />
+      <SessionsPanel />
       <SharingPanel />
+      <PrivacyPanel email={email} />
       <Panel title={t.dangerTitle}>
         <p className="nav-small">{t.deleteText}</p>
         <button

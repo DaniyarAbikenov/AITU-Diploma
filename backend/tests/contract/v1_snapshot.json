@@ -1,6 +1,7 @@
 {
  "routes": {
   "DELETE /assets/{asset_id}": "200 Ok",
+  "DELETE /auth/sessions/{session_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
@@ -26,6 +27,7 @@
   "GET /allocation-rules": "200 any",
   "GET /assets": "200 [AssetOut]",
   "GET /assets/options": "200 any",
+  "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
   "GET /cushion": "200 any",
@@ -103,6 +105,8 @@
   "POST /auth/logout": "200 Ok",
   "POST /auth/password": "200 AuthOut",
   "POST /auth/register": "201 AuthOut",
+  "POST /auth/sessions/all": "200 Ok",
+  "POST /auth/sessions/others": "200 Ok",
   "POST /categories": "201 CategoryOut",
   "POST /daily-needs": "201 Ok",
   "POST /goals": "201 Ok",
@@ -139,6 +143,7 @@
   "POST /transfers/pair": "200 [TransactionOut]",
   "PUT /admin/variables/{key}": "200 VariableOut",
   "PUT /allocation-rules": "200 any",
+  "PUT /categories/order": "200 [CategoryOut]",
   "PUT /daily-needs/{need_id}": "200 Ok",
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
@@ -617,6 +622,13 @@
    "model_version": "string",
    "scenario": "[BalancePointOut]"
   },
+  "SessionOut": {
+   "createdAt": "string",
+   "current": "boolean?",
+   "device": "null | string?",
+   "expiresAt": "string",
+   "id": "string"
+  },
   "SettlementOut": {
    "amount": "integer | number",
    "period": "string",
@@ -706,6 +718,7 @@
    "outId": "string"
   },
   "UserOut": {
+   "avatar": "null | string?",
    "city": "string",
    "consentAt": "null | string?",
    "consentVersion": "null | string?",
@@ -713,8 +726,10 @@
    "email": "string",
    "essentialExpenses": "integer | null | number?",
    "id": "string",
+   "language": "string?",
    "mustChangePassword": "boolean?",
    "name": "string",
+   "phone": "null | string?",
    "pinnedToday": "null | string?",
    "plannedIncome": "integer | null | number?",
    "role": "string?",
