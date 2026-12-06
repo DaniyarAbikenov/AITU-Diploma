@@ -50,6 +50,8 @@ class User(Base):
     # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
     role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # set for an administrator created from the environment: the password was set by whoever deployed, the person is asked to change it
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # consent to personal data processing: when and to which text version (NULL = not given yet)
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)

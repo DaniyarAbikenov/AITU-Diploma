@@ -286,3 +286,83 @@ def test_account_deletion_keeps_the_audit_trail_of_staff(client):
     with SessionLocal() as db:
         assert db.scalar(select(AuditLog.id).where(AuditLog.subject_id == u["id"])) is not None
         assert db.scalar(select(User.id).where(User.id == u["id"])) is None
+
+
+# ---- the first administrator
+def test_signup_cannot_choose_operator_or_admin(client):
+    for role in ("operator", "admin"):
+        body = {"email": f"s-{uuid.uuid4().hex[:6]}@example.com", "password": PW, "name": "x", "consent": True, "role": role}
+        assert client.post(f"{API}/auth/register", json=body).status_code == 422
+
+
+def test_only_admin_changes_roles(client):
+    op, u, other = person(client, "operator"), person(client), person(client)
+    for who in (u, op):
+        r = client.patch(f"{API}/admin/users/{other['id']}", headers=who["h"], json={"role": "admin"})
+        assert r.status_code == 403
+    adm = person(client, "admin")
+    assert client.patch(f"{API}/admin/users/{other['id']}", headers=adm["h"], json={"role": "operator"}).status_code == 200
+
+
+def _db_user(email):
+    with SessionLocal() as db:
+        return db.scalar(select(User).where(User.email == email))
+
+
+def test_make_admin_promotes_keeps_password_and_creates(client, monkeypatch):
+    from app import make_admin
+
+    u = person(client)
+    assert make_admin.main([u["email"]]) == 0
+    assert _db_user(u["email"]).role == "admin"
+    r = client.post(f"{API}/auth/login", json={"email": u["email"], "password": PW})
+    assert r.status_code == 200 and r.json()["user"]["role"] == "admin"
+    assert client.get(f"{API}/me", headers=u["h"]).status_code == 401  # old session ended: the role applies at sign-in
+    # a new user: the password comes from the environment variable or the prompt, a weak one is refused
+    new = f"n-{uuid.uuid4().hex[:6]}@example.com"
+    monkeypatch.setenv("ADMIN_PASSWORD", "12345")
+    assert make_admin.main([new]) == 1 and _db_user(new) is None
+    monkeypatch.setenv("ADMIN_PASSWORD", PW)
+    assert make_admin.main([new]) == 0
+    assert _db_user(new).role == "admin" and not _db_user(new).must_change_password
+
+
+def test_bootstrap_from_env_is_idempotent_and_only_without_admins(client, monkeypatch):
+    from app.services.admin_bootstrap import bootstrap_from_env
+
+    email = f"boot-{uuid.uuid4().hex[:6]}@example.com"
+    monkeypatch.setenv("ADMIN_BOOTSTRAP_EMAIL", email)
+    with SessionLocal() as db:
+        assert bootstrap_from_env(db) is None  # only the email: nothing happens
+        monkeypatch.setenv("ADMIN_BOOTSTRAP_PASSWORD", PW)
+        assert bootstrap_from_env(db) is None  # an administrator already exists
+        from sqlalchemy import update
+        db.execute(update(User).where(User.role == "admin").values(role="user"))  # a system with none
+        db.commit()
+        assert bootstrap_from_env(db) == "created"
+        assert bootstrap_from_env(db) is None  # the second start changes nothing
+    u = _db_user(email)
+    assert u.role == "admin" and u.must_change_password
+    # signs in with the given password, is told to change it, and the flag goes away once changed
+    r = client.post(f"{API}/auth/login", json={"email": email, "password": PW})
+    assert r.status_code == 200 and r.json()["user"]["mustChangePassword"] is True
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    new_pw = "another-pass-345"
+    assert client.post(f"{API}/auth/password", headers=h, json={"current": PW, "new": new_pw}).status_code == 200
+    assert _db_user(email).must_change_password is False
+
+
+def test_bootstrap_does_not_log_the_password(client, monkeypatch, caplog):
+    from sqlalchemy import update
+
+    from app.services.admin_bootstrap import bootstrap_from_env
+
+    email = f"log-{uuid.uuid4().hex[:6]}@example.com"
+    monkeypatch.setenv("ADMIN_BOOTSTRAP_EMAIL", email)
+    monkeypatch.setenv("ADMIN_BOOTSTRAP_PASSWORD", "unique-Secret-987")
+    with SessionLocal() as db:
+        db.execute(update(User).where(User.role == "admin").values(role="user"))
+        db.commit()
+        with caplog.at_level("DEBUG"):
+            assert bootstrap_from_env(db) == "created"
+    assert "unique-Secret-987" not in caplog.text

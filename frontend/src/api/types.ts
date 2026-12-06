@@ -9,6 +9,8 @@ export interface User {
   timezone?: string; pinnedToday?: string | null; plannedIncome?: number | null; essentialExpenses?: number | null; workHours?: number | null;
   /** admin | operator | user | observer; consentAt = when the consent to data processing was given. */
   role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null;
+  /** An administrator created from the environment: asked to change the password after the first sign-in. */
+  mustChangePassword?: boolean;
 }
 export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours">>;
 export type AccountKind = "current" | "savings" | "deposit" | "cash";

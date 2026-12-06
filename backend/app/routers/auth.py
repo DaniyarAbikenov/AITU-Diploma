@@ -76,7 +76,7 @@ def user_out(db: Session, u: User) -> UserOut:
     return UserOut(id=str(u.id), email=u.email, name=u.name, city=u.city, timezone=u.timezone or "Asia/Almaty",
                    pinnedToday=p.isoformat() if (p := pinned_today(u)) else None,
                    plannedIncome=_major(basis.income(snap)["valueMinor"]), essentialExpenses=_major(snap.essential_minor),
-                   workHours=u.work_hours_month, role=u.role,
+                   workHours=u.work_hours_month, role=u.role, mustChangePassword=bool(u.must_change_password),
                    consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version)
 
 
@@ -136,6 +136,7 @@ def change_password(body: PasswordChangeIn, request: Request, u: User = Depends(
     if why := passwords.problem_with(body.new, u.email):
         raise ApiError(422, why)
     u.password_hash = hash_password(body.new)
+    u.must_change_password = False
     revoke_sessions(db, u.id)
     db.commit()
     return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=onboarded(db, u))

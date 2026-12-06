@@ -708,6 +708,7 @@
    "email": "string",
    "essentialExpenses": "integer | null | number?",
    "id": "string",
+   "mustChangePassword": "boolean?",
    "name": "string",
    "pinnedToday": "null | string?",
    "plannedIncome": "integer | null | number?",

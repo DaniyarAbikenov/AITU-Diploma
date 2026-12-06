@@ -54,6 +54,7 @@ class UserOut(BaseModel):
     essentialExpenses: int | float | None = None
     workHours: int | None = None
     role: str = "user"
+    mustChangePassword: bool = False
     consentAt: str | None = None
     consentVersion: str | None = None
 

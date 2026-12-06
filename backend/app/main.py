@@ -29,6 +29,7 @@ from app.routers import (
     transfers,
 )
 from app.seed import ensure_reference_data, seed_all
+from app.services import admin_bootstrap
 from app.services import imports as imports_svc
 from app.services import nbk
 
@@ -62,6 +63,7 @@ async def lifespan(_: FastAPI):
             seed_all(db)
         else:
             ensure_reference_data(db)
+        admin_bootstrap.bootstrap_from_env(db)
     task = asyncio.create_task(_rates_loop()) if settings.nbk_rates else None
     yield
     if task:

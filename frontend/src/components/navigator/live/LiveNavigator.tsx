@@ -73,7 +73,11 @@ export function LiveNavigator({
         name={name}
         footer={footer}
         error={
-          API_MODE === "mock" ? <p className="nav-warning">{ru.mode.mockWarning}</p> : undefined
+          API_MODE === "mock" ? (
+            <p className="nav-warning">{ru.mode.mockWarning}</p>
+          ) : meQ.data?.mustChangePassword ? (
+            <p className="nav-warning">{ru.privacy.mustChangePassword}</p>
+          ) : undefined
         }
         overlay={
           toast && (
