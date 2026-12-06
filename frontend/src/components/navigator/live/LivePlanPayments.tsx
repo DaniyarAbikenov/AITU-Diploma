@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import type { IncomeIn, IncomeSource } from "@/api/types";
+import type { IncomeIn, IncomeKind, IncomeSource } from "@/api/types";
 import {
   Dialog,
   DialogContent,
@@ -42,9 +42,10 @@ export function LivePlanPayments({
   );
 }
 
+const INCOME_KINDS: IncomeKind[] = ["salary", "family_help", "rental", "other"];
 const num = (v: FormDataEntryValue | null) => (v === null || v === "" ? null : Number(v));
 
-function IncomeDialog({
+export function IncomeDialog({
   value,
   onClose,
   onSaved,
@@ -81,6 +82,7 @@ function IncomeDialog({
               amount: Number(f.get("amount")),
               amountMin: num(f.get("min")),
               amountMax: num(f.get("max")),
+              kind: String(f.get("kind")) as IncomeKind,
             };
             if (v.amountMin != null && v.amountMax != null && v.amountMin > v.amountMax) {
               setError("Минимум больше максимума.");
@@ -99,6 +101,17 @@ function IncomeDialog({
               defaultValue={current?.name ?? "Зарплата"}
             />
           </label>
+          <label className="nav-field">
+            {ru.incomeKind.label}
+            <select name="kind" defaultValue={current?.kind ?? "salary"}>
+              {INCOME_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {ru.incomeKind[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="nav-small">{ru.incomeKind.familyHint}</p>
           <label className="nav-field">
             {t.incomeDay}
             <input

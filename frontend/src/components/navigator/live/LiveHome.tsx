@@ -14,6 +14,7 @@ import { LiveHero } from "./LiveHero";
 import { InsightsPanel } from "./LiveInsights";
 import { liveOpRows } from "./live-rows";
 import { IncomeSplitPanel } from "./MoneyPlan";
+import { StaleReminder } from "./StaleReminder";
 import type { LiveProps } from "./types";
 
 const t = ru.live.home;
@@ -73,6 +74,8 @@ export function LiveHome(props: LiveProps) {
   const hasOps = (recent.data?.length ?? 0) > 0;
   const resilience = useQuery({ ...q.resilience, enabled: hasOps && snap.usable.length > 0 });
   const money_ = useQuery(q.moneyPlan);
+  const capital = useQuery(q.capital);
+  const withAssets = capital.data && capital.data.assets > 0 ? capital.data : null;
   const short = (money_.data?.expected?.deficit ?? 0) > 0;
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
@@ -113,9 +116,23 @@ export function LiveHome(props: LiveProps) {
     {
       key: "accounts",
       label: t.capitalTitle,
-      value: snap.usable.length ? money(snap.total ?? 0) : undefined,
+      value:
+        withAssets?.total != null
+          ? money(withAssets.total)
+          : snap.usable.length
+            ? money(snap.total ?? 0)
+            : undefined,
       hint: (
         <>
+          {withAssets && (
+            <p>
+              {ru.assets.capitalLine(
+                money(withAssets.accounts ?? 0),
+                money(withAssets.assets),
+                money(withAssets.liens),
+              )}
+            </p>
+          )}
           {!snap.usable.length && (
             <Missing action={t.noAccountsAction} onAction={() => go("profile")}>
               {t.noAccounts}
@@ -132,7 +149,17 @@ export function LiveHome(props: LiveProps) {
   return (
     <OverviewScreen
       hero={<LiveHero {...props} />}
-      attention={<IncomeSplitPanel notify={props.notify} />}
+      attention={
+        <>
+          <StaleReminder
+            accounts={accounts}
+            today={today}
+            userId={props.me.id}
+            notify={props.notify}
+          />
+          <IncomeSplitPanel notify={props.notify} />
+        </>
+      }
       goals={{
         rows: goals.slice(0, 3).map((g) => ({
           ...g,

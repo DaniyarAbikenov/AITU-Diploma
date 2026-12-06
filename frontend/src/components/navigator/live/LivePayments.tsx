@@ -298,6 +298,9 @@ export function IncomesPanel({
             <div className="nav-live-row" key={i.id}>
               <div>
                 <strong>{i.name}</strong> <DecisionPill r={i} labels={ru.live.home.incomeStatus} />
+                {i.kind && i.kind !== "salary" && (
+                  <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
+                )}
                 <p className="nav-small">{t.monthly(i.dayOfMonth)}</p>
                 <ReceiptLines source={i} max={1} />
               </div>

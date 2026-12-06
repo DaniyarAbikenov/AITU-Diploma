@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Plus } from "lucide-react";
-import { api } from "@/api/client";
+import { api, q } from "@/api/client";
 import type {
   Account,
   AccountCurrency,
@@ -27,6 +27,8 @@ import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
 import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
 import { CategoriesPanel } from "./Categories";
+import { AssetsPanel } from "./AssetsPanel";
+import { BankReportPanel } from "./BankReport";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -45,6 +47,7 @@ const opt = (v: FormDataEntryValue | null) =>
 
 export function LiveProfile({ me, accounts, obligations, today, notify, go }: LiveProps) {
   const qc = useQueryClient();
+  const assetsQ = useQuery(q.assets);
   const saveMe = useMutation({
     mutationFn: (p: ProfilePatch) => api.updateMe(p),
     onSuccess: (u) => {
@@ -155,6 +158,14 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
         text="Они добавляются и меняются в одном месте, в «Плане»."
         go={go}
       />
+      <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
+      <BankReportPanel />
+      <Panel title={ru.onboarding.setupTitle}>
+        <p className="nav-small">{ru.onboarding.setupText}</p>
+        <a className="nav-secondary" href="/onboarding">
+          {ru.onboarding.setupLink}
+        </a>
+      </Panel>
       <CategoriesPanel notify={notify} />
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />
@@ -461,7 +472,7 @@ function AvailabilityFields({ a }: { a?: Account }) {
   );
 }
 
-function NewAccount({ today, notify }: { today: string; notify: (m: string) => void }) {
+export function NewAccount({ today, notify }: { today: string; notify: (m: string) => void }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const create = useMutation({

@@ -4,7 +4,7 @@ import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
-  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
+  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
 import { liveSnapshot } from "@/lib/navigator-live";
 
@@ -118,6 +118,7 @@ export const db = {
     { id: "g1", name: "Подушка безопасности", target: 2_400_000, saved: 860_000, monthly: 90_000, deadline: "2027-12" },
     { id: "g2", name: "Отпуск в Турции", target: 900_000, saved: 310_000, monthly: 60_000, deadline: "2027-06" },
   ] as Goal[],
+  assets: [] as Asset[],
   scenarios: [] as SavedScenario[],
   dismissed: new Set<string>(),
   planned: [] as PlannedPayment[],
@@ -159,6 +160,37 @@ export function createAccount(a: AccountIn): Account {
   if (r && a.balance != null) Object.assign(acc, { balanceKzt: Math.round(a.balance * r), currentBalanceKzt: Math.round(a.balance * r) });
   accounts.push(acc);
   return acc;
+}
+const equityOf = (a: Omit<Asset, "equity">) => a.value - (a.encumbered ? a.debt ?? 0 : 0);
+export function addAsset(a: AssetIn): Asset {
+  const n: Asset = { ...a, id: "as" + Date.now(), monthlyIncome: a.producesIncome ? a.monthlyIncome ?? null : null, debt: a.encumbered ? a.debt ?? null : null, equity: 0 };
+  n.equity = equityOf(n);
+  db.assets.push(n);
+  return n;
+}
+export function updateAsset(id: string, p: Partial<AssetIn>): Asset {
+  const a = db.assets.find((x) => x.id === id)!;
+  Object.assign(a, p);
+  if (!a.producesIncome) a.monthlyIncome = null;
+  if (!a.encumbered) a.debt = null;
+  a.equity = equityOf(a);
+  return a;
+}
+export function capital(): Capital {
+  const known = accounts.filter((a) => a.confirmed && a.balanceKnown);
+  const acc = known.length ? known.reduce((x, a) => x + (a.currentBalanceKzt ?? a.balance), 0) : null;
+  const assets = db.assets.reduce((x, a) => x + a.value, 0), liens = db.assets.reduce((x, a) => x + (a.encumbered ? a.debt ?? 0 : 0), 0);
+  return { asOf: AS_OF, accounts: acc, assets, liens, total: acc === null ? null : acc + assets - liens };
+}
+export function bankReport(sections: ReportSection[]): BankReport {
+  const c = capital();
+  const inc = db.income.filter((i) => i.confirmed && !i.rejected), ob = db.obligations.filter((o) => o.confirmed && !o.rejected);
+  const r: BankReport = { asOf: AS_OF, generatedOn: AS_OF, name: db.me.name, modelVersion: "demo", sections, dataThrough: null, currency: "KZT" };
+  if (sections.includes("resilience")) r.resilience = null;
+  if (sections.includes("income")) r.income = { items: inc.map((i) => ({ name: i.name, kind: i.kind ?? "salary", amount: i.amount, amountMin: i.amountMin ?? null, amountMax: i.amountMax ?? null, dayOfMonth: i.dayOfMonth })), monthly: inc.reduce((x, i) => x + i.amount, 0), monthlyLow: inc.reduce((x, i) => x + (i.amountMin ?? i.amount), 0) };
+  if (sections.includes("obligations")) r.obligations = { items: ob.map((o) => ({ name: o.name, kind: o.kind, amount: o.amount, debtLeft: o.debtLeft ?? null })), monthly: ob.reduce((x, o) => x + o.amount, 0), debtLeft: ob.reduce((x, o) => x + (o.debtLeft ?? 0), 0) };
+  if (sections.includes("capital")) r.capital = { accounts: accounts.filter((a) => a.confirmed && a.balanceKnown).map((a) => ({ bank: a.bank, name: a.name, kind: a.kind ?? null, balance: a.currentBalanceKzt ?? a.balance, asOf: a.balanceAsOf ?? null })), assets: db.assets, accountsTotal: c.accounts, assetsTotal: c.assets, liens: c.liens, total: c.total };
+  return r;
 }
 export function addCheckpoint(id: string, cp: { balance: number; asOf: string; source?: "manual" | "statement" }): Account {
   const acc = accounts.find((a) => a.id === id)!;

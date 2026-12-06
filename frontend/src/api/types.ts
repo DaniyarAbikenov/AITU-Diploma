@@ -129,6 +129,7 @@ export interface DtiPoint {
 export interface DtiPayment { id: string; date: string; merchant: string; amount: number }
 
 export interface IncomeSource {
+  kind?: IncomeKind;
   id: string; name: string; amount: number; dayOfMonth: number; confirmed: boolean; rejected?: boolean;
   /** Payout varies: cautious plans use amountMin (FR-29). */
   amountMin?: number | null; amountMax?: number | null;
@@ -136,7 +137,27 @@ export interface IncomeSource {
   receipts?: IncomeReceipt[];
 }
 export interface IncomeReceipt { transactionId: string; date: string; amount: number; currency: string; merchant: string; period: string }
-export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & { amountMin?: number | null; amountMax?: number | null };
+export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & { amountMin?: number | null; amountMax?: number | null; kind?: IncomeKind };
+
+/** Type of an income: help from relatives counts only when the user marks it. */
+export type IncomeKind = "salary" | "family_help" | "rental" | "other";
+
+export type AssetKind = "property" | "vehicle" | "other";
+/** Property the user owns: counts in capital, never in the liquid money. `equity` = value minus the lien. */
+export interface Asset {
+  id: string; kind: AssetKind; name: string; value: number; valuedOn: string;
+  producesIncome: boolean; monthlyIncome?: number | null; encumbered: boolean; debt?: number | null; equity: number;
+}
+export type AssetIn = Omit<Asset, "id" | "equity">;
+export interface Capital { asOf: string; accounts: number | null; assets: number; liens: number; total: number | null }
+export type ReportSection = "resilience" | "income" | "obligations" | "capital";
+export interface BankReport {
+  asOf: string; generatedOn: string; name: string; modelVersion: string; sections: ReportSection[]; dataThrough: string | null; currency: "KZT";
+  resilience?: { score: number; pShortfall: number; runwayMonths: number; components: { name: string; status: Status; value: string }[] } | null;
+  income?: { items: { name: string; kind: IncomeKind; amount: number; amountMin: number | null; amountMax: number | null; dayOfMonth: number }[]; monthly: number | null; monthlyLow: number | null };
+  obligations?: { items: { name: string; kind: Obligation["kind"]; amount: number; debtLeft: number | null }[]; monthly: number | null; debtLeft: number | null };
+  capital?: { accounts: { bank: string; name: string; kind: AccountKind | null; balance: number | null; asOf: string | null }[]; assets: Asset[]; accountsTotal: number | null; assetsTotal: number | null; liens: number | null; total: number | null };
+}
 
 export interface ResilienceComponent { key: string; name: string; status: Status; value: string; explain: string; action: string }
 export interface Resilience extends Forecasted { score: number; pShortfall: number; runwayMonths: number; components: ResilienceComponent[] }

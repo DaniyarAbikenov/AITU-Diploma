@@ -9,6 +9,7 @@ import { GoalsScreen } from "../screens/GoalsScreen";
 import { Panel } from "../shared";
 import { Missing, Preliminary } from "./common";
 import { ContributeDialog, ContributionHistory } from "./GoalContribute";
+import { GoalForm } from "./GoalForm";
 import type { LiveGoal, LiveProps } from "./types";
 
 const t = ru.live.goals;
@@ -18,17 +19,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
   const onGoalAccounts = snap.onGoalAccounts;
   const qc = useQueryClient();
   const [formOpen, setFormOpen] = useState(false),
-    [name, setName] = useState(""),
     [investing, setInvesting] = useState<string | null>(null);
-  const add = useMutation({
-    mutationFn: api.addGoal,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["goals"] });
-      setFormOpen(false);
-      setName("");
-      notify(ru.live.profile.saved);
-    },
-  });
   const remove = useMutation({
     mutationFn: api.deleteGoal,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["goals"] }),
@@ -108,76 +99,12 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
           )}
           {formOpen && (
             <Panel title={t.add}>
-              <div className="nav-actions">
-                {t.suggestions.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className="nav-secondary"
-                    onClick={() => setName(s)}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-              <form
-                className="nav-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = new FormData(e.currentTarget);
-                  add.mutate({
-                    name: String(f.get("name")).trim(),
-                    target: Number(f.get("target")),
-                    saved: Number(f.get("saved") || 0),
-                    monthly: Number(f.get("monthly") || 0),
-                    deadline: String(f.get("deadline")),
-                  });
-                }}
-              >
-                <label className="nav-field">
-                  {t.name}
-                  <input
-                    name="name"
-                    required
-                    maxLength={200}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </label>
-                <label className="nav-field">
-                  {t.target}
-                  <input name="target" type="number" min={1} step={1} required />
-                </label>
-                <label className="nav-field">
-                  {t.saved}
-                  <input name="saved" type="number" min={0} step={1} placeholder="0" />
-                </label>
-                <label className="nav-field">
-                  {t.monthly}
-                  <input name="monthly" type="number" min={0} step={1} />
-                </label>
-                <label className="nav-field">
-                  {t.deadline}
-                  <input name="deadline" type="month" required min={today.slice(0, 7)} />
-                </label>
-                <div className="nav-actions">
-                  <button className="nav-primary" disabled={add.isPending}>
-                    {ru.common.save}
-                  </button>
-                  <button
-                    type="button"
-                    className="nav-secondary"
-                    onClick={() => setFormOpen(false)}
-                  >
-                    {ru.common.cancel}
-                  </button>
-                </div>
-                {add.isError && (
-                  <p className="nav-error" role="alert">
-                    {add.error.message}
-                  </p>
-                )}
-              </form>
+              <GoalForm
+                today={today}
+                notify={notify}
+                onDone={() => setFormOpen(false)}
+                onCancel={() => setFormOpen(false)}
+              />
             </Panel>
           )}
         </>

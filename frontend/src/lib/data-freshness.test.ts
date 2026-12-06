@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Account } from "@/api/types";
-import { dataFreshness } from "./data-freshness";
+import { dataFreshness, remindSnoozed, snoozeReminder, staleBalances } from "./data-freshness";
 
 const acc = (balanceAsOf: string | null, over: Partial<Account> = {}): Account =>
   ({
@@ -38,5 +38,36 @@ describe("dataFreshness", () => {
   it("is stale without any usable account or without a date", () => {
     expect(dataFreshness([], "2026-12-06")).toEqual({ stale: true, through: null });
     expect(dataFreshness([acc(null, { balanceKnown: true })], "2026-12-06").stale).toBe(true);
+  });
+});
+
+describe("staleBalances", () => {
+  it("lists accounts older than three days or without a date, the oldest first", () => {
+    const list = staleBalances(
+      [
+        acc("2026-12-04", { id: "a" }),
+        acc("2026-12-01", { id: "b" }),
+        acc(null, { id: "c" }),
+        acc("2026-12-02", { id: "d" }),
+      ],
+      "2026-12-06",
+    );
+    expect(list.map((x) => x.account.id)).toEqual(["c", "b", "d"]);
+    expect(list[1].daysOld).toBe(5);
+  });
+  it("keeps quiet for fresh data, deposits and accounts the user has not confirmed", () => {
+    expect(staleBalances([acc("2026-12-03")], "2026-12-06")).toEqual([]);
+    expect(staleBalances([acc("2026-11-01", { kind: "deposit" })], "2026-12-06")).toEqual([]);
+    expect(staleBalances([acc("2026-11-01", { confirmed: false })], "2026-12-06")).toEqual([]);
+  });
+});
+
+describe("snooze", () => {
+  it("hides the nudge for the rest of the day only", () => {
+    expect(remindSnoozed("u1", "2026-12-06")).toBe(false);
+    snoozeReminder("u1", "2026-12-06");
+    expect(remindSnoozed("u1", "2026-12-06")).toBe(true);
+    expect(remindSnoozed("u1", "2026-12-07")).toBe(false);
+    expect(remindSnoozed("u2", "2026-12-06")).toBe(false);
   });
 });

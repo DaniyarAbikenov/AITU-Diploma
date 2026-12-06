@@ -17,6 +17,8 @@ const MONEY_KEYS = [
   "calendar",
   "moneyPlan",
   "goals",
+  "assets",
+  "capital",
   "me",
   "monthEnd",
   "categories",

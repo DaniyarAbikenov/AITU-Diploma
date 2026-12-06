@@ -166,10 +166,16 @@ export const api = {
   setTxGoal: (txId: string, goalId: string | null) => call<T.Transaction>(`/transactions/${txId}/goal`, () => m.setTxGoal(txId, goalId), body("PUT", { goalId })),
   addGoal: (g: Omit<T.Goal, "id">) => call("/goals", () => { m.db.goals.push({ ...g, id: "g" + Date.now() }); return { ok: true }; }, body("POST", g)),
   deleteGoal: (id: string) => call("/goals/" + id, () => { m.db.goals = m.db.goals.filter((g) => g.id !== id); return { ok: true }; }, { method: "DELETE" }),
+  assets: () => call<T.Asset[]>("/assets", () => m.db.assets),
+  addAsset: (a: T.AssetIn) => call<T.Asset>("/assets", () => m.addAsset(a), body("POST", a)),
+  updateAsset: (id: string, a: Partial<T.AssetIn>) => call<T.Asset>("/assets/" + id, () => m.updateAsset(id, a), body("PATCH", a)),
+  deleteAsset: (id: string) => call("/assets/" + id, () => { m.db.assets = m.db.assets.filter((x) => x.id !== id); return { ok: true }; }, { method: "DELETE" }),
+  capital: () => call<T.Capital>("/capital", m.capital),
+  bankReport: (sections: T.ReportSection[]) => call<T.BankReport>("/report/bank?sections=" + sections.join(","), () => m.bankReport(sections)),
   deleteAccount: (password: string) => call("/me/delete-account", () => ({ ok: true }), body("POST", { password })),
   /** Everything stored about the person (JSON from the server, without the password hash). */
   exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
-  deleteAllData: () => call("/me", () => { m.db.transactions = []; m.db.goals = []; m.db.scenarios = []; return { ok: true }; }, { method: "DELETE" }),
+  deleteAllData: () => call("/me", () => { m.db.transactions = []; m.db.goals = []; m.db.assets = []; m.db.scenarios = []; return { ok: true }; }, { method: "DELETE" }),
 };
 
 export const q = {
@@ -203,6 +209,8 @@ export const q = {
   personalInflation: queryOptions({ queryKey: ["personalInflation"], queryFn: api.personalInflation }),
   cityPrices: (city: string) => queryOptions({ queryKey: ["cityPrices", city], queryFn: () => api.cityPrices(city) }),
   goals: queryOptions({ queryKey: ["goals"], queryFn: api.goals }),
+  assets: queryOptions({ queryKey: ["assets"], queryFn: api.assets }),
+  capital: queryOptions({ queryKey: ["capital"], queryFn: api.capital }),
   transferCandidates: queryOptions({ queryKey: ["transactions", "candidates"], queryFn: api.transferCandidates }),
   ruleVariables: queryOptions({ queryKey: ["ruleVariables"], queryFn: api.ruleVariables, staleTime: Infinity }),
   dtiPayments: (month: string) => queryOptions({ queryKey: ["dti", "payments", month], queryFn: () => api.dtiPayments(month) }),
