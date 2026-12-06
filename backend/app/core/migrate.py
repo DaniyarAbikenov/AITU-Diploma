@@ -39,4 +39,45 @@ def add_missing_columns(engine: Engine) -> list[str]:
                 added.append(f"{table.name}.{col.name}")
     if added:
         log.info("Added columns: %s", ", ".join(added))
+    relax_not_null(engine)
     return added
+
+
+# Columns that used to be NOT NULL and are now optional (the model says nullable, an old database still says NOT NULL).
+# Making a column optional only widens what the table accepts, so older code keeps working (expand step).
+RELAXED = (("transactions", "account_id"),)
+
+
+def relax_not_null(engine: Engine) -> list[str]:
+    insp = inspect(engine)
+    done: list[str] = []
+    for table, column in RELAXED:
+        if not insp.has_table(table):
+            continue
+        col = next((c for c in insp.get_columns(table) if c["name"] == column), None)
+        if col is None or col["nullable"]:
+            continue
+        if engine.dialect.name == "sqlite":
+            _rebuild_sqlite(engine, table)
+        else:
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN {column} DROP NOT NULL"))
+        done.append(f"{table}.{column}")
+    if done:
+        log.info("Made optional: %s", ", ".join(done))
+    return done
+
+
+def _rebuild_sqlite(engine: Engine, table: str) -> None:
+    """SQLite cannot drop NOT NULL in place: copy the rows aside, recreate the table from the model, copy back.
+    All in one transaction, so a failure leaves the old table untouched."""
+    meta = Base.metadata.tables[table]
+    have = {c["name"] for c in inspect(engine).get_columns(table)}
+    cols = ", ".join(c.name for c in meta.columns if c.name in have)
+    with engine.begin() as conn:
+        conn.execute(text(f"DROP TABLE IF EXISTS {table}_old"))
+        conn.execute(text(f"CREATE TABLE {table}_old AS SELECT {cols} FROM {table}"))
+        conn.execute(text(f"DROP TABLE {table}"))
+        meta.create(conn)
+        conn.execute(text(f"INSERT INTO {table} ({cols}) SELECT {cols} FROM {table}_old"))
+        conn.execute(text(f"DROP TABLE {table}_old"))

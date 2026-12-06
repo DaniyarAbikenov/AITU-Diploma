@@ -44,7 +44,7 @@ export function SetAsidePanel({ go }: { go: (tab: Tab) => void }) {
           action={t.addNeeds}
           onAction={() =>
             go(
-              a.missing.includes("income") && !a.missing.includes("needs") ? "payments" : "profile",
+              "payments",
             )
           }
         >
@@ -414,7 +414,7 @@ export function EverydayPanel({ go }: { go: (tab: Tab) => void }) {
       {data.needToday !== null ? (
         <p>{e.compare(money(f.perDay), money(data.needToday))}</p>
       ) : (
-        <Missing action={e.toNeeds} onAction={() => go("profile")}>
+        <Missing action={e.toNeeds} onAction={() => go("payments")}>
           {e.noNeed}
         </Missing>
       )}

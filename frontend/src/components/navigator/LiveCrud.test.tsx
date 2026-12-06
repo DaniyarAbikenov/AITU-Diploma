@@ -388,7 +388,7 @@ describe("obligations and planned items", () => {
 describe("foreign-currency accounts", () => {
   it("adds a USD account and shows its tenge equivalent with the NBK rate date", async () => {
     await open("Профиль");
-    fireEvent.click(await screen.findByRole("button", { name: /Добавить счёт/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Добавить вручную/ }));
     fireEvent.change(screen.getByLabelText("Банк или место хранения"), {
       target: { value: "Freedom Bank" },
     });
@@ -412,6 +412,133 @@ describe("foreign-currency accounts", () => {
     fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
     fireEvent.click(planNav().getByRole("button", { name: "Цены и курс" }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
+  });
+});
+
+describe("account cards", () => {
+  it("shows two cards, opens one context and returns to the cards after saving", async () => {
+    await open("Профиль");
+    expect(await screen.findByRole("button", { name: /Загрузить/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Добавить вручную/ }));
+    // the other card is not shown while one context is open
+    expect(screen.queryByRole("button", { name: /Загрузить/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Банк или место хранения"), {
+      target: { value: "Наличные" },
+    });
+    fireEvent.change(screen.getByLabelText("Название счёта"), { target: { value: "Кошелёк" } });
+    const form = screen.getByLabelText("Название счёта").closest("form")!;
+    fireEvent.change(within(form).getByLabelText("Сумма (в валюте счёта)"), {
+      target: { value: "5000" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(accounts.find((a) => a.name === "Кошелёк")).toBeTruthy());
+    expect(await screen.findByRole("button", { name: /Загрузить/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Добавить вручную/ })).toBeInTheDocument();
+  });
+  it("opens the statement context and goes back without saving", async () => {
+    await open("Профиль");
+    fireEvent.click(await screen.findByRole("button", { name: /Загрузить/ }));
+    expect(screen.queryByRole("button", { name: /Добавить вручную/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Назад" }));
+    expect(await screen.findByRole("button", { name: /Добавить вручную/ })).toBeInTheDocument();
+  });
+  it("edits name, bank and balance of an account in one form", async () => {
+    await open("Профиль");
+    const name = accounts[0].name;
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Изменить$/ }))[0]);
+    const form = screen.getByRole("form", { name: new RegExp(`Изменить: ${name}`) });
+    fireEvent.change(within(form).getByLabelText("Название счёта"), {
+      target: { value: "Переименован" },
+    });
+    fireEvent.change(within(form).getByLabelText("Банк или место хранения"), {
+      target: { value: "Другой банк" },
+    });
+    fireEvent.change(within(form).getByLabelText("Сумма (в валюте счёта)"), {
+      target: { value: "777" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(accounts.find((a) => a.name === "Переименован")).toMatchObject({
+        bank: "Другой банк",
+        balance: 777,
+      }),
+    );
+  });
+});
+
+describe("deleting an account", () => {
+  const snapshot = () => ({
+    accounts: structuredClone(accounts),
+    transactions: structuredClone(db.transactions),
+  });
+  const restore = (x: ReturnType<typeof snapshot>) => {
+    accounts.splice(0, accounts.length, ...x.accounts);
+    db.transactions = x.transactions;
+  };
+  const removeFirst = async () => {
+    await open("Профиль");
+    const name = accounts[0].name;
+    fireEvent.click((await screen.findAllByRole("button", { name: "Удалить счёт" }))[0]);
+    const d = within(await screen.findByRole("dialog"));
+    await d.findByText(/У счёта операций:/);
+    return { d, name };
+  };
+  it("keeps the operations without an account when the person chooses so", async () => {
+    const before = snapshot();
+    try {
+      const id = accounts[0].id;
+      const n = db.transactions.filter((t) => t.accountId === id).length;
+      expect(n).toBeGreaterThan(0);
+      const { d, name } = await removeFirst();
+      expect(d.getByRole("button", { name: "Удалить счёт" })).toBeDisabled(); // a choice is needed
+      fireEvent.click(d.getByLabelText("Оставить операции без счёта"));
+      fireEvent.click(d.getByRole("button", { name: "Удалить счёт" }));
+      await waitFor(() => expect(accounts.some((a) => a.id === id)).toBe(false));
+      expect(db.transactions.filter((t) => t.accountId === null)).toHaveLength(n);
+      expect(await screen.findByText(`Операций без счёта: ${n}`, { exact: false })).toBeInTheDocument();
+      expect(name).toBeTruthy();
+    } finally {
+      restore(before);
+    }
+  });
+  it("moves the operations to another account", async () => {
+    const before = snapshot();
+    try {
+      const [from, to] = [accounts[0], accounts.find((a) => a.id !== accounts[0].id && a.currency === accounts[0].currency)!];
+      const n = db.transactions.filter((t) => t.accountId === from.id).length;
+      const had = db.transactions.filter((t) => t.accountId === to.id).length;
+      const { d } = await removeFirst();
+      fireEvent.click(d.getByLabelText("Перенести на другой счёт"));
+      fireEvent.change(d.getByLabelText("Перенести на счёт"), { target: { value: to.id } });
+      fireEvent.click(d.getByRole("button", { name: "Удалить счёт" }));
+      await waitFor(() => expect(accounts.some((a) => a.id === from.id)).toBe(false));
+      expect(db.transactions.filter((t) => t.accountId === to.id)).toHaveLength(had + n);
+    } finally {
+      restore(before);
+    }
+  });
+  it("deletes the operations only after the number of them is typed in", async () => {
+    const before = snapshot();
+    try {
+      const id = accounts[0].id;
+      const n = db.transactions.filter((t) => t.accountId === id).length;
+      const total = db.transactions.length;
+      const { d } = await removeFirst();
+      fireEvent.click(d.getByLabelText("Удалить вместе со счётом"));
+      const go = d.getByRole("button", { name: "Удалить счёт" });
+      expect(go).toBeDisabled();
+      const field = d.getByLabelText(`Для подтверждения введите число операций: ${n}`);
+      fireEvent.change(field, { target: { value: String(n + 1) } });
+      expect(go).toBeDisabled();
+      expect(d.getByText("Число не совпадает с количеством операций.")).toBeInTheDocument();
+      fireEvent.change(field, { target: { value: String(n) } });
+      expect(go).toBeEnabled();
+      fireEvent.click(go);
+      await waitFor(() => expect(accounts.some((a) => a.id === id)).toBe(false));
+      expect(db.transactions).toHaveLength(total - n);
+    } finally {
+      restore(before);
+    }
   });
 });
 
@@ -619,5 +746,40 @@ describe("register of categories", () => {
     });
     fireEvent.click(d.getByRole("button", { name: "Создать" }));
     await waitFor(() => expect(select.selectedOptions[0]?.text).toBe("Подарки"));
+  });
+});
+
+describe("payment cards: icons and decisions", () => {
+  const rowOf = async (name: string) =>
+    (await screen.findAllByText(name)).map((e) => e.closest(".nav-live-row")).find(Boolean) as HTMLElement;
+
+  it("a payment the user entered is confirmed at once: no pill, no reject, delete stays", async () => {
+    db.obligations.push({ id: "own", name: "Моя рассрочка", kind: "installment", amount: 20_000, dayOfMonth: 7, confirmed: true });
+    await openPayments();
+    const row = within(await rowOf("Моя рассрочка"));
+    expect(row.queryByText("Подтверждено")).toBeNull();
+    expect(row.queryByRole("button", { name: /Не мой платёж|Отклонить|Это мой платёж/ })).toBeNull();
+    expect(row.getByRole("button", { name: "Удалить" })).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Изменить" })).toBeInTheDocument();
+  });
+
+  it("a payment found in a statement can be confirmed or called not mine, and says what it does meanwhile", async () => {
+    await openPayments();
+    const row = within(await rowOf("Yandex Plus"));
+    expect(row.getByText(/Найден по выписке/)).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Это мой платёж" })).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Не мой платёж" })).toBeInTheDocument();
+  });
+
+  it("the actions are icons with a name and a hint (aria-describedby; shown on hover, focus and long press)", async () => {
+    db.obligations.push({ id: "own2", name: "Моя аренда", kind: "rent", amount: 90_000, dayOfMonth: 7, confirmed: true });
+    await openPayments();
+    const row = within(await rowOf("Моя аренда"));
+    for (const name of ["Отметить оплаченным", "Привязка", "Изменить сумму", "Изменить", "Удалить"]) {
+      const b = row.getByRole("button", { name });
+      expect(b.textContent).toBe("");
+      expect(b).toHaveAccessibleDescription(/.{10,}/);
+    }
+    expect(row.getAllByRole("tooltip", { hidden: true }).length).toBeGreaterThanOrEqual(5);
   });
 });

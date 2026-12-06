@@ -26,17 +26,38 @@ class Shocks:
         return bool(self.fx or self.inflation or self.income_cut or self.job_loss_months)
 
 
-def fixed_flow(ctx: Context, d: date, income_mult: float = 1.0, job_loss: bool = False) -> float:
+def obligation_flow(ctx: Context, d: date) -> float:
     total = 0.0
-    for inc in ctx.incomes:
-        if d.day == clamp_day(d.year, d.month, inc.day):
-            total += 0.0 if job_loss else inc.amount * income_mult
     for ob in ctx.obligations:
         if ob.ends_at and month_key(d) > ob.ends_at:
             continue
         if d.day == clamp_day(d.year, d.month, ob.day):
             total -= ob.due(month_key(d))
     return total
+
+
+def draw_income(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
+    """(n, days) matrix of income arrivals; column i is day as_of + i + 1. Confirmed payouts always arrive, within their
+    range; expected and planned ones exist in a draw with their probability (see engine/income_model.py). The draws
+    do not depend on the shocks, so base and scenario share them."""
+    rng = np.random.default_rng(seed + 7919)
+    out = np.zeros((n, days))
+    for p in ctx.income_payouts:
+        exists = rng.random(n) < p.prob if p.prob < 1 else np.ones(n, dtype=bool)
+        if p.monthly:
+            for i in range(days):
+                d = ctx.as_of + timedelta(days=i + 1)
+                if d.day == clamp_day(d.year, d.month, p.day):
+                    amount = p.lo + (p.hi - p.lo) * rng.random(n) if p.hi > p.lo else np.full(n, p.lo)
+                    out[:, i] += np.where(exists, amount, 0.0)
+        else:
+            first = (p.on - ctx.as_of).days
+            span = (p.on_to - p.on).days if p.on_to else 0
+            amount = p.lo + (p.hi - p.lo) * rng.random(n) if p.hi > p.lo else np.full(n, p.lo)
+            col = first + (rng.random(n) * (span + 1)).astype(int) if span else np.full(n, first)
+            ok = exists & (col >= 1) & (col <= days)  # an income due today is already in the balance
+            out[np.flatnonzero(ok), col[ok] - 1] += amount[ok]
+    return out
 
 
 def var_multiplier(ctx: Context, shocks: Shocks, day_idx: int) -> float:
@@ -71,11 +92,12 @@ def simulate(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None =
     paths[:, 0] = ctx.balance
     income_mult = 1.0 - shocks.income_cut / 100
     job_days = int(round(shocks.job_loss_months * 30))
+    income = draw_income(ctx, days, n, seed) * income_mult
+    income[:, :min(job_days, days)] = 0.0
     bal = np.full(n, ctx.balance)
     for i in range(1, days + 1):
         d = ctx.as_of + timedelta(days=i)
-        flow = fixed_flow(ctx, d, income_mult, job_loss=i <= job_days)
-        bal = bal + flow - spend[:, i - 1] * var_multiplier(ctx, shocks, i)
+        bal = bal + income[:, i - 1] + obligation_flow(ctx, d) - spend[:, i - 1] * var_multiplier(ctx, shocks, i)
         paths[:, i] = bal
     return paths
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Banknote, CalendarClock, Plus, RotateCcw } from "lucide-react";
 import { api } from "@/api/client";
 import type { Obligation } from "@/api/types";
 import { ru } from "@/i18n/ru";
@@ -9,6 +9,7 @@ import { money } from "../model";
 import { Panel } from "../shared";
 import { FormError, ObligationDialog, Shell } from "./forms";
 import { useWrite } from "./hooks";
+import { IconAction } from "./IconAction";
 import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.obChange;
@@ -198,23 +199,28 @@ export function CloseButtons({
   return (
     <>
       {!over && (
-        <button type="button" className="nav-secondary" onClick={() => changes.amount(o.id)}>
-          {t.amount}
-        </button>
+        <IconAction
+          icon={Banknote}
+          label={t.amount}
+          tip={ru.paymentIcons.amountTip}
+          onClick={() => changes.amount(o.id)}
+        />
       )}
       {over ? (
-        <button
-          type="button"
-          className="nav-text-button"
+        <IconAction
+          icon={RotateCcw}
+          label={t.reopen}
+          tip={ru.paymentIcons.reopenTip}
           disabled={changes.reopen.isPending}
           onClick={() => changes.reopen.mutate(o.id)}
-        >
-          {t.reopen}
-        </button>
+        />
       ) : (
-        <button type="button" className="nav-text-button" onClick={() => changes.close(o.id)}>
-          {o.endsAt ? t.term : t.close}
-        </button>
+        <IconAction
+          icon={CalendarClock}
+          label={o.endsAt ? t.term : t.close}
+          tip={o.endsAt ? ru.paymentIcons.termTip : ru.paymentIcons.closeTip}
+          onClick={() => changes.close(o.id)}
+        />
       )}
     </>
   );

@@ -72,7 +72,7 @@ def r020(s: Snapshot) -> Signal:
     if not s.accounts:
         return not_ready("R020", "нет счетов")
     cur = {a.id: a.currency for a in s.accounts}
-    bad = [t for t in s.transactions if t.currency != cur.get(t.account_id) and not s.is_own_transfer(t)]
+    bad = [t for t in s.transactions if t.account_id is not None and t.currency != cur.get(t.account_id) and not s.is_own_transfer(t)]
     return Signal("R020", ready=True, triggered=bool(bad), evidence_valid=True, values={"mismatch": len(bad)},
                   evidence_ids=[f"transaction:{t.id}" for t in bad[:20]],
                   summary=f"{ops(len(bad))} в валюте, отличной от валюты своего счёта: они не входят в итоги в тенге."

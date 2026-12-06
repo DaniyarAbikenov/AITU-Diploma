@@ -14,9 +14,9 @@ export function liveOpRows(
   const acc = new Map(accounts.map((a) => [a.id, a]));
   return rows.map((x) => {
     const kind = txKind(x),
-      a = acc.get(x.accountId),
+      a = x.accountId ? acc.get(x.accountId) : undefined,
       own = kind === "transfer_own";
-    const name = a ? bankName(a.bank) : "—";
+    const name = a ? bankName(a.bank) : x.accountId === null ? ru.accountDelete.noAccount : "—";
     const other = x.counterAccountId ? acc.get(x.counterAccountId) : undefined;
     // a move between own accounts says where the money left and where it came
     const where = !own

@@ -3,6 +3,7 @@ The 0-100 index is a transparent weighted sum of components; thresholds and weig
 documented in docs/architecture.md section 4.6."""
 from dataclasses import dataclass
 
+from app.engine import income_model
 from app.engine.montecarlo import Shocks
 from app.services.ledger import Context, month_has_data, monthly_totals
 
@@ -31,7 +32,8 @@ class Result:
 
 
 def _monthly_income(ctx: Context) -> float:
-    declared = sum(i.amount for i in ctx.incomes)
+    """Expected monthly income: confirmed sources in full, the rest discounted by their probability."""
+    declared = income_model.month_expected(ctx.income_payouts)
     if declared > 0:
         return declared
     totals = [v["income"] for v in monthly_totals(ctx, 3).values() if v["income"] > 0]

@@ -10,6 +10,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
+import { PlanBasisPanel } from "./PlanBasis";
+import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
 import type { LiveProps } from "./types";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -24,12 +26,16 @@ export function LivePlanPayments({
   accounts,
   today,
   notify,
+  go,
 }: LiveProps) {
   const [editing, setEditing] = useState<IncomeSource | "new" | null>(null);
   return (
     <>
       <IncomesPanel incomes={incomes} onEdit={setEditing} notify={notify} />
       <ObligationsPanel obligations={obligations} notify={notify} />
+      <PlanBasisPanel today={today} notify={notify} go={go} />
+      <NeedsPanel obligations={obligations} notify={notify} />
+      <PayoutRulesPanel notify={notify} />
       <PlannedPanel planned={planned} accounts={accounts} today={today} notify={notify} />
       <IncomeDialog
         value={editing}

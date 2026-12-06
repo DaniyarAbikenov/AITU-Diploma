@@ -63,6 +63,7 @@ export const api = {
     if (f.to) p.set("date_to", f.to);
     if (f.account) p.set("account", f.account);
     if (f.bank) p.set("bank", f.bank);
+    if (f.unassigned) p.set("unassigned", "true");
     if (f.q) p.set("q", f.q);
     return call<T.Transaction[]>("/transactions?" + p, () => m.filterTransactions(f));
   },
@@ -72,6 +73,13 @@ export const api = {
   voidTx: (id: string, voided: boolean) => call<T.Transaction>(`/transactions/${id}/${voided ? "void" : "restore"}`, () => Object.assign(m.db.transactions.find((x) => x.id === id)!, { voided }), { method: "POST" }),
   txHistory: (id: string) => call<T.TransactionEdit[]>(`/transactions/${id}/history`, () => []),
   moveOperations: (fromId: string, toId: string) => call(`/accounts/${fromId}/move-operations`, () => { m.db.transactions.forEach((t) => { if (t.accountId === fromId) t.accountId = toId; }); return { ok: true }; }, body("POST", { targetAccountId: toId })),
+  accountUsage: (id: string) => call<T.AccountUsage>(`/accounts/${id}/usage`, () => m.accountUsage(id)),
+  removeAccount: (id: string, c?: T.AccountDeleteChoice) => {
+    const p = new URLSearchParams();
+    if (c) { p.set("operations", c.operations); if (c.operations === "move") p.set("moveTo", c.moveTo); if (c.operations === "delete") p.set("confirmCount", String(c.confirmCount)); }
+    return call<T.AccountDeleteResult>(`/accounts/${id}${p.size ? `?${p}` : ""}`, () => m.removeAccount(id, c), { method: "DELETE" });
+  },
+  attachOperations: (accountId: string, ids?: string[]) => call<{ attached: number }>("/transactions/attach", () => m.attachOperations(accountId, ids), body("POST", { accountId, ...(ids ? { ids } : {}) })),
   createTransfer: (tr: T.TransferIn) => call<T.Transaction[]>("/transfers", () => m.createTransfer(tr), body("POST", tr)),
   pairTransfer: (p: T.TransferPairIn) => call<T.Transaction[]>("/transfers/pair", () => m.pairTransfer(p), body("POST", p)),
   transferCandidates: () => call<T.TransferCandidate[]>("/transfers/candidates", () => []),

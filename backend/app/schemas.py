@@ -242,7 +242,7 @@ class TransactionOut(BaseModel):
     currency: str
     merchant: str
     categoryId: str
-    accountId: str
+    accountId: str | None = None  # null = an operation without an account (its account was deleted)
     needsReview: bool
     internal: bool = False
     # effective operation type: the user's decision if any, otherwise derived from the import
@@ -370,6 +370,33 @@ class ImportPreviewOut(BaseModel):
 
 class MoveOperationsIn(InModel):
     targetAccountId: str
+
+
+class AttachOperationsIn(InModel):
+    """Attach operations without an account to one of the user's accounts: the listed ones, or all when omitted."""
+    accountId: str
+    ids: list[str] | None = Field(default=None, max_length=5000)
+
+
+class AttachOperationsOut(BaseModel):
+    attached: int
+
+
+class AccountUsageOut(BaseModel):
+    """What hangs on an account: shown before it is deleted, so the person knows what each choice touches."""
+    operations: int
+    transferLegs: int  # operations that are one side of a move between own accounts
+    imports: int
+    plannedPayments: int  # planned payments that pay from this account
+    shares: int  # observers who can read it
+    checkpoints: int
+    goalMoves: int  # operations put towards a goal
+
+
+class AccountDeleteOut(BaseModel):
+    operations: int  # how many operations the choice touched
+    mode: Literal["none", "detach", "move", "delete"]
+    dissolvedTransfers: int = 0  # moves whose two sides ended on one account: they are plain history now
 
 
 class ImportJsonIn(InModel):
@@ -610,6 +637,7 @@ class ObligationOut(BaseModel):
     amountHistory: list["ObligationAmountOut"] = []  # changes of the entered amount, oldest first
     confirmed: bool
     rejected: bool = False
+    detected: bool = False  # found in a statement (a proposal to confirm); false = the user entered it
     categoryId: str | None = None
     debtLeft: int | float | None = None
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
@@ -776,6 +804,7 @@ class IncomeSourceOut(BaseModel):
     dayOfMonth: int
     confirmed: bool
     rejected: bool = False
+    detected: bool = False  # found in a statement (a proposal to confirm); false = the user entered it
     amountMin: int | float | None = None
     amountMax: int | float | None = None
     kind: IncomeKind = "salary"

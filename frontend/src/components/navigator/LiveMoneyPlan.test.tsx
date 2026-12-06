@@ -22,6 +22,8 @@ function storage() {
 }
 async function open(tab?: string) {
   await signIn("mock@example.com");
+  // «Платежи и доходы» is a view of the plan: it is reached by its address, as an old profile link is
+  if (tab === "Платежи и доходы") window.history.replaceState(null, "", "/navigator?tab=payments");
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -39,6 +41,7 @@ const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;
 
 beforeEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   vi.stubGlobal("localStorage", storage());
   vi.stubGlobal("sessionStorage", storage());
   vi.stubGlobal("confirm", () => true);
@@ -139,16 +142,16 @@ describe("money plan on the overview and in Plan", () => {
   });
 });
 
-describe("needs and rules in the profile", () => {
+describe("needs and rules in «Платежи и доходы»", () => {
   it("applies the suggested everyday need only by the button", async () => {
-    await open("Профиль");
+    await open("Платежи и доходы");
     const button = await screen.findByRole("button", { name: /Добавить как/ });
     expect(db.needs).toHaveLength(0);
     fireEvent.click(button);
     await waitFor(() => expect(db.needs).toMatchObject([{ amount: 8_000, period: "day" }]));
   });
   it("converts a need between a day and a month by the days of the month", async () => {
-    await open("Профиль");
+    await open("Платежи и доходы");
     fireEvent.click(await screen.findByRole("button", { name: /Добавить потребность/ }));
     const p = within(panel(screen.getByText("Ежедневные потребности")));
     fireEvent.change(p.getByLabelText("Сумма, ₸"), { target: { value: "5000" } });
@@ -158,7 +161,7 @@ describe("needs and rules in the profile", () => {
     expect(p.getByText(/2\s000 ₸ в день/)).toBeInTheDocument();
   });
   it("adds a payout rule", async () => {
-    await open("Профиль");
+    await open("Платежи и доходы");
     fireEvent.click(await screen.findByRole("button", { name: /Добавить правило/ }));
     const p = within(panel(screen.getByText("Что делать с каждой зарплатой")));
     fireEvent.change(p.getByLabelText("Значение"), { target: { value: "3" } });
@@ -185,7 +188,7 @@ describe("essential expenses are computed", () => {
         perMonth: 155_000,
       },
     ];
-    await open("Профиль");
+    await open("Платежи и доходы");
     const b = await block();
     expect(b.getByText(/рассчитано автоматически/)).toBeInTheDocument();
     expect(b.getByText(/5\s000 ₸ × (28|29|30|31) дн\./)).toBeInTheDocument();
@@ -198,9 +201,25 @@ describe("essential expenses are computed", () => {
   });
   it("says that only payments are known instead of passing a partial sum off as the whole", async () => {
     db.obligations[0].confirmed = true;
-    await open("Профиль");
+    await open("Платежи и доходы");
     const b = await block();
     expect(b.getByText(/Учтены только платежи/)).toBeInTheDocument();
     expect(b.getByText(/посчитана только часть/)).toBeInTheDocument();
+  });
+});
+
+describe("old profile addresses", () => {
+  it("open the new place of a moved block", async () => {
+    window.history.replaceState(null, "", "/navigator?tab=profile#needs");
+    await open();
+    expect(await screen.findByText("Ежедневные потребности")).toBeInTheDocument();
+    expect(window.location.search).toBe("?tab=payments");
+    expect(window.location.hash).toBe("");
+  });
+  it("leave the profile in the profile for accounts", async () => {
+    window.history.replaceState(null, "", "/navigator?tab=profile&section=finance");
+    await open();
+    expect(await screen.findByText("Основная валюта: тенге, ₸.")).toBeInTheDocument();
+    expect(screen.queryByText("Ежедневные потребности")).toBeNull();
   });
 });

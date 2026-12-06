@@ -18,3 +18,6 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# internal agent notes, never committed
+/AGENTS.md

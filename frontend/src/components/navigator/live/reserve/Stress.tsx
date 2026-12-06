@@ -19,7 +19,10 @@ const monthsOrBeyond = (v: number | null | undefined, horizon: number) =>
 function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
   if (r.missing.length || !r.cushionMonths || !r.runwayMonths || !r.gapProbability || !r.limit)
     return (
-      <Missing action={ru.reserve.cushion.fix} onAction={() => go("profile")}>
+      <Missing
+        action={r.missing.includes("cash") ? ru.reserve.cushion.fix : ru.reserve.cushion.fixExpenses}
+        onAction={() => go(r.missing.includes("cash") ? "profile" : "payments")}
+      >
         {t.missing}
       </Missing>
     );
@@ -48,7 +51,11 @@ function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
     {
       key: "probability",
       label: `${t.probability} ${t.horizon(r.horizonMonths)}`,
-      base: formatPercent(r.gapProbability.base),
+      base: (
+        <NumberRef id="gap_probability">
+          {formatPercent(r.gapProbability.base)}
+        </NumberRef>
+      ),
       stress: formatPercent(r.gapProbability.stress),
       cls: worse(r.gapProbability.base, r.gapProbability.stress),
     },

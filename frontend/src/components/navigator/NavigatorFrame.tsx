@@ -44,22 +44,22 @@ export function ModeSwitch({ mode, onMode }: { mode: NavMode; onMode: (m: NavMod
   );
 }
 
-/** Always in sight at the top of every screen: ends the session here and on the server. */
-export function LogoutButton() {
+/** Ends the session here and on the server: under "Questions and answers" in the sidebar, in "More" on a phone. */
+export function LogoutButton({ className = "" }: { className?: string }) {
   const session = useSession();
   const qc = useQueryClient();
   if (!session) return null;
   return (
     <button
       type="button"
-      className="nav-logout"
+      className={className}
       onClick={async () => {
         await signOut();
         qc.clear();
         window.location.href = "/";
       }}
     >
-      <LogOut size={16} aria-hidden="true" /> {ru.nav.logout}
+      <LogOut size={18} aria-hidden="true" /> {ru.nav.logout}
     </button>
   );
 }
@@ -129,6 +129,7 @@ function PhoneBar({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
               </button>
             ),
           )}
+          <LogoutButton />
         </DialogContent>
       </Dialog>
     </nav>
@@ -209,6 +210,7 @@ export function NavigatorFrame({
               {label}
             </button>
           ))}
+          <LogoutButton />
         </div>
       </aside>
       <div className="nav-workspace">
@@ -219,7 +221,6 @@ export function NavigatorFrame({
               {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
             </span>
           )}
-          <LogoutButton />
         </header>
         <main className="nav-main">
           <div className="nav-page-heading">

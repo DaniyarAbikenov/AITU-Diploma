@@ -4,16 +4,18 @@ Everything is read from the same Snapshot the overview uses (cash from the same 
 the numbers agree with the screens and with the «Откуда это число» cards. Amounts out are in tenge (major units).
 """
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from fractions import Fraction
 
 from sqlalchemy import select
 
 from app.core.money import to_major
+from app.engine.income_model import CONFIRMED, Payout
 from app.insights.snapshot import Snapshot
 from app.models import Asset
 from app.services import basis as basis_svc
+from app.services import expected_income
 from app.services import safe_to_spend as sts_svc
 from app.services.ledger import add_months, month_key
 from app.stress import config, debts, engine
@@ -65,14 +67,27 @@ class Base:
     income_high: int | None
     assets: list[Asset]
     missing: list[str]
+    expected: list[Payout] = field(default_factory=list)  # income that is not confirmed, counted with a discount
+
+    def month_of(self, d: date) -> int:
+        return (d.year - self.s.as_of.year) * 12 + d.month - self.s.as_of.month + 1
 
     def plan(self, rng: random.Random | None = None, income: bool = True) -> engine.Plan:
-        inc = 0
+        """Confirmed income in full (within its range), expected income by probability: with no generator its expected
+        value, with one a draw in which the source exists or not (see engine/income_model.py)."""
+        inc, by_month = 0, {}
         if income and self.income_low is not None:
             hi = self.income_high if self.income_high is not None else self.income_low
             inc = round(_mid(self.income_low, hi)) if rng is None else round(rng.uniform(self.income_low, hi))
+        for p in self.expected if income else ():
+            lo, hi = p.lo * 100, p.hi * 100
+            got = p.prob * _mid(lo, hi) if rng is None else rng.uniform(lo, hi) if rng.random() < p.prob else 0.0
+            if p.monthly:
+                inc += round(got)
+            elif (m := self.month_of(p.on)) >= 1:
+                by_month[m] = by_month.get(m, 0) + round(got)
         return engine.Plan(self.cash_minor or 0, inc, self.expense_minor or 0, self.debt_minor,
-                           [sale_item(self.cfg, a, rng) for a in self.assets])
+                           [sale_item(self.cfg, a, rng) for a in self.assets], by_month)
 
 
 def base_of(s: Snapshot) -> Base:
@@ -84,7 +99,9 @@ def base_of(s: Snapshot) -> Base:
                if o.confirmed and o.kind in LOAN_KINDS and o.active_in(s.month))
     exp = s.essential_minor
     missing = [m for m, bad in (("cash", cash is None), ("expenses", exp is None or exp <= 0)) if bad]
-    return Base(s, cfg, cash, exp, debt, inc["lowMinor"], inc["highMinor"], assets_of(s), missing)
+    expected = [p for p in expected_income.load(s.db, s.user, s.as_of, cfg["model"]["horizonMonths"] * 31)
+                if p.status != CONFIRMED]
+    return Base(s, cfg, cash, exp, debt, inc["lowMinor"], inc["highMinor"], assets_of(s), missing, expected)
 
 
 def asset_row(cfg: dict, a: Asset, as_of: date) -> dict:
@@ -196,14 +213,14 @@ def run_scenario(s: Snapshot, sc: dict) -> dict:
            "source": b.cfg["source"], "status": b.cfg["status"], "version": b.cfg["version"], "modelVersion": MODEL,
            "needsVerification": sc.get("needsVerification", ""),
            "effects": [describe(e) for e in sc["effects"]], "missing": b.missing, "horizonMonths": m["horizonMonths"],
-           "draws": m["draws"], "notes": []}
+           "draws": m["draws"], "notes": [], "incomeBasis": income_basis(b)}
     if b.missing:
         return out
     mid = _mid_effects(sc["effects"])
     cap = m["cushionCapMonths"]
     # months without any income: shocks to income do not move it, one-off items, extra payments and asset hits do
-    seed = engine.seed_for(s.user.id, sc["id"])
-    base_gap = engine.gap_stats(lambda r: b.plan(r), [], m["horizonMonths"], m["draws"], seed)
+    seed = gap_seed(s)
+    base_gap = base_gap_of(b)
     fx_gap = engine.gap_stats(lambda r: b.plan(r), sc["effects"], m["horizonMonths"], m["draws"], seed)
     out["cushionMonths"] = {"base": round(_cushion_with(b, [], cap), 1), "stress": round(_cushion_with(b, mid, cap), 1)}
     out["runwayMonths"] = {"base": None if base_gap["medianMonth"] is None else round(base_gap["medianMonth"], 1),
@@ -213,13 +230,38 @@ def run_scenario(s: Snapshot, sc: dict) -> dict:
     out["limit"] = {"base": major(lb), "stress": major(ls)}
     out["level"] = ("risk" if fx_gap["probability"] >= 0.5 else "warn" if fx_gap["probability"] >= 0.1 else "ok")
     notes = out["notes"]
-    if b.income_low is None:
-        notes.append("Подтверждённого дохода нет: считаем, что дохода нет и в обычном месяце, поэтому потеря дохода ничего не меняет.")
+    if b.income_low is None and not b.expected:
+        notes.append("Дохода нет ни подтверждённого, ни ожидаемого: считаем, что его нет и в обычном месяце, поэтому потеря дохода ничего не меняет.")
+    elif b.income_low is None:
+        notes.append("Подтверждённого дохода нет: считаем только ожидаемый, с поправкой на вероятность. Подтвердите выплату в «План», и расчёт станет точнее.")
     if any(e["target"] == "asset" for e in sc["effects"]) and not b.assets:
         notes.append("Имущество не добавлено: удар по его стоимости не учтён.")
+    if b.expected:
+        notes.append(f"Неподтверждённый и плановый доход учтён с дисконтом (по вероятности, в среднем {major(income_basis(b)['expectedMonthly'] * 100)} ₸ в месяц): "
+                     "подтвердите выплаты в «План», и они войдут в полном размере.")
     notes.append("Вероятность — доля случайных розыгрышей (разброс дохода, сумм сценария, сроков и скидок при продаже), "
                  f"в которых деньги на счетах кончаются за {m['horizonMonths']} мес.; это не прогноз событий.")
     return out
+
+
+def gap_seed(s: Snapshot) -> int:
+    """One seed for every scenario of a user: the «base» column is then the same number everywhere and in its card."""
+    return engine.seed_for(s.user.id, "stress")
+
+
+def base_gap_of(b: Base) -> dict:
+    """Gap statistics of the plain plan (no scenario effects): the «base» column and its «Откуда это число» card."""
+    m = b.cfg["model"]
+    return engine.gap_stats(lambda r: b.plan(r), [], m["horizonMonths"], m["draws"], gap_seed(b.s))
+
+
+def income_basis(b: Base) -> dict:
+    """What income the probability counts on: confirmed in full, the rest discounted (engine/income_model.py)."""
+    exp = [{"name": p.name, "status": p.status, "probability": p.prob, "low": round(p.lo), "high": round(p.hi),
+            "expectedValue": round(p.expected), "monthly": p.monthly, "date": p.on.isoformat() if p.on else None}
+           for p in b.expected]
+    return {"confirmedLow": major(b.income_low), "confirmedHigh": major(b.income_high), "expected": exp,
+            "expectedMonthly": round(sum(p.expected for p in b.expected if p.monthly))}
 
 
 def _cushion_with(b: Base, effects: list[engine.Effect], cap: int) -> float:

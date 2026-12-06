@@ -56,7 +56,7 @@ export interface Category { id: string; name: string; color: string; custom?: bo
 export interface CategoryPatch { name?: string | null; hidden?: boolean }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
   id: string; date: string; amount: number; currency: string;
-  merchant: string; categoryId: string; accountId: string; needsReview: boolean; internal?: boolean;
+  merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
   kind?: TxKind; kindSource?: "user" | "auto";
   source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null; counterAccountId?: string | null; obligationId?: string | null; obligationName?: string | null;
@@ -77,7 +77,12 @@ export interface PlannedPayment {
 export type PlannedIn = Pick<PlannedPayment, "name" | "direction" | "amount" | "dueOn" | "repeat" | "mandatory" | "movable"> & { dueTo?: string | null; category?: string | null; accountId?: string | null };
 export type PlannedPatch = Partial<PlannedIn> & { cancelled?: boolean };
 export interface SettleIn { transactionId?: string; amount?: number; accountId?: string; date?: string }
-export interface TxQuery { from?: string; to?: string; account?: string; bank?: string; q?: string }
+export interface TxQuery { from?: string; to?: string; account?: string; bank?: string; q?: string; unassigned?: boolean }
+/** What is tied to an account: shown before it is deleted. */
+export interface AccountUsage { operations: number; transferLegs: number; imports: number; plannedPayments: number; shares: number; checkpoints: number; goalMoves: number }
+/** What to do with the operations of a deleted account: keep them without an account, move them, or delete them (the number is confirmed). */
+export type AccountDeleteChoice = { operations: "detach" } | { operations: "move"; moveTo: string } | { operations: "delete"; confirmCount: number };
+export interface AccountDeleteResult { operations: number; mode: "none" | "detach" | "move" | "delete"; dissolvedTransfers: number }
 
 export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; accountId?: string | null; accountName?: string | null }
 export interface ImportPreview {
@@ -123,7 +128,7 @@ export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown"
 export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax"; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax"; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
 export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }
@@ -137,6 +142,8 @@ export interface DtiPayment { id: string; date: string; merchant: string; amount
 export interface IncomeSource {
   kind?: IncomeKind;
   id: string; name: string; amount: number; dayOfMonth: number; confirmed: boolean; rejected?: boolean;
+  /** Found in a statement (a proposal to confirm); absent or false = the user entered it. */
+  detected?: boolean;
   /** Payout varies: cautious plans use amountMin (FR-29). */
   amountMin?: number | null; amountMax?: number | null;
   /** Income operations the user linked to this payout, the newest first; `period` is the payout date. */
@@ -244,7 +251,7 @@ export interface ExplainItem { label: string; amount: number | null; date: strin
 export interface ExplainInput { key: string; label: string; op: "plus" | "minus" | "info"; unit: string; amount: number | null; text: string | null; note: string | null; date: string | null; ref: ExplainRef | null; items: ExplainItem[] }
 export interface ExplainStep { label: string; expr: string | null; unit: string; amount: number | null; text: string | null }
 export interface Explain {
-  id: string; title: string; summary: string; unit: "money" | "days" | "months" | "points"; currency: string; value: number | null; subject: string | null;
+  id: string; title: string; summary: string; unit: "money" | "days" | "months" | "points" | "percent"; currency: string; value: number | null; subject: string | null;
   missing: string[]; how: string[]; asOf: string; modelVersion: string; calcVersion: string; formula: string; sources: string[];
   inputs: ExplainInput[]; steps: ExplainStep[]; notes: string[];
 }
@@ -264,9 +271,14 @@ export interface Cushion {
 }
 export interface StressCatalog { source: string; status: string; note: string; version: string; defaultsUsed: string[]; skipped: { id: string; reason: string }[]; scenarios: { id: string; title: string; description: string; needsVerification: string; effects: string[] }[] }
 export interface Before<T> { base: T; stress: T }
+export interface IncomeBasis {
+  confirmedLow: number | null; confirmedHigh: number | null; expectedMonthly: number;
+  expected: { name: string; status: "expected" | "planned"; probability: number; low: number; high: number; expectedValue: number; monthly: boolean; date: string | null }[];
+}
 export interface StressRun {
   id: string; title: string; description: string; asOf: string; source: string; status: string; version: string; modelVersion: string;
   effects: string[]; needsVerification: string; missing: string[]; horizonMonths: number; draws: number; notes: string[];
+  incomeBasis?: IncomeBasis;
   cushionMonths?: Before<number>; runwayMonths?: Before<number | null>; gapProbability?: Before<number>; limit?: Before<number | null>; level?: ReserveLevel;
 }
 export type DebtStrategy = "minimum" | "avalanche" | "snowball";

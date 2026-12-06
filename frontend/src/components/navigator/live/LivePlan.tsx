@@ -18,8 +18,8 @@ const known = (n: number | null | undefined, missing = "не задано") =>
 
 /** Where a figure of the plan basis came from, in a few words. */
 function sourceNote(source: string | undefined, auto: string, none: string) {
-  if (source === "manual" || source === "fallback") return "введено вручную в профиле";
-  if (source === "partial") return "не хватает ежедневных нужд, они задаются в профиле";
+  if (source === "manual" || source === "fallback") return "введено вручную в «Платежах и доходах»";
+  if (source === "partial") return "не хватает ежедневных нужд, они задаются в «Платежах и доходах»";
   return source === "auto" ? auto : none;
 }
 

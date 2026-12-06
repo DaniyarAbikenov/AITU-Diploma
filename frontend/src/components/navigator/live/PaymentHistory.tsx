@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CheckCheck, Undo2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import type { Obligation, PaymentStatus } from "@/api/types";
@@ -9,6 +10,7 @@ import { owedIn, todayIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
 import { FormError, Shell } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { IconAction } from "./IconAction";
 
 const t = ru.paidMarks;
 const OPEN: PaymentStatus[] = ["unpaid", "partial", "unknown"];
@@ -30,17 +32,16 @@ export function MarkPaidButton({ o, notify }: { o: Obligation; notify: (m: strin
   if (!marked && !owedIn(o, month)) return null;
   return (
     <>
-      <button
-        type="button"
-        className="nav-text-button"
+      <IconAction
+        icon={marked ? Undo2 : CheckCheck}
+        variant={marked ? "secondary" : "primary"}
+        label={marked ? t.unmark : t.mark}
+        tip={marked ? ru.paymentIcons.unmarkTip : ru.paymentIcons.markTip}
         disabled={save.isPending}
         onClick={() =>
-          (marked || confirmed(t.confirm(o.name))) &&
-          save.mutate({ id: o.id, month, paid: !marked })
+          (marked || confirmed(t.confirm(o.name))) && save.mutate({ id: o.id, month, paid: !marked })
         }
-      >
-        {marked ? t.unmark : t.mark}
-      </button>
+      />
       <FormError error={save.error} />
     </>
   );

@@ -180,6 +180,7 @@ def transfer_candidates(db: Session, user: User) -> list[tuple[Transaction, list
     amount and currency within +-1 day."""
     txs = db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.internal.is_(False),
                                                Transaction.user_kind.is_(None), Transaction.voided.is_(False),
+                                               Transaction.account_id.is_not(None),
                                                Transaction.category_id.in_(("transfers", "savings")))).all()
     outs = [t for t in txs if t.amount_minor < 0]
     ins = [t for t in txs if t.amount_minor > 0]
@@ -226,7 +227,7 @@ def link_conversions(db: Session, user: User) -> int:
     the statements may be loaded in any order."""
     deals: dict[str, list[Transaction]] = defaultdict(list)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.deal_ref.is_not(None),
-                                                  Transaction.transfer_group.is_(None), Transaction.voided.is_(False))):
+                                                  Transaction.account_id.is_not(None), Transaction.transfer_group.is_(None), Transaction.voided.is_(False))):
         deals[t.deal_ref].append(t)
     linked = 0
     for legs in deals.values():

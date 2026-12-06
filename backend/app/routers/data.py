@@ -31,13 +31,17 @@ from app.models import (
 )
 from app.parsers import sandbox, synthetic
 from app.schemas import (
+    AccountDeleteOut,
     AccountIn,
     AccountOut,
     AccountPatch,
+    AccountUsageOut,
+    AttachOperationsIn,
+    AttachOperationsOut,
     BulkCategorizeIn,
     CategoryIn,
-    CategoryOut,
     CategoryOrderIn,
+    CategoryOut,
     CategoryPatch,
     CheckpointIn,
     CheckpointOut,
@@ -55,10 +59,10 @@ from app.schemas import (
     TxGoalIn,
     TxKindIn,
 )
+from app.services import account_delete, imports, matching
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
-from app.services import imports, matching
 
 router = APIRouter(tags=["data"])
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -108,7 +112,7 @@ def _counter(t: Transaction, pairs: dict | None) -> int | None:
     if pairs is None:
         db = object_session(t)
         pairs = _pairs(db, t.user_id, t.transfer_group) if db is not None else {}
-    return next((a for i, a in pairs.get(t.transfer_group, []) if i != t.id and a != t.account_id), None)
+    return next((a for i, a in pairs.get(t.transfer_group, []) if i != t.id and a is not None and a != t.account_id), None)
 
 
 def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None,
@@ -125,7 +129,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
     corrected = t.source == "import" and (t.user_amount_minor is not None or t.user_booked_on is not None)
     original = {"amount": to_major(t.amount_minor), "date": t.booked_on.isoformat()} if corrected else None
     return TransactionOut(id=str(t.id), date=acc_svc.tx_date(t).isoformat(), amount=to_major(acc_svc.tx_amount(t)),
-                          currency=t.currency, merchant=t.merchant, categoryId=t.category_id, accountId=str(t.account_id),
+                          currency=t.currency, merchant=t.merchant, categoryId=t.category_id, accountId=str(t.account_id) if t.account_id else None,
                           needsReview=t.needs_review, internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
                           voided=t.voided, original=original, transferGroup=t.transfer_group,
@@ -207,6 +211,52 @@ def update_account(account_id: PathId, body: AccountPatch, u: User = Depends(cur
     matching.sync(db, u)  # the savings rule of the account may have changed
     db.commit()
     return acc_svc.account_out(db, a)
+
+
+@router.get("/accounts/{account_id}/usage", response_model=AccountUsageOut)
+def account_usage(account_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What is tied to the account: shown before deleting it."""
+    return account_delete.usage(db, _own_account(db, u, account_id))
+
+
+@router.delete("/accounts/{account_id}", response_model=AccountDeleteOut)
+def delete_account(account_id: PathId, operations: str | None = Query(default=None, max_length=10),
+                   moveTo: PathId | None = None, confirmCount: int | None = Query(default=None, ge=0, le=10**7),
+                   u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Delete an account. With no operations nothing else is needed. With operations `operations` says what to do:
+    `detach` (they stay without an account), `move` (to `moveTo`, same currency) or `delete` (they go with the
+    account; `confirmCount` must equal their number)."""
+    a = _own_account(db, u, account_id)
+    # PostgreSQL: one change at a time per account
+    db.execute(select(Account.id).where(Account.id == a.id).with_for_update())
+    dst = _own_account(db, u, moveTo) if moveTo is not None else None
+    out = account_delete.remove(db, u, a, operations, dst, confirmCount)
+    db.commit()
+    return out
+
+
+@router.post("/transactions/attach", response_model=AttachOperationsOut)
+def attach_operations(body: AttachOperationsIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Give operations that have no account (their account was deleted) to one of the user's accounts."""
+    acc = _own_account(db, u, n) if (n := parse_id(body.accountId)) else None
+    if acc is None:
+        raise ApiError(404, "Счёт не найден")
+    stmt = select(Transaction).where(Transaction.user_id == u.id, Transaction.account_id.is_(None))
+    if body.ids is not None:
+        wanted = [n for i in body.ids if (n := parse_id(i))]
+        stmt = stmt.where(Transaction.id.in_(wanted))
+    rows = list(db.scalars(stmt))
+    if any(t.currency != acc.currency for t in rows):
+        raise ApiError(422, "Операции другой валюты нельзя привязать к этому счёту")
+    for t in rows:
+        before = _snapshot(t)
+        t.account_id = acc.id
+        db.flush()
+        _audit(db, t, "update", before)
+    db.flush()
+    matching.sync(db, u)
+    db.commit()
+    return AttachOperationsOut(attached=len(rows))
 
 
 def _apply_availability(a: Account, body, sent: set[str]) -> None:
@@ -306,7 +356,7 @@ def delete_category(category_id: str, moveTo: str | None = Query(default=None, m
 
 @router.get("/transactions", response_model=list[TransactionOut])
 def transactions(date_from: date | None = None, date_to: date | None = None, category: str | None = None,
-                 account: PathId | None = None, bank: str | None = None, q: str | None = Query(default=None, max_length=200),
+                 account: PathId | None = None, unassigned: bool = False, bank: str | None = None, q: str | None = Query(default=None, max_length=200),
                  limit: int = Query(default=5000, ge=1, le=10000),
                  offset: int = Query(default=0, ge=0, le=10**9), u: User = Depends(current_user), db: Session = Depends(get_db)):
     stmt = select(Transaction).where(Transaction.user_id == u.id)
@@ -320,6 +370,8 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
         stmt = stmt.where(Transaction.category_id == category)
     if account:
         stmt = stmt.where(Transaction.account_id == account)
+    if unassigned:  # operations whose account was deleted
+        stmt = stmt.where(Transaction.account_id.is_(None))
     stmt = stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc())
     if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
         key = matching.search_key(q)

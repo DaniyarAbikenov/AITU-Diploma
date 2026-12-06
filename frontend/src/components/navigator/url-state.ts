@@ -11,8 +11,30 @@ const isTab = (v: string | null): v is Tab => tabs.some((t) => t.id === v);
 const params = () =>
   new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
 
+/**
+ * Blocks that used to live in the profile and now belong to other views. An old address names one of them by
+ * ?section= or by the anchor (#needs); it opens the new place. Currency and accounts stayed in the profile.
+ */
+const MOVED_FROM_PROFILE: Record<string, Tab> = {
+  basis: "payments",
+  needs: "payments",
+  rules: "payments",
+  payout: "payments",
+  history: "transactions",
+  categories: "transactions",
+};
+
+/** The new view for an old profile address, or null when the address still points at the profile. */
+export function movedFromProfile(): Tab | null {
+  if (typeof window === "undefined" || params().get("tab") !== "profile") return null;
+  const key = params().get("section") ?? window.location.hash.replace("#", "");
+  return MOVED_FROM_PROFILE[key] ?? null;
+}
+
 /** The view named by ?tab= (old values included), otherwise the overview. */
 export function tabFromUrl(): Tab {
+  const moved = movedFromProfile();
+  if (moved) return moved;
   const v = params().get("tab");
   if (v === "plan") return PLAN_VIEWS[0];
   if (v === "calendar") return "dates";
@@ -106,7 +128,11 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
   useEffect(() => {
     // an old address is rewritten to the current one without adding a history entry
     const raw = params().get("tab");
-    if (raw === "plan" || raw === "calendar")
+    const moved = movedFromProfile();
+    if (moved) {
+      writeUrl({ tab: moved, section: null }, "replace");
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    } else if (raw === "plan" || raw === "calendar")
       writeUrl(
         { tab: tabFromUrl(), view: raw === "calendar" ? "grid" : params().get("view") },
         "replace",

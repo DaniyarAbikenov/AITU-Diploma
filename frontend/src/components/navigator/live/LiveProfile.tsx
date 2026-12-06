@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, History, Pencil, Plus, Scale, Snowflake } from "lucide-react";
+import { ArrowRightLeft, Check, Pencil, Plus, Snowflake, Trash2 } from "lucide-react";
 import { api, q } from "@/api/client";
 import type {
   Account,
@@ -16,8 +16,6 @@ import { formatDay } from "@/lib/navigator-live";
 import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { KztHint, Missing } from "./common";
-import { PlanBasisPanel } from "./PlanBasis";
-import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { GeneralSection } from "./ProfileGeneral";
 import { useUrlParam } from "../url-state";
 import { StaffLink } from "./SharingPanel";
@@ -27,8 +25,11 @@ import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
 import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
-import { CategoriesPanel } from "./Categories";
 import { AssetsPanel } from "./AssetsPanel";
+import { AccountEditForm, AccountWays } from "./AccountWays";
+import { AccountDeleteDialog } from "./AccountDelete";
+import { IconAction } from "./IconAction";
+import { OrphanOperations } from "./OrphanOperations";
 import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
 import { CityPicker } from "../CityPicker";
@@ -48,7 +49,7 @@ const ZONES = [
 const opt = (v: FormDataEntryValue | null) =>
   v === null || String(v).trim() === "" ? null : Number(v);
 
-const SECTIONS = ["general", "security", "finance", "categories"] as const;
+const SECTIONS = ["general", "security", "finance"] as const;
 type Section = (typeof SECTIONS)[number];
 
 /** The open section lives in ?section=; the old address /navigator?tab=profile#security still opens "Безопасность". */
@@ -99,32 +100,22 @@ export function LiveProfile(props: LiveProps) {
         )}
         {section === "security" && <SecurityPanel email={me.email} />}
         {section === "finance" && <FinanceSection {...props} />}
-        {section === "categories" && (
-          <>
-            <p className="nav-small">{ru.prof.categoriesIntro}</p>
-            <CategoriesPanel notify={props.notify} />
-          </>
-        )}
       </div>
     </>
   );
 }
 
 /** Money settings: currency, accounts and cards, what the plan is built from, history of operations. */
-function FinanceSection({ accounts, obligations, today, notify, go }: LiveProps) {
+function FinanceSection({ accounts, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
   return (
     <>
       <p className="nav-small">{ru.prof.financeIntro}</p>
-      <Panel title={ru.prof.currencyTitle}>
-        <p>
-          <strong>{ru.prof.currencyBase}</strong>
-        </p>
-        <p className="nav-small">{ru.prof.currencyText}</p>
-      </Panel>
-      <PlanBasisPanel today={today} notify={notify} go={go} />
       <Panel title={t.accountsTitle}>
         <p className="nav-small">{ru.prof.methodsText}</p>
+        <p className="nav-small">
+          <strong>{ru.prof.currencyBase}.</strong> {ru.prof.currencyText}
+        </p>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (
@@ -134,7 +125,8 @@ function FinanceSection({ accounts, obligations, today, notify, go }: LiveProps)
         ) : (
           <Missing>{t.noAccounts}</Missing>
         )}
-        <NewAccount today={today} notify={notify} />
+        <OrphanOperations accounts={accounts} notify={notify} />
+        <AccountWays today={today} notify={notify} />
         <SavingsMasks notify={notify} />
         <details className="nav-small">
           <summary>{ru.dep.howTitle}</summary>
@@ -147,17 +139,7 @@ function FinanceSection({ accounts, obligations, today, notify, go }: LiveProps)
       </Panel>
       <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
       <BankReportPanel />
-      <NeedsPanel obligations={obligations} notify={notify} />
-      <PayoutRulesPanel notify={notify} />
       <InsightSettingsPanel notify={notify} />
-      <Panel title={ru.prof.historyTitle}>
-        <p className="nav-small">{ru.prof.historyText}</p>
-        <div className="nav-actions">
-          <button className="nav-secondary" onClick={() => go("transactions")}>
-            <History size={16} /> {ru.prof.historyOps}
-          </button>
-        </div>
-      </Panel>
     </>
   );
 }
@@ -174,9 +156,10 @@ function AccountRow({
   notify: (m: string) => void;
 }) {
   const qc = useQueryClient();
-  const [editBalance, setEditBalance] = useState(false),
-    [editAvail, setEditAvail] = useState(false),
-    [editName, setEditName] = useState(false);
+  const [editAvail, setEditAvail] = useState(false),
+    [editName, setEditName] = useState(false),
+    [moving, setMoving] = useState(false),
+    [removing, setRemoving] = useState(false);
   const done = () => {
     qc.invalidateQueries({ queryKey: ["accounts"] });
     qc.invalidateQueries({ queryKey: ["resilience"] });
@@ -189,14 +172,7 @@ function AccountRow({
     ) => api.updateAccount(a.id, p),
     onSuccess: done,
   });
-  const checkpoint = useMutation({
-    mutationFn: (cp: { balance: number; asOf: string }) => api.addCheckpoint(a.id, cp),
-    onSuccess: () => {
-      setEditBalance(false);
-      done();
-    },
-  });
-  const error = patch.error ?? checkpoint.error;
+  const error = patch.error;
   return (
     <div className="nav-live-row">
       <div>
@@ -272,34 +248,65 @@ function AccountRow({
       </label>
       <div className="nav-actions nav-account-actions">
         {!a.confirmed && (
-          <button
-            className="nav-primary"
+          <IconAction
+            icon={Check}
+            variant="primary"
+            label={ru.accountIcons.confirm}
+            tip={
+              !a.kind || a.balanceKnown === false
+                ? ru.accountIcons.confirmNeeds
+                : ru.accountIcons.confirmTip
+            }
             disabled={!a.kind || a.balanceKnown === false || patch.isPending}
-            title={!a.kind ? t.kindRequired : undefined}
             onClick={() => patch.mutate({ confirmed: true })}
-          >
-            <Check size={14} aria-hidden="true" /> {t.confirmAccount}
-          </button>
+          />
         )}
-        <button
-          className="nav-secondary"
+        <IconAction
+          icon={Pencil}
+          label={ru.accountIcons.edit}
+          tip={ru.accountIcons.editTip}
+          expanded={editName}
           onClick={() => setEditName(!editName)}
-          aria-expanded={editName}
-        >
-          <Pencil size={14} aria-hidden="true" /> {t.editName}
-        </button>
-        <button className="nav-secondary" onClick={() => setEditBalance(!editBalance)}>
-          <Scale size={14} aria-hidden="true" /> {t.setBalance}
-        </button>
-        <button
-          className="nav-secondary"
+        />
+        <IconAction
+          icon={Snowflake}
+          label={ru.accountIcons.availability}
+          tip={ru.accountIcons.availabilityTip}
+          expanded={editAvail}
           onClick={() => setEditAvail(!editAvail)}
-          aria-expanded={editAvail}
-        >
-          <Snowflake size={14} aria-hidden="true" /> {ru.dep.availability}
-        </button>
+        />
+        {all.length > 1 && (
+          <IconAction
+            icon={ArrowRightLeft}
+            label={ru.accountIcons.move}
+            tip={ru.accountIcons.moveTip}
+            expanded={moving}
+            onClick={() => setMoving(!moving)}
+          />
+        )}
+        <IconAction
+          icon={Trash2}
+          variant="danger"
+          label={ru.accountDelete.action}
+          tip={ru.accountDelete.actionTip}
+          align="end"
+          onClick={() => setRemoving(true)}
+        />
       </div>
-      {all.length > 1 && <MoveOperations a={a} all={all} notify={notify} />}
+      {all.length > 1 && moving && (
+        <MoveOperations a={a} all={all} notify={notify} onDone={() => setMoving(false)} />
+      )}
+      <AccountDeleteDialog
+        account={a}
+        accounts={all}
+        open={removing}
+        onClose={() => setRemoving(false)}
+        onDeleted={(m) => {
+          for (const k of ["accounts", "resilience", "balance", "transactions"])
+            qc.invalidateQueries({ queryKey: [k] });
+          notify(m);
+        }}
+      />
       {editAvail && (
         <form
           className="nav-form"
@@ -334,58 +341,14 @@ function AccountRow({
         </form>
       )}
       {editName && (
-        <form
-          className="nav-form"
-          aria-label={`${t.editName}: ${a.name}`}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            patch.mutate(
-              { bank: String(f.get("bank")).trim(), name: String(f.get("name")).trim() },
-              { onSuccess: () => setEditName(false) },
-            );
+        <AccountEditForm
+          a={a}
+          today={today}
+          onDone={() => {
+            setEditName(false);
+            done();
           }}
-        >
-          <label className="nav-field">
-            {t.bank}
-            <input name="bank" required maxLength={80} defaultValue={a.bank} />
-          </label>
-          <label className="nav-field">
-            {t.accountName}
-            <input name="name" required maxLength={120} defaultValue={a.name} />
-          </label>
-          <button className="nav-primary" disabled={patch.isPending}>
-            {ru.common.save}
-          </button>
-        </form>
-      )}
-      {editBalance && (
-        <form
-          className="nav-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            checkpoint.mutate({ balance: Number(f.get("balance")), asOf: String(f.get("asOf")) });
-          }}
-        >
-          <label className="nav-field">
-            {t.balance}
-            <MoneyInput
-              name="balance"
-             
-              step={0.01}
-              required
-              defaultValue={a.balanceKnown ? a.balance : ""}
-            />
-          </label>
-          <label className="nav-field">
-            {t.balanceDate}
-            <input name="asOf" type="date" required max={today} defaultValue={today} />
-          </label>
-          <button className="nav-primary" disabled={checkpoint.isPending}>
-            {ru.common.save}
-          </button>
-        </form>
+        />
       )}
       {error && (
         <p className="nav-error" role="alert">
@@ -401,21 +364,25 @@ function MoveOperations({
   a,
   all,
   notify,
+  onDone,
 }: {
   a: Account;
   all: Account[];
   notify: (m: string) => void;
+  onDone: () => void;
 }) {
   const others = all.filter((x) => x.id !== a.id);
   const [to, setTo] = useState(others[0]?.id ?? "");
   const move = useWrite(
     (target: string) => api.moveOperations(a.id, target),
-    () => notify(ru.crud.saved),
+    () => {
+      notify(ru.crud.saved);
+      onDone();
+    },
   );
   const name = (id: string) => others.find((x) => x.id === id)?.name ?? "";
   return (
-    <details className="nav-small">
-      <summary>{ru.imp.moveTitle}</summary>
+    <div className="nav-small">
       <div className="nav-actions">
         <label className="nav-field">
           {ru.imp.moveTo}
@@ -427,16 +394,17 @@ function MoveOperations({
             ))}
           </select>
         </label>
-        <button
-          className="nav-secondary"
+        <IconAction
+          icon={Check}
+          variant="primary"
+          label={ru.accountIcons.moveRun}
+          tip={ru.imp.moveTitle}
           disabled={!to || move.isPending}
           onClick={() => confirmed(ru.imp.moveConfirm(a.name, name(to))) && move.mutate(to)}
-        >
-          {ru.imp.move}
-        </button>
+        />
       </div>
       <FormError error={move.error} />
-    </details>
+    </div>
   );
 }
 
@@ -503,6 +471,8 @@ export function NewAccount({
   notify,
   balanceRequired = false,
   alwaysOpen = false,
+  onDone,
+  onCancel,
 }: {
   today: string;
   notify: (m: string) => void;
@@ -510,6 +480,10 @@ export function NewAccount({
   balanceRequired?: boolean;
   /** shown as an open form (a card of its own), not behind a button */
   alwaysOpen?: boolean;
+  /** called after the account is saved (the cards of the accounts step come back) */
+  onDone?: () => void;
+  /** a way back without saving; shown instead of «Отмена» of the collapsible form */
+  onCancel?: () => void;
 }) {
   const qc = useQueryClient();
   const [openState, setOpen] = useState(false);
@@ -524,6 +498,7 @@ export function NewAccount({
       setOpen(false);
       setFormKey((k) => k + 1); // an always-open form starts empty for the next account
       notify(t.saved);
+      onDone?.();
     },
   });
   if (!open)
@@ -610,8 +585,12 @@ export function NewAccount({
         <button className="nav-primary" disabled={create.isPending}>
           {ru.common.save}
         </button>
-        {!alwaysOpen && (
-          <button type="button" className="nav-secondary" onClick={() => setOpen(false)}>
+        {(!alwaysOpen || onCancel) && (
+          <button
+            type="button"
+            className="nav-secondary"
+            onClick={() => (onCancel ? onCancel() : setOpen(false))}
+          >
             {ru.common.cancel}
           </button>
         )}

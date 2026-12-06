@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from app.core.errors import ApiError
 from app.core.money import to_major
+from app.engine import income_model
 from app.insights.snapshot import Snapshot
 from app.models import GoalContribution, IncomeAllocation, Transaction
 from app.services import accounts as acc_svc
@@ -294,5 +295,36 @@ def debt_months(s: Snapshot, ref_id: str | None) -> Trace:
     return Trace(p.months, "months", inputs=inputs, steps=steps, notes=notes, subject=o.name)
 
 
+def gap_probability(s: Snapshot, _: str | None) -> Trace:
+    b = stress_svc.base_of(s)
+    if b.missing:
+        return Trace(None, "percent", tuple(b.missing))
+    m = b.cfg["model"]
+    g = stress_svc.base_gap_of(b)
+    inputs = [line("cash", "Деньги на счетах и наличные", "plus", b.cash_minor),
+              line("expenses", "Обязательные расходы в месяц", "minus", b.expense_minor)]
+    if b.income_low is not None:
+        lo, hi = b.income_low, b.income_high if b.income_high is not None else b.income_low
+        inputs.append(line("income_confirmed", "Подтверждённый доход в месяц", "plus", round((lo + hi) / 2),
+                           note="в полном размере" + ("" if lo == hi else f", от {num(lo)} до {num(hi)} ₸"),
+                           items=[item(i.name, i.amount_minor, note=f"{i.day_of_month}-го числа", to=ref("income", i.id))
+                                  for i in s.confirmed_incomes]))
+    for p in b.expected:
+        when = f"{p.day}-го числа каждого месяца" if p.monthly else f"{p.on.strftime('%d.%m.%Y')}"
+        inputs.append(line(f"income_{p.status}_{p.name}", f"{p.name} ({income_model.STATUS_WORDS[p.status]})", "plus", round(p.expected * 100),
+                           note=f"{when}; вероятность {round(p.prob * 100)}%, сумма {num(round(p.lo * 100))}–{num(round(p.hi * 100))} ₸. "
+                                "В расчёт входит с дисконтом, пока вы не подтвердили выплату."))
+    steps = [step("Месяцев в расчёте", unit="months", text=str(m["horizonMonths"])),
+             step("Розыгрышей", unit="text", text=str(m["draws"]),
+                  expr="в каждом доход случайно попадает в свой диапазон, а неподтверждённый приходит или нет по вероятности"),
+             step("Вероятность, что деньги кончатся", unit="percent", text=f"{round(g['probability'] * 100)}%",
+                  expr="доля розыгрышей, где деньги на счетах уходят ниже нуля")]
+    notes = ["Неподтверждённый доход не отбрасывается, а учитывается с дисконтом: так вероятность не завышается и не занижается до подтверждения."]
+    if b.income_low is None and not b.expected:
+        notes.append("Доход не найден: считаем, что его нет. Добавьте выплату в «План → Платежи и доходы».")
+    return Trace(round(g["probability"], 2), "percent", inputs=inputs, steps=steps, notes=notes)
+
+
 BUILDERS = {"safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
-            "cushion_months": cushion_months, "asset_net": asset_net, "debt_months": debt_months}
+            "cushion_months": cushion_months, "asset_net": asset_net, "debt_months": debt_months,
+            "gap_probability": gap_probability}

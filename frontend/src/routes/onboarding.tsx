@@ -1,17 +1,19 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, MapPin } from "lucide-react";
+import { Check, MapPin, Pencil, Trash2 } from "lucide-react";
 import { api, q } from "@/api/client";
-import type { IncomeSource, MoneyPlan } from "@/api/types";
+import type { Account, IncomeSource, MoneyPlan } from "@/api/types";
 import { CityPicker } from "@/components/navigator/CityPicker";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { AssetForm, AssetRows } from "@/components/navigator/live/AssetsPanel";
 import { GoalForm } from "@/components/navigator/live/GoalForm";
-import { ImportPanel } from "@/components/navigator/live/ImportPanel";
+import { AccountEditForm, AccountWays } from "@/components/navigator/live/AccountWays";
+import { AccountDeleteDialog } from "@/components/navigator/live/AccountDelete";
+import { IconAction } from "@/components/navigator/live/IconAction";
+import { OrphanOperations } from "@/components/navigator/live/OrphanOperations";
 import { IncomeDialog } from "@/components/navigator/live/LivePlanPayments";
 import { IncomesPanel, ObligationsPanel } from "@/components/navigator/live/LivePayments";
-import { NewAccount } from "@/components/navigator/live/LiveProfile";
 import { money, moneyIn } from "@/components/navigator/model";
 import { bankName, ru } from "@/i18n/ru";
 import { updateSession, useSession } from "@/lib/auth";
@@ -53,6 +55,8 @@ function Onboarding() {
   const [step, setStep] = useState(CITY);
   const [city, setCity] = useState(session?.user.city ?? "Алматы");
   const [toast, setToast] = useState("");
+  const [editingAccount, setEditingAccount] = useState<string | null>(null);
+  const [removingAccount, setRemovingAccount] = useState<Account | null>(null);
   const [editingIncome, setEditingIncome] = useState<IncomeSource | "new" | null>(null);
   useEffect(() => {
     if (session === null) navigate({ to: "/register" });
@@ -156,13 +160,45 @@ function Onboarding() {
                 <div className="nav-live-list">
                   {(accounts.data ?? []).map((a) => (
                     <div className="nav-live-row" key={a.id}>
-                      <span>
-                        {bankName(a.bank)} · {a.name}
-                        {!a.confirmed && <> · {t.accountFromStatement}</>}
-                      </span>
-                      <strong>
-                        {a.balanceKnown === false ? t.balanceUnknown : moneyIn(a.balance, a.currency)}
-                      </strong>
+                      {editingAccount === a.id ? (
+                        <AccountEditForm
+                          a={a}
+                          today={today}
+                          onDone={() => {
+                            setEditingAccount(null);
+                            setToast(ru.crud.saved);
+                          }}
+                          onCancel={() => setEditingAccount(null)}
+                        />
+                      ) : (
+                        <>
+                          <span>
+                            {bankName(a.bank)} · {a.name}
+                            {!a.confirmed && <> · {t.accountFromStatement}</>}
+                          </span>
+                          <strong>
+                            {a.balanceKnown === false
+                              ? t.balanceUnknown
+                              : moneyIn(a.balance, a.currency)}
+                          </strong>
+                          <span className="nav-actions">
+                            <IconAction
+                              icon={Pencil}
+                              label={`${ru.accountWays.edit}: ${a.name}`}
+                              tip={ru.accountIcons.editTip}
+                              onClick={() => setEditingAccount(a.id)}
+                            />
+                            <IconAction
+                              icon={Trash2}
+                              variant="danger"
+                              align="end"
+                              label={`${ru.accountDelete.action}: ${a.name}`}
+                              tip={ru.accountDelete.actionTip}
+                              onClick={() => setRemovingAccount(a)}
+                            />
+                          </span>
+                        </>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -170,18 +206,21 @@ function Onboarding() {
                 <p className="nav-small">{t.accountsEmpty}</p>
               )}
             </Step>
-            <div className="nav-profile-grid nav-account-ways">
-              <section className="nav-panel" aria-labelledby="way-statement">
-                <h2 id="way-statement">{t.wayStatement}</h2>
-                <p className="nav-small">{t.wayStatementText}</p>
-                <ImportPanel />
-              </section>
-              <section className="nav-panel" aria-labelledby="way-manual">
-                <h2 id="way-manual">{t.wayManual}</h2>
-                <p className="nav-small">{t.wayManualText}</p>
-                <NewAccount today={today} notify={setToast} balanceRequired alwaysOpen />
-              </section>
-            </div>
+            {removingAccount && (
+              <AccountDeleteDialog
+                account={removingAccount}
+                accounts={accounts.data ?? []}
+                open
+                onClose={() => setRemovingAccount(null)}
+                onDeleted={(m) => {
+                  setToast(m);
+                  for (const k of ["accounts", "resilience", "balance", "transactions"])
+                    qc.invalidateQueries({ queryKey: [k] });
+                }}
+              />
+            )}
+            <OrphanOperations accounts={accounts.data ?? []} notify={setToast} />
+            <AccountWays today={today} notify={setToast} balanceRequired />
             {nav()}
           </>
         )}

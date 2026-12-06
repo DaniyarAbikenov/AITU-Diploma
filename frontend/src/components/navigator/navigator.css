@@ -986,3 +986,39 @@
 .nav-city-list li[aria-selected="true"] {
   background: var(--nv-ok-soft);
 }
+.nav-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 20px 0;
+}
+.nav-way-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 20px;
+  min-height: 44px;
+  border: 1px solid var(--nv-line);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.nav-way-card:hover,
+.nav-way-card:focus-visible {
+  border-color: var(--nv-progress);
+}
+.nav-way-context {
+  margin: 20px 0;
+}
+.nav-live-row > .nav-form {
+  flex: 1 1 100%;
+}
+@media (max-width: 650px) {
+  .nav-ways {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
