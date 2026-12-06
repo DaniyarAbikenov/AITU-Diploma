@@ -44,9 +44,11 @@ def compile_rule(kind: str, params: dict, expression: str | None = None) -> str:
             v = Decimal(str(params[key]).replace(",", "."))
         except Exception:
             raise ValueError(f"укажите число: {key}") from None
+        if not v.is_finite() or v > 10**12:
+            raise ValueError(f"{key}: слишком большое число")
         if v < 0:
             raise ValueError(f"{key} не может быть отрицательным")
-        return str(v)
+        return format(v, "f")
 
     if kind == "per_day":
         return f"{num('perDay')} * {'days_left' if params.get('days') == 'left' else 'days_in_month'}"

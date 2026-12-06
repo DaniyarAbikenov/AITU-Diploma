@@ -42,7 +42,8 @@
 Подробно в [backend/README.md](backend/README.md):
 ```bash
 cd backend && pip install -r requirements-dev.txt && cp .env.example .env
-uvicorn app.main:app --reload   # http://localhost:8000/docs, демо: demo@zapas.kz / demo1234
+# заполните JWT_SECRET в .env (openssl rand -hex 32), см. SECURITY.md
+uvicorn app.main:app --reload --env-file .env   # http://localhost:8000, /docs при ENABLE_DOCS=1
 pytest -q
 ```
 Фронтенд подключается к бэкенду переменными `VITE_API_MODE=real` и `VITE_API_URL=http://localhost:8000/api/v1`, подробности в [frontend/README.md](frontend/README.md).
@@ -52,10 +53,22 @@ pytest -q
 Единственный интерфейс приложения — `frontend/`, маршрут `/navigator`: режимы «Мои данные» (сервер) и «Демо». Обзор, цели и переводы, операции, календарь, сценарии, задания с XP и профиль работают на общей локальной модели. Регистрация и бэкенд не требуются. [Запуск, демонстрационные сценарии и ограничения](frontend/NAVIGATOR.md).
 
 ## Запуск в Docker
+
+Требуется Docker Compose 2.24.4 или новее.
+
 ```bash
-docker compose up --build
+cp .env.example .env
+# Задайте JWT_SECRET в .env, используя вывод openssl rand -hex 32.
+docker compose up --build --wait
 ```
-Фронтенд http://localhost:8080 (вход по умолчанию `demo@zapas.kz` / `demo1234`), документация API http://localhost:8000/docs. Данные бэкенда хранятся в volume `backend-data`; сбросить сид: `docker compose down -v`.
+
+Откройте http://localhost:8080. Если порт занят, задайте `HTTP_PORT` в `.env`. Caddy обслуживает фронтенд и передаёт запросы `/api/*` в FastAPI. PostgreSQL доступен внутри сети Compose. Для ознакомления без регистрации выберите режим «Демо».
+
+PostgreSQL хранит данные в томе `postgres-data`. Обычный `docker compose down` сохраняет данные. При обновлении со старого Compose том `backend-data` с SQLite остаётся на диске. Данные из него требуют отдельного переноса в PostgreSQL.
+
+## CI/CD
+
+GitHub Actions запускает pytest, Vitest и проверку стека с PostgreSQL для pull request и при пуше в `dev` или `main`. После успешных проверок на `main` образы бэкенда и фронтенда публикуются в GHCR с тегом SHA коммита. Автоматическое развёртывание включается переменной `DEPLOY_ENABLED`. [Настройка сервера и GitHub Actions](docs/deployment.md).
 
 ## Структура репозитория
 ```

@@ -20,7 +20,7 @@ const t = ru.pub;
 const schema = z.object({
   name: z.string().min(2, t.nameShort),
   email: z.string().email(t.emailInvalid),
-  password: z.string().min(8, t.passwordShort(8)),
+  password: z.string().min(10, t.passwordShort(10)).max(128),
 });
 const FIELDS = [
   ["name", t.name, "text", "name"],

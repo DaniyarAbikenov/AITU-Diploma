@@ -7,3 +7,4 @@ numpy>=1.26
 pdfplumber>=0.11
 python-multipart>=0.0.9
 psycopg[binary]>=3.2   # only needed with DATABASE_URL=postgresql+psycopg://...
+defusedxml>=0.7

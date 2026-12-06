@@ -1,0 +1,24 @@
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the server .env}
+
+  backend:
+    build: !reset null
+    image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-backend:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      APP_ENV: production
+      CORS_ORIGINS: https://${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}
+      TRUSTED_PROXY: "1"
+      SEED_DEMO: "0"
+
+  frontend:
+    build: !reset null
+    image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-frontend:${IMAGE_TAG:?set IMAGE_TAG}
+
+  gateway:
+    environment:
+      SITE_ADDRESS: ${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}
+    ports: !override
+      - "80:80"
+      - "443:443"

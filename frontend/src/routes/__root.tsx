@@ -8,10 +8,11 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ReactNode, useLayoutEffect, useRef } from "react";
 
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import appCss from "../styles.css?url";
+import { useSession } from "@/lib/auth";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -113,6 +114,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const session = useSession();
+  const userId = session === undefined ? undefined : (session?.user.id ?? null);
+  const shown = useRef<string | null | undefined>(undefined);
+  // answers of one user are never shown to the next one in the same tab
+  useLayoutEffect(() => {
+    if (shown.current !== undefined && shown.current !== userId) queryClient.clear();
+    shown.current = userId;
+  }, [userId, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

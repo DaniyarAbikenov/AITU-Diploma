@@ -8,7 +8,7 @@ from tests.conftest import API
 
 @pytest.fixture()
 def h(client):
-    r = client.post(f"{API}/auth/register", json={"email": f"b-{uuid.uuid4().hex[:8]}@example.com", "password": "secret12", "name": "Т"})
+    r = client.post(f"{API}/auth/register", json={"email": f"b-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Т"})
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 
@@ -177,7 +177,12 @@ def test_month_is_validated_and_private(client, h):
 
 def test_erasure_clears_the_plan(client, h):
     need(client, h)
+    email = client.get(f"{API}/me", headers=h).json()["email"]
     client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 1, "plannedIncome": 2, "workHours": 3})
     client.delete(f"{API}/me", headers=h)
+    r = client.get(f"{API}/me", headers=h)
+    assert r.status_code == 401  # erasure ends the session
+    h = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", json={"email": email, "password": "secret-test-12"}).json()["token"]}
     me = client.get(f"{API}/me", headers=h).json()
+    assert me["city"] == "" and me["name"] == "Пользователь"
     assert me["essentialExpenses"] is None and me["plannedIncome"] is None and me["workHours"] is None

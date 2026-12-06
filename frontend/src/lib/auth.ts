@@ -33,17 +33,35 @@ async function authCall(path: string, payload: unknown): Promise<Session> {
 
 export async function signIn(email: string, password = "", name = "Айгерим") {
   if (REAL) { write(await authCall("/auth/login", { email, password })); return; }
+  if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ token: "mock-" + Math.random().toString(36).slice(2), user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: true });
 }
 export async function register(email: string, name: string, password = "") {
   if (REAL) { write(await authCall("/auth/register", { email, name, password })); return; }
+  if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ token: "mock-" + Math.random().toString(36).slice(2), user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: false });
 }
 export function updateSession(patch: Omit<Partial<Session>, "user"> & { user?: Partial<User> }) {
   const s = read(); if (!s) return;
   write({ ...s, ...patch, user: { ...s.user, ...patch.user } });
 }
-export const signOut = () => write(null);
+/** Ends the session here and on the server (the token stops working even if someone copied it). */
+export async function signOut() {
+  const token = getToken();
+  write(null);
+  if (REAL && token) {
+    await fetch(BASE + "/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => undefined);
+  }
+}
+/** The server no longer accepts the token. */
+export const dropSession = () => write(null);
+export async function changePassword(current: string, next: string) {
+  if (!REAL) return;
+  const res = await fetch(BASE + "/auth/password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ current, new: next }) });
+  const p = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(p.detail ?? p.title ?? res.statusText);
+  write({ token: p.token, user: p.user, onboarded: p.onboarded });
+}
 
 /** undefined = not hydrated yet (SSR), null = signed out. */
 export function useSession(): Session | null | undefined {

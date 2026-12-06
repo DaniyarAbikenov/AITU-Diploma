@@ -5,14 +5,18 @@ from zoneinfo import ZoneInfo
 
 class Settings:
     database_url: str = os.getenv("DATABASE_URL", "sqlite:///./data/app.db")
-    jwt_secret: str = os.getenv("JWT_SECRET", "dev-only-change-me-dev-only-change-me-32b")
+    production: bool = os.getenv("APP_ENV", "") == "production"
+    jwt_secret: str = os.getenv("JWT_SECRET", "")  # no default: the app does not start without it
+    enable_docs: bool = os.getenv("ENABLE_DOCS", "0") == "1" and not production
+    rate_limit: bool = os.getenv("RATE_LIMIT", "1") == "1"
+    trusted_proxy: bool = os.getenv("TRUSTED_PROXY", "0") == "1"
     jwt_ttl_hours: int = int(os.getenv("JWT_TTL_HOURS", "12"))
     cors_origins: list[str] = [
         o.strip()
         for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:8080").split(",")
         if o.strip()
     ]
-    seed_demo: bool = os.getenv("SEED_DEMO", "1") == "1"
+    seed_demo: bool = os.getenv("SEED_DEMO", "0") == "1"
     mc_paths: int = int(os.getenv("MC_PATHS", "2000"))
     # official USD/KZT from nationalbank.kz: loaded at startup and then every NBK_RATES_INTERVAL seconds
     nbk_rates: bool = os.getenv("NBK_RATES", "1") == "1"
@@ -21,6 +25,24 @@ class Settings:
 
 
 settings = Settings()
+
+# values that were ever published in the repository are never accepted
+COMPROMISED = ("dev-only-change-me", "local-demo", "replace-with", "change-me", "secret", "demo")
+
+
+def check_settings() -> None:
+    """Refuse to start with a missing, short or published secret, and with development switches in production."""
+    s = settings.jwt_secret
+    if len(s) < 32 or any(x in s.lower() for x in COMPROMISED):
+        raise RuntimeError("JWT_SECRET is missing, shorter than 32 characters or was published: "
+                           "set a random value, for example `openssl rand -hex 32` (see SECURITY.md)")
+    if settings.production:
+        if settings.seed_demo or os.getenv("APP_AS_OF") or not settings.rate_limit:
+            raise RuntimeError("SEED_DEMO, APP_AS_OF and RATE_LIMIT=0 are not allowed in production")
+        if not settings.cors_origins or any(o == "*" or not o.startswith("https://") for o in settings.cors_origins):
+            raise RuntimeError("CORS_ORIGINS must list exact https origins in production")
+        if settings.database_url.startswith("sqlite"):
+            raise RuntimeError("SQLite is not allowed in production: set DATABASE_URL to PostgreSQL")
 
 
 DEMO_EMAIL = "demo@zapas.kz"

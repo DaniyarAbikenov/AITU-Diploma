@@ -11,20 +11,21 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | Что | v1 | v2 | Пакет | Размер |
 |---|---|---|---|---|
 | Деньги | JSON-число в тенге, вход `float` | строка `amountMinor` + `currency`, разбор без float, HALF_UP | 2 | M |
-| Идемпотентность | только `requestId` у `POST /transfers`, тело не сравнивается | `Idempotency-Key` + `clientOperationId` | 2 | M |
+| Идемпотентность | `requestId` у `POST /transfers` (уникален, тело сравнивается) | `Idempotency-Key` + `clientOperationId` | 2 | M |
 | Версии | нет | `version` / `expectedVersion`, 409 VERSION_CONFLICT | 2 | M |
 | Чтение | без версии данных | `meta`: dataVersion, asOf, timezone, readiness, completeness | 2–3 | M |
 | Ошибки | RFC 7807 `{type,title,status,detail}`, одна ошибка поля строкой | `{code,message,fieldErrors,requestId,retryable,currentVersion?}` | 2 | S |
 | Списки | целиком или offset | cursor, limit ≤ 100, итоги по всей выборке | 2 | M |
 | Долгие задачи | синхронно | 202 + jobId | 5 | L |
-| Сессия | Bearer 12 ч, без отзыва | cookie, отзыв, CSRF | до пилота | M |
+| Сессия | Bearer 12 ч, отзыв есть | cookie, CSRF | до пилота | M |
 
 ## Маршруты v1
 
 | v1 | v2 | Статус | Что меняется | Пакет | Размер |
 |---|---|---|---|---|---|
-| `POST /auth/register` | остаётся в v1 | — | единая сессия, rate limit (ADR-0005) | до пилота | M |
-| `POST /auth/login` | остаётся в v1 | — | cookie, rate limit, восстановление доступа | до пилота | M |
+| `POST /auth/register` | остаётся в v1 | — | единая сессия (ADR-0005) | до пилота | M |
+| `POST /auth/login` | остаётся в v1 | — | cookie, восстановление доступа | до пилота | M |
+| `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
 | `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |
@@ -43,7 +44,7 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | `GET /goals` | `GET /goals` | partial | saved — введённое число, не allocations | 2 | M |
 | `POST /goals` | `POST /goals` | partial | ответ без id; saved принимается от клиента | 2 | M |
 | `DELETE /goals/{goal_id}` | `PATCH /goals/{id}` | partial | изменения нет, только удаление | 2 | M |
-| `POST /imports` | `POST /imports/{id}/confirm` | partial | файл загружается второй раз, выбора строк нет | 5 | L |
+| `POST /imports` | `POST /imports/{id}/confirm` | partial | файл загружается повторно, выбора строк нет | 5 | L |
 | `POST /imports/preview` | `POST /imports` | partial | синхронно, без строк и статусов; PDF, без CSV | 5 | L |
 | `GET /income-allocations` | `GET /income-allocations` | implemented | единицы, обёртка meta | 2 | S |
 | `POST /income-allocations/{tx_id}` | `POST /income-allocations/{ledgerEntryId}/decision` | partial | защищает сумму, но не создаёт allocation на счёте | 2 | M |
@@ -63,7 +64,7 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | `GET /macro/overview` | `GET /macro/overview` | implemented | единицы, обёртка meta | позже | S |
 | `GET /macro/personal-inflation` | `GET /macro/personal-inflation` | implemented | единицы, обёртка meta | позже | S |
 | `GET /macro/series/{code}` | `GET /macro/series/{code}` | implemented | единицы, обёртка meta | позже | S |
-| `DELETE /me` | `POST /deletion-requests` | partial | сразу в запросе, без повторной проверки и завершения сессий | 6 | M |
+| `DELETE /me` | `POST /deletion-requests` | partial | сразу в запросе, без отслеживаемой задачи | 6 | M |
 | `GET /me` | `GET /profile` | implemented | единицы, обёртка meta | 3 | S |
 | `PATCH /me` | `PATCH /profile` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `GET /merchant-rules` | `GET /merchant-rules` | implemented | единицы, обёртка meta | 2 | S |
@@ -81,7 +82,7 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | `POST /planned-payments` | `POST /planned-events` | partial | нет confidence и planId | 3 | M |
 | `DELETE /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
 | `PATCH /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
-| `POST /planned-payments/{pid}/settle` | `POST /settlements` | partial | сумма связи может превысить сумму операции; переплата не видна; нет идемпотентности | 2 | M |
+| `POST /planned-payments/{pid}/settle` | `POST /settlements` | partial | переплата не видна; нет идемпотентности | 2 | M |
 | `GET /profile/basis` | `GET /profile`<br>`GET /planning-basis`<br>`GET /readiness` | implemented<br>partial | есть отдельные признаки (missing, source), единого статуса нет | 3 | S |
 | `GET /rates` | `GET /rates` | implemented | единицы, обёртка meta | позже | S |
 | `GET /resilience` | `GET /resilience` | partial | балл выдаётся при неполных компонентах | 5 | L |
@@ -104,7 +105,7 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | `PATCH /transactions/{tx_id}/kind` | `PATCH /transactions/{id}/classification` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `POST /transactions/{tx_id}/restore` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |
 | `POST /transactions/{tx_id}/void` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |
-| `POST /transfers` | `POST /transfers` | partial | requestId без сравнения тела; проверка остатка без блокировки; 422 вместо INSUFFICIENT_FUNDS; нет allocation | 2 | M |
+| `POST /transfers` | `POST /transfers` | partial | 422 вместо INSUFFICIENT_FUNDS; нет allocation | 2 | M |
 | `GET /transfers/candidates` | `GET /transfers/candidates` | implemented | единицы, обёртка meta | 2 | S |
 | `POST /transfers/link` | `POST /transfers/link` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 
@@ -140,19 +141,17 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 
 ## Инварианты BR-01…BR-09 в v1
 
-Проверено чтением кода; «нарушен» — есть путь, на котором правило не выполняется, «не гарантирован» — нет механизма, который это обеспечивает.
-
-| BR | Состояние | Почему |
+| BR | Состояние | Что меняет v2 |
 |---|---|---|
-| BR-01 Единицы | нарушен на границе API | В БД целые тиыны. Вход — `float`, `to_minor` = `round(float * 100)` (двоичная дробь, округление к чётному, не HALF_UP); выход — JSON-число. Курсы и ставки в БД — Float. `PATCH /accounts` позволяет сменить валюту счёта без пересчёта остатка и операций |
-| BR-02 Остатки | нарушен | Остаток = последний checkpoint + **только ручные** операции после него. Импортированные операции после ручного checkpoint в остаток не входят; если у выписки нет остатка в шапке, остаток устаревает. Нет opening balance и статуса pending |
-| BR-03 Капитал | не гарантирован | Цели к активам не добавляются. Долг не вычитается: остаток долга необязателен, чистый капитал сервер не считает; проценты и тело платежа не разделены |
-| BR-04 Распределения | нарушен | Allocations нет. `goal.saved` — число от пользователя, может превышать деньги на счетах (сигнал R018/R105 предупреждает, не запрещает). Подтверждённое распределение поступления защищает сумму, но не привязано к счёту |
-| BR-05 Двойной учёт | частично | Связь плана с фактом есть и уникальна по операции. Сумма связи не сверяется с суммой операции. Ежемесячные платежи (`obligations`) со связью с фактом не работают: оплаченный в этом месяце платёж исключается только по дню |
-| BR-06 Даты | соблюдается | Дата локальная, «сегодня» по часовому поясу профиля (ADR-0011). Исключение: запасная дата в отчёте импорта берётся по Алматы, а не по профилю |
-| BR-07 Конкурентность | нарушен | Нет блокировок и версий. Проверка остатка и запись перевода не под одной блокировкой. Повтор `requestId` с другим телом молча возвращает первый перевод; уникального ограничения в БД на `transfer_group` нет, два одновременных запроса создадут дубль |
-| BR-08 Полнота | частично | Неизвестный остаток и доход не заменяются нулём, дефицит показан. Единого completeness нет: неподтверждённые счета исключаются без перечня в ответе, индекс устойчивости считает балл при неполных данных |
-| BR-09 Аудит | нарушен | История операций хранит до/после и время, но не автора и причину. Отмена — флаг `voided`, не проводка. Ручная операция, платёж, доход, цель и статья удаляются физически; изменения счетов, целей и правил не журналируются |
+| BR-01 Единицы | частично | Строка минимальных единиц вместо числа, разбор без float |
+| BR-02 Остатки | частично | Opening balance, статус pending, единое правило для операций после сверки |
+| BR-03 Капитал | частично | Долг и его части учитывает сервер |
+| BR-04 Распределения | нет | Allocations, обеспеченные остатком |
+| BR-05 Двойной учёт | частично | Settlement с проверкой сумм для всех регулярных статей |
+| BR-06 Даты | соблюдается | ADR-0011 |
+| BR-07 Конкурентность | частично | Перевод: уникальный ключ команды, сверка тела, блокировка счёта — сделано. Версии объектов — в v2 |
+| BR-08 Полнота | частично | Единые completeness и readiness |
+| BR-09 Аудит | частично | Автор, причина, компенсирующая проводка |
 
 ## Другие расхождения с ТЗ
 
@@ -162,6 +161,6 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 - **Горизонт:** без подтверждённого дохода конец месяца берётся автоматически; ТЗ — пользователь выбирает явно.
 - **Переводы:** v1 разрешает разные валюты с двумя суммами; ТЗ P0 — одна валюта. Оставлено (ADR-0010).
 - **Миграции:** Alembic нет, есть только добавление таблиц и колонок.
-- **Права на данные:** экспорт собирает клиент; удаление — без повторной проверки, задачи и завершения сессий.
-- **FR-02:** восстановления доступа и ограничения попыток входа нет.
+- **Права на данные:** экспорт собирает клиент; удаление данных и аккаунта есть, отслеживаемой задачи нет.
+- **FR-02:** восстановления доступа по почте нет.
 - **Сверх ТЗ в v1:** курсы НБ РК и валютные счета, заморозка депозитов, правила расчёта сумм, ежедневные потребности, распределение поступлений, предложение отложить, база знаний подсказок. Все внесены в контракт v2.

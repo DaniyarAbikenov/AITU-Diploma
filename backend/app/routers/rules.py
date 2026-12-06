@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.inputs import Month, PathId
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.engine.formula import FormulaError
@@ -32,7 +33,7 @@ def _major(v: Decimal | None):
     return None if v is None else to_major(to_minor(float(v)))
 
 
-def rule_info(db: Session, u: User, target_type: str, target_id: int, month: str | None = None) -> RuleInfoOut | None:
+def rule_info(db: Session, u: User, target_type: str, target_id: PathId, month: str | None = None) -> RuleInfoOut | None:
     """Rule view for an item: this month (or the given one) plus the next two months."""
     today = as_of(u)
     month = month or month_key(today)
@@ -73,7 +74,7 @@ def preview(body: RulePreviewIn, u: User = Depends(current_user), db: Session = 
 
 
 @router.put("/rules/{target_type}/{target_id}", response_model=RuleInfoOut)
-def set_rule(target_type: str, target_id: int, body: RuleIn, u: User = Depends(current_user),
+def set_rule(target_type: str, target_id: PathId, body: RuleIn, u: User = Depends(current_user),
              db: Session = Depends(get_db)):
     """A new rule version valid from the current month; earlier months keep their version (facts are not rewritten).
     A second change in the same month replaces that month's version."""
@@ -98,7 +99,7 @@ def set_rule(target_type: str, target_id: int, body: RuleIn, u: User = Depends(c
 
 
 @router.delete("/rules/{target_type}/{target_id}", response_model=Ok)
-def delete_rule(target_type: str, target_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_rule(target_type: str, target_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """From this month the entered (fixed) amount applies again; past months keep the rule they used."""
     _target(db, u, target_type, target_id)
     month = month_key(as_of(u))
@@ -113,12 +114,10 @@ def delete_rule(target_type: str, target_id: int, u: User = Depends(current_user
 
 
 @router.put("/overrides/{target_type}/{target_id}/{month}", response_model=Ok)
-def set_override(target_type: str, target_id: int, month: str, body: OverrideIn, u: User = Depends(current_user),
+def set_override(target_type: str, target_id: PathId, month: Month, body: OverrideIn, u: User = Depends(current_user),
                  db: Session = Depends(get_db)):
     """The user's own amount for one month (over the rule); amount=null removes it."""
     _target(db, u, target_type, target_id)
-    if len(month) != 7 or month[4] != "-":
-        raise ApiError(422, "Месяц в формате ГГГГ-ММ")
     row = db.scalar(select(AmountOverride).where(AmountOverride.user_id == u.id, AmountOverride.target_type == target_type,
                                                  AmountOverride.target_id == target_id, AmountOverride.month == month))
     if body.amount is None:

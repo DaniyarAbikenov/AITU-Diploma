@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
@@ -9,6 +9,7 @@ from starlette.datastructures import UploadFile
 from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.inputs import PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.models import (
@@ -22,8 +23,7 @@ from app.models import (
     TransactionEdit,
     User,
 )
-from app.parsers import synthetic
-from app.parsers.registry import pick_parser
+from app.parsers import sandbox, synthetic
 from app.schemas import (
     AccountIn,
     AccountOut,
@@ -33,6 +33,7 @@ from app.schemas import (
     CheckpointIn,
     CheckpointOut,
     ImportAccountOption,
+    ImportJsonIn,
     ImportPreviewOut,
     ImportReportOut,
     MerchantRuleOut,
@@ -129,7 +130,7 @@ def create_account(body: AccountIn, u: User = Depends(current_user), db: Session
 
 
 @router.patch("/accounts/{account_id}", response_model=AccountOut)
-def update_account(account_id: int, body: AccountPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def update_account(account_id: PathId, body: AccountPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     a = _own_account(db, u, account_id)
     for field, attr in (("bank", "bank"), ("name", "name"), ("kind", "kind"), ("currency", "currency"),
                         ("confirmed", "confirmed")):
@@ -158,7 +159,7 @@ def _cp_out(c: AccountCheckpoint) -> CheckpointOut:
 
 
 @router.get("/accounts/{account_id}/checkpoints", response_model=list[CheckpointOut])
-def checkpoints(account_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def checkpoints(account_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     a = _own_account(db, u, account_id)
     rows = db.scalars(select(AccountCheckpoint).where(AccountCheckpoint.account_id == a.id)
                       .order_by(AccountCheckpoint.as_of.desc(), AccountCheckpoint.id.desc()))
@@ -166,7 +167,7 @@ def checkpoints(account_id: int, u: User = Depends(current_user), db: Session = 
 
 
 @router.post("/accounts/{account_id}/checkpoints", response_model=AccountOut, status_code=201)
-def add_checkpoint(account_id: int, body: CheckpointIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def add_checkpoint(account_id: PathId, body: CheckpointIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Record a known balance on a date (FR-12). The balance is what the user or the statement header says,
     never a sum of operations. Saving it also confirms the account."""
     a = _own_account(db, u, account_id)
@@ -186,8 +187,9 @@ def categories(_: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.get("/transactions", response_model=list[TransactionOut])
 def transactions(date_from: date | None = None, date_to: date | None = None, category: str | None = None,
-                 account: int | None = None, bank: str | None = None, q: str | None = None, limit: int = 5000,
-                 offset: int = 0, u: User = Depends(current_user), db: Session = Depends(get_db)):
+                 account: PathId | None = None, bank: str | None = None, q: str | None = Query(default=None, max_length=200),
+                 limit: int = Query(default=5000, ge=1, le=10000),
+                 offset: int = Query(default=0, ge=0, le=10**9), u: User = Depends(current_user), db: Session = Depends(get_db)):
     stmt = select(Transaction).where(Transaction.user_id == u.id)
     if bank:
         stmt = stmt.join(Account, Account.id == Transaction.account_id).where(Account.bank == bank)
@@ -210,7 +212,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
     """A manual operation (cash, a purchase not imported yet). Negative amount = money out."""
     if body.amount == 0:
         raise ApiError(422, "Сумма операции не может быть нулевой")
-    acc = _own_account(db, u, int(body.accountId)) if body.accountId.isdigit() else None
+    acc = _own_account(db, u, n) if (n := parse_id(body.accountId)) else None
     if acc is None:
         raise ApiError(404, "Счёт не найден")
     amount = to_minor(body.amount)
@@ -228,7 +230,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
 
 
 @router.patch("/transactions/{tx_id}", response_model=TransactionOut)
-def update_transaction(tx_id: int, body: RecategorizeIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Manual operations are edited directly. For an imported one the change is stored as a user correction
     (user_amount_minor, user_booked_on, user_note) next to the untouched original, with before/after history."""
     t = _own_tx(db, u, tx_id)
@@ -267,7 +269,7 @@ def update_transaction(tx_id: int, body: RecategorizeIn, u: User = Depends(curre
 
 
 @router.delete("/transactions/{tx_id}", response_model=Ok)
-def delete_transaction(tx_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_transaction(tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Manual operations are deleted. Imported ones cannot be: cancel them with POST /transactions/{id}/void."""
     t = _own_tx(db, u, tx_id)
     if t.source != "manual":
@@ -285,7 +287,7 @@ def delete_transaction(tx_id: int, u: User = Depends(current_user), db: Session 
 
 
 @router.post("/transactions/{tx_id}/void", response_model=TransactionOut)
-def void_transaction(tx_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def void_transaction(tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Cancel an operation: it stays in the history but leaves every total, balance and forecast."""
     t = _own_tx(db, u, tx_id)
     before = _snapshot(t)
@@ -296,7 +298,7 @@ def void_transaction(tx_id: int, u: User = Depends(current_user), db: Session = 
 
 
 @router.post("/transactions/{tx_id}/restore", response_model=TransactionOut)
-def restore_transaction(tx_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def restore_transaction(tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     t = _own_tx(db, u, tx_id)
     before = _snapshot(t)
     t.voided = False
@@ -306,7 +308,7 @@ def restore_transaction(tx_id: int, u: User = Depends(current_user), db: Session
 
 
 @router.get("/transactions/{tx_id}/history", response_model=list[TransactionEditOut])
-def transaction_history(tx_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def transaction_history(tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     t = _own_tx(db, u, tx_id)
     rows = db.scalars(select(TransactionEdit).where(TransactionEdit.transaction_id == t.id,
                                                     TransactionEdit.user_id == u.id).order_by(TransactionEdit.id))
@@ -314,7 +316,7 @@ def transaction_history(tx_id: int, u: User = Depends(current_user), db: Session
 
 
 @router.patch("/transactions/{tx_id}/kind", response_model=TransactionOut)
-def set_kind(tx_id: int, body: TxKindIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def set_kind(tx_id: PathId, body: TxKindIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """The user's decision about the operation type (expense, income, own transfer, transfer to someone else).
     It is stored next to the imported original, which is not changed, and wins over automatic rules (FR-10, FR-17).
     saveRule applies it to every operation of the merchant and to future imports."""
@@ -357,7 +359,7 @@ def rules(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @router.delete("/merchant-rules/{rule_id}", response_model=Ok)
-def delete_rule(rule_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_rule(rule_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     r = db.get(MerchantRule, rule_id)
     if not r or r.user_id != u.id:
         raise ApiError(404, "Правило не найдено")
@@ -383,7 +385,11 @@ async def _parse_upload(request: Request):
     if len(data) > MAX_UPLOAD:
         raise ApiError(413, "Файл больше 10 МБ")
     try:
-        return pick_parser(data, bank)().parse(data), form
+        return await sandbox.parse(data, bank), form
+    except sandbox.Busy:
+        raise ApiError(429, "Сейчас разбираются другие выписки. Повторите через минуту.", headers={"Retry-After": "60"}) from None
+    except sandbox.ParseTimeout:
+        raise ApiError(422, "Файл слишком сложный: разбор занял больше допустимого времени") from None
     except LookupError as e:
         raise ApiError(422, str(e)) from None
     except NotImplementedError:
@@ -414,11 +420,11 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
 
 
 @router.post("/accounts/{account_id}/move-operations", response_model=Ok)
-def move_operations(account_id: int, body: MoveOperationsIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Move every operation, import record and statement link of one account to another of the user's accounts
     (for a statement that went to the wrong account). Balances on dates (checkpoints) stay with the old account."""
     src = _own_account(db, u, account_id)
-    dst = _own_account(db, u, int(body.targetAccountId)) if body.targetAccountId.isdigit() else None
+    dst = _own_account(db, u, n) if (n := parse_id(body.targetAccountId)) else None
     if dst is None:
         raise ApiError(404, "Счёт не найден")
     if dst.id == src.id:
@@ -451,7 +457,7 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
             raise ApiError(404, str(e)) from None
         return report(batch, parsed.warnings, db)
     try:
-        bank = (await request.json()).get("bank", "")
+        bank = ImportJsonIn.model_validate(await request.json()).bank
     except ValueError:
         raise ApiError(422, "Ожидается JSON {\"bank\": \"...\"} или multipart с файлом") from None
     today = as_of(u)

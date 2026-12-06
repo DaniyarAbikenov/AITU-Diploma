@@ -771,7 +771,7 @@ paths:
       summary: Перевод между своими счетами
       x-v1-status: partial
       x-v1-routes: [POST /transfers]
-      x-v1-gap: requestId без сравнения тела; проверка остатка без блокировки; 422 вместо INSUFFICIENT_FUNDS; нет allocation
+      x-v1-gap: 422 вместо INSUFFICIENT_FUNDS; нет allocation
       parameters:
       - {$ref: '#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -1718,7 +1718,7 @@ paths:
       summary: Связать план с фактом
       x-v1-status: partial
       x-v1-routes: ['POST /planned-payments/{pid}/settle']
-      x-v1-gap: сумма связи может превысить сумму операции; переплата не видна; нет идемпотентности
+      x-v1-gap: переплата не видна; нет идемпотентности
       parameters:
       - {$ref: '#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -2845,7 +2845,7 @@ paths:
       summary: Удаление с отслеживанием
       x-v1-status: partial
       x-v1-routes: [DELETE /me]
-      x-v1-gap: сразу в запросе, без повторной проверки и завершения сессий
+      x-v1-gap: сразу в запросе, без отслеживаемой задачи
       parameters:
       - {$ref: '#/components/parameters/IdempotencyKey'}
       requestBody:

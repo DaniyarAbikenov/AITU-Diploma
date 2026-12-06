@@ -3,7 +3,7 @@ import * as m from "./mock";
 import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
 import type { NavigatorAction } from "@/lib/navigator";
 import type * as T from "./types";
-import { getToken } from "@/lib/auth";
+import { dropSession, getToken } from "@/lib/auth";
 
 /** VITE_API_MODE=real switches every call to the backend at VITE_API_URL (default /api/v1). */
 export const API_MODE = (import.meta.env.VITE_API_MODE as string | undefined) === "real" ? "real" : "mock";
@@ -14,6 +14,7 @@ export class ApiError extends Error { constructor(public status: number, public 
 async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
   const token = getToken();
   const res = await fetch(BASE + path, { ...init, headers: { ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
+  if (res.status === 401 && token) dropSession();
   if (!res.ok) { const p = await res.json().catch(() => ({})); throw new ApiError(res.status, p.detail ?? p.title ?? res.statusText); }
   return res.json() as Promise<R>;
 }
@@ -139,6 +140,7 @@ export const api = {
   goals: () => call<(T.Goal & { projection: T.GoalProjection })[]>("/goals", () => m.db.goals.map((g) => ({ ...g, projection: m.goalProjection(g) }))),
   addGoal: (g: Omit<T.Goal, "id">) => call("/goals", () => { m.db.goals.push({ ...g, id: "g" + Date.now() }); return { ok: true }; }, body("POST", g)),
   deleteGoal: (id: string) => call("/goals/" + id, () => { m.db.goals = m.db.goals.filter((g) => g.id !== id); return { ok: true }; }, { method: "DELETE" }),
+  deleteAccount: (password: string) => call("/me/delete-account", () => ({ ok: true }), body("POST", { password })),
   deleteAllData: () => call("/me", () => { m.db.transactions = []; m.db.goals = []; m.db.scenarios = []; return { ok: true }; }, { method: "DELETE" }),
 };
 

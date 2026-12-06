@@ -39,7 +39,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env
 uvicorn app.main:app --reload     # при первом старте создаёт БД и сид
 ```
-Документация API: http://localhost:8000/docs. Демо-вход: `demo@zapas.kz` / `demo1234`.
+Без `JWT_SECRET` сервер не запускается. Документация API: http://localhost:8000/docs при `ENABLE_DOCS=1`. Общий демо-аккаунт выключен; включить локально: `SEED_DEMO=1` и `DEMO_PASSWORD`.
 Пересоздать сид: удалить `data/app.db` и перезапустить (или `python -m app.seed`).
 
 Фронтенд: `VITE_API_MODE=real` и `VITE_API_URL=http://localhost:8000/api/v1`.

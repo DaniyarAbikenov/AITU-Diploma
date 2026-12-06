@@ -1,14 +1,24 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core.config import pinned_today
+from app.core import passwords
+from app.core.config import DEMO_EMAIL, pinned_today, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
-from app.core.security import create_token, current_user, hash_password, verify_password
+from app.core.ratelimit import clear, client_ip, hit
+from app.core.security import (
+    DUMMY_HASH,
+    create_token,
+    current_session,
+    current_user,
+    hash_password,
+    revoke_sessions,
+    verify_password,
+)
 from app.insights.snapshot import Snapshot
 from app.models import (
     Account,
@@ -16,6 +26,7 @@ from app.models import (
     AllocationRule,
     AmountOverride,
     AmountRule,
+    AuthSession,
     DailyNeed,
     ForecastRun,
     Goal,
@@ -32,9 +43,10 @@ from app.models import (
     SavedScenario,
     Transaction,
     TransactionEdit,
+    TransferRequest,
     User,
 )
-from app.schemas import AuthOut, LoginIn, Ok, ProfilePatch, RegisterIn, UserOut
+from app.schemas import AuthOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, UserOut
 from app.services import basis
 
 router = APIRouter(tags=["auth"])
@@ -58,22 +70,56 @@ def onboarded(db: Session, u: User) -> bool:
 
 
 @router.post("/auth/register", response_model=AuthOut, status_code=201)
-def register(body: RegisterIn, db: Session = Depends(get_db)):
+def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
+    hit(db, [(10, ("register-ip", client_ip(request)))])
+    if why := passwords.problem_with(body.password, email):
+        raise ApiError(422, why)
+    digest = hash_password(body.password)  # always, so an existing address is not answered faster
     if db.scalar(select(User.id).where(User.email == email)):
-        raise ApiError(409, "Пользователь с таким email уже существует")
-    u = User(email=email, name=body.name.strip(), city=body.city or "Алматы", password_hash=hash_password(body.password))
+        raise ApiError(409, "Не удалось создать аккаунт с этими данными. Если он у вас уже есть, войдите.")
+    u = User(email=email, name=body.name.strip(), city=body.city or "Алматы", password_hash=digest)
     db.add(u)
     db.commit()
-    return AuthOut(token=create_token(u.id), user=user_out(db, u), onboarded=False)
+    return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=False)
 
 
 @router.post("/auth/login", response_model=AuthOut)
-def login(body: LoginIn, db: Session = Depends(get_db)):
-    u = db.scalar(select(User).where(User.email == body.email.strip().lower()))
-    if not u or not verify_password(body.password, u.password_hash):
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    email, ip = body.email.strip().lower(), client_ip(request)
+    hit(db, [(5, ("login", email, ip)), (50, ("login-account", email)), (60, ("login-ip", ip))])
+    u = db.scalar(select(User).where(User.email == email))
+    ok = verify_password(body.password, u.password_hash if u else DUMMY_HASH)
+    if not u or not ok or (u.email == DEMO_EMAIL and not settings.seed_demo):
         raise ApiError(401, "Неверный email или пароль")
-    return AuthOut(token=create_token(u.id), user=user_out(db, u), onboarded=onboarded(db, u))
+    clear(db, "login", email, ip)
+    return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=onboarded(db, u))
+
+
+@router.post("/auth/logout", response_model=Ok)
+def logout(s: AuthSession = Depends(current_session), db: Session = Depends(get_db)):
+    revoke_sessions(db, s.user_id, only=s.id)
+    db.commit()
+    return Ok()
+
+
+def _confirm_password(db: Session, u: User, password: str, request: Request) -> None:
+    hit(db, [(5, ("confirm", str(u.id), client_ip(request)))])
+    if not verify_password(password, u.password_hash):
+        raise ApiError(422, "Неверный текущий пароль")
+    clear(db, "confirm", str(u.id), client_ip(request))
+
+
+@router.post("/auth/password", response_model=AuthOut)
+def change_password(body: PasswordChangeIn, request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Ends every session of the user; the answer carries the new one."""
+    _confirm_password(db, u, body.current, request)
+    if why := passwords.problem_with(body.new, u.email):
+        raise ApiError(422, why)
+    u.password_hash = hash_password(body.new)
+    revoke_sessions(db, u.id)
+    db.commit()
+    return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=onboarded(db, u))
 
 
 @router.get("/me", response_model=UserOut)
@@ -114,14 +160,32 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
     return user_out(db, u)
 
 
-@router.delete("/me", response_model=Ok)
-def delete_my_data(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Right to erasure: removes every financial record of the user. The login itself is kept."""
+def _erase(db: Session, u: User) -> None:
     for model in (IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
-                  PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, ImportBatch, AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Goal, SavedScenario,
+                  PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
+                  AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Goal, SavedScenario,
                   InsightDismissal, ResilienceSnapshot):
         db.execute(delete(model).where(model.user_id == u.id))
     u.planned_income_minor = u.planned_income_set_on = u.essential_expenses_minor = u.essential_set_on = None
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False
+    u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
+    revoke_sessions(db, u.id)
+
+
+@router.delete("/me", response_model=Ok)
+def delete_my_data(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Erases every record, the name and the city and ends every session. Only the sign-in (email, password) is kept;
+    POST /me/delete-account removes that too."""
+    _erase(db, u)
+    db.commit()
+    return Ok()
+
+
+@router.post("/me/delete-account", response_model=Ok)
+def delete_account(body: PasswordIn, request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    _confirm_password(db, u, body.password, request)
+    _erase(db, u)
+    db.flush()
+    db.delete(u)
     db.commit()
     return Ok()

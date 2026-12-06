@@ -6,9 +6,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import models  # noqa: F401  (registers tables)
-from app.core.config import as_of, settings
+from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.errors import install_error_handlers
+from app.core.middleware import GuardMiddleware
 from app.core.migrate import add_missing_columns
 from app.routers import auth, data, finance, macro, money_plan, planned, planning, rules, smart, transfers
 from app.seed import ensure_reference_data, seed_all
@@ -36,6 +37,7 @@ async def _rates_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    check_settings()
     Base.metadata.create_all(engine)
     add_missing_columns(engine)
     with SessionLocal() as db:
@@ -52,8 +54,12 @@ async def lifespan(_: FastAPI):
             await task
 
 
-app = FastAPI(title="Financial Resilience API", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
+app = FastAPI(title="Financial Resilience API", version="0.1.0", lifespan=lifespan,
+              docs_url="/docs" if settings.enable_docs else None, redoc_url="/redoc" if settings.enable_docs else None,
+              openapi_url="/openapi.json" if settings.enable_docs else None)
+app.add_middleware(GuardMiddleware)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outermost: every answer carries its headers
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 install_error_handlers(app)
 for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router):
     app.include_router(r, prefix=API_PREFIX)
@@ -61,4 +67,4 @@ for r in (macro.rates_router, auth.router, data.router, finance.router, macro.ro
 
 @app.get("/healthz", tags=["ops"])
 def healthz():
-    return {"status": "ok", "as_of": as_of().isoformat(), "model_version": settings.model_version}
+    return {"status": "ok"}

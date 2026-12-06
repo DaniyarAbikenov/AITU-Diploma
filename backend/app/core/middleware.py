@@ -1,0 +1,71 @@
+"""Request size limit, protective headers and a request id. Plain ASGI: nothing is buffered."""
+import uuid
+
+from starlette.datastructures import MutableHeaders
+
+from app.core.config import settings
+from app.core.errors import problem
+
+MAX_BODY = 256 * 1024
+MAX_UPLOAD_BODY = 11 * 1024 * 1024
+UPLOADS = ("/api/v1/imports", "/api/v1/imports/preview")
+HEADERS = {
+    "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store", "Cross-Origin-Resource-Policy": "cross-origin",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+}
+
+
+class _TooLarge(Exception):
+    pass
+
+
+class GuardMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope["path"]
+        rid, started = uuid.uuid4().hex[:16], False
+        scope.setdefault("state", {})["request_id"] = rid
+
+        async def send_guarded(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                h = MutableHeaders(scope=message)
+                h["X-Request-Id"] = rid
+                docs = settings.enable_docs and path in ("/docs", "/redoc")
+                for k, v in HEADERS.items():
+                    if not (docs and k == "Content-Security-Policy"):
+                        h.setdefault(k, v)
+                if settings.production:
+                    h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+            await send(message)
+
+        limit = MAX_UPLOAD_BODY if path in UPLOADS else MAX_BODY
+        length = dict(scope["headers"]).get(b"content-length", b"0")
+        seen = 0
+
+        async def receive_limited():
+            nonlocal seen
+            message = await receive()
+            if message["type"] == "http.request":
+                seen += len(message.get("body", b""))
+                if seen > limit:
+                    raise _TooLarge
+            return message
+
+        async def too_large():
+            r = problem(413, "Слишком большой запрос", "Запрос больше допустимого размера")
+            await r(scope, receive, send_guarded)
+
+        if not length.isdigit() or int(length) > limit:
+            return await too_large()
+        try:
+            await self.app(scope, receive_limited, send_guarded)
+        except _TooLarge:
+            if not started:
+                await too_large()

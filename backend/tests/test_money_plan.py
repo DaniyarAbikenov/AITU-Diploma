@@ -11,7 +11,7 @@ from tests.conftest import API
 @pytest.fixture()
 def h(client):
     r = client.post(f"{API}/auth/register", json={"email": f"mp-{uuid.uuid4().hex[:8]}@example.com",
-                                                 "password": "secret12", "name": "Тест"})
+                                                 "password": "secret-test-12", "name": "Тест"})
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 
@@ -136,7 +136,7 @@ def test_payout_rules_proposal_confirm_protects_done_releases(client, h):
 def test_other_users_are_not_reachable(client, h):
     need(client, h)
     nid = plan(client, h)["needs"][0]["id"]
-    r = client.post(f"{API}/auth/register", json={"email": f"mp-{uuid.uuid4().hex[:8]}@example.com", "password": "secret12", "name": "x"})
+    r = client.post(f"{API}/auth/register", json={"email": f"mp-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "x"})
     o = {"Authorization": f"Bearer {r.json()['token']}"}
     assert client.delete(f"{API}/daily-needs/{nid}", headers=o).status_code == 404
     assert client.put(f"{API}/daily-needs/{nid}", headers=o, json={"name": "x", "amount": 1}).status_code == 404

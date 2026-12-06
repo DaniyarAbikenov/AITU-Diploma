@@ -1,5 +1,7 @@
 import pytest
 
+from app.core.db import SessionLocal
+from app.models import Obligation, Transaction
 from tests.conftest import API
 
 BALANCE_KEYS = {"as_of", "model_version", "days", "riskDays", "payments"}
@@ -25,7 +27,7 @@ def test_register_conflict_and_validation(client, new_user):
     r = client.post(f"{API}/auth/register", json={"email": "bad", "password": "x", "name": ""})
     assert r.status_code == 422 and r.headers["content-type"].startswith("application/problem+json")
     me = client.get(f"{API}/me", headers=new_user).json()
-    dup = client.post(f"{API}/auth/register", json={"email": me["email"], "password": "secret12", "name": "x"})
+    dup = client.post(f"{API}/auth/register", json={"email": me["email"], "password": "secret-test-12", "name": "x"})
     assert dup.status_code == 409
 
 
@@ -142,8 +144,12 @@ def test_pdf_upload_errors(client, new_user):
 def test_delete_my_data(client, new_user):
     client.post(f"{API}/imports", headers=new_user, json={"bank": "Halyk"})
     assert get(client, new_user, "/transactions")
+    uid = int(get(client, new_user, "/me")["id"])
     assert client.delete(f"{API}/me", headers=new_user).json() == {"ok": True}
-    assert get(client, new_user, "/transactions") == [] and get(client, new_user, "/obligations") == []
+    assert client.get(f"{API}/transactions", headers=new_user).status_code == 401  # every session ends
+    with SessionLocal() as db:
+        assert db.query(Transaction).filter(Transaction.user_id == uid).count() == 0
+        assert db.query(Obligation).filter(Obligation.user_id == uid).count() == 0
 
 
 @pytest.mark.parametrize("path", ["/forecast/balance?days=3", "/dashboard/summary?month=2026-13", "/dashboard/summary?month=abc"])

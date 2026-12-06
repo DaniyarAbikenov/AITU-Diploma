@@ -3,18 +3,19 @@ import calendar
 from datetime import timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends
+from pydantic import Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.inputs import Month, PathId
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction, User
-from app.schemas import Ok
+from app.schemas import InModel, Ok
 from app.services import basis
 from app.services import money_plan as svc
 
@@ -22,14 +23,14 @@ router = APIRouter(tags=["planning"])
 PROPOSAL_DAYS = 14
 
 
-class NeedIn(BaseModel):
+class NeedIn(InModel):
     name: str = Field(min_length=1, max_length=80)
     amount: float = Field(gt=0, le=1e9)
     period: Literal["day", "month"] = "day"
-    coveredBy: str | None = Field(default=None, pattern=r"^(ob|pl)_\d+$")
+    coveredBy: str | None = Field(default=None, pattern=r"^(ob|pl)_[0-9]{1,15}$")
 
 
-class RuleIn(BaseModel):
+class RuleIn(InModel):
     name: str = Field(min_length=1, max_length=80)
     kind: Literal["tax", "reserve", "goals"]
     mode: Literal["percent", "fixed"]
@@ -82,7 +83,7 @@ def _money(minor: int | None):
 
 
 @router.get("/profile/basis")
-def profile_basis(month: str | None = Query(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), u: User = Depends(current_user),
+def profile_basis(month: Month | None = None, u: User = Depends(current_user),
                   db: Session = Depends(get_db)):
     """How essential expenses and planned income of a month are computed, item by item."""
     s = Snapshot(db, u)
@@ -116,7 +117,7 @@ def _own_need(db: Session, u: User, need_id: int) -> DailyNeed:
 
 
 @router.put("/daily-needs/{need_id}", response_model=Ok)
-def put_need(need_id: int, body: NeedIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def put_need(need_id: PathId, body: NeedIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     n = _own_need(db, u, need_id)
     n.name, n.amount_minor, n.period, n.covered_by = body.name.strip(), to_minor(body.amount), body.period, body.coveredBy
     db.commit()
@@ -124,7 +125,7 @@ def put_need(need_id: int, body: NeedIn, u: User = Depends(current_user), db: Se
 
 
 @router.delete("/daily-needs/{need_id}", response_model=Ok)
-def delete_need(need_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_need(need_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     db.delete(_own_need(db, u, need_id))
     db.commit()
     return Ok()
@@ -194,12 +195,12 @@ def proposals(u: User = Depends(current_user), db: Session = Depends(get_db)):
                                             for r in known.values() if r.status == "confirmed"]}
 
 
-class DecisionIn(BaseModel):
+class DecisionIn(InModel):
     action: Literal["confirm", "skip", "done"]
 
 
 @router.post("/income-allocations/{tx_id}", response_model=Ok)
-def decide(tx_id: int, body: DecisionIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def decide(tx_id: PathId, body: DecisionIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """confirm: protect the proposed sums; skip: no split; done: the user has moved the money, protection ends."""
     s = Snapshot(db, u)
     row = db.scalar(select(IncomeAllocation).where(IncomeAllocation.user_id == u.id,

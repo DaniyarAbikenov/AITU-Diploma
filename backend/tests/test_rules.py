@@ -10,7 +10,7 @@ from tests.conftest import API
 
 def _user(client):
     r = client.post(f"{API}/auth/register", json={"email": f"rule-{uuid.uuid4().hex[:8]}@example.com",
-                                                 "password": "secret12", "name": "Тест"})
+                                                 "password": "secret-test-12", "name": "Тест"})
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 

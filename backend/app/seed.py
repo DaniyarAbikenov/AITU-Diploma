@@ -1,6 +1,8 @@
 """Reference data and the demo user. Demo/macro values are flagged `demo-seed` in the database: they are
 placeholders for local development and must be replaced by ingested official data (NBK, Bureau of National
 Statistics) before any real evaluation."""
+import os
+import secrets
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -23,7 +25,8 @@ from app.parsers import synthetic
 from app.services import imports
 from app.services.ledger import add_months, month_key
 
-DEMO_PASSWORD = "demo1234"
+# only with SEED_DEMO=1; without DEMO_PASSWORD nobody can sign in to the seeded account
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD") or secrets.token_urlsafe(24)
 
 # 12 monthly points, oldest first. Endpoints of usdkzt (NBK 20.10.2026: 452.59) are real; the rest is interpolation.
 MACRO = {
@@ -106,5 +109,5 @@ if __name__ == "__main__":
     Base.metadata.create_all(engine)
     with SessionLocal() as session:
         seed_all(session)
-    print(f"Seeded. Demo login: {DEMO_EMAIL} / {DEMO_PASSWORD} (as of {as_of()})")
+    print(f"Seeded {DEMO_EMAIL} (password from DEMO_PASSWORD, as of {as_of()})")
 

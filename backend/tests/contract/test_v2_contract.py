@@ -20,7 +20,8 @@ OPS = [(p, m, op) for p, ms in SPEC["paths"].items() for m, op in ms.items()]
 IDS = [f"{m.upper()} {p}" for p, m, _ in OPS]
 SCHEMAS = SPEC["components"]["schemas"]
 # not part of v2: auth stays in v1 (ADR-0005)
-STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login"}
+STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/password",
+               "POST /me/delete-account"}
 
 
 def _v1_routes():

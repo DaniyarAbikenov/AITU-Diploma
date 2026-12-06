@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.inputs import Month, PathId
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.models import Category, Goal, IncomeSource, Obligation, Transaction, User
@@ -87,7 +88,7 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
 
 
 @router.patch("/obligations/{ob_id}", response_model=ObligationOut)
-def update_obligation(ob_id: int, body: ObligationPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Edit a regular payment (day 29–31 means the last day in shorter months) and/or confirm or reject it."""
     o = _own(db, Obligation, ob_id, u, "Обязательство")
     sent = body.model_fields_set
@@ -112,7 +113,7 @@ def update_obligation(ob_id: int, body: ObligationPatch, u: User = Depends(curre
 
 
 @router.delete("/obligations/{ob_id}", response_model=Ok)
-def delete_obligation(ob_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_obligation(ob_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     db.delete(_own(db, Obligation, ob_id, u, "Обязательство"))
     db.commit()
     return Ok()
@@ -191,7 +192,7 @@ def dti_history(months: int = 12, u: User = Depends(current_user), db: Session =
 
 
 @router.get("/obligations/dti-payments", response_model=list[DtiPaymentOut])
-def dti_payments(month: str, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def dti_payments(month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Operations counted as debt payments in a month, so the user can spot and re-type a wrong one."""
     y, m = (int(x) for x in month.split("-"))
     first = date(y, m, 1)
@@ -233,7 +234,7 @@ def add_income(body: IncomeSourceIn, u: User = Depends(current_user), db: Sessio
 
 
 @router.patch("/income-sources/{inc_id}", response_model=IncomeSourceOut)
-def update_income(inc_id: int, body: IncomeSourcePatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
     sent = body.model_fields_set
     if body.name:
@@ -253,7 +254,7 @@ def update_income(inc_id: int, body: IncomeSourcePatch, u: User = Depends(curren
 
 
 @router.delete("/income-sources/{inc_id}", response_model=Ok)
-def delete_income(inc_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_income(inc_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     db.delete(_own(db, IncomeSource, inc_id, u, "Источник дохода"))
     db.commit()
     return Ok()
@@ -281,7 +282,7 @@ def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depend
 
 
 @router.delete("/goals/{goal_id}", response_model=Ok)
-def delete_goal(goal_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_goal(goal_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     db.delete(_own(db, Goal, goal_id, u, "Цель"))
     db.commit()
     return Ok()

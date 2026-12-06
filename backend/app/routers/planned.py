@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.inputs import PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.models import Account, Category, PlannedPayment, PlannedSettlement, Transaction, TransactionEdit, User
@@ -36,7 +37,7 @@ def _own(db: Session, u: User, pid: int) -> PlannedPayment:
 def _account(db: Session, u: User, account_id: str | None) -> int | None:
     if not account_id:
         return None
-    a = db.get(Account, int(account_id)) if account_id.isdigit() else None
+    a = db.get(Account, n) if (n := parse_id(account_id)) else None
     if not a or a.user_id != u.id:
         raise ApiError(404, "Счёт не найден")
     return a.id
@@ -105,7 +106,7 @@ def add_planned(body: PlannedPaymentIn, u: User = Depends(current_user), db: Ses
 
 
 @router.patch("/planned-payments/{pid}", response_model=PlannedPaymentOut)
-def update_planned(pid: int, body: PlannedPaymentPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def update_planned(pid: PathId, body: PlannedPaymentPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     p = _own(db, u, pid)
     sent = body.model_fields_set
     if body.name:
@@ -136,7 +137,7 @@ def update_planned(pid: int, body: PlannedPaymentPatch, u: User = Depends(curren
 
 
 @router.delete("/planned-payments/{pid}", response_model=Ok)
-def delete_planned(pid: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_planned(pid: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Deletes the plan item and its payment links. The actual operations stay."""
     p = _own(db, u, pid)
     db.execute(delete(PlannedSettlement).where(PlannedSettlement.planned_id == p.id))
@@ -146,7 +147,7 @@ def delete_planned(pid: int, u: User = Depends(current_user), db: Session = Depe
 
 
 @router.post("/planned-payments/{pid}/settle", response_model=PlannedPaymentOut)
-def settle(pid: int, body: SettleIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def settle(pid: PathId, body: SettleIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Mark as paid (fully or partly). With transactionId an existing operation is linked and nothing new is booked,
     so the money is never counted twice. Without it one manual operation is created for the paid amount."""
     p = _own(db, u, pid)
@@ -157,7 +158,7 @@ def settle(pid: int, body: SettleIn, u: User = Depends(current_user), db: Sessio
     if left <= 0:
         raise ApiError(409, "Статья уже оплачена")
     if body.transactionId:
-        t = db.get(Transaction, int(body.transactionId)) if body.transactionId.isdigit() else None
+        t = db.get(Transaction, n) if (n := parse_id(body.transactionId)) else None
         if not t or t.user_id != u.id:
             raise ApiError(404, "Операция не найдена")
         if db.scalar(select(PlannedSettlement.id).where(PlannedSettlement.transaction_id == t.id)):
