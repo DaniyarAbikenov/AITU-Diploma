@@ -637,6 +637,7 @@ class ObligationOut(BaseModel):
     amountHistory: list["ObligationAmountOut"] = []  # changes of the entered amount, oldest first
     confirmed: bool
     rejected: bool = False
+    detected: bool = False  # found in a statement (a proposal to confirm); false = the user entered it
     categoryId: str | None = None
     debtLeft: int | float | None = None
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
@@ -803,6 +804,7 @@ class IncomeSourceOut(BaseModel):
     dayOfMonth: int
     confirmed: bool
     rejected: bool = False
+    detected: bool = False  # found in a statement (a proposal to confirm); false = the user entered it
     amountMin: int | float | None = None
     amountMax: int | float | None = None
     kind: IncomeKind = "salary"

@@ -116,14 +116,14 @@ export const db = {
   rules: [{ id: "r1", merchant: "Glovo", categoryId: "cafe" }] as MerchantRule[],
   obligations: [
     { id: "o1", name: "Аренда квартиры", kind: "rent", amount: 220_000, dayOfMonth: 1, confirmed: true },
-    { id: "o2", name: "Kaspi Рассрочка — iPhone", kind: "installment", amount: 54_300, dayOfMonth: 10, endsAt: "2027-04", confirmed: false },
-    { id: "o3", name: "Halyk Кредит наличными", kind: "credit", amount: 87_500, dayOfMonth: 15, endsAt: "2028-02", confirmed: false },
-    { id: "o4", name: "Алсеко ЖКУ", kind: "utility", amount: 28_400, dayOfMonth: 12, confirmed: false },
-    { id: "o5", name: "Yandex Plus", kind: "subscription", amount: 2_490, dayOfMonth: 3, confirmed: false },
+    { id: "o2", detected: true, name: "Kaspi Рассрочка — iPhone", kind: "installment", amount: 54_300, dayOfMonth: 10, endsAt: "2027-04", confirmed: false },
+    { id: "o3", detected: true, name: "Halyk Кредит наличными", kind: "credit", amount: 87_500, dayOfMonth: 15, endsAt: "2028-02", confirmed: false },
+    { id: "o4", detected: true, name: "Алсеко ЖКУ", kind: "utility", amount: 28_400, dayOfMonth: 12, confirmed: false },
+    { id: "o5", detected: true, name: "Yandex Plus", kind: "subscription", amount: 2_490, dayOfMonth: 3, confirmed: false },
   ] as Obligation[],
   income: [
-    { id: "i1", name: "Зарплата — ТОО «Технодом»", amount: 620_000, dayOfMonth: 5, confirmed: false },
-    { id: "i2", name: "Аванс — ТОО «Технодом»", amount: 180_000, dayOfMonth: 20, confirmed: false },
+    { id: "i1", detected: true, name: "Зарплата — ТОО «Технодом»", amount: 620_000, dayOfMonth: 5, confirmed: false },
+    { id: "i2", detected: true, name: "Аванс — ТОО «Технодом»", amount: 180_000, dayOfMonth: 20, confirmed: false },
   ] as IncomeSource[],
   goals: [
     { id: "g1", name: "Подушка безопасности", target: 2_400_000, saved: 860_000, monthly: 90_000, deadline: "2027-12" },

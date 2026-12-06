@@ -1508,6 +1508,30 @@
 .navigator .nav-account-actions {
   align-items: center;
 }
+/* payment rows: the hint hangs off the whole action strip, so it never runs past the card edge */
+.navigator .nav-live-row .nav-actions {
+  position: relative;
+  gap: 8px;
+}
+.navigator .nav-live-row .nav-actions .nav-icon-wrap {
+  position: static;
+}
+.navigator .nav-live-row .nav-actions .nav-icon-tip,
+.navigator .nav-live-row .nav-actions .nav-icon-wrap[data-align="end"] .nav-icon-tip {
+  left: auto;
+  right: 0;
+}
+@media (max-width: 650px) {
+  .navigator .nav-live-row .nav-actions {
+    flex: 1 1 100%;
+  }
+  .navigator .nav-live-row .nav-actions .nav-icon-tip,
+  .navigator .nav-live-row .nav-actions .nav-icon-wrap[data-align="end"] .nav-icon-tip {
+    left: 0;
+    right: auto;
+    max-width: min(260px, 100%);
+  }
+}
 .navigator .nav-orphans {
   border-top: 1px solid var(--nv-line);
   padding-top: 12px;

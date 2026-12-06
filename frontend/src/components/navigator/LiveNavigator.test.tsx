@@ -109,7 +109,7 @@ describe("Navigator modes (FR-01)", () => {
     const row = (await screen.findAllByText("Yandex Plus"))
       .map((e) => e.closest(".nav-live-row"))
       .find(Boolean) as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Отклонить" }));
+    fireEvent.click(within(row).getByRole("button", { name: "Не мой платёж" }));
     await waitFor(() =>
       expect(db.obligations.find((o) => o.name === "Yandex Plus")?.rejected).toBe(true),
     );

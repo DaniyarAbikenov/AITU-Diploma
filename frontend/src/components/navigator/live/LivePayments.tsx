@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { History, Link2, Pencil, Plus, Receipt, Trash2, Undo2, X, Ban } from "lucide-react";
 import { api } from "@/api/client";
 import type { Account, Decision, IncomeSource, Obligation, PlannedPayment } from "@/api/types";
 import { ru } from "@/i18n/ru";
@@ -12,6 +12,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { IconAction } from "./IconAction";
 import { LinkDialog } from "./LinkDialog";
 import { MarkPaidButton, PaymentHistoryDialog } from "./PaymentHistory";
 import { ReceiptLines, ReceiptsDialog } from "./IncomeReceipts";
@@ -21,16 +22,19 @@ import { MoneyInput } from "@/components/ui/money-input";
 const t = ru.live.calendar;
 const p = ru.crud.payments;
 
-const status = (r: { confirmed: boolean; rejected?: boolean }) =>
-  r.rejected ? "rejected" : r.confirmed ? "confirmed" : "pending";
+type Decidable = { confirmed: boolean; rejected?: boolean; detected?: boolean };
+/** Only what the statement import found, or was left undecided, goes through a decision. What the user entered is confirmed at once. */
+const proposed = (r: Decidable) => !!r.detected || !r.confirmed || !!r.rejected;
+const status = (r: Decidable) => (r.rejected ? "rejected" : r.confirmed ? "confirmed" : "pending");
 
 function DecisionPill({
   r,
   labels,
 }: {
-  r: { confirmed: boolean; rejected?: boolean };
+  r: Decidable;
   labels?: { pending: string; confirmed: string };
 }) {
+  if (!proposed(r)) return null;
   const s = status(r);
   return (
     <span className={`nav-pill ${s === "confirmed" ? "ok" : s === "rejected" ? "off" : "warn"}`}>
@@ -39,38 +43,57 @@ function DecisionPill({
   );
 }
 
+/** "Found in a statement": says why a proposal is here and what it does until it is confirmed. */
+function FoundNote({ r, c }: { r: Decidable; c: { found: string; foundHint: string } }) {
+  if (!r.detected || r.confirmed || r.rejected) return null;
+  return (
+    <p className="nav-small">
+      {c.found}. {c.foundHint}
+    </p>
+  );
+}
+
+/** Confirm and "not mine" exist only for proposals; the confirm stays a visible word, the rest are icons. */
 function DecisionButtons({
   r,
   busy,
   decide,
+  c,
 }: {
-  r: { confirmed: boolean; rejected?: boolean };
+  r: Decidable;
   busy: boolean;
   decide: (d: Decision) => void;
+  c: typeof ru.paymentIcons.obligation;
 }) {
+  if (!proposed(r)) return null;
   return (
     <>
-      {!r.confirmed && (
-        <button className="nav-primary" disabled={busy} onClick={() => decide({ confirmed: true })}>
-          {ru.common.confirm}
+      {!r.confirmed && !r.rejected && (
+        <button
+          className="nav-primary"
+          title={c.confirmTip}
+          disabled={busy}
+          onClick={() => decide({ confirmed: true })}
+        >
+          {c.confirm}
         </button>
       )}
       {r.rejected ? (
-        <button
-          className="nav-secondary"
+        <IconAction
+          icon={Undo2}
+          label={ru.common.restore}
+          tip={c.restoreTip}
           disabled={busy}
           onClick={() => decide({ rejected: false })}
-        >
-          {ru.common.restore}
-        </button>
+        />
       ) : (
-        <button
-          className="nav-secondary"
+        <IconAction
+          icon={X}
+          label={c.reject}
+          tip={c.rejectTip}
           disabled={busy}
           onClick={() => decide({ rejected: true })}
-        >
-          {ru.common.reject}
-        </button>
+        />
       )}
     </>
   );
@@ -162,6 +185,7 @@ export function ObligationsPanel({
             : ""}
           {o.debtLeft != null ? ` · остаток долга ${money(o.debtLeft)}` : ""}
         </p>
+        <FoundNote r={o} c={ru.paymentIcons.obligation} />
         <AmountChangeLine o={o} />
         <RuleLine rule={o.rule} />
         {o.rule && <MonthOverride id={o.id} notify={notify} />}
@@ -181,24 +205,33 @@ export function ObligationsPanel({
           r={o}
           busy={decide.isPending}
           decide={(d) => decide.mutate({ id: o.id, d })}
+          c={ru.paymentIcons.obligation}
         />
         <MarkPaidButton o={o} notify={notify} />
         {!o.rejected && (
-          <button className="nav-text-button" onClick={() => setLinking(o.id)}>
-            {ru.match.open}
-          </button>
+          <IconAction
+            icon={Link2}
+            label={ru.match.open}
+            tip={ru.paymentIcons.linkTip}
+            onClick={() => setLinking(o.id)}
+          />
         )}
         <CloseButtons o={o} changes={changes} />
-        <button className="nav-text-button" onClick={() => setEditing(o)}>
-          Изменить
-        </button>
-        <button
-          className="nav-text-button"
+        <IconAction
+          icon={Pencil}
+          label={p.edit}
+          tip={ru.paymentIcons.editTip}
+          onClick={() => setEditing(o)}
+        />
+        <IconAction
+          icon={Trash2}
+          variant="danger"
+          label={p.delete}
+          tip={ru.paymentIcons.deleteTip}
+          align="end"
           disabled={remove.isPending}
           onClick={() => confirmed(ru.obChange.deleteConfirm(o.name)) && remove.mutate(o.id)}
-        >
-          {p.delete}
-        </button>
+        />
       </div>
     </div>
   );
@@ -235,9 +268,14 @@ export function ObligationsPanel({
           {showRejected && <div className="nav-live-list">{rejected.map(row)}</div>}
         </>
       )}
-      <button className="nav-secondary" onClick={() => setHistory(true)}>
-        {ru.paidMarks.open}
-      </button>
+      <div className="nav-actions">
+        <IconAction
+          icon={History}
+          label={ru.paidMarks.open}
+          tip={ru.paymentIcons.historyTip}
+          onClick={() => setHistory(true)}
+        />
+      </div>
       <FormError error={decide.error || remove.error} />
       <PaymentHistoryDialog
         open={history}
@@ -303,6 +341,7 @@ export function IncomesPanel({
                   <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
                 )}
                 <p className="nav-small">{t.monthly(i.dayOfMonth)}</p>
+                <FoundNote r={i} c={ru.paymentIcons.income} />
                 <ReceiptLines source={i} max={1} />
               </div>
               <strong className="nav-positive">+{incomeAmount(i)}</strong>
@@ -311,23 +350,31 @@ export function IncomesPanel({
                   r={i}
                   busy={decide.isPending}
                   decide={(d) => decide.mutate({ id: i.id, d })}
+                  c={ru.paymentIcons.income}
                 />
                 {!i.rejected && (
-                  <button className="nav-text-button" onClick={() => setReceiving(i.id)}>
-                    {ru.receipts.open}
-                    {i.receipts?.length ? ` (${i.receipts.length})` : ""}
-                  </button>
+                  <IconAction
+                    icon={Receipt}
+                    label={`${ru.receipts.open}${i.receipts?.length ? ` (${i.receipts.length})` : ""}`}
+                    tip={ru.paymentIcons.receiptsTip}
+                    onClick={() => setReceiving(i.id)}
+                  />
                 )}
-                <button className="nav-text-button" onClick={() => onEdit(i)}>
-                  Изменить
-                </button>
-                <button
-                  className="nav-text-button"
+                <IconAction
+                  icon={Pencil}
+                  label={p.edit}
+                  tip={ru.paymentIcons.editTip}
+                  onClick={() => onEdit(i)}
+                />
+                <IconAction
+                  icon={Trash2}
+                  variant="danger"
+                  label={p.delete}
+                  tip={ru.paymentIcons.deleteTip}
+                  align="end"
                   disabled={remove.isPending}
                   onClick={() => confirmed(p.deleteIncomeConfirm(i.name)) && remove.mutate(i.id)}
-                >
-                  {p.delete}
-                </button>
+                />
               </div>
             </div>
           ))}
@@ -413,27 +460,36 @@ export function PlannedPanel({
                       {p.pay}
                     </button>
                   )}
-                  <button className="nav-text-button" onClick={() => setEditing(x)}>
-                    Изменить
-                  </button>
+                  <IconAction
+                    icon={Pencil}
+                    label={p.edit}
+                    tip={ru.paymentIcons.editTip}
+                    onClick={() => setEditing(x)}
+                  />
                   {x.status !== "paid" && (
-                    <button
-                      className="nav-text-button"
+                    <IconAction
+                      icon={x.status === "cancelled" ? Undo2 : Ban}
+                      label={x.status === "cancelled" ? p.uncancel : p.cancel}
+                      tip={
+                        x.status === "cancelled"
+                          ? ru.paymentIcons.uncancelTip
+                          : ru.paymentIcons.cancelTip
+                      }
                       disabled={update.isPending}
                       onClick={() =>
                         update.mutate({ id: x.id, cancelled: x.status !== "cancelled" })
                       }
-                    >
-                      {x.status === "cancelled" ? p.uncancel : p.cancel}
-                    </button>
+                    />
                   )}
-                  <button
-                    className="nav-text-button"
+                  <IconAction
+                    icon={Trash2}
+                    variant="danger"
+                    label={p.delete}
+                    tip={ru.paymentIcons.deleteTip}
+                    align="end"
                     disabled={remove.isPending}
                     onClick={() => confirmed(p.deletePlannedConfirm(x.name)) && remove.mutate(x.id)}
-                  >
-                    {p.delete}
-                  </button>
+                  />
                 </div>
               </div>
             );

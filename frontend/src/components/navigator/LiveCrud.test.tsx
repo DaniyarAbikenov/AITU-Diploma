@@ -748,3 +748,38 @@ describe("register of categories", () => {
     await waitFor(() => expect(select.selectedOptions[0]?.text).toBe("Подарки"));
   });
 });
+
+describe("payment cards: icons and decisions", () => {
+  const rowOf = async (name: string) =>
+    (await screen.findAllByText(name)).map((e) => e.closest(".nav-live-row")).find(Boolean) as HTMLElement;
+
+  it("a payment the user entered is confirmed at once: no pill, no reject, delete stays", async () => {
+    db.obligations.push({ id: "own", name: "Моя рассрочка", kind: "installment", amount: 20_000, dayOfMonth: 7, confirmed: true });
+    await openPayments();
+    const row = within(await rowOf("Моя рассрочка"));
+    expect(row.queryByText("Подтверждено")).toBeNull();
+    expect(row.queryByRole("button", { name: /Не мой платёж|Отклонить|Это мой платёж/ })).toBeNull();
+    expect(row.getByRole("button", { name: "Удалить" })).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Изменить" })).toBeInTheDocument();
+  });
+
+  it("a payment found in a statement can be confirmed or called not mine, and says what it does meanwhile", async () => {
+    await openPayments();
+    const row = within(await rowOf("Yandex Plus"));
+    expect(row.getByText(/Найден по выписке/)).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Это мой платёж" })).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Не мой платёж" })).toBeInTheDocument();
+  });
+
+  it("the actions are icons with a name and a hint (aria-describedby; shown on hover, focus and long press)", async () => {
+    db.obligations.push({ id: "own2", name: "Моя аренда", kind: "rent", amount: 90_000, dayOfMonth: 7, confirmed: true });
+    await openPayments();
+    const row = within(await rowOf("Моя аренда"));
+    for (const name of ["Отметить оплаченным", "Привязка", "Изменить сумму", "Изменить", "Удалить"]) {
+      const b = row.getByRole("button", { name });
+      expect(b.textContent).toBe("");
+      expect(b).toHaveAccessibleDescription(/.{10,}/);
+    }
+    expect(row.getAllByRole("tooltip", { hidden: true }).length).toBeGreaterThanOrEqual(5);
+  });
+});

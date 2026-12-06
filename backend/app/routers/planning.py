@@ -79,7 +79,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                          baseAmount=to_major(o.amount_minor), startsAt=o.starts_at, dayOfMonth=o.day_of_month,
                          amountHistory=[{"from": a.valid_from, "amount": to_major(a.amount_minor)}
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
-                         endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, categoryId=o.category_id,
+                         endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, detected=o.detected, categoryId=o.category_id,
                          debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor),
                          interestRate=o.interest_rate,
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
@@ -598,7 +598,7 @@ def delete_savings_mask(mask_id: PathId, u: User = Depends(current_user), db: Se
 # ---- income
 def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
     out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
-                          confirmed=i.confirmed, rejected=i.rejected, kind=i.kind or "salary",
+                          confirmed=i.confirmed, rejected=i.rejected, detected=i.detected, kind=i.kind or "salary",
                           amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
                           amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
     if db is not None and u is not None:
