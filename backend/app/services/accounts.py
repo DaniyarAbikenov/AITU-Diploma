@@ -59,7 +59,7 @@ def account_out(db: Session, a: Account) -> AccountOut:
             eff_date > since)) or 0
         current = to_major(a.balance_minor + int(delta))
     out = AccountOut(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency, balance=to_major(a.balance_minor),
-                     kind=a.kind, confirmed=a.confirmed, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
+                     kind=a.kind, confirmed=a.confirmed, countTopups=a.count_topups, forGoals=a.for_goals, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
                      currentBalance=current)
     r = fx.latest(db, a.currency)
     if r is not None and a.currency != "KZT":
@@ -83,6 +83,16 @@ def account_out(db: Session, a: Account) -> AccountOut:
     return out
 
 
+def is_saving(a: Account) -> bool:
+    """Money kept aside: a savings or deposit account, or any account the user marked as one for goals."""
+    return a.kind in ("savings", "deposit") or a.for_goals
+
+
+def is_liquid(a: Account) -> bool:
+    """Spendable pool: current and cash accounts, except those marked for goals."""
+    return a.kind in ("current", "cash") and not a.for_goals
+
+
 def frozen_minor(a: Account, balance_minor: int, today: date | None = None) -> int:
     """Blocked money today: none after frozen_until, the given part, or the whole (non-negative) balance."""
     if today is None:
@@ -94,6 +104,8 @@ def frozen_minor(a: Account, balance_minor: int, today: date | None = None) -> i
 
 
 def effective_kind(t: Transaction) -> str:
+    if t.savings_topup:
+        return "expense"
     if t.user_kind:
         return t.user_kind
     if t.internal:
@@ -105,7 +117,8 @@ def is_cashflow():
     """SQL condition: the operation is income or spending, not a move between the user's own accounts and not
     cancelled by the user."""
     return and_(Transaction.voided.is_(False),
-                or_(and_(Transaction.user_kind.is_(None), Transaction.internal.is_(False)),
+                or_(Transaction.savings_topup.is_(True),
+                    and_(Transaction.user_kind.is_(None), Transaction.internal.is_(False)),
                     and_(Transaction.user_kind.is_not(None), Transaction.user_kind != "transfer_own")))
 
 

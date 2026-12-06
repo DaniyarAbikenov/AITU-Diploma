@@ -85,7 +85,7 @@ def personal_inflation(db: Session, ctx: Context, model_version: str) -> dict:
             group = (_series(db, cats[cid].cpi_group, 1) or [official])[-1]
             pp = amount / total * group
             personal += pp
-            contributions.append({"category": cats[cid].name, "pp": round(pp, 1)})
+            contributions.append({"category": ctx.cat_names.get(cid, cats[cid].name), "pp": round(pp, 1)})
         contributions.sort(key=lambda c: -c["pp"])
     else:
         personal = official

@@ -5,6 +5,7 @@ import { Navigator } from "./Navigator";
 import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
 import { signIn, signOut } from "@/lib/auth";
+import { todayIn } from "@/lib/safe-to-spend";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -30,10 +31,16 @@ async function open(tab?: string) {
       <Navigator />
     </QueryClientProvider>,
   );
-  await screen.findByText("ДОБРЫЙ ДЕНЬ, АЙГЕРИМ");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
 }
 const dialog = () => screen.getByRole("dialog");
+const planNav = () => within(screen.getByRole("navigation", { name: "Разделы плана" }));
+/** "Plan → Payments and incomes", where the lists are edited. */
+async function openPayments() {
+  await open("План");
+  fireEvent.click(planNav().getByRole("button", { name: "Платежи и доходы" }));
+}
 
 beforeEach(() => {
   cleanup();
@@ -80,8 +87,47 @@ describe("manual operations", () => {
 });
 
 describe("obligations and planned items", () => {
+  it("shows the rate only for a credit, the debt only for a credit or installment, and sums utility parts", async () => {
+    await openPayments();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
+    const d = within(dialog());
+    const kind = d.getByLabelText("Тип");
+    expect(Array.from((kind as HTMLSelectElement).options).map((o) => o.text)).toContain("Налоги");
+    const rate = () => d.queryByLabelText("Ставка по долгу, % в год (если известна)");
+    const debt = () => d.queryByLabelText("Остаток долга, ₸ (если известен)");
+    fireEvent.change(kind, { target: { value: "rent" } });
+    expect([rate(), debt()]).toEqual([null, null]);
+    fireEvent.change(kind, { target: { value: "installment" } });
+    expect([rate(), debt() === null]).toEqual([null, false]);
+    fireEvent.change(kind, { target: { value: "credit" } });
+    expect(rate()).not.toBeNull();
+    expect(debt()).not.toBeNull();
+    fireEvent.change(kind, { target: { value: "utility" } });
+    fireEvent.change(d.getByLabelText("Название"), { target: { value: "ЖКУ" } });
+    fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));
+    fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));
+    const names = d.getAllByLabelText("Название (интернет, вода, свет)");
+    const sums = d.getAllByLabelText("Сумма части, ₸");
+    fireEvent.change(names[0], { target: { value: "Интернет" } });
+    fireEvent.change(sums[0], { target: { value: "5000" } });
+    fireEvent.change(names[1], { target: { value: "Свет" } });
+    fireEvent.change(sums[1], { target: { value: "7 500" } });
+    expect(sums[1]).toHaveValue("7 500");
+    fireEvent.change(d.getByLabelText("День месяца"), { target: { value: "10" } });
+    fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.name === "ЖКУ")).toMatchObject({
+        amount: 12500,
+        subItems: [
+          { name: "Интернет", amount: 5000 },
+          { name: "Свет", amount: 7500 },
+        ],
+      }),
+    );
+  });
+
   it("adds, edits and deletes a monthly obligation", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
     let d = within(dialog());
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "Интернет" } });
@@ -97,18 +143,213 @@ describe("obligations and planned items", () => {
       amount: 9000,
       dayOfMonth: 31,
     });
+    // editing keeps the amount; a new amount is given from a month, so the past stays as it was
     fireEvent.click(within(row).getByRole("button", { name: "Изменить" }));
     d = within(dialog());
-    fireEvent.change(d.getByLabelText("Сумма, ₸"), { target: { value: "9900" } });
+    expect(d.queryByLabelText("Сумма, ₸")).toBeNull();
+    fireEvent.click(d.getByRole("button", { name: "Close" }));
+    fireEvent.click(
+      within(await rowOf("Интернет")).getByRole("button", { name: "Изменить сумму" }),
+    );
+    d = within(dialog());
+    fireEvent.change(d.getByLabelText("Новая сумма в месяц, ₸"), { target: { value: "9900" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(db.obligations.find((o) => o.name === "Интернет")?.amount).toBe(9900),
+      expect(db.obligations.find((o) => o.name === "Интернет")).toMatchObject({
+        amount: 9900,
+        baseAmount: 9000,
+      }),
+    );
+    fireEvent.click(within(await rowOf("Интернет")).getByRole("button", { name: "Закрыть" }));
+    d = within(dialog());
+    fireEvent.change(d.getByLabelText("Последний месяц, в котором ещё платим"), {
+      target: { value: "2099-01" },
+    });
+    fireEvent.click(d.getByRole("button", { name: "Закрыть платёж" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.name === "Интернет")?.endsAt).toBe("2099-01"),
+    );
+    // an end that is still ahead is a term, which can be moved or removed
+    fireEvent.click(
+      await within(await rowOf("Интернет")).findByRole("button", { name: "Изменить срок" }),
+    );
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Убрать дату окончания" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.name === "Интернет")?.endsAt).toBeNull(),
     );
     fireEvent.click(within(await rowOf("Интернет")).getByRole("button", { name: "Удалить" }));
     await waitFor(() => expect(db.obligations.some((o) => o.name === "Интернет")).toBe(false));
   });
+  it("leads from the month plan to the one list of payments", async () => {
+    await open("План");
+    const block = await screen.findByRole("region", { name: "Обязательные расходы" });
+    expect(within(block).getByText(/Появился новый кредит/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Изменить сумму" })).toBeNull();
+    fireEvent.click(within(block).getByRole("button", { name: "Платежи и доходы" }));
+    expect(screen.getAllByRole("button", { name: "Изменить сумму" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Добавить платёж" })[0]);
+    expect(within(dialog()).getByLabelText("Первый месяц платежа")).toHaveValue(
+      todayIn().slice(0, 7),
+    );
+  });
+  it.each(["Профиль", "Долги"])("keeps no second list of payments in %s", async (where) => {
+    if (where === "Долги") {
+      await open("План");
+      fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
+      fireEvent.click(planNav().getByRole("button", { name: where }));
+    } else await open(where);
+    const link = (await screen.findAllByRole("button", { name: "Платежи и доходы" })).at(-1)!;
+    expect(screen.queryByRole("button", { name: "Добавить платёж" })).toBeNull();
+    fireEvent.click(link);
+    expect(
+      (await screen.findAllByRole("button", { name: "Добавить платёж" })).length,
+    ).toBeGreaterThan(0);
+  });
+  it("links operations to a payment by picking one or by masks: search, add, reject, edit, delete", async () => {
+    const slow = { timeout: 4000 };
+    const tx = {
+      ...db.transactions[0],
+      id: "kt1",
+      merchant: "Услуги Қазақтелеком по лицевому счету",
+      amount: -8000,
+      voided: false,
+    };
+    db.transactions.unshift(tx);
+    db.obligations.push({
+      id: "net",
+      name: "Домашний интернет",
+      kind: "utility",
+      amount: 8000,
+      dayOfMonth: 25,
+      confirmed: true,
+    });
+    await openPayments();
+    const row = (await screen.findAllByText("Домашний интернет"))
+      .map((e) => e.closest(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Привязка" }));
+    const r = within(dialog());
+    // first way: an operation that already happened
+    fireEvent.change(r.getByLabelText("Поиск по операциям"), { target: { value: "қазақ*счету" } });
+    expect(await r.findByText("Подходит операций: 1.", {}, slow)).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Привязать" }));
+    fireEvent.click(await r.findByRole("button", { name: "Отвязать" }, slow));
+    await r.findByRole("button", { name: "Привязать" }, slow);
+    fireEvent.click(r.getByRole("button", { name: "Взять как маску" }));
+    expect(r.getByLabelText("Новая маска")).toHaveValue("Услуги Қазақтелеком по лицевому счету");
+    // second way: a mask
+    const input = await r.findByLabelText("Новая маска");
+    fireEvent.change(input, { target: { value: "аб" } });
+    expect(r.getByText("Введите минимум 3 буквы или цифры.")).toBeInTheDocument();
+    expect(r.getByRole("button", { name: "Добавить маску" })).toBeDisabled();
+    fireEvent.change(input, { target: { value: "ҚАЗАҚТЕЛЕКОМ*счету" } });
+    expect(await r.findByText("Подходит операций: 1.")).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Добавить маску" }));
+    fireEvent.click(await r.findByRole("button", { name: "Не тот платёж" }, slow));
+    fireEvent.click(await r.findByRole("button", { name: "Вернуть" }, slow));
+    await r.findByRole("button", { name: "Не тот платёж" }, slow);
+    fireEvent.click(r.getByRole("button", { name: "Изменить маску" }));
+    fireEvent.change(r.getByLabelText("Маска"), { target: { value: "лицевому" } });
+    fireEvent.click(r.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.id === "net")?.matchRules).toMatchObject([
+        { pattern: "лицевому" },
+      ]),
+    );
+    fireEvent.click(await r.findByRole("button", { name: "Удалить маску" }, slow));
+    await waitFor(() => expect(db.obligations.find((o) => o.id === "net")?.matchRules).toEqual([]));
+    db.obligations = db.obligations.filter((o) => o.id !== "net");
+    db.transactions = db.transactions.filter((x) => x.id !== "kt1");
+  }, 20_000);
+  it("links an income operation to a payout and shows it on the payout", async () => {
+    const slow = { timeout: 4000 };
+    db.transactions.unshift({
+      ...db.transactions[0],
+      id: "pay1",
+      merchant: "ТОО Ромашка перевод заработной платы",
+      amount: 250_000,
+      voided: false,
+      internal: false,
+    });
+    await openPayments();
+    const row = (await screen.findAllByText("Аванс — ТОО «Технодом»"))
+      .map((e) => e.closest(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Поступления" }));
+    const r = within(dialog());
+    fireEvent.change(r.getByLabelText("Поиск по поступлениям"), { target: { value: "ромашка" } });
+    expect(await r.findByText("Подходит операций: 1.", {}, slow)).toBeInTheDocument();
+    fireEvent.click(r.getByRole("button", { name: "Это эта выплата" }));
+    await waitFor(() =>
+      expect(db.income.find((i) => i.id === "i2")?.receipts?.[0]?.transactionId).toBe("pay1"),
+    );
+    expect(await r.findByText(/пришло .*250\s000 ₸ · ТОО Ромашка/, {}, slow)).toBeInTheDocument();
+    fireEvent.click(r.getAllByRole("button", { name: "Отвязать" })[0]);
+    await waitFor(() => expect(db.income.find((i) => i.id === "i2")?.receipts).toEqual([]));
+    db.transactions = db.transactions.filter((x) => x.id !== "pay1");
+  }, 20_000);
+  it("maps savings top-ups to spending: a flag on the account and a mask of the description", async () => {
+    const slow = { timeout: 4000 };
+    accounts.push({
+      id: "sav1",
+      bank: "Halyk Bank",
+      name: "Копилка",
+      currency: "KZT",
+      balance: 0,
+      kind: "savings",
+      confirmed: true,
+    });
+    await open("Профиль");
+    fireEvent.click(
+      await screen.findByLabelText("Пополнения этого счёта считать тратой: Копилка", {}, slow),
+    );
+    await waitFor(() => expect(accounts.find((a) => a.id === "sav1")?.countTopups).toBe(true));
+    fireEvent.change(screen.getByLabelText("Маска пополнения"), {
+      target: { value: "отбасы*депозит" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить маску" }));
+    expect(await screen.findByText("отбасы*депозит", {}, slow)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Удалить маску" }));
+    await waitFor(() => expect(screen.queryByText("отбасы*депозит")).not.toBeInTheDocument(), slow);
+    accounts.splice(
+      accounts.findIndex((a) => a.id === "sav1"),
+      1,
+    );
+  }, 20_000);
+  it("marks a payment paid by hand and finds unpaid payments of past months", async () => {
+    const slow = { timeout: 4000 };
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    db.obligations.push({
+      id: "gym",
+      name: "Абонемент в зал",
+      kind: "subscription",
+      amount: 15_000,
+      dayOfMonth: 2,
+      confirmed: true,
+    });
+    const gym = () => db.obligations.find((o) => o.id === "gym")!;
+    await openPayments();
+    const row = async () =>
+      (await screen.findAllByText("Абонемент в зал"))
+        .map((e) => e.closest(".nav-live-row"))
+        .find(Boolean) as HTMLElement;
+    fireEvent.click(within(await row()).getByRole("button", { name: "Отметить оплаченным" }));
+    await waitFor(() => expect(gym().markedPaid).toHaveLength(1), slow);
+    fireEvent.click(await screen.findByRole("button", { name: "Снять отметку" }, slow));
+    await waitFor(() => expect(gym().markedPaid).toHaveLength(0), slow);
+
+    fireEvent.click(screen.getByRole("button", { name: "Прошлые месяцы" }));
+    const d = within(dialog());
+    const item = async () =>
+      (await d.findAllByText("Абонемент в зал", {}, slow))[0].closest("li") as HTMLElement;
+    expect(within(await item()).getByText("Оплата не найдена")).toBeInTheDocument();
+    const before = d.getAllByText("Абонемент в зал").length;
+    fireEvent.click(within(await item()).getByRole("button", { name: "Отметить оплаченным" }));
+    await waitFor(() => expect(d.getAllByText("Абонемент в зал")).toHaveLength(before - 1), slow);
+    db.obligations = db.obligations.filter((o) => o.id !== "gym");
+  }, 20_000);
   it("plans a one-off expense and pays it partly", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click(
       (await screen.findAllByRole("button", { name: "Добавить плановую статью" }))[0],
     );
@@ -117,9 +358,10 @@ describe("obligations and planned items", () => {
     fireEvent.change(d.getByLabelText("Сумма, ₸"), { target: { value: "300000" } });
     fireEvent.change(d.getByLabelText("Дата"), { target: { value: "2026-12-10" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
-    const row = (await screen.findByText("Взнос за магистратуру")).closest(
-      ".nav-live-row",
-    ) as HTMLElement;
+    // the calendar lists the item too when its month is the current one
+    const row = (await screen.findAllByText("Взнос за магистратуру"))
+      .map((x) => x.closest<HTMLElement>(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Отметить оплату" }));
     const pay = within(dialog());
     fireEvent.change(pay.getByLabelText("Сумма оплаты, ₸"), { target: { value: "100000" } });
@@ -157,7 +399,9 @@ describe("foreign-currency accounts", () => {
     expect(await screen.findByText(/≈ 452 590 ₸ по курсу НБ РК/)).toBeInTheDocument();
   });
   it("converts in the Macro tab", async () => {
-    await open("Макро");
+    await open("План");
+    fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
+    fireEvent.click(planNav().getByRole("button", { name: "Цены и курс" }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
   });
 });
@@ -168,9 +412,7 @@ describe("transfers between own accounts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
     fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
-    expect(d.getByText(/две связанные операции/)).toBeInTheDocument();
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "50000" } });
-    fireEvent.change(d.getByLabelText("Описание"), { target: { value: "На депозит" } });
     const spy = vi.spyOn(api, "createTransfer");
     const save = d.getByRole("button", { name: "Сохранить" });
     fireEvent.click(save);
@@ -203,7 +445,7 @@ describe("statement import", () => {
 
 describe("amount rules", () => {
   it("sets «food 5 000 a day» on an obligation and shows the formula", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
     const d = within(dialog());
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "Питание" } });
@@ -220,7 +462,7 @@ describe("amount rules", () => {
     expect((await screen.findAllByText(/по правилу: 5000 ₸ × 30 дн\./)).length).toBeGreaterThan(0);
   });
   it("shows a formula error instead of saving a wrong amount", async () => {
-    await open("Календарь");
+    await openPayments();
     fireEvent.click(
       (await screen.findAllByRole("button", { name: "Добавить плановую статью" }))[0],
     );
@@ -247,5 +489,126 @@ describe("insight settings", () => {
       expect(insightSettings.thresholds[0]).toMatchObject({ value: 2000, isDefault: false }),
     );
     expect(insightSettings.sensitive[0].enabled).toBe(true);
+  });
+});
+
+describe("goals", () => {
+  it("invests in a goal by a transfer between named accounts or by the user's word, and takes it back", async () => {
+    await open("Цели");
+    const goal = db.goals[0];
+    const before = goal.saved;
+    fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
+    let d = within(dialog());
+    fireEvent.change(d.getByLabelText("Со счёта (откуда)"), { target: { value: accounts[0].id } });
+    fireEvent.change(d.getByLabelText("На счёт (куда)"), { target: { value: accounts[1].id } });
+    fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "7000" } });
+    fireEvent.click(d.getByRole("button", { name: "Вложить" }));
+    await waitFor(() => expect(goal.saved).toBe(before + 7000));
+    expect(goal.contributions?.[0]).toMatchObject({
+      fromAccountId: accounts[0].id,
+      toAccountId: accounts[1].id,
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getAllByRole("button", { name: "Вложить" })[0]);
+    d = within(dialog());
+    fireEvent.click(d.getByRole("button", { name: "Деньги уже отложены" }));
+    expect(d.queryByLabelText("Со счёта (откуда)")).toBeNull();
+    fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "3000" } });
+    fireEvent.click(d.getByRole("button", { name: "Вложить" }));
+    await waitFor(() => expect(goal.saved).toBe(before + 10_000));
+    await screen.findByText("История вложений (2)");
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "Убрать из цели", hidden: true }))[0],
+    );
+    await waitFor(() => expect(goal.saved).toBe(before + 7000));
+  });
+});
+
+describe("account for goals", () => {
+  it("is offered first in the invest dialog and marked", async () => {
+    Object.assign(accounts[0], { forGoals: true });
+    try {
+      await open("Цели");
+      fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
+      const d = within(dialog());
+      const to = d.getByLabelText("На счёт (куда)") as HTMLSelectElement;
+      expect(to.value).toBe(accounts[0].id);
+      expect(to.options[0].textContent).toContain("для целей");
+      expect((d.getByLabelText("Со счёта (откуда)") as HTMLSelectElement).value).toBe(
+        accounts[1].id,
+      );
+    } finally {
+      Object.assign(accounts[0], { forGoals: false });
+    }
+  });
+});
+
+describe("goal of a transfer", () => {
+  it("offers the goal for a new transfer and keeps the choice", async () => {
+    await open();
+    const goal = db.goals[1] ?? db.goals[0];
+    const before = goal.saved;
+    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    const d = within(dialog());
+    expect(d.queryByLabelText("На цель")).toBeNull();
+    fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
+    fireEvent.change(await d.findByLabelText("На цель"), { target: { value: goal.id } });
+    fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "1200" } });
+    fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(goal.saved).toBe(before + 1200));
+  });
+});
+
+describe("accounts of a transfer", () => {
+  it("asks where from and where to, and never the same account twice", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    const d = within(dialog());
+    fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
+    const from = d.getByLabelText("Со счёта (откуда)") as HTMLSelectElement;
+    const to = d.getByLabelText("На счёт (куда)") as HTMLSelectElement;
+    expect(d.queryByLabelText("Описание")).toBeNull();
+    const [a, b] = [from.value, to.value];
+    expect(a).not.toBe(b);
+    fireEvent.change(from, { target: { value: b } });
+    expect([from.value, to.value]).toEqual([b, a]);
+    fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "777" } });
+    fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(db.transactions.find((x) => x.amount === -777)).toMatchObject({
+        accountId: b,
+        counterAccountId: a,
+      }),
+    );
+  });
+});
+
+describe("register of categories", () => {
+  it("adds an own category, renames and hides it, and offers new ones inside an operation", async () => {
+    await open("Операции");
+    const panel = within(
+      (await screen.findByRole("heading", { name: "Категории" })).closest("section")!,
+    );
+    fireEvent.change(panel.getByLabelText("Название новой категории"), {
+      target: { value: "Питомец" },
+    });
+    fireEvent.click(panel.getByRole("button", { name: "Добавить категорию" }));
+    fireEvent.click(await panel.findByRole("button", { name: "Переименовать: Питомец" }));
+    const field = panel.getByLabelText("Новое название для «Питомец»");
+    fireEvent.change(field, { target: { value: "Кот" } });
+    fireEvent.click(panel.getByRole("button", { name: "Сохранить" }));
+    fireEvent.click(await panel.findByRole("button", { name: "Скрыть: Кот" }));
+    expect(await panel.findByRole("button", { name: "Показать: Кот" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    const d = within(dialog());
+    const select = d.getByLabelText("Категория") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).not.toContain("Кот");
+    fireEvent.change(select, { target: { value: "__new" } });
+    fireEvent.change(d.getByLabelText("Название новой категории"), {
+      target: { value: "Подарки" },
+    });
+    fireEvent.click(d.getByRole("button", { name: "Создать" }));
+    await waitFor(() => expect(select.selectedOptions[0]?.text).toBe("Подарки"));
   });
 });

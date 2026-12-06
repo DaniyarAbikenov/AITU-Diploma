@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Plus } from "lucide-react";
-import { api } from "@/api/client";
+import { api, q } from "@/api/client";
 import type {
   Account,
   AccountCurrency,
@@ -16,14 +16,20 @@ import { formatDay } from "@/lib/navigator-live";
 import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { KztHint, Missing } from "./common";
-import { ObligationsPanel } from "./LivePayments";
+import { PaymentsLink } from "./PaymentsLink";
 import { PlanBasisPanel } from "./PlanBasis";
 import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { PrivacyPanel } from "./PrivacyPanel";
+import { SharingPanel, StaffLink } from "./SharingPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
+import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
+import { CategoriesPanel } from "./Categories";
+import { AssetsPanel } from "./AssetsPanel";
+import { BankReportPanel } from "./BankReport";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -42,6 +48,7 @@ const opt = (v: FormDataEntryValue | null) =>
 
 export function LiveProfile({ me, accounts, obligations, today, notify, go }: LiveProps) {
   const qc = useQueryClient();
+  const assetsQ = useQuery(q.assets);
   const saveMe = useMutation({
     mutationFn: (p: ProfilePatch) => api.updateMe(p),
     onSuccess: (u) => {
@@ -96,7 +103,6 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
                 defaultValue={me.workHours ?? ""}
               />
             </label>
-            <p className="nav-small">{t.unknownHint}</p>
             <button className="nav-primary" disabled={saveMe.isPending}>
               {ru.common.save}
             </button>
@@ -128,7 +134,6 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
       </div>
       <PlanBasisPanel today={today} notify={notify} go={go} />
       <Panel title={t.accountsTitle}>
-        <p className="nav-small">{t.accountsHint}</p>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (
@@ -139,6 +144,7 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
           <Missing>{t.noAccounts}</Missing>
         )}
         <NewAccount today={today} notify={notify} />
+        <SavingsMasks notify={notify} />
         <details className="nav-small">
           <summary>{ru.dep.howTitle}</summary>
           <ol>
@@ -148,10 +154,25 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
           </ol>
         </details>
       </Panel>
-      <ObligationsPanel obligations={obligations} notify={notify} />
+      <PaymentsLink
+        title="Обязательные платежи и доходы"
+        text="Они добавляются и меняются в одном месте, в «Плане»."
+        go={go}
+      />
+      <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
+      <BankReportPanel />
+      <Panel title={ru.onboarding.setupTitle}>
+        <p className="nav-small">{ru.onboarding.setupText}</p>
+        <a className="nav-secondary" href="/onboarding">
+          {ru.onboarding.setupLink}
+        </a>
+      </Panel>
+      <CategoriesPanel notify={notify} />
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />
       <InsightSettingsPanel notify={notify} />
+      <StaffLink role={me.role} />
+      <SharingPanel />
       <PrivacyPanel email={me.email} />
     </>
   );
@@ -198,6 +219,7 @@ function AccountRow({
           {a.numberMask ? ` ${a.numberMask}` : ""}
         </strong>{" "}
         {!a.confirmed && <span className="nav-pill warn">{t.notConfirmed}</span>}
+        {a.forGoals && <span className="nav-pill ok">{ru.savings.forGoalsBadge}</span>}
         <p className="nav-small">
           {a.balanceKnown === false || !a.balanceAsOf
             ? t.balanceUnknown
@@ -208,6 +230,8 @@ function AccountRow({
               }`}
         </p>
         <KztHint a={a} />
+        <ForGoals a={a} notify={notify} />
+        <CountTopups a={a} notify={notify} />
         {(a.frozenAmount ?? 0) > 0 && a.frozenUntil && (
           <p className="nav-small">
             {ru.dep.rowFrozen(
@@ -321,9 +345,9 @@ function AccountRow({
         >
           <label className="nav-field">
             {t.balance}
-            <input
+            <MoneyInput
               name="balance"
-              type="number"
+             
               step={0.01}
               required
               defaultValue={a.balanceKnown ? a.balance : ""}
@@ -412,9 +436,9 @@ function AvailabilityFields({ a }: { a?: Account }) {
       </label>
       <label className="nav-field">
         {ru.dep.frozenAmountField}
-        <input
+        <MoneyInput
           name="frozenAmount"
-          type="number"
+         
           min={0}
           step={0.01}
           defaultValue={
@@ -449,7 +473,7 @@ function AvailabilityFields({ a }: { a?: Account }) {
   );
 }
 
-function NewAccount({ today, notify }: { today: string; notify: (m: string) => void }) {
+export function NewAccount({ today, notify }: { today: string; notify: (m: string) => void }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const create = useMutation({
@@ -479,6 +503,7 @@ function NewAccount({ today, notify }: { today: string; notify: (m: string) => v
           currency: String(f.get("currency")) as AccountCurrency,
           balance: opt(f.get("balance")),
           balanceAsOf: String(f.get("asOf") || today),
+          forGoals: f.get("forGoals") === "on",
           ...availabilityFrom(f),
         });
       }}
@@ -518,12 +543,17 @@ function NewAccount({ today, notify }: { today: string; notify: (m: string) => v
       </label>
       <label className="nav-field">
         {ru.fx.amountInAccount}
-        <input name="balance" type="number" step={0.01} placeholder={ru.common.unknown} />
+        <MoneyInput name="balance" step={0.01} placeholder={ru.common.unknown} />
       </label>
       <label className="nav-field">
         {t.balanceDate}
         <input name="asOf" type="date" max={today} defaultValue={today} />
       </label>
+      <label className="nav-checkbox">
+        <input name="forGoals" type="checkbox" />
+        {ru.savings.forGoals}
+      </label>
+      <p className="nav-small">{ru.savings.forGoalsHint}</p>
       <details>
         <summary>{ru.dep.availability}</summary>
         <AvailabilityFields />

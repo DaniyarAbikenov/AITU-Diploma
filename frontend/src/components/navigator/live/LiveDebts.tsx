@@ -2,17 +2,20 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import { Chart, baseAxis } from "@/components/charts";
+import { owedIn, todayIn } from "@/lib/safe-to-spend";
 import { ru } from "@/i18n/ru";
 import { dtiStatus, monthlyPayment } from "@/lib/finance";
 import { formatPercent } from "@/lib/format";
 import { cautiousIncome, formatDay, formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
-import { ObligationsPanel } from "./LivePayments";
+import { PaymentsLink } from "./PaymentsLink";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
 import type { LiveProps } from "./types";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.debts;
 
@@ -41,7 +44,7 @@ function DtiPayments({
       {(list.data ?? []).map((x) => (
         <div className="nav-live-row" key={x.id}>
           <div>
-            {formatDay(x.date)} · {x.merchant}
+            <DayButton date={x.date}>{formatDay(x.date)}</DayButton> · {x.merchant}
           </div>
           <strong>{money(x.amount)}</strong>
           <button
@@ -58,8 +61,8 @@ function DtiPayments({
   );
 }
 
-/** Debts: 12-month payment calendar, debt-to-income, installment simulator and the obligations list. */
-export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
+/** Debts: 12 months of payments, debt-to-income and the installment simulator. */
+export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
   const cal = useQuery(q.calendar);
   const dti = useQuery(q.dti);
   const [sim, setSim] = useState<{ pay: number; months: number; price: number } | null>(null);
@@ -72,7 +75,7 @@ export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
   );
   const known = credits.filter((o) => o.debtLeft != null);
   const fixed = obligations
-    .filter((o) => o.confirmed && !o.rejected)
+    .filter((o) => o.confirmed && !o.rejected && owedIn(o, todayIn().slice(0, 7)))
     .reduce((a, o) => a + o.amount, 0);
   const months = cal.data?.months ?? [];
   const empty = months.every((m) => m.credit + m.installment + m.regular === 0);
@@ -203,10 +206,8 @@ export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
                   ],
                 })}
               />
-              <p className="nav-small">{t.dtiGaps}</p>
             </>
           )}
-          <p className="nav-small">{t.dtiHint}</p>
         </Panel>
         <Panel title={t.simTitle}>
           <form
@@ -222,9 +223,9 @@ export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
           >
             <label className="nav-field">
               {t.price}
-              <input
+              <MoneyInput
                 name="price"
-                type="number"
+               
                 min={1000}
                 step={1}
                 required
@@ -284,7 +285,11 @@ export function LiveDebts({ obligations, incomes, notify }: LiveProps) {
           )}
         </Panel>
       </div>
-      <ObligationsPanel obligations={obligations} notify={notify} />
+      <PaymentsLink
+        title="Платежи по кредитам и прочие"
+        text="Новый кредит, изменение суммы или закрытие платежа отмечаются в общем списке."
+        go={go}
+      />
     </>
   );
 }

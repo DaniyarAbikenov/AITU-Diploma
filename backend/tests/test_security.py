@@ -45,10 +45,10 @@ def test_does_not_start_with_a_missing_or_published_secret(monkeypatch, secret):
 
 
 @pytest.mark.parametrize("change", [{"seed_demo": True}, {"cors_origins": ["*"]}, {"cors_origins": ["http://x.kz"]}, {"cors_origins": []},
-                                    {"rate_limit": False}, {"database_url": "sqlite:///x.db"}])
+                                    {"rate_limit": False}, {"database_url": "sqlite:///x.db"}, {"require_consent": False}])
 def test_production_refuses_development_switches(monkeypatch, change):
     good = {"production": True, "seed_demo": False, "cors_origins": ["https://app.example.com"], "rate_limit": True,
-            "database_url": "postgresql+psycopg://h/db"}
+            "database_url": "postgresql+psycopg://h/db", "require_consent": True}
     for k, v in good.items():
         monkeypatch.setattr(settings, k, v)
     monkeypatch.delenv("APP_AS_OF")
@@ -205,9 +205,12 @@ def pair(client):
         x["inc_tx"] = post(h, "/transactions", {"accountId": x["acc"], "date": d, "amount": 500, "merchant": f"MARK-{who}", "kind": "income_salary"}).json()["id"]
         x["ob"] = post(h, "/obligations", {"name": f"MARK-{who}", "kind": "rent", "amount": 100, "dayOfMonth": 5}).json()["id"]
         x["inc"] = post(h, "/income-sources", {"name": f"MARK-{who}", "amount": 100, "dayOfMonth": 5}).json()["id"]
+        x["asset"] = post(h, "/assets", {"kind": "vehicle", "name": f"MARK-{who}", "value": 100, "valuedOn": d}).json()["id"]
         x["pl"] = post(h, "/planned-payments", {"name": f"MARK-{who}", "amount": 100, "dueOn": d}).json()["id"]
         post(h, "/goals", {"name": f"MARK-{who}", "target": 100, "deadline": "2028-01"})
         x["goal"] = client.get(f"{API}/goals", headers=h).json()[0]["id"]
+        x["contribution"] = post(h, f"/goals/{x['goal']}/contributions", {"amount": 5, "date": d}).json()["contributions"][0]["id"]
+        x["cat"] = post(h, "/categories", {"name": f"MARK-{who}"}).json()["id"]
         post(h, "/daily-needs", {"name": f"MARK-{who}", "amount": 10})
         x["need"] = client.get(f"{API}/money-plan", headers=h).json()["needs"][0]["id"]
         post(h, "/scenarios", {"name": f"MARK-{who}", "shocks": []})
@@ -215,24 +218,34 @@ def pair(client):
         post(h, "/transactions/bulk-categorize", {"merchant": f"MARK-{who}", "category": "food"})
         x["rule"] = client.get(f"{API}/merchant-rules", headers=h).json()[0]["id"]
         client.put(f"{API}/allocation-rules", headers=h, json=[{"name": "Налог", "kind": "tax", "mode": "percent", "value": 3}])
+        x["mask"] = post(h, "/savings-masks", {"pattern": f"MARK-{who}"}).json()[0]["id"]
+        x["month"] = d[:7]
         ids[who] = x
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
-         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob"}
+PARAM = {"category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset"}
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
+        "PATCH /categories/{category_id}": {"hidden": True},
         "PATCH /transactions/{tx_id}/kind": {"kind": "income"}, "PATCH /obligations/{ob_id}": {"amount": 1},
-        "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /planned-payments/{pid}": {"amount": 1},
+        "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
+        "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},
+        "PUT /obligations/{ob_id}/paid-months/{month}": {}, "PUT /obligations/{ob_id}/amounts/{month}": {"amount": 5},
+        "POST /goals/{goal_id}/contributions": {"amount": 5, "date": "D"}, "PUT /transactions/{tx_id}/goal": {"goalId": None},
+        "POST /income-sources/{inc_id}/receipts": {"transactionId": "1"},
+        "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /assets/{asset_id}": {"name": "x"}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
         "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"}}
-NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss"}  # public series; a note in one's own list
+NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
+               "GET /explain/{number_id}", "GET /stress/scenarios/{sc_id}"}  # a number name (its ?ref= object is tested in test_explain); a catalogue scenario id, not an object
+ROLE_PREFIXES = ("/admin", "/system", "/shared", "/shares")  # tested by role, not by owner: tests/test_roles.py
 
 
 def _state(client, h):
-    paths = ("/accounts", "/transactions", "/obligations", "/income-sources", "/goals", "/planned-payments", "/scenarios", "/merchant-rules", "/money-plan")
+    paths = ("/accounts", "/categories", "/transactions", "/obligations", "/income-sources", "/goals", "/planned-payments", "/scenarios", "/merchant-rules", "/money-plan", "/assets")
     return {p: client.get(API + p, headers=h).json() for p in paths}
 
 
@@ -245,7 +258,7 @@ def test_no_route_reaches_another_users_object(client, pair):
     for path, methods in app.openapi()["paths"].items():
         for m in methods:
             key = f"{m.upper()} {path.removeprefix(API)}"
-            if "{" not in path or key in NOT_OBJECTS:
+            if "{" not in path or key in NOT_OBJECTS or key.split(" ", 1)[1].startswith(ROLE_PREFIXES):
                 continue
             assert m in ("get", "delete") or key in BODY or key.endswith(("/void", "/restore")), f"describe the body of {key}"
             url = path.replace("{target_type}", "obligation").replace("{month}", "2026-11")
@@ -272,11 +285,15 @@ def test_ids_inside_bodies_belong_to_the_user(client, pair):
                     ("PATCH", f"/transactions/{ib['tx']}", {"accountId": ia["acc"]}),
                     ("POST", f"/accounts/{ib['acc']}/move-operations", {"targetAccountId": ia["acc"]}),
                     ("POST", f"/planned-payments/{ib['pl']}/settle", {"transactionId": ia["tx"]}),
+                    ("POST", f"/obligations/{ib['ob']}/payments", {"transactionId": ia["tx"]}),
+                    ("POST", f"/income-sources/{ib['inc']}/receipts", {"transactionId": ia["inc_tx"]}),
                     ("POST", f"/planned-payments/{ib['pl']}/settle", {"accountId": ia["acc"]}),
                     ("PATCH", f"/planned-payments/{ib['pl']}", {"accountId": ia["acc"]}),
                     ("POST", "/planned-payments", {"name": "x", "amount": 1, "dueOn": d, "accountId": ia["acc"]}),
                     ("POST", "/transfers", {"fromAccountId": ia["acc"], "toAccountId": ib["acc"], "amount": 1, "date": d, "requestId": uuid.uuid4().hex}),
                     ("POST", "/transfers", {"fromAccountId": ib["acc"], "toAccountId": ia["acc"], "amount": 1, "date": d, "requestId": uuid.uuid4().hex}),
+                    ("POST", "/transfers/pair", {"transactionId": ia["tx"], "accountId": ib["acc"]}),
+                    ("POST", "/transfers/pair", {"transactionId": ib["tx"], "accountId": ia["acc"]}),
                     ("POST", "/transfers/link", {"outId": ia["tx"], "inId": ia["tx2"]}), ("POST", "/transfers/link", {"outId": ib["tx"], "inId": ia["tx2"]})]:
         r = client.request(m, API + p, headers=b, json=j)
         assert r.status_code == 404 and "MARK-a" not in r.text, (m, p, r.status_code, r.text)
@@ -292,7 +309,7 @@ def test_ids_inside_bodies_belong_to_the_user(client, pair):
 def test_lists_and_summaries_do_not_mix_users(client, pair):
     _, b, _, _, _ = pair
     for path, methods in app.openapi()["paths"].items():
-        if "get" in methods and "{" not in path:
+        if "get" in methods and "{" not in path and not path.removeprefix(API).startswith(ROLE_PREFIXES) and path != f"{API}/me/export":
             r = client.get(path, headers=b, params={"month": as_of().isoformat()[:7], "city": "Алматы"})
             assert r.status_code == 200 and "MARK-a" not in r.text, path
 

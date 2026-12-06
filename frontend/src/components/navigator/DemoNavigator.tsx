@@ -1,18 +1,25 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Compass, Leaf, Plus } from "lucide-react";
+import { Check, Compass, Plus } from "lucide-react";
 import { ru } from "@/i18n/ru";
 import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
-import { NAV_QUESTS, navMetrics, type NavigatorAction } from "@/lib/navigator";
+import { navMetrics, type NavigatorAction, type NavigatorState } from "@/lib/navigator";
+import { readAnimations, saveAnimations } from "@/lib/navigator-effects";
+import { reactionFor, type Reaction } from "@/lib/navigator-reactions";
+import { DayOutlet } from "./screens/DayDialog";
+import { ReactionLayer } from "./screens/ReactionLayer";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
-import { Progress } from "./shared";
-import { initialTab, type Modal, type Tab } from "./model";
-import { CalendarTab } from "./tabs/CalendarTab";
+import { type Modal, type Tab } from "./model";
+import { useUrlTab } from "./url-state";
+import { FaqTab } from "./FaqTab";
+import { DemoDates } from "./tabs/DemoDates";
 import { ForecastTab } from "./tabs/ForecastTab";
 import { GoalsTab } from "./tabs/GoalsTab";
+import { DemoDay } from "./tabs/DemoDay";
 import { HomeTab } from "./tabs/HomeTab";
+import { DemoPlanMonth } from "./tabs/PlanTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { QuestsTab } from "./tabs/QuestsTab";
 import { TransactionsTab } from "./tabs/TransactionsTab";
@@ -22,9 +29,11 @@ import "./navigator.css";
 export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
   const query = useQuery(q.navigator),
     qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>(initialTab),
+  const [tab, setTab] = useUrlTab(),
     [modal, setModal] = useState<Modal>(null),
     [toast, setToast] = useState(""),
+    [reaction, setReaction] = useState<Reaction | null>(null),
+    [animations, setAnimations] = useState(true),
     [formError, setFormError] = useState("");
   const [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -43,12 +52,17 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
     const timer = setTimeout(() => setToast(""), 4500);
     return () => clearTimeout(timer);
   }, [toast]);
+  useEffect(() => setAnimations(readAnimations()), []);
   const mutate = useMutation({
     mutationFn: api.updateNavigator,
-    onSuccess: (state) => {
+    onSuccess: (state, action) => {
+      const before = qc.getQueryData<NavigatorState>(["navigator"]);
+      const next = before ? reactionFor(before, state, action) : null;
       qc.setQueryData(["navigator"], state);
       setModal(null);
-      setToast("Изменения сохранены");
+      setReaction(next);
+      // a reaction says what happened; the plain confirmation covers everything else
+      setToast(next ? "" : "Изменения сохранены");
       setFormError("");
     },
     onError: (e) => setFormError(e.message),
@@ -59,6 +73,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       qc.setQueryData(["navigator"], state);
       setModal(null);
       setTab("home");
+      setReaction(null);
       setToast("Демо восстановлено");
     },
     onError: (e) => setFormError(e.message),
@@ -112,21 +127,9 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       tab={tab}
       go={go}
       name={s.name}
-      questCount={NAV_QUESTS.length - s.completed.length}
-      sidebarExtra={
-        <div className="nav-level">
-          <div className="nav-between">
-            <Leaf size={21} />
-            <span>Уровень {m.level}</span>
-            <small>{m.levelXP}/300 XP</small>
-          </div>
-          <Progress value={m.levelXP / 3} label="Опыт до следующего уровня" />
-          <p>Каждый шаг имеет значение</p>
-        </div>
-      }
       action={
         <button className="nav-primary" onClick={() => open({ type: "transaction" })}>
-          <Plus size={18} /> Добавить операцию
+          <Plus size={18} /> <span className="nav-action-text">Добавить операцию</span>
         </button>
       }
       error={
@@ -146,6 +149,14 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
               {toast}
             </div>
           )}
+          <ReactionLayer
+            reaction={reaction}
+            animate={animations}
+            onClose={() => setReaction(null)}
+          />
+          <DayOutlet>
+            {(date, close) => <DemoDay s={s} open={open} date={date} onClose={close} />}
+          </DayOutlet>
           <NavigatorDialog
             {...props}
             modal={modal}
@@ -159,8 +170,10 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
         </>
       }
     >
-      {tab === "home" && <HomeTab {...props} months={months} lost={lost} extra={extra} />}
-      {tab === "goals" && <GoalsTab {...props} />}
+      {tab === "home" && <HomeTab {...props} />}
+      {tab === "month" && <DemoPlanMonth s={s} go={go} />}
+      {tab === "dates" && <DemoDates state={s} offset={monthOffset} onOffset={setMonthOffset} />}
+      {tab === "goals" && <GoalsTab {...props} animate={animations} />}
       {tab === "transactions" && (
         <TransactionsTab
           {...props}
@@ -169,9 +182,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           filter={filter}
           setFilter={setFilter}
         />
-      )}
-      {tab === "calendar" && (
-        <CalendarTab state={s} offset={monthOffset} onOffset={setMonthOffset} />
       )}
       {tab === "forecast" && (
         <ForecastTab
@@ -184,9 +194,21 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           setExtra={setExtra}
         />
       )}
-      {tab === "quests" && <QuestsTab {...props} />}
+      {tab === "quests" && (
+        <QuestsTab
+          {...props}
+          animations={{
+            on: animations,
+            set: (on) => {
+              setAnimations(on);
+              saveAnimations(on);
+            },
+          }}
+        />
+      )}
       {tab === "profile" && <ProfileTab {...props} />}
-      {(tab === "debts" || tab === "macro") && (
+      {tab === "faq" && <FaqTab />}
+      {(tab === "payments" || tab === "debts" || tab === "reserve" || tab === "macro") && (
         <div className="nav-panel">
           <p>{ru.demoOnlyLive}</p>
           <button className="nav-primary" onClick={() => onMode("live")}>

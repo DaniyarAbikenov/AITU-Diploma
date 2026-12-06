@@ -111,7 +111,8 @@ def env_for(db: Session, user: User, month: str, today: date, with_refs: bool = 
     if with_refs:
         for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False))):
             c = compute(db, user, "obligation", o.id, month, today, refs=False)
-            env[ref_name("obligation", o.id)] = c.amount if c else Decimal(o.amount_minor) / 100
+            fixed = Decimal(o.amount_minor_in(month)) / 100
+            env[ref_name("obligation", o.id)] = (c.amount if c else fixed) if o.active_in(month) else Decimal(0)
         for p in db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == user.id)):
             c = compute(db, user, "planned", p.id, month, today, refs=False)
             env[ref_name("planned", p.id)] = c.amount if c else Decimal(p.amount_minor) / 100

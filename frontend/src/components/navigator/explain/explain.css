@@ -1,0 +1,164 @@
+/* «Откуда это число»: the figure as a link, its hover card and the page. Colors come from tokens.css only. */
+.navigator .num-ref {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--nv-graphite);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+  cursor: help;
+}
+.navigator .num-ref:hover,
+.navigator .num-ref:focus-visible {
+  text-decoration-style: solid;
+  text-decoration-color: var(--nv-deep);
+}
+.navigator .num-ref:focus-visible,
+.navigator .nx-ref:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.num-card {
+  z-index: 60;
+  width: min(22rem, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 1px solid var(--nv-line);
+  border-radius: 10px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  box-shadow: 0 8px 28px var(--nv-shadow);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.num-card-title {
+  font-weight: 600;
+}
+.num-card-title span {
+  font-weight: 400;
+  color: var(--nv-muted);
+}
+.num-card-value {
+  margin: 4px 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.num-card-note,
+.num-card-meta {
+  margin: 4px 0;
+  color: var(--nv-muted);
+}
+.num-card-meta {
+  font-size: 0.75rem;
+  color: var(--nv-graphite);
+}
+.num-card-inputs {
+  margin: 8px 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--nv-line);
+  list-style: none;
+}
+.num-card-inputs li b {
+  white-space: nowrap;
+}
+.num-card-inputs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.num-card-link {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--nv-deep);
+  font-weight: 600;
+}
+.num-card-link:hover {
+  text-decoration: underline;
+}
+
+/* the page */
+.navigator .nx-back {
+  margin-bottom: 12px;
+}
+.navigator .nx-head h2 {
+  margin: 0;
+}
+.navigator .nx-value {
+  margin: 4px 0;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nx-meta {
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+}
+.navigator .nx-section h3 {
+  margin: 20px 0 8px;
+  font-size: 1rem;
+}
+.navigator .nx-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nx-line {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  gap: 4px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--nv-line);
+}
+.navigator .nx-line > b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.navigator .nx-op {
+  color: var(--nv-graphite);
+  font-weight: 700;
+}
+.navigator .nx-note {
+  grid-column: 2 / -1;
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+}
+.navigator .nx-items {
+  grid-column: 2 / -1;
+  margin: 4px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--nv-track);
+  list-style: none;
+}
+.navigator .nx-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 0.9375rem;
+}
+.navigator .nx-items li > b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nx-items small {
+  display: block;
+  color: var(--nv-muted);
+}
+.navigator .nx-ref {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nv-deep);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+.navigator .nx-missing {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--nv-warn-soft);
+  color: var(--nv-warn-ink);
+}

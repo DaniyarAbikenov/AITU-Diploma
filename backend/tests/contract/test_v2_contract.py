@@ -19,9 +19,20 @@ FIXTURES = Path(__file__).parents[1] / "fixtures/v2"
 OPS = [(p, m, op) for p, ms in SPEC["paths"].items() for m, op in ms.items()]
 IDS = [f"{m.upper()} {p}" for p, m, _ in OPS]
 SCHEMAS = SPEC["components"]["schemas"]
-# not part of v2: auth stays in v1 (ADR-0005)
+# not part of v2: auth stays in v1 (ADR-0005); «Откуда это число» is new in v1 and gets its v2 place with the number
+# registry (research/number-cards-design.md)
 STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/password",
-               "POST /me/delete-account"}
+               "POST /me/delete-account", "GET /explain", "GET /explain/{number_id}",
+               # roles, system variables, scenario reference, sharing with observers, export and consent: new in v1, no v2 place yet
+               "GET /me/export", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
+               "GET /system/variables", "GET /system/variables/{key}", "GET /system/variables/{key}/versions",
+               "PUT /admin/variables/{key}", "GET /system/scenarios", "POST /admin/scenarios/validate",
+               "POST /admin/scenarios/import", "PATCH /admin/scenarios/{scenario_id}", "GET /shares", "POST /shares",
+               "DELETE /shares/{share_id}", "GET /shared/accounts", "GET /shared/accounts/{account_id}/transactions",
+               "GET /assets", "POST /assets", "PATCH /assets/{asset_id}", "DELETE /assets/{asset_id}", "GET /capital",
+               "GET /report/bank",
+               # stress, debts and the liquidity of property: new in v1, their v2 place is decided with the system-variables directory
+               "GET /assets/options", "GET /cushion", "GET /stress/scenarios", "GET /stress/scenarios/{sc_id}", "GET /debts/plan"}
 
 
 def _v1_routes():

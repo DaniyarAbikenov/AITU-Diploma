@@ -17,8 +17,17 @@ const MONEY_KEYS = [
   "calendar",
   "moneyPlan",
   "goals",
+  "assets",
+  "capital",
   "me",
   "monthEnd",
+  "categories",
+  "rules",
+  "cushion",
+  "debtPlan",
+  "assets",
+  "stress",
+  "explain",
 ];
 
 export function useWrite<A, R>(fn: (a: A) => Promise<R>, onDone: (r: R) => void) {

@@ -6,16 +6,27 @@ import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { formatDay, liveSnapshot } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
+import { dataFreshness, type Freshness } from "@/lib/data-freshness";
+import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
-import { initialTab, type Tab } from "../model";
+import { type Tab } from "../model";
+import { useUrlTab } from "../url-state";
+import { FaqTab } from "../FaqTab";
+import { ExplainContext } from "../explain/context";
+import { ExplainView } from "../explain/ExplainView";
+import { DayOutlet } from "../screens/DayDialog";
 import { Panel } from "../shared";
-import { Missing } from "./common";
-import { LiveCalendar } from "./LiveCalendar";
+import { LiveDates } from "./LiveDates";
+import { LivePlanPayments } from "./LivePlanPayments";
 import { LiveForecast } from "./LiveForecast";
+import { LiveDay } from "./LiveDay";
 import { LiveDebts } from "./LiveDebts";
 import { LiveGoals } from "./LiveGoals";
 import { LiveMacro } from "./LiveMacro";
+import { LiveReserve } from "./LiveReserve";
+import { LivePath } from "./LivePath";
 import { LiveHome } from "./LiveHome";
+import { LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
 import { TxDialog } from "./forms";
@@ -29,15 +40,15 @@ export function LiveNavigator({
   onMode: (m: NavMode) => void;
   signedIn: boolean;
 }) {
-  const [tab, setTab] = useState<Tab>(initialTab),
+  const [tab, setTab] = useUrlTab(),
     [toast, setToast] = useState("");
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 4500);
     return () => clearTimeout(timer);
   }, [toast]);
-  const go = (t: Tab) => {
-    setTab(t);
+  const go = (t: Tab, extra?: Record<string, string | null>) => {
+    setTab(t, extra);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const on = { enabled: signedIn, retry: false } as const;
@@ -49,27 +60,37 @@ export function LiveNavigator({
     planQ = useQuery({ ...q.planned, ...on });
   const results = [meQ, accQ, obQ, incQ, goalQ, planQ];
   const [txOpen, setTxOpen] = useState(false);
+  const fresh: { value?: Freshness } = {};
   const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
-    <NavigatorFrame
-      action={action}
-      mode="live"
-      onMode={onMode}
-      tab={tab}
-      go={go}
-      name={name}
-      footer={footer}
-      error={API_MODE === "mock" ? <p className="nav-warning">{ru.mode.mockWarning}</p> : undefined}
-      overlay={
-        toast && (
-          <div className="nav-toast" role="status">
-            <Check size={18} />
-            {toast}
-          </div>
-        )
-      }
-    >
-      {body}
-    </NavigatorFrame>
+    <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
+      <NavigatorFrame
+        note={fresh.value && !fresh.value.stale ? ru.mode.liveNote : undefined}
+        action={action}
+        mode="live"
+        onMode={onMode}
+        tab={tab}
+        go={go}
+        name={name}
+        footer={footer}
+        error={
+          API_MODE === "mock" ? (
+            <p className="nav-warning">{ru.mode.mockWarning}</p>
+          ) : meQ.data?.mustChangePassword ? (
+            <p className="nav-warning">{ru.privacy.mustChangePassword}</p>
+          ) : undefined
+        }
+        overlay={
+          toast && (
+            <div className="nav-toast" role="status">
+              <Check size={18} />
+              {toast}
+            </div>
+          )
+        }
+      >
+        {body}
+      </NavigatorFrame>
+    </FreshnessContext.Provider>
   );
   if (!signedIn)
     return frame(
@@ -116,6 +137,7 @@ export function LiveNavigator({
   // one clock with the server: the demo account lives on a fixed date, everyone else in their time zone
   const today = me.pinnedToday ?? todayIn(me.timezone || "Asia/Almaty");
   const snap = liveSnapshot({ today, me, accounts, obligations, incomes, planned });
+  fresh.value = dataFreshness(accounts, today);
   const props: LiveProps = {
     me,
     accounts,
@@ -131,20 +153,22 @@ export function LiveNavigator({
   return frame(
     me.name,
     ru.footer.live(formatDay(today)),
-    <>
+    <ExplainContext.Provider value={(id, ref) => go("explain", { n: id, ref: ref ?? null })}>
       {tab === "home" && <LiveHome {...props} />}
+      {tab === "month" && <LivePlanMonth {...props} />}
+      {tab === "dates" && <LiveDates {...props} />}
+      {tab === "payments" && <LivePlanPayments {...props} />}
       {tab === "goals" && <LiveGoals {...props} />}
       {tab === "transactions" && <LiveTransactions {...props} />}
-      {tab === "calendar" && <LiveCalendar {...props} />}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "debts" && <LiveDebts {...props} />}
+      {tab === "reserve" && <LiveReserve go={go} notify={setToast} today={today} />}
       {tab === "macro" && <LiveMacro {...props} />}
-      {tab === "quests" && (
-        <Panel>
-          <Missing>{ru.live.quests.empty}</Missing>
-        </Panel>
-      )}
+      {tab === "quests" && <LivePath />}
       {tab === "profile" && <LiveProfile {...props} />}
+      {tab === "faq" && <FaqTab />}
+      {tab === "explain" && <ExplainView go={go} />}
+      <DayOutlet>{(date, close) => <LiveDay {...props} date={date} onClose={close} />}</DayOutlet>
       <TxDialog
         key={txOpen ? "tx-open" : "tx-closed"}
         tx={null}
@@ -154,9 +178,9 @@ export function LiveNavigator({
         onClose={() => setTxOpen(false)}
         notify={setToast}
       />
-    </>,
+    </ExplainContext.Provider>,
     <button className="nav-primary" onClick={() => setTxOpen(true)}>
-      <Plus size={18} /> {ru.crud.tx.add}
+      <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
     </button>,
   );
 }

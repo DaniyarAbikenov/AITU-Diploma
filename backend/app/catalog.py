@@ -12,6 +12,7 @@ CATEGORIES: list[tuple[str, str, str, str | None, float]] = [
     ("subscriptions", "Подписки и сервисы", "chart-1", "cpi_services", 0.90),
     ("leisure", "Досуг и путешествия", "chart-4", "cpi_services", 0.30),
     ("transfers", "Переводы", "chart-5", None, 0.0),
+    ("savings", "Накопления", "chart-2", None, 0.0),
     ("income", "Доход", "chart-3", None, 0.0),
     ("other", "Другое", "chart-5", None, 0.0),
 ]

@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import FIXED_CATEGORIES
-from app.models import Account, Category, IncomeSource, MacroSeries, Obligation, Transaction, User
+from app.models import Account, IncomeSource, MacroSeries, Obligation, Transaction, User
+from app.services import categories
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 WINDOW_DAYS = 90
@@ -22,6 +23,10 @@ class Ob:
     amount: float  # tenge
     day: int
     ends_at: str | None = None
+    left: dict[str, float] = field(default_factory=dict)  # months with linked payments: what is still to be paid
+
+    def due(self, month: str) -> float:
+        return self.left.get(month, self.amount)
 
 
 @dataclass
@@ -36,6 +41,7 @@ class Tx:
     on: date
     amount: float  # tenge, negative = expense
     category: str
+    obligation: bool = False  # pays an obligation, so it is not variable spending
 
 
 @dataclass
@@ -76,10 +82,34 @@ def clamp_day(year: int, month: int, day: int) -> int:
 
 
 def build_context(db: Session, user: User, as_of: date) -> Context:
+    from app.services import matching
+
     accounts = db.scalars(select(Account).where(Account.user_id == user.id)).all()
+    paid = matching.paid_by_month(db, user)
+    marked = matching.marked_months(db, user)
+    linked = {p.transaction.id for p in matching.paid_links(db, user)}
+
+    from app.services import rules
+
+    def ob(o: Obligation) -> Ob:
+        month = month_key(as_of)
+        amount = _rule_amount(db, user, o, as_of) if o.active_in(month) else 0.0
+        by_rule = rules.rule_for(db, user, "obligation", o.id, month) is not None
+
+        def in_month(m: str) -> float:
+            if not o.active_in(m):
+                return 0.0
+            return amount if by_rule and o.active_in(month) else o.amount_minor_in(m) / 100
+
+        # months ahead whose amount differs: a change from a month, a payment that has not started yet
+        left = {m: v for m in (month_key(add_months(as_of.replace(day=1), k)) for k in range(24))
+                if (v := in_month(m)) != amount}
+        left |= {m: matching.left_minor(round(in_month(m) * 100), v) / 100 for m, v in paid.get(o.id, {}).items()}
+        left.update(dict.fromkeys(marked.get(o.id, ()), 0.0))
+        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left)
+
     obligations = [
-        Ob(o.name, o.kind, _rule_amount(db, user, o, as_of), o.day_of_month, o.ends_at)
-        for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))
+        ob(o) for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))
     ]
     incomes = [
         Inc(i.name, i.amount_minor / 100, i.day_of_month)
@@ -87,16 +117,16 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     ]
     horizon_start = as_of - timedelta(days=400)
     rows = db.execute(
-        select(eff_date, eff_amount, Transaction.category_id).where(
+        select(eff_date, eff_amount, Transaction.category_id, Transaction.id).where(
             Transaction.user_id == user.id, is_cashflow(), Transaction.currency == "KZT",
             eff_date >= horizon_start, eff_date <= as_of)
     ).all()
-    txs = [Tx(r[0], r[1] / 100, r[2]) for r in rows]
-    cats = db.scalars(select(Category)).all()
+    txs = [Tx(r[0], r[1] / 100, r[2], r[3] in linked) for r in rows]
+    cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
     ctx = Context(
         as_of=as_of, balance=_balance_kzt(db, accounts) / 100, obligations=obligations, incomes=incomes,
-        txs=txs, cat_names={c.id: c.name for c in cats}, cat_fx={c.id: c.fx_sensitivity for c in cats},
+        txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
         cpi_now=cpi.value if cpi else 9.0,
     )
     _fill_variable_spend(ctx)
@@ -113,7 +143,7 @@ def _rule_amount(db: Session, user: User, o: Obligation, as_of: date) -> float:
     from app.services import rules
 
     c = rules.compute(db, user, "obligation", o.id, month_key(as_of), as_of)
-    return float(c.amount) if c is not None and c.amount is not None else o.amount_minor / 100
+    return float(c.amount) if c is not None and c.amount is not None else o.amount_minor_in(month_key(as_of)) / 100
 
 
 def _balance_kzt(db: Session, accounts: list[Account]) -> int:
@@ -123,6 +153,8 @@ def _balance_kzt(db: Session, accounts: list[Account]) -> int:
 
     total = 0
     for a in accounts:
+        if a.for_goals:  # money for goals is the user's, but not the pool the forecast spends from
+            continue
         available = a.balance_minor - frozen_minor(a, a.balance_minor)  # frozen deposits are not spendable money
         kzt = fx.to_kzt_minor(available, fx.latest(db, a.currency))
         total += kzt or 0
@@ -137,7 +169,7 @@ def _fill_variable_spend(ctx: Context) -> None:
     per_day: dict[date, float] = defaultdict(float)
     by_cat: dict[str, float] = defaultdict(float)
     for t in ctx.txs:
-        if start <= t.on < ctx.as_of and t.amount < 0 and t.category not in FIXED_CATEGORIES:
+        if start <= t.on < ctx.as_of and t.amount < 0 and t.category not in FIXED_CATEGORIES and t.category != "savings" and not t.obligation:
             per_day[t.on] += -t.amount
             by_cat[t.category] += -t.amount
     days = [start + timedelta(days=i) for i in range((ctx.as_of - start).days)]

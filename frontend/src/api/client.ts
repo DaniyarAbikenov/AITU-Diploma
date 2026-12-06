@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import * as m from "./mock";
 import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
 import type { NavigatorAction } from "@/lib/navigator";
@@ -11,7 +11,7 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export class ApiError extends Error { constructor(public status: number, public detail: string) { super(detail); } }
 
-async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
+export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
   const token = getToken();
   const res = await fetch(BASE + path, { ...init, headers: { ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
   if (res.status === 401 && token) dropSession();
@@ -34,8 +34,11 @@ export const api = {
   me: () => call<T.User>("/me", () => m.db.me),
   updateMe: (patch: T.ProfilePatch) => call<T.User>("/me", () => Object.assign(m.db.me, patch), body("PATCH", patch)),
   accounts: () => call<T.Account[]>("/accounts", () => m.accounts),
+  savingsMasks: () => call<T.SavingsMask[]>("/savings-masks", () => m.savingsMasks),
+  addSavingsMask: (pattern: string) => call<T.SavingsMask[]>("/savings-masks", () => m.addSavingsMask(pattern), body("POST", { pattern })),
+  deleteSavingsMask: (id: string) => call<T.SavingsMask[]>(`/savings-masks/${id}`, () => m.deleteSavingsMask(id), { method: "DELETE" }),
   createAccount: (a: T.AccountIn) => call<T.Account>("/accounts", () => m.createAccount(a), body("POST", a)),
-  updateAccount: (id: string, patch: Partial<Pick<T.Account, "bank" | "name" | "kind" | "confirmed" | "currency">> & T.Availability) =>
+  updateAccount: (id: string, patch: Partial<Pick<T.Account, "bank" | "name" | "kind" | "confirmed" | "currency" | "countTopups" | "forGoals">> & T.Availability) =>
     call<T.Account>("/accounts/" + id, () => Object.assign(m.accounts.find((a) => a.id === id)!, patch), body("PATCH", patch)),
   addCheckpoint: (id: string, cp: { balance: number; asOf: string; source?: "manual" | "statement" }) =>
     call<T.Account>(`/accounts/${id}/checkpoints`, () => m.addCheckpoint(id, cp), body("POST", cp)),
@@ -55,11 +58,15 @@ export const api = {
   txHistory: (id: string) => call<T.TransactionEdit[]>(`/transactions/${id}/history`, () => []),
   moveOperations: (fromId: string, toId: string) => call(`/accounts/${fromId}/move-operations`, () => { m.db.transactions.forEach((t) => { if (t.accountId === fromId) t.accountId = toId; }); return { ok: true }; }, body("POST", { targetAccountId: toId })),
   createTransfer: (tr: T.TransferIn) => call<T.Transaction[]>("/transfers", () => m.createTransfer(tr), body("POST", tr)),
+  pairTransfer: (p: T.TransferPairIn) => call<T.Transaction[]>("/transfers/pair", () => m.pairTransfer(p), body("POST", p)),
   transferCandidates: () => call<T.TransferCandidate[]>("/transfers/candidates", () => []),
   linkTransfer: (outId: string, inId: string) => call<T.Transaction[]>("/transfers/link", () => [], body("POST", { outId, inId })),
   setTxKind: (id: string, kind: T.TxKind | null, saveRule = false) =>
     call<T.Transaction>(`/transactions/${id}/kind`, () => m.setTxKind(id, kind, saveRule), body("PATCH", { kind, saveRule })),
-  categories: () => call<T.Category[]>("/categories", () => m.categories),
+  categories: () => call<T.Category[]>("/categories", () => m.listCategories()),
+  addCategory: (name: string) => call<T.Category>("/categories", () => m.addCategory(name), body("POST", { name })),
+  updateCategory: (id: string, p: T.CategoryPatch) => call<T.Category>(`/categories/${id}`, () => m.updateCategory(id, p), body("PATCH", p)),
+  deleteCategory: (id: string, moveTo?: string) => call(`/categories/${id}${moveTo ? `?moveTo=${encodeURIComponent(moveTo)}` : ""}`, () => m.deleteCategory(id, moveTo), { method: "DELETE" }),
   transactions: () => call<T.Transaction[]>("/transactions", () => m.db.transactions),
   recategorize: (id: string, categoryId: string) => call("/transactions/" + id, () => {
     const t = m.db.transactions.find((x) => x.id === id); if (t) { t.categoryId = categoryId; t.needsReview = false; } return t;
@@ -87,9 +94,21 @@ export const api = {
   dismissInsight: (id: string) => call(`/insights/${id}/dismiss`, () => { m.db.dismissed.add(id); return { ok: true }; }, { method: "POST" }),
   obligations: () => call<T.Obligation[]>("/obligations", () => m.db.obligations),
   confirmObligation: (id: string, confirmed: boolean) => call("/obligations/" + id, () => { const o = m.db.obligations.find((x) => x.id === id); if (o) o.confirmed = confirmed; return o; }, body("PATCH", { confirmed })),
-  addObligation: (o: T.ObligationIn) => call<T.Obligation>("/obligations", () => { const n = { ...o, id: "o" + Date.now(), confirmed: true, rejected: false, categoryId: o.category ?? null }; m.db.obligations.push(n); return n; }, body("POST", o)),
-  updateObligation: (id: string, patch: Partial<T.ObligationIn>) => call<T.Obligation>("/obligations/" + id, () => Object.assign(m.db.obligations.find((x) => x.id === id)!, patch), body("PATCH", patch)),
+  addObligation: (o: T.ObligationIn) => call<T.Obligation>("/obligations", () => { const parts = o.subItems?.length ? o.subItems : null; const n = { ...o, amount: parts ? parts.reduce((a, i) => a + i.amount, 0) : o.amount, subItems: parts, id: "o" + Date.now(), confirmed: true, rejected: false, categoryId: o.category ?? null }; m.db.obligations.push(n); return n; }, body("POST", o)),
+  updateObligation: (id: string, patch: Partial<T.ObligationIn>) => call<T.Obligation>("/obligations/" + id, () => { const p = { ...patch } as Partial<T.Obligation>; if (patch.subItems) p.amount = patch.subItems.reduce((a, i) => a + i.amount, 0); if (patch.subItems && !patch.subItems.length) p.subItems = null; return Object.assign(m.db.obligations.find((x) => x.id === id)!, p); }, body("PATCH", patch)),
+  setObligationAmount: (id: string, month: string, amount: number) => call<T.Obligation>(`/obligations/${id}/amounts/${month}`, () => m.setObligationAmount(id, month, amount), body("PUT", { amount })),
+  deleteObligationAmount: (id: string, month: string) => call<T.Obligation>(`/obligations/${id}/amounts/${month}`, () => m.setObligationAmount(id, month, null), { method: "DELETE" }),
   deleteObligation: (id: string) => call("/obligations/" + id, () => { m.db.obligations = m.db.obligations.filter((x) => x.id !== id); return { ok: true }; }, { method: "DELETE" }),
+  matchPreview: (pattern: string, obligationId?: string) => call<T.MatchPreview>("/obligations/match-preview", () => m.matchPreview(pattern, obligationId), body("POST", { pattern, obligationId })),
+  addMatchRule: (id: string, pattern: string) => call<T.Obligation>(`/obligations/${id}/match-rules`, () => m.saveMatchRule(id, pattern), body("POST", { pattern })),
+  updateMatchRule: (id: string, ruleId: string, pattern: string) => call<T.Obligation>(`/obligations/${id}/match-rules/${ruleId}`, () => m.saveMatchRule(id, pattern, ruleId), body("PATCH", { pattern })),
+  deleteMatchRule: (id: string, ruleId: string) => call<T.Obligation>(`/obligations/${id}/match-rules/${ruleId}`, () => m.deleteMatchRule(id, ruleId), { method: "DELETE" }),
+  obligationPayments: (id: string) => call<T.ObligationPayment[]>(`/obligations/${id}/payments`, () => m.obligationPayments(id)),
+  paymentHistory: (months: number) => call<T.PaymentHistoryMonth[]>(`/obligations/payment-history?months=${months}`, () => m.paymentHistory(months)),
+  markPaid: (id: string, month: string, paid: boolean) => call<T.Obligation>(`/obligations/${id}/paid-months/${month}`, () => m.markPaid(id, month, paid), { method: paid ? "PUT" : "DELETE" }),
+  paymentCandidates: (id: string, query: string, limit: number) => call<T.LinkCandidates>(`/obligations/${id}/payment-candidates?` + new URLSearchParams({ q: query, limit: String(limit) }), () => m.paymentCandidates(id, query, limit)),
+  pickPayment: (id: string, transactionId: string) => call<T.Obligation>(`/obligations/${id}/payments`, () => m.pickPayment(id, transactionId), body("POST", { transactionId })),
+  decideMatch: (id: string, txId: string, reject: boolean) => call(`/obligations/${id}/payments/${txId}/${reject ? "reject" : "restore"}`, () => m.decideMatch(id, txId, reject), { method: "POST" }),
   ruleVariables: () => call<{ name: string; description: string }[]>("/rules/variables", () => m.ruleVariables),
   rulePreview: (r: T.RuleIn & { month?: string }) => call<T.RulePreview>("/rules/preview", () => m.rulePreview(r), body("POST", r)),
   setRule: (type: "obligation" | "planned", id: string, r: T.RuleIn) => call<T.RuleInfo>(`/rules/${type}/${id}`, () => m.setRule(type, id, r), body("PUT", r)),
@@ -97,6 +116,12 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  explain: (id: string, ref?: string | null) => call<T.Explain>(`/explain/${id}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`, () => m.explain(id)),
+  cushion: () => call<T.Cushion>("/cushion", () => m.cushion()),
+  stressCatalog: () => call<T.StressCatalog>("/stress/scenarios", () => m.stressCatalog()),
+  stressRun: (id: string) => call<T.StressRun>(`/stress/scenarios/${id}`, () => m.stressRun(id)),
+  debtPlan: (extra: number) => call<T.DebtPlan>(`/debts/plan?extra=${extra}`, () => m.debtPlan(extra)),
+  assetOptions: () => call<T.AssetOptions>("/assets/options", () => m.assetOptions()),
   planBasis: (month?: string) => call<T.PlanBasis>("/profile/basis" + (month ? "?month=" + month : ""), () => m.planBasis(month)),
   addNeed: (n: T.DailyNeedIn) => call("/daily-needs", () => m.addNeed(n), body("POST", n)),
   updateNeed: (id: string, n: T.DailyNeedIn) => call("/daily-needs/" + id, () => Object.assign(m.db.needs.find((x) => x.id === id)!, n), body("PUT", n)),
@@ -124,8 +149,11 @@ export const api = {
   income: () => call<T.IncomeSource[]>("/income-sources", () => m.db.income),
   decideIncome: (id: string, d: T.Decision) => call<T.IncomeSource>("/income-sources/" + id, () => m.decide(m.db.income, id, d), body("PATCH", d)),
   addIncome: (i: T.IncomeIn) => call<T.IncomeSource>("/income-sources", () => { const n = { ...i, id: "i" + Date.now(), confirmed: true, rejected: false }; m.db.income.push(n); return n; }, body("POST", i)),
-  updateIncome: (id: string, patch: Partial<T.IncomeIn>) => call<T.IncomeSource>("/income-sources/" + id, () => Object.assign(m.db.income.find((x) => x.id === id)!, patch), body("PATCH", patch)),
+  updateIncome: (id: string, patch: Partial<T.IncomeIn> & { confirmed?: boolean }) => call<T.IncomeSource>("/income-sources/" + id, () => Object.assign(m.db.income.find((x) => x.id === id)!, patch), body("PATCH", patch)),
   deleteIncome: (id: string) => call("/income-sources/" + id, () => { m.db.income = m.db.income.filter((x) => x.id !== id); return { ok: true }; }, { method: "DELETE" }),
+  receiptCandidates: (id: string, query: string, limit: number) => call<T.LinkCandidates>(`/income-sources/${id}/receipt-candidates?` + new URLSearchParams({ q: query, limit: String(limit) }), () => m.receiptCandidates(id, query, limit)),
+  pickReceipt: (id: string, transactionId: string, period?: string) => call<T.IncomeSource>(`/income-sources/${id}/receipts`, () => m.pickReceipt(id, transactionId, period), body("POST", { transactionId, ...(period ? { period } : {}) })),
+  unlinkReceipt: (id: string, txId: string) => call<T.IncomeSource>(`/income-sources/${id}/receipts/${txId}`, () => m.unlinkReceipt(id, txId), { method: "DELETE" }),
   confirmIncome: (id: string, confirmed: boolean) => call("/income-sources/" + id, () => { const o = m.db.income.find((x) => x.id === id); if (o) o.confirmed = confirmed; return o; }, body("PATCH", { confirmed })),
   resilience: () => call<T.Resilience>("/resilience", m.resilience),
   resilienceHistory: () => call<{ month: string; score: number }[]>("/resilience/history", m.resilienceHistory),
@@ -138,10 +166,21 @@ export const api = {
   personalInflation: () => call<T.PersonalInflation>("/macro/personal-inflation", m.personalInflation),
   cityPrices: (city: string) => call<T.CityPrice[]>(`/macro/city-prices?city=${encodeURIComponent(city)}`, () => m.cityPrices(city)),
   goals: () => call<(T.Goal & { projection: T.GoalProjection })[]>("/goals", () => m.db.goals.map((g) => ({ ...g, projection: m.goalProjection(g) }))),
+  addContribution: (goalId: string, c: T.ContributionIn) => call(`/goals/${goalId}/contributions`, () => m.addContribution(goalId, c), body("POST", c)),
+  deleteContribution: (goalId: string, id: string) => call(`/goals/${goalId}/contributions/${id}`, () => m.deleteContribution(goalId, id), { method: "DELETE" }),
+  setTxGoal: (txId: string, goalId: string | null) => call<T.Transaction>(`/transactions/${txId}/goal`, () => m.setTxGoal(txId, goalId), body("PUT", { goalId })),
   addGoal: (g: Omit<T.Goal, "id">) => call("/goals", () => { m.db.goals.push({ ...g, id: "g" + Date.now() }); return { ok: true }; }, body("POST", g)),
   deleteGoal: (id: string) => call("/goals/" + id, () => { m.db.goals = m.db.goals.filter((g) => g.id !== id); return { ok: true }; }, { method: "DELETE" }),
+  assets: () => call<T.Asset[]>("/assets", () => m.db.assets),
+  addAsset: (a: T.AssetIn) => call<T.Asset>("/assets", () => m.addAsset(a), body("POST", a)),
+  updateAsset: (id: string, a: Partial<T.AssetIn>) => call<T.Asset>("/assets/" + id, () => m.updateAsset(id, a), body("PATCH", a)),
+  deleteAsset: (id: string) => call("/assets/" + id, () => { m.db.assets = m.db.assets.filter((x) => x.id !== id); return { ok: true }; }, { method: "DELETE" }),
+  capital: () => call<T.Capital>("/capital", m.capital),
+  bankReport: (sections: T.ReportSection[]) => call<T.BankReport>("/report/bank?sections=" + sections.join(","), () => m.bankReport(sections)),
   deleteAccount: (password: string) => call("/me/delete-account", () => ({ ok: true }), body("POST", { password })),
-  deleteAllData: () => call("/me", () => { m.db.transactions = []; m.db.goals = []; m.db.scenarios = []; return { ok: true }; }, { method: "DELETE" }),
+  /** Everything stored about the person (JSON from the server, without the password hash). */
+  exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
+  deleteAllData: () => call("/me", () => { m.db.transactions = []; m.db.goals = []; m.db.assets = []; m.db.scenarios = []; return { ok: true }; }, { method: "DELETE" }),
 };
 
 export const q = {
@@ -149,6 +188,7 @@ export const q = {
   /** NBK publishes one official rate a day; the server re-reads it hourly, the page re-asks every 10 minutes. */
   rates: queryOptions({ queryKey: ["rates"], queryFn: api.rates, refetchInterval: 10 * 60 * 1000 }),
   me: queryOptions({ queryKey: ["me"], queryFn: api.me }),
+  savingsMasks: queryOptions({ queryKey: ["transactions", "savingsMasks"], queryFn: api.savingsMasks }),
   accounts: queryOptions({ queryKey: ["accounts"], queryFn: api.accounts }),
   transactionsFor: (f: T.TxQuery) => queryOptions({ queryKey: ["transactions", f], queryFn: () => api.transactionsFor(f) }),
   categories: queryOptions({ queryKey: ["categories"], queryFn: api.categories, staleTime: Infinity }),
@@ -159,9 +199,13 @@ export const q = {
   balance: (days: number) => queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days) }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights }),
   obligations: queryOptions({ queryKey: ["obligations"], queryFn: api.obligations }),
+  paymentCandidates: (id: string, query: string, limit: number) => queryOptions({ queryKey: ["obligations", id, "candidates", query, limit], queryFn: () => api.paymentCandidates(id, query, limit), placeholderData: keepPreviousData }),
+  paymentHistory: (months: number) => queryOptions({ queryKey: ["obligations", "history", months], queryFn: () => api.paymentHistory(months), placeholderData: keepPreviousData }),
+  obligationPayments: (id: string) => queryOptions({ queryKey: ["obligations", id, "payments"], queryFn: () => api.obligationPayments(id) }),
   calendar: queryOptions({ queryKey: ["calendar"], queryFn: api.calendar }),
   dti: queryOptions({ queryKey: ["dti"], queryFn: api.dti }),
   income: queryOptions({ queryKey: ["income"], queryFn: api.income }),
+  receiptCandidates: (id: string, query: string, limit: number) => queryOptions({ queryKey: ["income", id, "candidates", query, limit], queryFn: () => api.receiptCandidates(id, query, limit), placeholderData: keepPreviousData }),
   resilience: queryOptions({ queryKey: ["resilience"], queryFn: api.resilience }),
   resilienceHistory: queryOptions({ queryKey: ["resilienceHistory"], queryFn: api.resilienceHistory }),
   presets: queryOptions({ queryKey: ["presets"], queryFn: api.presets }),
@@ -170,11 +214,18 @@ export const q = {
   personalInflation: queryOptions({ queryKey: ["personalInflation"], queryFn: api.personalInflation }),
   cityPrices: (city: string) => queryOptions({ queryKey: ["cityPrices", city], queryFn: () => api.cityPrices(city) }),
   goals: queryOptions({ queryKey: ["goals"], queryFn: api.goals }),
+  assets: queryOptions({ queryKey: ["assets"], queryFn: api.assets }),
+  capital: queryOptions({ queryKey: ["capital"], queryFn: api.capital }),
   transferCandidates: queryOptions({ queryKey: ["transactions", "candidates"], queryFn: api.transferCandidates }),
   ruleVariables: queryOptions({ queryKey: ["ruleVariables"], queryFn: api.ruleVariables, staleTime: Infinity }),
   dtiPayments: (month: string) => queryOptions({ queryKey: ["dti", "payments", month], queryFn: () => api.dtiPayments(month) }),
   planBasis: (month?: string) => queryOptions({ queryKey: ["moneyPlan", "basis", month ?? ""], queryFn: () => api.planBasis(month) }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan }),
+  cushion: queryOptions({ queryKey: ["cushion"], queryFn: api.cushion }),
+  stressCatalog: queryOptions({ queryKey: ["stress", "catalog"], queryFn: api.stressCatalog, staleTime: Infinity }),
+  debtPlan: (extra: number) => queryOptions({ queryKey: ["debtPlan", extra], queryFn: () => api.debtPlan(extra), placeholderData: keepPreviousData }),
+  assetOptions: queryOptions({ queryKey: ["assets", "options"], queryFn: api.assetOptions }),
+  explain: (id: string, ref?: string | null) => queryOptions({ queryKey: ["explain", id, ref ?? ""], queryFn: () => api.explain(id, ref), retry: false }),
   allocationRules: queryOptions({ queryKey: ["moneyPlan", "rules"], queryFn: api.allocationRules }),
   incomeAllocations: queryOptions({ queryKey: ["moneyPlan", "income"], queryFn: api.incomeAllocations }),
   insightSettings: queryOptions({ queryKey: ["insightSettings"], queryFn: api.insightSettings }),

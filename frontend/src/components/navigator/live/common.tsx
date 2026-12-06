@@ -4,6 +4,7 @@ import type { Account } from "@/api/types";
 import { ru } from "@/i18n/ru";
 import { formatMoney } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
+import { useFreshness } from "./freshness";
 
 /** "Empty is not zero": explains why a number is missing and leads to the field that fixes it (FR-24/25). */
 export function Missing({
@@ -30,8 +31,15 @@ export function Missing({
   );
 }
 
+/** Shown only while the data is out of date for today; says up to which date it is known. */
 export function Preliminary() {
-  return <span className="nav-pill warn">предварительно</span>;
+  const { stale, through } = useFreshness();
+  if (!stale) return null;
+  return (
+    <span className="nav-pill warn">
+      {through ? ru.common.preliminaryUntil(formatDay(through)) : ru.common.preliminary}
+    </span>
+  );
 }
 
 /** Tenge equivalent of a foreign-currency account with the rate date (and a stale mark when the feed is down). */

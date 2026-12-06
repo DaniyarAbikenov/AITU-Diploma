@@ -29,7 +29,7 @@ async function open(tab?: string) {
       <Navigator />
     </QueryClientProvider>,
   );
-  await screen.findByText("ДОБРЫЙ ДЕНЬ, АЙГЕРИМ");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
 }
 const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;
@@ -55,7 +55,7 @@ beforeEach(() => {
   );
 });
 
-describe("money plan on the overview", () => {
+describe("money plan on the overview and in Plan", () => {
   it("says the limit is too high while everyday needs are unknown, and takes them off once entered", async () => {
     await open();
     expect(await screen.findByText(/предел завышен/)).toBeInTheDocument();
@@ -74,8 +74,9 @@ describe("money plan on the overview", () => {
       },
     ];
     await open();
-    expect(await screen.findByText(/^Нужды до/)).toBeInTheDocument();
-    expect(screen.getByText(/Сверх нужд можно тратить не больше/)).toBeInTheDocument();
+    expect(await screen.findByText(/Сверх нужд можно тратить не больше/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Как мы это посчитали?" }));
+    expect(screen.getByText(/^Нужды до/)).toBeInTheDocument();
     expect(screen.queryByText(/предел завышен/)).toBeNull();
     expect(screen.queryByText(/^−0/)).toBeNull();
   });
@@ -88,13 +89,12 @@ describe("money plan on the overview", () => {
       days: 35,
       hasTargets: true,
     };
-    await open();
+    await open("План");
     fireEvent.click(await screen.findByRole("button", { name: "Посмотреть распределение" }));
     expect(screen.getByText("Резерв")).toBeInTheDocument();
-    expect(screen.getByText(/Ничего не переводится автоматически/)).toBeInTheDocument();
   });
   it("names the missing inputs instead of proposing a number", async () => {
-    await open();
+    await open("План");
     expect(await screen.findByText(/не хватает: ежедневных потребностей/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Посмотреть распределение" })).toBeNull();
   });
@@ -111,7 +111,7 @@ describe("money plan on the overview", () => {
         perMonth: 155_000,
       },
     ];
-    await open();
+    await open("План");
     const p = within(panel(await screen.findByText("Повседневные траты в день")));
     expect(p.getByText(/По выпискам ≈ 7\s200 ₸, ваша потребность 5\s000 ₸/)).toBeInTheDocument();
     expect(p.getByText(/данные есть за 16 из 19 дн/)).toBeInTheDocument();

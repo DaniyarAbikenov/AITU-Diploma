@@ -54,15 +54,13 @@ export function NavigatorDialog({
                   ? "Новая финансовая цель"
                   : modal?.type === "strategy"
                     ? "Выберите маршрут к целям"
-                    : modal?.type === "safe"
-                      ? "Свободно сегодня — как это работает"
-                      : modal?.type === "score"
-                        ? "Из чего складывается устойчивость"
-                        : modal?.type === "lesson"
-                          ? "Коротко о финансовой подушке"
-                          : modal?.type === "delete"
-                            ? "Отменить операцию?"
-                            : "Восстановить демо?"}
+                    : modal?.type === "score"
+                      ? "Из чего складывается устойчивость"
+                      : modal?.type === "lesson"
+                        ? "Коротко о финансовой подушке"
+                        : modal?.type === "delete"
+                          ? "Отменить операцию?"
+                          : "Восстановить демо?"}
           </DialogTitle>
           <DialogDescription>Демонстрация · реальные деньги не перемещаются</DialogDescription>
         </DialogHeader>
@@ -160,7 +158,7 @@ export function NavigatorDialog({
             />
             <p className="nav-small">
               До цели осталось {money(modal.goal.target - modal.goal.saved)}. Капитал не изменится,
-              свободная сумма уменьшится.
+              сумма на день будет пересчитана.
             </p>
             <button className="nav-primary" disabled={pending}>
               Подтвердить демоперевод
@@ -193,33 +191,6 @@ export function NavigatorDialog({
               Создать цель
             </button>
           </form>
-        )}
-        {modal?.type === "safe" && (
-          <>
-            <div className="nav-formula">
-              <div>
-                <span>На текущем счёте</span>
-                <strong>{money(m.checking)}</strong>
-              </div>
-              <div>
-                <span>Ближайшие обязательства</span>
-                <strong>−{money(s.committed)}</strong>
-              </div>
-              <div>
-                <span>Осталось до зарплаты</span>
-                <strong>{s.daysToSalary} дней</strong>
-              </div>
-              <div>
-                <span>Свободно на день</span>
-                <strong>{money(m.daily)}</strong>
-              </div>
-            </div>
-            <p className="nav-small">
-              max(0, текущий счёт − обязательства) ÷ дни до зарплаты. Цели и резерв уже находятся на
-              отдельном накопительном счёте, поэтому повторно не вычитаются. Будущие добровольные
-              взносы здесь не зарезервированы. Обязательства и дата зарплаты зафиксированы для демо.
-            </p>
-          </>
         )}
         {modal?.type === "score" && (
           <>

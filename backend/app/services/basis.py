@@ -62,7 +62,7 @@ def is_everyday_payment(s, o, month: str) -> bool:
 def essential(s, month: str | None = None) -> Essential:
     month = month or s.month
     e = Essential(month)
-    pays = [o for o in s.obligations if o.confirmed and (not o.ends_at or o.ends_at >= month)]
+    pays = [o for o in s.obligations if o.confirmed and o.active_in(month)]
     for o in pays:
         e.items.append({"type": "payment", "ref": f"ob_{o.id}", "name": o.name,
                         "amountMinor": s.obligation_month_minor(o, month), "note": "в месяц"})

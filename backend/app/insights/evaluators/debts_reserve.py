@@ -11,7 +11,7 @@ INCOMPLETE_SHARE = 0.5  # same threshold as /obligations/dti-history
 
 def _debts(s: Snapshot):
     return [o for o in s.obligations if o.kind in ("credit", "installment") and o.confirmed
-            and (not o.ends_at or o.ends_at >= s.month)]
+            and o.active_in(s.month)]
 
 
 @signal("R081")
@@ -68,6 +68,8 @@ def r089(s: Snapshot) -> Signal:
         due = monthly_date(s.as_of.year, s.as_of.month, o.day_of_month)
         if due >= s.as_of - timedelta(days=grace):
             continue
+        if s.obligation_settled(o, s.month):
+            continue  # paid by a linked operation or marked as paid
         amount = s.obligation_month_minor(o, s.month)
         paid = [t for t in s.transactions if t.category_id == "credit" and -s.amount(t) >= amount * 0.9
                 and abs((s.day(t) - due).days) <= grace + 3]

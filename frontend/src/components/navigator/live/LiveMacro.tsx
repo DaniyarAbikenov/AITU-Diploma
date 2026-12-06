@@ -119,7 +119,6 @@ export function LiveMacro({ me }: LiveProps) {
           ) : (
             <Missing>{t.noData}</Missing>
           )}
-          <p className="nav-small">{t.contributionsHint}</p>
         </Panel>
         <Panel title={t.pricesTitle(city)}>
           {prices.isPending ? (

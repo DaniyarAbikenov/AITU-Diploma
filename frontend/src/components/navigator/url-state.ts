@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { PLAN_VIEWS, tabs, type DatesView, type Tab } from "./model";
+
+/**
+ * The open view lives in the address: /navigator?tab=dates&view=grid. A reload, the back button and a pasted link
+ * all land on the same screen. Old addresses keep working: ?tab=plan opens the first plan view, ?tab=calendar the
+ * grid of "Dates".
+ */
+const isTab = (v: string | null): v is Tab => tabs.some((t) => t.id === v);
+
+const params = () =>
+  new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+
+/** The view named by ?tab= (old values included), otherwise the overview. */
+export function tabFromUrl(): Tab {
+  const v = params().get("tab");
+  if (v === "plan") return PLAN_VIEWS[0];
+  if (v === "calendar") return "dates";
+  return isTab(v) ? v : "home";
+}
+
+/** The dates layout named by ?view=; the old calendar address asks for the grid. */
+export function datesViewFromUrl(): DatesView | null {
+  const p = params();
+  const v = p.get("view");
+  if (v === "feed" || v === "grid") return v;
+  return p.get("tab") === "calendar" ? "grid" : null;
+}
+
+/** Changes the query without touching the other parameters (mode, ...); a null value removes it. */
+export function writeUrl(patch: Record<string, string | null>, how: "push" | "replace") {
+  if (typeof window === "undefined") return;
+  const p = params();
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) p.delete(k);
+    else p.set(k, v);
+  }
+  const query = p.toString(),
+    next = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+  if (next === `${window.location.pathname}${window.location.search}${window.location.hash}`)
+    return;
+  window.history[how === "push" ? "pushState" : "replaceState"](window.history.state, "", next);
+}
+
+/** The number named by ?tab=explain&n=<number>&ref=<object>: what the «Откуда это число» page shows. */
+export function explainFromUrl(): { id: string; ref: string | null } | null {
+  const p = params(),
+    id = p.get("n");
+  return p.get("tab") === "explain" && id && /^[a-z][a-z0-9_]{1,40}$/.test(id)
+    ? { id, ref: /^[0-9]{1,18}$/.test(p.get("ref") ?? "") ? p.get("ref") : null }
+    : null;
+}
+
+/** The address that opens the page of a number (a real link: it can be copied and opened in a new tab). */
+export function explainHref(id: string, ref?: string | null) {
+  const p = params(); // keeps ?mode=
+  p.delete("view");
+  p.set("tab", "explain");
+  p.set("n", id);
+  if (ref) p.set("ref", ref);
+  else p.delete("ref");
+  return `${window.location.pathname}?${p.toString()}`;
+}
+
+/**
+ * The open view, kept in step with ?tab= in both directions (links, reload, back and forward). `extra` adds other
+ * parameters of that view (n and ref of the explain page); they are dropped when another view opens.
+ */
+export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null>) => void] {
+  const [tab, setTab] = useState<Tab>(tabFromUrl);
+  const [, bump] = useReducer((n: number) => n + 1, 0); // the same view with other parameters is a new screen
+  useEffect(() => {
+    // an old address is rewritten to the current one without adding a history entry
+    const raw = params().get("tab");
+    if (raw === "plan" || raw === "calendar")
+      writeUrl(
+        { tab: tabFromUrl(), view: raw === "calendar" ? "grid" : params().get("view") },
+        "replace",
+      );
+    const sync = () => {
+      setTab(tabFromUrl());
+      bump();
+    };
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const go = useCallback((t: Tab, extra: Record<string, string | null> = {}) => {
+    setTab(t);
+    // the dates layout belongs to its own view only
+    writeUrl(
+      { tab: t, view: t === "dates" ? params().get("view") : null, n: null, ref: null, ...extra },
+      "push",
+    );
+    bump();
+  }, []);
+  return [tab, go];
+}
+
+/** The dates layout (feed or grid), kept in ?view= while the "Dates" view is open. */
+export function useUrlDatesView(fallback: () => DatesView): [DatesView, (v: DatesView) => void] {
+  const [view, setView] = useState<DatesView>(() => datesViewFromUrl() ?? fallback());
+  useEffect(() => {
+    const sync = () => setView(datesViewFromUrl() ?? fallback());
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [fallback]);
+  const set = useCallback((v: DatesView) => {
+    setView(v);
+    writeUrl({ view: v }, "replace");
+  }, []);
+  return [view, set];
+}

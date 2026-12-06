@@ -25,7 +25,7 @@ from app.models import (
 )
 from app.services import accounts as acc_svc
 from app.services import basis as basis_svc
-from app.services import fx
+from app.services import fx, matching
 from app.services import rules as rule_svc
 from app.services import safe_to_spend as sts_svc
 from app.services.ledger import month_key
@@ -142,7 +142,7 @@ class Snapshot:
         return t.user_booked_on or t.booked_on
 
     def is_own_transfer(self, t: Transaction) -> bool:
-        return t.user_kind == "transfer_own" or (t.user_kind is None and t.internal)
+        return not t.savings_topup and (t.user_kind == "transfer_own" or (t.user_kind is None and t.internal))
 
     def cashflow(self, start, end, currency: str = "KZT") -> list[Transaction]:
         """Income and spending operations in [start, end] (own transfers excluded)."""
@@ -176,12 +176,41 @@ class Snapshot:
 
     def obligation_month_minor(self, o: Obligation, month: str) -> int:
         r = self.rule_amount_minor("obligation", o.id, month)
-        return o.amount_minor if r is None else r
+        return o.amount_minor_in(month) if r is None else r
+
+    @cached_property
+    def paid_links(self) -> list[matching.Paid]:
+        return matching.paid_links(self.db, self.user)
+
+    @cached_property
+    def _paid_by_month(self) -> dict[int, dict[str, int]]:
+        return matching.paid_by_month(self.db, self.user)
+
+    def obligation_paid_minor(self, o: Obligation, month: str) -> int:
+        return self._paid_by_month.get(o.id, {}).get(month, 0)
+
+    @cached_property
+    def _marked(self) -> dict[int, set[str]]:
+        return matching.marked_months(self.db, self.user)
+
+    def obligation_marked(self, o: Obligation, month: str) -> bool:
+        return month in self._marked.get(o.id, ())
+
+    def obligation_settled(self, o: Obligation, month: str) -> bool:
+        """Marked as paid by the user, or covered by linked operations."""
+        return self.obligation_marked(o, month) or bool(
+            self.obligation_paid_minor(o, month) and not self.obligation_left_minor(o, month))
+
+    def obligation_left_minor(self, o: Obligation, month: str) -> int:
+        """What is still to be paid this month: linked operations reduce it, the user's mark closes it."""
+        if self.obligation_marked(o, month):
+            return 0
+        return matching.left_minor(self.obligation_month_minor(o, month), self.obligation_paid_minor(o, month))
 
     @cached_property
     def obligations_month_minor(self) -> int:
         return sum(self.obligation_month_minor(o, self.month) for o in self.obligations
-                   if o.confirmed and (not o.ends_at or o.ends_at >= self.month))
+                   if o.confirmed and o.active_in(self.month))
 
     @cached_property
     def savings_plan_minor(self) -> int:
@@ -189,18 +218,18 @@ class Snapshot:
 
     @cached_property
     def savings_available_minor(self) -> int | None:
-        accs = [a for a in self.usable_accounts if a.kind in ("savings", "deposit")]
+        accs = [a for a in self.usable_accounts if acc_svc.is_saving(a)]
         return sum(self.available_kzt_minor(a) for a in accs) if accs else None
 
     @cached_property
     def savings_total_minor(self) -> int | None:
-        accs = [a for a in self.usable_accounts if a.kind in ("savings", "deposit")]
+        accs = [a for a in self.usable_accounts if acc_svc.is_saving(a)]
         return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in accs) if accs else None
 
     # ---- derived, single source of truth with the overview
     @cached_property
     def liquid_minor(self) -> int | None:
-        accs = [a for a in self.usable_accounts if a.kind in ("current", "cash")]
+        accs = [a for a in self.usable_accounts if acc_svc.is_liquid(a)]
         return sum(self.available_kzt_minor(a) for a in accs) if accs else None
 
     @cached_property
@@ -229,9 +258,16 @@ class Snapshot:
 
     def sts_monthly(self) -> list[tuple]:
         months = rule_svc.months_ahead(self.as_of, 4)
-        return [(o.day_of_month, o.amount_minor, o.name, f"ob_{o.id}", o.ends_at,
-                 {m: self.rule_amount_minor("obligation", o.id, m) for m in months})
-                for o in self.obligations if o.confirmed]
+
+        def still_due(o: Obligation, month: str) -> int:
+            if not o.active_in(month):
+                return 0
+            if self.obligation_paid_minor(o, month) or self.obligation_marked(o, month):
+                return self.obligation_left_minor(o, month)
+            return self.obligation_month_minor(o, month)
+
+        return [(o.day_of_month, o.amount_minor_in(self.month), o.name, f"ob_{o.id}", o.ends_at,
+                 {m: still_due(o, m) for m in months}) for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:
         return [sts_svc.Payment(p.due_on, self.planned_left_minor(p), p.name, f"pl_{p.id}")

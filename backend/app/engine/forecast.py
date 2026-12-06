@@ -38,7 +38,7 @@ def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
     spent = _month_expense(ctx, key)
     # obligations still due later this month (not yet visible in the statement)
     remaining_obl = sum(
-        ob.amount for ob in ctx.obligations
+        ob.due(key) for ob in ctx.obligations
         if clamp_day(today.year, today.month, ob.day) > today.day and not (ob.ends_at and key > ob.ends_at)
     )
     left = dim - today.day
@@ -59,7 +59,7 @@ def _drivers(ctx: Context, key: str, prev_key: str, day: int, dim: int) -> list[
     """Categories whose projected month total differs most from last month (variable categories only)."""
     out = []
     for cat, name in ctx.cat_names.items():
-        if cat in FIXED_CATEGORIES or cat in ("income", "transfers"):
+        if cat in FIXED_CATEGORIES or cat in ("income", "transfers", "savings"):
             continue
         now = _month_expense(ctx, key, cat) / max(day, 1) * dim
         prev = _month_expense(ctx, prev_key, cat)
@@ -77,8 +77,9 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
     for i in range(1, days + 1):
         d = ctx.as_of + timedelta(days=i)
         for ob in ctx.obligations:
-            if (not (ob.ends_at and month_key(d) > ob.ends_at)) and d.day == clamp_day(d.year, d.month, ob.day):
-                payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.amount})
+            if (not (ob.ends_at and month_key(d) > ob.ends_at)) and d.day == clamp_day(d.year, d.month, ob.day) \
+                    and ob.due(month_key(d)) > 0:
+                payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.due(month_key(d))})
     risk_days = []
     for i in range(1, days + 1):
         if below[i] >= 0.05 and len(risk_days) < 6:

@@ -1,13 +1,21 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, MapPin } from "lucide-react";
 import { api, q } from "@/api/client";
+import type { IncomeSource, MoneyPlan } from "@/api/types";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
+import { AssetForm, AssetRows } from "@/components/navigator/live/AssetsPanel";
+import { GoalForm } from "@/components/navigator/live/GoalForm";
 import { ImportPanel } from "@/components/navigator/live/ImportPanel";
+import { IncomeDialog } from "@/components/navigator/live/LivePlanPayments";
 import { IncomesPanel, ObligationsPanel } from "@/components/navigator/live/LivePayments";
-import { ru } from "@/i18n/ru";
+import { NewAccount } from "@/components/navigator/live/LiveProfile";
+import { money, moneyIn } from "@/components/navigator/model";
+import { bankName, ru } from "@/i18n/ru";
 import { updateSession, useSession } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
+import { todayIn } from "@/lib/safe-to-spend";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -15,7 +23,8 @@ export const Route = createFileRoute("/onboarding")({
       { title: "Настройка — Financial Life Navigator" },
       {
         name: "description",
-        content: "Город, выписка банка и подтверждение найденных доходов и платежей.",
+        content:
+          "Счета, доходы, платежи, имущество и цели за пять минут, без выписок. Первое число «можно тратить в день» в конце.",
       },
     ],
   }),
@@ -32,44 +41,105 @@ const CITIES = [
   "Усть-Каменогорск",
   "Павлодар",
 ];
-const t = ru.pub;
+const t = ru.onboarding;
+const [CITY, ACCOUNTS, INCOME, PAYMENTS, ASSETS, GOALS, RESULT] = [0, 1, 2, 3, 4, 5, 6];
+
+/** A step of the setup: any step can be skipped, and any step can be opened again from the list on top. */
+function Step({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+  return (
+    <section className="nav-panel">
+      <h1>{title}</h1>
+      <p className="nav-small">{text}</p>
+      {children}
+    </section>
+  );
+}
 
 function Onboarding() {
   const session = useSession();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(CITY);
   const [city, setCity] = useState(session?.user.city ?? "Алматы");
   const [toast, setToast] = useState("");
+  const [editingIncome, setEditingIncome] = useState<IncomeSource | "new" | null>(null);
   useEffect(() => {
     if (session === null) navigate({ to: "/register" });
   }, [session, navigate]);
+  const signedIn = session !== null;
+  const on = { enabled: signedIn, retry: false } as const;
+  const me = useQuery({ ...q.me, ...on }),
+    accounts = useQuery({ ...q.accounts, ...on }),
+    income = useQuery({ ...q.income, ...on }),
+    obligations = useQuery({ ...q.obligations, ...on }),
+    assets = useQuery({ ...q.assets, ...on }),
+    goals = useQuery({ ...q.goals, ...on }),
+    plan = useQuery({ ...q.moneyPlan, enabled: signedIn && step === RESULT, retry: false }),
+    reserve = useQuery({ ...q.explain("reserve_days"), enabled: signedIn && step === RESULT });
+  const today = me.data?.pinnedToday ?? todayIn(me.data?.timezone || "Asia/Almaty");
   const saveCity = useMutation({
     mutationFn: () => api.updateMe({ city }),
     onSuccess: (u) => {
       qc.setQueryData(["me"], u);
       updateSession({ user: { city } });
-      setStep(1);
+      setStep(ACCOUNTS);
     },
   });
-  const income = useQuery({ ...q.income, enabled: step === 2 });
-  const obligations = useQuery({ ...q.obligations, enabled: step === 2 });
+  const finish = () => {
+    updateSession({ onboarded: true });
+    navigate({ to: "/navigator" });
+  };
+  const known = (accounts.data ?? []).filter((a) => a.confirmed && a.balanceKnown !== false);
+  const incomes = (income.data ?? []).filter((i) => !i.rejected);
+  const counts = [
+    1,
+    known.length,
+    incomes.length,
+    (obligations.data ?? []).filter((o) => !o.rejected).length,
+    (assets.data ?? []).length,
+    (goals.data ?? []).length,
+  ];
+  const nav = (last = false) => (
+    <div className="nav-actions">
+      <button className="nav-primary" onClick={() => setStep(step + 1)}>
+        {last ? t.next : counts[step] ? t.next : t.skip}
+      </button>
+      <button className="nav-secondary" onClick={() => setStep(step - 1)}>
+        {t.back}
+      </button>
+      {!counts[step] && <span className="nav-small">{t.later}</span>}
+    </div>
+  );
   return (
-    <PublicFrame>
+    <PublicFrame
+      actions={
+        <button className="nav-text-button" onClick={finish}>
+          {t.skipAll}
+        </button>
+      }
+    >
       <div className="nav-public-wide">
         <ol className="nav-steps" aria-label="Шаги">
           {t.steps.map((s, i) => (
-            <li key={s} className={i === step ? "active" : i < step ? "done" : ""}>
-              <span>{i < step ? <Check size={13} /> : i + 1}</span>
-              {s}
+            <li key={s} className={i === step ? "active" : counts[i] && i !== RESULT ? "done" : ""}>
+              <button
+                type="button"
+                className="nav-text-button"
+                aria-current={i === step ? "step" : undefined}
+                onClick={() => setStep(i)}
+              >
+                <span>{counts[i] && i !== step && i !== RESULT ? <Check size={13} /> : i + 1}</span>
+                {s}
+              </button>
             </li>
           ))}
         </ol>
-        {step === 0 && (
+        {step === CITY && (
           <section className="nav-panel">
             <MapPin aria-hidden />
-            <h1>{t.cityTitle(session?.user.name)}</h1>
-            <p className="nav-small">{t.cityText}</p>
+            <h1>{ru.pub.cityTitle(session?.user.name)}</h1>
+            <p className="nav-small">{ru.pub.cityText}</p>
+            <p className="nav-small">{t.eta}</p>
             <div className="nav-choice-grid" role="group" aria-label="Город">
               {CITIES.map((c) => (
                 <button
@@ -97,48 +167,190 @@ function Onboarding() {
             )}
           </section>
         )}
-        {step === 1 && (
+        {step === ACCOUNTS && (
           <>
-            <ImportPanel />
-            <div className="nav-actions">
-              <button className="nav-primary" onClick={() => setStep(2)}>
-                {t.next}
-              </button>
-              <button className="nav-text-button" onClick={() => navigate({ to: "/navigator" })}>
-                {t.skip}
-              </button>
-            </div>
+            <Step title={t.accountsTitle} text={t.accountsText}>
+              {(accounts.data ?? []).length ? (
+                <div className="nav-live-list">
+                  {(accounts.data ?? []).map((a) => (
+                    <div className="nav-live-row" key={a.id}>
+                      <span>
+                        {bankName(a.bank)} · {a.name}
+                        {!a.confirmed && <> · {t.accountFromStatement}</>}
+                      </span>
+                      <strong>
+                        {a.balanceKnown === false ? t.balanceUnknown : moneyIn(a.balance, a.currency)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="nav-small">{t.accountsEmpty}</p>
+              )}
+              <NewAccount today={today} notify={setToast} />
+            </Step>
+            <details className="nav-small">
+              <summary>{t.statement}</summary>
+              <ImportPanel />
+            </details>
+            {nav()}
           </>
         )}
-        {step === 2 && (
+        {step === INCOME && (
           <>
-            <section className="nav-panel">
-              <h1>{t.confirmTitle}</h1>
-              <p className="nav-small">{t.confirmText}</p>
-            </section>
-            <IncomesPanel
-              incomes={income.data ?? []}
-              onEdit={() => navigate({ to: "/navigator" })}
-              notify={setToast}
-            />
-            <ObligationsPanel obligations={obligations.data ?? []} notify={setToast} />
-            {toast && (
-              <p className="nav-small" role="status">
-                {toast}
-              </p>
-            )}
-            <button
-              className="nav-primary"
-              onClick={() => {
-                updateSession({ onboarded: true });
-                navigate({ to: "/navigator" });
+            <Step title={t.incomeTitle} text={t.incomeText} />
+            <IncomesPanel incomes={income.data ?? []} onEdit={setEditingIncome} notify={setToast} />
+            <IncomeDialog
+              value={editingIncome}
+              onClose={() => setEditingIncome(null)}
+              onSaved={() => {
+                setEditingIncome(null);
+                setToast(ru.crud.saved);
               }}
-            >
-              {t.finish}
-            </button>
+            />
+            {nav()}
           </>
+        )}
+        {step === PAYMENTS && (
+          <>
+            <Step title={t.paymentsTitle} text={t.paymentsText} />
+            <ObligationsPanel obligations={obligations.data ?? []} notify={setToast} />
+            {nav()}
+          </>
+        )}
+        {step === ASSETS && (
+          <>
+            <Step title={t.assetsTitle} text={t.assetsText}>
+              <AssetRows assets={assets.data ?? []} today={today} notify={setToast} />
+              <AssetForm
+                key={(assets.data ?? []).length}
+                today={today}
+                notify={setToast}
+                onSaved={() => undefined}
+              />
+            </Step>
+            {nav()}
+          </>
+        )}
+        {step === GOALS && (
+          <>
+            <Step title={t.goalsTitle} text={t.goalsText}>
+              {(goals.data ?? []).map((g) => (
+                <p key={g.id} className="nav-small">
+                  <strong>{g.name}</strong> · {money(g.target)}
+                </p>
+              ))}
+              <GoalForm
+                key={(goals.data ?? []).length}
+                today={today}
+                notify={setToast}
+                onDone={() => undefined}
+              />
+            </Step>
+            {nav()}
+          </>
+        )}
+        {step === RESULT && (
+          <Result
+            plan={plan.data}
+            loading={plan.isPending}
+            reserveDays={reserve.data?.value ?? null}
+            counts={counts}
+            go={setStep}
+            finish={finish}
+          />
+        )}
+        {toast && (
+          <p className="nav-small" role="status">
+            {toast}
+          </p>
         )}
       </div>
     </PublicFrame>
+  );
+}
+
+function Result({
+  plan,
+  loading,
+  reserveDays,
+  counts,
+  go,
+  finish,
+}: {
+  plan: MoneyPlan | undefined;
+  loading: boolean;
+  reserveDays: number | null;
+  counts: number[];
+  go: (s: number) => void;
+  finish: () => void;
+}) {
+  const p = plan?.plan ?? null;
+  const missing: [number, string][] = [];
+  if (!counts[ACCOUNTS]) missing.push([ACCOUNTS, t.missingAccounts]);
+  if (!counts[INCOME]) missing.push([INCOME, t.missingIncome]);
+  return (
+    <>
+      <section className="nav-panel">
+        <h1>{t.resultTitle}</h1>
+        {loading ? (
+          <p className="nav-small">{ru.common.loading}</p>
+        ) : p ? (
+          <>
+            <p className="nav-large">
+              {money(p.safeDaily)} <span className="nav-small">{t.perDay}</span>
+            </p>
+            <p className="nav-small">{t.perDayUntil(formatDate(p.until), p.days)}</p>
+            {plan?.liquid != null && (
+              <p>
+                <strong>{t.reserve}.</strong> {t.reserveText(money(plan.liquid))}
+                {reserveDays != null && <> {t.reserveDays(reserveDays)}</>}
+              </p>
+            )}
+            <p className="nav-small">{t.preliminary}</p>
+          </>
+        ) : (
+          <>
+            <h2>{t.missingTitle}</h2>
+            <p className="nav-small">{t.missingText}</p>
+          </>
+        )}
+        {missing.length > 0 && (
+          <ul className="nav-live-list">
+            {missing.map(([s, label]) => (
+              <li className="nav-live-row" key={s}>
+                <span>{label}</span>
+                <button className="nav-secondary" onClick={() => go(s)}>
+                  {t.goTo} «{ru.onboarding.steps[s]}»
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="nav-panel">
+        <h2>{t.summary}</h2>
+        <ul className="nav-live-list">
+          {ru.onboarding.steps.slice(1, 6).map((name, i) => (
+            <li className="nav-live-row" key={name}>
+              <span>
+                {name}: {counts[i + 1] ? t.filled(counts[i + 1]) : t.empty}
+              </span>
+              <button className="nav-text-button" onClick={() => go(i + 1)}>
+                {t.goTo}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className="nav-actions">
+        <button className="nav-primary" onClick={finish}>
+          {t.finish}
+        </button>
+        <button className="nav-secondary" onClick={() => go(GOALS)}>
+          {t.back}
+        </button>
+      </div>
+    </>
   );
 }

@@ -157,3 +157,79 @@ def test_erasure_removes_rules_needs_and_insight_states(client, h):
         assert db.get(User, uid) is not None
         for m in (DailyNeed, AllocationRule, AmountRule, InsightState, IncomeAllocation):
             assert db.query(m).filter(m.user_id == uid).count() == 0, m
+
+
+def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, h):
+    """30 000 on hand, rent 100 000 on the 25th, a confirmed payout on 1 November, a detected one waiting."""
+    acc(client, h, balance=30_000)
+    income(client, h, 1, 400_000)
+    client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 100_000, "dayOfMonth": 25})
+    before = plan(client, h)
+    assert before["plan"]["deficit"] == 70_000 and before["expected"] == {"deficit": 70_000, "items": []}
+    add = {"name": "Подработка", "direction": "income", "amount": 90_000}
+    item = client.post(f"{API}/planned-payments", headers=h, json={**add, "dueOn": "2026-10-23"}).json()
+    got = plan(client, h)
+    assert got["plan"] == before["plan"]  # the limit does not count it
+    assert got["expected"]["deficit"] == 0 and got["expected"]["items"][0]["date"] == "2026-10-23"
+    client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-25"})
+    assert plan(client, h)["expected"]["deficit"] == 70_000  # same day: the payment comes first
+    client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-23", "amount": 50_000})
+    assert plan(client, h)["expected"]["deficit"] == 20_000
+
+
+def test_payout_due_today_is_awaited_until_an_income_operation_arrives(client, h):
+    """Tests run on 20 October: a payout of the 20th is neither on the accounts nor inside the horizon."""
+    a = acc(client, h, balance=30_000, balanceAsOf="2026-10-19")
+    income(client, h, 20, 300_000, low=200_000)
+    client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 100_000, "dayOfMonth": 25})
+    before = plan(client, h)
+    assert before["plan"]["deficit"] == 70_000 and before["plan"]["until"] == "2026-11-19"
+    assert before["expected"]["deficit"] == 0
+    assert [(x["type"], x["date"], x["amount"]) for x in before["expected"]["items"]] == [("due", "2026-10-20", 200_000)]
+
+    def op(amount, name):
+        r = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-10-20", "amount": amount,
+                                                              "merchant": name, "kind": "income_salary"})
+        assert r.status_code == 201, r.text
+
+    op(5_000, "Кэшбэк")  # too small and another name: not this payout
+    assert plan(client, h)["expected"]["items"]
+    op(90_000, "Зарплата")  # less than expected, confirmed by name
+    after = plan(client, h)
+    assert after["expected"]["items"] == [] and after["plan"]["deficit"] == 0 and after["liquid"] == 125_000
+
+
+def test_a_picked_income_operation_settles_the_awaited_payout_and_is_listed_on_it(client, h):
+    """The user links the operation that is the payout: no name or amount guess is needed, and the link is kept."""
+    a = acc(client, h, balance=30_000, balanceAsOf="2026-10-17")
+    income(client, h, 20, 300_000, low=200_000)
+    src = client.get(f"{API}/income-sources", headers=h).json()[0]
+    assert src["receipts"] == []
+    r = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-10-18", "amount": 50_000,
+                                                          "merchant": "ТОО Ромашка", "kind": "income"})
+    tx = r.json()["id"]
+    assert plan(client, h)["expected"]["items"][0]["type"] == "due"  # another name and less than half: not guessed
+
+    found = client.get(f"{API}/income-sources/{src['id']}/receipt-candidates?q=ромаш", headers=h).json()
+    assert found["total"] == 1 and found["items"][0]["transactionId"] == tx and not found["items"][0]["linked"]
+    r = client.post(f"{API}/income-sources/{src['id']}/receipts", headers=h, json={"transactionId": tx})
+    assert r.status_code == 201, r.text
+    assert [(x["transactionId"], x["period"], x["amount"]) for x in r.json()["receipts"]] == [(tx, "2026-10-20", 50_000)]
+    assert plan(client, h)["expected"]["items"] == []
+    assert client.get(f"{API}/income-sources/{src['id']}/receipt-candidates", headers=h).json()["items"][0]["linked"]
+
+    # an expense or a cancelled operation is not a payout
+    spent = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-10-18", "amount": -1_000,
+                                                              "merchant": "Магазин"}).json()["id"]
+    assert client.post(f"{API}/income-sources/{src['id']}/receipts", headers=h, json={"transactionId": spent}).status_code == 422
+    assert client.post(f"{API}/income-sources/{src['id']}/receipts", headers=h,
+                       json={"transactionId": tx, "period": "2026-06-20"}).status_code == 422
+
+    # unlinking brings the question back; a cancelled operation stops counting at once
+    r = client.delete(f"{API}/income-sources/{src['id']}/receipts/{tx}", headers=h)
+    assert r.status_code == 200 and r.json()["receipts"] == []
+    assert plan(client, h)["expected"]["items"]
+    client.post(f"{API}/income-sources/{src['id']}/receipts", headers=h, json={"transactionId": tx, "period": "2026-10-20"})
+    client.post(f"{API}/transactions/{tx}/void", headers=h)
+    assert client.get(f"{API}/income-sources", headers=h).json()[0]["receipts"] == []
+    assert client.delete(f"{API}/income-sources/{src['id']}", headers=h).status_code == 200

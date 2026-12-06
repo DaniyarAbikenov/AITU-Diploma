@@ -1,0 +1,122 @@
+import { useContext, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { formatDate } from "@/lib/format";
+import { addDays } from "@/lib/safe-to-spend";
+import { OpList, type OpRow } from "./OpList";
+import { DayContext, useOpenDay } from "./day-context";
+
+export type DayEvent = {
+  key: string;
+  title: string;
+  note: string;
+  amount: string;
+  positive?: boolean;
+};
+
+/** Remembers the opened day: every DayButton inside sets it, DayOutlet shows it. */
+export function DayProvider({ children }: { children: ReactNode }) {
+  const [date, open] = useState<string | null>(null);
+  return <DayContext.Provider value={{ date, open }}>{children}</DayContext.Provider>;
+}
+
+/** The place of the dialog. Modes differ only in where the data of the day comes from. */
+export function DayOutlet({
+  children,
+}: {
+  children: (date: string, close: () => void) => ReactNode;
+}) {
+  const day = useContext(DayContext);
+  return day?.date ? children(day.date, () => day.open(null)) : null;
+}
+
+const weekday = (iso: string) =>
+  new Date(iso + "T12:00:00Z").toLocaleDateString("ru-RU", { weekday: "long", timeZone: "UTC" });
+
+/** Everything that happened on one day, and what the schedule holds for it. */
+export function DayDialog({
+  date,
+  onClose,
+  rows,
+  income,
+  expense,
+  note,
+  state,
+  events,
+}: {
+  date: string;
+  onClose: () => void;
+  rows: OpRow[];
+  /** Totals of the day, already formatted. */
+  income: string;
+  expense: string;
+  note?: ReactNode;
+  /** Loading or an error, shown instead of the operations. */
+  state?: ReactNode;
+  events: DayEvent[];
+}) {
+  const change = useOpenDay();
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="navigator nav-dialog nv-day-dialog">
+        <DialogHeader>
+          <DialogTitle>{formatDate(date, true)}</DialogTitle>
+          <DialogDescription>{weekday(date)} · операции за день</DialogDescription>
+        </DialogHeader>
+        <div className="nv-month-nav">
+          <button aria-label="Предыдущий день" onClick={() => change?.(addDays(date, -1))}>
+            <ChevronLeft size={20} />
+          </button>
+          <button aria-label="Следующий день" onClick={() => change?.(addDays(date, 1))}>
+            <ChevronRight size={20} />
+          </button>
+        </div>
+        {state ??
+          (rows.length ? (
+            <>
+              <dl className="nv-day-totals">
+                <div>
+                  <dt>Поступило</dt>
+                  <dd>{income}</dd>
+                </div>
+                <div>
+                  <dt>Потрачено</dt>
+                  <dd>{expense}</dd>
+                </div>
+              </dl>
+              <OpList rows={rows} dated={false} />
+              {note}
+            </>
+          ) : (
+            <p>Операций за этот день нет.</p>
+          ))}
+        {events.length > 0 && (
+          <section>
+            <h3>По расписанию</h3>
+            <ul className="nv-ops nv-undated">
+              {events.map((e) => (
+                <li key={e.key}>
+                  <div className="nv-op">
+                    <span className="nv-op-name">
+                      <strong>{e.title}</strong>
+                      <small>{e.note}</small>
+                    </span>
+                    <strong className={`nv-amount ${e.positive ? "positive" : ""}`}>
+                      {e.amount}
+                    </strong>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -6,6 +6,8 @@ import {
   safeDailyFromDays,
   safeToSpend,
   todayIn,
+  amountsFrom,
+  enteredAmount,
 } from "./safe-to-spend";
 
 const tenDays = (paymentOnDay2: number) => [0, paymentOnDay2, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -112,7 +114,9 @@ describe("amounts computed by rules", () => {
       today: "2026-11-30",
       balance: 400_000,
       incomeDays: [],
-      payments: [{ dayOfMonth: 30, amount: 1, amountsByMonth: { "2026-11": 150_000, "2026-12": 155_000 } }],
+      payments: [
+        { dayOfMonth: 30, amount: 1, amountsByMonth: { "2026-11": 150_000, "2026-12": 155_000 } },
+      ],
     });
     expect(r.committed).toBe(150_000);
     const unknown = safeToSpend({
@@ -145,5 +149,28 @@ describe("reserve days (BR-14)", () => {
   });
   it("reserve divided by daily mandatory expenses, rounded down", () => {
     expect(reserveDays(125_000, 250_000)).toBe(15);
+  });
+});
+
+describe("amounts of a payment over time", () => {
+  const o = {
+    amount: 30_000,
+    baseAmount: 20_000,
+    startsAt: "2026-10",
+    endsAt: "2027-01",
+    amountHistory: [{ from: "2026-12", amount: 30_000 }],
+  };
+  it("is not owed before the start or after the end and follows the changes", () => {
+    expect(amountsFrom(o, "2026-09", 6)).toEqual({
+      "2026-09": 0,
+      "2026-10": 20_000,
+      "2026-11": 20_000,
+      "2026-12": 30_000,
+      "2027-01": 30_000,
+      "2027-02": 0,
+    });
+  });
+  it("keeps the plain amount when there are no changes", () => {
+    expect(enteredAmount({ amount: 5_000 }, "2020-01")).toBe(5_000);
   });
 });

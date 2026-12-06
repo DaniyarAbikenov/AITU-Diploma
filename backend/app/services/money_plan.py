@@ -7,12 +7,14 @@ from sqlalchemy import select
 
 from app.insights.snapshot import Snapshot
 from app.models import PlannedSettlement
-from app.services import fx
+from app.services import fx, income_links
 from app.services.basis import is_everyday_payment
-from app.services.safe_to_spend import next_monthly
+from app.services.safe_to_spend import monthly_date, next_monthly
 
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
-NOT_DAILY = {"housing", "credit"}
+NOT_DAILY = {"housing", "credit", "savings"}
+AWAITED_DAYS = 3  # a payout of today or of the last days may still be on its way; also how early it may come
+RECEIVED_KINDS = {"income", "income_salary", "income_other"}
 
 
 def covered_days(s: Snapshot, start: date, end: date) -> set[date]:
@@ -30,6 +32,9 @@ def everyday_ops(s: Snapshot, start: date, end: date) -> list[tuple[date, int | 
     payments, paid planned items and moves between own accounts. Foreign money by the official rate of that day, else
     by the current one."""
     paid = set(s.db.scalars(select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == s.user.id)))
+    # linked by a mask: a payment, not everyday spending (unless the payment itself is everyday, like food)
+    paid |= {p.transaction.id for p in s.paid_links
+             if p.obligation.confirmed and not is_everyday_payment(s, p.obligation, s.month)}
     names = [o.name.lower() for o in s.obligations if o.confirmed and not is_everyday_payment(s, o, s.month)]
     out = []
     for t in s.transactions:
@@ -107,6 +112,74 @@ def lowest_balance(s: Snapshot) -> int:
         needs += s.need_on(d)
         low = min(low, free - round(needs))
     return low
+
+
+def awaited_payouts(s: Snapshot) -> list[tuple]:
+    """Confirmed payouts dated today or in the last AWAITED_DAYS days with no matching income operation yet, as
+    (source, date). The limit counts them nowhere: the money is not on the accounts and the horizon already runs to
+    the next payout. An operation the user linked to the payout settles it; otherwise one matches by the payout's name
+    or by at least half of its lower bound."""
+    due = []
+    for i in s.confirmed_incomes:
+        d = monthly_date(s.as_of.year, s.as_of.month, i.day_of_month)
+        if d > s.as_of:
+            before = s.as_of.replace(day=1) - timedelta(days=1)
+            d = monthly_date(before.year, before.month, i.day_of_month)
+        if (s.as_of - d).days <= AWAITED_DAYS:
+            due.append((i, d))
+    picked = income_links.by_payout(s.db, s.user)
+    # an operation the user linked to a payout answers only for that payout
+    used, out = {t.id for ts in picked.values() for t in ts}, []
+    for i, d in sorted(due, key=lambda x: (x[1], x[0].id)):
+        if picked.get((i.id, d)):
+            continue
+        low = i.amount_min_minor or i.amount_minor
+        got = next((t for t in s.cashflow(d - timedelta(days=AWAITED_DAYS), s.as_of)
+                    if t.id not in used and s.amount(t) > 0
+                    and (t.user_kind in RECEIVED_KINDS or (t.user_kind is None and t.category_id == "income"))
+                    and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * s.amount(t) >= low)), None)
+        if got is None:
+            out.append((i, d))
+        else:
+            used.add(got.id)  # one operation answers for one payout
+    return out
+
+
+def expected_incomes(s: Snapshot, end: date) -> list[dict]:
+    """Forecast money the limit does not count: awaited payouts (see above) and, after today up to `end`, detected
+    payouts waiting for a decision (lower bound, FR-29) and open planned incomes (by the end of their window)."""
+    out = [{"type": "due", "id": str(i.id), "name": i.name, "date": d, "amountMinor": i.amount_min_minor or i.amount_minor}
+           for i, d in awaited_payouts(s)]
+    for i in s.incomes:
+        if i.confirmed:
+            continue
+        d = next_monthly(s.as_of + timedelta(days=1), i.day_of_month)
+        while d <= end:
+            out.append({"type": "regular", "id": str(i.id), "name": i.name, "date": d,
+                        "amountMinor": i.amount_min_minor or i.amount_minor})
+            d = next_monthly(d + timedelta(days=1), i.day_of_month)
+    for p in s.planned:
+        if p.direction == "income" and s.as_of < (d := p.due_to or p.due_on) <= end:
+            if (left := s.planned_left_minor(p)) > 0:
+                out.append({"type": "planned", "id": str(p.id), "name": p.name, "date": d, "amountMinor": left})
+    return sorted(out, key=lambda x: x["date"])
+
+
+def deficit_with_expected(s: Snapshot, expected: list[dict]) -> int:
+    """For the wording only: would the payments and needs of the limit's horizon still be short if the expected money
+    arrived on its dates? A day's spending comes before that day's income. The limit itself stays as computed."""
+    st = s.sts
+    free = s.liquid_minor - s.protected_minor
+    low, needs = 0, Fraction(0)
+    for k in range(st.days):
+        d = s.as_of + timedelta(days=k)
+        free -= sum(p.amount_minor for p in st.payments if p.due == d)
+        if s.needs:
+            needs += s.need_on(d)
+        low = min(low, free - round(needs))
+        # an awaited payout of an earlier day can arrive today at the soonest
+        free += sum(x["amountMinor"] for x in expected if max(x["date"], s.as_of) == d)
+    return -low
 
 
 def targets(s: Snapshot) -> list[dict]:

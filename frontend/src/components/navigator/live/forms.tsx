@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { confirmed, useWrite } from "./hooks";
 import { RuleEditor } from "./RuleEditor";
@@ -22,8 +22,10 @@ import {
 } from "@/components/ui/dialog";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDay, txKind } from "@/lib/navigator-live";
-import { addDays } from "@/lib/safe-to-spend";
+import { addDays, todayIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
+import { accountLabel } from "./account-label";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const c = ru.crud;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -52,7 +54,7 @@ export function FormError({ error }: { error: Error | null | undefined | string 
   );
 }
 
-function Shell({
+export function Shell({
   open,
   title,
   hint,
@@ -78,20 +80,102 @@ function Shell({
   );
 }
 
-function CategorySelect({ value, name = "category" }: { value?: string | null; name?: string }) {
+const NEW_CATEGORY = "__new";
+
+/** Choosing a category; a missing one can be created right here. Hidden ones are not offered. */
+/** The category a payment kind points to: the user's category with that name, else the built-in housing one. */
+export function suggestedCategory(kind: string, cats: { id: string; name: string }[]): string {
+  const want =
+    kind === "rent"
+      ? ["жильё", "жилье", "аренда"]
+      : kind === "utility"
+        ? ["жку", "коммунальные услуги"]
+        : null;
+  if (!want) return "";
+  const hit = cats.find((x) => want.includes(x.name.trim().toLowerCase()));
+  return hit?.id ?? (cats.some((x) => x.id === "housing") ? "housing" : "");
+}
+
+function CategorySelect({
+  value,
+  name = "category",
+  suggested,
+}: {
+  value?: string | null;
+  name?: string;
+  /** Picked for the user until they choose themselves. */
+  suggested?: string;
+}) {
   const cats = useQuery(q.categories);
+  const [picked, setPicked] = useState(value ?? "");
+  const [touched, setTouched] = useState(!!value);
+  useEffect(() => {
+    if (!touched && suggested !== undefined) setPicked(suggested);
+  }, [suggested, touched]);
+  const [fresh, setFresh] = useState("");
+  const add = useWrite(
+    (n: string) => api.addCategory(n),
+    (made) => {
+      setFresh("");
+      setTouched(true);
+      setPicked(made.id);
+    },
+  );
+  const create = () => {
+    if (fresh.trim()) add.mutate(fresh.trim());
+  };
+  const creating = picked === NEW_CATEGORY;
   return (
-    <label className="nav-field">
-      {c.tx.category}
-      <select name={name} defaultValue={value ?? ""}>
-        <option value="">—</option>
-        {(cats.data ?? []).map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label className="nav-field">
+        {c.tx.category}
+        <select
+          value={picked}
+          onChange={(e) => {
+            setTouched(true);
+            setPicked(e.target.value);
+          }}
+        >
+          <option value="">—</option>
+          {(cats.data ?? [])
+            .filter((x) => !x.hidden || x.id === value)
+            .map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          <option value={NEW_CATEGORY}>{ru.cats.createOption}</option>
+        </select>
+      </label>
+      <input type="hidden" name={name} value={creating ? "" : picked} />
+      {creating && (
+        <>
+          <label className="nav-field">
+            {ru.cats.newName}
+            <input
+              value={fresh}
+              maxLength={80}
+              autoFocus
+              onChange={(e) => setFresh(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault(); // the outer form is not sent
+                create();
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="nav-secondary"
+            disabled={add.isPending || !fresh.trim()}
+            onClick={create}
+          >
+            {ru.cats.create}
+          </button>
+          <FormError error={add.error} />
+        </>
+      )}
+    </>
   );
 }
 
@@ -99,14 +183,16 @@ function AccountSelect({
   accounts,
   value,
   optional = false,
+  label = c.tx.account,
 }: {
+  label?: string;
   accounts: Account[];
   value?: string | null;
   optional?: boolean;
 }) {
   return (
     <label className="nav-field">
-      {c.tx.account}
+      {label}
       <select
         name="account"
         defaultValue={value ?? (optional ? "" : accounts[0]?.id)}
@@ -115,7 +201,7 @@ function AccountSelect({
         {optional && <option value="">{c.payments.noAccount}</option>}
         {accounts.map((a) => (
           <option key={a.id} value={a.id}>
-            {bankName(a.bank)} · {a.name}
+            {accountLabel(a)}
           </option>
         ))}
       </select>
@@ -149,12 +235,26 @@ export function TxDialog({
   const manual = !tx || tx.source === "manual";
   const [kind, setKind] = useState<TxKind>(tx ? txKind(tx) : "expense");
   const transfer = !tx && kind === "transfer_own";
+  // a move between own accounts has two sides and can go to a goal
+  const move = kind === "transfer_own" && !tx?.voided;
+  const [fromId, setFromId] = useState(accounts[0]?.id ?? "");
+  const [toId, setToId] = useState(accounts[1]?.id ?? accounts[0]?.id ?? "");
+  // for a saved operation: the account on the other side, when it is not known yet
+  const [otherId, setOtherId] = useState("");
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const mine = tx ? byId.get(tx.accountId) : undefined;
+  const counter = tx?.counterAccountId ? byId.get(tx.counterAccountId) : undefined;
+  const incoming = !!tx && tx.amount > 0;
+  const other = byId.get(otherId);
+  const goals = useQuery(q.goals);
   // one id per opened form: a repeated submit (double click, retry) cannot create a second transfer
   const [requestId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   const save = useWrite(async (f: FormData) => {
     const kind = str(f.get("kind")) as TxKind;
     const abs = Number(f.get("amount"));
-    const sign = tx && !manual ? Math.sign(tx.amount) || -1 : kind.startsWith("income") ? 1 : -1;
+    // a transfer keeps its side: editing the incoming one must not turn it into money going out
+    const keep = tx && (!manual || kind.startsWith("transfer"));
+    const sign = keep ? Math.sign(tx.amount) || -1 : kind.startsWith("income") ? 1 : -1;
     const fields = {
       amount: sign * abs,
       date: str(f.get("date")),
@@ -172,6 +272,7 @@ export function TxDialog({
         toAmount: num(f.get("toAmount")),
         date: fields.date,
         note: fields.note,
+        goalId: str(f.get("goal")) || null,
         requestId,
       });
     }
@@ -187,8 +288,21 @@ export function TxDialog({
       ...(manual ? { merchant: str(f.get("merchant")), accountId: str(f.get("account")) } : {}),
     });
     const rule = f.get("rule") === "on";
-    if (kind !== txKind(tx) || rule) return api.setTxKind(tx.id, kind, rule);
-    return out;
+    let typed = kind !== txKind(tx) || rule ? await api.setTxKind(tx.id, kind, rule) : out;
+    const otherAccount = str(f.get("otherAccount"));
+    if (otherAccount) {
+      const legs = await api.pairTransfer({
+        transactionId: tx.id,
+        accountId: otherAccount,
+        amount: num(f.get("otherAmount")),
+        createMissing: f.get("createMissing") === "on",
+      });
+      typed = legs.find((x) => x.id === tx.id) ?? typed;
+    }
+    const goal = f.get("goal");
+    if (goal !== null && String(goal) !== (tx.goalId ?? ""))
+      return api.setTxGoal(tx.id, String(goal) || null);
+    return typed;
   }, done(c.saved));
   const remove = useWrite((id: string) => api.deleteTx(id), done(c.deleted));
   const voiding = useWrite(
@@ -235,9 +349,9 @@ export function TxDialog({
           </label>
           <label className="nav-field">
             {ru.fx.amountInAccount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+
               min={1}
               step={1}
               required
@@ -249,25 +363,106 @@ export function TxDialog({
             {c.tx.date}
             <input name="date" type="date" required max={today} defaultValue={tx?.date ?? today} />
           </label>
-          {manual && <AccountSelect accounts={accounts} value={tx?.accountId} />}
           {transfer && (
             <>
-              <p className="nav-small">{ru.dep.transferHint}</p>
               <label className="nav-field">
-                {ru.dep.transferTo}
-                <select name="toAccount" required defaultValue={accounts[1]?.id ?? accounts[0]?.id}>
+                {ru.dep.transferFrom}
+                <select
+                  name="account"
+                  required
+                  value={fromId}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    // the two sides stay different: choosing the target as the source swaps them
+                    if (next === toId) setToId(fromId);
+                    setFromId(next);
+                  }}
+                >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {bankName(a.bank)} · {a.name} ({a.currency})
+                      {accountLabel(a)}
                     </option>
                   ))}
                 </select>
               </label>
+            </>
+          )}
+          {!transfer && manual && (
+            <AccountSelect
+              accounts={accounts}
+              value={tx?.accountId}
+              label={move ? (incoming ? ru.dep.transferTo : ru.dep.transferFrom) : undefined}
+            />
+          )}
+          {move && tx && mine && counter && (
+            <p>
+              {incoming
+                ? ru.dep.routeText(accountLabel(counter), accountLabel(mine))
+                : ru.dep.routeText(accountLabel(mine), accountLabel(counter))}
+            </p>
+          )}
+          {move && tx && !tx.transferGroup && (
+            <>
+              {!manual && mine && (
+                <p className="nav-small">
+                  {(incoming ? ru.dep.toOnly : ru.dep.fromOnly)(accountLabel(mine))}
+                </p>
+              )}
+              <label className="nav-field">
+                {incoming ? ru.dep.transferFrom : ru.dep.transferTo}
+                <select
+                  name="otherAccount"
+                  value={otherId}
+                  onChange={(e) => setOtherId(e.target.value)}
+                >
+                  <option value="">{ru.dep.otherUnset}</option>
+                  {accounts
+                    .filter((a) => a.id !== tx.accountId)
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {accountLabel(a)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {other && mine && other.currency !== mine.currency && (
+                <label className="nav-field">
+                  {ru.dep.otherAmount}
+                  <MoneyInput name="otherAmount" min={0.01} step={0.01} required />
+                </label>
+              )}
+              {other && (
+                <label className="nav-checkbox">
+                  <input type="checkbox" name="createMissing" />
+                  {ru.dep.createMissing}
+                </label>
+              )}
+            </>
+          )}
+          {transfer && (
+            <>
+              <label className="nav-field">
+                {ru.dep.transferTo}
+                <select
+                  name="toAccount"
+                  required
+                  value={toId}
+                  onChange={(e) => setToId(e.target.value)}
+                >
+                  {accounts
+                    .filter((a) => a.id !== fromId)
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {accountLabel(a)}
+                      </option>
+                    ))}
+                </select>
+              </label>
               <label className="nav-field">
                 {ru.dep.transferToAmount}
-                <input
+                <MoneyInput
                   name="toAmount"
-                  type="number"
+
                   min={0.01}
                   step={0.01}
                   placeholder={ru.common.unknown}
@@ -275,7 +470,20 @@ export function TxDialog({
               </label>
             </>
           )}
-          {manual ? (
+          {move && !!goals.data?.length && (
+            <label className="nav-field">
+              {ru.dep.transferGoal}
+              <select name="goal" key={tx?.goalId ?? "none"} defaultValue={tx?.goalId ?? ""}>
+                <option value="">{ru.dep.noGoal}</option>
+                {goals.data.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {transfer ? null : manual ? (
             <label className="nav-field">
               {c.tx.description}
               <input
@@ -291,7 +499,7 @@ export function TxDialog({
               <strong>{tx!.merchant}</strong>
             </p>
           )}
-          <CategorySelect value={tx?.categoryId} />
+          {!transfer && <CategorySelect value={tx?.categoryId} />}
           <label className="nav-field">
             {c.tx.note}
             <input name="note" maxLength={200} defaultValue={tx?.note ?? ""} />
@@ -384,6 +592,11 @@ export function ObligationDialog({
   const current = value && value !== "new" ? value : null;
   const [period, setPeriod] = useState<"monthly" | "once" | "yearly">("monthly");
   const [rule, setRule] = useState<RuleState>(() => ruleStateFrom(current?.rule));
+  const [kind, setKind] = useState<Obligation["kind"]>(current?.kind ?? "rent");
+  const [parts, setParts] = useState<{ name: string; amount: string }[]>(() =>
+    (current?.subItems ?? []).map((i) => ({ name: i.name, amount: String(i.amount) })),
+  );
+  const cats = useQuery(q.categories);
   const obs = useQuery(q.obligations);
   const pls = useQuery(q.planned);
   const save = useWrite(
@@ -406,17 +619,31 @@ export function ObligationDialog({
         await applyRule("planned", created.id, rule, false);
         return created;
       }
+      const items =
+        kind === "utility"
+          ? parts
+              .filter((i) => i.name.trim() && Number(i.amount) > 0)
+              .map((i) => ({ name: i.name.trim(), amount: Number(i.amount) }))
+          : [];
       const o: ObligationIn = {
         name: str(f.get("name")),
-        kind: str(f.get("kind")) as Obligation["kind"],
-        amount: Number(f.get("amount")),
+        kind,
+        amount: items.length ? items.reduce((a, i) => a + i.amount, 0) : Number(f.get("amount")),
+        subItems: items,
         dayOfMonth: Number(f.get("day")),
+        startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
         category,
-        debtLeft: num(f.get("debtLeft")),
+        debtLeft: kind === "credit" || kind === "installment" ? num(f.get("debtLeft")) : null,
+        interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
       };
+      // the amount of a saved payment is changed from a month ("Изменить сумму"); here only a rule sets its fallback
+      const { amount, ...rest } = o;
       const saved = current
-        ? await api.updateObligation(current.id, o)
+        ? await api.updateObligation(
+            current.id,
+            f.get("amount") === null ? rest : { ...rest, amount },
+          )
         : await api.addObligation(o);
       await applyRule("obligation", saved.id, rule, !!current?.rule);
       return saved;
@@ -427,6 +654,7 @@ export function ObligationDialog({
     },
   );
   const monthly = !!current || period === "monthly";
+  const total = parts.reduce((a, i) => a + (Number(i.amount) > 0 ? Number(i.amount) : 0), 0);
   return (
     <Shell
       open={!!value}
@@ -456,22 +684,72 @@ export function ObligationDialog({
           {p.name}
           <input name="name" required maxLength={200} defaultValue={current?.name ?? ""} />
         </label>
-        <label className="nav-field">
-          {rule.on ? ru.rules.fallback : c.tx.amount}
-          <input
-            name="amount"
-            type="number"
-            min={1}
-            step={1}
-            required
-            defaultValue={current?.amount ?? ""}
-          />
-        </label>
+        {monthly && kind === "utility" && (
+          <fieldset className="nav-field">
+            <legend>{p.subItems}</legend>
+            {parts.map((it, i) => (
+              <div className="nav-actions" key={i}>
+                <input
+                  aria-label={p.subItemName}
+                  placeholder={p.subItemName}
+                  maxLength={120}
+                  value={it.name}
+                  onChange={(e) =>
+                    setParts(parts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))
+                  }
+                />
+                <MoneyInput
+                  aria-label={p.subItemAmount}
+                  placeholder={p.subItemAmount}
+                  min={1}
+                  value={it.amount}
+                  onValueChange={(v) =>
+                    setParts(parts.map((x, j) => (j === i ? { ...x, amount: v } : x)))
+                  }
+                />
+                <button
+                  type="button"
+                  className="nav-text-button"
+                  onClick={() => setParts(parts.filter((_, j) => j !== i))}
+                >
+                  {p.removeSubItem}
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="nav-secondary"
+              onClick={() => setParts([...parts, { name: "", amount: "" }])}
+            >
+              {p.addSubItem}
+            </button>
+            {total > 0 && <p className="nav-small">{p.subItemsTotal(money(total))}</p>}
+          </fieldset>
+        )}
+        {kind === "utility" && total > 0 && monthly ? null : current && !rule.on ? (
+          <p className="nav-small">{ru.obChange.editAmountHint}</p>
+        ) : (
+          <label className="nav-field">
+            {rule.on ? ru.rules.fallback : c.tx.amount}
+            <MoneyInput
+              name="amount"
+
+              min={1}
+              step={1}
+              required
+              defaultValue={current?.amount ?? ""}
+            />
+          </label>
+        )}
         {monthly ? (
           <>
             <label className="nav-field">
               {p.kind}
-              <select name="kind" defaultValue={current?.kind ?? "rent"}>
+              <select
+                name="kind"
+                value={kind}
+                onChange={(e) => setKind(e.target.value as Obligation["kind"])}
+              >
                 {OB_KINDS.map((k) => (
                   <option key={k} value={k}>
                     {ru.obligationKind[k]}
@@ -491,19 +769,42 @@ export function ObligationDialog({
               />
             </label>
             <label className="nav-field">
+              {ru.obChange.startsAt}
+              <input
+                name="startsAt"
+                type="month"
+                defaultValue={current ? (current.startsAt ?? "") : todayIn().slice(0, 7)}
+              />
+            </label>
+            <label className="nav-field">
               {p.endsAt}
               <input name="endsAt" type="month" defaultValue={current?.endsAt ?? ""} />
             </label>
-            <label className="nav-field">
-              {p.debtLeft}
-              <input
-                name="debtLeft"
-                type="number"
-                min={0}
-                step={1}
-                defaultValue={current?.debtLeft ?? ""}
-              />
-            </label>
+            {(kind === "credit" || kind === "installment") && (
+              <label className="nav-field">
+                {p.debtLeft}
+                <MoneyInput
+                  name="debtLeft"
+
+                  min={0}
+                  step={1}
+                  defaultValue={current?.debtLeft ?? ""}
+                />
+              </label>
+            )}
+            {kind === "credit" && (
+              <label className="nav-field">
+                {p.interestRate}
+                <input
+                  name="interestRate"
+                  type="number"
+                  min={0}
+                  max={300}
+                  step="any"
+                  defaultValue={current?.interestRate ?? ""}
+                />
+              </label>
+            )}
           </>
         ) : (
           <label className="nav-field">
@@ -511,7 +812,10 @@ export function ObligationDialog({
             <input name="dueOn" type="date" required />
           </label>
         )}
-        <CategorySelect value={current?.categoryId} />
+        <CategorySelect
+          value={current?.categoryId}
+          suggested={suggestedCategory(kind, cats.data ?? [])}
+        />
         <RuleEditor
           value={rule}
           onChange={setRule}
@@ -604,9 +908,9 @@ export function PlannedDialog({
         </label>
         <label className="nav-field">
           {rule.on ? ru.rules.fallback : c.tx.amount}
-          <input
+          <MoneyInput
             name="amount"
-            type="number"
+
             min={1}
             step={1}
             required
@@ -708,9 +1012,9 @@ export function SettleDialog({
           <p className="nav-small">{p.left(money(item.left))}</p>
           <label className="nav-field">
             {p.payAmount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+
               min={1}
               max={item.left}
               step={1}

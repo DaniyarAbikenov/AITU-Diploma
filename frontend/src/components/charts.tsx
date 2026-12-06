@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import type { EChartsOption } from "echarts";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { ECharts, EChartsOption } from "echarts";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BalancePoint } from "@/api/types";
 import { formatDayShort, formatMoneyShort } from "@/lib/format";
@@ -27,13 +27,33 @@ export function useChartPalette(scope = ".navigator") {
 }
 export const alpha = (rgb: string, a: number) => rgb.replace("rgb(", "rgba(").replace(")", `,${a})`);
 
-export function Chart({ option, height = 280, label, paletteScope }: { option: (p: Record<string, string>) => object; height?: number; label: string; paletteScope?: string }) {
+export function Chart({ option, height = 280, label, paletteScope, onIndex }: {
+  option: (p: Record<string, string>) => object; height?: number; label: string; paletteScope?: string;
+  /** A click anywhere in the plot, with the index of the nearest category. */
+  onIndex?: (i: number) => void;
+}) {
   const p = useChartPalette(paletteScope);
+  // the chart keeps its first handler, so the handler reads the current one from here
+  const click = useRef(onIndex);
+  useEffect(() => { click.current = onIndex; });
+  const ready = (chart: ECharts) =>
+    chart.getZr().on("click", (e) => {
+      const at = [e.offsetX, e.offsetY];
+      if (!click.current || !chart.containPixel("grid", at)) return;
+      const i = Math.round(chart.convertFromPixel({ xAxisIndex: 0, yAxisIndex: 0 }, at)[0]);
+      click.current(i);
+    });
   if (!p) return <Skeleton style={{ height }} className="w-full" />;
   return (
     <figure role="img" aria-label={label}>
       <Suspense fallback={<Skeleton style={{ height }} className="w-full" />}>
-        <ReactECharts option={option(p) as EChartsOption} style={{ height }} notMerge opts={{ renderer: "svg" }} />
+        <ReactECharts
+          option={{ color: [p.primary, p["muted-foreground"], p.accent, p.risk], ...option(p) } as EChartsOption}
+          style={{ height }}
+          notMerge
+          opts={{ renderer: "svg" }}
+          onChartReady={ready}
+        />
       </Suspense>
     </figure>
   );
@@ -42,8 +62,8 @@ export function Chart({ option, height = 280, label, paletteScope }: { option: (
 export function baseAxis(p: Record<string, string>) {
   return {
     grid: { left: 8, right: 12, top: 16, bottom: 8, containLabel: true },
-    textStyle: { fontFamily: "Manrope", color: p["muted-foreground"] },
-    tooltip: { trigger: "axis" as const, backgroundColor: p.card, borderColor: p.border, textStyle: { color: p.foreground, fontFamily: "Manrope" } },
+    textStyle: { fontFamily: "Onest", color: p["muted-foreground"] },
+    tooltip: { trigger: "axis" as const, backgroundColor: p.card, borderColor: p.border, textStyle: { color: p.foreground, fontFamily: "Onest" } },
   };
 }
 
@@ -59,19 +79,22 @@ export function fanSeries(points: BalancePoint[], color: string, name: string, p
     { type: "line" as const, data: b50, stack: stackB, symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: alpha(color, 0.26) }, tooltip: { show: false }, silent: true },
     {
       type: "line" as const, name, data: points.map((d) => d.p50), symbol: "none", lineStyle: { color, width: 2.5 },
-      markPoint: riskDates.length ? { symbol: "pin", symbolSize: 34, itemStyle: { color: p.risk }, label: { formatter: "!", color: "#fff", fontWeight: "bold" },
+      markPoint: riskDates.length ? { symbol: "pin", symbolSize: 34, itemStyle: { color: p.risk }, label: { formatter: "!", color: p.card, fontWeight: "bold" },
         data: riskDates.map((dt) => { const i = points.findIndex((x) => x.date === dt); return { name: "Риск", coord: [i, points[i]?.p10 ?? 0] }; }).filter((x) => x.coord[0] >= 0) } : undefined,
     },
   ];
 }
 
-export function FanChart({ points, riskDates = [], height = 300, payments = [], compareWith }: {
+export function FanChart({ points, riskDates = [], height = 300, payments = [], compareWith, onDay }: {
   points: BalancePoint[]; riskDates?: string[]; height?: number; payments?: { date: string; name: string }[]; compareWith?: BalancePoint[];
+  /** Opens the day that was clicked. */
+  onDay?: (date: string) => void;
 }) {
   const first = points[0], last = points[points.length - 1];
   return (
     <Chart
       height={height}
+      onIndex={onDay && ((i) => points[i] && onDay(points[i].date))}
       label={`Прогноз баланса с ${first?.date} по ${last?.date}: медиана к концу ${formatMoneyShort(last?.p50 ?? 0)}, диапазон 80% от ${formatMoneyShort(last?.p10 ?? 0)} до ${formatMoneyShort(last?.p90 ?? 0)}.`}
       option={(p) => ({
         ...baseAxis(p),

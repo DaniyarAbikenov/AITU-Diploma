@@ -7,6 +7,7 @@ _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["APP_AS_OF"] = "2026-10-20"
 os.environ["JWT_SECRET"] = secrets.token_hex(32)
+os.environ["REQUIRE_CONSENT"] = "0"  # old helpers register without it; tests of the consent switch it on
 os.environ["RATE_LIMIT"] = "0"  # limits have their own tests
 os.environ["MC_PATHS"] = "600"
 os.environ["SEED_DEMO"] = "1"

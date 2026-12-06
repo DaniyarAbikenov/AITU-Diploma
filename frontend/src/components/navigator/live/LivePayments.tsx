@@ -3,14 +3,20 @@ import { Plus } from "lucide-react";
 import { api } from "@/api/client";
 import type { Account, Decision, IncomeSource, Obligation, PlannedPayment } from "@/api/types";
 import { ru } from "@/i18n/ru";
-import { formatDay } from "@/lib/navigator-live";
+import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
+import { AmountChangeLine, CloseButtons, useObligationChanges } from "./ObligationChanges";
 import { compact, money } from "../model";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { LinkDialog } from "./LinkDialog";
+import { MarkPaidButton, PaymentHistoryDialog } from "./PaymentHistory";
+import { ReceiptLines, ReceiptsDialog } from "./IncomeReceipts";
 import { RuleLine } from "./RuleEditor";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.calendar;
 const p = ru.crud.payments;
@@ -18,11 +24,17 @@ const p = ru.crud.payments;
 const status = (r: { confirmed: boolean; rejected?: boolean }) =>
   r.rejected ? "rejected" : r.confirmed ? "confirmed" : "pending";
 
-function DecisionPill({ r }: { r: { confirmed: boolean; rejected?: boolean } }) {
+function DecisionPill({
+  r,
+  labels,
+}: {
+  r: { confirmed: boolean; rejected?: boolean };
+  labels?: { pending: string; confirmed: string };
+}) {
   const s = status(r);
   return (
     <span className={`nav-pill ${s === "confirmed" ? "ok" : s === "rejected" ? "off" : "warn"}`}>
-      {t[s]}
+      {s === "rejected" ? t[s] : (labels ?? t)[s]}
     </span>
   );
 }
@@ -64,6 +76,20 @@ function DecisionButtons({
   );
 }
 
+/** Paid or partly paid this month by linked operations. */
+function PaidPill({ o }: { o: Obligation }) {
+  const month = todayIn().slice(0, 7);
+  const left = o.leftByMonth?.[month];
+  if (o.markedPaid?.includes(month))
+    return <span className="nav-pill ok">{ru.paidMarks.pill}</span>;
+  if (left == null) return null;
+  return (
+    <span className={`nav-pill ${left === 0 ? "ok" : "warn"}`}>
+      {left === 0 ? ru.match.paid : ru.match.partial(money(left))}
+    </span>
+  );
+}
+
 /** The user's own amount for the current month, over the rule (empty = back to the rule). */
 function MonthOverride({ id, notify }: { id: string; notify: (m: string) => void }) {
   const month = todayIn().slice(0, 7);
@@ -84,7 +110,7 @@ function MonthOverride({ id, notify }: { id: string; notify: (m: string) => void
       >
         <label className="nav-field">
           {ru.rules.monthAmountField(month)}
-          <input name="amount" type="number" min={0} step={1} />
+          <MoneyInput name="amount" min={0} step={1} />
         </label>
         <button className="nav-secondary" disabled={save.isPending}>
           {ru.common.save}
@@ -104,7 +130,9 @@ export function ObligationsPanel({
   notify: (m: string) => void;
 }) {
   const [editing, setEditing] = useState<Obligation | "new" | null>(null),
-    [showRejected, setShowRejected] = useState(false);
+    [linking, setLinking] = useState<string | null>(null),
+    [showRejected, setShowRejected] = useState(false),
+    [history, setHistory] = useState(false);
   const decide = useWrite(
     ({ id, d }: { id: string; d: Decision }) => api.decideObligation(id, d),
     () => notify(ru.crud.saved),
@@ -113,19 +141,35 @@ export function ObligationsPanel({
     (id: string) => api.deleteObligation(id),
     () => notify(ru.crud.deleted),
   );
-  const active = obligations.filter((o) => !o.rejected),
+  const [showClosed, setShowClosed] = useState(false);
+  const changes = useObligationChanges(obligations, notify);
+  const month = todayIn().slice(0, 7);
+  const live = obligations.filter((o) => !o.rejected),
+    active = live.filter((o) => !o.endsAt || o.endsAt >= month),
+    closed = live.filter((o) => !!o.endsAt && o.endsAt < month),
     rejected = obligations.filter((o) => o.rejected);
   const row = (o: Obligation) => (
     <div className="nav-live-row" key={o.id}>
       <div>
-        <strong>{o.name}</strong> <DecisionPill r={o} />
+        <strong>{o.name}</strong> <DecisionPill r={o} /> <PaidPill o={o} />
         <p className="nav-small">
           {ru.obligationKind[o.kind]} · {t.monthly(o.dayOfMonth)}
-          {o.endsAt ? ` · до ${o.endsAt}` : ""}
+          {o.startsAt && o.startsAt > month
+            ? ` · ${ru.obChange.startsFrom(formatMonth(o.startsAt))}`
+            : ""}
+          {o.endsAt
+            ? ` · ${o.endsAt < month ? ru.obChange.closedSince(formatMonth(o.endsAt)) : `до ${formatMonth(o.endsAt)}`}`
+            : ""}
           {o.debtLeft != null ? ` · остаток долга ${money(o.debtLeft)}` : ""}
         </p>
+        <AmountChangeLine o={o} />
         <RuleLine rule={o.rule} />
         {o.rule && <MonthOverride id={o.id} notify={notify} />}
+        {!o.rejected && !!(o.linkedOperations || o.matchRules?.length) && (
+          <p className="nav-small">
+            {ru.match.summary(o.linkedOperations ?? 0, o.matchRules?.length ?? 0)}
+          </p>
+        )}
       </div>
       <strong>
         {o.rule && o.rule.amountThisMonth == null
@@ -138,13 +182,20 @@ export function ObligationsPanel({
           busy={decide.isPending}
           decide={(d) => decide.mutate({ id: o.id, d })}
         />
+        <MarkPaidButton o={o} notify={notify} />
+        {!o.rejected && (
+          <button className="nav-text-button" onClick={() => setLinking(o.id)}>
+            {ru.match.open}
+          </button>
+        )}
+        <CloseButtons o={o} changes={changes} />
         <button className="nav-text-button" onClick={() => setEditing(o)}>
           Изменить
         </button>
         <button
           className="nav-text-button"
           disabled={remove.isPending}
-          onClick={() => confirmed(p.deleteConfirm(o.name)) && remove.mutate(o.id)}
+          onClick={() => confirmed(ru.obChange.deleteConfirm(o.name)) && remove.mutate(o.id)}
         >
           {p.delete}
         </button>
@@ -160,7 +211,6 @@ export function ObligationsPanel({
         </button>
       }
     >
-      <p className="nav-small">{t.hint}</p>
       {active.length ? (
         <div className="nav-live-list">{active.map(row)}</div>
       ) : (
@@ -168,6 +218,15 @@ export function ObligationsPanel({
           {p.emptyObligations}
         </Missing>
       )}
+      {closed.length > 0 && (
+        <>
+          <button className="nav-text-button" onClick={() => setShowClosed(!showClosed)}>
+            {ru.obChange.closedList(closed.length)}
+          </button>
+          {showClosed && <div className="nav-live-list">{closed.map(row)}</div>}
+        </>
+      )}
+      {changes.dialogs}
       {rejected.length > 0 && (
         <>
           <button className="nav-text-button" onClick={() => setShowRejected(!showRejected)}>
@@ -176,7 +235,25 @@ export function ObligationsPanel({
           {showRejected && <div className="nav-live-list">{rejected.map(row)}</div>}
         </>
       )}
+      <button className="nav-secondary" onClick={() => setHistory(true)}>
+        {ru.paidMarks.open}
+      </button>
       <FormError error={decide.error || remove.error} />
+      <PaymentHistoryDialog
+        open={history}
+        onClose={() => setHistory(false)}
+        onLink={(id) => {
+          setHistory(false);
+          setLinking(id);
+        }}
+        notify={notify}
+      />
+      <LinkDialog
+        key={linking ?? "none"}
+        obligation={live.find((o) => o.id === linking) ?? null}
+        onClose={() => setLinking(null)}
+        notify={notify}
+      />
       <ObligationDialog value={editing} onClose={() => setEditing(null)} notify={notify} />
     </Panel>
   );
@@ -205,6 +282,7 @@ export function IncomesPanel({
     (id: string) => api.deleteIncome(id),
     () => notify(ru.crud.deleted),
   );
+  const [receiving, setReceiving] = useState<string | null>(null);
   return (
     <Panel
       title="Доходы"
@@ -220,8 +298,12 @@ export function IncomesPanel({
           {incomes.map((i) => (
             <div className="nav-live-row" key={i.id}>
               <div>
-                <strong>{i.name}</strong> <DecisionPill r={i} />
+                <strong>{i.name}</strong> <DecisionPill r={i} labels={ru.live.home.incomeStatus} />
+                {i.kind && i.kind !== "salary" && (
+                  <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
+                )}
                 <p className="nav-small">{t.monthly(i.dayOfMonth)}</p>
+                <ReceiptLines source={i} max={1} />
               </div>
               <strong className="nav-positive">+{incomeAmount(i)}</strong>
               <div className="nav-actions">
@@ -230,6 +312,12 @@ export function IncomesPanel({
                   busy={decide.isPending}
                   decide={(d) => decide.mutate({ id: i.id, d })}
                 />
+                {!i.rejected && (
+                  <button className="nav-text-button" onClick={() => setReceiving(i.id)}>
+                    {ru.receipts.open}
+                    {i.receipts?.length ? ` (${i.receipts.length})` : ""}
+                  </button>
+                )}
                 <button className="nav-text-button" onClick={() => onEdit(i)}>
                   Изменить
                 </button>
@@ -250,6 +338,12 @@ export function IncomesPanel({
         </Missing>
       )}
       <FormError error={decide.error || remove.error} />
+      <ReceiptsDialog
+        key={receiving ?? "none"}
+        source={incomes.find((i) => i.id === receiving) ?? null}
+        onClose={() => setReceiving(null)}
+        notify={notify}
+      />
     </Panel>
   );
 }
@@ -285,7 +379,6 @@ export function PlannedPanel({
         </button>
       }
     >
-      <p className="nav-small">{p.plannedHint}</p>
       {planned.length ? (
         <div className="nav-live-list">
           {planned.map((x) => {
@@ -300,7 +393,7 @@ export function PlannedPanel({
                     {p.status[x.status]}
                   </span>
                   <p className="nav-small">
-                    {formatDay(x.dueOn)}
+                    <DayButton date={x.dueOn}>{formatDay(x.dueOn)}</DayButton>
                     {x.dueTo ? ` – ${formatDay(x.dueTo)}` : ""} ·{" "}
                     {x.repeat === "yearly" ? p.yearly : p.once}
                     {x.mandatory ? ` · ${p.mandatory.toLowerCase()}` : ""}

@@ -11,6 +11,7 @@ import type {
 } from "@/api/types";
 import { ru } from "@/i18n/ru";
 import type { RuleState } from "./rule-state";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.rules;
 const KINDS: RuleKind[] = ["per_day", "percent_income", "percent_of", "fixed_plus", "formula"];
@@ -119,12 +120,12 @@ export function RuleEditor({
             <>
               <label className="nav-field">
                 {t.perDay}
-                <input
-                  type="number"
+                <MoneyInput
+                 
                   min={0}
                   step={1}
                   value={rule.params.perDay ?? ""}
-                  onChange={(e) => param("perDay", e.target.value)}
+                  onValueChange={(v) => param("perDay", v)}
                 />
               </label>
               <label className="nav-field">
@@ -190,12 +191,12 @@ export function RuleEditor({
             <>
               <label className="nav-field">
                 {t.fixedPart}
-                <input
-                  type="number"
+                <MoneyInput
+                 
                   min={0}
                   step={1}
                   value={rule.params.fixed ?? ""}
-                  onChange={(e) => param("fixed", e.target.value)}
+                  onValueChange={(v) => param("fixed", v)}
                 />
               </label>
               <label className="nav-field">

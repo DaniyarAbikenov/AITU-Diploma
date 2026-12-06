@@ -3,6 +3,8 @@ import { FileText, LineChart, ShieldCheck } from "lucide-react";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { ru } from "@/i18n/ru";
 import { useSession } from "@/lib/auth";
+import { formatMoney } from "@/lib/format";
+import { initialNavigator, navMetrics } from "@/lib/navigator";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,10 +52,10 @@ function Landing() {
           </div>
         </div>
         <div className="nav-panel">
-          <p className="nav-small">Свободно на день</p>
-          <p className="nav-large">12 400 ₸</p>
+          <p className="nav-small">Можно тратить в день · пример из демо</p>
+          <p className="nav-large">{formatMoney(navMetrics(initialNavigator()).daily)}</p>
           <p className="nav-small">
-            до дня перед зарплатой, с учётом аренды, кредита и плановых трат
+            до 24 декабря включительно, после аренды и коммунальных услуг; взносы на цели не вычтены
           </p>
         </div>
       </section>

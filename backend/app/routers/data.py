@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 from starlette.datastructures import UploadFile
 
 from app.core.config import as_of
@@ -16,8 +16,13 @@ from app.models import (
     Account,
     AccountCheckpoint,
     Category,
+    Goal,
+    GoalContribution,
     ImportBatch,
+    IncomeLink,
     MerchantRule,
+    Obligation,
+    ObligationLink,
     PlannedSettlement,
     Transaction,
     TransactionEdit,
@@ -29,7 +34,9 @@ from app.schemas import (
     AccountOut,
     AccountPatch,
     BulkCategorizeIn,
+    CategoryIn,
     CategoryOut,
+    CategoryPatch,
     CheckpointIn,
     CheckpointOut,
     ImportAccountOption,
@@ -43,24 +50,86 @@ from app.schemas import (
     TransactionEditOut,
     TransactionIn,
     TransactionOut,
+    TxGoalIn,
     TxKindIn,
 )
 from app.services import accounts as acc_svc
-from app.services import imports
+from app.services import categories as categories_svc
+from app.services import goals as goals_svc
+from app.services import imports, matching
 
 router = APIRouter(tags=["data"])
 MAX_UPLOAD = 10 * 1024 * 1024
 SYNTHETIC_DAYS = 130
 
 
-def tx_out(t: Transaction) -> TransactionOut:
+def _linked(db: Session, u_id: int, tx_id: int | None = None) -> dict[int, tuple[int, str]]:
+    """Operation id -> (id, name) of the payment it is linked to."""
+    stmt = (select(ObligationLink.transaction_id, Obligation.id, Obligation.name)
+            .join(Obligation, Obligation.id == ObligationLink.obligation_id)
+            .join(Transaction, Transaction.id == ObligationLink.transaction_id)
+            .where(ObligationLink.user_id == u_id, ObligationLink.rejected.is_(False), Obligation.rejected.is_(False),
+                   acc_svc.is_cashflow()))
+    if tx_id is not None:
+        stmt = stmt.where(ObligationLink.transaction_id == tx_id)
+    return {t: (o, name) for t, o, name in db.execute(stmt)}
+
+
+def _goals(db: Session, u_id: int) -> dict:
+    """Operation id or transfer group -> (id, name) of the goal the money went to."""
+    stmt = (select(Transaction.id, Transaction.transfer_group, Goal.id, Goal.name)
+            .join(GoalContribution, GoalContribution.transaction_id == Transaction.id)
+            .join(Goal, Goal.id == GoalContribution.goal_id).where(GoalContribution.user_id == u_id))
+    out: dict = {}
+    for t, group, goal, name in db.execute(stmt):
+        out[t] = (goal, name)
+        if group:
+            out[group] = (goal, name)
+    return out
+
+
+def _pairs(db: Session, u_id: int, group: str | None = None) -> dict[str, list[tuple[int, int]]]:
+    """Transfer group -> (operation id, account id) of its sides."""
+    stmt = select(Transaction.transfer_group, Transaction.id, Transaction.account_id).where(
+        Transaction.user_id == u_id, Transaction.transfer_group.is_not(None)).order_by(Transaction.id)
+    if group is not None:
+        stmt = stmt.where(Transaction.transfer_group == group)
+    out: dict[str, list[tuple[int, int]]] = {}
+    for g, t, a in db.execute(stmt):
+        out.setdefault(g, []).append((t, a))
+    return out
+
+
+def _counter(t: Transaction, pairs: dict | None) -> int | None:
+    if not t.transfer_group:
+        return None
+    if pairs is None:
+        db = object_session(t)
+        pairs = _pairs(db, t.user_id, t.transfer_group) if db is not None else {}
+    return next((a for i, a in pairs.get(t.transfer_group, []) if i != t.id and a != t.account_id), None)
+
+
+def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None,
+           pairs: dict | None = None) -> TransactionOut:
+    if goals is None:
+        db = object_session(t)
+        goals = _goals(db, t.user_id) if db is not None else {}
+    goal = goals.get(t.id) or goals.get(t.transfer_group)
+    if links is None:
+        db = object_session(t)
+        links = _linked(db, t.user_id, t.id) if db is not None else {}
+    ob = links.get(t.id)
+    other = _counter(t, pairs)
     corrected = t.source == "import" and (t.user_amount_minor is not None or t.user_booked_on is not None)
     original = {"amount": to_major(t.amount_minor), "date": t.booked_on.isoformat()} if corrected else None
     return TransactionOut(id=str(t.id), date=acc_svc.tx_date(t).isoformat(), amount=to_major(acc_svc.tx_amount(t)),
                           currency=t.currency, merchant=t.merchant, categoryId=t.category_id, accountId=str(t.account_id),
                           needsReview=t.needs_review, internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
-                          voided=t.voided, original=original, transferGroup=t.transfer_group)
+                          voided=t.voided, original=original, transferGroup=t.transfer_group,
+                          counterAccountId=str(other) if other else None,
+                          obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
+                          goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None)
 
 
 def _snapshot(t: Transaction) -> dict:
@@ -96,11 +165,6 @@ def _default_category(kind: str | None, amount_minor: int) -> str:
     return "other"
 
 
-def _category_or_422(db: Session, category_id: str) -> None:
-    if db.get(Category, category_id) is None:
-        raise ApiError(422, f"Неизвестная категория: {category_id}")
-
-
 @router.get("/accounts", response_model=list[AccountOut])
 def accounts(u: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)).all()
@@ -118,7 +182,7 @@ def _own_account(db: Session, u: User, account_id: int) -> Account:
 def create_account(body: AccountIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """An account the user adds by hand (for example cash). It is confirmed by definition."""
     a = Account(user_id=u.id, bank=body.bank.strip(), name=body.name.strip(), currency=body.currency, kind=body.kind,
-                confirmed=True, balance_minor=0)
+                confirmed=True, balance_minor=0, count_topups=body.countTopups, for_goals=body.forGoals)
     _apply_availability(a, body, body.model_fields_set)
     db.add(a)
     db.flush()
@@ -133,11 +197,12 @@ def create_account(body: AccountIn, u: User = Depends(current_user), db: Session
 def update_account(account_id: PathId, body: AccountPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     a = _own_account(db, u, account_id)
     for field, attr in (("bank", "bank"), ("name", "name"), ("kind", "kind"), ("currency", "currency"),
-                        ("confirmed", "confirmed")):
+                        ("confirmed", "confirmed"), ("countTopups", "count_topups"), ("forGoals", "for_goals")):
         value = getattr(body, field)
         if value is not None:
             setattr(a, attr, value.strip() if isinstance(value, str) and field in ("bank", "name") else value)
     _apply_availability(a, body, body.model_fields_set)
+    matching.sync(db, u)  # the savings rule of the account may have changed
     db.commit()
     return acc_svc.account_out(db, a)
 
@@ -180,9 +245,53 @@ def add_checkpoint(account_id: PathId, body: CheckpointIn, u: User = Depends(cur
     return acc_svc.account_out(db, a)
 
 
+def _categories_out(db: Session, u: User) -> list[CategoryOut]:
+    mine, counts = categories_svc.prefs(db, u.id), categories_svc.used(db, u.id)
+    out = []
+    for c in categories_svc.rows(db, u.id):
+        p = mine.get(c.id)
+        renamed = p.name if p else None
+        out.append(CategoryOut(id=c.id, name=renamed or c.name, color=c.color, custom=c.user_id is not None,
+                               hidden=bool(p and p.hidden), system=c.id in categories_svc.SYSTEM,
+                               builtinName=c.name if renamed else None, used=counts.get(c.id, 0)))
+    return out
+
+
+def _own_category(db: Session, u: User, category_id: str) -> Category:
+    c = categories_svc.get(db, u.id, category_id)
+    if c is None:
+        raise ApiError(404, "Категория не найдена")
+    return c
+
+
 @router.get("/categories", response_model=list[CategoryOut])
-def categories(_: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [CategoryOut(id=c.id, name=c.name, color=c.color) for c in db.scalars(select(Category))]
+def categories(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _categories_out(db, u)
+
+
+@router.post("/categories", response_model=CategoryOut, status_code=201)
+def create_category(body: CategoryIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = categories_svc.create(db, u.id, body.name)
+    db.commit()
+    return next(x for x in _categories_out(db, u) if x.id == c.id)
+
+
+@router.patch("/categories/{category_id}", response_model=CategoryOut)
+def update_category(category_id: str, body: CategoryPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Rename or hide a category. Operations are not touched: they show the new name."""
+    c = _own_category(db, u, category_id)
+    categories_svc.change(db, u.id, c, body.model_fields_set, body.name, body.hidden)
+    db.commit()
+    return next(x for x in _categories_out(db, u) if x.id == c.id)
+
+
+@router.delete("/categories/{category_id}", response_model=Ok)
+def delete_category(category_id: str, moveTo: str | None = Query(default=None, max_length=40),
+                    u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Delete an own category; its operations, rules and payments move to `moveTo`."""
+    categories_svc.remove(db, u.id, _own_category(db, u, category_id), moveTo)
+    db.commit()
+    return Ok()
 
 
 @router.get("/transactions", response_model=list[TransactionOut])
@@ -201,10 +310,16 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
         stmt = stmt.where(Transaction.category_id == category)
     if account:
         stmt = stmt.where(Transaction.account_id == account)
-    if q:
-        stmt = stmt.where(Transaction.merchant.ilike(f"%{q}%"))
-    rows = db.scalars(stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc()).limit(min(limit, 10000)).offset(offset))
-    return [tx_out(t) for t in rows]
+    stmt = stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc())
+    if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
+        key = matching.search_key(q)
+        rows = [t for t in db.scalars(stmt) if matching.matches(key, matching.normalize(t.merchant))][offset:offset + limit]
+    else:
+        rows = db.scalars(stmt.limit(limit).offset(offset))
+    links = _linked(db, u.id)
+    goals = _goals(db, u.id)
+    pairs = _pairs(db, u.id)
+    return [tx_out(t, links, goals, pairs) for t in rows]
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=201)
@@ -217,7 +332,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
         raise ApiError(404, "Счёт не найден")
     amount = to_minor(body.amount)
     category = body.category or _default_category(body.kind, amount)
-    _category_or_422(db, category)
+    categories_svc.check(db, u.id, category)
     t = Transaction(user_id=u.id, account_id=acc.id, booked_on=_parse_day(body.date, u), amount_minor=amount,
                     currency=acc.currency, merchant=body.merchant.strip(), category_id=category, category_source="user",
                     needs_review=False, internal=body.kind == "transfer_own", user_kind=body.kind, source="manual",
@@ -225,6 +340,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
     db.add(t)
     db.flush()
     _audit(db, t, "create", None)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -237,7 +353,7 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     before = _snapshot(t)
     sent = body.model_fields_set
     if body.category is not None:
-        _category_or_422(db, body.category)
+        categories_svc.check(db, u.id, body.category)
         t.category_id, t.category_source, t.needs_review = body.category, "user", False
     if body.amount is not None:
         if body.amount == 0:
@@ -258,30 +374,43 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
         if body.merchant:
             t.merchant = body.merchant.strip()
         if body.accountId:
-            t.account_id = _own_account(db, u, int(body.accountId)).id
+            target = _own_account(db, u, int(body.accountId)).id
+            if target != t.account_id and target == _counter(t, None):
+                raise ApiError(422, "На этом счёте другая сторона перевода: счета «откуда» и «куда» должны различаться")
+            t.account_id = target
     elif body.merchant and body.merchant.strip() != t.merchant:
         t.user_note = body.merchant.strip()  # the imported description stays; the user's wording goes to the note
     db.flush()
     if _snapshot(t) != before:
         _audit(db, t, "update", before)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
 
 @router.delete("/transactions/{tx_id}", response_model=Ok)
 def delete_transaction(tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Manual operations are deleted. Imported ones cannot be: cancel them with POST /transactions/{id}/void."""
+    """Manual operations are deleted. Imported ones cannot be: cancel them with POST /transactions/{id}/void.
+    The imported side of a transfer stays and only loses its pair."""
     t = _own_tx(db, u, tx_id)
     if t.source != "manual":
         raise ApiError(409, "Операцию из выписки нельзя удалить, её можно только отменить")
     legs = [t]
-    if t.transfer_group:  # a transfer is two linked operations: both go together
-        legs = list(db.scalars(select(Transaction).where(Transaction.user_id == u.id,
-                                                         Transaction.transfer_group == t.transfer_group)))
+    if t.transfer_group:  # a transfer is two linked operations: those entered by hand go together
+        sides = list(db.scalars(select(Transaction).where(Transaction.user_id == u.id,
+                                                          Transaction.transfer_group == t.transfer_group)))
+        legs = [x for x in sides if x.source == "manual"]
+        for kept in sides:
+            if kept.source != "manual":
+                kept.transfer_group = None
     for leg in legs:
         _audit(db, leg, "delete", _snapshot(leg))
         db.execute(delete(PlannedSettlement).where(PlannedSettlement.transaction_id == leg.id))
+        db.execute(delete(ObligationLink).where(ObligationLink.transaction_id == leg.id))
+        db.execute(delete(IncomeLink).where(IncomeLink.transaction_id == leg.id))
         db.delete(leg)
+    db.flush()
+    goals_svc.sync(db, u)  # money that went to a goal leaves it with the transfer
     db.commit()
     return Ok()
 
@@ -293,6 +422,7 @@ def void_transaction(tx_id: PathId, u: User = Depends(current_user), db: Session
     before = _snapshot(t)
     t.voided = True
     _audit(db, t, "void", before)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -303,6 +433,7 @@ def restore_transaction(tx_id: PathId, u: User = Depends(current_user), db: Sess
     before = _snapshot(t)
     t.voided = False
     _audit(db, t, "restore", before)
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -315,6 +446,32 @@ def transaction_history(tx_id: PathId, u: User = Depends(current_user), db: Sess
     return [TransactionEditOut(action=e.action, before=e.before, after=e.after, at=e.created_at.isoformat()) for e in rows]
 
 
+@router.put("/transactions/{tx_id}/goal", response_model=TransactionOut)
+def set_goal(tx_id: PathId, body: TxGoalIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Put a move between own accounts towards a goal, move it to another one or take it out. One transfer is
+    counted once, whichever of its two sides is named."""
+    t = _own_tx(db, u, tx_id)
+    goal = None
+    if body.goalId is not None:
+        goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
+        if goal is None or goal.user_id != u.id:
+            raise ApiError(404, "Цель не найдена")
+        if t.voided or not goals_svc.own_move(t):
+            raise ApiError(422, "В цель можно записать только действующий перевод между своими счетами")
+    have = goals_svc.of_transaction(db, t)
+    if have is not None:
+        goals_svc.withdraw(db, have)
+        db.flush()
+    if goal is not None:
+        side = max(goals_svc.legs(db, t), key=lambda x: x.amount_minor)  # the receiving side
+        value = goals_svc.value_minor(db, side)
+        if value is None:
+            raise ApiError(422, "Нет курса валюты: сумму в тенге посчитать нельзя")
+        goals_svc.contribute(db, goal, value, acc_svc.tx_date(side), transaction_id=side.id)
+    db.commit()
+    return tx_out(t)
+
+
 @router.patch("/transactions/{tx_id}/kind", response_model=TransactionOut)
 def set_kind(tx_id: PathId, body: TxKindIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """The user's decision about the operation type (expense, income, own transfer, transfer to someone else).
@@ -323,16 +480,19 @@ def set_kind(tx_id: PathId, body: TxKindIn, u: User = Depends(current_user), db:
     t = _own_tx(db, u, tx_id)
     before = _snapshot(t)
     t.user_kind = body.kind
+    t.savings_optout = body.kind is not None  # a type set by hand wins over the savings rules
     t.needs_review = False
     _audit(db, t, "update", before)
     if body.saveRule:
         for other in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == t.merchant)):
             other.user_kind = body.kind
+            other.savings_optout = t.savings_optout
         rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == t.merchant))
         if rule:
             rule.kind = body.kind
         elif body.kind:
             db.add(MerchantRule(user_id=u.id, merchant=t.merchant, category_id=t.category_id, kind=body.kind))
+    matching.sync(db, u)
     db.commit()
     return tx_out(t)
 
@@ -340,7 +500,7 @@ def set_kind(tx_id: PathId, body: TxKindIn, u: User = Depends(current_user), db:
 @router.post("/transactions/bulk-categorize", response_model=Ok)
 def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Apply a category to every operation of a merchant and remember it as a rule for future imports."""
-    _category_or_422(db, body.category)
+    categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
         t.category_id, t.category_source, t.needs_review = body.category, "user", False
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))
@@ -412,6 +572,7 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
         periodFrom=(parsed.period_from or (min(dates) if dates else None) or as_of(u)).isoformat(),
         periodTo=(parsed.period_to or (max(dates) if dates else None) or as_of(u)).isoformat(),
         operations=len(parsed.rows),
+        openingBalance=None if parsed.opening_balance_minor is None else to_major(parsed.opening_balance_minor),
         closingBalance=None if parsed.closing_balance_minor is None else to_major(parsed.closing_balance_minor),
         suggestedAccountId=str(acc.id) if acc else None, matchedBy=how, needsChoice=how != "number",
         accounts=[ImportAccountOption(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency,
@@ -447,7 +608,7 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
 async def import_statement(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
     `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the
-    PDF (Kaspi Gold, Halyk, Freedom Bank); the account is the one the user confirmed in the preview."""
+    PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank); the account is the one the user confirmed in the preview."""
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request)

@@ -1,7 +1,23 @@
-import type { ReactNode } from "react";
-import { Compass, Database, FlaskConical, ShieldCheck } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Compass, Database, ChevronDown, Ellipsis, FlaskConical } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
-import { tabs, type Tab } from "./model";
+import {
+  MORE_TABS,
+  PHONE_SECTIONS,
+  PLAN_MAIN,
+  PLAN_MORE,
+  SECTIONS,
+  sectionOf,
+  tabs,
+  type Tab,
+} from "./model";
 
 export type NavMode = "demo" | "live";
 
@@ -25,18 +41,88 @@ export function ModeSwitch({ mode, onMode }: { mode: NavMode; onMode: (m: NavMod
   );
 }
 
-/** Sidebar, top bar with the mode badge, page heading, footer and mobile navigation shared by both modes. */
+export function Brand({ tagline = ru.brand.tagline }: { tagline?: string }) {
+  return (
+    <>
+      <span className="nav-brand-mark">
+        <Compass size={22} />
+      </span>
+      <span className="nav-brand-text">
+        {ru.brand.name}
+        <small>{tagline}</small>
+      </span>
+    </>
+  );
+}
+
+/** The phone has room for four sections; the rest open from "More". */
+function PhoneBar({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
+  const [more, setMore] = useState(false);
+  const inMore = MORE_TABS.includes(tab);
+  return (
+    <nav className="nav-bar" aria-label={ru.nav.phoneLabel}>
+      {PHONE_SECTIONS.map(({ key, name, icon: Icon, tab: target }) => {
+        const active = sectionOf(tab) === key;
+        return (
+          <button
+            key={key}
+            className={active ? "active" : ""}
+            aria-current={active ? "page" : undefined}
+            onClick={() => go(target)}
+          >
+            <Icon size={20} />
+            <span>{name}</span>
+          </button>
+        );
+      })}
+      <button
+        className={inMore ? "active" : ""}
+        aria-haspopup="dialog"
+        aria-expanded={more}
+        onClick={() => setMore(true)}
+      >
+        <Ellipsis size={20} />
+        <span>{ru.nav.more}</span>
+      </button>
+      <Dialog open={more} onOpenChange={setMore}>
+        <DialogContent className="navigator nav-more">
+          <DialogHeader>
+            <DialogTitle>{ru.nav.more}</DialogTitle>
+            <DialogDescription className="sr-only">{ru.nav.moreHint}</DialogDescription>
+          </DialogHeader>
+          {MORE_TABS.map((key) => tabs.find((t) => t.id === key)!).map(
+            ({ id, name, icon: Icon }) => (
+              <button
+                key={id}
+                className={tab === id ? "active" : ""}
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => {
+                  setMore(false);
+                  go(id);
+                }}
+              >
+                <Icon size={20} />
+                {name}
+              </button>
+            ),
+          )}
+        </DialogContent>
+      </Dialog>
+    </nav>
+  );
+}
+
+/** Sidebar, mode bar, page heading, footer and phone navigation shared by both modes. */
 export function NavigatorFrame({
   mode,
   onMode,
   tab,
   go,
   name,
-  sidebarExtra,
-  questCount,
   action,
   error,
   footer,
+  note,
   children,
   overlay,
 }: {
@@ -45,108 +131,98 @@ export function NavigatorFrame({
   tab: Tab;
   go: (t: Tab) => void;
   name: string;
-  sidebarExtra?: ReactNode;
-  questCount?: number;
   action?: ReactNode;
   error?: ReactNode;
   footer: string;
+  /** Sidebar caption under the name; defaults to the mode's own note. */
+  note?: string;
   children: ReactNode;
   overlay?: ReactNode;
 }) {
+  const section = sectionOf(tab);
+  const [planMore, setPlanMore] = useState(false);
+  const inPlanMore = (PLAN_MORE as readonly Tab[]).includes(tab);
+  const planButton = (view: Tab) => (
+    <button
+      key={view}
+      className={tab === view ? "active" : ""}
+      aria-current={tab === view ? "page" : undefined}
+      onClick={() => go(view)}
+    >
+      {ru.tabs[view]}
+    </button>
+  );
+  const accountLinks = tabs.filter((t) => t.id === "profile" || t.id === "faq");
   return (
-    <div className={`navigator nav-mode-${mode}`}>
-      <aside className="nav-sidebar">
-        <a href="/navigator" className="nav-brand">
-          <span>
-            <Compass size={27} />
-          </span>
-          <div>
-            {ru.brand.name}
-            <small>{ru.brand.tagline}</small>
-          </div>
+    <div className={`navigator nav-app nav-mode-${mode}`}>
+      <aside className="nav-rail">
+        <a href="/navigator" className="nav-brand" aria-label={ru.brand.app}>
+          <Brand />
         </a>
-        <p className="nav-sidebar-caption">{ru.brand.space}</p>
-        <nav aria-label="Разделы навигатора">
-          {tabs.map(({ id, name, icon: Icon }) => (
+        <nav aria-label={ru.nav.railLabel}>
+          {SECTIONS.map(({ key, name: label, tab: target }) => (
             <button
-              key={id}
-              className={tab === id ? "active" : ""}
-              onClick={() => go(id)}
-              aria-current={tab === id ? "page" : undefined}
+              key={key}
+              className={section === key ? "active" : ""}
+              aria-current={section === key ? "page" : undefined}
+              onClick={() => go(target)}
             >
-              <Icon size={20} />
-              {name}
-              {id === "quests" && questCount !== undefined && (
-                <span className="nav-count">{questCount}</span>
-              )}
+              <i aria-hidden="true" />
+              {label}
             </button>
           ))}
         </nav>
-        <div className="nav-sidebar-bottom">
-          {sidebarExtra}
-          <div className="nav-demo-note">
-            <ShieldCheck size={17} />
-            <span>{mode === "demo" ? ru.mode.demoNote : ru.mode.liveNote}</span>
-          </div>
-          <a className="nav-legacy" href="/dashboard">
-            {ru.brand.legacy}
-          </a>
+        <div className="nav-account-block">
+          {name && <strong data-testid="nav-account-name">{name}</strong>}
+          <span>{note ?? (mode === "demo" ? ru.mode.demoNote : ru.mode.liveNoteStale)}</span>
+          {accountLinks.map(({ id, name: label, icon: Icon }) => (
+            <button
+              key={id}
+              className={tab === id ? "active" : ""}
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => go(id)}
+            >
+              <Icon size={18} />
+              {label}
+            </button>
+          ))}
         </div>
       </aside>
       <div className="nav-workspace">
-        <header className="nav-topbar">
-          <span className="nav-breadcrumb">
-            {ru.brand.breadcrumb} <span>/</span> <strong>{ru.tabs[tab]}</strong>
+        <header className="nav-modebar">
+          <ModeSwitch mode={mode} onMode={onMode} />
+          <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
+            {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
           </span>
-          <div>
-            <ModeSwitch mode={mode} onMode={onMode} />
-            <span className={`nav-demo-label nav-mode-label-${mode}`} data-testid="nav-mode-label">
-              {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
-            </span>
-            <button
-              className="nav-avatar"
-              onClick={() => go("profile")}
-              aria-label="Открыть профиль"
-            >
-              {name.slice(0, 1) || "?"}
-            </button>
-          </div>
         </header>
         <main className="nav-main">
           <div className="nav-page-heading">
-            <div>
-              <p className="nav-eyebrow">
-                {tab === "home" && name ? ru.greeting(name) : "FINANCIAL LIFE NAVIGATOR"}
-              </p>
-              <h1>{ru.heading[tab]}</h1>
-              <p>{ru.subheading[tab]}</p>
-            </div>
+            <h1>{section === "plan" ? ru.nav.plan : ru.tabs[tab]}</h1>
             {action}
           </div>
+          {section === "plan" && (
+            <nav className="nav-subnav" aria-label={ru.nav.planLabel}>
+              {PLAN_MAIN.map(planButton)}
+              <button
+                type="button"
+                className={inPlanMore ? "within" : ""}
+                aria-expanded={planMore || inPlanMore}
+                onClick={() => setPlanMore(!planMore)}
+              >
+                {ru.nav.more}
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
+              {(planMore || inPlanMore) && (
+                <div className="nav-subnav-more">{PLAN_MORE.map(planButton)}</div>
+              )}
+            </nav>
+          )}
           {error}
           {children}
-          <footer className="nav-footer">
-            <span>
-              <Compass size={15} /> {ru.brand.app}
-            </span>
-            <span>{footer}</span>
-            <span>{ru.footer.motto}</span>
-          </footer>
+          <footer className="nav-footer">{footer}</footer>
         </main>
       </div>
-      <nav className="nav-mobile" aria-label="Мобильная навигация">
-        {tabs.map(({ id, name, icon: Icon }) => (
-          <button
-            key={id}
-            className={tab === id ? "active" : ""}
-            onClick={() => go(id)}
-            aria-current={tab === id ? "page" : undefined}
-          >
-            <Icon size={20} />
-            <span>{name}</span>
-          </button>
-        ))}
-      </nav>
+      <PhoneBar tab={tab} go={go} />
       {overlay}
     </div>
   );

@@ -36,11 +36,12 @@ export async function signIn(email: string, password = "", name = "Айгери�
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ token: "mock-" + Math.random().toString(36).slice(2), user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: true });
 }
-export async function register(email: string, name: string, password = "") {
-  if (REAL) { write(await authCall("/auth/register", { email, name, password })); return; }
+export async function register(email: string, name: string, password = "", opts: { consent?: boolean; observer?: boolean } = {}) {
+  if (REAL) { write(await authCall("/auth/register", { email, name, password, consent: !!opts.consent, role: opts.observer ? "observer" : "user" })); return; }
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ token: "mock-" + Math.random().toString(36).slice(2), user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: false });
 }
+export const getRole = () => read()?.user.role ?? "user";
 export function updateSession(patch: Omit<Partial<Session>, "user"> & { user?: Partial<User> }) {
   const s = read(); if (!s) return;
   write({ ...s, ...patch, user: { ...s.user, ...patch.user } });

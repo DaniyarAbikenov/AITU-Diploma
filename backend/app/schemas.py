@@ -23,6 +23,8 @@ class RegisterIn(InModel):
     password: str = Field(max_length=MAX_LEN)
     name: str = Field(min_length=1, max_length=120)
     city: str | None = Field(default=None, max_length=80)
+    consent: bool = False  # consent to personal data processing; registration is refused without it
+    role: Literal["user", "observer"] = "user"  # staff roles are never self-assigned
 
 
 class LoginIn(InModel):
@@ -51,6 +53,10 @@ class UserOut(BaseModel):
     plannedIncome: int | float | None = None
     essentialExpenses: int | float | None = None
     workHours: int | None = None
+    role: str = "user"
+    mustChangePassword: bool = False
+    consentAt: str | None = None
+    consentVersion: str | None = None
 
 
 class AuthOut(BaseModel):
@@ -105,6 +111,8 @@ class AccountOut(BaseModel):
     revaluationKzt: int | float | None = None
     # availability: frozen money stays in capital but not in the liquid pool until frozenUntil
     frozenUntil: str | None = None
+    countTopups: bool = False  # transfers into this savings or deposit account count as spending
+    forGoals: bool = False  # money for goals: in capital, not spendable; top-ups are never spending
     frozenAmount: int | float | None = None  # in the account currency, 0 when nothing is frozen today
     availableBalance: int | float | None = None
     frozenKzt: int | float | None = None
@@ -125,6 +133,8 @@ class AccountIn(InModel):
     earlyWithdrawal: Early | None = None
     balance: float | None = Field(default=None, ge=-1e12, le=1e12)
     balanceAsOf: IsoDate | None = None
+    countTopups: bool = False
+    forGoals: bool = False
 
 
 class AccountPatch(InModel):
@@ -134,6 +144,8 @@ class AccountPatch(InModel):
     kind: AccountKind | None = None
     currency: Currency | None = None
     confirmed: bool | None = None
+    countTopups: bool | None = None
+    forGoals: bool | None = None
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
@@ -150,6 +162,7 @@ class TransferIn(InModel):
     date: IsoDate
     note: str | None = Field(default=None, max_length=200)
     requestId: str = Field(min_length=8, max_length=40)
+    goalId: str | None = Field(default=None, max_length=20)  # this move is money put towards the goal
 
 
 class TransferCandidate(BaseModel):
@@ -160,6 +173,14 @@ class TransferCandidate(BaseModel):
 class LinkIn(InModel):
     outId: str
     inId: str
+
+
+class TransferPairIn(InModel):
+    """Name the account on the other side of an operation that is a move between own accounts."""
+    transactionId: str
+    accountId: str  # the other account: where the money went to, or where it came from
+    amount: float | None = Field(default=None, gt=0, le=1e12)  # on that account, when the currencies differ
+    createMissing: bool = False  # record that side by hand when the account has no matching operation
 
 
 class CheckpointIn(InModel):
@@ -180,6 +201,20 @@ class CategoryOut(BaseModel):
     id: str
     name: str
     color: str
+    custom: bool = False  # created by this user: it can be deleted
+    hidden: bool = False  # not offered when choosing a category; operations keep it
+    system: bool = False  # the app fills it itself: it cannot be hidden
+    builtinName: str | None = None  # the usual name of a built-in category the user renamed
+    used: int = 0  # operations, rules and payments of this user that name it
+
+
+class CategoryIn(InModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class CategoryPatch(InModel):
+    name: str | None = Field(default=None, max_length=80)  # null: the usual name of a built-in category
+    hidden: bool | None = None
 
 
 class TransactionOut(BaseModel):
@@ -199,6 +234,11 @@ class TransactionOut(BaseModel):
     note: str | None = None
     voided: bool = False
     transferGroup: str | None = None
+    counterAccountId: str | None = None  # the account on the other side of the transfer, when it is known
+    obligationId: str | None = None  # the payment this operation is linked to by a mask
+    obligationName: str | None = None
+    goalId: str | None = None  # the goal this move between own accounts was put towards
+    goalName: str | None = None
     # imported values when the user corrected them (null = no correction)
     original: dict | None = None
 
@@ -300,6 +340,7 @@ class ImportPreviewOut(BaseModel):
     periodFrom: str | None = None
     periodTo: str | None = None
     operations: int
+    openingBalance: int | float | None = None
     closingBalance: int | float | None = None
     suggestedAccountId: str | None = None
     matchedBy: Literal["number", "name"] | None = None
@@ -437,39 +478,158 @@ class RuleVariableOut(BaseModel):
     description: str
 
 
+class MatchRuleIn(InModel):
+    """A mask: text searched anywhere in the description, case-insensitive; * stands for any text."""
+    pattern: str = Field(min_length=1, max_length=200)
+
+
+class MatchRuleOut(BaseModel):
+    id: str
+    pattern: str
+    operations: int = 0  # operations linked by this mask now
+
+
+class MatchPreviewIn(MatchRuleIn):
+    obligationId: str | None = None  # the payment being edited: its own links are not reported as taken
+
+
+class MatchPreviewItem(BaseModel):
+    transactionId: str
+    date: str
+    amount: int | float
+    currency: str
+    merchant: str
+    linkedTo: str | None = None  # name of another payment this operation is linked to
+    linked: bool = False  # linked to the payment being edited
+
+
+class MatchPreviewOut(BaseModel):
+    error: str | None = None
+    total: int = 0
+    skipped: int = 0  # the text fits, but it is an income, an own transfer, a cancelled or a planned-item operation
+    items: list[MatchPreviewItem] = []  # the newest ones
+
+
+class LinkCandidatesOut(BaseModel):
+    total: int
+    items: list[MatchPreviewItem] = []
+
+
+class SavingsMaskIn(InModel):
+    pattern: str = Field(min_length=1, max_length=200)
+
+
+class SavingsMaskOut(BaseModel):
+    id: str
+    pattern: str
+    operations: int  # outgoing operations counted as spending that the mask fits
+
+
+class PaymentHistoryItemOut(BaseModel):
+    obligationId: str
+    name: str
+    date: str  # the due date
+    amount: int | float
+    paid: int | float  # by linked operations
+    left: int | float
+    # unknown: no operations of that month are loaded, so nothing can be said
+    status: Literal["paid", "marked", "partial", "unpaid", "unknown", "upcoming"]
+
+
+class PaymentHistoryMonthOut(BaseModel):
+    month: str
+    coveredDays: int  # days of the month the loaded data speaks about
+    items: list[PaymentHistoryItemOut] = []
+
+
+class PickPaymentIn(InModel):
+    transactionId: str = Field(max_length=20)
+
+
+class ObligationPaymentOut(BaseModel):
+    transactionId: str
+    date: str
+    amount: int | float
+    currency: str
+    merchant: str
+    month: str  # the due month it pays
+    pattern: str | None = None
+    rejected: bool = False
+    manual: bool = False  # picked by the user, not linked by a mask
+
+
+class ObligationAmountOut(BaseModel):
+    from_: str = Field(serialization_alias="from", validation_alias="from")
+    amount: int | float
+
+
+class ObligationAmountIn(InModel):
+    amount: float = Field(gt=0, le=1e12)
+
+
+MAX_SUB_ITEMS = 20
+
+
+class SubItemIn(InModel):
+    name: str = Field(min_length=1, max_length=120)
+    amount: float = Field(gt=0, le=1e12)
+
+
+class SubItemOut(BaseModel):
+    name: str
+    amount: int | float
+
+
 class ObligationOut(BaseModel):
     id: str
     name: str
-    kind: Literal["credit", "installment", "rent", "subscription", "utility"]
+    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax"]
     amount: int | float
     dayOfMonth: int
     endsAt: str | None = None
+    startsAt: str | None = None
+    baseAmount: int | float = 0  # applies before the first change of `amountHistory`
+    amountHistory: list["ObligationAmountOut"] = []  # changes of the entered amount, oldest first
     confirmed: bool
     rejected: bool = False
     categoryId: str | None = None
     debtLeft: int | float | None = None
+    interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
+    subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
     rule: RuleInfoOut | None = None
+    matchRules: list[MatchRuleOut] = []
+    linkedOperations: int = 0
+    # months with linked operations: what is paid (tenge) and what is left (0 = paid)
+    markedPaid: list[str] = []  # months the user marked as paid by hand
+    paidByMonth: dict[str, int | float] = {}
+    leftByMonth: dict[str, int | float] = {}
 
 
 class ObligationIn(InModel):
     name: str = Field(min_length=1, max_length=200)
-    kind: Literal["credit", "installment", "rent", "subscription", "utility"]
+    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax"]
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
     endsAt: Month | None = None
+    startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    interestRate: float | None = Field(default=None, ge=0, le=300)
+    subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
 
 
 class ObligationPatch(InModel):
     """Edit a regular payment and/or decide on it. endsAt: null clears the end month."""
     name: str | None = Field(default=None, min_length=1, max_length=200)
-    kind: Literal["credit", "installment", "rent", "subscription", "utility"] | None = None
+    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax"] | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
+    startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    interestRate: float | None = Field(default=None, ge=0, le=300)
+    subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -578,6 +738,19 @@ class DtiPaymentOut(BaseModel):
     amount: int | float
 
 
+class IncomeReceiptOut(BaseModel):
+    """An income operation the user linked to a payout."""
+    transactionId: str
+    date: str
+    amount: int | float
+    currency: str
+    merchant: str
+    period: str  # the payout date it answers
+
+
+IncomeKind = Literal["salary", "family_help", "rental", "other"]
+
+
 class IncomeSourceOut(BaseModel):
     id: str
     name: str
@@ -587,6 +760,13 @@ class IncomeSourceOut(BaseModel):
     rejected: bool = False
     amountMin: int | float | None = None
     amountMax: int | float | None = None
+    kind: IncomeKind = "salary"
+    receipts: list[IncomeReceiptOut] = []  # linked operations, the newest first
+
+
+class PickReceiptIn(InModel):
+    transactionId: str = Field(max_length=20)
+    period: IsoDate | None = None  # the payout date; empty = the one closest to the operation
 
 
 class IncomeSourceIn(InModel):
@@ -595,6 +775,7 @@ class IncomeSourceIn(InModel):
     dayOfMonth: int = Field(ge=1, le=31)
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
+    kind: IncomeKind = "salary"
 
 
 class IncomeSourcePatch(InModel):
@@ -603,8 +784,57 @@ class IncomeSourcePatch(InModel):
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
+    kind: IncomeKind | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
+
+
+# ---- assets and capital
+AssetKind = Literal["property", "vehicle", "other"]
+
+
+class AssetIn(InModel):
+    kind: AssetKind
+    name: str = Field(min_length=1, max_length=200)
+    value: float = Field(gt=0, le=MAX_MONEY)
+    valuedOn: IsoDate
+    producesIncome: bool = False
+    monthlyIncome: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+    encumbered: bool = False
+    debt: float | None = Field(default=None, ge=0, le=MAX_MONEY)
+
+
+class AssetPatch(InModel):
+    """monthlyIncome and debt: null clears them."""
+    kind: AssetKind | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    value: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+    valuedOn: IsoDate | None = None
+    producesIncome: bool | None = None
+    monthlyIncome: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+    encumbered: bool | None = None
+    debt: float | None = Field(default=None, ge=0, le=MAX_MONEY)
+
+
+class AssetOut(BaseModel):
+    id: str
+    kind: AssetKind
+    name: str
+    value: int | float
+    valuedOn: str
+    producesIncome: bool
+    monthlyIncome: int | float | None = None
+    encumbered: bool
+    debt: int | float | None = None
+    equity: int | float  # value minus the lien
+
+
+class CapitalOut(BaseModel):
+    asOf: str
+    accounts: int | float | None  # all confirmed accounts with a known balance, in tenge, frozen money included
+    assets: int | float  # valuation of everything owned
+    liens: int | float  # what is left to pay on pledged assets
+    total: int | float | None  # accounts + assets - liens; None while no account balance is known
 
 
 # ---- resilience / scenarios
@@ -722,6 +952,27 @@ class GoalProjectionOut(BaseModel):
     onTrack: bool
 
 
+class GoalContributionIn(InModel):
+    """Money the user has already set aside: no operation is booked and no balance changes."""
+    amount: float = Field(gt=0, le=MAX_MONEY)
+    date: IsoDate
+    note: str | None = Field(default=None, max_length=200)
+
+
+class TxGoalIn(InModel):
+    goalId: str | None = Field(max_length=20)  # null takes the operation out of its goal
+
+
+class GoalContributionOut(BaseModel):
+    id: str
+    date: str
+    amount: int | float  # tenge counted in the goal now (0 for a cancelled transfer)
+    transactionId: str | None = None
+    fromAccountId: str | None = None
+    toAccountId: str | None = None
+    note: str | None = None
+
+
 class GoalOut(BaseModel):
     id: str
     name: str
@@ -730,3 +981,5 @@ class GoalOut(BaseModel):
     monthly: int | float
     deadline: str
     projection: GoalProjectionOut
+    contributions: list[GoalContributionOut] = []  # newest first
+    savedThisMonth: int | float = 0  # by contributions dated in the current month

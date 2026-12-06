@@ -99,6 +99,11 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
                 preview.periodTo ? formatDay(preview.periodTo) : "—",
               )}
             </p>
+            {preview.openingBalance != null && (
+              <p className="nav-small">
+                {t.opening(moneyIn(preview.openingBalance, preview.currency))}
+              </p>
+            )}
             {preview.closingBalance != null && (
               <p className="nav-small">
                 {t.closing(moneyIn(preview.closingBalance, preview.currency))}

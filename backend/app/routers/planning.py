@@ -1,47 +1,102 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
-from app.core.inputs import Month, PathId
+from app.core.inputs import Month, PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
-from app.models import Category, Goal, IncomeSource, Obligation, Transaction, User
+from app.insights.snapshot import Snapshot
+from app.models import (
+    Goal,
+    GoalContribution,
+    IncomeLink,
+    IncomeSource,
+    Obligation,
+    ObligationAmount,
+    ObligationLink,
+    ObligationMatchRule,
+    ObligationPaidMark,
+    SavingsMask,
+    Transaction,
+    User,
+)
 from app.schemas import (
     CalendarMonth,
     DtiPaymentOut,
     DtiPointOut,
+    GoalContributionIn,
+    GoalContributionOut,
     GoalIn,
     GoalOut,
     GoalProjectionOut,
+    IncomeReceiptOut,
     IncomeSourceIn,
     IncomeSourceOut,
     IncomeSourcePatch,
+    LinkCandidatesOut,
+    MatchPreviewIn,
+    MatchPreviewItem,
+    MatchPreviewOut,
+    MatchRuleIn,
+    MatchRuleOut,
+    ObligationAmountIn,
     ObligationIn,
     ObligationOut,
     ObligationPatch,
+    ObligationPaymentOut,
     ObligationsCalendarOut,
     Ok,
+    PaymentHistoryItemOut,
+    PaymentHistoryMonthOut,
+    PickPaymentIn,
+    PickReceiptIn,
+    SavingsMaskIn,
+    SavingsMaskOut,
 )
+from app.services import categories as categories_svc
 from app.services import goals as goal_svc
-from app.services.accounts import eff_amount, eff_date, is_cashflow
+from app.services import income_links, matching
+from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
+from app.services.money_plan import covered_days
+from app.services.safe_to_spend import monthly_date
 
 router = APIRouter(tags=["planning"])
 
 
-def ob_out(o: Obligation, db: Session | None = None, u: User | None = None) -> ObligationOut:
+def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
+           paid: dict[int, dict[str, int]] | None = None) -> ObligationOut:
     from app.routers.rules import rule_info
+    from app.services import rules as rule_svc
 
-    out = ObligationOut(id=str(o.id), name=o.name, kind=o.kind, amount=to_major(o.amount_minor), dayOfMonth=o.day_of_month,
+    month = month_key(as_of(u)) if u is not None else month_key(as_of())
+    out = ObligationOut(id=str(o.id), name=o.name, kind=o.kind, amount=to_major(o.amount_minor_in(month)),
+                         baseAmount=to_major(o.amount_minor), startsAt=o.starts_at, dayOfMonth=o.day_of_month,
+                         amountHistory=[{"from": a.valid_from, "amount": to_major(a.amount_minor)}
+                                        for a in sorted(o.amounts, key=lambda a: a.valid_from)],
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, categoryId=o.category_id,
-                         debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor))
+                         debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor),
+                         interestRate=o.interest_rate,
+                         subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
+                                                                for i in o.sub_items])
     if db is not None and u is not None:
         out.rule = rule_info(db, u, "obligation", o.id)
+        out.matchRules = _match_rules(db, o)
+        out.linkedOperations = db.scalar(
+            select(func.count()).select_from(ObligationLink)
+            .join(Transaction, Transaction.id == ObligationLink.transaction_id)
+            .where(ObligationLink.obligation_id == o.id, ObligationLink.rejected.is_(False), is_cashflow(), eff_amount < 0)) or 0
+        for m, v in sorted((matching.paid_by_month(db, u) if paid is None else paid).get(o.id, {}).items()):
+            c = rule_svc.compute(db, u, "obligation", o.id, m, as_of(u))
+            due = o.amount_minor_in(m) if c is None or c.amount is None else int(c.amount * 100)
+            out.paidByMonth[m], out.leftByMonth[m] = to_major(v), to_major(matching.left_minor(due, v))
+        out.markedPaid = sorted(matching.marked_months(db, u).get(o.id, ()))
+        out.leftByMonth.update(dict.fromkeys(out.markedPaid, 0))
     return out
 
 
@@ -58,9 +113,26 @@ def _apply_decision(row, body) -> None:
             row.rejected = False
 
 
-def _category_ok(db: Session, category: str | None) -> None:
-    if category is not None and db.get(Category, category) is None:
-        raise ApiError(422, f"Неизвестная категория: {category}")
+def _sub_items(kind: str, items) -> list[dict] | None:
+    """The parts of a utility payment as stored. Only utilities have them; an empty list means no breakdown."""
+    if not items:
+        return None
+    if kind != "utility":
+        raise ApiError(422, "Состав платежа можно указать только для коммунальных услуг")
+    return [{"name": i.name.strip(), "amount_minor": to_minor(i.amount)} for i in items]
+
+
+def _tidy_debt(o: Obligation) -> None:
+    """A rate belongs to a credit and a debt balance to a credit or an installment: other kinds keep neither."""
+    if o.kind != "credit":
+        o.interest_rate = None
+    if o.kind not in ("credit", "installment"):
+        o.debt_left_minor = None
+
+
+def _check_months(starts: str | None, ends: str | None) -> None:
+    if starts and ends and ends < starts:
+        raise ApiError(422, "Последний месяц платежа раньше первого")
 
 
 def _own(db: Session, model, item_id: int, user: User, what: str):
@@ -73,15 +145,81 @@ def _own(db: Session, model, item_id: int, user: User, what: str):
 # ---- obligations
 @router.get("/obligations", response_model=list[ObligationOut])
 def obligations(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [ob_out(o, db, u) for o in db.scalars(select(Obligation).where(Obligation.user_id == u.id).order_by(Obligation.id))]
+    paid = matching.paid_by_month(db, u)
+    return [ob_out(o, db, u, paid) for o in db.scalars(select(Obligation).where(Obligation.user_id == u.id).order_by(Obligation.id))]
+
+
+@router.get("/obligations/payment-history", response_model=list[PaymentHistoryMonthOut])
+def payment_history(months: int = Query(default=6, ge=1, le=24), u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Confirmed payments of the current and the previous months, newest first: what was paid and what was not found."""
+    s = Snapshot(db, u)
+    start = add_months(s.as_of.replace(day=1), 1 - months)
+    covered = covered_days(s, start, s.as_of)  # statements and the recent operations
+    covered |= set(db.scalars(select(eff_date).where(Transaction.user_id == u.id, Transaction.voided.is_(False),
+                                                     eff_date >= start, eff_date <= s.as_of)))  # older ones too
+    out = []
+    for k in range(months):
+        first = add_months(s.as_of.replace(day=1), -k)
+        key = month_key(first)
+        days = sum(1 for d in covered if month_key(d) == key)
+        items = []
+        for o in sorted(s.obligations, key=lambda x: (x.day_of_month, x.id)):
+            settled = s.obligation_paid_minor(o, key) or s.obligation_marked(o, key)
+            if not o.confirmed or (o.ends_at and key > o.ends_at) or (not o.active_in(key) and not settled):
+                continue
+            due = monthly_date(first.year, first.month, o.day_of_month)
+            amount, paid = s.obligation_month_minor(o, key), s.obligation_paid_minor(o, key)
+            left = s.obligation_left_minor(o, key)
+            if s.obligation_marked(o, key):
+                status = "marked"
+            elif paid and not left:
+                status = "paid"
+            elif due >= s.as_of:
+                status = "partial" if paid else "upcoming"
+            elif paid:
+                status = "partial"
+            else:
+                status = "unpaid" if days else "unknown"
+            items.append(PaymentHistoryItemOut(obligationId=str(o.id), name=o.name, date=due.isoformat(),
+                                               amount=to_major(amount), paid=to_major(paid), left=to_major(left), status=status))
+        out.append(PaymentHistoryMonthOut(month=key, coveredDays=days, items=items))
+    return out
+
+
+@router.put("/obligations/{ob_id}/paid-months/{month}", response_model=ObligationOut)
+def mark_paid(ob_id: PathId, month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The user's word that this month's payment is paid. Nothing is booked; the limit stops subtracting it."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    if o.rejected:
+        raise ApiError(409, "Платёж отклонён")
+    if month > month_key(add_months(as_of(u).replace(day=1), 1)):
+        raise ApiError(422, "Отметить можно прошлые месяцы, текущий и следующий")
+    if month not in matching.marked_months(db, u).get(o.id, ()):
+        db.add(ObligationPaidMark(user_id=u.id, obligation_id=o.id, month=month))
+        db.commit()
+    return ob_out(o, db, u)
+
+
+@router.delete("/obligations/{ob_id}/paid-months/{month}", response_model=ObligationOut)
+def unmark_paid(ob_id: PathId, month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    db.execute(delete(ObligationPaidMark).where(ObligationPaidMark.obligation_id == o.id, ObligationPaidMark.month == month))
+    db.commit()
+    return ob_out(o, db, u)
 
 
 @router.post("/obligations", response_model=ObligationOut, status_code=201)
 def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    _category_ok(db, body.category)
+    categories_svc.check(db, u.id, body.category)
+    _check_months(body.startsAt, body.endsAt)
+    parts = _sub_items(body.kind, body.subItems)
     o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount),
-                   day_of_month=body.dayOfMonth, ends_at=body.endsAt, confirmed=True, category_id=body.category,
-                   debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft))
+                   day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
+                   debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
+                   interest_rate=body.interestRate, sub_items=parts)
+    if parts:
+        o.amount_minor = sum(i["amount_minor"] for i in parts)
+    _tidy_debt(o)
     db.add(o)
     db.commit()
     return ob_out(o, db, u)
@@ -96,26 +234,242 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.name = body.name.strip()
     if body.kind:
         o.kind = body.kind
-    if body.amount is not None:
+    if "subItems" in sent or ("kind" in sent and o.kind != "utility"):
+        # the parts are the amount: the total follows them. Another kind than utility drops the breakdown
+        parts = _sub_items(o.kind, body.subItems if "subItems" in sent else None)
+        o.sub_items = parts
+        if parts:
+            body.amount = to_major(sum(i["amount_minor"] for i in parts))
+            sent = sent | {"amount"}
+    # a different amount sent here is a correction for all time; a change from a month goes to /amounts
+    if body.amount is not None and to_minor(body.amount) != o.amount_minor_in(month_key(as_of(u))):
         o.amount_minor = to_minor(body.amount)
+        o.amounts.clear()
     if body.dayOfMonth is not None:
         o.day_of_month = body.dayOfMonth
     if "endsAt" in sent:
         o.ends_at = body.endsAt
+    if "startsAt" in sent:
+        o.starts_at = body.startsAt
+    if "endsAt" in sent or "startsAt" in sent:
+        _check_months(o.starts_at, o.ends_at)
     if "category" in sent:
-        _category_ok(db, body.category)
+        categories_svc.check(db, u.id, body.category)
         o.category_id = body.category
     if "debtLeft" in sent:
         o.debt_left_minor = None if body.debtLeft is None else to_minor(body.debtLeft)
+    if "interestRate" in sent:
+        o.interest_rate = body.interestRate
+    if sent & {"kind", "debtLeft", "interestRate"}:
+        _tidy_debt(o)
     _apply_decision(o, body)
+    matching.sync(db, u)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+MAX_AMOUNTS = 60
+
+
+@router.put("/obligations/{ob_id}/amounts/{month}", response_model=ObligationOut)
+def set_amount(ob_id: PathId, month: Month, body: ObligationAmountIn, u: User = Depends(current_user),
+               db: Session = Depends(get_db)):
+    """The amount from this month on. Earlier months keep their amount, so their history stays true."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    row = next((a for a in o.amounts if a.valid_from == month), None)
+    if row is None:
+        if len(o.amounts) >= MAX_AMOUNTS:
+            raise ApiError(422, f"Не больше {MAX_AMOUNTS} изменений суммы у одного платежа")
+        o.amounts.append(ObligationAmount(user_id=u.id, valid_from=month, amount_minor=to_minor(body.amount)))
+    else:
+        row.amount_minor = to_minor(body.amount)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+@router.delete("/obligations/{ob_id}/amounts/{month}", response_model=ObligationOut)
+def delete_amount(ob_id: PathId, month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Take a change back: the previous amount applies again from that month."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    row = next((a for a in o.amounts if a.valid_from == month), None)
+    if row is None:
+        raise ApiError(404, "Изменение суммы не найдено")
+    o.amounts.remove(row)
     db.commit()
     return ob_out(o, db, u)
 
 
 @router.delete("/obligations/{ob_id}", response_model=Ok)
 def delete_obligation(ob_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.delete(_own(db, Obligation, ob_id, u, "Обязательство"))
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    matching.drop_obligation(db, o.id)
+    db.delete(o)
+    matching.sync(db, u)
     db.commit()
+    return Ok()
+
+
+# ---- masks: which operations pay an obligation
+MAX_RULES = 30
+PREVIEW_ITEMS = 50
+
+
+def _match_rules(db: Session, o: Obligation) -> list[MatchRuleOut]:
+    counts = dict(db.execute(select(ObligationLink.rule_id, func.count()).where(
+        ObligationLink.obligation_id == o.id, ObligationLink.rejected.is_(False)).group_by(ObligationLink.rule_id)).all())
+    rows = db.scalars(select(ObligationMatchRule).where(ObligationMatchRule.obligation_id == o.id)
+                      .order_by(ObligationMatchRule.id))
+    return [MatchRuleOut(id=str(r.id), pattern=r.pattern, operations=counts.get(r.id, 0)) for r in rows]
+
+
+def _own_rule(db: Session, o: Obligation, rule_id: int) -> ObligationMatchRule:
+    r = db.get(ObligationMatchRule, rule_id)
+    if r is None or r.obligation_id != o.id:
+        raise ApiError(404, "Правило не найдено")
+    return r
+
+
+def _mask(db: Session, o: Obligation, pattern: str, rule_id: int | None = None) -> str:
+    try:
+        key = matching.mask_key(pattern)
+    except ValueError as e:
+        raise ApiError(422, str(e)) from None
+    same = db.scalar(select(ObligationMatchRule).where(ObligationMatchRule.obligation_id == o.id,
+                                                       ObligationMatchRule.pattern_key == key))
+    if same is not None and same.id != rule_id:
+        raise ApiError(409, "Такая маска у этого платежа уже есть")
+    return key
+
+
+@router.post("/obligations/match-preview", response_model=MatchPreviewOut)
+def match_preview(body: MatchPreviewIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Search by a mask without saving: which operations it would link and which of them belong to another payment."""
+    try:
+        key = matching.mask_key(body.pattern)
+    except ValueError as e:
+        return MatchPreviewOut(error=str(e))
+
+    def fits(t: Transaction) -> bool:
+        return matching.matches(key, matching.normalize(t.merchant))
+
+    found = sorted((t for t in matching.candidates(db, u) if fits(t)), key=lambda t: (tx_date(t), t.id), reverse=True)
+    total_text = sum(fits(t) for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id)))
+    taken = {p.transaction.id: p.obligation.name for p in matching.paid_links(db, u)
+             if str(p.obligation.id) != body.obligationId}
+    return MatchPreviewOut(total=len(found), skipped=total_text - len(found),
+                           items=[_item(t, taken) for t in found[:PREVIEW_ITEMS]])
+
+
+def _item(t: Transaction, taken: dict[int, str], mine: frozenset[int] = frozenset()) -> MatchPreviewItem:
+    return MatchPreviewItem(transactionId=str(t.id), date=tx_date(t).isoformat(), amount=to_major(tx_amount(t)),
+                            currency=t.currency, merchant=t.merchant, linkedTo=taken.get(t.id), linked=t.id in mine)
+
+
+@router.post("/obligations/{ob_id}/match-rules", response_model=ObligationOut, status_code=201)
+def add_match_rule(ob_id: PathId, body: MatchRuleIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Add a mask: it is applied to every existing operation at once and to the future imports."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    if len(_match_rules(db, o)) >= MAX_RULES:
+        raise ApiError(422, f"Не больше {MAX_RULES} масок на один платёж")
+    db.add(ObligationMatchRule(user_id=u.id, obligation_id=o.id, pattern=body.pattern.strip(),
+                               pattern_key=_mask(db, o, body.pattern)))
+    matching.sync(db, u)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+@router.patch("/obligations/{ob_id}/match-rules/{rule_id}", response_model=ObligationOut)
+def update_match_rule(ob_id: PathId, rule_id: PathId, body: MatchRuleIn, u: User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    r = _own_rule(db, o, rule_id)
+    r.pattern_key, r.pattern = _mask(db, o, body.pattern, r.id), body.pattern.strip()
+    matching.sync(db, u)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+@router.delete("/obligations/{ob_id}/match-rules/{rule_id}", response_model=ObligationOut)
+def delete_match_rule(ob_id: PathId, rule_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Removes the mask and the links it made; the operations stay."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    db.delete(_own_rule(db, o, rule_id))
+    matching.sync(db, u)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+@router.get("/obligations/{ob_id}/payments", response_model=list[ObligationPaymentOut])
+def obligation_payments(ob_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Operations linked to the payment, newest first; rejected ones are marked."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    masks = dict(db.execute(select(ObligationMatchRule.id, ObligationMatchRule.pattern).where(
+        ObligationMatchRule.obligation_id == o.id)).all())
+    rows = [p for p in matching.paid_links(db, u, include_rejected=True) if p.obligation.id == o.id]
+    rows.sort(key=lambda p: (tx_date(p.transaction), p.transaction.id), reverse=True)
+    return [ObligationPaymentOut(transactionId=str(p.transaction.id), date=tx_date(p.transaction).isoformat(),
+                                 amount=to_major(tx_amount(p.transaction)), currency=p.transaction.currency,
+                                 merchant=p.transaction.merchant, month=p.month, pattern=masks.get(p.link.rule_id),
+                                 rejected=p.link.rejected, manual=p.link.manual) for p in rows]
+
+
+@router.get("/obligations/{ob_id}/payment-candidates", response_model=LinkCandidatesOut)
+def payment_candidates(ob_id: PathId, q: str | None = Query(default=None, max_length=200),
+                       limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0, le=10**9),
+                       u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Past operations the user can pick as payments, newest first; `q` is a mask without the length limit."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    key = matching.search_key(q or "")
+    rows = [t for t in matching.candidates(db, u) if matching.matches(key, matching.normalize(t.merchant))]
+    rows.sort(key=lambda t: (tx_date(t), t.id), reverse=True)
+    links = matching.paid_links(db, u)
+    taken = {p.transaction.id: p.obligation.name for p in links if p.obligation.id != o.id}
+    mine = frozenset(p.transaction.id for p in links if p.obligation.id == o.id)
+    return LinkCandidatesOut(total=len(rows), items=[_item(t, taken, mine) for t in rows[offset:offset + limit]])
+
+
+@router.post("/obligations/{ob_id}/payments", response_model=ObligationOut, status_code=201)
+def pick_payment(ob_id: PathId, body: PickPaymentIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Link one existing operation by hand; nothing new is booked. A link to another payment moves here."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    if o.rejected:
+        raise ApiError(409, "Платёж отклонён")
+    n = parse_id(body.transactionId)
+    t = db.get(Transaction, n) if n else None
+    if t is None or t.user_id != u.id:
+        raise ApiError(404, "Операция не найдена")
+    if all(x.id != t.id for x in matching.candidates(db, u)):
+        raise ApiError(422, "Эту операцию нельзя привязать: поступление, свой перевод, отменённая или уже в плановой статье")
+    matching.pick(db, u, o, t)
+    db.commit()
+    return ob_out(o, db, u)
+
+
+def _link(db: Session, o: Obligation, tx_id: int) -> ObligationLink:
+    x = db.scalar(select(ObligationLink).where(ObligationLink.obligation_id == o.id, ObligationLink.transaction_id == tx_id))
+    if x is None:
+        raise ApiError(404, "Привязка не найдена")
+    return x
+
+
+@router.post("/obligations/{ob_id}/payments/{tx_id}/reject", response_model=Ok)
+def reject_payment(ob_id: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Not this payment: the pair is never linked by a rule again."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    matching.unlink(db, u, _link(db, o, tx_id), db.get(Transaction, tx_id))
+    db.commit()
+    return Ok()
+
+
+@router.post("/obligations/{ob_id}/payments/{tx_id}/restore", response_model=Ok)
+def restore_payment(ob_id: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Forget the rejection: the rules decide again."""
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    x = _link(db, o, tx_id)
+    if x.rejected:
+        db.delete(x)
+        matching.sync(db, u)
+        db.commit()
     return Ok()
 
 
@@ -134,13 +488,13 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
     out = []
     for i in range(max(1, min(months, 36))):
         key = month_key(add_months(first, i))
-        active = [o for o in obs if not o.ends_at or key <= o.ends_at]
+        active = [o for o in obs if o.active_in(key)]
 
-        def by(kinds: tuple[str, ...], active=active) -> float:
-            return to_major(sum(o.amount_minor for o in active if o.kind in kinds))
+        def by(kinds: tuple[str, ...], active=active, key=key) -> float:
+            return to_major(sum(o.amount_minor_in(key) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
-                                 regular=by(("rent", "utility", "subscription"))))
+                                 regular=by(("rent", "utility", "subscription", "tax"))))
     return ObligationsCalendarOut(months=out, income=_monthly_income(db, u))
 
 
@@ -201,12 +555,61 @@ def dti_payments(month: Month, u: User = Depends(current_user), db: Session = De
             for i, on, amount, cat, merchant in rows if cat == "credit" and amount < 0]
 
 
+# ---- savings top-ups counted as spending
+def _savings_masks(db: Session, u: User) -> list[SavingsMaskOut]:
+    counted = [matching.normalize(m) for m in db.scalars(
+        select(Transaction.merchant).where(Transaction.user_id == u.id, Transaction.savings_topup.is_(True)))]
+    rows = db.scalars(select(SavingsMask).where(SavingsMask.user_id == u.id).order_by(SavingsMask.id))
+    return [SavingsMaskOut(id=str(r.id), pattern=r.pattern,
+                           operations=sum(matching.matches(r.pattern_key, m) for m in counted)) for r in rows]
+
+
+@router.get("/savings-masks", response_model=list[SavingsMaskOut])
+def savings_masks(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _savings_masks(db, u)
+
+
+@router.post("/savings-masks", response_model=list[SavingsMaskOut], status_code=201)
+def add_savings_mask(body: SavingsMaskIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Outgoing operations whose description matches are top-ups of savings and count as spending."""
+    try:
+        key = matching.mask_key(body.pattern)
+    except ValueError as e:
+        raise ApiError(422, str(e)) from e
+    rows = list(db.scalars(select(SavingsMask).where(SavingsMask.user_id == u.id)))
+    if any(r.pattern_key == key for r in rows):
+        raise ApiError(409, "Такая маска уже есть")
+    if len(rows) >= 20:
+        raise ApiError(422, "Не больше 20 масок")
+    db.add(SavingsMask(user_id=u.id, pattern=body.pattern.strip(), pattern_key=key))
+    matching.sync(db, u)
+    db.commit()
+    return _savings_masks(db, u)
+
+
+@router.delete("/savings-masks/{mask_id}", response_model=list[SavingsMaskOut])
+def delete_savings_mask(mask_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.delete(_own(db, SavingsMask, mask_id, u, "Маска"))
+    matching.sync(db, u)
+    db.commit()
+    return _savings_masks(db, u)
+
+
 # ---- income
-def inc_out(i: IncomeSource) -> IncomeSourceOut:
-    return IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
-                           confirmed=i.confirmed, rejected=i.rejected,
-                           amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
-                           amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
+def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
+    out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
+                          confirmed=i.confirmed, rejected=i.rejected, kind=i.kind or "salary",
+                          amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
+                          amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
+    if db is not None and u is not None:
+        out.receipts = [_receipt(r) for r in income_links.receipts(db, u, i.id)]
+    return out
+
+
+def _receipt(r: income_links.Receipt) -> IncomeReceiptOut:
+    t = r.transaction
+    return IncomeReceiptOut(transactionId=str(t.id), date=tx_date(t).isoformat(), amount=to_major(tx_amount(t)),
+                            currency=t.currency, merchant=t.merchant, period=r.link.period.isoformat())
 
 
 def _check_range(i: IncomeSource) -> None:
@@ -218,7 +621,7 @@ def _check_range(i: IncomeSource) -> None:
 @router.get("/income-sources", response_model=list[IncomeSourceOut])
 def income_sources(u: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(IncomeSource).where(IncomeSource.user_id == u.id).order_by(IncomeSource.day_of_month, IncomeSource.id))
-    return [inc_out(i) for i in rows]
+    return [inc_out(i, db, u) for i in rows]
 
 
 @router.post("/income-sources", response_model=IncomeSourceOut, status_code=201)
@@ -226,7 +629,8 @@ def add_income(body: IncomeSourceIn, u: User = Depends(current_user), db: Sessio
     """A payout the user enters (for example the second salary payment of the month). Confirmed by definition."""
     i = IncomeSource(user_id=u.id, name=body.name.strip(), amount_minor=to_minor(body.amount), day_of_month=body.dayOfMonth,
                      amount_min_minor=None if body.amountMin is None else to_minor(body.amountMin),
-                     amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True)
+                     amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True,
+                     kind=body.kind)
     _check_range(i)
     db.add(i)
     db.commit()
@@ -243,6 +647,8 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
         i.amount_minor = to_minor(body.amount)
     if body.dayOfMonth is not None:
         i.day_of_month = body.dayOfMonth
+    if body.kind:
+        i.kind = body.kind
     if "amountMin" in sent:
         i.amount_min_minor = None if body.amountMin is None else to_minor(body.amountMin)
     if "amountMax" in sent:
@@ -250,27 +656,92 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
     _check_range(i)
     _apply_decision(i, body)
     db.commit()
-    return inc_out(i)
+    return inc_out(i, db, u)
 
 
 @router.delete("/income-sources/{inc_id}", response_model=Ok)
 def delete_income(inc_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.delete(_own(db, IncomeSource, inc_id, u, "Источник дохода"))
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    db.execute(delete(IncomeLink).where(IncomeLink.income_id == i.id))
+    db.delete(i)
     db.commit()
     return Ok()
 
 
+@router.get("/income-sources/{inc_id}/receipt-candidates", response_model=LinkCandidatesOut)
+def receipt_candidates(inc_id: PathId, q: str | None = Query(default=None, max_length=200),
+                       limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0, le=10**9),
+                       u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Income operations the user can pick as this payout, newest first; `q` is a mask without the length limit."""
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    key = matching.search_key(q or "")
+    rows = [t for t in income_links.candidates(db, u) if matching.matches(key, matching.normalize(t.merchant))]
+    rows.sort(key=lambda t: (tx_date(t), t.id), reverse=True)
+    links = income_links.receipts(db, u)
+    taken = {r.transaction.id: r.income.name for r in links if r.income.id != i.id}
+    mine = frozenset(r.transaction.id for r in links if r.income.id == i.id)
+    return LinkCandidatesOut(total=len(rows), items=[_item(t, taken, mine) for t in rows[offset:offset + limit]])
+
+
+@router.post("/income-sources/{inc_id}/receipts", response_model=IncomeSourceOut, status_code=201)
+def pick_receipt(inc_id: PathId, body: PickReceiptIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """This existing operation is that payout; nothing new is booked. A link to another payout moves here."""
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    if i.rejected:
+        raise ApiError(409, "Доход отклонён")
+    n = parse_id(body.transactionId)
+    t = db.get(Transaction, n) if n else None
+    if t is None or t.user_id != u.id:
+        raise ApiError(404, "Операция не найдена")
+    if all(x.id != t.id for x in income_links.candidates(db, u)):
+        raise ApiError(422, "Эту операцию нельзя привязать: это не поступление, свой перевод или отменённая операция")
+    try:
+        income_links.link(db, u, i, t, None if body.period is None else date.fromisoformat(body.period))
+    except ValueError as e:
+        raise ApiError(422, str(e)) from e
+    db.commit()
+    return inc_out(i, db, u)
+
+
+@router.delete("/income-sources/{inc_id}/receipts/{tx_id}", response_model=IncomeSourceOut)
+def unlink_receipt(inc_id: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    gone = db.execute(delete(IncomeLink).where(IncomeLink.income_id == i.id, IncomeLink.transaction_id == tx_id)).rowcount
+    if not gone:
+        raise ApiError(404, "Связь не найдена")
+    db.commit()
+    return inc_out(i, db, u)
+
+
 # ---- goals
-def goal_out(g: Goal, u: User) -> GoalOut:
+def _contribution(db: Session, c: GoalContribution) -> GoalContributionOut:
+    out = GoalContributionOut(id=str(c.id), date=c.on.isoformat(), amount=to_major(c.applied_minor), note=c.note)
+    t = db.get(Transaction, c.transaction_id) if c.transaction_id else None
+    if t is not None:
+        out.transactionId = str(t.id)
+        for x in goal_svc.legs(db, t):
+            if x.amount_minor < 0:
+                out.fromAccountId = str(x.account_id)
+            else:
+                out.toAccountId = str(x.account_id)
+    return out
+
+
+def goal_out(db: Session, g: Goal, u: User) -> GoalOut:
     proj = goal_svc.projection(g.target_minor / 100, g.saved_minor / 100, g.monthly_minor / 100, g.deadline, as_of(u))
+    rows = list(db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)
+                           .order_by(GoalContribution.on.desc(), GoalContribution.id.desc())))
+    month = month_key(as_of(u))
     return GoalOut(id=str(g.id), name=g.name, target=to_major(g.target_minor), saved=to_major(g.saved_minor),
                    monthly=to_major(g.monthly_minor), deadline=g.deadline,
-                   projection=GoalProjectionOut(goalId=str(g.id), **proj))
+                   projection=GoalProjectionOut(goalId=str(g.id), **proj),
+                   contributions=[_contribution(db, c) for c in rows],
+                   savedThisMonth=to_major(sum(c.applied_minor for c in rows if month_key(c.on) == month)))
 
 
 @router.get("/goals", response_model=list[GoalOut])
 def goals(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [goal_out(g, u) for g in db.scalars(select(Goal).where(Goal.user_id == u.id).order_by(Goal.id))]
+    return [goal_out(db, g, u) for g in db.scalars(select(Goal).where(Goal.user_id == u.id).order_by(Goal.id))]
 
 
 @router.post("/goals", response_model=Ok, status_code=201)
@@ -283,9 +754,37 @@ def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depend
 
 @router.delete("/goals/{goal_id}", response_model=Ok)
 def delete_goal(goal_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.delete(_own(db, Goal, goal_id, u, "Цель"))
+    g = _own(db, Goal, goal_id, u, "Цель")
+    goal_svc.drop_goal(db, g.id)  # the operations stay
+    db.delete(g)
     db.commit()
     return Ok()
+
+
+@router.post("/goals/{goal_id}/contributions", response_model=GoalOut, status_code=201)
+def add_contribution(goal_id: PathId, body: GoalContributionIn, u: User = Depends(current_user),
+                     db: Session = Depends(get_db)):
+    """Money already set aside. A move between accounts is POST /transfers with goalId."""
+    g = _own(db, Goal, goal_id, u, "Цель")
+    on = date.fromisoformat(body.date)
+    if on > as_of(u):
+        raise ApiError(422, "Вложение не может быть в будущем")
+    goal_svc.contribute(db, g, to_minor(body.amount), on, note=(body.note or "").strip() or None)
+    db.commit()
+    return goal_out(db, g, u)
+
+
+@router.delete("/goals/{goal_id}/contributions/{contribution_id}", response_model=GoalOut)
+def delete_contribution(goal_id: PathId, contribution_id: PathId, u: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    """Take the money out of the goal. A transfer behind it stays among the operations."""
+    g = _own(db, Goal, goal_id, u, "Цель")
+    c = db.get(GoalContribution, contribution_id)
+    if c is None or c.goal_id != g.id:
+        raise ApiError(404, "Вложение не найдено")
+    goal_svc.withdraw(db, c)
+    db.commit()
+    return goal_out(db, g, u)
 
 
 _ = date  # (date kept for type-checkers on query params)

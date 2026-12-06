@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "@/api/client";
-import type { IncomeIn, IncomeSource } from "@/api/types";
+import type { IncomeIn, IncomeKind, IncomeSource } from "@/api/types";
 import {
   Dialog,
   DialogContent,
@@ -11,121 +10,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
-import { formatDay, formatMonth } from "@/lib/navigator-live";
-import { compact, money } from "../model";
-import { daysInMonth, monthlyDate } from "@/lib/safe-to-spend";
-import { Panel } from "../shared";
 import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
 import type { LiveProps } from "./types";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.calendar;
-export function LiveCalendar({
+
+/** "Payments and incomes": the one place where what the plan is made of is added and changed. */
+export function LivePlanPayments({
   obligations,
   incomes,
   planned,
   accounts,
   today,
-  snap,
   notify,
 }: LiveProps) {
-  const [offset, setOffset] = useState(0),
-    [editing, setEditing] = useState<IncomeSource | "new" | null>(null);
-  let y = +today.slice(0, 4),
-    m = +today.slice(5, 7) + offset;
-  y += Math.floor((m - 1) / 12);
-  m = ((m - 1) % 12) + 1;
-  const monthKey = `${y}-${String(m).padStart(2, "0")}`;
-  const days = daysInMonth(y, m),
-    first = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-  type Cell = { key: string; name: string; pending: boolean };
-  const byDay = new Map<number, Cell[]>();
-  const put = (day: number, c: Cell) => byDay.set(day, [...(byDay.get(day) ?? []), c]);
-  for (const i of incomes.filter((x) => !x.rejected))
-    put(+monthlyDate(y, m, i.dayOfMonth).slice(8), {
-      key: "i" + i.id,
-      name: i.name,
-      pending: !i.confirmed,
-    });
-  for (const o of obligations.filter((x) => !x.rejected && (!x.endsAt || monthKey <= x.endsAt)))
-    put(+monthlyDate(y, m, o.dayOfMonth).slice(8), {
-      key: "o" + o.id,
-      name: o.name,
-      pending: !o.confirmed,
-    });
-  for (const pl of planned.filter(
-    (x) => x.status !== "cancelled" && x.dueOn.slice(0, 7) === monthKey,
-  ))
-    put(+pl.dueOn.slice(8), { key: "p" + pl.id, name: pl.name, pending: pl.status !== "paid" });
-  for (const u of snap.unlocks.filter((x) => x.date.slice(0, 7) === monthKey))
-    put(+u.date.slice(8), {
-      key: "u" + u.name + u.date,
-      name: ru.dep.unlockEvent(compact(u.amount)),
-      pending: false,
-    });
+  const [editing, setEditing] = useState<IncomeSource | "new" | null>(null);
   return (
     <>
-      <Panel
-        title={formatMonth(monthKey)}
-        action={
-          <div className="nav-actions">
-            <button
-              aria-label="Предыдущий месяц"
-              disabled={offset <= 0}
-              onClick={() => setOffset(offset - 1)}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              aria-label="Следующий месяц"
-              disabled={offset >= 11}
-              onClick={() => setOffset(offset + 1)}
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
-        }
-      >
-        <p className="nav-small">{t.gridNote}</p>
-        <div className="nav-calendar">
-          {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
-            <strong key={d}>{d}</strong>
-          ))}
-          {Array.from({ length: first }, (_, i) => (
-            <span key={`blank${i}`} />
-          ))}
-          {Array.from({ length: days }, (_, i) => {
-            const list = byDay.get(i + 1) ?? [];
-            return (
-              <div
-                key={i}
-                className={`${list.length ? "has-event" : ""} ${list.some((e) => e.pending) ? "pending-event" : ""}`}
-              >
-                <span>{i + 1}</span>
-                {list.slice(0, 2).map((e) => (
-                  <small key={e.key}>
-                    {e.pending ? "? " : ""}
-                    {e.name}
-                  </small>
-                ))}
-                {list.length > 2 && <small>+{list.length - 2}</small>}
-              </div>
-            );
-          })}
-        </div>
-      </Panel>
-      {snap.unlocks.length > 0 && (
-        <Panel title={ru.dep.unlockTitle}>
-          <p className="nav-small">{ru.dep.unlockHint}</p>
-          {snap.unlocks.map((u) => (
-            <div className="nav-account" key={u.name + u.date}>
-              <span>
-                {formatDay(u.date)} · {u.name}
-              </span>
-              <strong>{ru.dep.unlockEvent(money(u.amount))}</strong>
-            </div>
-          ))}
-        </Panel>
-      )}
       <IncomesPanel incomes={incomes} onEdit={setEditing} notify={notify} />
       <ObligationsPanel obligations={obligations} notify={notify} />
       <PlannedPanel planned={planned} accounts={accounts} today={today} notify={notify} />
@@ -141,9 +43,10 @@ export function LiveCalendar({
   );
 }
 
+const INCOME_KINDS: IncomeKind[] = ["salary", "family_help", "rental", "other"];
 const num = (v: FormDataEntryValue | null) => (v === null || v === "" ? null : Number(v));
 
-function IncomeDialog({
+export function IncomeDialog({
   value,
   onClose,
   onSaved,
@@ -180,6 +83,7 @@ function IncomeDialog({
               amount: Number(f.get("amount")),
               amountMin: num(f.get("min")),
               amountMax: num(f.get("max")),
+              kind: String(f.get("kind")) as IncomeKind,
             };
             if (v.amountMin != null && v.amountMax != null && v.amountMin > v.amountMax) {
               setError("Минимум больше максимума.");
@@ -199,6 +103,17 @@ function IncomeDialog({
             />
           </label>
           <label className="nav-field">
+            {ru.incomeKind.label}
+            <select name="kind" defaultValue={current?.kind ?? "salary"}>
+              {INCOME_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {ru.incomeKind[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="nav-small">{ru.incomeKind.familyHint}</p>
+          <label className="nav-field">
             {t.incomeDay}
             <input
               name="day"
@@ -211,9 +126,9 @@ function IncomeDialog({
           </label>
           <label className="nav-field">
             {t.incomeAmount}
-            <input
+            <MoneyInput
               name="amount"
-              type="number"
+             
               min={1}
               step={1}
               required
@@ -222,9 +137,9 @@ function IncomeDialog({
           </label>
           <label className="nav-field">
             {t.incomeMin}
-            <input
+            <MoneyInput
               name="min"
-              type="number"
+             
               min={1}
               step={1}
               defaultValue={current?.amountMin ?? ""}
@@ -232,9 +147,9 @@ function IncomeDialog({
           </label>
           <label className="nav-field">
             {t.incomeMax}
-            <input
+            <MoneyInput
               name="max"
-              type="number"
+             
               min={1}
               step={1}
               defaultValue={current?.amountMax ?? ""}

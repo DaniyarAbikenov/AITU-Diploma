@@ -1,175 +1,154 @@
-import {
-  Activity,
-  Check,
-  ChevronRight,
-  Info,
-  Leaf,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
-  X,
-  Coffee,
-} from "lucide-react";
-import { GoalCards } from "../GoalCards";
-import { ForecastView } from "../ForecastView";
-import { TransactionRows } from "../TransactionRows";
-import { City, Panel } from "../shared";
-import { compact, money, type DemoTabProps } from "../model";
+import { DEMO_DATE, NAV_QUESTS } from "@/lib/navigator";
+import { formatDate } from "@/lib/format";
+import { Companion } from "../screens/Companion";
+import { OverviewScreen } from "../screens/OverviewScreen";
+import { PayHero, type Stop } from "../screens/PayHero";
+import { paymentStops } from "../screens/stops";
+import { dayCount, money, type DemoTabProps } from "../model";
+import { demoOpRows } from "./demo-rows";
 
-export function HomeTab({
-  s,
-  m,
-  open,
-  go,
-  change,
-  months,
-  lost,
-  extra,
-}: DemoTabProps & { months: number; lost: number; extra: number }) {
+function demoStops({ s, m }: Pick<DemoTabProps, "s" | "m">): Stop[] {
+  const payments = paymentStops(m.payments, DEMO_DATE);
+  return [
+    {
+      key: "today",
+      kind: "today",
+      date: DEMO_DATE,
+      when: `Сегодня, ${formatDate(DEMO_DATE)}`,
+      what: "На счёте",
+      amount: money(m.checking),
+    },
+    ...(payments.length
+      ? payments
+      : [
+          {
+            key: "none",
+            kind: "info",
+            when: `По ${formatDate(m.until)}`,
+            what: "В расписании нет платежей за этот срок.",
+          } satisfies Stop,
+        ]),
+    {
+      key: "salary",
+      kind: "salary",
+      date: s.nextSalaryDate,
+      when: `${formatDate(s.nextSalaryDate)} · не входит в расчёт`,
+      what: "Зарплата",
+      amount: `+${money(s.income)}`,
+    },
+  ];
+}
+
+export function HomeTab({ s, m, open, go }: DemoTabProps) {
+  const quest = NAV_QUESTS.find((q) => !s.completed.includes(q.id));
+  const short = m.deficit > 0;
   return (
-    <>
-      <div className="nav-top-grid">
-        <section className="nav-hero">
-          <div className="nav-hero-content">
-            <span className="nav-hero-label">
-              <Leaf size={16} /> ВАШ ФИНАНСОВЫЙ МИР
-            </span>
-            <h2>
-              Строим будущее.
-              <br />В вашем темпе.
-            </h2>
-            <p>
-              Каждое накопление — ещё один
-              <br className="nav-desktop" /> кирпичик в вашу независимость.
-            </p>
-            <button onClick={() => go("goals")}>Посмотреть мои цели</button>
-          </div>
-          <City />
-          <div className="nav-hero-foot">
-            <span className="nav-mini-circle">
-              <Check size={13} />
-            </span>
-            Ваш прогресс сохраняется, даже когда вы отдыхаете
-          </div>
-        </section>
-        <section className="nav-safe">
-          <div className="nav-between">
-            <span>Свободно сегодня</span>
-            <button
-              aria-label="Как рассчитана свободная сумма"
-              onClick={() => open({ type: "safe" })}
-            >
-              <Info size={19} />
-            </button>
-          </div>
-          <p className="nav-safe-amount">{money(m.daily)}</p>
-          <p>
-            На приятное и повседневное —<br />с учётом ближайших обязательств.
-          </p>
-          <div className="nav-safe-line" />
-          <div className="nav-between">
-            <span>До следующей зарплаты</span>
-            <strong>{s.daysToSalary} дней</strong>
-          </div>
-          <button className="nav-safe-link" onClick={() => open({ type: "safe" })}>
-            Как мы это посчитали?
-          </button>
-        </section>
-      </div>
-      <div className="nav-kpis">
-        <button onClick={() => open({ type: "score" })}>
-          <span className="nav-kpi-icon">
-            <ShieldCheck />
-          </span>
-          <span>
-            <small>Финансовая устойчивость</small>
-            <strong>
-              {m.score}
-              <em> / 100</em>
-            </strong>
-            <small>Есть пространство для роста</small>
-          </span>
-          <span
-            className="nav-ring"
-            style={{ background: `conic-gradient(#29966b ${m.score}%, #e8eee9 0)` }}
-          >
-            <span>{m.score}</span>
-          </span>
-        </button>
-        <button onClick={() => go("profile")}>
-          <span className="nav-kpi-icon">
-            <Wallet />
-          </span>
-          <span>
-            <small>Ваш чистый капитал</small>
-            <strong>{compact(m.capital)}</strong>
-            <small>Счета и накопления · долгов в демо нет</small>
-          </span>
-        </button>
-        <button onClick={() => go("forecast")}>
-          <span className="nav-kpi-icon warm">
-            <Activity />
-          </span>
-          <span>
-            <small>Запас спокойствия</small>
-            <strong>
-              {m.runway}
-              <em> дней</em>
-            </strong>
-            <small>Резерв на обязательные расходы</small>
-          </span>
-        </button>
-      </div>
-      <div className="nav-section-title">
-        <h2>Ближе к вашим целям</h2>
-        <button onClick={() => go("goals")}>
-          Все цели <ChevronRight size={16} />
-        </button>
-      </div>
-      <GoalCards s={s} open={open} />
-      {!s.dismissed && (
-        <div className="nav-tip">
-          <Sparkles size={22} />
+    <OverviewScreen
+      hero={
+        <PayHero
+          title="Можно тратить"
+          amount={money(m.daily)}
+          period={
+            <>
+              <span>до {formatDate(m.until)} включительно</span> <span>· {dayCount(m.days)}</span>
+            </>
+          }
+          alert={
+            short
+              ? `Не хватает ${money(m.deficit)} на платежи за этот срок. На повседневные траты по расчёту ничего не остаётся.`
+              : undefined
+          }
+          note={
+            short
+              ? undefined
+              : "Продукты и другие повседневные траты — из этой суммы. Взносы на цели не вычтены."
+          }
+          stops={demoStops({ s, m })}
+          summary={
+            <>
+              {money(m.checking)} на счёте − {money(m.committed)} платежей
+              {short ? (
+                <>
+                  : <strong>не хватает {money(m.deficit)}</strong>
+                </>
+              ) : (
+                <>
+                  {" "}
+                  = <strong>{money(m.free)}</strong> на {dayCount(m.days)}
+                </>
+              )}
+            </>
+          }
+          calculation={{
+            title: "Как посчитана сумма на день",
+            description: `Демоданные на ${formatDate(DEMO_DATE, true)}`,
+            rows: [
+              ["На текущем счёте", money(m.checking)],
+              ...m.payments.map((p): [string, string] => [
+                `${formatDate(p.date)} · ${p.name}`,
+                money(-p.amount),
+              ]),
+              [
+                `Платежи по ${formatDate(m.until)}`,
+                m.payments.length ? money(-m.committed) : "нет в расписании",
+              ],
+              [
+                short ? "Не хватает на платежи" : "Остаток после платежей",
+                money(short ? m.deficit : m.free),
+              ],
+              [`Дней по ${formatDate(m.until)} включительно`, dayCount(m.days)],
+              ["Можно тратить в день", money(m.daily)],
+            ],
+            notes: [
+              "Остаток после платежей делим на дни, считая сегодняшний, и округляем вниз до целых тенге. Если на платежи не хватает денег, получается 0 ₸. После новой траты остаток снова делится на все дни срока, поэтому это не отдельный остаток на сегодня.",
+              `Продукты, транспорт и другие повседневные траты — из этой суммы. Взносы на цели не вычтены: по плану это ${money(s.goals.reduce((a, g) => a + g.monthly, 0))} в месяц. Уже накопленное на цели и резерв лежит на отдельном накопительном счёте и в расчёт не входит. Зарплата ${formatDate(s.nextSalaryDate)} тоже не входит.`,
+              "Расписание и дата зарплаты зафиксированы для демо. Аренда и коммунальные услуги, списанные 25 ноября, относятся к прошлому периоду. Если добавить такой платёж вручную, он останется в расписании и будет учтён дважды.",
+            ],
+          }}
+        />
+      }
+      goals={{
+        rows: s.goals.slice(0, 3),
+        empty: <p className="nav-small">Целей пока нет.</p>,
+        onAll: () => go("goals"),
+      }}
+      step={
+        <section className="nv-block nv-step">
+          {!short && <Companion size={64} />}
           <div>
-            <strong>Сначала спокойствие, потом большие планы</strong>
-            <p>Сравните параллельные накопления со стратегией «Сначала резерв».</p>
+            <h2>{quest ? "Следующий шаг" : "Все задания выполнены"}</h2>
+            <p>{quest ? `${quest.title} · +${quest.xp} XP` : "Уровень и XP — в «Моём пути»."}</p>
           </div>
-          <button onClick={() => open({ type: "strategy" })}>Сравнить стратегии</button>
-          <button aria-label="Скрыть рекомендацию" onClick={() => change({ type: "dismiss" })}>
-            <X size={18} />
+          <button className="nav-secondary" onClick={() => go("quests")}>
+            Открыть мой путь
           </button>
-        </div>
-      )}
-      <div className="nav-bottom-grid">
-        <Panel
-          title="Взгляд в будущее"
-          action={
-            <button className="nav-text-button" onClick={() => go("forecast")}>
-              Прогноз <ChevronRight size={16} />
-            </button>
-          }
-        >
-          <ForecastView s={s} months={months} lost={lost} extra={extra} />
-        </Panel>
-        <Panel
-          title="Последние операции"
-          action={
-            <button className="nav-text-button" onClick={() => go("transactions")}>
-              Все
-            </button>
-          }
-        >
-          <TransactionRows rows={s.transactions.slice(0, 4)} open={open} />
-          <div className="nav-gentle">
-            <Coffee size={18} />
-            <p>
-              Кофе — часть жизни.
-              <br />
-              <span>План помогает тратить без чувства вины.</span>
-            </p>
-          </div>
-        </Panel>
-      </div>
-    </>
+        </section>
+      }
+      indicators={[
+        {
+          key: "score",
+          label: "Финансовая устойчивость",
+          value: `${m.score} / 100`,
+          action: { label: "Из чего складывается", onClick: () => open({ type: "score" }) },
+        },
+        {
+          key: "reserve",
+          label: "Запас спокойствия",
+          value: dayCount(m.runway),
+          hint: "Резерв на обязательные расходы",
+        },
+        {
+          key: "capital",
+          label: "Чистый капитал",
+          value: money(m.capital),
+          hint: "Счета и накопления · долгов в демо нет",
+        },
+      ]}
+      recent={{
+        rows: demoOpRows(s.transactions, open).slice(0, 4),
+        empty: <p className="nav-small">Пока нет операций.</p>,
+        onAll: () => go("transactions"),
+      }}
+    />
   );
 }

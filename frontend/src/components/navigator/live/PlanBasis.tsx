@@ -9,6 +9,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.basis;
 
@@ -70,7 +71,7 @@ export function PlanBasisPanel({
         notify={notify}
       >
         {e.source === "none" && (
-          <Missing action={t.toCalendar} onAction={() => go("calendar")}>
+          <Missing action={t.toPayments} onAction={() => go("payments")}>
             {t.none}
           </Missing>
         )}
@@ -109,7 +110,7 @@ export function PlanBasisPanel({
         notify={notify}
       >
         {i.source === "none" && (
-          <Missing action={t.toCalendar} onAction={() => go("calendar")}>
+          <Missing action={t.toPayments} onAction={() => go("payments")}>
             {t.incomeNone}
           </Missing>
         )}
@@ -168,9 +169,9 @@ function Field(props: {
         >
           <label className="nav-field">
             {t.value(props.name)}
-            <input
+            <MoneyInput
               name="value"
-              type="number"
+             
               min={0}
               step={1}
               required

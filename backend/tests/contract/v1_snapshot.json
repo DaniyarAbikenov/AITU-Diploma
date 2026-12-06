@@ -1,25 +1,44 @@
 {
  "routes": {
+  "DELETE /assets/{asset_id}": "200 Ok",
+  "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
+  "DELETE /goals/{goal_id}/contributions/{contribution_id}": "200 GoalOut",
   "DELETE /income-sources/{inc_id}": "200 Ok",
+  "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
+  "DELETE /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
+  "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
+  "DELETE /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
+  "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
   "DELETE /scenarios/{scenario_id}": "200 Ok",
+  "DELETE /shares/{share_id}": "200 Ok",
   "DELETE /transactions/{tx_id}": "200 Ok",
   "GET /accounts": "200 [AccountOut]",
   "GET /accounts/{account_id}/checkpoints": "200 [CheckpointOut]",
+  "GET /admin/audit": "200 [AuditOut]",
+  "GET /admin/users": "200 [StaffUserOut]",
   "GET /allocation-rules": "200 any",
+  "GET /assets": "200 [AssetOut]",
+  "GET /assets/options": "200 any",
+  "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
+  "GET /cushion": "200 any",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
+  "GET /debts/plan": "200 any",
+  "GET /explain": "200 any",
+  "GET /explain/{number_id}": "200 any",
   "GET /forecast/balance": "200 BalanceForecastOut",
   "GET /forecast/month-end": "200 MonthEndForecastOut",
   "GET /goals": "200 [GoalOut]",
   "GET /income-allocations": "200 any",
   "GET /income-sources": "200 [IncomeSourceOut]",
+  "GET /income-sources/{inc_id}/receipt-candidates": "200 LinkCandidatesOut",
   "GET /insights": "200 [InsightOut]",
   "GET /insights/knowledge-base": "200 any",
   "GET /insights/settings": "200 any",
@@ -29,64 +48,103 @@
   "GET /macro/personal-inflation": "200 PersonalInflationOut",
   "GET /macro/series/{code}": "200 any",
   "GET /me": "200 UserOut",
+  "GET /me/export": "200 any",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 any",
   "GET /obligations": "200 [ObligationOut]",
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
   "GET /obligations/dti-history": "200 [DtiPointOut]",
   "GET /obligations/dti-payments": "200 [DtiPaymentOut]",
+  "GET /obligations/payment-history": "200 [PaymentHistoryMonthOut]",
+  "GET /obligations/{ob_id}/payment-candidates": "200 LinkCandidatesOut",
+  "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
   "GET /profile/basis": "200 any",
   "GET /rates": "200 RatesOut",
+  "GET /report/bank": "200 any",
   "GET /resilience": "200 ResilienceOut",
   "GET /resilience/history": "200 [ResilienceHistoryPoint]",
   "GET /rules/variables": "200 [RuleVariableOut]",
+  "GET /savings-masks": "200 [SavingsMaskOut]",
   "GET /scenarios": "200 [SavedScenarioOut]",
   "GET /scenarios/presets": "200 [ScenarioPresetOut]",
+  "GET /shared/accounts": "200 [SharedAccountOut]",
+  "GET /shared/accounts/{account_id}/transactions": "200 [TransactionOut]",
+  "GET /shares": "200 [ShareOut]",
+  "GET /stress/scenarios": "200 any",
+  "GET /stress/scenarios/{sc_id}": "200 any",
+  "GET /system/scenarios": "200 [ScenarioOut]",
+  "GET /system/variables": "200 [VariableOut]",
+  "GET /system/variables/{key}": "200 VariableOut",
+  "GET /system/variables/{key}/versions": "200 [VariableVersionOut]",
   "GET /transactions": "200 [TransactionOut]",
   "GET /transactions/{tx_id}/history": "200 [TransactionEditOut]",
   "GET /transfers/candidates": "200 [TransferCandidate]",
   "PATCH /accounts/{account_id}": "200 AccountOut",
+  "PATCH /admin/scenarios/{scenario_id}": "200 ScenarioOut",
+  "PATCH /admin/users/{user_id}": "200 StaffUserOut",
+  "PATCH /assets/{asset_id}": "200 AssetOut",
+  "PATCH /categories/{category_id}": "200 CategoryOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 any",
   "PATCH /me": "200 UserOut",
   "PATCH /obligations/{ob_id}": "200 ObligationOut",
+  "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "PATCH /planned-payments/{pid}": "200 PlannedPaymentOut",
   "PATCH /transactions/{tx_id}": "200 TransactionOut",
   "PATCH /transactions/{tx_id}/kind": "200 TransactionOut",
   "POST /accounts": "201 AccountOut",
   "POST /accounts/{account_id}/checkpoints": "201 AccountOut",
   "POST /accounts/{account_id}/move-operations": "200 Ok",
+  "POST /admin/scenarios/import": "200 any",
+  "POST /admin/scenarios/validate": "200 any",
+  "POST /assets": "201 AssetOut",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
   "POST /auth/password": "200 AuthOut",
   "POST /auth/register": "201 AuthOut",
+  "POST /categories": "201 CategoryOut",
   "POST /daily-needs": "201 Ok",
   "POST /goals": "201 Ok",
+  "POST /goals/{goal_id}/contributions": "201 GoalOut",
   "POST /imports": "201 ImportReportOut",
   "POST /imports/preview": "200 ImportPreviewOut",
   "POST /income-allocations/{tx_id}": "200 Ok",
   "POST /income-sources": "201 IncomeSourceOut",
+  "POST /income-sources/{inc_id}/receipts": "201 IncomeSourceOut",
   "POST /insights/smart/hide": "200 Ok",
   "POST /insights/smart/snooze": "200 Ok",
   "POST /insights/{insight_id}/dismiss": "200 Ok",
+  "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
   "POST /obligations": "201 ObligationOut",
+  "POST /obligations/match-preview": "200 MatchPreviewOut",
+  "POST /obligations/{ob_id}/match-rules": "201 ObligationOut",
+  "POST /obligations/{ob_id}/payments": "201 ObligationOut",
+  "POST /obligations/{ob_id}/payments/{tx_id}/reject": "200 Ok",
+  "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /rules/preview": "200 RulePreviewOut",
+  "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /scenarios": "201 Ok",
   "POST /scenarios/run": "200 ScenarioResultOut",
+  "POST /shares": "201 ShareOut",
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/bulk-categorize": "200 Ok",
   "POST /transactions/{tx_id}/restore": "200 TransactionOut",
   "POST /transactions/{tx_id}/void": "200 TransactionOut",
   "POST /transfers": "201 [TransactionOut]",
   "POST /transfers/link": "200 [TransactionOut]",
+  "POST /transfers/pair": "200 [TransactionOut]",
+  "PUT /admin/variables/{key}": "200 VariableOut",
   "PUT /allocation-rules": "200 any",
   "PUT /daily-needs/{need_id}": "200 Ok",
+  "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
+  "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
-  "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut"
+  "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut",
+  "PUT /transactions/{tx_id}/goal": "200 TransactionOut"
  },
  "schemas": {
   "AccountOut": {
@@ -99,10 +157,12 @@
    "balanceSource": "enum(manual,statement) | null?",
    "bank": "string",
    "confirmed": "boolean?",
+   "countTopups": "boolean?",
    "currency": "enum(EUR,KZT,RUB,USD)",
    "currentBalance": "integer | null | number?",
    "currentBalanceKzt": "integer | null | number?",
    "earlyWithdrawal": "enum(lose_interest,no,yes) | null?",
+   "forGoals": "boolean?",
    "frozenAmount": "integer | null | number?",
    "frozenKzt": "integer | null | number?",
    "frozenUntil": "null | string?",
@@ -115,6 +175,27 @@
    "rateDate": "null | string?",
    "rateStale": "boolean?",
    "revaluationKzt": "integer | null | number?"
+  },
+  "AssetOut": {
+   "debt": "integer | null | number?",
+   "encumbered": "boolean",
+   "equity": "integer | number",
+   "id": "string",
+   "kind": "enum(other,property,vehicle)",
+   "monthlyIncome": "integer | null | number?",
+   "name": "string",
+   "producesIncome": "boolean",
+   "value": "integer | number",
+   "valuedOn": "string"
+  },
+  "AuditOut": {
+   "action": "string",
+   "actorId": "integer | null",
+   "actorRole": "string",
+   "at": "string",
+   "detail": "null | string",
+   "id": "integer",
+   "subjectId": "integer | null"
   },
   "AuthOut": {
    "onboarded": "boolean",
@@ -142,10 +223,22 @@
    "month": "string",
    "regular": "integer | number"
   },
+  "CapitalOut": {
+   "accounts": "integer | null | number",
+   "asOf": "string",
+   "assets": "integer | number",
+   "liens": "integer | number",
+   "total": "integer | null | number"
+  },
   "CategoryOut": {
+   "builtinName": "null | string?",
    "color": "string",
+   "custom": "boolean?",
+   "hidden": "boolean?",
    "id": "string",
-   "name": "string"
+   "name": "string",
+   "system": "boolean?",
+   "used": "integer?"
   },
   "CheckpointOut": {
    "accountId": "string",
@@ -198,13 +291,24 @@
    "payments": "integer?",
    "status": "enum(check,incomplete_income,no_income,ok)?"
   },
+  "GoalContributionOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "fromAccountId": "null | string?",
+   "id": "string",
+   "note": "null | string?",
+   "toAccountId": "null | string?",
+   "transactionId": "null | string?"
+  },
   "GoalOut": {
+   "contributions": "[GoalContributionOut]?",
    "deadline": "string",
    "id": "string",
    "monthly": "integer | number",
    "name": "string",
    "projection": "GoalProjectionOut",
    "saved": "integer | number",
+   "savedThisMonth": "integer | number?",
    "target": "integer | number"
   },
   "GoalProjectionOut": {
@@ -229,6 +333,7 @@
    "matchedBy": "enum(name,number) | null?",
    "needsChoice": "boolean",
    "numberMask": "null | string?",
+   "openingBalance": "integer | null | number?",
    "operations": "integer",
    "periodFrom": "null | string?",
    "periodTo": "null | string?",
@@ -246,6 +351,14 @@
    "status": "enum(done,failed,processing)",
    "warnings": "[string]?"
   },
+  "IncomeReceiptOut": {
+   "amount": "integer | number",
+   "currency": "string",
+   "date": "string",
+   "merchant": "string",
+   "period": "string",
+   "transactionId": "string"
+  },
   "IncomeSourceOut": {
    "amount": "integer | number",
    "amountMax": "integer | null | number?",
@@ -253,7 +366,9 @@
    "confirmed": "boolean",
    "dayOfMonth": "integer",
    "id": "string",
+   "kind": "enum(family_help,other,rental,salary)?",
    "name": "string",
+   "receipts": "[IncomeReceiptOut]?",
    "rejected": "boolean?"
   },
   "InsightOut": {
@@ -264,6 +379,10 @@
    "to": "string",
    "why": "string"
   },
+  "LinkCandidatesOut": {
+   "items": "[MatchPreviewItem]?",
+   "total": "integer"
+  },
   "MacroIndicatorOut": {
    "change": "string",
    "code": "string",
@@ -272,6 +391,26 @@
    "trend": "enum(down,flat,up)",
    "value": "string",
    "why": "string"
+  },
+  "MatchPreviewItem": {
+   "amount": "integer | number",
+   "currency": "string",
+   "date": "string",
+   "linked": "boolean?",
+   "linkedTo": "null | string?",
+   "merchant": "string",
+   "transactionId": "string"
+  },
+  "MatchPreviewOut": {
+   "error": "null | string?",
+   "items": "[MatchPreviewItem]?",
+   "skipped": "integer?",
+   "total": "integer?"
+  },
+  "MatchRuleOut": {
+   "id": "string",
+   "operations": "integer?",
+   "pattern": "string"
   },
   "MerchantRuleOut": {
    "categoryId": "string",
@@ -291,18 +430,43 @@
    "prevMonth": "integer | number",
    "spentSoFar": "integer | number"
   },
+  "ObligationAmountOut": {
+   "amount": "integer | number",
+   "from": "string"
+  },
   "ObligationOut": {
    "amount": "integer | number",
+   "amountHistory": "[ObligationAmountOut]?",
+   "baseAmount": "integer | number?",
    "categoryId": "null | string?",
    "confirmed": "boolean",
    "dayOfMonth": "integer",
    "debtLeft": "integer | null | number?",
    "endsAt": "null | string?",
    "id": "string",
-   "kind": "enum(credit,installment,rent,subscription,utility)",
+   "interestRate": "null | number?",
+   "kind": "enum(credit,installment,rent,subscription,tax,utility)",
+   "leftByMonth": "map<integer | number>?",
+   "linkedOperations": "integer?",
+   "markedPaid": "[string]?",
+   "matchRules": "[MatchRuleOut]?",
    "name": "string",
+   "paidByMonth": "map<integer | number>?",
    "rejected": "boolean?",
-   "rule": "RuleInfoOut | null?"
+   "rule": "RuleInfoOut | null?",
+   "startsAt": "null | string?",
+   "subItems": "[SubItemOut] | null?"
+  },
+  "ObligationPaymentOut": {
+   "amount": "integer | number",
+   "currency": "string",
+   "date": "string",
+   "manual": "boolean?",
+   "merchant": "string",
+   "month": "string",
+   "pattern": "null | string?",
+   "rejected": "boolean?",
+   "transactionId": "string"
   },
   "ObligationsCalendarOut": {
    "income": "integer | number",
@@ -310,6 +474,20 @@
   },
   "Ok": {
    "ok": "boolean?"
+  },
+  "PaymentHistoryItemOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "left": "integer | number",
+   "name": "string",
+   "obligationId": "string",
+   "paid": "integer | number",
+   "status": "enum(marked,paid,partial,unknown,unpaid,upcoming)"
+  },
+  "PaymentHistoryMonthOut": {
+   "coveredDays": "integer",
+   "items": "[PaymentHistoryItemOut]?",
+   "month": "string"
   },
   "PaymentOut": {
    "amount": "integer | number",
@@ -411,6 +589,21 @@
    "name": "string",
    "shocks": "[Shock]"
   },
+  "SavingsMaskOut": {
+   "id": "string",
+   "operations": "integer",
+   "pattern": "string"
+  },
+  "ScenarioOut": {
+   "active": "boolean",
+   "category": "string",
+   "data": "null | object?",
+   "id": "string",
+   "kind": "string",
+   "titleRu": "string",
+   "updatedAt": "string",
+   "version": "integer"
+  },
   "ScenarioPresetOut": {
    "description": "string",
    "id": "string",
@@ -428,6 +621,18 @@
    "amount": "integer | number",
    "period": "string",
    "transactionId": "string"
+  },
+  "ShareOut": {
+   "accountId": "integer",
+   "accountName": "string",
+   "createdAt": "string",
+   "id": "integer",
+   "observerEmail": "string"
+  },
+  "SharedAccountOut": {
+   "account": "AccountOut",
+   "ownerName": "string",
+   "shareId": "integer"
   },
   "Shock": {
    "type": "enum(fx,income,inflation,jobloss)",
@@ -449,6 +654,19 @@
    "title": "string",
    "why": "object"
   },
+  "StaffUserOut": {
+   "consentAt": "null | string",
+   "createdAt": "string",
+   "email": "string",
+   "id": "integer",
+   "isActive": "boolean",
+   "name": "string",
+   "role": "string"
+  },
+  "SubItemOut": {
+   "amount": "integer | number",
+   "name": "string"
+  },
   "TopCategory": {
    "amount": "integer | number",
    "categoryId": "string",
@@ -464,8 +682,11 @@
    "accountId": "string",
    "amount": "integer | number",
    "categoryId": "string",
+   "counterAccountId": "null | string?",
    "currency": "string",
    "date": "string",
+   "goalId": "null | string?",
+   "goalName": "null | string?",
    "id": "string",
    "internal": "boolean?",
    "kind": "enum(expense,income,income_interest,income_other,income_salary,transfer_own,transfer_third_party)?",
@@ -473,6 +694,8 @@
    "merchant": "string",
    "needsReview": "boolean",
    "note": "null | string?",
+   "obligationId": "null | string?",
+   "obligationName": "null | string?",
    "original": "null | object?",
    "source": "enum(import,manual)?",
    "transferGroup": "null | string?",
@@ -484,15 +707,35 @@
   },
   "UserOut": {
    "city": "string",
+   "consentAt": "null | string?",
+   "consentVersion": "null | string?",
    "currency": "enum(KZT)?",
    "email": "string",
    "essentialExpenses": "integer | null | number?",
    "id": "string",
+   "mustChangePassword": "boolean?",
    "name": "string",
    "pinnedToday": "null | string?",
    "plannedIncome": "integer | null | number?",
+   "role": "string?",
    "timezone": "string?",
    "workHours": "integer | null?"
+  },
+  "VariableOut": {
+   "category": "string",
+   "key": "string",
+   "titleRu": "string",
+   "unit": "null | string",
+   "updatedAt": "string",
+   "value": "any",
+   "version": "integer"
+  },
+  "VariableVersionOut": {
+   "changedAt": "string",
+   "changedBy": "integer | null",
+   "note": "null | string",
+   "value": "any",
+   "version": "integer"
   }
  }
 }

@@ -42,12 +42,12 @@ beforeEach(() => {
 describe("Navigator modes (FR-01)", () => {
   it("starts in demo without a session and shows the mode label", async () => {
     show();
-    await screen.findByText("Ваше будущее начинается сегодня");
+    await screen.findByRole("heading", { name: "Можно тратить" });
     expect(label()).toHaveTextContent("ДЕМО-РЕЖИМ");
   });
   it("working mode asks to sign in instead of showing demo data", async () => {
     show();
-    await screen.findByText("Ваше будущее начинается сегодня");
+    await screen.findByRole("heading", { name: "Можно тратить" });
     fireEvent.click(screen.getByRole("button", { name: "Мои данные" }));
     expect(await screen.findByText("Войдите, чтобы увидеть свои данные")).toBeInTheDocument();
     expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
@@ -56,17 +56,19 @@ describe("Navigator modes (FR-01)", () => {
   it("signed-in user opens in working mode with no demo names, goals or fake numbers", async () => {
     await signIn();
     show();
-    expect(await screen.findByText("ДОБРЫЙ ДЕНЬ, АЙГЕРИМ")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" }),
+    ).toBeInTheDocument();
     expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
     // mock accounts are not confirmed yet: no Safe-to-Spend, a reason and a way to fix it instead
     expect(screen.getAllByText(/Нет подтверждённых текущих счетов/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Индекс не показываем/)).toBeInTheDocument();
     expect(screen.queryByText(/Алия|в этом демо/i)).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: /Мои цели/ })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Цели" })[0]);
     expect(await screen.findByText("Подушка безопасности")).toBeInTheDocument();
     expect(screen.queryByText("Своя квартира")).toBeNull();
     // each screen keeps the label
-    for (const name of ["Операции", "Календарь", "Прогноз", "Мой прогресс", "Профиль"]) {
+    for (const name of ["Операции", "План", "Мой путь", "Профиль"]) {
       fireEvent.click(screen.getAllByRole("button", { name: new RegExp(name) })[0]);
       expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
     }
@@ -83,7 +85,7 @@ describe("Navigator modes (FR-01)", () => {
       }),
     );
     show();
-    await screen.findByText("ДОБРЫЙ ДЕНЬ, АЙГЕРИМ");
+    await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
     fireEvent.click(screen.getAllByRole("button", { name: /Профиль/ })[0]);
     const kind = await screen.findByLabelText("Тип счёта: Kaspi Gold");
     fireEvent.change(kind, { target: { value: "current" } });
@@ -100,10 +102,12 @@ describe("Navigator modes (FR-01)", () => {
   it("lets the user reject a detected regular payment", async () => {
     await signIn();
     show();
-    await screen.findByText("ДОБРЫЙ ДЕНЬ, АЙГЕРИМ");
-    fireEvent.click(screen.getAllByRole("button", { name: /Календарь/ })[0]);
-    const name = await screen.findByText("Yandex Plus");
-    const row = name.closest(".nav-live-row") as HTMLElement;
+    await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
+    fireEvent.click(screen.getAllByRole("button", { name: "План" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Платежи и доходы" }));
+    const row = (await screen.findAllByText("Yandex Plus"))
+      .map((e) => e.closest(".nav-live-row"))
+      .find(Boolean) as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Отклонить" }));
     await waitFor(() =>
       expect(db.obligations.find((o) => o.name === "Yandex Plus")?.rejected).toBe(true),
@@ -113,10 +117,10 @@ describe("Navigator modes (FR-01)", () => {
     window.history.pushState({}, "", "/navigator?tab=debts");
     await signIn();
     show();
-    expect(await screen.findByText("Долги без сюрпризов")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Долги", current: "page" })).toBeInTheDocument();
     expect(await screen.findByText("А что если взять рассрочку?")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: /Макро/ })[0]);
-    expect(await screen.findByText("Мир, цены и вы")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Цены и курс" })[0]);
+    expect(await screen.findByText(/Результат:/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /Операции/ })[0]);
     expect(await screen.findByText("Правила категорий")).toBeInTheDocument();
     window.history.pushState({}, "", "/");

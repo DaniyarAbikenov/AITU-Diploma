@@ -10,6 +10,9 @@ class ParsedRow:
     merchant: str
     currency: str = "KZT"
     internal: bool = False  # moves money between the user's own accounts, not income or expense
+    ref: str | None = None  # the bank's document number, when the statement prints one
+    category: str | None = None  # category known from the payment code; None -> by keywords
+    deal: str | None = None  # currency conversion id shared by both accounts' statements
 
 
 @dataclass
@@ -21,6 +24,8 @@ class ParsedStatement:
     period_from: date | None = None  # statement period from the header; None -> taken from the operation dates
     period_to: date | None = None
     warnings: list[str] = field(default_factory=list)
+    opening_balance_minor: int | None = None
+    currency: str | None = None  # account currency from the header; None -> taken from the operations
     account_mask: str | None = None  # "*1234": last 4 digits of the card/account number in the header, if printed
 
     @property

@@ -9,12 +9,15 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
     false,
+    text,
+    true,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
 
@@ -44,6 +47,14 @@ class User(Base):
     # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
+    role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # set for an administrator created from the environment: the password was set by whoever deployed, the person is asked to change it
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # consent to personal data processing: when and to which text version (NULL = not given yet)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
 class Account(Base):
@@ -68,6 +79,11 @@ class Account(Base):
     early_withdrawal: Mapped[str | None] = mapped_column(String(20), nullable=True)  # yes | no | lose_interest
     # accounts created by an import are proposals until the user confirms them in the UI
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # transfers into this savings or deposit account count as spending
+    count_topups: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # an account for goals: the user's money for goals (capital) that is not spendable (not in the liquid pool,
+    # Safe-to-Spend or the forecast start balance), with no freeze date. Putting money in for a goal is never spending.
+    for_goals: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class AuthSession(Base):
@@ -132,14 +148,27 @@ class FxRateHistory(Base):
 
 
 class Category(Base):
-    """Global categories. `cpi_group` links a category to a CPI series, `fx_sensitivity` is the share of
-    the category price that follows the exchange rate (expert estimate, see docs/decisions.md)."""
+    """Built-in categories (no owner) and the user's own ones. `cpi_group` links a category to a CPI series,
+    `fx_sensitivity` is the share of the category price that follows the exchange rate (expert estimate, see
+    docs/decisions.md)."""
     __tablename__ = "categories"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
     color: Mapped[str] = mapped_column(String(20))
     cpi_group: Mapped[str | None] = mapped_column(String(40), nullable=True)
     fx_sensitivity: Mapped[float] = mapped_column(Float, default=0.0)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+
+
+class CategoryPref(Base):
+    """What one user changed about a category: their own name for it, or that it is not offered in lists."""
+    __tablename__ = "category_prefs"
+    __table_args__ = (UniqueConstraint("user_id", "category_id", name="uq_category_pref"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
+    name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class ImportBatch(Base):
@@ -185,7 +214,22 @@ class Transaction(Base):
     voided: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # both legs of a move between the user's own accounts share this id (manual transfer or confirmed pair)
     transfer_group: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    # id of a currency conversion (request number and rate), the same on both of its legs
+    deal_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
     dedup_key: Mapped[str] = mapped_column(String(64))
+    # a top-up of savings the user's rules count as spending (derived, app/services/savings.py)
+    savings_topup: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    savings_optout: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # the user typed it by hand
+
+
+class SavingsMask(Base):
+    """Operations whose description matches are top-ups of savings and count as spending."""
+    __tablename__ = "savings_masks"
+    __table_args__ = (UniqueConstraint("user_id", "pattern_key", name="uq_savings_mask"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    pattern: Mapped[str] = mapped_column(String(200))
+    pattern_key: Mapped[str] = mapped_column(String(400))
 
 
 class MerchantRule(Base):
@@ -203,7 +247,7 @@ class Obligation(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility
+    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility | tax
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     day_of_month: Mapped[int] = mapped_column(Integer)
     ends_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM
@@ -212,6 +256,77 @@ class Obligation(Base):
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     debt_left_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # remaining loan, if known
+    interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # yearly percent, typed by the user
+    starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
+    # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.
+    # NULL = one amount without a breakdown (every payment saved before the breakdown existed).
+    sub_items: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    # changes of the amount from a month on; `amount_minor` applies before the first of them
+    amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",
+                                                            order_by="ObligationAmount.valid_from")
+
+    def amount_minor_in(self, month: str) -> int:
+        """The entered amount that applies in a month (a rule or a month override may still replace it)."""
+        past = [a for a in self.amounts if a.valid_from <= month]
+        return max(past, key=lambda a: a.valid_from).amount_minor if past else self.amount_minor
+
+    def active_in(self, month: str) -> bool:
+        return (self.starts_at is None or month >= self.starts_at) and (self.ends_at is None or month <= self.ends_at)
+
+
+class ObligationAmount(Base):
+    """A new amount of an obligation from a month on: earlier months keep what was true for them."""
+    __tablename__ = "obligation_amounts"
+    __table_args__ = (UniqueConstraint("obligation_id", "valid_from", name="uq_obligation_amount"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    valid_from: Mapped[str] = mapped_column(String(7))  # YYYY-MM
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+
+
+class ObligationMatchRule(Base):
+    """A mask that links operations to an obligation by their description (app/services/matching.py)."""
+    __tablename__ = "obligation_match_rules"
+    __table_args__ = (UniqueConstraint("obligation_id", "pattern_key", name="uq_match_rule"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    pattern: Mapped[str] = mapped_column(String(200))  # as the user typed it
+    pattern_key: Mapped[str] = mapped_column(String(400))  # normalized (NFKC may lengthen the text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ObligationLink(Base):
+    """An operation that pays an obligation. `rejected` = the user said it is not this payment: kept so that a rule
+    never links the pair again."""
+    __tablename__ = "obligation_links"
+    __table_args__ = (
+        UniqueConstraint("obligation_id", "transaction_id", name="uq_obligation_link"),
+        # one operation pays one obligation
+        Index("uq_obligation_link_live", "transaction_id", unique=True, sqlite_where=text("NOT rejected"),
+              postgresql_where=text("NOT rejected")),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), index=True)
+    rule_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # the user picked this very operation: masks neither move nor remove the link
+    manual: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ObligationPaidMark(Base):
+    """The user's word that the payment of this month is paid, without a linked operation (cash, another account)."""
+    __tablename__ = "obligation_paid_marks"
+    __table_args__ = (UniqueConstraint("obligation_id", "month", name="uq_paid_mark"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    obligation_id: Mapped[int] = mapped_column(ForeignKey("obligations.id"), index=True)
+    month: Mapped[str] = mapped_column(String(7))  # YYYY-MM of the due date
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class IncomeSource(Base):
@@ -227,6 +342,37 @@ class IncomeSource(Base):
     # The amount varies from payout to payout: cautious plans use the lower bound (FR-29).
     amount_min_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # salary | family_help | rental | other. Help from relatives is an income only when the user marks it.
+    kind: Mapped[str] = mapped_column(String(20), default="salary", server_default="salary")
+
+
+class Asset(Base):
+    """Property the user owns (real estate, a car, anything else) with a valuation. It counts in capital, never in
+    the liquid pool, Safe-to-Spend or the forecast start balance. Liquidity calculations read the lien and the rent."""
+    __tablename__ = "assets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # property | vehicle | other
+    name: Mapped[str] = mapped_column(String(200))
+    value_minor: Mapped[int] = mapped_column(BigInteger)  # valuation in tenge
+    valued_on: Mapped[date] = mapped_column(Date)
+    produces_income: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    monthly_income_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # rent a month
+    encumbered: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # pledge / mortgage
+    debt_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # what is left to pay on the lien
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class IncomeLink(Base):
+    """An income operation the user picked as the arrival of a payout. `period` is the payout date it answers, so
+    the overview stops waiting for that payout. One operation answers one payout."""
+    __tablename__ = "income_links"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    income_id: Mapped[int] = mapped_column(ForeignKey("income_sources.id"), index=True)
+    transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), unique=True)
+    period: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class PlannedPayment(Base):
@@ -349,6 +495,20 @@ class Goal(Base):
     deadline: Mapped[str] = mapped_column(String(7))  # YYYY-MM
 
 
+class GoalContribution(Base):
+    """Money put towards a goal: a move between own accounts (`transaction_id`) or the user's word that it is set
+    aside. `applied_minor` is what of it is in the goal's saved amount now (app/services/goals.py)."""
+    __tablename__ = "goal_contributions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"), index=True)
+    transaction_id: Mapped[int | None] = mapped_column(Integer, nullable=True, unique=True)
+    amount_minor: Mapped[int] = mapped_column(BigInteger)  # tenge
+    applied_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    on: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
 class SavedScenario(Base):
     __tablename__ = "scenarios"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -421,3 +581,67 @@ class ForecastRun(Base):
     params: Mapped[dict] = mapped_column(JSON)
     result: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AccountShare(Base):
+    """An observer may read one account of its owner. Revoked by deleting the row."""
+    __tablename__ = "account_shares"
+    __table_args__ = (UniqueConstraint("account_id", "observer_id", name="uq_account_share"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    observer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SystemVariable(Base):
+    """A value set by the admin that calculations read (taxes, rates, liquidity, thresholds); every change is a version."""
+    __tablename__ = "system_variables"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    category: Mapped[str] = mapped_column(String(40), default="other")
+    title_ru: Mapped[str] = mapped_column(String(200), default="")
+    unit: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    value: Mapped[dict | list | float | int | str | bool | None] = mapped_column(JSON, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class SystemVariableVersion(Base):
+    __tablename__ = "system_variable_versions"
+    __table_args__ = (UniqueConstraint("variable_id", "version", name="uq_sysvar_version"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    variable_id: Mapped[int] = mapped_column(ForeignKey("system_variables.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    value: Mapped[dict | list | float | int | str | bool | None] = mapped_column(JSON, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    changed_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ScenarioEntry(Base):
+    """Reference of scenarios and events (opportunity | shock | decision | macro) uploaded by the admin as JSON."""
+    __tablename__ = "scenario_entries"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), index=True)
+    category: Mapped[str] = mapped_column(String(60), default="")
+    title_ru: Mapped[str] = mapped_column(String(200))
+    data: Mapped[dict] = mapped_column(JSON)  # the whole validated record
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class AuditLog(Base):
+    """What operators and admins did: reading someone's data, changing roles, variables, the scenario reference.
+    Kept when the person concerned deletes their data; holds no request bodies."""
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    actor_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    actor_role: Mapped[str] = mapped_column(String(12))
+    action: Mapped[str] = mapped_column(String(60))
+    subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    detail: Mapped[str | None] = mapped_column(String(400), nullable=True)

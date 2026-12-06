@@ -1,7 +1,7 @@
 """Moves between the user's own accounts: two linked operations that are neither income nor expense (FR-18)."""
 import hashlib
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, insert, select
@@ -12,12 +12,14 @@ from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.inputs import parse_id
-from app.core.money import to_minor
+from app.core.money import to_major, to_minor
 from app.core.security import current_user
-from app.models import Account, Transaction, TransactionEdit, TransferRequest, User
+from app.models import Account, Goal, Transaction, TransactionEdit, TransferRequest, User
 from app.routers.data import tx_out
-from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn
+from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn, TransferPairIn
 from app.services import accounts as acc_svc
+from app.services import goals as goals_svc
+from app.services import matching
 from app.services.imports import transfer_candidates
 
 router = APIRouter(tags=["data"])
@@ -80,6 +82,11 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
     if (info.balanceKnown and info.availableBalance is not None
             and to_minor(info.availableBalance) + _same_day_minor(db, src, info.balanceAsOf) < out_minor):
         raise ApiError(422, "На счёте-источнике недостаточно доступных средств")
+    goal = None
+    if body.goalId is not None:
+        goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
+        if goal is None or goal.user_id != u.id:
+            raise ApiError(404, "Цель не найдена")
     legs = []
     for acc, amount, name in ((src, -out_minor, f"Перевод на {dst.name}"), (dst, in_minor, f"Перевод с {src.name}")):
         t = Transaction(user_id=u.id, account_id=acc.id, booked_on=on, amount_minor=amount, currency=acc.currency,
@@ -88,7 +95,15 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
                         user_note=(body.note or "").strip() or None, dedup_key="manual-" + uuid.uuid4().hex)
         db.add(t)
         legs.append(t)
+    matching.sync(db, u)
     db.flush()
+    if goal is not None:
+        side = legs[1]
+        value = goals_svc.value_minor(db, side)
+        if value is None:
+            raise ApiError(422, "Нет курса валюты: сумму в тенге посчитать нельзя")
+        goals_svc.contribute(db, goal, value, on, transaction_id=side.id)
+        db.flush()
     for t in legs:
         db.add(TransactionEdit(user_id=u.id, transaction_id=t.id, action="create", before=None,
                                after={"transfer": group, "amount": t.amount_minor / 100, "account": str(t.account_id)}))
@@ -101,6 +116,66 @@ def candidates(u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Outgoing operations with more than one possible incoming twin: the user confirms which pair is the transfer."""
     return [TransferCandidate(outId=str(o.id), inIds=[str(i.id) for i in ins]) for o, ins in transfer_candidates(db, u)
             if len(ins) > 1]
+
+
+PAIR_DAYS = 3  # banks book the two sides of one move up to a few days apart
+
+
+def _other_side(db: Session, t: Transaction, a: Account, amount: int) -> Transaction | None:
+    """The operation on account `a` that can be the other side of `t`: the exact opposite amount, close in time."""
+    day = acc_svc.tx_date(t)
+    rows = db.scalars(select(Transaction).where(
+        Transaction.user_id == t.user_id, Transaction.account_id == a.id, Transaction.voided.is_(False),
+        Transaction.transfer_group.is_(None), acc_svc.eff_amount == amount,
+        acc_svc.eff_date.between(day - timedelta(days=PAIR_DAYS), day + timedelta(days=PAIR_DAYS))))
+    fits = [x for x in rows if x.user_kind in (None, "transfer_own")]
+    return min(fits, key=lambda x: (abs((acc_svc.tx_date(x) - day).days), x.id), default=None)
+
+
+@router.post("/transfers/pair", response_model=list[TransactionOut])
+def pair_with_account(body: TransferPairIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Say which account is on the other side of an operation: link the matching operation there, or record it
+    by hand when the user asks (no statement for that account)."""
+    t = db.get(Transaction, n) if (n := parse_id(body.transactionId)) else None
+    if not t or t.user_id != u.id:
+        raise ApiError(404, "Операция не найдена")
+    other = _account(db, u, body.accountId)
+    mine = _account(db, u, str(t.account_id))
+    if other.id == mine.id:
+        raise ApiError(422, "Выберите два разных счёта")
+    # PostgreSQL: one change at a time per account, then look at the operation again
+    db.execute(select(Account.id).where(Account.id.in_([mine.id, other.id])).order_by(Account.id).with_for_update())
+    db.refresh(t)
+    if t.voided:
+        raise ApiError(409, "Операция отменена")
+    if t.transfer_group:
+        raise ApiError(409, "У этой операции уже есть другая сторона перевода")
+    value = acc_svc.tx_amount(t)
+    if other.currency != t.currency and body.amount is None:
+        raise ApiError(422, "Счета в разных валютах: укажите сумму на другом счёте")
+    size = to_minor(body.amount) if other.currency != t.currency else abs(value)
+    amount = -size if value > 0 else size
+    twin = _other_side(db, t, other, amount)
+    created = twin is None
+    if created:
+        if not body.createMissing:
+            raise ApiError(422, f"На счёте «{other.name}» нет операции на {to_major(size):g} {other.currency} "
+                                f"в пределах {PAIR_DAYS} дней. Если выписки по этому счёту нет, отметьте «записать вручную»")
+        twin = Transaction(user_id=u.id, account_id=other.id, booked_on=acc_svc.tx_date(t), amount_minor=amount,
+                           currency=other.currency, merchant=f"Перевод {'с' if amount > 0 else 'на'} {mine.name}", category_id="transfers", category_source="user",
+                           needs_review=False, source="manual", dedup_key="manual-" + uuid.uuid4().hex)
+        db.add(twin)
+    group = f"link-{uuid.uuid4().hex[:12]}"
+    for leg in (t, twin):
+        leg.internal, leg.user_kind, leg.needs_review, leg.transfer_group = True, "transfer_own", False, group
+        leg.savings_optout = False
+    matching.sync(db, u)
+    db.flush()
+    if created:
+        db.add(TransactionEdit(user_id=u.id, transaction_id=twin.id, action="create", before=None,
+                               after={"transfer": group, "amount": twin.amount_minor / 100, "account": str(other.id)}))
+    db.commit()
+    return [tx_out(x) for x in sorted((t, twin), key=lambda x: acc_svc.tx_amount(x))]
 
 
 @router.post("/transfers/link", response_model=list[TransactionOut])
@@ -118,5 +193,7 @@ def link(body: LinkIn, u: User = Depends(current_user), db: Session = Depends(ge
     group = f"link-{uuid.uuid4().hex[:12]}"
     for t in pair:
         t.internal, t.user_kind, t.needs_review, t.transfer_group = True, "transfer_own", False, group
+        t.savings_optout = False
+    matching.sync(db, u)
     db.commit()
     return [tx_out(t) for t in pair]

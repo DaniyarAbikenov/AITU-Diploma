@@ -428,6 +428,39 @@ paths:
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /categories:
+    post:
+      operationId: createCategory
+      tags: [transactions]
+      summary: Своя категория
+      x-v1-status: partial
+      x-v1-routes: ['POST /categories']
+      x-v1-gap: v1 отвечает категорией без версии
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 80}
+              required: [name]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
     get:
       operationId: listCategories
       tags: [transactions]
@@ -1808,7 +1841,7 @@ paths:
       tags: [planning]
       summary: Подтвердить, отклонить, изменить
       x-v1-status: partial
-      x-v1-routes: ['PATCH /obligations/{ob_id}', 'DELETE /obligations/{ob_id}', 'PATCH /income-sources/{inc_id}', 'DELETE /income-sources/{inc_id}']
+      x-v1-routes: ['PATCH /obligations/{ob_id}', 'DELETE /obligations/{ob_id}', 'POST /obligations/{ob_id}/match-rules', 'PATCH /obligations/{ob_id}/match-rules/{rule_id}', 'DELETE /obligations/{ob_id}/match-rules/{rule_id}', 'PATCH /income-sources/{inc_id}', 'DELETE /income-sources/{inc_id}']
       x-v1-gap: нет даты действия изменения; удаление физическое
       parameters:
       - name: id
@@ -1826,6 +1859,408 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/RecurringRule'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /savings-masks:
+    get:
+      operationId: listSavingsMasks
+      tags: [planning]
+      summary: Маски пополнений накоплений, считающихся тратой
+      x-v1-status: implemented
+      x-v1-routes: [GET /savings-masks]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 20
+                    items: {$ref: '#/components/schemas/SavingsMask'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: addSavingsMask
+      tags: [planning]
+      summary: Добавить маску пополнения накоплений
+      x-v1-status: implemented
+      x-v1-routes: [POST /savings-masks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pattern: {type: string, minLength: 1, maxLength: 200}
+              required: [pattern]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 20
+                    items: {$ref: '#/components/schemas/SavingsMask'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /savings-masks/{id}:
+    delete:
+      operationId: deleteSavingsMask
+      tags: [planning]
+      summary: Удалить маску пополнения накоплений
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /savings-masks/{mask_id}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 20
+                    items: {$ref: '#/components/schemas/SavingsMask'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/payment-history:
+    get:
+      operationId: listPaymentHistory
+      tags: [planning]
+      summary: Оплата обязательств по прошлым месяцам
+      x-v1-status: implemented
+      x-v1-routes: [GET /obligations/payment-history]
+      parameters:
+      - name: months
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 24}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 24
+                    items: {$ref: '#/components/schemas/PaymentHistoryMonth'}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/paid-months/{month}:
+    put:
+      operationId: markPaymentPaid
+      tags: [planning]
+      summary: Отметить месяц оплаченным
+      x-v1-status: implemented
+      x-v1-routes: ['PUT /obligations/{ob_id}/paid-months/{month}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: month
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  markedPaid:
+                    type: array
+                    maxItems: 100
+                    items: {type: string}
+                required: [markedPaid]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    delete:
+      operationId: unmarkPaymentPaid
+      tags: [planning]
+      summary: Снять отметку об оплате
+      x-v1-status: implemented
+      x-v1-routes: ['DELETE /obligations/{ob_id}/paid-months/{month}']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: month
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  markedPaid:
+                    type: array
+                    maxItems: 100
+                    items: {type: string}
+                required: [markedPaid]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/match-preview:
+    post:
+      operationId: previewMatchMask
+      tags: [planning]
+      summary: Какие операции подходят под маску
+      x-v1-status: implemented
+      x-v1-routes: [POST /obligations/match-preview]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MatchPreviewRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MatchPreview'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/payment-candidates:
+    get:
+      operationId: listPaymentCandidates
+      tags: [planning]
+      summary: Прошлые операции, которые можно привязать
+      x-v1-status: implemented
+      x-v1-routes: ['GET /obligations/{ob_id}/payment-candidates', 'GET /income-sources/{inc_id}/receipt-candidates']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      - name: q
+        in: query
+        schema: {type: string, maxLength: 200}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/MatchPreviewItem'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/payments:
+    get:
+      operationId: listRecurringPayments
+      tags: [planning]
+      summary: Операции, привязанные к платежу
+      x-v1-status: implemented
+      x-v1-routes: ['GET /obligations/{ob_id}/payments']
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {$ref: '#/components/schemas/RecurringPayment'}
+                  nextCursor:
+                    type: [string, 'null']
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, nextCursor, meta]
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    post:
+      operationId: pickRecurringPayment
+      tags: [planning]
+      summary: Привязать существующую операцию
+      x-v1-status: implemented
+      x-v1-routes: ['POST /obligations/{ob_id}/payments', 'POST /income-sources/{inc_id}/receipts']
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PickPayment'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/payments/{transactionId}/reject:
+    post:
+      operationId: rejectRecurringPayment
+      tags: [planning]
+      summary: Операция не относится к платежу
+      x-v1-status: implemented
+      x-v1-routes: ['POST /obligations/{ob_id}/payments/{tx_id}/reject', 'DELETE /income-sources/{inc_id}/receipts/{tx_id}']
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: transactionId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/payments/{transactionId}/restore:
+    post:
+      operationId: restoreRecurringPayment
+      tags: [planning]
+      summary: Снова привязывать по маскам
+      x-v1-status: implemented
+      x-v1-routes: ['POST /obligations/{ob_id}/payments/{tx_id}/restore']
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: transactionId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
         '400': {$ref: '#/components/responses/ValidationError'}
         '401': {$ref: '#/components/responses/SessionExpired'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -3097,6 +3532,287 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /recurring-rules/{id}/amounts/{month}:
+    put:
+      operationId: setRecurringAmount
+      tags: [planning]
+      summary: Новая сумма с месяца
+      x-v1-status: partial
+      x-v1-routes: ['PUT /obligations/{ob_id}/amounts/{month}']
+      x-v1-gap: в v1 сумма числом, нет версии записи
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: month
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+              required: [amountMinor]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    delete:
+      operationId: deleteRecurringAmount
+      tags: [planning]
+      summary: Убрать изменение суммы
+      x-v1-status: partial
+      x-v1-routes: ['DELETE /obligations/{ob_id}/amounts/{month}']
+      x-v1-gap: в v1 нет версии записи
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: month
+        in: path
+        required: true
+        schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /goals/{id}/contributions:
+    post:
+      operationId: addGoalContribution
+      tags: [goals]
+      summary: Отложенные деньги в цель
+      x-v1-status: partial
+      x-v1-routes: ['POST /goals/{goal_id}/contributions']
+      x-v1-gap: в v1 вложение без счёта, не allocation; нет идемпотентности
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+                bookedDate: {type: string, format: date}
+              required: [amountMinor, bookedDate]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /goals/{id}/contributions/{contributionId}:
+    delete:
+      operationId: deleteGoalContribution
+      tags: [goals]
+      summary: Убрать вложение из цели
+      x-v1-status: partial
+      x-v1-routes: ['DELETE /goals/{goal_id}/contributions/{contribution_id}']
+      x-v1-gap: в v2 это освобождение распределения
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: contributionId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transactions/{id}/goal:
+    put:
+      operationId: setTransferGoal
+      tags: [transfers]
+      summary: Записать перевод в цель
+      x-v1-status: partial
+      x-v1-routes: ['PUT /transactions/{tx_id}/goal']
+      x-v1-gap: в v2 goalId задаётся у перевода
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                goalId: {oneOf: [{$ref: '#/components/schemas/Id'}, {type: 'null'}]}
+              required: [goalId]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /transfers/pair:
+    post:
+      operationId: pairTransfer
+      tags: [transfers]
+      summary: Указать счёт на другой стороне перевода
+      x-v1-status: partial
+      x-v1-routes: ['POST /transfers/pair']
+      x-v1-gap: v1 принимает сумму числом в тенге и отвечает списком из двух операций
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                transactionId: {$ref: '#/components/schemas/Id'}
+                accountId: {$ref: '#/components/schemas/Id'}
+                amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+                createMissing: {type: boolean}
+              required: [transactionId, accountId]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /categories/{category_id}:
+    patch:
+      operationId: updateCategory
+      tags: [transactions]
+      summary: Переименовать или скрыть категорию
+      x-v1-status: partial
+      x-v1-routes: ['PATCH /categories/{category_id}']
+      x-v1-gap: v1 без версии объекта
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: {type: [string, 'null'], maxLength: 80}
+                hidden: {type: boolean}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+    delete:
+      operationId: deleteCategory
+      tags: [transactions]
+      summary: Удалить свою категорию, записи перенести (moveTo)
+      x-v1-status: partial
+      x-v1-routes: ['DELETE /categories/{category_id}']
+      x-v1-gap: v1 принимает категорию для переноса параметром moveTo
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {name: moveTo, in: query, required: false, schema: {$ref: '#/components/schemas/Id'}}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
 components:
   securitySchemes:
     sessionCookie: {type: apiKey, in: cookie, name: fln_session}
@@ -4086,9 +4802,89 @@ components:
         overpaidMinor: {$ref: '#/components/schemas/AmountMinor'}
         dataVersion: {type: string}
       required: [id, plannedEventId, ledgerEntryId, settledMinor, remainingMinor, overpaidMinor, dataVersion]
+    SavingsMask:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        pattern: {type: string, maxLength: 200}
+        operations: {type: integer, minimum: 0}
+      required: [id, pattern, operations]
+    PaymentHistoryMonth:
+      type: object
+      properties:
+        month: {type: string}
+        coveredDays: {type: integer, minimum: 0}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              obligationId: {$ref: '#/components/schemas/Id'}
+              name: {type: string}
+              date: {type: string, format: date}
+              amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+              paidMinor: {$ref: '#/components/schemas/AmountMinor'}
+              leftMinor: {$ref: '#/components/schemas/AmountMinor'}
+              status: {type: string, enum: [paid, marked, partial, unpaid, unknown, upcoming]}
+            required: [obligationId, name, date, amountMinor, paidMinor, leftMinor, status]
+      required: [month, coveredDays, items]
+    MatchPreviewRequest:
+      type: object
+      properties:
+        pattern: {type: string, minLength: 1, maxLength: 200}
+        ruleId: {$ref: '#/components/schemas/Id'}
+      required: [pattern]
+    MatchPreview:
+      type: object
+      properties:
+        error:
+          type: [string, 'null']
+        total: {type: integer}
+        skipped: {type: integer}
+        items:
+          type: array
+          maxItems: 50
+          items: {$ref: '#/components/schemas/MatchPreviewItem'}
+      required: [total, skipped, items]
+    MatchPreviewItem:
+      type: object
+      properties:
+        transactionId: {$ref: '#/components/schemas/Id'}
+        bookedDate: {type: string, format: date}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        description: {type: string}
+        linked: {type: boolean}
+        linkedTo:
+          type: [string, 'null']
+      required: [transactionId, bookedDate, amountMinor, currency, description]
+    PickPayment:
+      type: object
+      properties:
+        transactionId: {$ref: '#/components/schemas/Id'}
+      required: [transactionId]
+    RecurringPayment:
+      type: object
+      properties:
+        transactionId: {$ref: '#/components/schemas/Id'}
+        bookedDate: {type: string, format: date}
+        amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+        currency: {$ref: '#/components/schemas/Currency'}
+        description: {type: string}
+        month: {$ref: '#/components/schemas/Month'}
+        pattern:
+          type: [string, 'null']
+        rejected: {type: boolean}
+        manual: {type: boolean}
+      required: [transactionId, bookedDate, amountMinor, currency, description, month, rejected]
     RecurringRule:
       type: object
       properties:
+        matchMasks:
+          type: array
+          maxItems: 30
+          items: {type: string, minLength: 1, maxLength: 200}
+          description: Маски описания операций; подстрока без учёта регистра, * — любой текст
         id: {$ref: '#/components/schemas/Id'}
         kind:
           type: string
@@ -4136,6 +4932,11 @@ components:
     RecurringRuleCreate:
       type: object
       properties:
+        matchMasks:
+          type: array
+          maxItems: 30
+          items: {type: string, minLength: 1, maxLength: 200}
+          description: Маски описания операций; подстрока без учёта регистра, * — любой текст
         kind:
           type: string
           enum: [income, rent, utility, subscription, credit, installment]
@@ -4153,6 +4954,11 @@ components:
     RecurringRulePatch:
       type: object
       properties:
+        matchMasks:
+          type: array
+          maxItems: 30
+          items: {type: string, minLength: 1, maxLength: 200}
+          description: Маски описания операций; подстрока без учёта регистра, * — любой текст
         name: {type: string, minLength: 1, maxLength: 200}
         amountMinor: {$ref: '#/components/schemas/AmountMinor'}
         amountMinMinor:

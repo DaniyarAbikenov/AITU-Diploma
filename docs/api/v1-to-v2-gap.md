@@ -2,7 +2,7 @@
 
 Составлено 29.11.2026 по коду ветки `dev` (`8a67d42`) и ТЗ v1.0 §15, §18–21. Контракт — [openapi-v2.yaml](openapi-v2.yaml), решения — [../adr](../adr/README.md).
 
-v2: 99 операций. По состоянию в v1: implemented 39, partial 35, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
+v2: 120 операций. По состоянию в v1: implemented 51, partial 44, planned 25. «Implemented» значит, что то же поведение есть в v1; единицы, обёртка и версии всё равно меняются. Самого `/api/v2` в коде нет.
 
 Пакет: 2 — финансовое ядро (E2), 3 — личный старт (E3), 4 — план и факт (E4), 5 — импорт и расчёты (E5), 6 — прогресс и пилот (E6). Размер: S — до дня, M — 1–3 дня, L — больше 3 дней. Оценка предварительная, по объёму кода, не по замерам.
 
@@ -24,6 +24,16 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | v1 | v2 | Статус | Что меняется | Пакет | Размер |
 |---|---|---|---|---|---|
 | `POST /auth/register` | остаётся в v1 | — | единая сессия (ADR-0005) | до пилота | M |
+| `GET /assets`<br>`POST /assets`<br>`PATCH /assets/{asset_id}`<br>`DELETE /assets/{asset_id}`<br>`GET /capital` | остаётся в v1 | — | имущество (недвижимость, авто, прочее) с оценкой, арендой и обременением; идёт в капитал, не в ликвидные деньги; место в v2 решается вместе с ликвидностью | после первого среза | M |
+| `GET /report/bank` | остаётся в v1 | — | данные для PDF банку или кредитору: разделы выбирает пользователь, операций нет | после первого среза | M |
+| `GET /explain`<br>`GET /explain/{number_id}` | остаётся в v1 | — | «Откуда это число»: справочник чисел и трассировка расчёта; место в v2 решается вместе с реестром (research/number-cards-design.md) | после первого среза | M |
+| `GET /admin/users`<br>`PATCH /admin/users/{user_id}`<br>`GET /admin/audit` | остаётся в v1 | — | Роли (admin, operator, user, observer), блокировка, журнал действий персонала; новое в v1, место в v2 решается позже | после первого среза | M |
+| `GET /system/variables`<br>`GET /system/variables/{key}`<br>`GET /system/variables/{key}/versions`<br>`PUT /admin/variables/{key}` | остаётся в v1 | — | Реестр системных переменных с версиями (налоги, ставки, ликвидность, пороги); читают расчёты | после первого среза | M |
+| `GET /system/scenarios`<br>`POST /admin/scenarios/validate`<br>`POST /admin/scenarios/import`<br>`PATCH /admin/scenarios/{scenario_id}` | остаётся в v1 | — | Справочник сценариев и событий, загрузка JSON с отчётом об ошибках | после первого среза | M |
+| `GET /shares`<br>`POST /shares`<br>`DELETE /shares/{share_id}`<br>`GET /shared/accounts`<br>`GET /shared/accounts/{account_id}/transactions` | остаётся в v1 | — | Доступ наблюдателя к выбранным счетам: выдать, отозвать, читать | после первого среза | M |
+| `GET /me/export`<br>`POST /me/consent` | остаётся в v1 | — | Выгрузка всех своих данных (JSON) и согласие на обработку данных | после первого среза | S |
+| `GET /assets/options` | остаётся в v1 | — | имущество и варианты по нему (продать, сдать, подработка на авто); справочные значения временные, до справочника системных переменных | после справочника | M |
+| `GET /cushion`<br>`GET /stress/scenarios`<br>`GET /stress/scenarios/{sc_id}`<br>`GET /debts/plan` | остаются в v1 | — | подушка в месяцах, стресс-сценарии, план закрытия долгов; место в v2 решается вместе со справочником системных переменных | после справочника | M |
 | `POST /auth/login` | остаётся в v1 | — | cookie, восстановление доступа | до пилота | M |
 | `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
@@ -76,6 +86,24 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | `GET /obligations/dti-history` | `GET /debts/dti-history` | implemented | единицы, обёртка meta | позже | S |
 | `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
 | `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
+| `POST /obligations/match-preview` | `POST /recurring-rules/match-preview` | implemented | единицы, обёртка meta | 3 | S |
+| `GET /savings-masks` | `GET /savings-masks` | implemented | обёртка meta | 3 | S |
+| `POST /savings-masks` | `POST /savings-masks` | implemented | обёртка meta | 3 | S |
+| `DELETE /savings-masks/{mask_id}` | `DELETE /savings-masks/{id}` | implemented | обёртка meta | 3 | S |
+| `GET /obligations/payment-history` | `GET /recurring-rules/payment-history` | implemented | единицы, обёртка meta | 3 | S |
+| `PUT /obligations/{ob_id}/paid-months/{month}` | `PUT /recurring-rules/{id}/paid-months/{month}` | implemented | в v2 отдаётся список отметок | 3 | S |
+| `DELETE /obligations/{ob_id}/paid-months/{month}` | `DELETE /recurring-rules/{id}/paid-months/{month}` | implemented | в v2 отдаётся список отметок | 3 | S |
+| `POST /obligations/{ob_id}/match-rules` | `PATCH /recurring-rules/{id}` | partial | маска — отдельный ресурс, в v2 список `matchMasks` | 3 | S |
+| `PATCH /obligations/{ob_id}/match-rules/{rule_id}` | `PATCH /recurring-rules/{id}` | partial | маска — отдельный ресурс, в v2 список `matchMasks` | 3 | S |
+| `DELETE /obligations/{ob_id}/match-rules/{rule_id}` | `PATCH /recurring-rules/{id}` | partial | маска — отдельный ресурс, в v2 список `matchMasks` | 3 | S |
+| `GET /obligations/{ob_id}/payments` | `GET /recurring-rules/{id}/payments` | implemented | единицы, обёртка meta | 3 | S |
+| `POST /obligations/{ob_id}/payments` | `POST /recurring-rules/{id}/payments` | implemented | единицы, обёртка meta | 3 | S |
+| `GET /obligations/{ob_id}/payment-candidates` | `GET /recurring-rules/{id}/payment-candidates` | implemented | единицы, обёртка meta | 3 | S |
+| `GET /income-sources/{inc_id}/receipt-candidates` | `GET /recurring-rules/{id}/payment-candidates` | partial | в v1 у дохода свой путь; кандидаты — поступления | 3 | S |
+| `POST /income-sources/{inc_id}/receipts` | `POST /recurring-rules/{id}/payments` | partial | в v1 у дохода свой путь и поле period (дата выплаты) | 3 | S |
+| `DELETE /income-sources/{inc_id}/receipts/{tx_id}` | `POST /recurring-rules/{id}/payments/{transactionId}/reject` | partial | в v1 связь удаляется, отказа не запоминает | 3 | S |
+| `POST /obligations/{ob_id}/payments/{tx_id}/reject` | `POST /recurring-rules/{id}/payments/{transactionId}/reject` | implemented | единицы, обёртка meta | 3 | S |
+| `POST /obligations/{ob_id}/payments/{tx_id}/restore` | `POST /recurring-rules/{id}/payments/{transactionId}/restore` | implemented | единицы, обёртка meta | 3 | S |
 | `PATCH /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
 | `PUT /overrides/{target_type}/{target_id}/{month}` | `PUT /calculation-rules/{targetType}/{targetId}/overrides/{month}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `GET /planned-payments` | `GET /planned-events` | partial | нет confidence, planId, version | 3 | M |
@@ -108,6 +136,15 @@ v2: 99 операций. По состоянию в v1: implemented 39, partial 
 | `POST /transfers` | `POST /transfers` | partial | 422 вместо INSUFFICIENT_FUNDS; нет allocation | 2 | M |
 | `GET /transfers/candidates` | `GET /transfers/candidates` | implemented | единицы, обёртка meta | 2 | S |
 | `POST /transfers/link` | `POST /transfers/link` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
+| `PUT /obligations/{ob_id}/amounts/{month}` | `PUT /recurring-rules/{id}/amounts/{month}` | partial | в v1 сумма числом, нет версии записи | 2 | S |
+| `DELETE /obligations/{ob_id}/amounts/{month}` | `DELETE /recurring-rules/{id}/amounts/{month}` | partial | в v1 нет версии записи | 2 | S |
+| `POST /goals/{goal_id}/contributions` | `POST /goals/{id}/contributions` | partial | в v1 вложение без счёта, не allocation; нет идемпотентности | 2 | S |
+| `DELETE /goals/{goal_id}/contributions/{contribution_id}` | `DELETE /goals/{id}/contributions/{contributionId}` | partial | в v2 это освобождение распределения | 2 | S |
+| `PUT /transactions/{tx_id}/goal` | `PUT /transactions/{id}/goal` | partial | в v2 goalId задаётся у перевода | 2 | S |
+| `POST /transfers/pair` | `POST /transfers/pair` | partial | v1 принимает сумму числом в тенге и отвечает списком из двух операций | 2 | S |
+| `POST /categories` | `POST /categories` | partial | v1 отвечает категорией без версии | 2 | S |
+| `PATCH /categories/{category_id}` | `PATCH /categories/{category_id}` | partial | v1 без версии объекта | 2 | S |
+| `DELETE /categories/{category_id}` | `DELETE /categories/{category_id}` | partial | v1 принимает категорию для переноса параметром moveTo | 2 | S |
 
 ## Новое в v2 (в v1 нет)
 

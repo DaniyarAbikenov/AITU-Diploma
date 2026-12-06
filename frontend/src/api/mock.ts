@@ -1,8 +1,10 @@
+import { enteredAmount, todayIn } from "@/lib/safe-to-spend";
 // In-memory mock backend with deterministic fixtures. Used when VITE_API_MODE !== "real".
+import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
-  Account, BalancePoint, Category, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
-  Insight, MacroIndicator, MerchantRule, MonthEndForecast, BalanceForecast, Obligation, ObligationsCalendar, PersonalInflation,
-  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn,
+  Account, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
+  Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
+  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
 import { liveSnapshot } from "@/lib/navigator-live";
 
@@ -26,8 +28,38 @@ export const categories: Category[] = [
   { id: "shopping", name: "Покупки", color: "chart-2" },
   { id: "transfers", name: "Переводы", color: "chart-5" },
   { id: "income", name: "Доход", color: "chart-3" },
+  { id: "savings", name: "Накопления", color: "chart-2" },
   { id: "other", name: "Другое", color: "chart-5" },
 ];
+
+const SYSTEM_CATEGORIES = ["income", "transfers", "savings", "other"];
+const usedCategory = (id: string) => db.transactions.filter((t) => t.categoryId === id).length + db.rules.filter((r) => r.categoryId === id).length;
+export function listCategories(): Category[] {
+  return categories.map((c) => ({ ...c, system: SYSTEM_CATEGORIES.includes(c.id), used: usedCategory(c.id) }));
+}
+export function addCategory(name: string): Category {
+  if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) throw new Error(`Категория «${name}» уже есть`);
+  const c: Category = { id: "u" + Date.now(), name, color: "chart-1", custom: true, hidden: false };
+  categories.push(c);
+  return c;
+}
+export function updateCategory(id: string, p: { name?: string | null; hidden?: boolean }): Category {
+  const c = categories.find((x) => x.id === id)!;
+  if (p.name !== undefined) {
+    const usual = c.builtinName ?? c.name;
+    if (!c.custom) c.builtinName = p.name === null || p.name === usual ? null : usual;
+    c.name = p.name ?? usual;
+  }
+  if (p.hidden !== undefined) c.hidden = p.hidden;
+  return c;
+}
+export function deleteCategory(id: string, moveTo?: string) {
+  if (usedCategory(id) && !moveTo) throw new Error("В категории есть записи: выберите, куда их перенести");
+  for (const t of db.transactions) if (t.categoryId === id) t.categoryId = moveTo!;
+  for (const r of db.rules) if (r.categoryId === id) r.categoryId = moveTo!;
+  categories.splice(categories.findIndex((c) => c.id === id), 1);
+  return { ok: true };
+}
 
 const MERCHANTS: [string, string, number, number][] = [
   ["Magnum Cash&Carry", "food", 4000, 22000], ["Small", "food", 1500, 9000], ["Galmart", "food", 5000, 30000],
@@ -86,6 +118,7 @@ export const db = {
     { id: "g1", name: "Подушка безопасности", target: 2_400_000, saved: 860_000, monthly: 90_000, deadline: "2027-12" },
     { id: "g2", name: "Отпуск в Турции", target: 900_000, saved: 310_000, monthly: 60_000, deadline: "2027-06" },
   ] as Goal[],
+  assets: [] as Asset[],
   scenarios: [] as SavedScenario[],
   dismissed: new Set<string>(),
   planned: [] as PlannedPayment[],
@@ -108,14 +141,56 @@ export const rates: Rates = {
   ],
 };
 
+/** Mock of the savings masks: the server also recounts the operations as spending. */
+export let savingsMasks: SavingsMask[] = [];
+export function addSavingsMask(pattern: string): SavingsMask[] {
+  const operations = db.transactions.filter((t) => t.amount < 0 && !t.voided && matchesMask(pattern, t.merchant)).length;
+  savingsMasks = [...savingsMasks, { id: "sm" + Date.now(), pattern, operations }];
+  return savingsMasks;
+}
+export function deleteSavingsMask(id: string): SavingsMask[] {
+  savingsMasks = savingsMasks.filter((x) => x.id !== id);
+  return savingsMasks;
+}
 export function createAccount(a: AccountIn): Account {
   const acc: Account = { id: "acc-" + Date.now(), bank: a.bank, name: a.name, kind: a.kind, currency: a.currency ?? "KZT", balance: a.balance ?? 0,
-    confirmed: true, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };
+    confirmed: true, forGoals: !!a.forGoals, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };
   const r = acc.currency === "KZT" ? 1 : rates.rates.find((x) => x.currency === acc.currency)?.rate;
   if (r && acc.currency !== "KZT") Object.assign(acc, { rate: r, rateDate: AS_OF, rateStale: true });
   if (r && a.balance != null) Object.assign(acc, { balanceKzt: Math.round(a.balance * r), currentBalanceKzt: Math.round(a.balance * r) });
   accounts.push(acc);
   return acc;
+}
+const equityOf = (a: Omit<Asset, "equity">) => a.value - (a.encumbered ? a.debt ?? 0 : 0);
+export function addAsset(a: AssetIn): Asset {
+  const n: Asset = { ...a, id: "as" + Date.now(), monthlyIncome: a.producesIncome ? a.monthlyIncome ?? null : null, debt: a.encumbered ? a.debt ?? null : null, equity: 0 };
+  n.equity = equityOf(n);
+  db.assets.push(n);
+  return n;
+}
+export function updateAsset(id: string, p: Partial<AssetIn>): Asset {
+  const a = db.assets.find((x) => x.id === id)!;
+  Object.assign(a, p);
+  if (!a.producesIncome) a.monthlyIncome = null;
+  if (!a.encumbered) a.debt = null;
+  a.equity = equityOf(a);
+  return a;
+}
+export function capital(): Capital {
+  const known = accounts.filter((a) => a.confirmed && a.balanceKnown);
+  const acc = known.length ? known.reduce((x, a) => x + (a.currentBalanceKzt ?? a.balance), 0) : null;
+  const assets = db.assets.reduce((x, a) => x + a.value, 0), liens = db.assets.reduce((x, a) => x + (a.encumbered ? a.debt ?? 0 : 0), 0);
+  return { asOf: AS_OF, accounts: acc, assets, liens, total: acc === null ? null : acc + assets - liens };
+}
+export function bankReport(sections: ReportSection[]): BankReport {
+  const c = capital();
+  const inc = db.income.filter((i) => i.confirmed && !i.rejected), ob = db.obligations.filter((o) => o.confirmed && !o.rejected);
+  const r: BankReport = { asOf: AS_OF, generatedOn: AS_OF, name: db.me.name, modelVersion: "demo", sections, dataThrough: null, currency: "KZT" };
+  if (sections.includes("resilience")) r.resilience = null;
+  if (sections.includes("income")) r.income = { items: inc.map((i) => ({ name: i.name, kind: i.kind ?? "salary", amount: i.amount, amountMin: i.amountMin ?? null, amountMax: i.amountMax ?? null, dayOfMonth: i.dayOfMonth })), monthly: inc.reduce((x, i) => x + i.amount, 0), monthlyLow: inc.reduce((x, i) => x + (i.amountMin ?? i.amount), 0) };
+  if (sections.includes("obligations")) r.obligations = { items: ob.map((o) => ({ name: o.name, kind: o.kind, amount: o.amount, debtLeft: o.debtLeft ?? null })), monthly: ob.reduce((x, o) => x + o.amount, 0), debtLeft: ob.reduce((x, o) => x + (o.debtLeft ?? 0), 0) };
+  if (sections.includes("capital")) r.capital = { accounts: accounts.filter((a) => a.confirmed && a.balanceKnown).map((a) => ({ bank: a.bank, name: a.name, kind: a.kind ?? null, balance: a.currentBalanceKzt ?? a.balance, asOf: a.balanceAsOf ?? null })), assets: db.assets, accountsTotal: c.accounts, assetsTotal: c.assets, liens: c.liens, total: c.total };
+  return r;
 }
 export function addCheckpoint(id: string, cp: { balance: number; asOf: string; source?: "manual" | "statement" }): Account {
   const acc = accounts.find((a) => a.id === id)!;
@@ -360,11 +435,27 @@ export function createTransfer(tr: TransferIn): Transaction[] {
   const done = db.transactions.filter((t) => t.transferGroup === group);
   if (done.length) return done;
   const legs: Transaction[] = [
-    { id: "m" + Date.now(), date: tr.date, amount: -tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.fromAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
-    { id: "m" + (Date.now() + 1), date: tr.date, amount: tr.toAmount ?? tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.toAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
+    { id: "m" + Date.now(), date: tr.date, amount: -tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.fromAccountId, counterAccountId: tr.toAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
+    { id: "m" + (Date.now() + 1), date: tr.date, amount: tr.toAmount ?? tr.amount, currency: "KZT", merchant: "Перевод", categoryId: "transfers", accountId: tr.toAccountId, counterAccountId: tr.fromAccountId, needsReview: false, internal: true, kind: "transfer_own", kindSource: "user", source: "manual", transferGroup: group },
   ];
   db.transactions.unshift(...legs);
+  if (tr.goalId) setTxGoal(legs[1].id, tr.goalId);
   return legs;
+}
+
+/** Name the other account of an operation: link the matching operation there, or record it when asked. */
+export function pairTransfer(p: TransferPairIn): Transaction[] {
+  const t = db.transactions.find((x) => x.id === p.transactionId)!;
+  const amount = -Math.sign(t.amount) * (p.amount ?? Math.abs(t.amount));
+  let twin = db.transactions.find((x) => x.accountId === p.accountId && !x.transferGroup && x.amount === amount);
+  if (!twin) {
+    if (!p.createMissing) throw new Error("На этом счёте нет подходящей операции. Если выписки по нему нет, отметьте «записать вручную».");
+    twin = { ...t, id: "m" + Date.now(), amount, accountId: p.accountId, merchant: "Перевод", source: "manual", categoryId: "transfers" };
+    db.transactions.unshift(twin);
+  }
+  const group = "link-" + t.id;
+  for (const [x, other] of [[t, twin], [twin, t]]) Object.assign(x, { transferGroup: group, counterAccountId: other.accountId, internal: true, kind: "transfer_own", kindSource: "user" });
+  return [t, twin];
 }
 
 export function fakePreview(bank: string): ImportPreview {
@@ -392,6 +483,92 @@ export function setRule(type: string, id: string, r: RuleIn): RuleInfo {
   const row = type === "obligation" ? db.obligations.find((o) => o.id === id) : db.planned.find((x) => x.id === id);
   if (row) row.rule = info;
   return info;
+}
+/** Mock of the masks: the server also keeps links across months and resolves conflicts between payments. */
+const matchRejected = new Set<string>();
+const matching = (pattern: string) => db.transactions.filter((t) => t.amount < 0 && !t.voided && matchesMask(pattern, t.merchant));
+const matchPicked = new Map<string, string>(); // operation -> payment
+const rowsOf = (o: Obligation) => db.transactions.filter((t) => matchPicked.has(t.id) ? matchPicked.get(t.id) === o.id : (o.matchRules ?? []).some((r) => matching(r.pattern).includes(t)));
+export function matchPreview(pattern: string, obligationId?: string): MatchPreview {
+  if (maskTooShort(pattern)) return { error: "В маске нужно минимум 3 буквы или цифры", total: 0, skipped: 0, items: [] };
+  const rows = matching(pattern);
+  return { total: rows.length, skipped: 0, items: rows.slice(0, 50).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant,
+    linkedTo: db.obligations.find((o) => o.id !== obligationId && rowsOf(o).includes(t))?.name ?? null })) };
+}
+export function saveMatchRule(id: string, pattern: string, ruleId?: string): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  const rule = { id: ruleId ?? "m" + Date.now(), pattern: pattern.trim(), operations: matching(pattern).length };
+  o.matchRules = ruleId ? (o.matchRules ?? []).map((r) => (r.id === ruleId ? rule : r)) : [...(o.matchRules ?? []), rule];
+  return o;
+}
+export function deleteMatchRule(id: string, ruleId: string): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  o.matchRules = (o.matchRules ?? []).filter((r) => r.id !== ruleId);
+  return o;
+}
+export function obligationPayments(id: string): ObligationPayment[] {
+  const o = db.obligations.find((x) => x.id === id)!;
+  return rowsOf(o).map((t) => ({ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, month: t.date.slice(0, 7), manual: matchPicked.get(t.id) === id, rejected: matchRejected.has(`${id}:${t.id}`) }));
+}
+/** Mock of manual paid marks and the history of payments: the server also counts linked operations. */
+export function markPaid(id: string, month: string, paid: boolean): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  const rest = (o.markedPaid ?? []).filter((x) => x !== month);
+  o.markedPaid = paid ? [...rest, month].sort() : rest;
+  const left = { ...o.leftByMonth };
+  if (paid) left[month] = 0; else delete left[month];
+  o.leftByMonth = left;
+  return o;
+}
+export function paymentHistory(months: number): PaymentHistoryMonth[] {
+  const [y, m] = AS_OF.split("-").map(Number);
+  return Array.from({ length: months }, (_, k) => {
+    const month = new Date(Date.UTC(y, m - 1 - k, 1)).toISOString().slice(0, 7);
+    const items = db.obligations.filter((o) => o.confirmed && !o.rejected).map((o) => {
+      const date = `${month}-${String(Math.min(o.dayOfMonth, 28)).padStart(2, "0")}`;
+      const marked = !!o.markedPaid?.includes(month);
+      const status = marked ? "marked" as const : date >= AS_OF ? "upcoming" as const : "unpaid" as const;
+      return { obligationId: o.id, name: o.name, date, amount: o.amount, paid: 0, left: marked ? 0 : o.amount, status };
+    });
+    return { month, coveredDays: 28, items };
+  });
+}
+export function paymentCandidates(id: string, query: string, limit: number): LinkCandidates {
+  const rows = db.transactions.filter((t) => t.amount < 0 && !t.voided && !t.internal && matchesMask(query, t.merchant)).sort((a, b) => b.date.localeCompare(a.date));
+  return { total: rows.length, items: rows.slice(0, limit).map((t) => {
+    const o = db.obligations.find((x) => rowsOf(x).includes(t) && !matchRejected.has(`${x.id}:${t.id}`));
+    return { transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, linked: o?.id === id, linkedTo: o && o.id !== id ? o.name : null };
+  }) };
+}
+export function pickPayment(id: string, txId: string): Obligation {
+  matchPicked.set(txId, id);
+  matchRejected.delete(`${id}:${txId}`);
+  return db.obligations.find((x) => x.id === id)!;
+}
+/** Mock of income links: an income operation picked as the arrival of a payout. */
+export function receiptCandidates(id: string, query: string, limit: number): LinkCandidates {
+  const rows = db.transactions.filter((t) => t.amount > 0 && !t.voided && !t.internal && matchesMask(query, t.merchant)).sort((a, b) => b.date.localeCompare(a.date));
+  return { total: rows.length, items: rows.slice(0, limit).map((t) => {
+    const i = db.income.find((x) => x.receipts?.some((r) => r.transactionId === t.id));
+    return { transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, linked: i?.id === id, linkedTo: i && i.id !== id ? i.name : null };
+  }) };
+}
+export function pickReceipt(id: string, txId: string, period?: string): IncomeSource {
+  const t = db.transactions.find((x) => x.id === txId)!;
+  db.income.forEach((x) => { x.receipts = (x.receipts ?? []).filter((r) => r.transactionId !== txId); });
+  const i = db.income.find((x) => x.id === id)!;
+  i.receipts = [{ transactionId: t.id, date: t.date, amount: t.amount, currency: t.currency, merchant: t.merchant, period: period ?? t.date }, ...(i.receipts ?? [])];
+  return i;
+}
+export function unlinkReceipt(id: string, txId: string): IncomeSource {
+  const i = db.income.find((x) => x.id === id)!;
+  i.receipts = (i.receipts ?? []).filter((r) => r.transactionId !== txId);
+  return i;
+}
+export function decideMatch(id: string, txId: string, reject: boolean) {
+  if (reject && matchPicked.get(txId) === id) { matchPicked.delete(txId); return { ok: true }; }
+  if (reject) matchRejected.add(`${id}:${txId}`); else matchRejected.delete(`${id}:${txId}`);
+  return { ok: true };
 }
 export function deleteAmountRule(type: string, id: string) {
   const row = type === "obligation" ? db.obligations.find((o) => o.id === id) : db.planned.find((x) => x.id === id);
@@ -427,9 +604,26 @@ export function moneyPlan(): MoneyPlan {
     asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0,
     plan: s.sts && { days: s.sts.days, until: s.sts.until, horizon: s.sts.horizon, committed: s.sts.committed, needs: perDay * s.sts.days,
       safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit },
+    // the mock has no day-by-day run: it reports no expected money
+    expected: s.sts && { deficit: s.sts.deficit, items: [] },
     needs: db.needs.map((n) => ({ ...n, perDay: n.period === "day" ? n.amount : Math.round(n.amount / 31), perMonth: n.period === "day" ? n.amount * 31 : n.amount })), needToday: db.needs.length ? perDay : null, suggestedDaily: 8_000,
     everyday: { perDay: 7_200, total: 115_200, days: 16, calendarDays: 19, from: AS_OF.slice(0, 8) + "01", to: AS_OF, lastOperation: "2026-10-16", foreign: 4_500, unconverted: 0 }, everydayKnown: db.needs.length > 0,
     setAside: db.setAside ?? { amount: null, free: null, missing: ["needs", "income"], items: [], days: 35, hasTargets: true },
+  };
+}
+
+/** Mock of GET /explain/{id}: only the limit, laid out from the mock money plan (the server traces every number). */
+export function explain(id: string): import("./types").Explain {
+  if (id !== "safe_daily") throw new Error("Трассировка этого числа доступна только при работе с сервером");
+  const mp = moneyPlan(), p = mp.plan!;
+  const line = (key: string, label: string, op: "plus" | "minus", amount: number) =>
+    ({ key, label, op, unit: "money", amount, text: null, note: null, date: null, ref: null, items: [] });
+  return {
+    id, title: "Можно тратить в день", summary: "Сколько можно тратить каждый день до ближайшей выплаты.", unit: "money", currency: "KZT",
+    value: p.safeDaily, subject: null, missing: [], how: [], asOf: mp.asOf, modelVersion: "mock", calcVersion: "explain-1",
+    formula: "Свободные деньги минус платежи и нужды, поделённые на дни до выплаты.", sources: ["Остатки счетов", "Подтверждённые платежи"],
+    inputs: [line("liquid", "Текущие счета и наличные", "plus", mp.liquid ?? 0), line("payments", "Подтверждённые платежи в горизонте", "minus", p.committed)],
+    steps: [], notes: [],
   };
 }
 
@@ -454,4 +648,94 @@ export function planBasis(month = AS_OF.slice(0, 7)): PlanBasis {
       source: mi !== null ? (inc.length ? "manual" : "fallback") : inc.length ? "auto" : "none", manual: mi, manualOn: mi !== null ? AS_OF : null,
       items: inc.map((i) => ({ name: i.name, amount: i.amount, day: i.dayOfMonth })) },
   };
+}
+
+/** Mock of the amount changes: the amount shown is the one of the current month. */
+export function setObligationAmount(id: string, month: string, amount: number | null): Obligation {
+  const o = db.obligations.find((x) => x.id === id)!;
+  o.baseAmount ??= o.amount;
+  const rest = (o.amountHistory ?? []).filter((a) => a.from !== month);
+  o.amountHistory = (amount === null ? rest : [...rest, { from: month, amount }]).sort((a, b) =>
+    a.from.localeCompare(b.from),
+  );
+  o.amount = enteredAmount(o, todayIn().slice(0, 7));
+  return o;
+}
+
+/** Mock of goal contributions: the saved amount follows them. */
+export function addContribution(goalId: string, c: ContributionIn, tx?: Transaction): Goal {
+  const g = db.goals.find((x) => x.id === goalId)!;
+  const legs = tx ? db.transactions.filter((t) => t === tx || (!!tx.transferGroup && t.transferGroup === tx.transferGroup)) : [];
+  g.contributions = [{ id: "c" + Date.now() + (g.contributions?.length ?? 0), date: c.date, amount: c.amount, note: c.note, transactionId: tx?.id,
+    fromAccountId: legs.find((t) => t.amount < 0)?.accountId, toAccountId: legs.find((t) => t.amount > 0)?.accountId }, ...(g.contributions ?? [])];
+  g.saved += c.amount;
+  if (c.date.slice(0, 7) === todayIn().slice(0, 7)) g.savedThisMonth = (g.savedThisMonth ?? 0) + c.amount;
+  return g;
+}
+export function deleteContribution(goalId: string, id: string): Goal {
+  const g = db.goals.find((x) => x.id === goalId)!;
+  const c = g.contributions!.find((x) => x.id === id)!;
+  g.contributions = g.contributions!.filter((x) => x !== c);
+  g.saved -= c.amount;
+  if (c.date.slice(0, 7) === todayIn().slice(0, 7)) g.savedThisMonth = (g.savedThisMonth ?? 0) - c.amount;
+  db.transactions.filter((t) => t.id === c.transactionId).forEach((t) => Object.assign(t, { goalId: null, goalName: null }));
+  return g;
+}
+export function setTxGoal(txId: string, goalId: string | null): Transaction {
+  const t = db.transactions.find((x) => x.id === txId)!;
+  const legs = db.transactions.filter((x) => x === t || (!!t.transferGroup && x.transferGroup === t.transferGroup));
+  for (const g of db.goals)
+    for (const c of g.contributions ?? [])
+      if (legs.some((x) => x.id === c.transactionId)) deleteContribution(g.id, c.id);
+  const goal = db.goals.find((g) => g.id === goalId);
+  const side = legs.find((x) => x.amount > 0) ?? t;
+  if (goal) addContribution(goal.id, { amount: Math.abs(side.amount), date: side.date }, side);
+  legs.forEach((x) => Object.assign(x, { goalId: goal?.id ?? null, goalName: goal?.name ?? null }));
+  return t;
+}
+
+// ---- stress, debts, property: the mock lays out a small deterministic picture; the server computes the real one
+const MOCK_LIQ = { daysMin: 30, daysMax: 90, discountPctMin: 5, discountPctMax: 15, commissionPct: 1 };
+function assetRow(a: import("./types").Asset): import("./types").AssetRow {
+  const lien = a.encumbered ? (a.debt ?? 0) : 0;
+  const net = (d: number) => Math.max(0, Math.round(a.value * (1 - d / 100) * 0.99) - lien);
+  return { id: a.id, kind: a.kind, name: a.name, value: a.value, valuedOn: a.valuedOn, income: a.producesIncome ? (a.monthlyIncome ?? null) : null, encumbrance: lien, typeLabel: a.kind, stale: false, ...MOCK_LIQ, priceLow: Math.round(a.value * 0.85), priceHigh: Math.round(a.value * 0.95),
+    netLow: net(15), netHigh: net(5), net: net(10), arrivalMonth: 3 };
+}
+export function cushion(): import("./types").Cushion {
+  const cash = accounts.reduce((s, a) => s + a.balance, 0), exp = db.me.essentialExpenses ?? null;
+  const base = { asOf: AS_OF, source: "default", status: "temporary", targetMonths: 6, capMonths: 120, assets: db.assets.map(assetRow), cash, expenses: exp };
+  if (!exp) return { ...base, missing: ["expenses"], monthsCash: null, monthsWithAssets: null, margin: null, level: null };
+  const months = Math.round((cash / exp) * 10) / 10;
+  return { ...base, missing: [], monthsCash: months, monthsWithAssets: months, margin: Math.round((months - 6) * 10) / 10, level: months >= 6 ? "ok" : months >= 3 ? "warn" : "risk" };
+}
+export function stressCatalog(): import("./types").StressCatalog {
+  return { source: "default", status: "temporary", note: "Временные значения.", version: "mock", defaultsUsed: [], skipped: [], scenarios: [
+    { id: "job_loss", title: "Потеря работы", description: "Доход пропадает полностью на несколько месяцев.", needsVerification: "", effects: ["Нет дохода: −100%, 6 мес."] },
+    { id: "illness", title: "Болезнь", description: "Доход частично падает, нужны деньги на лечение.", needsVerification: "", effects: ["Лечение: 100 000–400 000 ₸, разово"] },
+  ] };
+}
+export function stressRun(id: string): import("./types").StressRun {
+  const c = cushion(), sc = stressCatalog().scenarios.find((s) => s.id === id) ?? stressCatalog().scenarios[0];
+  const base = { id: sc.id, title: sc.title, description: sc.description, asOf: AS_OF, source: "default", status: "temporary", version: "mock", modelVersion: "mock",
+    effects: sc.effects, needsVerification: "", horizonMonths: 12, draws: 0, notes: ["Это демонстрационный расчёт: настоящий считает сервер."] };
+  if (c.missing.length) return { ...base, missing: c.missing };
+  return { ...base, missing: [], cushionMonths: { base: c.monthsCash!, stress: Math.max(0, c.monthsCash! - 1) }, runwayMonths: { base: null, stress: 5 },
+    gapProbability: { base: 0, stress: 0.6 }, limit: { base: 8_000, stress: 5_000 }, level: "warn" };
+}
+export function debtPlan(extra: number): import("./types").DebtPlan {
+  const debts = db.obligations.filter((o) => o.confirmed && (o.kind === "credit" || o.kind === "installment") && o.debtLeft != null);
+  const rows = debts.map((o) => ({ id: o.id, name: o.name, balance: o.debtLeft!, payment: o.amount, rate: o.interestRate ?? null, rateKnown: o.interestRate != null, estimated: false }));
+  const total = rows.reduce((s, d) => s + d.balance, 0), pay = rows.reduce((s, d) => s + d.payment, 0) + extra;
+  const months = pay ? Math.ceil(total / pay) : null;
+  const plan = (strategy: import("./types").DebtStrategy) => ({ strategy, months, debtFreeDate: null, interest: 0, paid: total, never: [], debts: rows.map((d) => ({
+    id: d.id, name: d.name, closedMonth: months, closedDate: null, interest: 0, paid: d.balance, freedMonthly: d.payment, limitGainDaily: Math.floor(d.payment / 30), cushionMonthsAfter: null })) });
+  return { asOf: AS_OF, modelVersion: "mock", extra, skipped: [], debts: rows, plans: rows.length ? { minimum: plan("minimum"), avalanche: plan("avalanche"), snowball: plan("snowball") } : {},
+    notes: [], limitChangeNow: extra ? -Math.floor(extra / 30) : 0 };
+}
+export function assetOptions(): import("./types").AssetOptions {
+  const c = cushion();
+  return { asOf: AS_OF, source: "default", status: "temporary", missing: c.missing, cushionMonthsNow: c.monthsCash, capMonths: 120, notes: [],
+    assets: db.assets.map((a) => ({ ...assetRow(a), variants: [{ id: "sell" as const, title: "Продать", assumptions: ["Срок и скидка — временные значения."], check: ["Проверить цену по объявлениям."],
+      oneOff: { low: assetRow(a).netLow, high: assetRow(a).netHigh }, monthly: null, cushionMonthsAfter: null }] })) };
 }

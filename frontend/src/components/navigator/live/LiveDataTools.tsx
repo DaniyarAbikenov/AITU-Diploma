@@ -7,6 +7,7 @@ import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
 import { formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
+import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";
@@ -35,7 +36,6 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
         <p className="nav-small">{t.reviewEmpty}</p>
       ) : (
         <>
-          <p className="nav-small">{t.reviewText}</p>
           <div className="nav-live-list">
             {rows.slice(0, limit).map((x: Transaction) => (
               <ReviewRow
@@ -68,7 +68,7 @@ function ReviewRow({
   onAll,
 }: {
   tx: Transaction;
-  cats: { id: string; name: string }[];
+  cats: { id: string; name: string; hidden?: boolean }[];
   busy: boolean;
   onOne: (c: string) => void;
   onAll: (c: string) => void;
@@ -79,7 +79,7 @@ function ReviewRow({
       <div>
         <strong>{tx.merchant}</strong>
         <p className="nav-small">
-          {tx.date} · {money(tx.amount)}
+          <DayButton date={tx.date} /> · {money(tx.amount)}
         </p>
       </div>
       <label className="nav-field">
@@ -93,11 +93,13 @@ function ReviewRow({
           }}
           disabled={busy}
         >
-          {cats.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+          {cats
+            .filter((c) => !c.hidden || c.id === tx.categoryId)
+            .map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
         </select>
       </label>
       <button className="nav-text-button" disabled={busy} onClick={() => onAll(cat)}>

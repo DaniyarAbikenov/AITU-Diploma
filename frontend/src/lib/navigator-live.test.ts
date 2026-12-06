@@ -47,6 +47,23 @@ describe("liveSnapshot", () => {
     expect(s.total).toBeNull();
     expect(s.needsAttention).toHaveLength(3);
   });
+  it("keeps an account for goals in capital but out of the spendable pool", () => {
+    const s = liveSnapshot({
+      today: "2026-11-28",
+      me,
+      accounts: [
+        acc({ id: "cur", balance: 200_000 }),
+        acc({ id: "box", name: "Накопления", kind: "deposit", balance: 300_000, forGoals: true }),
+        acc({ id: "odd", kind: "current", balance: 50_000, forGoals: true }),
+      ],
+      obligations: [],
+      incomes: [],
+    });
+    expect(s.liquid).toBe(200_000);
+    expect(s.total).toBe(550_000);
+    expect(s.savings).toBe(350_000);
+    expect(s.onGoalAccounts).toBe(350_000);
+  });
   it("uses current and cash accounts for Safe-to-Spend and savings for the reserve", () => {
     const s = liveSnapshot({
       today: "2026-11-21",
@@ -229,5 +246,40 @@ describe("helpers", () => {
   it("month ranges and the list of recent months", () => {
     expect(monthRange("2026-02")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
     expect(recentMonths("2026-01-10", 3)).toEqual(["2026-01", "2025-12", "2025-11"]);
+  });
+});
+
+describe("payments linked by masks", () => {
+  it("does not deduct what is already paid this month", () => {
+    const base = {
+      today: "2026-10-20",
+      me: { id: "1" } as never,
+      accounts: [
+        {
+          id: "a",
+          bank: "K",
+          name: "G",
+          balance: 100000,
+          currency: "KZT",
+          kind: "current",
+          confirmed: true,
+          balanceKnown: true,
+        },
+      ] as never,
+      incomes: [],
+    };
+    const ob = {
+      id: "o",
+      name: "Интернет",
+      kind: "utility",
+      amount: 8000,
+      dayOfMonth: 25,
+      confirmed: true,
+    } as const;
+    const committed = (leftByMonth?: Record<string, number>) =>
+      liveSnapshot({ ...base, obligations: [{ ...ob, leftByMonth }] }).sts;
+    expect(committed()?.committed).toBe(8000);
+    expect(committed({ "2026-10": 5000 })?.committed).toBe(5000);
+    expect(committed({ "2026-10": 0 })?.payments).toEqual([]);
   });
 });
