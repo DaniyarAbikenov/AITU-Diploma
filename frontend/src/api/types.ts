@@ -281,6 +281,22 @@ export interface StressRun {
   incomeBasis?: IncomeBasis;
   cushionMonths?: Before<number>; runwayMonths?: Before<number | null>; gapProbability?: Before<number>; limit?: Before<number | null>; level?: ReserveLevel;
 }
+/** The built-in catalogue of scenarios (backend/app/scenario_catalog). Prevalence is an expert estimate, never a probability. */
+export type ScenarioKind = "opportunity" | "shock" | "decision" | "macro";
+export type ImpactArea = "income" | "expense" | "liquidity" | "debt" | "assets" | "other";
+export type Specialist = "legal" | "tax" | "financial";
+export interface ScenarioItem {
+  id: string; no: number; title: string; kind: ScenarioKind; categoryNo: number; requires: string[]; conditions: string;
+  impact: { area: ImpactArea; dir: "up" | "down" | "both" | null }[]; impactText: string; prevalence: "mass" | "common" | "niche"; prevalenceText: string;
+  needsSpecialist: boolean; specialist: Specialist[]; investment: boolean; overlaps: string[]; hasCalc: boolean;
+}
+export interface ScenarioCatalog {
+  version: number; prevalenceNote: string; categories: { no: number; title: string; note: string }[];
+  tags: { id: string; label: string; auto: boolean }[]; scenarios: ScenarioItem[];
+}
+export interface ScenarioParam { key: string; label: string; unit: "kzt" | "percent" | "months"; min: number | null; max: number | null; required: boolean; hint: string | null }
+export interface ScenarioDetail extends ScenarioItem { calc: { params: ScenarioParam[]; assumptions: string[] } | null }
+export interface ScenarioRun extends StressRun { params: Record<string, number>; assumptions: string[]; kind: ScenarioKind; needsSpecialist: boolean; specialist: Specialist[]; investment: boolean }
 export type DebtStrategy = "minimum" | "avalanche" | "snowball";
 export interface DebtPlanRow { id: string; name: string; closedMonth: number | null; closedDate: string | null; interest: number; paid: number; freedMonthly: number | null; limitGainDaily: number | null; cushionMonthsAfter: number | null }
 export interface DebtPlanVariant { strategy: DebtStrategy; months: number | null; debtFreeDate: string | null; interest: number; paid: number; debts: DebtPlanRow[]; never: string[]; monthsSaved?: number | null; interestSaved?: number }

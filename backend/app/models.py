@@ -657,6 +657,9 @@ class ScenarioEntry(Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # "admin": uploaded by the admin as JSON (feeds the one-button stress tests); "catalog": the built-in catalogue of
+    # scenarios (app/scenario_catalog), shown in the scenarios section and calculated from the user's own parameters
+    source: Mapped[str] = mapped_column(String(12), default="admin", server_default="admin")
 
 
 class AuditLog(Base):

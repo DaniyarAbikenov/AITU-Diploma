@@ -203,7 +203,7 @@ def _scn_out(r: ScenarioEntry, full: bool) -> ScenarioOut:
 @router.get("/system/scenarios", response_model=list[ScenarioOut])
 def scenarios(kind: str | None = None, all: bool = False, who: User = Depends(principal), db: Session = Depends(get_db)):
     """Active entries for everyone signed in; `all=1` (inactive too) is for the admin."""
-    stmt = select(ScenarioEntry).order_by(ScenarioEntry.kind, ScenarioEntry.id)
+    stmt = select(ScenarioEntry).where(ScenarioEntry.source != "catalog").order_by(ScenarioEntry.kind, ScenarioEntry.id)
     if not (all and who.role == ADMIN):
         stmt = stmt.where(ScenarioEntry.active.is_(True))
     if kind:

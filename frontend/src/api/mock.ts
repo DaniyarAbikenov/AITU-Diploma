@@ -757,6 +757,48 @@ export function stressRun(id: string): import("./types").StressRun {
   return { ...base, missing: [], cushionMonths: { base: c.monthsCash!, stress: Math.max(0, c.monthsCash! - 1) }, runwayMonths: { base: null, stress: 5 },
     gapProbability: { base: 0, stress: 0.6 }, limit: { base: 8_000, stress: 5_000 }, level: "warn" };
 }
+// The catalogue of scenarios in the mock: a few records that cover the cases of the screen (the real list is served by the backend)
+const SC = (no: number, title: string, kind: import("./types").ScenarioKind, over: Partial<import("./types").ScenarioItem> = {}): import("./types").ScenarioItem => ({
+  id: `cat-${String(no).padStart(3, "0")}`, no, title, kind, categoryNo: 1, requires: [], conditions: "Условие", impact: [{ area: "income", dir: "up" }], impactText: "Доход ↑",
+  prevalence: "common", prevalenceText: "Распространённый", needsSpecialist: false, specialist: [], investment: false, overlaps: [], hasCalc: false, ...over,
+});
+const SC_LIST = [
+  SC(1, "Повышение заработной платы", "opportunity", { requires: ["job"], hasCalc: true, overlaps: ["cat-002"] }),
+  SC(2, "Повышение в должности", "opportunity", { requires: ["job"], overlaps: ["cat-001"] }),
+  SC(18, "Увольнение или сокращение", "shock", { requires: ["job"], hasCalc: true, impact: [{ area: "income", dir: "down" }] }),
+  SC(101, "Подработка в такси", "opportunity", { categoryNo: 5, requires: ["car"], conditions: "Автомобиль, водительские права", impact: [{ area: "income", dir: "up" }, { area: "expense", dir: "up" }] }),
+  SC(58, "Юридические консультации", "opportunity", { categoryNo: 3, requires: ["prof_skills"], needsSpecialist: true, specialist: ["legal", "tax"] }),
+  SC(334, "Покупка акций", "decision", { categoryNo: 17, requires: ["savings"], needsSpecialist: true, specialist: ["financial"], investment: true, prevalence: "common", impact: [{ area: "assets", dir: "both" }] }),
+  SC(495, "Ускорение инфляции", "macro", { categoryNo: 28, impact: [{ area: "expense", dir: "up" }], prevalence: "mass" }),
+];
+export function scenarioCatalog(): import("./types").ScenarioCatalog {
+  return { version: 1, prevalenceNote: "Распространённость — экспертная оценка, не вероятность.",
+    categories: [{ no: 1, title: "Основная работа и заработная плата", note: "" }, { no: 3, title: "Фриланс и профессиональные навыки", note: "" },
+      { no: 5, title: "Автомобиль", note: "Автомобиль — актив и источник расходов." }, { no: 17, title: "Накопления, депозиты и финансовые активы", note: "Это варианты для моделирования." },
+      { no: 28, title: "Макроэкономические события", note: "" }],
+    tags: [{ id: "job", label: "Есть работа", auto: true }, { id: "car", label: "Автомобиль", auto: true }, { id: "prof_skills", label: "Профессиональные навыки", auto: false },
+      { id: "savings", label: "Свободные деньги или накопления", auto: true }],
+    scenarios: SC_LIST };
+}
+export function scenarioProfile() {
+  return { autoTags: [{ tag: "job", reason: "есть подтверждённый доход «зарплата»" }] };
+}
+const SC_PARAMS: Record<string, import("./types").ScenarioDetail["calc"]> = {
+  "cat-001": { params: [{ key: "raise", label: "Прибавка к зарплате, ₸ в месяц", unit: "kzt", min: 0, max: 1e9, required: true, hint: null },
+    { key: "delay", label: "Через сколько месяцев начнётся", unit: "months", min: 0, max: 60, required: false, hint: "Пусто: с этого месяца" }], assumptions: ["Прибавка идёт до конца расчёта."] },
+  "cat-018": { params: [{ key: "months", label: "Сколько месяцев без работы", unit: "months", min: 1, max: 60, required: true, hint: null }], assumptions: ["Весь доход пропадает на срок."] },
+};
+export function scenarioDetail(id: string): import("./types").ScenarioDetail {
+  const s = SC_LIST.find((x) => x.id === id);
+  if (!s) throw new Error("Такого сценария нет");
+  return { ...s, calc: SC_PARAMS[id] ?? null };
+}
+export function scenarioRun(id: string, params: Record<string, number>): import("./types").ScenarioRun {
+  const d = scenarioDetail(id);
+  if (!d.calc) throw new Error("Для этого сценария расчёта нет");
+  for (const p of d.calc.params) if (p.required && params[p.key] === undefined) throw new Error(`Заполните поле «${p.label}»`);
+  return { ...stressRun("job_loss"), id, title: d.title, effects: [`Эффект: ${JSON.stringify(params)}`], params, assumptions: d.calc.assumptions, kind: d.kind, needsSpecialist: d.needsSpecialist, specialist: d.specialist, investment: d.investment };
+}
 export function debtPlan(extra: number): import("./types").DebtPlan {
   const debts = db.obligations.filter((o) => o.confirmed && (o.kind === "credit" || o.kind === "installment") && o.debtLeft != null);
   const rows = debts.map((o) => ({ id: o.id, name: o.name, balance: o.debtLeft!, payment: o.amount, rate: o.interestRate ?? null, rateKnown: o.interestRate != null, estimated: false }));

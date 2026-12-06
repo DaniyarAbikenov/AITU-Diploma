@@ -83,7 +83,7 @@ def _text(v) -> str:
 
 def _reference_scenarios(db: Session) -> tuple[list[dict], list[dict]]:
     """(scenarios, skipped) from the uploaded reference: active shocks and macro events that have effects."""
-    rows = db.scalars(select(ScenarioEntry).where(ScenarioEntry.active.is_(True)).order_by(ScenarioEntry.id)).all()
+    rows = db.scalars(select(ScenarioEntry).where(ScenarioEntry.active.is_(True), ScenarioEntry.source != "catalog").order_by(ScenarioEntry.id)).all()
     by_id = {r.id: r.data for r in rows}
     out, skipped = [], []
     for r in rows:
