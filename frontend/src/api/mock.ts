@@ -374,7 +374,10 @@ export function personalInflation(): PersonalInflation {
   ] };
 }
 export function cityPrices(city: string): CityPrice[] {
-  const k = city === "Алматы" ? 1.06 : city === "Астана" ? 1.04 : 1;
+  // like the server: a city without price data gets an empty list
+  const FACTORS: Record<string, number> = { Алматы: 1.06, Астана: 1.04, Шымкент: 1, Караганда: 1 };
+  const k = FACTORS[city];
+  if (k === undefined) return [];
   return [
     ["Хлеб пшеничный", "кг", 380, 0.07], ["Молоко 2,5%", "л", 520, 0.09], ["Говядина", "кг", 3950, 0.12], ["Яйца", "10 шт", 720, 0.15],
     ["Картофель", "кг", 260, -0.04], ["Рис", "кг", 640, 0.06], ["Бензин АИ-92", "л", 245, 0.11], ["Проезд в автобусе", "поездка", 150, 0.25],

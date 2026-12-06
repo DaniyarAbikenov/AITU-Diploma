@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, MapPin } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { IncomeSource, MoneyPlan } from "@/api/types";
+import { CityPicker } from "@/components/navigator/CityPicker";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { AssetForm, AssetRows } from "@/components/navigator/live/AssetsPanel";
 import { GoalForm } from "@/components/navigator/live/GoalForm";
@@ -31,16 +32,6 @@ export const Route = createFileRoute("/onboarding")({
   component: Onboarding,
 });
 
-const CITIES = [
-  "Алматы",
-  "Астана",
-  "Шымкент",
-  "Караганда",
-  "Актобе",
-  "Атырау",
-  "Усть-Каменогорск",
-  "Павлодар",
-];
 const t = ru.onboarding;
 const [CITY, ACCOUNTS, INCOME, PAYMENTS, ASSETS, GOALS, RESULT] = [0, 1, 2, 3, 4, 5, 6];
 
@@ -142,19 +133,7 @@ function Onboarding() {
             <h1>{ru.pub.cityTitle(session?.user.name)}</h1>
             <p className="nav-small">{ru.pub.cityText}</p>
             <p className="nav-small">{t.eta}</p>
-            <div className="nav-choice-grid" role="group" aria-label="Город">
-              {CITIES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={city === c ? "active" : ""}
-                  aria-pressed={city === c}
-                  onClick={() => setCity(c)}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+            <CityPicker value={city} onChange={setCity} />
             <button
               className="nav-primary"
               disabled={saveCity.isPending}

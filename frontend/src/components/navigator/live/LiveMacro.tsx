@@ -127,6 +127,8 @@ export function LiveMacro({ me }: LiveProps) {
             <p className="nav-error" role="alert">
               {prices.error.message}
             </p>
+          ) : prices.data!.length === 0 ? (
+            <Missing>{t.noCityPrices(city)}</Missing>
           ) : (
             <div className="nav-live-list">
               {prices.data!.map((c) => (

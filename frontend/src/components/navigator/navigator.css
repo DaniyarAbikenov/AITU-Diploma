@@ -891,3 +891,37 @@
 .nav-pick-list li .nav-actions {
   margin-top: 4px;
 }
+
+/* ---- city picker: quick buttons, search box, list of the rest */
+.nav-city .nav-choice-grid {
+  margin-bottom: 12px;
+}
+.nav-city-list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--nv-control);
+  border-radius: 7px;
+  background: var(--nv-surface);
+}
+.nav-city-list[hidden] {
+  display: none;
+}
+.nav-city-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  cursor: pointer;
+  color: var(--nv-ink);
+}
+.nav-city-list li small {
+  margin: 0;
+  text-align: right;
+}
+.nav-city-list li.active,
+.nav-city-list li[aria-selected="true"] {
+  background: var(--nv-ok-soft);
+}
