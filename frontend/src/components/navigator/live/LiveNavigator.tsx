@@ -23,6 +23,7 @@ import { LiveDay } from "./LiveDay";
 import { LiveDebts } from "./LiveDebts";
 import { LiveGoals } from "./LiveGoals";
 import { LiveMacro } from "./LiveMacro";
+import { LiveReserve } from "./LiveReserve";
 import { LivePath } from "./LivePath";
 import { LiveHome } from "./LiveHome";
 import { LivePlanMonth } from "./LivePlan";
@@ -157,6 +158,7 @@ export function LiveNavigator({
       {tab === "transactions" && <LiveTransactions {...props} />}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "debts" && <LiveDebts {...props} />}
+      {tab === "reserve" && <LiveReserve go={go} notify={setToast} />}
       {tab === "macro" && <LiveMacro {...props} />}
       {tab === "quests" && <LivePath />}
       {tab === "profile" && <LiveProfile {...props} />}

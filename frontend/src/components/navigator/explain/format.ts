@@ -5,6 +5,7 @@ import { moneyIn } from "../model";
 export function amountText(amount: number | null, unit: string, currency = "KZT"): string {
   if (amount === null) return "—";
   if (unit === "days") return ru.live.home.reserveDays(amount);
+  if (unit === "months") return ru.reserve.months(amount);
   if (unit === "money") return moneyIn(amount, currency);
   return String(amount);
 }

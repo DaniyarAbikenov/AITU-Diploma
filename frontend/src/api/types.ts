@@ -117,8 +117,8 @@ export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown"
 export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility"; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null }
-export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null };
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility"; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
+export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }
 /** dti is null when the month has no usable income (no income, or far below the confirmed expected one). */
@@ -231,12 +231,50 @@ export interface PlanBasis {
 }
 
 /** «Откуда это число»: what went into a figure (backend/app/explain). Amounts are in major units. */
-export type ExplainRef = { type: "account" | "obligation" | "income" | "planned" | "goal" | "transaction" | "need" | "setting"; id: string | null; date: string | null };
+export type ExplainRef = { type: "account" | "obligation" | "income" | "planned" | "goal" | "transaction" | "need" | "setting" | "asset"; id: string | null; date: string | null };
 export interface ExplainItem { label: string; amount: number | null; date: string | null; note: string | null; ref: ExplainRef | null }
 export interface ExplainInput { key: string; label: string; op: "plus" | "minus" | "info"; unit: string; amount: number | null; text: string | null; note: string | null; date: string | null; ref: ExplainRef | null; items: ExplainItem[] }
 export interface ExplainStep { label: string; expr: string | null; unit: string; amount: number | null; text: string | null }
 export interface Explain {
-  id: string; title: string; summary: string; unit: "money" | "days" | "points"; currency: string; value: number | null; subject: string | null;
+  id: string; title: string; summary: string; unit: "money" | "days" | "months" | "points"; currency: string; value: number | null; subject: string | null;
   missing: string[]; how: string[]; asOf: string; modelVersion: string; calcVersion: string; formula: string; sources: string[];
   inputs: ExplainInput[]; steps: ExplainStep[]; notes: string[];
 }
+
+/** Property of the user (backend/app/stress). Amounts in tenge. */
+export type AssetType = "realty" | "car" | "valuables" | "other";
+export interface Asset { id: string; type: AssetType; name: string; value: number; valuedOn: string; income: number | null; encumbrance: number }
+export type AssetIn = Omit<Asset, "id" | "income"> & { income?: number | null };
+export type AssetPatch = Partial<AssetIn>;
+export interface AssetRow {
+  id: string; type: AssetType; typeLabel: string; name: string; value: number; valuedOn: string; income: number | null; encumbrance: number; stale: boolean;
+  daysMin: number; daysMax: number; discountPctMin: number; discountPctMax: number; commissionPct: number;
+  priceLow: number; priceHigh: number; netLow: number; netHigh: number; net: number; arrivalMonth: number;
+}
+export type ReserveLevel = "ok" | "warn" | "risk";
+/** Cushion in months: how long money and sellable property last with no income. `status: "temporary"` = reference values are placeholders. */
+export interface Cushion {
+  asOf: string; missing: ("cash" | "expenses")[]; source: string; status: string; targetMonths: number; capMonths: number;
+  assets: AssetRow[]; cash: number | null; expenses: number | null; monthsCash: number | null; monthsWithAssets: number | null;
+  margin: number | null; level: ReserveLevel | null;
+}
+export interface StressCatalog { source: string; status: string; note: string; version: string; scenarios: { id: string; title: string; description: string; effects: string[] }[] }
+export interface Before<T> { base: T; stress: T }
+export interface StressRun {
+  id: string; title: string; description: string; asOf: string; source: string; status: string; version: string; modelVersion: string;
+  effects: string[]; missing: string[]; horizonMonths: number; draws: number; notes: string[];
+  cushionMonths?: Before<number>; runwayMonths?: Before<number | null>; gapProbability?: Before<number>; limit?: Before<number | null>; level?: ReserveLevel;
+}
+export type DebtStrategy = "minimum" | "avalanche" | "snowball";
+export interface DebtPlanRow { id: string; name: string; closedMonth: number | null; closedDate: string | null; interest: number; paid: number; freedMonthly: number | null; limitGainDaily: number | null; cushionMonthsAfter: number | null }
+export interface DebtPlanVariant { strategy: DebtStrategy; months: number | null; debtFreeDate: string | null; interest: number; paid: number; debts: DebtPlanRow[]; never: string[]; monthsSaved?: number | null; interestSaved?: number }
+export interface DebtPlan {
+  asOf: string; modelVersion: string; extra: number; skipped: { id: string; name: string; reason: string }[];
+  debts: { id: string; name: string; balance: number; payment: number; rate: number | null; rateKnown: boolean; estimated: boolean }[];
+  plans: Partial<Record<DebtStrategy, DebtPlanVariant>>; notes: string[]; cushionMonthsNow?: number | null; limitNow?: number | null; limitChangeNow?: number;
+}
+export interface AssetVariant {
+  id: "sell" | "rent" | "gig"; title: string; assumptions: string[]; check: string[];
+  oneOff: { low: number; high: number } | null; monthly: { low: number; high: number } | null; cushionMonthsAfter: number | null;
+}
+export interface AssetOptions { asOf: string; source: string; status: string; missing: string[]; cushionMonthsNow: number | null; capMonths: number; assets: (AssetRow & { variants: AssetVariant[] })[]; notes: string[] }

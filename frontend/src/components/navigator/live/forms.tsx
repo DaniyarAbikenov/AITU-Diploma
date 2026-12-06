@@ -589,6 +589,7 @@ export function ObligationDialog({
         endsAt: str(f.get("endsAt")) || null,
         category,
         debtLeft: num(f.get("debtLeft")),
+        interestRate: num(f.get("interestRate")),
       };
       // the amount of a saved payment is changed from a month ("Изменить сумму"); here only a rule sets its fallback
       const { amount, ...rest } = o;
@@ -694,6 +695,17 @@ export function ObligationDialog({
                 min={0}
                 step={1}
                 defaultValue={current?.debtLeft ?? ""}
+              />
+            </label>
+            <label className="nav-field">
+              {p.interestRate}
+              <input
+                name="interestRate"
+                type="number"
+                min={0}
+                max={300}
+                step="any"
+                defaultValue={current?.interestRate ?? ""}
               />
             </label>
           </>

@@ -23,6 +23,7 @@ const TARGET: Record<ExplainRef["type"], Tab> = {
   planned: "payments",
   goal: "goals",
   transaction: "transactions",
+  asset: "reserve",
 };
 
 function Ref({

@@ -693,3 +693,63 @@ export function setTxGoal(txId: string, goalId: string | null): Transaction {
   legs.forEach((x) => Object.assign(x, { goalId: goal?.id ?? null, goalName: goal?.name ?? null }));
   return t;
 }
+
+// ---- stress, debts, property: the mock lays out a small deterministic picture; the server computes the real one
+export const assets: import("./types").Asset[] = [];
+let assetSeq = 0;
+export function addAsset(a: import("./types").AssetIn): import("./types").Asset {
+  const made = { ...a, id: `as-${++assetSeq}`, income: a.income ?? null };
+  assets.push(made);
+  return made;
+}
+export function updateAsset(id: string, patch: import("./types").AssetPatch): import("./types").Asset {
+  return Object.assign(assets.find((x) => x.id === id)!, patch);
+}
+export function deleteAsset(id: string) {
+  const i = assets.findIndex((x) => x.id === id);
+  if (i >= 0) assets.splice(i, 1);
+  return { ok: true };
+}
+const MOCK_LIQ = { daysMin: 30, daysMax: 90, discountPctMin: 5, discountPctMax: 15, commissionPct: 1 };
+function assetRow(a: import("./types").Asset): import("./types").AssetRow {
+  const net = (d: number) => Math.max(0, Math.round(a.value * (1 - d / 100) * 0.99) - a.encumbrance);
+  return { ...a, typeLabel: a.type, stale: false, ...MOCK_LIQ, priceLow: Math.round(a.value * 0.85), priceHigh: Math.round(a.value * 0.95),
+    netLow: net(15), netHigh: net(5), net: net(10), arrivalMonth: 3 };
+}
+export function cushion(): import("./types").Cushion {
+  const cash = accounts.reduce((s, a) => s + a.balance, 0), exp = db.me.essentialExpenses ?? null;
+  const base = { asOf: AS_OF, source: "default", status: "temporary", targetMonths: 6, capMonths: 120, assets: assets.map(assetRow), cash, expenses: exp };
+  if (!exp) return { ...base, missing: ["expenses"], monthsCash: null, monthsWithAssets: null, margin: null, level: null };
+  const months = Math.round((cash / exp) * 10) / 10;
+  return { ...base, missing: [], monthsCash: months, monthsWithAssets: months, margin: Math.round((months - 6) * 10) / 10, level: months >= 6 ? "ok" : months >= 3 ? "warn" : "risk" };
+}
+export function stressCatalog(): import("./types").StressCatalog {
+  return { source: "default", status: "temporary", note: "Временные значения.", version: "mock", scenarios: [
+    { id: "job_loss", title: "Потеря работы", description: "Доход пропадает полностью на несколько месяцев.", effects: ["Нет дохода: −100%, 6 мес."] },
+    { id: "illness", title: "Болезнь", description: "Доход частично падает, нужны деньги на лечение.", effects: ["Лечение: 100 000–400 000 ₸, разово"] },
+  ] };
+}
+export function stressRun(id: string): import("./types").StressRun {
+  const c = cushion(), sc = stressCatalog().scenarios.find((s) => s.id === id) ?? stressCatalog().scenarios[0];
+  const base = { id: sc.id, title: sc.title, description: sc.description, asOf: AS_OF, source: "default", status: "temporary", version: "mock", modelVersion: "mock",
+    effects: sc.effects, horizonMonths: 12, draws: 0, notes: ["Это демонстрационный расчёт: настоящий считает сервер."] };
+  if (c.missing.length) return { ...base, missing: c.missing };
+  return { ...base, missing: [], cushionMonths: { base: c.monthsCash!, stress: Math.max(0, c.monthsCash! - 1) }, runwayMonths: { base: null, stress: 5 },
+    gapProbability: { base: 0, stress: 0.6 }, limit: { base: 8_000, stress: 5_000 }, level: "warn" };
+}
+export function debtPlan(extra: number): import("./types").DebtPlan {
+  const debts = db.obligations.filter((o) => o.confirmed && (o.kind === "credit" || o.kind === "installment") && o.debtLeft != null);
+  const rows = debts.map((o) => ({ id: o.id, name: o.name, balance: o.debtLeft!, payment: o.amount, rate: o.interestRate ?? null, rateKnown: o.interestRate != null, estimated: false }));
+  const total = rows.reduce((s, d) => s + d.balance, 0), pay = rows.reduce((s, d) => s + d.payment, 0) + extra;
+  const months = pay ? Math.ceil(total / pay) : null;
+  const plan = (strategy: import("./types").DebtStrategy) => ({ strategy, months, debtFreeDate: null, interest: 0, paid: total, never: [], debts: rows.map((d) => ({
+    id: d.id, name: d.name, closedMonth: months, closedDate: null, interest: 0, paid: d.balance, freedMonthly: d.payment, limitGainDaily: Math.floor(d.payment / 30), cushionMonthsAfter: null })) });
+  return { asOf: AS_OF, modelVersion: "mock", extra, skipped: [], debts: rows, plans: rows.length ? { minimum: plan("minimum"), avalanche: plan("avalanche"), snowball: plan("snowball") } : {},
+    notes: [], limitChangeNow: extra ? -Math.floor(extra / 30) : 0 };
+}
+export function assetOptions(): import("./types").AssetOptions {
+  const c = cushion();
+  return { asOf: AS_OF, source: "default", status: "temporary", missing: c.missing, cushionMonthsNow: c.monthsCash, capMonths: 120, notes: [],
+    assets: assets.map((a) => ({ ...assetRow(a), variants: [{ id: "sell" as const, title: "Продать", assumptions: ["Срок и скидка — временные значения."], check: ["Проверить цену по объявлениям."],
+      oneOff: { low: assetRow(a).netLow, high: assetRow(a).netHigh }, monthly: null, cushionMonthsAfter: null }] })) };
+}

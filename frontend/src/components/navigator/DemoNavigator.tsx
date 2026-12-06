@@ -208,7 +208,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       )}
       {tab === "profile" && <ProfileTab {...props} />}
       {tab === "faq" && <FaqTab />}
-      {(tab === "payments" || tab === "debts" || tab === "macro") && (
+      {(tab === "payments" || tab === "debts" || tab === "reserve" || tab === "macro") && (
         <div className="nav-panel">
           <p>{ru.demoOnlyLive}</p>
           <button className="nav-primary" onClick={() => onMode("live")}>

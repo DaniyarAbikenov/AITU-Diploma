@@ -103,7 +103,7 @@ def asset_row(cfg: dict, a: Asset, as_of: date) -> dict:
         "priceLow": major(a.value_minor * (1 - lq["discountPctMax"] / 100)),
         "priceHigh": major(a.value_minor * (1 - lq["discountPctMin"] / 100)),
         "netLow": major(lo.net_minor()), "netHigh": major(hi.net_minor()), "net": major(mid.net_minor()),
-        "arrivalMonth": mid.arrival_month, "weight": mid.net_minor(),
+        "arrivalMonth": mid.arrival_month,
     }
 
 
@@ -215,8 +215,6 @@ def run_scenario(s: Snapshot, sc: dict) -> dict:
         notes.append("Имущество не добавлено: удар по его стоимости не учтён.")
     notes.append("Вероятность — доля случайных розыгрышей (разброс дохода, сумм сценария, сроков и скидок при продаже), "
                  f"в которых деньги на счетах кончаются за {m['horizonMonths']} мес.; это не прогноз событий.")
-    if b.cfg["status"] == "temporary":
-        notes.append("Параметры сценария временные: справочник системных переменных ещё не подключён.")
     return out
 
 
