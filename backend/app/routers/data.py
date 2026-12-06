@@ -6,11 +6,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, object_session
 from starlette.datastructures import UploadFile
 
-from app.core.config import as_of
+from app.core.config import as_of, demo_allowed
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.inputs import PathId, parse_id
 from app.core.money import to_major, to_minor
+from app.core.ratelimit import hit
 from app.core.security import current_user
 from app.models import (
     Account,
@@ -536,7 +537,8 @@ def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None
                            accountName=acc.name if acc else None)
 
 
-async def _parse_upload(request: Request):
+async def _parse_upload(request: Request, db: Session, u: User):
+    hit(db, [(40, ("upload", str(u.id)))])  # parsing a PDF costs a process: one person cannot keep them all busy
     form = await request.form()
     bank, file = str(form.get("bank", "")), form.get("file")
     if not isinstance(file, UploadFile):
@@ -562,7 +564,7 @@ async def _parse_upload(request: Request):
 async def preview_import(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Parse a PDF without saving anything: which bank and account (number mask from the header), how many operations,
     and which of the user's accounts it would go to. The user confirms or picks another account before importing."""
-    parsed, _ = await _parse_upload(request)
+    parsed, _ = await _parse_upload(request, db, u)
     acc, how = imports.match_account(db, u, parsed)
     own = db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)).all()
     dates = [r.booked_on for r in parsed.rows]
@@ -611,12 +613,14 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
     PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank); the account is the one the user confirmed in the preview."""
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
-        parsed, form = await _parse_upload(request)
+        parsed, form = await _parse_upload(request, db, u)
         try:
             batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
         except LookupError as e:
             raise ApiError(404, str(e)) from None
         return report(batch, parsed.warnings, db)
+    if not demo_allowed():  # the JSON form generates made-up operations: never in production
+        raise ApiError(404, "Не найдено")
     try:
         bank = ImportJsonIn.model_validate(await request.json()).bank
     except ValueError:

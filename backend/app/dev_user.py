@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from sqlalchemy import delete, select
 
-from app.core.config import as_of, settings
+from app.core.config import as_of, demo_allowed, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.migrate import add_missing_columns
 from app.core.security import hash_password
@@ -67,6 +67,8 @@ def _wipe(db, user: User) -> None:
 
 
 def ensure_test_user(db, reset: bool = False) -> User:
+    if not demo_allowed():
+        raise RuntimeError("The dev user is not available in production")
     ensure_reference_data(db)
     user = db.scalar(select(User).where(User.email == TEST_EMAIL))
     if user and not reset:

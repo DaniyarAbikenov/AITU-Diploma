@@ -7,7 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core import passwords
-from app.core.config import DEMO_EMAIL, pinned_today, settings
+from app.core.config import RESERVED_EMAILS, demo_account_off, pinned_today, settings
 from app.core.db import Base, get_db
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
@@ -93,7 +93,7 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     if why := passwords.problem_with(body.password, email):
         raise ApiError(422, why)
     digest = hash_password(body.password)  # always, so an existing address is not answered faster
-    if db.scalar(select(User.id).where(User.email == email)):
+    if db.scalar(select(User.id).where(User.email == email)) or (settings.production and email in RESERVED_EMAILS):
         raise ApiError(409, "Не удалось создать аккаунт с этими данными. Если он у вас уже есть, войдите.")
     u = User(email=email, name=body.name.strip(), city=body.city or "Алматы", password_hash=digest,
              role=body.role, consent_at=datetime.now(timezone.utc) if body.consent else None,
@@ -109,7 +109,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     hit(db, [(5, ("login", email, ip)), (50, ("login-account", email)), (60, ("login-ip", ip))])
     u = db.scalar(select(User).where(User.email == email))
     ok = verify_password(body.password, u.password_hash if u else DUMMY_HASH)
-    if not u or not ok or not u.is_active or (u.email == DEMO_EMAIL and not settings.seed_demo):
+    if not u or not ok or not u.is_active or demo_account_off(u.email):
         raise ApiError(401, "Неверный email или пароль")
     clear(db, "login", email, ip)
     return AuthOut(token=create_token(db, u.id), user=user_out(db, u), onboarded=onboarded(db, u))
