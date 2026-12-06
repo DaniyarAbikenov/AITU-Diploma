@@ -53,13 +53,10 @@ export function TransactionsTab({
       }
       rows={demoOpRows(rows, open)}
       empty={{ title: "Пока нет операций", text: "Измените фильтр или добавьте первую операцию." }}
-      aside={{
+      main={{
         title: "Расходы по категориям",
         content: (
-          <section className="nv-block">
-            <div className="nv-block-head">
-              <h2>Расходы по категориям</h2>
-            </div>
+          <>
             {BUDGETS.map(([name, budget]) => {
               const spent = s.transactions
                 .filter((t) => t.kind === "expense" && t.category === name)
@@ -84,7 +81,7 @@ export function TransactionsTab({
             <p className="nv-hint">
               Демонстрационные месячные лимиты. История содержит операции за 24–27 ноября.
             </p>
-          </section>
+          </>
         ),
       }}
     />

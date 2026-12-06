@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, History, Search } from "lucide-react";
+import { History, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
 import { Figures, type Figure } from "./PlanScreens";
@@ -7,7 +7,7 @@ import { OpList, type OpRow } from "./OpList";
 
 /**
  * One operations screen for both modes: the history opens in its own window (own scroll, month switch),
- * so a long list never stretches the page; categories sit beside it, folded on phones.
+ * so a long list never stretches the page; the page keeps one block (the categories chart) with the button in its header.
  */
 export function OperationsScreen({
   top,
@@ -19,7 +19,7 @@ export function OperationsScreen({
   rows,
   state,
   empty,
-  aside,
+  main,
   below,
   openOnArrival = false,
 }: {
@@ -33,12 +33,12 @@ export function OperationsScreen({
   /** Loading or an error, shown instead of the list. */
   state?: ReactNode;
   empty: { title: string; text: string };
-  aside: { title: string; content: ReactNode };
+  /** The block on the page: a chart or figures; the history button sits in its header. */
+  main: { title: string; content: ReactNode };
   below?: ReactNode;
   /** Open the history at once: the address already carries a filter or an operation. */
   openOnArrival?: boolean;
 }) {
-  const [folded, setFolded] = useState(true);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (openOnArrival) setOpen(true);
@@ -48,29 +48,20 @@ export function OperationsScreen({
       {top}
       <Figures figures={figures} />
       {figuresNote}
-      <div className="nv-columns operations">
-        <section className="nv-block">
-          <div className="nv-block-head">
-            <h2>{listTitle}</h2>
-            <button className="nav-secondary" onClick={() => setOpen(true)}>
-              <History size={16} /> {ru.opsHistory.open}
-            </button>
-          </div>
-          {!state && <p className="nav-small">{ru.opsHistory.count(rows.length)}</p>}
-          {state}
-        </section>
-        <div className={`nv-aside ${folded ? "folded" : ""}`}>
+      <section className="nv-block nv-ops-main">
+        <div className="nv-block-head">
+          <h2>{main.title}</h2>
           <button
-            className="nv-aside-toggle"
-            aria-expanded={!folded}
-            onClick={() => setFolded(!folded)}
+            className="nav-secondary nv-history-button"
+            aria-label={ru.opsHistory.open}
+            title={`${ru.opsHistory.open} · ${ru.opsHistory.count(rows.length)}`}
+            onClick={() => setOpen(true)}
           >
-            {aside.title}
-            <ChevronDown size={18} />
+            <History size={16} /> <span>{ru.opsHistory.short}</span>
           </button>
-          <div className="nv-aside-content">{aside.content}</div>
         </div>
-      </div>
+        {main.content}
+      </section>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="navigator nav-dialog nav-history" aria-describedby={undefined}>
           <DialogHeader>

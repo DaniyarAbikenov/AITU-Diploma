@@ -92,12 +92,13 @@ describe("demo: Operations", () => {
     fireEvent.change(screen.getByLabelText("Найти операцию"), { target: { value: "аренда" } });
     expect(all(".nv-ops .nv-date")).toEqual(["25ноя"]);
   });
-  it("folds the categories behind a button for narrow screens", async () => {
+  it("keeps one block: categories with the history button in its header", async () => {
     await show("transactions");
-    const toggle = await screen.findByRole("button", { name: "Расходы по категориям" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const heading = await screen.findByRole("heading", { name: "Расходы по категориям" });
+    const head = heading.closest(".nv-block-head")!;
+    expect(head.querySelector("button")).toHaveAccessibleName("Открыть историю");
+    expect(document.querySelectorAll(".nv-ops-main")).toHaveLength(1);
+    expect(document.querySelector(".nv-aside")).toBeNull();
   });
 });
 

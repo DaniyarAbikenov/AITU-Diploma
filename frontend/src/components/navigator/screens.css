@@ -647,14 +647,14 @@
 .navigator .nv-figures + .nv-hint {
   margin: -12px 0 18px;
 }
-.navigator .nv-aside {
+.navigator .nv-ops-main {
+  margin-bottom: 18px;
+}
+.navigator .nv-history-button {
+  flex-shrink: 0;
+}
+.navigator .nv-ops-main .nv-block-head h2 {
   min-width: 0;
-}
-.navigator .nv-aside > .nv-aside-content > .nav-panel {
-  margin: 0;
-}
-.navigator .nv-aside-toggle {
-  display: none;
 }
 .navigator .nv-category {
   padding: 9px 0;
@@ -675,33 +675,6 @@
 @media (max-width: 1100px) {
   .navigator .nv-columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* On a single column the categories stay folded above the list. */
-  .navigator .nv-columns.operations .nv-aside {
-    order: -1;
-  }
-  .navigator .nv-aside-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    min-height: 48px;
-    padding: 0 16px;
-    border: 1px solid var(--nv-line);
-    border-radius: 14px;
-    background: var(--nv-surface);
-    font-weight: 600;
-    text-align: left;
-  }
-  .navigator .nv-aside:not(.folded) .nv-aside-toggle {
-    margin-bottom: 10px;
-  }
-  .navigator .nv-aside:not(.folded) .nv-aside-toggle svg {
-    transform: rotate(180deg);
-  }
-  .navigator .nv-aside.folded .nv-aside-content {
-    display: none;
   }
 }
 

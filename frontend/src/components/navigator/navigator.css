@@ -223,6 +223,30 @@
   align-items: center;
   font-size: 14px;
 }
+.nav-toast-button {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  min-height: 32px;
+}
+.nav-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.nav-toast-action {
+  flex-wrap: wrap;
+  justify-content: center;
+}
 .nav-dialog {
   display: block;
   min-height: 0 !important;

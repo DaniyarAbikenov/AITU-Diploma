@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
+import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
 import { getToken, signIn, signOut } from "@/lib/auth";
 import { parseTarget } from "./url-state";
@@ -139,6 +140,52 @@ describe("operations", () => {
     } finally {
       db.transactions = db.transactions.filter((t) => t.id !== "pc");
     }
+  });
+  it("offers to apply a category to the whole merchant as a 5 s toast", async () => {
+    db.transactions.unshift({
+      ...leg("pd", "acc-kaspi", -700, "x"),
+      transferGroup: null,
+      kind: "expense",
+      internal: false,
+      needsReview: true,
+      merchant: "Неясный магазин 2",
+    });
+    try {
+      await open("/navigator?tab=transactions");
+      const select = await screen.findByLabelText(/Категория: Неясный магазин 2/, {}, { timeout: 4000 });
+      expect(screen.queryByRole("button", { name: "Применить ко всем операциям получателя" })).toBeNull();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      fireEvent.change(select, { target: { value: "food" } });
+      const apply = await screen.findByRole("button", { name: "Применить ко всем операциям получателя" });
+      const toast = apply.closest("[role=status]") as HTMLElement;
+      expect(toast).not.toBeNull();
+      // hovering holds it
+      fireEvent.mouseEnter(toast);
+      vi.advanceTimersByTime(6000);
+      expect(apply).toBeInTheDocument();
+      fireEvent.mouseLeave(toast);
+      vi.advanceTimersByTime(5100);
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Применить ко всем операциям получателя" })).toBeNull(),
+      );
+    } finally {
+      vi.useRealTimers();
+      db.transactions = db.transactions.filter((t) => t.id !== "pd");
+    }
+  });
+  it("compares categories for the latest month when all months are chosen", async () => {
+    const calls: string[] = [];
+    const real = api.summary.bind(api);
+    vi.spyOn(api, "summary").mockImplementation((month: string) => {
+      calls.push(month);
+      return real(month);
+    });
+    await open("/navigator?tab=transactions&month=all");
+    const heading = await screen.findByRole("heading", { name: /расходы по категориям против прошлого месяца/, hidden: true });
+    expect(heading.textContent).not.toMatch(/Invalid|undefined/);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m))).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
   it("names an account by its type in the choices", async () => {
     await open("/navigator?tab=transactions");

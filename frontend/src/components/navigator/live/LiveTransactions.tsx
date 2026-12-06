@@ -45,6 +45,8 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
   const [picked, setPicked] = useState<Transaction | null>(null),
     [importing, setImporting] = useState(false);
   const everything = month === ALL;
+  // the comparison needs a real month: for "all months" it takes the latest one with data
+  const compareMonth = (everything ? months[0] : month) ?? "";
   const monthly = useQuery({
     ...q.transactionsFor({
       ...monthRange(everything ? months[0] : month),
@@ -225,9 +227,9 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
           ) : undefined
         }
         empty={{ title: t.empty, text: t.emptyHint }}
-        aside={{
-          title: "Сравнение расходов по категориям",
-          content: <CompareMonths month={month} />,
+        main={{
+          title: compareMonth ? ru.tools.compareTitle(formatMonth(compareMonth)) : ru.tools.compareTitleNoMonth,
+          content: <CompareMonths month={compareMonth} />,
         }}
         below={
           <>
