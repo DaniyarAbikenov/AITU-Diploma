@@ -93,7 +93,7 @@ describe("Navigator modes (FR-01)", () => {
     await waitFor(() => expect(accounts[0].kind).toBe("current"));
     const row = kind.closest(".nav-live-row") as HTMLElement;
     await waitFor(() =>
-      expect(within(row).getByRole("button", { name: "Подтвердить счёт" })).toBeEnabled(),
+      expect(within(row).getByRole("button", { name: "Подтвердить счёт" })).not.toHaveAttribute("aria-disabled"),
     );
     fireEvent.click(within(row).getByRole("button", { name: "Подтвердить счёт" }));
     await waitFor(() => expect(accounts[0].confirmed).toBe(true));

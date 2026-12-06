@@ -466,6 +466,82 @@ describe("account cards", () => {
   });
 });
 
+describe("deleting an account", () => {
+  const snapshot = () => ({
+    accounts: structuredClone(accounts),
+    transactions: structuredClone(db.transactions),
+  });
+  const restore = (x: ReturnType<typeof snapshot>) => {
+    accounts.splice(0, accounts.length, ...x.accounts);
+    db.transactions = x.transactions;
+  };
+  const removeFirst = async () => {
+    await open("Профиль");
+    const name = accounts[0].name;
+    fireEvent.click((await screen.findAllByRole("button", { name: "Удалить счёт" }))[0]);
+    const d = within(await screen.findByRole("dialog"));
+    await d.findByText(/У счёта операций:/);
+    return { d, name };
+  };
+  it("keeps the operations without an account when the person chooses so", async () => {
+    const before = snapshot();
+    try {
+      const id = accounts[0].id;
+      const n = db.transactions.filter((t) => t.accountId === id).length;
+      expect(n).toBeGreaterThan(0);
+      const { d, name } = await removeFirst();
+      expect(d.getByRole("button", { name: "Удалить счёт" })).toBeDisabled(); // a choice is needed
+      fireEvent.click(d.getByLabelText("Оставить операции без счёта"));
+      fireEvent.click(d.getByRole("button", { name: "Удалить счёт" }));
+      await waitFor(() => expect(accounts.some((a) => a.id === id)).toBe(false));
+      expect(db.transactions.filter((t) => t.accountId === null)).toHaveLength(n);
+      expect(await screen.findByText(`Операций без счёта: ${n}`, { exact: false })).toBeInTheDocument();
+      expect(name).toBeTruthy();
+    } finally {
+      restore(before);
+    }
+  });
+  it("moves the operations to another account", async () => {
+    const before = snapshot();
+    try {
+      const [from, to] = [accounts[0], accounts.find((a) => a.id !== accounts[0].id && a.currency === accounts[0].currency)!];
+      const n = db.transactions.filter((t) => t.accountId === from.id).length;
+      const had = db.transactions.filter((t) => t.accountId === to.id).length;
+      const { d } = await removeFirst();
+      fireEvent.click(d.getByLabelText("Перенести на другой счёт"));
+      fireEvent.change(d.getByLabelText("Перенести на счёт"), { target: { value: to.id } });
+      fireEvent.click(d.getByRole("button", { name: "Удалить счёт" }));
+      await waitFor(() => expect(accounts.some((a) => a.id === from.id)).toBe(false));
+      expect(db.transactions.filter((t) => t.accountId === to.id)).toHaveLength(had + n);
+    } finally {
+      restore(before);
+    }
+  });
+  it("deletes the operations only after the number of them is typed in", async () => {
+    const before = snapshot();
+    try {
+      const id = accounts[0].id;
+      const n = db.transactions.filter((t) => t.accountId === id).length;
+      const total = db.transactions.length;
+      const { d } = await removeFirst();
+      fireEvent.click(d.getByLabelText("Удалить вместе со счётом"));
+      const go = d.getByRole("button", { name: "Удалить счёт" });
+      expect(go).toBeDisabled();
+      const field = d.getByLabelText(`Для подтверждения введите число операций: ${n}`);
+      fireEvent.change(field, { target: { value: String(n + 1) } });
+      expect(go).toBeDisabled();
+      expect(d.getByText("Число не совпадает с количеством операций.")).toBeInTheDocument();
+      fireEvent.change(field, { target: { value: String(n) } });
+      expect(go).toBeEnabled();
+      fireEvent.click(go);
+      await waitFor(() => expect(accounts.some((a) => a.id === id)).toBe(false));
+      expect(db.transactions).toHaveLength(total - n);
+    } finally {
+      restore(before);
+    }
+  });
+});
+
 describe("transfers between own accounts", () => {
   it("creates both legs once even when the form is submitted twice", async () => {
     await open();

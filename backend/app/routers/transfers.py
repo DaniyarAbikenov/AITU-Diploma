@@ -139,6 +139,8 @@ def pair_with_account(body: TransferPairIn, u: User = Depends(current_user), db:
     t = db.get(Transaction, n) if (n := parse_id(body.transactionId)) else None
     if not t or t.user_id != u.id:
         raise ApiError(404, "Операция не найдена")
+    if t.account_id is None:
+        raise ApiError(409, "У операции нет счёта: сначала привяжите её к счёту")
     other = _account(db, u, body.accountId)
     mine = _account(db, u, str(t.account_id))
     if other.id == mine.id:
@@ -188,6 +190,8 @@ def link(body: LinkIn, u: User = Depends(current_user), db: Session = Depends(ge
             raise ApiError(404, "Операция не найдена")
         pair.append(t)
     o, i = pair
+    if o.account_id is None or i.account_id is None:
+        raise ApiError(409, "У операции нет счёта: сначала привяжите её к счёту")
     if o.account_id == i.account_id or o.amount_minor >= 0 or i.amount_minor <= 0:
         raise ApiError(422, "Нужны списание с одного счёта и зачисление на другой")
     group = f"link-{uuid.uuid4().hex[:12]}"

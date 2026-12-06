@@ -1409,3 +1409,143 @@
   font-size: 28px;
   font-weight: 700;
 }
+
+/* Icon-only buttons of the accounts page: the description lives in a tooltip (hover, keyboard focus, long press). */
+.navigator .nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.navigator .nav-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  border-radius: 8px;
+  border: 1px solid var(--nv-line);
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.navigator .nav-icon-btn:hover:not([aria-disabled="true"]) {
+  background: var(--nv-inset);
+}
+.navigator .nav-icon-btn:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.navigator .nav-icon-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.navigator .nav-icon-btn[aria-expanded="true"],
+.navigator .nav-icon-btn[aria-pressed="true"] {
+  background: var(--nv-soft);
+  border-color: var(--nv-control);
+}
+.navigator .nav-icon-primary {
+  background: var(--nv-deep);
+  border-color: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.navigator .nav-icon-primary:hover:not([aria-disabled="true"]) {
+  background: var(--nv-deep-hover);
+}
+.navigator .nav-icon-danger {
+  color: var(--nv-risk-ink);
+  border-color: var(--nv-risk-line);
+  background: var(--nv-risk-soft);
+}
+.navigator .nav-icon-danger:hover:not([aria-disabled="true"]) {
+  background: var(--nv-surface);
+}
+.navigator .nav-icon-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(240px, 72vw);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--nv-rail);
+  color: var(--nv-rail-ink);
+  box-shadow: 0 6px 20px var(--nv-shadow);
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 500;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.navigator .nav-icon-wrap[data-align="end"] .nav-icon-tip {
+  left: auto;
+  right: 0;
+}
+.navigator .nav-icon-wrap:hover .nav-icon-tip,
+.navigator .nav-icon-wrap:focus-within .nav-icon-tip,
+.navigator .nav-icon-wrap.is-shown .nav-icon-tip {
+  opacity: 1;
+  visibility: visible;
+}
+@media (pointer: coarse) {
+  .navigator .nav-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  /* on a touch screen a tap leaves "hover" behind: only a long press (or focus) shows the hint */
+  .navigator .nav-icon-wrap:hover:not(:focus-within):not(.is-shown) .nav-icon-tip {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.navigator .nav-account-actions {
+  align-items: center;
+}
+.navigator .nav-orphans {
+  border-top: 1px solid var(--nv-line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.navigator .nav-delete-choices {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.navigator .nav-delete-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--nv-line);
+  border-radius: 10px;
+}
+.navigator .nav-delete-choice label {
+  cursor: pointer;
+}
+.navigator .nav-delete-choice[data-on="true"] {
+  border-color: var(--nv-deep);
+  background: var(--nv-ok-soft);
+}
+.navigator .nav-delete-choice.is-danger[data-on="true"] {
+  border-color: var(--nv-risk-line);
+  background: var(--nv-risk-soft);
+}
+.navigator .nav-delete-choice input[type="radio"] {
+  margin-top: 4px;
+}
+.navigator .nav-delete-choice .nav-small,
+.navigator .nav-delete-choice .nav-error,
+.navigator .nav-delete-choice .nav-field {
+  grid-column: 2;
+  margin: 0;
+}

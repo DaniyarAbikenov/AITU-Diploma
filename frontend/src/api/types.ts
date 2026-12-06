@@ -56,7 +56,7 @@ export interface Category { id: string; name: string; color: string; custom?: bo
 export interface CategoryPatch { name?: string | null; hidden?: boolean }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
   id: string; date: string; amount: number; currency: string;
-  merchant: string; categoryId: string; accountId: string; needsReview: boolean; internal?: boolean;
+  merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
   kind?: TxKind; kindSource?: "user" | "auto";
   source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null; counterAccountId?: string | null; obligationId?: string | null; obligationName?: string | null;
@@ -77,7 +77,12 @@ export interface PlannedPayment {
 export type PlannedIn = Pick<PlannedPayment, "name" | "direction" | "amount" | "dueOn" | "repeat" | "mandatory" | "movable"> & { dueTo?: string | null; category?: string | null; accountId?: string | null };
 export type PlannedPatch = Partial<PlannedIn> & { cancelled?: boolean };
 export interface SettleIn { transactionId?: string; amount?: number; accountId?: string; date?: string }
-export interface TxQuery { from?: string; to?: string; account?: string; bank?: string; q?: string }
+export interface TxQuery { from?: string; to?: string; account?: string; bank?: string; q?: string; unassigned?: boolean }
+/** What is tied to an account: shown before it is deleted. */
+export interface AccountUsage { operations: number; transferLegs: number; imports: number; plannedPayments: number; shares: number; checkpoints: number; goalMoves: number }
+/** What to do with the operations of a deleted account: keep them without an account, move them, or delete them (the number is confirmed). */
+export type AccountDeleteChoice = { operations: "detach" } | { operations: "move"; moveTo: string } | { operations: "delete"; confirmCount: number };
+export interface AccountDeleteResult { operations: number; mode: "none" | "detach" | "move" | "delete"; dissolvedTransfers: number }
 
 export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; accountId?: string | null; accountName?: string | null }
 export interface ImportPreview {

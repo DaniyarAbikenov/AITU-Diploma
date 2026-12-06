@@ -247,7 +247,7 @@ export function TxDialog({
   // for a saved operation: the account on the other side, when it is not known yet
   const [otherId, setOtherId] = useState("");
   const byId = new Map(accounts.map((a) => [a.id, a]));
-  const mine = tx ? byId.get(tx.accountId) : undefined;
+  const mine = tx?.accountId ? byId.get(tx.accountId) : undefined;
   const counter = tx?.counterAccountId ? byId.get(tx.counterAccountId) : undefined;
   const incoming = !!tx && tx.amount > 0;
   const other = byId.get(otherId);
@@ -411,7 +411,7 @@ export function TxDialog({
               <p className="nav-small">
                 {ru.live.transactions.pair}: {pair.date} · {pair.merchant} ·{" "}
                 {moneyIn(Math.abs(pair.amount), pair.currency)}
-                {byId.get(pair.accountId) ? ` · ${accountLabel(byId.get(pair.accountId)!)}` : ""}
+                {pair.accountId && byId.get(pair.accountId) ? ` · ${accountLabel(byId.get(pair.accountId)!)}` : ""}
               </p>
               <button type="button" className="nav-secondary" onClick={() => onOpenPair(pair)}>
                 {ru.live.transactions.pairOpenButton}

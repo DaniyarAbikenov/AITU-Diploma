@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Pencil, Plus, Snowflake } from "lucide-react";
+import { ArrowRightLeft, Check, Pencil, Plus, Snowflake, Trash2 } from "lucide-react";
 import { api, q } from "@/api/client";
 import type {
   Account,
@@ -27,6 +27,9 @@ import type { LiveProps } from "./types";
 import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
 import { AssetsPanel } from "./AssetsPanel";
 import { AccountEditForm, AccountWays } from "./AccountWays";
+import { AccountDeleteDialog } from "./AccountDelete";
+import { IconAction } from "./IconAction";
+import { OrphanOperations } from "./OrphanOperations";
 import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
 import { CityPicker } from "../CityPicker";
@@ -122,6 +125,7 @@ function FinanceSection({ accounts, today, notify }: LiveProps) {
         ) : (
           <Missing>{t.noAccounts}</Missing>
         )}
+        <OrphanOperations accounts={accounts} notify={notify} />
         <AccountWays today={today} notify={notify} />
         <SavingsMasks notify={notify} />
         <details className="nav-small">
@@ -153,7 +157,9 @@ function AccountRow({
 }) {
   const qc = useQueryClient();
   const [editAvail, setEditAvail] = useState(false),
-    [editName, setEditName] = useState(false);
+    [editName, setEditName] = useState(false),
+    [moving, setMoving] = useState(false),
+    [removing, setRemoving] = useState(false);
   const done = () => {
     qc.invalidateQueries({ queryKey: ["accounts"] });
     qc.invalidateQueries({ queryKey: ["resilience"] });
@@ -242,31 +248,65 @@ function AccountRow({
       </label>
       <div className="nav-actions nav-account-actions">
         {!a.confirmed && (
-          <button
-            className="nav-primary"
+          <IconAction
+            icon={Check}
+            variant="primary"
+            label={ru.accountIcons.confirm}
+            tip={
+              !a.kind || a.balanceKnown === false
+                ? ru.accountIcons.confirmNeeds
+                : ru.accountIcons.confirmTip
+            }
             disabled={!a.kind || a.balanceKnown === false || patch.isPending}
-            title={!a.kind ? t.kindRequired : undefined}
             onClick={() => patch.mutate({ confirmed: true })}
-          >
-            <Check size={14} aria-hidden="true" /> {t.confirmAccount}
-          </button>
+          />
         )}
-        <button
-          className="nav-secondary"
+        <IconAction
+          icon={Pencil}
+          label={ru.accountIcons.edit}
+          tip={ru.accountIcons.editTip}
+          expanded={editName}
           onClick={() => setEditName(!editName)}
-          aria-expanded={editName}
-        >
-          <Pencil size={14} aria-hidden="true" /> {t.editName}
-        </button>
-        <button
-          className="nav-secondary"
+        />
+        <IconAction
+          icon={Snowflake}
+          label={ru.accountIcons.availability}
+          tip={ru.accountIcons.availabilityTip}
+          expanded={editAvail}
           onClick={() => setEditAvail(!editAvail)}
-          aria-expanded={editAvail}
-        >
-          <Snowflake size={14} aria-hidden="true" /> {ru.dep.availability}
-        </button>
+        />
+        {all.length > 1 && (
+          <IconAction
+            icon={ArrowRightLeft}
+            label={ru.accountIcons.move}
+            tip={ru.accountIcons.moveTip}
+            expanded={moving}
+            onClick={() => setMoving(!moving)}
+          />
+        )}
+        <IconAction
+          icon={Trash2}
+          variant="danger"
+          label={ru.accountDelete.action}
+          tip={ru.accountDelete.actionTip}
+          align="end"
+          onClick={() => setRemoving(true)}
+        />
       </div>
-      {all.length > 1 && <MoveOperations a={a} all={all} notify={notify} />}
+      {all.length > 1 && moving && (
+        <MoveOperations a={a} all={all} notify={notify} onDone={() => setMoving(false)} />
+      )}
+      <AccountDeleteDialog
+        account={a}
+        accounts={all}
+        open={removing}
+        onClose={() => setRemoving(false)}
+        onDeleted={(m) => {
+          for (const k of ["accounts", "resilience", "balance", "transactions"])
+            qc.invalidateQueries({ queryKey: [k] });
+          notify(m);
+        }}
+      />
       {editAvail && (
         <form
           className="nav-form"
@@ -324,21 +364,25 @@ function MoveOperations({
   a,
   all,
   notify,
+  onDone,
 }: {
   a: Account;
   all: Account[];
   notify: (m: string) => void;
+  onDone: () => void;
 }) {
   const others = all.filter((x) => x.id !== a.id);
   const [to, setTo] = useState(others[0]?.id ?? "");
   const move = useWrite(
     (target: string) => api.moveOperations(a.id, target),
-    () => notify(ru.crud.saved),
+    () => {
+      notify(ru.crud.saved);
+      onDone();
+    },
   );
   const name = (id: string) => others.find((x) => x.id === id)?.name ?? "";
   return (
-    <details className="nav-small">
-      <summary>{ru.imp.moveTitle}</summary>
+    <div className="nav-small">
       <div className="nav-actions">
         <label className="nav-field">
           {ru.imp.moveTo}
@@ -350,16 +394,17 @@ function MoveOperations({
             ))}
           </select>
         </label>
-        <button
-          className="nav-secondary"
+        <IconAction
+          icon={Check}
+          variant="primary"
+          label={ru.accountIcons.moveRun}
+          tip={ru.imp.moveTitle}
           disabled={!to || move.isPending}
           onClick={() => confirmed(ru.imp.moveConfirm(a.name, name(to))) && move.mutate(to)}
-        >
-          {ru.imp.move}
-        </button>
+        />
       </div>
       <FormError error={move.error} />
-    </details>
+    </div>
   );
 }
 

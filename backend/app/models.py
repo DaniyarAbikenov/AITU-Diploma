@@ -198,7 +198,9 @@ class Transaction(Base):
     __table_args__ = (UniqueConstraint("user_id", "dedup_key", name="uq_tx_dedup"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
+    # NULL = the operation has no account: its account was deleted and the user kept the history (see
+    # DELETE /accounts/{id}). Such an operation is history only: it is in no balance, and a person can attach it later.
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
     batch_id: Mapped[int | None] = mapped_column(ForeignKey("import_batches.id"), nullable=True)
     booked_on: Mapped[date] = mapped_column(Date, index=True)
     amount_minor: Mapped[int] = mapped_column(BigInteger)  # negative = expense

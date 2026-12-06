@@ -2,7 +2,7 @@ import { enteredAmount, todayIn } from "@/lib/safe-to-spend";
 // In-memory mock backend with deterministic fixtures. Used when VITE_API_MODE !== "real".
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
-  Account, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
+  Account, AccountDeleteChoice, AccountDeleteResult, AccountUsage, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
@@ -163,6 +163,26 @@ export function deleteSavingsMask(id: string): SavingsMask[] {
   savingsMasks = savingsMasks.filter((x) => x.id !== id);
   return savingsMasks;
 }
+export function accountUsage(id: string): AccountUsage {
+  const own = db.transactions.filter((t) => t.accountId === id);
+  return { operations: own.length, transferLegs: own.filter((t) => t.transferGroup).length, imports: 0, plannedPayments: 0, shares: 0, checkpoints: 1, goalMoves: 0 };
+}
+/** Mock of DELETE /accounts/{id}: the same three ways to treat the operations as on the server. */
+export function removeAccount(id: string, c?: AccountDeleteChoice): AccountDeleteResult {
+  const own = db.transactions.filter((t) => t.accountId === id);
+  if (own.length && !c) throw new Error("У счёта есть операции: выберите, что с ними сделать");
+  if (c?.operations === "delete" && c.confirmCount !== own.length) throw new Error("Число операций не совпадает");
+  if (c?.operations === "delete") db.transactions = db.transactions.filter((t) => t.accountId !== id);
+  else own.forEach((t) => { t.accountId = c?.operations === "move" ? c.moveTo : null; });
+  const i = accounts.findIndex((a) => a.id === id);
+  if (i >= 0) accounts.splice(i, 1);
+  return { operations: own.length, mode: own.length ? c!.operations : "none", dissolvedTransfers: 0 };
+}
+export function attachOperations(accountId: string, ids?: string[]): { attached: number } {
+  const rows = db.transactions.filter((t) => t.accountId === null && (!ids || ids.includes(t.id)));
+  rows.forEach((t) => { t.accountId = accountId; });
+  return { attached: rows.length };
+}
 export function createAccount(a: AccountIn): Account {
   const acc: Account = { id: "acc-" + Date.now(), bank: a.bank, name: a.name, kind: a.kind, currency: a.currency ?? "KZT", balance: a.balance ?? 0,
     confirmed: true, forGoals: !!a.forGoals, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };
@@ -212,7 +232,7 @@ export function filterTransactions(f: TxQuery): Transaction[] {
   const bankOf = (id: string) => accounts.find((a) => a.id === id)?.bank;
   return db.transactions
     .filter((t) => (!f.from || t.date >= f.from) && (!f.to || t.date <= f.to) && (!f.account || t.accountId === f.account)
-      && (!f.bank || bankOf(t.accountId) === f.bank) && (!f.q || t.merchant.toLowerCase().includes(f.q.toLowerCase())))
+      && (!f.bank || bankOf(t.accountId ?? "") === f.bank) && (!f.unassigned || t.accountId === null) && (!f.q || t.merchant.toLowerCase().includes(f.q.toLowerCase())))
     .map((t) => ({ ...t, kind: t.kind ?? autoKind(t), kindSource: t.kindSource ?? "auto" }));
 }
 export function setTxKind(id: string, kind: TxKind | null, saveRule: boolean): Transaction {

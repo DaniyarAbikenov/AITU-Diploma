@@ -1,5 +1,6 @@
 {
  "routes": {
+  "DELETE /accounts/{account_id}": "200 AccountDeleteOut",
   "DELETE /assets/{asset_id}": "200 Ok",
   "DELETE /auth/sessions/{session_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
@@ -22,6 +23,7 @@
   "DELETE /transactions/{tx_id}": "200 Ok",
   "GET /accounts": "200 [AccountOut]",
   "GET /accounts/{account_id}/checkpoints": "200 [CheckpointOut]",
+  "GET /accounts/{account_id}/usage": "200 AccountUsageOut",
   "GET /admin/audit": "200 [AuditOut]",
   "GET /admin/users": "200 [StaffUserOut]",
   "GET /allocation-rules": "200 any",
@@ -135,6 +137,7 @@
   "POST /scenarios/run": "200 ScenarioResultOut",
   "POST /shares": "201 ShareOut",
   "POST /transactions": "201 TransactionOut",
+  "POST /transactions/attach": "200 AttachOperationsOut",
   "POST /transactions/bulk-categorize": "200 Ok",
   "POST /transactions/{tx_id}/restore": "200 TransactionOut",
   "POST /transactions/{tx_id}/void": "200 TransactionOut",
@@ -152,6 +155,11 @@
   "PUT /transactions/{tx_id}/goal": "200 TransactionOut"
  },
  "schemas": {
+  "AccountDeleteOut": {
+   "dissolvedTransfers": "integer?",
+   "mode": "enum(delete,detach,move,none)",
+   "operations": "integer"
+  },
   "AccountOut": {
    "availableBalance": "integer | null | number?",
    "availableKzt": "integer | null | number?",
@@ -181,6 +189,15 @@
    "rateStale": "boolean?",
    "revaluationKzt": "integer | null | number?"
   },
+  "AccountUsageOut": {
+   "checkpoints": "integer",
+   "goalMoves": "integer",
+   "imports": "integer",
+   "operations": "integer",
+   "plannedPayments": "integer",
+   "shares": "integer",
+   "transferLegs": "integer"
+  },
   "AssetOut": {
    "debt": "integer | null | number?",
    "encumbered": "boolean",
@@ -192,6 +209,9 @@
    "producesIncome": "boolean",
    "value": "integer | number",
    "valuedOn": "string"
+  },
+  "AttachOperationsOut": {
+   "attached": "integer"
   },
   "AuditOut": {
    "action": "string",
@@ -691,7 +711,7 @@
    "before": "null | object?"
   },
   "TransactionOut": {
-   "accountId": "string",
+   "accountId": "null | string?",
    "amount": "integer | number",
    "categoryId": "string",
    "counterAccountId": "null | string?",

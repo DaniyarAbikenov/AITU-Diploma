@@ -1,14 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, MapPin } from "lucide-react";
+import { Check, MapPin, Pencil, Trash2 } from "lucide-react";
 import { api, q } from "@/api/client";
-import type { IncomeSource, MoneyPlan } from "@/api/types";
+import type { Account, IncomeSource, MoneyPlan } from "@/api/types";
 import { CityPicker } from "@/components/navigator/CityPicker";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { AssetForm, AssetRows } from "@/components/navigator/live/AssetsPanel";
 import { GoalForm } from "@/components/navigator/live/GoalForm";
 import { AccountEditForm, AccountWays } from "@/components/navigator/live/AccountWays";
+import { AccountDeleteDialog } from "@/components/navigator/live/AccountDelete";
+import { IconAction } from "@/components/navigator/live/IconAction";
+import { OrphanOperations } from "@/components/navigator/live/OrphanOperations";
 import { IncomeDialog } from "@/components/navigator/live/LivePlanPayments";
 import { IncomesPanel, ObligationsPanel } from "@/components/navigator/live/LivePayments";
 import { money, moneyIn } from "@/components/navigator/model";
@@ -53,6 +56,7 @@ function Onboarding() {
   const [city, setCity] = useState(session?.user.city ?? "Алматы");
   const [toast, setToast] = useState("");
   const [editingAccount, setEditingAccount] = useState<string | null>(null);
+  const [removingAccount, setRemovingAccount] = useState<Account | null>(null);
   const [editingIncome, setEditingIncome] = useState<IncomeSource | "new" | null>(null);
   useEffect(() => {
     if (session === null) navigate({ to: "/register" });
@@ -177,14 +181,22 @@ function Onboarding() {
                               ? t.balanceUnknown
                               : moneyIn(a.balance, a.currency)}
                           </strong>
-                          <button
-                            type="button"
-                            className="nav-secondary"
-                            aria-label={`${ru.accountWays.edit}: ${a.name}`}
-                            onClick={() => setEditingAccount(a.id)}
-                          >
-                            {ru.accountWays.edit}
-                          </button>
+                          <span className="nav-actions">
+                            <IconAction
+                              icon={Pencil}
+                              label={`${ru.accountWays.edit}: ${a.name}`}
+                              tip={ru.accountIcons.editTip}
+                              onClick={() => setEditingAccount(a.id)}
+                            />
+                            <IconAction
+                              icon={Trash2}
+                              variant="danger"
+                              align="end"
+                              label={`${ru.accountDelete.action}: ${a.name}`}
+                              tip={ru.accountDelete.actionTip}
+                              onClick={() => setRemovingAccount(a)}
+                            />
+                          </span>
                         </>
                       )}
                     </div>
@@ -194,6 +206,20 @@ function Onboarding() {
                 <p className="nav-small">{t.accountsEmpty}</p>
               )}
             </Step>
+            {removingAccount && (
+              <AccountDeleteDialog
+                account={removingAccount}
+                accounts={accounts.data ?? []}
+                open
+                onClose={() => setRemovingAccount(null)}
+                onDeleted={(m) => {
+                  setToast(m);
+                  for (const k of ["accounts", "resilience", "balance", "transactions"])
+                    qc.invalidateQueries({ queryKey: [k] });
+                }}
+              />
+            )}
+            <OrphanOperations accounts={accounts.data ?? []} notify={setToast} />
             <AccountWays today={today} notify={setToast} balanceRequired />
             {nav()}
           </>

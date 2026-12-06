@@ -109,7 +109,7 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
       pair: other
         ? {
             label: ru.live.transactions.pairOpen(
-              byAccount.has(other.accountId) ? accountLabel(byAccount.get(other.accountId)!) : "—",
+              other.accountId && byAccount.has(other.accountId) ? accountLabel(byAccount.get(other.accountId)!) : "—",
             ),
             onClick: () => openPair(tx),
           }
