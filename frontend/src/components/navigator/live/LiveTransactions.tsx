@@ -119,6 +119,10 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
   return (
     <>
       <OperationsScreen
+        openOnArrival={
+          typeof window !== "undefined" &&
+          /[?&](month|bank|account|kind|q|review|op)=/.test(window.location.search)
+        }
         top={
           <>
             <div className="nav-actions nv-import">

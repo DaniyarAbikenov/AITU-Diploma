@@ -172,7 +172,7 @@ export function ObligationsPanel({
     closed = live.filter((o) => !!o.endsAt && o.endsAt < month),
     rejected = obligations.filter((o) => o.rejected);
   const row = (o: Obligation) => (
-    <div className="nav-live-row" key={o.id}>
+    <div className="nav-live-row nav-row-split" key={o.id}>
       <div>
         <strong>{o.name}</strong> <DecisionPill r={o} /> <PaidPill o={o} />
         <p className="nav-small">
@@ -334,7 +334,7 @@ export function IncomesPanel({
       {incomes.length ? (
         <div className="nav-live-list">
           {incomes.map((i) => (
-            <div className="nav-live-row" key={i.id}>
+            <div className="nav-live-row nav-row-split" key={i.id}>
               <div>
                 <strong>{i.name}</strong> <DecisionPill r={i} labels={ru.live.home.incomeStatus} />
                 {i.kind && i.kind !== "salary" && (
@@ -431,7 +431,7 @@ export function PlannedPanel({
           {planned.map((x) => {
             const overdue = x.status !== "cancelled" && x.left > 0 && (x.dueTo ?? x.dueOn) < today;
             return (
-              <div className="nav-live-row" key={x.id}>
+              <div className="nav-live-row nav-row-split" key={x.id}>
                 <div>
                   <strong>{x.name}</strong>{" "}
                   <span

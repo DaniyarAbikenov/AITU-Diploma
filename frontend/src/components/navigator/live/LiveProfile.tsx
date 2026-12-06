@@ -110,12 +110,7 @@ function FinanceSection({ accounts, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
   return (
     <>
-      <p className="nav-small">{ru.prof.financeIntro}</p>
       <Panel title={t.accountsTitle}>
-        <p className="nav-small">{ru.prof.methodsText}</p>
-        <p className="nav-small">
-          <strong>{ru.prof.currencyBase}.</strong> {ru.prof.currencyText}
-        </p>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (
@@ -128,14 +123,6 @@ function FinanceSection({ accounts, today, notify }: LiveProps) {
         <OrphanOperations accounts={accounts} notify={notify} />
         <AccountWays today={today} notify={notify} />
         <SavingsMasks notify={notify} />
-        <details className="nav-small">
-          <summary>{ru.dep.howTitle}</summary>
-          <ol>
-            {ru.dep.howSteps.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ol>
-        </details>
       </Panel>
       <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
       <BankReportPanel />
@@ -174,7 +161,7 @@ function AccountRow({
   });
   const error = patch.error;
   return (
-    <div className="nav-live-row">
+    <div className="nav-live-row nav-row-split">
       <div>
         <strong>
           {bankName(a.bank)} · {a.name}
@@ -187,7 +174,8 @@ function AccountRow({
         ) : (
           <>
             <p className="nav-account-balance">
-              <span className="nav-small">{t.balanceLabel}</span> <strong>{moneyIn(a.balance, a.currency)}</strong>
+              <span className="nav-small">{t.balanceLabel}</span>{" "}
+              <strong>{moneyIn(a.balance, a.currency)}</strong>
             </p>
             <p className="nav-small">
               {t.balanceFrom(a.balanceSource ?? "manual", formatDay(a.balanceAsOf))}
@@ -217,6 +205,7 @@ function AccountRow({
           <p className="nav-small">{ru.fx.revaluation(money(a.revaluationKzt))}</p>
         )}
       </div>
+      <div className="nav-row-fields">
       <label className="nav-field">
         {t.kind}
         <select
@@ -246,6 +235,7 @@ function AccountRow({
           ))}
         </select>
       </label>
+      </div>
       <div className="nav-actions nav-account-actions">
         {!a.confirmed && (
           <IconAction
@@ -431,7 +421,7 @@ function AvailabilityFields({ a }: { a?: Account }) {
         {ru.dep.frozenAmountField}
         <MoneyInput
           name="frozenAmount"
-         
+
           min={0}
           step={0.01}
           defaultValue={

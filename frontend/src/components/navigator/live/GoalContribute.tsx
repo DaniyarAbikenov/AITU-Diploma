@@ -128,7 +128,7 @@ export function ContributeDialog({
           </p>
         ) : (
           <>
-            <p className="nav-small">{transfer ? t.byTransferHint : t.byWordHint}</p>
+            {!transfer && <p className="nav-small">{t.byWordHint}</p>}
             {transfer && (
               <>
                 {select(ru.dep.transferFrom, from, setFrom)}

@@ -1,13 +1,11 @@
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Activity, Camera, Trash2 } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import type { ProfilePatch, User } from "@/api/types";
 import { updateSession } from "@/lib/auth";
 import { ru } from "@/i18n/ru";
-import { money } from "../model";
 import { Panel } from "../shared";
-import { Missing } from "./common";
 import { FormError } from "./forms";
 import { CityPicker } from "../CityPicker";
 
@@ -23,8 +21,6 @@ const ZONES = [
 ];
 const LANGS = ["ru", "kk", "en"] as const;
 const AVATAR_SIDE = 192;
-const opt = (v: FormDataEntryValue | null) =>
-  v === null || String(v).trim() === "" ? null : Number(v);
 
 /** A picked image becomes a small square JPEG data URL, so the profile never carries a large file. */
 export function shrinkImage(file: File): Promise<string> {
@@ -77,7 +73,7 @@ export function Avatar({ me, size = 72 }: { me: Pick<User, "name" | "avatar">; s
   );
 }
 
-/** Who the person is: photo, name, contacts, language, city and time zone; the hours they work for the price of an hour. */
+/** Who the person is: photo, name, contacts, language, city and time zone. */
 export function GeneralSection({
   me,
   notify,
@@ -97,7 +93,6 @@ export function GeneralSection({
       notify(t.saved);
     },
   });
-  const hourly = me.plannedIncome != null && me.workHours ? me.plannedIncome / me.workHours : null;
   return (
     <>
       <div className="nav-profile-grid">
@@ -146,24 +141,6 @@ export function GeneralSection({
             </p>
           )}
         </Panel>
-        <Panel title={t.hourTitle}>
-          <span className="nav-icon">
-            <Activity />
-          </span>
-          {hourly ? (
-            <>
-              <p className="nav-large">
-                {money(hourly)} <span className="nav-small">/ час</span>
-              </p>
-              <p className="nav-small">
-                Покупка за 10 000 ₸ — примерно {(10000 / hourly).toFixed(1).replace(".", ",")} ч.
-                работы.
-              </p>
-            </>
-          ) : (
-            <Missing>{t.hourEmpty}</Missing>
-          )}
-        </Panel>
       </div>
       <Panel title={p.contactTitle}>
         <form
@@ -177,7 +154,6 @@ export function GeneralSection({
               language: String(f.get("language")) as User["language"],
               city: String(f.get("city")).trim(),
               timezone: String(f.get("timezone")),
-              workHours: opt(f.get("hours")),
             });
           }}
         >
@@ -187,10 +163,7 @@ export function GeneralSection({
           </label>
           <label className="nav-field">
             {p.email}
-            <input name="email" type="email" value={me.email} readOnly aria-describedby="email-hint" />
-            <span id="email-hint" className="nav-small">
-              {p.emailHint}
-            </span>
+            <input name="email" type="email" value={me.email} readOnly />
           </label>
           <label className="nav-field">
             {p.phone}
@@ -213,10 +186,8 @@ export function GeneralSection({
                 </option>
               ))}
             </select>
-            <span className="nav-small">{p.languageHint}</span>
           </label>
           <div className="nav-field">
-            {t.city}
             <CityPicker name="city" value={city} onChange={setCity} />
           </div>
           <label className="nav-field">
@@ -226,18 +197,6 @@ export function GeneralSection({
                 <option key={z}>{z}</option>
               ))}
             </select>
-          </label>
-          <label className="nav-field">
-            {t.hours}
-            <input
-              name="hours"
-              type="number"
-              min={1}
-              max={744}
-              step={1}
-              placeholder={ru.common.unknown}
-              defaultValue={me.workHours ?? ""}
-            />
           </label>
           <button className="nav-primary" disabled={save.isPending}>
             {ru.common.save}

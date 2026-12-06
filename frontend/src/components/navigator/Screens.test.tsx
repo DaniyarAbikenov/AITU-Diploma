@@ -86,7 +86,8 @@ describe("demo: Plan", () => {
 describe("demo: Operations", () => {
   it("prints the large date once per day and filters by search", async () => {
     await show("transactions");
-    await screen.findByText("История операций");
+    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
+    await screen.findByRole("dialog", { name: "История операций" });
     expect(all(".nv-ops .nv-date")).toEqual(["27ноя", "26ноя", "", "25ноя", "", "", "24ноя"]);
     fireEvent.change(screen.getByLabelText("Найти операцию"), { target: { value: "аренда" } });
     expect(all(".nv-ops .nv-date")).toEqual(["25ноя"]);

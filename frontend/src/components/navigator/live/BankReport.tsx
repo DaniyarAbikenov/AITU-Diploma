@@ -27,11 +27,10 @@ export function BankReportPanel() {
   };
   return (
     <Panel title={t.title}>
-      <p className="nav-small">{t.hint}</p>
       <button className="nav-secondary" onClick={() => setOpen(true)}>
         <FileText size={16} /> {t.open}
       </button>
-      <Shell open={open} title={t.title} hint={t.hint} onClose={close}>
+      <Shell open={open} title={t.title} onClose={close}>
         {html === null ? (
           <form
             className="nav-form"

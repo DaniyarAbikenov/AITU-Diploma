@@ -142,6 +142,7 @@ describe("operations", () => {
   });
   it("names an account by its type in the choices", async () => {
     await open("/navigator?tab=transactions");
+    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
     const select = await screen.findByLabelText("Счёт");
     const options = within(select)
       .getAllByRole("option")

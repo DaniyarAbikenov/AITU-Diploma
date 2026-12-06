@@ -63,16 +63,19 @@ export function Shell({
 }: {
   open: boolean;
   title: string;
-  hint: string;
+  hint?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="navigator nav-dialog">
+      <DialogContent
+        className="navigator nav-dialog"
+        {...(hint ? {} : { "aria-describedby": undefined })}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{hint}</DialogDescription>
+          {hint && <DialogDescription>{hint}</DialogDescription>}
         </DialogHeader>
         {children}
       </DialogContent>
@@ -411,7 +414,9 @@ export function TxDialog({
               <p className="nav-small">
                 {ru.live.transactions.pair}: {pair.date} · {pair.merchant} ·{" "}
                 {moneyIn(Math.abs(pair.amount), pair.currency)}
-                {pair.accountId && byId.get(pair.accountId) ? ` · ${accountLabel(byId.get(pair.accountId)!)}` : ""}
+                {pair.accountId && byId.get(pair.accountId)
+                  ? ` · ${accountLabel(byId.get(pair.accountId)!)}`
+                  : ""}
               </p>
               <button type="button" className="nav-secondary" onClick={() => onOpenPair(pair)}>
                 {ru.live.transactions.pairOpenButton}
@@ -598,7 +603,9 @@ function diff(a: Record<string, unknown>, b: Record<string, unknown>) {
 /** A regular monthly payment, or (on create) a one-off / yearly mandatory item stored as a planned item. */
 export function ObligationDialog(props: Parameters<typeof ObligationDialogBody>[0]) {
   // the form state (kind, parts, rule) belongs to one opening: mounting it afresh each time keeps a new payment empty
-  return props.value ? <ObligationDialogBody key={props.value === "new" ? "new" : props.value.id} {...props} /> : null;
+  return props.value ? (
+    <ObligationDialogBody key={props.value === "new" ? "new" : props.value.id} {...props} />
+  ) : null;
 }
 
 function ObligationDialogBody({
