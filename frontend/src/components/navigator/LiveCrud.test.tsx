@@ -192,7 +192,13 @@ describe("obligations and planned items", () => {
       todayIn().slice(0, 7),
     );
   });
-  it.each(["Профиль", "Долги"])("keeps no second list of payments in %s", async (where) => {
+  it("keeps no list of payments and no link to them in Профиль", async () => {
+    await open("Профиль");
+    expect(await screen.findByText("Ваши счета")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Платежи и доходы" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Добавить платёж" })).toBeNull();
+  });
+  it.each(["Долги"])("keeps no second list of payments in %s", async (where) => {
     if (where === "Долги") {
       await open("План");
       fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));

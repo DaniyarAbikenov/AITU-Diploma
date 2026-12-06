@@ -23,7 +23,7 @@ import {
 import { bankName, ru } from "@/i18n/ru";
 import { formatDay, txKind } from "@/lib/navigator-live";
 import { addDays, todayIn } from "@/lib/safe-to-spend";
-import { money } from "../model";
+import { money, moneyIn } from "../model";
 import { accountLabel } from "./account-label";
 import { MoneyInput } from "@/components/ui/money-input";
 
@@ -217,6 +217,8 @@ export function TxDialog({
   today,
   onClose,
   notify,
+  pair,
+  onOpenPair,
 }: {
   tx: Transaction | null;
   open: boolean;
@@ -224,6 +226,9 @@ export function TxDialog({
   today: string;
   onClose: () => void;
   notify: (m: string) => void;
+  /** The other leg of this transfer, when it is known: the card offers to open it. */
+  pair?: Transaction | null;
+  onOpenPair?: (t: Transaction) => void;
 }) {
   const [error, setError] = useState("");
   const [showHistory, setShowHistory] = useState(false);
@@ -400,6 +405,18 @@ export function TxDialog({
                 ? ru.dep.routeText(accountLabel(counter), accountLabel(mine))
                 : ru.dep.routeText(accountLabel(mine), accountLabel(counter))}
             </p>
+          )}
+          {tx && pair && onOpenPair && (
+            <div className="nav-actions">
+              <p className="nav-small">
+                {ru.live.transactions.pair}: {pair.date} · {pair.merchant} ·{" "}
+                {moneyIn(Math.abs(pair.amount), pair.currency)}
+                {byId.get(pair.accountId) ? ` · ${accountLabel(byId.get(pair.accountId)!)}` : ""}
+              </p>
+              <button type="button" className="nav-secondary" onClick={() => onOpenPair(pair)}>
+                {ru.live.transactions.pairOpenButton}
+              </button>
+            </div>
           )}
           {move && tx && !tx.transferGroup && (
             <>

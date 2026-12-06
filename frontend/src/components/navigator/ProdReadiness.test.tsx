@@ -1,0 +1,195 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Navigator } from "./Navigator";
+import { accounts, db } from "@/api/mock";
+import { getToken, signIn, signOut } from "@/lib/auth";
+import { parseTarget } from "./url-state";
+
+vi.mock("@/components/charts", () => ({
+  Chart: () => <div>График</div>,
+  FanChart: () => <div>График</div>,
+  Sparkline: () => <div>Спарклайн</div>,
+  baseAxis: () => ({}),
+}));
+
+function storage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => void values.set(k, v),
+    removeItem: (k: string) => void values.delete(k),
+    clear: () => values.clear(),
+  };
+}
+async function open(url = "/navigator") {
+  window.history.replaceState(null, "", url);
+  await signIn("mock@example.com");
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <Navigator />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
+}
+const leg = (id: string, accountId: string, amount: number, group: string) => ({
+  id,
+  date: "2026-11-20",
+  amount,
+  currency: "KZT",
+  merchant: `Перевод ${id}`,
+  categoryId: "transfers",
+  accountId,
+  needsReview: false,
+  internal: true,
+  kind: "transfer_own" as const,
+  kindSource: "auto" as const,
+  source: "import" as const,
+  transferGroup: group,
+  counterAccountId: accountId === "acc-kaspi" ? "acc-halyk" : "acc-kaspi",
+});
+
+beforeEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.stubGlobal("localStorage", storage());
+  vi.stubGlobal("sessionStorage", storage());
+  vi.stubGlobal("confirm", () => true);
+  signOut();
+  accounts.forEach((a) =>
+    Object.assign(a, { kind: "current", confirmed: true, balanceKnown: true }),
+  );
+  accounts[1].kind = "deposit";
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("profile", () => {
+  it("lets the person rename an account", async () => {
+    await open("/navigator?tab=profile");
+    const row = (await screen.findAllByRole("button", { name: "Изменить название" }))[0];
+    fireEvent.click(row);
+    const form = await screen.findByRole("form", { name: /Изменить название/ });
+    fireEvent.change(within(form).getByLabelText("Название счёта"), {
+      target: { value: "Зарплатная" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(accounts[0].name).toBe("Зарплатная"));
+  });
+  it("keeps security in a block of its own and no setup or payments link", async () => {
+    await open("/navigator?tab=profile");
+    const block = (await screen.findByRole("heading", { name: /Безопасность/ })).closest(
+      "section",
+    )!;
+    expect(block.id).toBe("security");
+    expect(within(block).getByRole("button", { name: /Сменить пароль/ })).toBeInTheDocument();
+    expect(within(block).getByRole("button", { name: /Удалить аккаунт/ })).toBeInTheDocument();
+    expect(screen.queryByText("Начальная настройка")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Открыть настройку" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Платежи и доходы" })).toBeNull();
+  });
+  it("shows a sign-out button on every screen and ends the session", async () => {
+    await open();
+    expect(getToken()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Выйти" }));
+    await waitFor(() => expect(getToken()).toBeNull());
+  });
+});
+
+describe("operations", () => {
+  beforeEach(() => {
+    db.transactions.unshift(
+      leg("pa", "acc-kaspi", -50_000, "g1"),
+      leg("pb", "acc-halyk", 50_000, "g1"),
+    );
+  });
+  afterEach(() => {
+    db.transactions = db.transactions.filter((t) => !["pa", "pb"].includes(t.id));
+  });
+  it("opens with the filter from the address already chosen", async () => {
+    await open("/navigator?tab=transactions&kind=transfers&month=all");
+    expect(await screen.findByText("Перевод pa")).toBeInTheDocument();
+    expect(screen.getByLabelText("Тип")).toHaveValue("transfers");
+    expect(screen.getByLabelText("Месяц")).toHaveValue("all");
+    // an ordinary purchase is not a transfer
+    expect(document.querySelector(".nv-ops")?.textContent).not.toContain("Glovo");
+    // choosing another filter is written back to the address
+    fireEvent.change(screen.getByLabelText("Тип"), { target: { value: "" } });
+    expect(window.location.search).not.toContain("kind=");
+  });
+  it("shows only operations with an unconfirmed category when asked by the address", async () => {
+    db.transactions.unshift({
+      ...leg("pc", "acc-kaspi", -700, "x"),
+      transferGroup: null,
+      kind: "expense",
+      internal: false,
+      needsReview: true,
+      merchant: "Неясный магазин",
+    });
+    try {
+      await open("/navigator?tab=transactions&review=1&month=all");
+      expect(await screen.findByText("Неясный магазин")).toBeInTheDocument();
+      expect(screen.queryByText("Перевод pa")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Показать все операции" }));
+      expect(await screen.findByText("Перевод pa")).toBeInTheDocument();
+    } finally {
+      db.transactions = db.transactions.filter((t) => t.id !== "pc");
+    }
+  });
+  it("names an account by its type in the choices", async () => {
+    await open("/navigator?tab=transactions");
+    const select = await screen.findByLabelText("Счёт");
+    const options = within(select)
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(options.some((t) => t?.includes("обычный счёт"))).toBe(true);
+    expect(options.some((t) => t?.includes("депозит"))).toBe(true);
+  });
+  it("goes from one leg of a transfer to the other", async () => {
+    await open("/navigator?tab=transactions&kind=transfers&month=all");
+    await screen.findByText("Перевод pa");
+    const link = screen.getAllByRole("button", { name: /Парная операция/ })[0];
+    fireEvent.click(link);
+    const d = await screen.findByRole("dialog");
+    expect(d.textContent).toMatch(/Перевод p[ab]/);
+    expect(window.location.search).toMatch(/op=p[ab]/);
+    // from the card the first leg can be opened again
+    fireEvent.click(within(d).getByRole("button", { name: "Открыть парную операцию" }));
+    await waitFor(() => expect(window.location.search).toMatch(/op=p[ab]/));
+  });
+});
+
+describe("hints", () => {
+  it("a target of a card names the view and its filters", () => {
+    expect(parseTarget("transactions?kind=transfers&month=all")).toEqual({
+      tab: "transactions",
+      extra: { kind: "transfers", month: "all" },
+    });
+    expect(parseTarget("goals")).toEqual({ tab: "goals", extra: {} });
+  });
+});
+
+describe("production build", () => {
+  it("has no demo mode, no switch and ignores ?mode=demo", async () => {
+    vi.stubEnv("VITE_APP_ENV", "production");
+    await open("/navigator?mode=demo");
+    expect(screen.queryByRole("button", { name: "Демо" })).toBeNull();
+    expect(screen.queryByTestId("nav-mode-label")).toBeNull();
+    expect(screen.queryByText(/ДЕМО/)).toBeNull();
+  });
+  it("without a session asks to sign in and does not offer the demo", async () => {
+    vi.stubEnv("VITE_APP_ENV", "production");
+    window.history.replaceState(null, "", "/navigator?mode=demo");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Navigator />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Войдите, чтобы увидеть свои данные")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /демо/i })).toBeNull();
+  });
+});

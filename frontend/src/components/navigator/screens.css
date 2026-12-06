@@ -1290,3 +1290,70 @@
 .navigator .nav-faq-item p {
   margin: 0 0 12px;
 }
+
+/* ---- profile: the security block is a section of its own */
+.navigator .nav-security {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 2px solid var(--nv-ink);
+}
+.navigator .nav-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* ---- operations: the paired leg of a transfer and the filter that was set from a link */
+.navigator .nv-op-cell {
+  min-width: 0;
+}
+.navigator .nv-op-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--nv-ok-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.navigator .nv-op-pair:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.navigator .nv-ops li.nv-marked .nv-op {
+  background: var(--nv-ok-soft);
+  box-shadow: inset 4px 0 0 var(--nv-progress);
+}
+.navigator .nv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--nv-hero-line);
+  border-radius: 30px;
+  background: var(--nv-hero-paper);
+  color: var(--nv-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.navigator .nv-chip button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  font-weight: 600;
+  cursor: pointer;
+}

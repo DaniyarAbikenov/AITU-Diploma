@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { User } from "@/api/types";
+import { isProduction } from "./env";
 
 // Mock auth: token + profile in sessionStorage (cleared with the tab).
 // Real backend should set an httpOnly cookie instead — see docs/decisions.md.
@@ -21,7 +22,7 @@ function write(s: Session | null) {
 
 export const getToken = () => (typeof window === "undefined" ? null : read()?.token ?? null);
 
-const REAL = (import.meta.env.VITE_API_MODE as string | undefined) === "real";
+const REAL = isProduction() || (import.meta.env.VITE_API_MODE as string | undefined) === "real";
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 async function authCall(path: string, payload: unknown): Promise<Session> {

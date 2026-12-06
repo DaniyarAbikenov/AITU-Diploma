@@ -16,11 +16,11 @@ import { formatDay } from "@/lib/navigator-live";
 import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { KztHint, Missing } from "./common";
-import { PaymentsLink } from "./PaymentsLink";
 import { PlanBasisPanel } from "./PlanBasis";
 import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { PrivacyPanel } from "./PrivacyPanel";
-import { SharingPanel, StaffLink } from "./SharingPanel";
+import { StaffLink } from "./SharingPanel";
+import { SecurityPanel } from "./SecurityPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
@@ -154,26 +154,15 @@ export function LiveProfile({ me, accounts, obligations, today, notify, go }: Li
           </ol>
         </details>
       </Panel>
-      <PaymentsLink
-        title="Обязательные платежи и доходы"
-        text="Они добавляются и меняются в одном месте, в «Плане»."
-        go={go}
-      />
       <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
       <BankReportPanel />
-      <Panel title={ru.onboarding.setupTitle}>
-        <p className="nav-small">{ru.onboarding.setupText}</p>
-        <a className="nav-secondary" href="/onboarding">
-          {ru.onboarding.setupLink}
-        </a>
-      </Panel>
       <CategoriesPanel notify={notify} />
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />
       <InsightSettingsPanel notify={notify} />
       <StaffLink role={me.role} />
-      <SharingPanel />
       <PrivacyPanel email={me.email} />
+      <SecurityPanel />
     </>
   );
 }
@@ -191,7 +180,8 @@ function AccountRow({
 }) {
   const qc = useQueryClient();
   const [editBalance, setEditBalance] = useState(false),
-    [editAvail, setEditAvail] = useState(false);
+    [editAvail, setEditAvail] = useState(false),
+    [editName, setEditName] = useState(false);
   const done = () => {
     qc.invalidateQueries({ queryKey: ["accounts"] });
     qc.invalidateQueries({ queryKey: ["resilience"] });
@@ -199,8 +189,9 @@ function AccountRow({
     notify(t.saved);
   };
   const patch = useMutation({
-    mutationFn: (p: Partial<Pick<Account, "kind" | "confirmed" | "currency">> & Availability) =>
-      api.updateAccount(a.id, p),
+    mutationFn: (
+      p: Partial<Pick<Account, "kind" | "confirmed" | "currency" | "bank" | "name">> & Availability,
+    ) => api.updateAccount(a.id, p),
     onSuccess: done,
   });
   const checkpoint = useMutation({
@@ -289,6 +280,13 @@ function AccountRow({
             {t.confirmAccount}
           </button>
         )}
+        <button
+          className="nav-secondary"
+          onClick={() => setEditName(!editName)}
+          aria-expanded={editName}
+        >
+          {t.editName}
+        </button>
         <button className="nav-secondary" onClick={() => setEditBalance(!editBalance)}>
           {t.setBalance}
         </button>
@@ -332,6 +330,32 @@ function AccountRow({
               </button>
             )}
           </div>
+        </form>
+      )}
+      {editName && (
+        <form
+          className="nav-form"
+          aria-label={`${t.editName}: ${a.name}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            patch.mutate(
+              { bank: String(f.get("bank")).trim(), name: String(f.get("name")).trim() },
+              { onSuccess: () => setEditName(false) },
+            );
+          }}
+        >
+          <label className="nav-field">
+            {t.bank}
+            <input name="bank" required maxLength={80} defaultValue={a.bank} />
+          </label>
+          <label className="nav-field">
+            {t.accountName}
+            <input name="name" required maxLength={120} defaultValue={a.name} />
+          </label>
+          <button className="nav-primary" disabled={patch.isPending}>
+            {ru.common.save}
+          </button>
         </form>
       )}
       {editBalance && (

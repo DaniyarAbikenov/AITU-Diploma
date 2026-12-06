@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Lock } from "lucide-react";
-import { api } from "@/api/client";
+import { api, q } from "@/api/client";
 import type { ImportPreview, ImportReport } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
+import { demoEnabled } from "@/lib/env";
 import { formatDay } from "@/lib/navigator-live";
 import { moneyIn } from "../model";
 import { Panel, Progress } from "../shared";
+import { accountTypeLabel } from "./account-label";
 import { confirmed } from "./hooks";
 
 const t = ru.imp;
@@ -16,6 +18,7 @@ const BANKS = ["Kaspi Bank", "Halyk Bank", "Freedom Bank"];
  * confirm → report. Nothing is written before the confirmation. */
 export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) {
   const qc = useQueryClient();
+  const own = useQuery(q.accounts); // the type of an account («депозит» or «обычный счёт») is not in the preview
   const [bank, setBank] = useState(BANKS[0]),
     [file, setFile] = useState<File | null>(null),
     [drag, setDrag] = useState(false),
@@ -115,7 +118,11 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
                 {preview.accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {bankName(a.bank)} · {a.name}
-                    {a.numberMask ? ` ${a.numberMask}` : ""} ({a.currency})
+                    {a.numberMask ? ` ${a.numberMask}` : ""}
+                    {own.data?.find((x) => x.id === a.id)
+                      ? ` · ${accountTypeLabel(own.data.find((x) => x.id === a.id)!)}`
+                      : ""}{" "}
+                    ({a.currency})
                   </option>
                 ))}
                 <option value="new">{t.newAccount}</option>
@@ -191,15 +198,17 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
                   e.target.value = "";
                 }}
               />
-              <button
-                className="nav-text-button"
-                type="button"
-                onClick={() =>
-                  confirmed(t.syntheticConfirm) && run.mutate({ f: null, target: "auto" })
-                }
-              >
-                {t.synthetic}
-              </button>
+              {demoEnabled() && (
+                <button
+                  className="nav-text-button"
+                  type="button"
+                  onClick={() =>
+                    confirmed(t.syntheticConfirm) && run.mutate({ f: null, target: "auto" })
+                  }
+                >
+                  {t.synthetic}
+                </button>
+              )}
             </>
           )}
         </div>

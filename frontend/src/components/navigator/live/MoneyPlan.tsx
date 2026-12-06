@@ -20,7 +20,10 @@ function Split({ items }: { items: SplitItem[] }) {
     <>
       {items.map((x) => (
         <div className="nav-account" key={x.type + x.id + x.name}>
-          <span>{x.name}</span>
+          <span>
+            {t.splitKind[x.type]}: {x.name}
+            {x.rule && <small className="nav-small"> · {t.splitRule(x.rule)}</small>}
+          </span>
           <strong>{money(x.amount)}</strong>
         </div>
       ))}

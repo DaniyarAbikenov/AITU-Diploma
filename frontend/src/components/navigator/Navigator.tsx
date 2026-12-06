@@ -4,12 +4,14 @@ import { DemoNavigator } from "./DemoNavigator";
 import { LiveNavigator } from "./live/LiveNavigator";
 import type { NavMode } from "./NavigatorFrame";
 import { DayProvider } from "./screens/DayDialog";
+import { demoEnabled } from "@/lib/env";
 import { writeUrl } from "./url-state";
 import "./navigator.css";
 
 const MODE_KEY = "financial-life-navigator-mode";
 
 function storedMode(): NavMode | null {
+  if (!demoEnabled()) return "live"; // production: only the user's own data, whatever ?mode= or the stored choice says
   const fromUrl = new URLSearchParams(window.location.search).get("mode");
   if (fromUrl === "demo" || fromUrl === "live") return fromUrl;
   try {
@@ -29,7 +31,7 @@ export function Navigator() {
   const [chosen, setChosen] = useState<NavMode | null>(() =>
     typeof window === "undefined" ? null : storedMode(),
   );
-  const mode: NavMode = chosen ?? (session ? "live" : "demo");
+  const mode: NavMode = !demoEnabled() ? "live" : (chosen ?? (session ? "live" : "demo"));
   const onMode = (m: NavMode) => {
     setChosen(m);
     // a reload or a shared link keeps the mode that is on screen

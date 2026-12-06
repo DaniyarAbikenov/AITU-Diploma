@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { ru } from "@/i18n/ru";
 import { getRole, signIn } from "@/lib/auth";
+import { demoEnabled } from "@/lib/env";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -80,8 +81,13 @@ function Login() {
             {t.login}
           </button>
           <p className="nav-small">
-            {t.noAccount} <Link to="/register">{t.register}</Link> ·{" "}
-            <a href="/navigator?mode=demo">{t.demo}</a>
+            {t.noAccount} <Link to="/register">{t.register}</Link>
+            {demoEnabled() && (
+              <>
+                {" "}
+                · <a href="/navigator?mode=demo">{t.demo}</a>
+              </>
+            )}
           </p>
         </form>
       </div>
