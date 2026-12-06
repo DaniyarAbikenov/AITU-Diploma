@@ -59,7 +59,7 @@ def account_out(db: Session, a: Account) -> AccountOut:
             eff_date > since)) or 0
         current = to_major(a.balance_minor + int(delta))
     out = AccountOut(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency, balance=to_major(a.balance_minor),
-                     kind=a.kind, confirmed=a.confirmed, countTopups=a.count_topups, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
+                     kind=a.kind, confirmed=a.confirmed, countTopups=a.count_topups, forGoals=a.for_goals, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
                      currentBalance=current)
     r = fx.latest(db, a.currency)
     if r is not None and a.currency != "KZT":
@@ -81,6 +81,16 @@ def account_out(db: Session, a: Account) -> AccountOut:
             out.frozenKzt = to_major(round(frozen * r.rate))
             out.availableKzt = to_major(round((now_minor - frozen) * r.rate))
     return out
+
+
+def is_saving(a: Account) -> bool:
+    """Money kept aside: a savings or deposit account, or any account the user marked as one for goals."""
+    return a.kind in ("savings", "deposit") or a.for_goals
+
+
+def is_liquid(a: Account) -> bool:
+    """Spendable pool: current and cash accounts, except those marked for goals."""
+    return a.kind in ("current", "cash") and not a.for_goals
 
 
 def frozen_minor(a: Account, balance_minor: int, today: date | None = None) -> int:

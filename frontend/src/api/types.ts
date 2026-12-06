@@ -27,6 +27,9 @@ export interface Account {
   kind?: AccountKind | null; confirmed?: boolean;
   /** Savings or deposit: transfers into this account count as spending. */
   countTopups?: boolean;
+  /** Money for goals: stays in capital but is not spendable (not in the liquid pool, Safe-to-Spend or the forecast).
+   * Putting money in for a goal is never spending. */
+  forGoals?: boolean;
   /** false: no checkpoint or statement balance, `balance` is a placeholder and must not be shown as 0. */
   balanceKnown?: boolean; balanceAsOf?: string | null; balanceSource?: "manual" | "statement" | null;
   /** Checkpoint plus manual operations after it; null when the balance is unknown. */
@@ -34,7 +37,7 @@ export interface Account {
 }
 export type Availability = Partial<Pick<Account, "frozenUntil" | "interestRate" | "earlyWithdrawal">> & { frozenAmount?: number | null };
 export interface SavingsMask { id: string; pattern: string; operations: number }
-export interface AccountIn extends Availability { bank: string; name: string; kind: AccountKind; currency?: AccountCurrency; balance?: number | null; balanceAsOf?: string | null }
+export interface AccountIn extends Availability { bank: string; name: string; kind: AccountKind; currency?: AccountCurrency; balance?: number | null; balanceAsOf?: string | null; forGoals?: boolean }
 export interface TransferPairIn { transactionId: string; accountId: string; amount?: number | null; createMissing?: boolean }
 export interface TransferIn { fromAccountId: string; toAccountId: string; amount: number; toAmount?: number | null; date: string; note?: string | null; requestId: string; goalId?: string | null }
 export interface TransferCandidate { outId: string; inIds: string[] }

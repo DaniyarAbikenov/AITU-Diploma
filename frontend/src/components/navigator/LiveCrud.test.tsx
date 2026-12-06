@@ -485,6 +485,25 @@ describe("goals", () => {
   });
 });
 
+describe("account for goals", () => {
+  it("is offered first in the invest dialog and marked", async () => {
+    Object.assign(accounts[0], { forGoals: true });
+    try {
+      await open("Цели");
+      fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
+      const d = within(dialog());
+      const to = d.getByLabelText("На счёт (куда)") as HTMLSelectElement;
+      expect(to.value).toBe(accounts[0].id);
+      expect(to.options[0].textContent).toContain("для целей");
+      expect((d.getByLabelText("Со счёта (откуда)") as HTMLSelectElement).value).toBe(
+        accounts[1].id,
+      );
+    } finally {
+      Object.assign(accounts[0], { forGoals: false });
+    }
+  });
+});
+
 describe("goal of a transfer", () => {
   it("offers the goal for a new transfer and keeps the choice", async () => {
     await open();

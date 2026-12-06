@@ -18,6 +18,7 @@ from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction,
 from app.schemas import InModel, Ok
 from app.services import basis
 from app.services import money_plan as svc
+from app.services.accounts import is_liquid
 
 router = APIRouter(tags=["planning"])
 PROPOSAL_DAYS = 14
@@ -55,7 +56,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     ev = svc.everyday_fact(s)
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
-                  if a.kind in ("current", "cash") and a.currency != "KZT")
+                  if is_liquid(a) and a.currency != "KZT")
     expected = [] if st is None else svc.expected_incomes(s, st.until)
     return {
         "asOf": s.as_of.isoformat(),

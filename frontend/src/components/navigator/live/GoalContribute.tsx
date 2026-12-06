@@ -30,9 +30,17 @@ export function ContributeDialog({
 }) {
   const canMove = accounts.length > 1;
   const [mode, setMode] = useState<"transfer" | "word">(canMove ? "transfer" : "word");
-  const target = accounts.find((a) => SAVING.includes(a.kind ?? "")) ?? accounts[1];
+  // the account for goals is offered first, then any savings account, then the second account
+  const target =
+    accounts.find((a) => a.forGoals) ??
+    accounts.find((a) => SAVING.includes(a.kind ?? "")) ??
+    accounts[1];
   const [from, setFrom] = useState(
-    () => (accounts.find((a) => a.id !== target?.id && a.kind === "current") ?? accounts[0])?.id,
+    () =>
+      (
+        accounts.find((a) => a.id !== target?.id && a.kind === "current" && !a.forGoals) ??
+        accounts[0]
+      )?.id,
   );
   const [to, setTo] = useState(target?.id);
   const [requestId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
@@ -67,15 +75,23 @@ export function ContributeDialog({
       notify(t.done);
     },
   );
-  const select = (label: string, value: string | undefined, set: (v: string) => void) => (
+  const select = (
+    label: string,
+    value: string | undefined,
+    set: (v: string) => void,
+    goalsFirst = false,
+  ) => (
     <label className="nav-field">
       {label}
       <select value={value} onChange={(e) => set(e.target.value)}>
-        {accounts.map((a) => (
-          <option key={a.id} value={a.id}>
-            {accountLabel(a)}
-          </option>
-        ))}
+        {[...accounts]
+          .sort((x, y) => (goalsFirst ? Number(!!y.forGoals) - Number(!!x.forGoals) : 0))
+          .map((a) => (
+            <option key={a.id} value={a.id}>
+              {accountLabel(a)}
+              {a.forGoals ? ` · ${ru.savings.forGoalsOption}` : ""}
+            </option>
+          ))}
       </select>
     </label>
   );
@@ -115,7 +131,7 @@ export function ContributeDialog({
             {transfer && (
               <>
                 {select(ru.dep.transferFrom, from, setFrom)}
-                {select(ru.dep.transferTo, to, setTo)}
+                {select(ru.dep.transferTo, to, setTo, true)}
               </>
             )}
             <label className="nav-field">

@@ -153,7 +153,7 @@ export function deleteSavingsMask(id: string): SavingsMask[] {
 }
 export function createAccount(a: AccountIn): Account {
   const acc: Account = { id: "acc-" + Date.now(), bank: a.bank, name: a.name, kind: a.kind, currency: a.currency ?? "KZT", balance: a.balance ?? 0,
-    confirmed: true, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };
+    confirmed: true, forGoals: !!a.forGoals, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };
   const r = acc.currency === "KZT" ? 1 : rates.rates.find((x) => x.currency === acc.currency)?.rate;
   if (r && acc.currency !== "KZT") Object.assign(acc, { rate: r, rateDate: AS_OF, rateStale: true });
   if (r && a.balance != null) Object.assign(acc, { balanceKzt: Math.round(a.balance * r), currentBalanceKzt: Math.round(a.balance * r) });

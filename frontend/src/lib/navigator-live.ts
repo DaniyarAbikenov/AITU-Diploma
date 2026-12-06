@@ -26,10 +26,12 @@ export type LiveSnapshot = {
   usable: Account[];
   /** Accounts that still need the user's confirmation, type or balance. */
   needsAttention: Account[];
-  /** Money on confirmed current and cash accounts, or null when there is none. */
+  /** Spendable money on confirmed current and cash accounts (not those for goals), or null when there is none. */
   liquid: number | null;
-  /** Money on confirmed savings accounts, or null when there is none. */
+  /** Money on confirmed savings accounts and accounts for goals, or null when there is none. */
   savings: number | null;
+  /** Money on accounts marked "for goals": part of `total` and `savings`, never of `liquid`. */
+  onGoalAccounts: number;
   total: number | null;
   confirmedPayments: Obligation[];
   confirmedIncomes: IncomeSource[];
@@ -67,8 +69,12 @@ export function liveSnapshot(input: {
 }): LiveSnapshot {
   const usable = input.accounts.filter(usableAccount);
   const needsAttention = input.accounts.filter((a) => !usableAccount(a));
-  const liquidAccounts = usable.filter((a) => a.kind === "current" || a.kind === "cash");
-  const savingsAccounts = usable.filter((a) => a.kind === "savings" || a.kind === "deposit");
+  const liquidAccounts = usable.filter(
+    (a) => (a.kind === "current" || a.kind === "cash") && !a.forGoals,
+  );
+  const savingsAccounts = usable.filter(
+    (a) => a.kind === "savings" || a.kind === "deposit" || a.forGoals,
+  );
   // the liquid pool and the reserve take only available money; frozen deposits stay in capital (total)
   const liquid = sumAvailable(liquidAccounts),
     savings = sumAvailable(savingsAccounts);
@@ -117,6 +123,7 @@ export function liveSnapshot(input: {
     needsAttention,
     liquid,
     savings,
+    onGoalAccounts: usable.filter((a) => a.forGoals).reduce((s, a) => s + (accountKzt(a) ?? 0), 0),
     total: sum(usable),
     confirmedPayments,
     confirmedIncomes,

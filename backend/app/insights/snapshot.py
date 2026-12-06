@@ -218,18 +218,18 @@ class Snapshot:
 
     @cached_property
     def savings_available_minor(self) -> int | None:
-        accs = [a for a in self.usable_accounts if a.kind in ("savings", "deposit")]
+        accs = [a for a in self.usable_accounts if acc_svc.is_saving(a)]
         return sum(self.available_kzt_minor(a) for a in accs) if accs else None
 
     @cached_property
     def savings_total_minor(self) -> int | None:
-        accs = [a for a in self.usable_accounts if a.kind in ("savings", "deposit")]
+        accs = [a for a in self.usable_accounts if acc_svc.is_saving(a)]
         return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in accs) if accs else None
 
     # ---- derived, single source of truth with the overview
     @cached_property
     def liquid_minor(self) -> int | None:
-        accs = [a for a in self.usable_accounts if a.kind in ("current", "cash")]
+        accs = [a for a in self.usable_accounts if acc_svc.is_liquid(a)]
         return sum(self.available_kzt_minor(a) for a in accs) if accs else None
 
     @cached_property

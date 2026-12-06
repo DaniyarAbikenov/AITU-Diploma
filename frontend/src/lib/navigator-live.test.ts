@@ -47,6 +47,23 @@ describe("liveSnapshot", () => {
     expect(s.total).toBeNull();
     expect(s.needsAttention).toHaveLength(3);
   });
+  it("keeps an account for goals in capital but out of the spendable pool", () => {
+    const s = liveSnapshot({
+      today: "2026-11-28",
+      me,
+      accounts: [
+        acc({ id: "cur", balance: 200_000 }),
+        acc({ id: "box", name: "Накопления", kind: "deposit", balance: 300_000, forGoals: true }),
+        acc({ id: "odd", kind: "current", balance: 50_000, forGoals: true }),
+      ],
+      obligations: [],
+      incomes: [],
+    });
+    expect(s.liquid).toBe(200_000);
+    expect(s.total).toBe(550_000);
+    expect(s.savings).toBe(350_000);
+    expect(s.onGoalAccounts).toBe(350_000);
+  });
   it("uses current and cash accounts for Safe-to-Spend and savings for the reserve", () => {
     const s = liveSnapshot({
       today: "2026-11-21",

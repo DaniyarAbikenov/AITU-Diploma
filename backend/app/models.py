@@ -72,6 +72,9 @@ class Account(Base):
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # transfers into this savings or deposit account count as spending
     count_topups: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # an account for goals: the user's money for goals (capital) that is not spendable (not in the liquid pool,
+    # Safe-to-Spend or the forecast start balance), with no freeze date. Putting money in for a goal is never spending.
+    for_goals: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class AuthSession(Base):

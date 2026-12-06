@@ -153,6 +153,8 @@ def _balance_kzt(db: Session, accounts: list[Account]) -> int:
 
     total = 0
     for a in accounts:
+        if a.for_goals:  # money for goals is the user's, but not the pool the forecast spends from
+            continue
         available = a.balance_minor - frozen_minor(a, a.balance_minor)  # frozen deposits are not spendable money
         kzt = fx.to_kzt_minor(available, fx.latest(db, a.currency))
         total += kzt or 0

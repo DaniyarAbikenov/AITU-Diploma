@@ -24,7 +24,7 @@ import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
-import { CountTopups, SavingsMasks } from "./SavingsRules";
+import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
 import { CategoriesPanel } from "./Categories";
 
 const t = ru.live.profile;
@@ -204,6 +204,7 @@ function AccountRow({
           {a.numberMask ? ` ${a.numberMask}` : ""}
         </strong>{" "}
         {!a.confirmed && <span className="nav-pill warn">{t.notConfirmed}</span>}
+        {a.forGoals && <span className="nav-pill ok">{ru.savings.forGoalsBadge}</span>}
         <p className="nav-small">
           {a.balanceKnown === false || !a.balanceAsOf
             ? t.balanceUnknown
@@ -214,6 +215,7 @@ function AccountRow({
               }`}
         </p>
         <KztHint a={a} />
+        <ForGoals a={a} notify={notify} />
         <CountTopups a={a} notify={notify} />
         {(a.frozenAmount ?? 0) > 0 && a.frozenUntil && (
           <p className="nav-small">
@@ -486,6 +488,7 @@ function NewAccount({ today, notify }: { today: string; notify: (m: string) => v
           currency: String(f.get("currency")) as AccountCurrency,
           balance: opt(f.get("balance")),
           balanceAsOf: String(f.get("asOf") || today),
+          forGoals: f.get("forGoals") === "on",
           ...availabilityFrom(f),
         });
       }}
@@ -531,6 +534,11 @@ function NewAccount({ today, notify }: { today: string; notify: (m: string) => v
         {t.balanceDate}
         <input name="asOf" type="date" max={today} defaultValue={today} />
       </label>
+      <label className="nav-checkbox">
+        <input name="forGoals" type="checkbox" />
+        {ru.savings.forGoals}
+      </label>
+      <p className="nav-small">{ru.savings.forGoalsHint}</p>
       <details>
         <summary>{ru.dep.availability}</summary>
         <AvailabilityFields />

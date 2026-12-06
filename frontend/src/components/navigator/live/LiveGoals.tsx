@@ -14,7 +14,8 @@ import type { LiveGoal, LiveProps } from "./types";
 const t = ru.live.goals;
 
 /** Goals from /api/v1/goals only: no demo goals here, amounts and dates come from the user. */
-export function LiveGoals({ goals, accounts, today, notify, go }: LiveProps) {
+export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProps) {
+  const onGoalAccounts = snap.onGoalAccounts;
   const qc = useQueryClient();
   const [formOpen, setFormOpen] = useState(false),
     [name, setName] = useState(""),
@@ -76,7 +77,9 @@ export function LiveGoals({ goals, accounts, today, notify, go }: LiveProps) {
     <GoalsScreen
       summary={
         goals.length
-          ? `Целей: ${goals.length} · накоплено ${money(goals.reduce((a, g) => a + g.saved, 0))}`
+          ? `Целей: ${goals.length} · накоплено ${money(goals.reduce((a, g) => a + g.saved, 0))}${
+              onGoalAccounts > 0 ? ` · ${ru.savings.onGoalAccounts(money(onGoalAccounts))}` : ""
+            }`
           : ""
       }
       actions={

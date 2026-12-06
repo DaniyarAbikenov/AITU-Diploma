@@ -106,6 +106,7 @@ class AccountOut(BaseModel):
     # availability: frozen money stays in capital but not in the liquid pool until frozenUntil
     frozenUntil: str | None = None
     countTopups: bool = False  # transfers into this savings or deposit account count as spending
+    forGoals: bool = False  # money for goals: in capital, not spendable; top-ups are never spending
     frozenAmount: int | float | None = None  # in the account currency, 0 when nothing is frozen today
     availableBalance: int | float | None = None
     frozenKzt: int | float | None = None
@@ -127,6 +128,7 @@ class AccountIn(InModel):
     balance: float | None = Field(default=None, ge=-1e12, le=1e12)
     balanceAsOf: IsoDate | None = None
     countTopups: bool = False
+    forGoals: bool = False
 
 
 class AccountPatch(InModel):
@@ -137,6 +139,7 @@ class AccountPatch(InModel):
     currency: Currency | None = None
     confirmed: bool | None = None
     countTopups: bool | None = None
+    forGoals: bool | None = None
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)

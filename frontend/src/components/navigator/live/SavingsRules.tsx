@@ -14,7 +14,7 @@ export function CountTopups({ a, notify }: { a: Account; notify: (m: string) => 
     (countTopups: boolean) => api.updateAccount(a.id, { countTopups }),
     () => notify(ru.crud.saved),
   );
-  if (a.kind !== "savings" && a.kind !== "deposit") return null;
+  if ((a.kind !== "savings" && a.kind !== "deposit") || a.forGoals) return null;
   return (
     <div className="nav-small">
       <label className="nav-checkbox">
@@ -28,6 +28,30 @@ export function CountTopups({ a, notify }: { a: Account; notify: (m: string) => 
         {t.count}
       </label>
       {a.countTopups && <p className="nav-small">{t.countHint}</p>}
+      <FormError error={save.error} />
+    </div>
+  );
+}
+
+/** Mark the account as money for goals: in capital, not spendable, top-ups are never spending. */
+export function ForGoals({ a, notify }: { a: Account; notify: (m: string) => void }) {
+  const save = useWrite(
+    (forGoals: boolean) => api.updateAccount(a.id, { forGoals }),
+    () => notify(ru.crud.saved),
+  );
+  return (
+    <div className="nav-small">
+      <label className="nav-checkbox">
+        <input
+          type="checkbox"
+          checked={!!a.forGoals}
+          disabled={save.isPending}
+          onChange={(e) => save.mutate(e.target.checked)}
+          aria-label={`${t.forGoals}: ${a.name}`}
+        />
+        {t.forGoals}
+      </label>
+      {a.forGoals && <p className="nav-small">{t.forGoalsHint}</p>}
       <FormError error={save.error} />
     </div>
   );

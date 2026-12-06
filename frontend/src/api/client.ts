@@ -38,7 +38,7 @@ export const api = {
   addSavingsMask: (pattern: string) => call<T.SavingsMask[]>("/savings-masks", () => m.addSavingsMask(pattern), body("POST", { pattern })),
   deleteSavingsMask: (id: string) => call<T.SavingsMask[]>(`/savings-masks/${id}`, () => m.deleteSavingsMask(id), { method: "DELETE" }),
   createAccount: (a: T.AccountIn) => call<T.Account>("/accounts", () => m.createAccount(a), body("POST", a)),
-  updateAccount: (id: string, patch: Partial<Pick<T.Account, "bank" | "name" | "kind" | "confirmed" | "currency" | "countTopups">> & T.Availability) =>
+  updateAccount: (id: string, patch: Partial<Pick<T.Account, "bank" | "name" | "kind" | "confirmed" | "currency" | "countTopups" | "forGoals">> & T.Availability) =>
     call<T.Account>("/accounts/" + id, () => Object.assign(m.accounts.find((a) => a.id === id)!, patch), body("PATCH", patch)),
   addCheckpoint: (id: string, cp: { balance: number; asOf: string; source?: "manual" | "statement" }) =>
     call<T.Account>(`/accounts/${id}/checkpoints`, () => m.addCheckpoint(id, cp), body("POST", cp)),

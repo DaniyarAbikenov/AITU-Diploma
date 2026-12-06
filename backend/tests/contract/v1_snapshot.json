@@ -131,6 +131,7 @@
    "currentBalance": "integer | null | number?",
    "currentBalanceKzt": "integer | null | number?",
    "earlyWithdrawal": "enum(lose_interest,no,yes) | null?",
+   "forGoals": "boolean?",
    "frozenAmount": "integer | null | number?",
    "frozenKzt": "integer | null | number?",
    "frozenUntil": "null | string?",

@@ -182,7 +182,7 @@ def _own_account(db: Session, u: User, account_id: int) -> Account:
 def create_account(body: AccountIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """An account the user adds by hand (for example cash). It is confirmed by definition."""
     a = Account(user_id=u.id, bank=body.bank.strip(), name=body.name.strip(), currency=body.currency, kind=body.kind,
-                confirmed=True, balance_minor=0, count_topups=body.countTopups)
+                confirmed=True, balance_minor=0, count_topups=body.countTopups, for_goals=body.forGoals)
     _apply_availability(a, body, body.model_fields_set)
     db.add(a)
     db.flush()
@@ -197,7 +197,7 @@ def create_account(body: AccountIn, u: User = Depends(current_user), db: Session
 def update_account(account_id: PathId, body: AccountPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     a = _own_account(db, u, account_id)
     for field, attr in (("bank", "bank"), ("name", "name"), ("kind", "kind"), ("currency", "currency"),
-                        ("confirmed", "confirmed"), ("countTopups", "count_topups")):
+                        ("confirmed", "confirmed"), ("countTopups", "count_topups"), ("forGoals", "for_goals")):
         value = getattr(body, field)
         if value is not None:
             setattr(a, attr, value.strip() if isinstance(value, str) and field in ("bank", "name") else value)

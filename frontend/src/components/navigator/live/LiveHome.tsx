@@ -27,7 +27,10 @@ function Accounts({ snap, obligations }: LiveProps) {
         <div className="nav-account" key={a.id}>
           <span>
             {bankName(a.bank)} · {a.name}{" "}
-            <small className="nav-small">({ru.accountKind[a.kind!]})</small>
+            <small className="nav-small">
+              ({ru.accountKind[a.kind!]}
+              {a.forGoals ? `, ${ru.savings.forGoalsBadge}` : ""})
+            </small>
           </span>
           <strong>
             {moneyIn(accountNow(a), a.currency)}
@@ -36,6 +39,12 @@ function Accounts({ snap, obligations }: LiveProps) {
           </strong>
         </div>
       ))}
+      {snap.onGoalAccounts > 0 && (
+        <div className="nav-account">
+          <span>{ru.savings.onGoalAccounts("")}</span>
+          <strong>{money(snap.onGoalAccounts)}</strong>
+        </div>
+      )}
       {snap.frozen > 0 && (
         <>
           <div className="nav-account">
