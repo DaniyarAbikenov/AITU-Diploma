@@ -4,6 +4,7 @@ import { DemoNavigator } from "./DemoNavigator";
 import { LiveNavigator } from "./live/LiveNavigator";
 import type { NavMode } from "./NavigatorFrame";
 import { DayProvider } from "./screens/DayDialog";
+import { writeUrl } from "./url-state";
 import "./navigator.css";
 
 const MODE_KEY = "financial-life-navigator-mode";
@@ -31,6 +32,8 @@ export function Navigator() {
   const mode: NavMode = chosen ?? (session ? "live" : "demo");
   const onMode = (m: NavMode) => {
     setChosen(m);
+    // a reload or a shared link keeps the mode that is on screen
+    writeUrl({ mode: m }, "replace");
     try {
       window.localStorage.setItem(MODE_KEY, m);
     } catch {

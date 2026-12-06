@@ -68,22 +68,12 @@ export const PHONE_SECTIONS = SECTIONS.filter((s) =>
 export const MORE_TABS: Tab[] = ["goals", "profile"];
 export const sectionOf = (tab: Tab) =>
   (PLAN_VIEWS as readonly Tab[]).includes(tab) ? "plan" : tab;
-/** The view named in ?tab= (old page URLs redirect there; "plan" opens its first view), otherwise the overview. */
-export const initialTab = (): Tab => {
-  const v =
-    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
-  if (v === "plan") return PLAN_VIEWS[0];
-  // the former "Calendar" section is the grid of "Dates"
-  if (v === "calendar") return "dates";
-  return tabs.some((t) => t.id === v) ? (v as Tab) : "home";
-};
 export type DatesView = "feed" | "grid";
-/** A phone starts with the feed, a wide screen with the grid and the list beside it; old calendar links ask for the grid. */
-export const initialDatesView = (): DatesView => {
-  if (typeof window === "undefined") return "grid";
-  if (new URLSearchParams(window.location.search).get("tab") === "calendar") return "grid";
-  return window.matchMedia?.("(max-width: 650px)").matches ? "feed" : "grid";
-};
+/** A phone starts with the feed, a wide screen with the grid and the list beside it. */
+export const initialDatesView = (): DatesView =>
+  typeof window !== "undefined" && window.matchMedia?.("(max-width: 650px)").matches
+    ? "feed"
+    : "grid";
 export type Modal =
   | { type: "transaction"; entry?: NavTransaction }
   | { type: "transfer"; goal: NavGoal }

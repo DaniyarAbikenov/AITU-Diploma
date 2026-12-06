@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { addDays } from "@/lib/safe-to-spend";
-import { compact, initialDatesView, money, type DatesView } from "../model";
+import { compact, initialDatesView, money } from "../model";
+import { useUrlDatesView } from "../url-state";
 import { DayButton } from "../screens/DayButton";
 import { DatesScreen, MonthGrid, type CalendarCell } from "../screens/DatesScreen";
 import { EventList } from "../screens/PlanScreens";
@@ -15,7 +16,7 @@ const AHEAD = 30;
 
 export function LiveDates(props: LiveProps) {
   const { obligations, incomes, planned, today, snap, go } = props;
-  const [view, setView] = useState<DatesView>(initialDatesView),
+  const [view, setView] = useUrlDatesView(initialDatesView),
     [offset, setOffset] = useState(0);
   const monthAt = (n: number) => {
     const i = +today.slice(0, 4) * 12 + +today.slice(5, 7) - 1 + n;

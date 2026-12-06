@@ -9,7 +9,8 @@ import {
 } from "@/lib/navigator";
 import { DatesScreen, MonthGrid, type CalendarCell } from "../screens/DatesScreen";
 import { EventList, Figures } from "../screens/PlanScreens";
-import { compact, initialDatesView, money, type DatesView } from "../model";
+import { compact, initialDatesView, money } from "../model";
+import { useUrlDatesView } from "../url-state";
 import { december } from "./demo-december";
 
 /** "Dates" of the demo: the same month as a feed or a grid. */
@@ -22,7 +23,7 @@ export function DemoDates({
   offset: number;
   onOffset: (n: number) => void;
 }) {
-  const [view, setView] = useState<DatesView>(initialDatesView);
+  const [view, setView] = useUrlDatesView(initialDatesView);
   const { first, year, month, days, openingBalance, events } = calendarMonth(s, offset);
   const cells: Record<number, CalendarCell[]> = {},
     riskDays: number[] = [];

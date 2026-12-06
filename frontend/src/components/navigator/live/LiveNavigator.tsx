@@ -7,7 +7,8 @@ import { ru } from "@/i18n/ru";
 import { formatDay, liveSnapshot } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
-import { initialTab, type Tab } from "../model";
+import { type Tab } from "../model";
+import { useUrlTab } from "../url-state";
 import { DayOutlet } from "../screens/DayDialog";
 import { Panel } from "../shared";
 import { LiveDates } from "./LiveDates";
@@ -33,7 +34,7 @@ export function LiveNavigator({
   onMode: (m: NavMode) => void;
   signedIn: boolean;
 }) {
-  const [tab, setTab] = useState<Tab>(initialTab),
+  const [tab, setTab] = useUrlTab(),
     [toast, setToast] = useState("");
   useEffect(() => {
     if (!toast) return;

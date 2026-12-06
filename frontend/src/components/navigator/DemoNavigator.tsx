@@ -11,7 +11,8 @@ import { DayOutlet } from "./screens/DayDialog";
 import { ReactionLayer } from "./screens/ReactionLayer";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
-import { initialTab, type Modal, type Tab } from "./model";
+import { type Modal, type Tab } from "./model";
+import { useUrlTab } from "./url-state";
 import { DemoDates } from "./tabs/DemoDates";
 import { ForecastTab } from "./tabs/ForecastTab";
 import { GoalsTab } from "./tabs/GoalsTab";
@@ -27,7 +28,7 @@ import "./navigator.css";
 export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
   const query = useQuery(q.navigator),
     qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>(initialTab),
+  const [tab, setTab] = useUrlTab(),
     [modal, setModal] = useState<Modal>(null),
     [toast, setToast] = useState(""),
     [reaction, setReaction] = useState<Reaction | null>(null),
