@@ -1,5 +1,4 @@
 """Big statements on a small host: memory stays flat, errors reach the browser readable (with CORS headers)."""
-import resource
 import subprocess
 import sys
 import uuid
@@ -34,12 +33,15 @@ def test_text_is_extracted_for_header_and_last_page_only():
 @needs_font
 def test_long_statement_is_parsed_in_flat_memory():
     data = fx.build_pdf(many=3000)  # ~200 KB, 3000+ operations
-    before = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-    p = subprocess.run([sys.executable, "-m", "app.parsers.worker", "kaspi"], input=data, capture_output=True, cwd=sandbox.ROOT, timeout=120)
+    # measured from a fresh small process: on Linux ru_maxrss of a child starts from its parent's size,
+    # and RUSAGE_CHILDREN keeps the largest child ever, so inside pytest the number would be pytest's own
+    measure = ("import resource, subprocess, sys; "
+               "subprocess.run([sys.executable, '-m', 'app.parsers.worker', 'kaspi'], check=True); "
+               "print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss, file=sys.stderr)")
+    p = subprocess.run([sys.executable, "-c", measure], input=data, capture_output=True, cwd=sandbox.ROOT, timeout=120)
     assert b'"ok"' in p.stdout[:10]
-    peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    peak = int(p.stderr.split()[-1])
     peak_mb = peak / (1024 * 1024 if sys.platform == "darwin" else 1024)
-    assert peak > before or peak_mb < 150
     assert peak_mb < 150, f"the parser process used {peak_mb:.0f} MB; a 512 MB host would run out of memory"
 
 
