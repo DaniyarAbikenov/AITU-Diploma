@@ -13,6 +13,7 @@ os.environ["MC_PATHS"] = "600"
 os.environ["SEED_DEMO"] = "1"
 os.environ["DEMO_PASSWORD"] = "demo1234"
 os.environ["NBK_RATES"] = "0"  # no network in tests
+os.environ["PRICE_STATS"] = "0"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

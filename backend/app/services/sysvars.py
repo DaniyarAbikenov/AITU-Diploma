@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.models import SystemVariable, SystemVariableVersion
 
-CATEGORIES = ("tax", "rate", "liquidity", "threshold", "other")
+CATEGORIES = ("tax", "rate", "liquidity", "threshold", "price", "other")
 
 
 def get(db: Session, key: str, default=None):
@@ -22,7 +22,7 @@ def get_many(db: Session, prefix: str) -> dict:
     return {r.key: r.value for r in rows}
 
 
-def put(db: Session, key: str, value, who_id: int, *, category: str | None = None, title_ru: str | None = None,
+def put(db: Session, key: str, value, who_id: int | None, *, category: str | None = None, title_ru: str | None = None,
         unit: str | None = None, note: str | None = None) -> SystemVariable:
     """Creates the variable or writes a new version of it. Commits are the caller's."""
     now = datetime.now(timezone.utc)

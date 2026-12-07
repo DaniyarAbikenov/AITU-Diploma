@@ -283,9 +283,11 @@
    "source": "enum(manual,statement)"
   },
   "CityPriceOut": {
-   "change": "number",
+   "asOf": "string",
+   "change": "null | number",
    "item": "string",
    "price": "integer | number",
+   "source": "string",
    "unit": "string"
   },
   "Contribution": {

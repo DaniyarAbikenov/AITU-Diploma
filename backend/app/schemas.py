@@ -986,7 +986,9 @@ class CityPriceOut(BaseModel):
     item: str
     unit: str
     price: int | float
-    change: float
+    change: float | None
+    asOf: str
+    source: str
 
 
 # ---- goals

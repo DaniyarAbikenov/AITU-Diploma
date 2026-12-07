@@ -586,6 +586,7 @@ class CityPrice(Base):
     unit: Mapped[str] = mapped_column(String(20))
     price: Mapped[float] = mapped_column(Float)
     change: Mapped[float] = mapped_column(Float)  # share, e.g. 0.12 = +12% y/y
+    no_change: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # nothing comparable a year ago; ignore `change`
     as_of: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(20), default="demo-seed")
 

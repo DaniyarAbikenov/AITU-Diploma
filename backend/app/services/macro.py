@@ -103,7 +103,8 @@ def city_prices(db: Session, city: str) -> list[dict]:
     list, never another city's prices under its name: the client shows "no prices for your city yet"."""
     key = _city_key(city)
     rows = [r for r in db.scalars(select(CityPrice)).all() if _city_key(r.city) == key]
-    return [{"item": r.item, "unit": r.unit, "price": round(r.price), "change": r.change} for r in rows]
+    return [{"item": r.item, "unit": r.unit, "price": round(r.price, 2), "change": None if r.no_change else r.change,
+             "asOf": r.as_of.isoformat(), "source": r.source} for r in rows]
 
 
 def parse_nbk_rates(xml_text: str) -> tuple[date, dict[str, float]]:

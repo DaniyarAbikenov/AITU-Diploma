@@ -63,3 +63,12 @@ app/routers     auth, data, planning, finance, macro
 app/seed.py     справочники и демо-пользователь
 tests/
 ```
+
+## Цены и инфляция из stat.gov.kz
+
+`app/services/price_stats.py` берёт открытые файлы Бюро нацстатистики: розничные цены и тарифы по 20 городам, аренду
+за м², инфляцию по стране и регионам. Проверка при старте и раз в сутки (`PRICE_STATS=0` выключает,
+`PRICE_STATS_INTERVAL` в секундах); вручную: `python -m app.services.price_stats` (код выхода 1, если набор не
+загрузился). Результат: системные переменные `price.*` с источником и датой, `city_prices`, `macro_series` (`cpi*`).
+В `GET /api/v1/macro/city-prices` добавлены `asOf` и `source`, `change` может быть `null`. Ключ не нужен; условия
+использования требуют ссылаться на источник (https://stat.gov.kz/ru/description/).

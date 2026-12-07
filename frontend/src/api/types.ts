@@ -185,7 +185,7 @@ export interface SavedScenario { id: string; name: string; shocks: Shock[]; crea
 
 export interface MacroIndicator { code: string; name: string; value: string; change: string; trend: "up" | "down" | "flat"; why: string; series: number[] }
 export interface PersonalInflation extends Forecasted { personal: number; official: number; contributions: { category: string; pp: number }[] }
-export interface CityPrice { item: string; unit: string; price: number; change: number }
+export interface CityPrice { item: string; unit: string; price: number; change: number | null; asOf?: string; source?: string }
 
 export interface GoalContribution { id: string; date: string; amount: number; transactionId?: string | null; fromAccountId?: string | null; toAccountId?: string | null; note?: string | null }
 export interface Goal { id: string; name: string; target: number; saved: number; monthly: number; deadline: string; contributions?: GoalContribution[]; savedThisMonth?: number }
