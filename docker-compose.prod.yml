@@ -1,9 +1,18 @@
+# Production overrides for one VPS: images from GHCR, HTTPS, log rotation, daily database dumps.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   db:
+    logging: *logging
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the server .env}
 
   backend:
+    logging: *logging
     build: !reset null
     image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-backend:${IMAGE_TAG:?set IMAGE_TAG}
     environment:
@@ -13,12 +22,33 @@ services:
       SEED_DEMO: "0"
 
   frontend:
+    logging: *logging
     build: !reset null
     image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-frontend:${IMAGE_TAG:?set IMAGE_TAG}
 
   gateway:
+    logging: *logging
     environment:
       SITE_ADDRESS: ${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}
     ports: !override
       - "80:80"
       - "443:443"
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: ["sh", "/backup.sh"]
+    command: ["loop"]
+    environment:
+      PGHOST: db
+      PGUSER: diploma
+      PGDATABASE: diploma
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the server .env}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-/var/backups/aitu-diploma}:/backups
+    depends_on:
+      backend:  # the first dump of a new server must already contain the tables
+        condition: service_healthy
