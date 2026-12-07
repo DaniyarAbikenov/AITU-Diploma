@@ -4,7 +4,7 @@ import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
 import { formatDay, formatMonth, monthRange, monthTotals, rateMap } from "@/lib/navigator-live";
-import { money } from "../model";
+import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { PlanMonthScreen, type PlanCheck, type PlanRow } from "../screens/PlanScreens";
 import { MonthEndPanel } from "./LiveInsights";
@@ -91,8 +91,8 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
           key: x.id,
           name: x.name,
           note: `разовая статья, ${formatDate(x.dueOn)}`,
-          plan: money(x.amount),
-          fact: x.paid ? money(x.paid) : "—",
+          plan: moneyIn(x.amount, x.currency),
+          fact: x.paid ? moneyIn(x.paid, x.currency) : "—",
         }))
       : [{ key: "once", name: "Разовые", plan: "не заданы", fact: "—" }]),
   ];

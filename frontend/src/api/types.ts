@@ -67,14 +67,14 @@ export interface TransactionIn { accountId: string; date: string; amount: number
 export type TransactionPatch = Partial<Pick<TransactionIn, "accountId" | "date" | "amount" | "merchant" | "note">> & { category?: string };
 export interface TransactionEdit { action: "create" | "update" | "void" | "restore" | "delete"; before?: Record<string, unknown> | null; after?: Record<string, unknown> | null; at: string }
 export interface PlannedPayment {
-  id: string; name: string; direction: "expense" | "income"; amount: number; dueOn: string; dueTo?: string | null;
+  id: string; name: string; direction: "expense" | "income"; amount: number; currency?: Currency; rate?: number; dueOn: string; dueTo?: string | null;
   repeat: "once" | "yearly"; categoryId?: string | null; accountId?: string | null; mandatory: boolean; movable: boolean;
   status: "planned" | "partial" | "paid" | "cancelled"; paid: number; left: number;
   settlements: { transactionId: string; amount: number; period: string }[];
   /** The entered amount when a rule computes `amount`. */
   baseAmount?: number | null; rule?: RuleInfo | null;
 }
-export type PlannedIn = Pick<PlannedPayment, "name" | "direction" | "amount" | "dueOn" | "repeat" | "mandatory" | "movable"> & { dueTo?: string | null; category?: string | null; accountId?: string | null };
+export type PlannedIn = Pick<PlannedPayment, "name" | "direction" | "amount" | "dueOn" | "repeat" | "mandatory" | "movable"> & { currency?: Currency; dueTo?: string | null; category?: string | null; accountId?: string | null };
 export type PlannedPatch = Partial<PlannedIn> & { cancelled?: boolean };
 export interface SettleIn { transactionId?: string; amount?: number; accountId?: string; date?: string }
 export interface TxQuery { from?: string; to?: string; account?: string; bank?: string; q?: string; unassigned?: boolean }
@@ -128,7 +128,7 @@ export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown"
 export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax"; currency?: Currency; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax"; currency?: Currency; rate?: number; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
 export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { currency?: Currency; endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }
@@ -141,7 +141,7 @@ export interface DtiPayment { id: string; date: string; merchant: string; amount
 
 export interface IncomeSource {
   kind?: IncomeKind;
-  id: string; name: string; amount: number; dayOfMonth: number; confirmed: boolean; rejected?: boolean; currency?: Currency;
+  id: string; name: string; amount: number; dayOfMonth: number; confirmed: boolean; rejected?: boolean; currency?: Currency; rate?: number;
   /** Found in a statement (a proposal to confirm); absent or false = the user entered it. */
   detected?: boolean;
   /** Payout varies: cautious plans use amountMin (FR-29). */

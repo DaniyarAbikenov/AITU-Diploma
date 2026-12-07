@@ -77,6 +77,8 @@ def var_multiplier(ctx: Context, shocks: Shocks, day_idx: int) -> float:
 
 
 def _pool(ctx: Context, d: date) -> np.ndarray:
+    if ctx.planned_daily is not None:
+        return np.array([ctx.planned_daily])
     pool = ctx.var_by_weekday.get(d.weekday())
     if pool is None or len(pool) < MIN_WEEKDAY_SAMPLES:
         pool = ctx.var_all

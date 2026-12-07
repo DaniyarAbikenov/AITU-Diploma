@@ -82,6 +82,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, detected=o.detected, categoryId=o.category_id,
                          debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor),
                          interestRate=o.interest_rate, currency=o.currency or "KZT",
+                         rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
                                                                 for i in o.sub_items])
     if db is not None and u is not None:
@@ -605,6 +606,7 @@ def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -
     out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
                           confirmed=i.confirmed, rejected=i.rejected, detected=i.detected, kind=i.kind or "salary",
                           currency=i.currency or "KZT",
+                          rate=1 if db is None else fx.factor(db, i.currency or "KZT") or 0,
                           amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
                           amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
     if db is not None and u is not None:
@@ -641,7 +643,7 @@ def add_income(body: IncomeSourceIn, u: User = Depends(current_user), db: Sessio
     _check_range(i)
     db.add(i)
     db.commit()
-    return inc_out(i)
+    return inc_out(i, db, u)
 
 
 @router.patch("/income-sources/{inc_id}", response_model=IncomeSourceOut)

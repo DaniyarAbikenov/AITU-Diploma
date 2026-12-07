@@ -4,8 +4,10 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.money import to_minor
 from app.engine.income_model import Payout, monthly_payout, planned_payout
 from app.models import IncomeSource, PlannedPayment, User
+from app.services import fx
 from app.services import plan_money as pm
 
 
@@ -32,8 +34,8 @@ def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[P
         on = _next_occurrence(p.due_on, as_of) if p.repeat == "yearly" else p.due_on
         if on < as_of or on > until:  # a one-off that is overdue is not waited for
             continue
-        left = out(db, p).left
+        left = fx.kzt(db, to_minor(out(db, p).left), p.currency) / 100
         if left > 0:
             end = on + (p.due_to - p.due_on) if p.due_to else None
-            res.append(planned_payout(p.name, float(left), on, end))
+            res.append(planned_payout(p.name, left, on, end))
     return res

@@ -6,7 +6,8 @@ import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
 import { AmountChangeLine, CloseButtons, useObligationChanges } from "./ObligationChanges";
-import { compact, money } from "../model";
+import { compact, money, moneyIn } from "../model";
+import { inTenge, isForeign } from "@/lib/plan-currency";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
@@ -99,6 +100,12 @@ function DecisionButtons({
   );
 }
 
+/** The tenge equivalent under an amount in another currency. */
+function InTenge({ item, amount }: { item: { currency?: string; rate?: number }; amount: number }) {
+  if (!isForeign(item) || !item.rate) return null;
+  return <span className="nav-small"> ≈ {money(Math.round(inTenge(item, amount)))}</span>;
+}
+
 /** Paid or partly paid this month by linked operations. */
 function PaidPill({ o }: { o: Obligation }) {
   const month = todayIn().slice(0, 7);
@@ -114,7 +121,15 @@ function PaidPill({ o }: { o: Obligation }) {
 }
 
 /** The user's own amount for the current month, over the rule (empty = back to the rule). */
-function MonthOverride({ id, notify }: { id: string; notify: (m: string) => void }) {
+function MonthOverride({
+  id,
+  currency = "KZT",
+  notify,
+}: {
+  id: string;
+  currency?: string;
+  notify: (m: string) => void;
+}) {
   const month = todayIn().slice(0, 7);
   const save = useWrite(
     (amount: number | null) => api.setOverride("obligation", id, month, amount),
@@ -133,7 +148,8 @@ function MonthOverride({ id, notify }: { id: string; notify: (m: string) => void
       >
         <label className="nav-field">
           {ru.rules.monthAmountField(month)}
-          <MoneyInput name="amount" min={0} step={1} />
+          {currency !== "KZT" && `, ${currency}`}
+          <MoneyInput name="amount" min={0} step={currency === "KZT" ? 1 : "any"} />
         </label>
         <button className="nav-secondary" disabled={save.isPending}>
           {ru.common.save}
@@ -183,12 +199,12 @@ export function ObligationsPanel({
           {o.endsAt
             ? ` · ${o.endsAt < month ? ru.obChange.closedSince(formatMonth(o.endsAt)) : `до ${formatMonth(o.endsAt)}`}`
             : ""}
-          {o.debtLeft != null ? ` · остаток долга ${money(o.debtLeft)}` : ""}
+          {o.debtLeft != null ? ` · остаток долга ${moneyIn(o.debtLeft, o.currency)}` : ""}
         </p>
         <FoundNote r={o} c={ru.paymentIcons.obligation} />
         <AmountChangeLine o={o} />
         <RuleLine rule={o.rule} />
-        {o.rule && <MonthOverride id={o.id} notify={notify} />}
+        {o.rule && <MonthOverride id={o.id} currency={o.currency} notify={notify} />}
         {!o.rejected && !!(o.linkedOperations || o.matchRules?.length) && (
           <p className="nav-small">
             {ru.match.summary(o.linkedOperations ?? 0, o.matchRules?.length ?? 0)}
@@ -196,9 +212,18 @@ export function ObligationsPanel({
         )}
       </div>
       <strong>
-        {o.rule && o.rule.amountThisMonth == null
-          ? "—"
-          : `−${money(o.rule?.amountThisMonth ?? o.amount)}`}
+        {o.rule ? (
+          o.rule.amountThisMonth == null ? (
+            "—"
+          ) : (
+            `−${money(o.rule.amountThisMonth)}`
+          )
+        ) : (
+          <>
+            −{moneyIn(o.amount, o.currency)}
+            <InTenge item={o} amount={o.amount} />
+          </>
+        )}
       </strong>
       <div className="nav-actions">
         <DecisionButtons
@@ -299,8 +324,8 @@ export function ObligationsPanel({
 
 const incomeAmount = (i: IncomeSource) =>
   i.amountMin != null && i.amountMax != null
-    ? t.range(compact(i.amountMin), compact(i.amountMax))
-    : money(i.amount);
+    ? `${t.range(compact(i.amountMin), compact(i.amountMax))}${isForeign(i) ? ` ${i.currency}` : ""}`
+    : moneyIn(i.amount, i.currency);
 
 /** Income payouts (two a month and an amount range are allowed). */
 export function IncomesPanel({
@@ -344,7 +369,10 @@ export function IncomesPanel({
                 <FoundNote r={i} c={ru.paymentIcons.income} />
                 <ReceiptLines source={i} max={1} />
               </div>
-              <strong className="nav-positive">+{incomeAmount(i)}</strong>
+              <strong className="nav-positive">
+                +{incomeAmount(i)}
+                {i.amountMin == null && <InTenge item={i} amount={i.amount} />}
+              </strong>
               <div className="nav-actions">
                 <DecisionButtons
                   r={i}
@@ -445,14 +473,15 @@ export function PlannedPanel({
                     {x.repeat === "yearly" ? p.yearly : p.once}
                     {x.mandatory ? ` · ${p.mandatory.toLowerCase()}` : ""}
                     {x.movable ? ` · ${p.movable.toLowerCase()}` : ""}
-                    {x.status === "partial" ? ` · ${p.left(money(x.left))}` : ""}
+                    {x.status === "partial" ? ` · ${p.left(moneyIn(x.left, x.currency))}` : ""}
                   </p>
                   <RuleLine rule={x.rule} />
                   {overdue && <p className="nav-small nav-danger">{p.overdue}</p>}
                 </div>
                 <strong className={x.direction === "income" ? "nav-positive" : ""}>
                   {x.direction === "income" ? "+" : "−"}
-                  {money(x.amount)}
+                  {moneyIn(x.amount, x.currency)}
+                  <InTenge item={x} amount={x.amount} />
                 </strong>
                 <div className="nav-actions">
                   {x.status !== "paid" && x.status !== "cancelled" && (

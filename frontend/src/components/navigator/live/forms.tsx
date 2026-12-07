@@ -344,7 +344,7 @@ export function TxDialog({
         >
           {tx?.original && (
             <p className="nav-small">
-              {c.tx.original(money(tx.original.amount), formatDay(tx.original.date))}
+              {c.tx.original(moneyIn(tx.original.amount, tx.currency), formatDay(tx.original.date))}
             </p>
           )}
           <label className="nav-field">
@@ -608,6 +608,25 @@ function diff(a: Record<string, unknown>, b: Record<string, unknown>) {
     .join(", ");
 }
 
+function CurrencySelect({ value, onChange }: { value: Currency; onChange: (c: Currency) => void }) {
+  return (
+    <label className="nav-field">
+      {ru.scenarios.currency}
+      <select
+        name="currency"
+        value={value}
+        onChange={(e) => onChange(e.target.value as Currency)}
+      >
+        {(["KZT", "USD", "EUR", "RUB"] as const).map((code) => (
+          <option key={code} value={code}>
+            {ru.scenarios.currencyName[code]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** A regular monthly payment, or (on create) a one-off / yearly mandatory item stored as a planned item. */
 export function ObligationDialog(props: Parameters<typeof ObligationDialogBody>[0]) {
   // the form state (kind, parts, rule) belongs to one opening: mounting it afresh each time keeps a new payment empty
@@ -630,6 +649,8 @@ function ObligationDialogBody({
   const [period, setPeriod] = useState<"monthly" | "once" | "yearly">("monthly");
   const [rule, setRule] = useState<RuleState>(() => ruleStateFrom(current?.rule));
   const [kind, setKind] = useState<Obligation["kind"]>(current?.kind ?? "rent");
+  const [currency, setCurrency] = useState<Currency>(current?.currency ?? "KZT");
+  const step = currency === "KZT" ? 1 : ("any" as const);
   const [parts, setParts] = useState<{ name: string; amount: string }[]>(() =>
     (current?.subItems ?? []).map((i) => ({ name: i.name, amount: String(i.amount) })),
   );
@@ -646,6 +667,7 @@ function ObligationDialogBody({
           name: str(f.get("name")),
           direction: "expense",
           amount: Number(f.get("amount")),
+          currency,
           dueOn: str(f.get("dueOn")),
           repeat: period,
           mandatory: true,
@@ -668,7 +690,7 @@ function ObligationDialogBody({
         amount: items.length ? items.reduce((a, i) => a + i.amount, 0) : Number(f.get("amount")),
         subItems: items,
         dayOfMonth: Number(f.get("day")),
-        currency: (String(f.get("currency") ?? "KZT") || "KZT") as Currency,
+        currency,
         startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
         category,
@@ -740,6 +762,7 @@ function ObligationDialogBody({
                   aria-label={p.subItemAmount}
                   placeholder={p.subItemAmount}
                   min={1}
+                  step={step}
                   value={it.amount}
                   onValueChange={(v) =>
                     setParts(parts.map((x, j) => (j === i ? { ...x, amount: v } : x)))
@@ -761,7 +784,7 @@ function ObligationDialogBody({
             >
               {p.addSubItem}
             </button>
-            {total > 0 && <p className="nav-small">{p.subItemsTotal(money(total))}</p>}
+            {total > 0 && <p className="nav-small">{p.subItemsTotal(moneyIn(total, currency))}</p>}
           </fieldset>
         )}
         {kind === "utility" && total > 0 && monthly ? null : current && !rule.on ? (
@@ -773,24 +796,13 @@ function ObligationDialogBody({
               name="amount"
 
               min={1}
-              step={1}
+              step={step}
               required
               defaultValue={current?.amount ?? ""}
             />
           </label>
         )}
-        {monthly && (
-          <label className="nav-field">
-            {ru.scenarios.currency}
-            <select name="currency" defaultValue={current?.currency ?? "KZT"}>
-              {(["KZT", "USD", "EUR", "RUB"] as const).map((c) => (
-                <option key={c} value={c}>
-                  {ru.scenarios.currencyName[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <CurrencySelect value={currency} onChange={setCurrency} />
         {monthly ? (
           <>
             <label className="nav-field">
@@ -837,7 +849,7 @@ function ObligationDialogBody({
                   name="debtLeft"
 
                   min={0}
-                  step={1}
+                  step={step}
                   defaultValue={current?.debtLeft ?? ""}
                 />
               </label>
@@ -899,6 +911,12 @@ export function PlannedDialog({
   const current = value && value !== "new" ? value : null;
   const [error, setError] = useState("");
   const [rule, setRule] = useState<RuleState>(() => ruleStateFrom(current?.rule));
+  const [picked, setCurrency] = useState<Currency | null>(null);
+  const currency = picked ?? current?.currency ?? "KZT";
+  const close = () => {
+    setCurrency(null);
+    onClose();
+  };
   const obs = useQuery(q.obligations);
   const pls = useQuery(q.planned);
   const save = useWrite(
@@ -912,7 +930,7 @@ export function PlannedDialog({
       return saved;
     },
     () => {
-      onClose();
+      close();
       notify(c.saved);
     },
   );
@@ -921,7 +939,7 @@ export function PlannedDialog({
       open={!!value}
       title={current ? p.editPlanned : p.addPlanned}
       hint={p.plannedHint}
-      onClose={onClose}
+      onClose={close}
     >
       <form
         className="nav-form"
@@ -933,6 +951,7 @@ export function PlannedDialog({
             name: str(f.get("name")),
             direction: str(f.get("direction")) as PlannedIn["direction"],
             amount: Number(f.get("amount")),
+            currency,
             dueOn: str(f.get("dueOn")),
             dueTo: str(f.get("dueTo")) || null,
             repeat: str(f.get("repeat")) as PlannedIn["repeat"],
@@ -964,11 +983,12 @@ export function PlannedDialog({
             name="amount"
 
             min={1}
-            step={1}
+            step={currency === "KZT" ? 1 : "any"}
             required
             defaultValue={current?.baseAmount ?? current?.amount ?? ""}
           />
         </label>
+        <CurrencySelect value={currency} onChange={setCurrency} />
         <label className="nav-field">
           {p.dueOn}
           <input name="dueOn" type="date" required defaultValue={current?.dueOn ?? ""} />
@@ -1063,15 +1083,16 @@ export function SettleDialog({
             save.mutate(new FormData(e.currentTarget));
           }}
         >
-          <p className="nav-small">{p.left(money(item.left))}</p>
+          <p className="nav-small">{p.left(moneyIn(item.left, item.currency))}</p>
           <label className="nav-field">
             {p.payAmount}
+            {item.currency && item.currency !== "KZT" && `, ${item.currency}`}
             <MoneyInput
               name="amount"
 
               min={1}
               max={item.left}
-              step={1}
+              step={item.currency && item.currency !== "KZT" ? "any" : 1}
               required
               defaultValue={item.left}
             />
@@ -1103,7 +1124,7 @@ export function SettleDialog({
               <select name="tx" required>
                 {list.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.date} · {t.merchant} · {money(Math.abs(t.amount))}
+                    {t.date} · {t.merchant} · {moneyIn(Math.abs(t.amount), t.currency)}
                   </option>
                 ))}
               </select>

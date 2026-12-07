@@ -400,6 +400,8 @@ class PlannedPayment(Base):
     name: Mapped[str] = mapped_column(String(200))
     direction: Mapped[str] = mapped_column(String(10), default="expense")  # expense | income
     amount_minor: Mapped[int] = mapped_column(BigInteger)
+    # the currency of the amount and of its settlements; calculations read it in tenge (app/services/fx.py)
+    currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")
     due_on: Mapped[date] = mapped_column(Date)
     due_to: Mapped[date | None] = mapped_column(Date, nullable=True)
     repeat: Mapped[str] = mapped_column(String(10), default="once")  # once | yearly

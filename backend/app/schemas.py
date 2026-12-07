@@ -643,6 +643,7 @@ class ObligationOut(BaseModel):
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
     currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
+    rate: float = 1  # tenge per unit of that currency today; rule and paid/left-by-month figures are already in tenge
     rule: RuleInfoOut | None = None
     matchRules: list[MatchRuleOut] = []
     linkedOperations: int = 0
@@ -691,6 +692,7 @@ class PlannedPaymentIn(InModel):
     name: str = Field(min_length=1, max_length=200)
     direction: Literal["expense", "income"] = "expense"
     amount: float = Field(gt=0, le=1e12)
+    currency: Currency = "KZT"
     dueOn: IsoDate
     dueTo: IsoDate | None = None
     repeat: Literal["once", "yearly"] = "once"
@@ -704,6 +706,7 @@ class PlannedPaymentPatch(InModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     direction: Literal["expense", "income"] | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
+    currency: Currency | None = None
     dueOn: IsoDate | None = None
     dueTo: IsoDate | None = None
     repeat: Literal["once", "yearly"] | None = None
@@ -734,6 +737,8 @@ class PlannedPaymentOut(BaseModel):
     name: str
     direction: Literal["expense", "income"]
     amount: int | float
+    currency: Currency = "KZT"  # the currency of amount, baseAmount, paid, left and settlements
+    rate: float = 1  # tenge per unit of that currency today (a rule amount is already in tenge)
     dueOn: str
     dueTo: str | None = None
     repeat: Literal["once", "yearly"]
@@ -812,6 +817,7 @@ class IncomeSourceOut(BaseModel):
     amountMax: int | float | None = None
     kind: IncomeKind = "salary"
     currency: Currency = "KZT"  # the currency of amount, amountMin and amountMax
+    rate: float = 1  # tenge per unit of that currency today
     receipts: list[IncomeReceiptOut] = []  # linked operations, the newest first
 
 
