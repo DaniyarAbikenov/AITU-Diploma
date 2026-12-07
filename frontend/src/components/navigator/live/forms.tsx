@@ -20,6 +20,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogActions,
 } from "@/components/ui/dialog";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDay, txKind } from "@/lib/navigator-live";
@@ -451,7 +452,12 @@ export function TxDialog({
               {other && mine && other.currency !== mine.currency && (
                 <label className="nav-field">
                   {ru.dep.otherAmount}
-                  <MoneyInput name="otherAmount" min={0.01} step={0.01} placeholder={ru.dep.byRate} />
+                  <MoneyInput
+                    name="otherAmount"
+                    min={0.01}
+                    step={0.01}
+                    placeholder={ru.dep.byRate}
+                  />
                   <span className="nav-small">{ru.dep.byRateHint}</span>
                 </label>
               )}
@@ -534,7 +540,7 @@ export function TxDialog({
               {ru.live.transactions.saveRule(tx.merchant)}
             </label>
           )}
-          <div className="nav-actions">
+          <DialogActions>
             <button className="nav-primary" disabled={busy}>
               {ru.common.save}
             </button>
@@ -570,8 +576,8 @@ export function TxDialog({
                 {c.tx.history}
               </button>
             )}
-          </div>
-          <FormError error={error || save.error || remove.error || voiding.error} />
+            <FormError error={error || save.error || remove.error || voiding.error} />
+          </DialogActions>
           {showHistory && (
             <div className="nav-live-list">
               {(history.data ?? []).length === 0 ? (
@@ -867,10 +873,12 @@ function ObligationDialogBody({
           obligations={obs.data}
           planned={pls.data}
         />
-        <button className="nav-primary" disabled={save.isPending}>
-          {ru.common.save}
-        </button>
-        <FormError error={save.error} />
+        <DialogActions>
+          <button className="nav-primary" disabled={save.isPending}>
+            {ru.common.save}
+          </button>
+          <FormError error={save.error} />
+        </DialogActions>
       </form>
     </Shell>
   );
@@ -993,10 +1001,12 @@ export function PlannedDialog({
           <input type="checkbox" name="movable" defaultChecked={current?.movable ?? false} />
           {p.movable}
         </label>
-        <button className="nav-primary" disabled={save.isPending}>
-          {ru.common.save}
-        </button>
-        <FormError error={error || save.error} />
+        <DialogActions>
+          <button className="nav-primary" disabled={save.isPending}>
+            {ru.common.save}
+          </button>
+          <FormError error={error || save.error} />
+        </DialogActions>
       </form>
     </Shell>
   );
@@ -1103,13 +1113,15 @@ export function SettleDialog({
               {candidates.isPending ? ru.common.loading : p.payNoCandidates}
             </p>
           )}
-          <button
-            className="nav-primary"
-            disabled={save.isPending || (mode === "link" && !list.length)}
-          >
-            {ru.common.save}
-          </button>
-          <FormError error={save.error} />
+          <DialogActions>
+            <button
+              className="nav-primary"
+              disabled={save.isPending || (mode === "link" && !list.length)}
+            >
+              {ru.common.save}
+            </button>
+            <FormError error={save.error} />
+          </DialogActions>
         </form>
       )}
     </Shell>

@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogActions,
 } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
 import { PlanBasisPanel } from "./PlanBasis";
@@ -145,7 +146,7 @@ export function IncomeDialog({
             {t.incomeAmount}
             <MoneyInput
               name="amount"
-             
+
               min={1}
               step={1}
               required
@@ -156,7 +157,7 @@ export function IncomeDialog({
             {t.incomeMin}
             <MoneyInput
               name="min"
-             
+
               min={1}
               step={1}
               defaultValue={current?.amountMin ?? ""}
@@ -166,20 +167,22 @@ export function IncomeDialog({
             {t.incomeMax}
             <MoneyInput
               name="max"
-             
+
               min={1}
               step={1}
               defaultValue={current?.amountMax ?? ""}
             />
           </label>
-          <button className="nav-primary" disabled={save.isPending}>
-            {ru.common.save}
-          </button>
-          {(error || save.isError) && (
-            <p className="nav-error" role="alert">
-              {error || save.error?.message}
-            </p>
-          )}
+          <DialogActions>
+            <button className="nav-primary" disabled={save.isPending}>
+              {ru.common.save}
+            </button>
+            {(error || save.isError) && (
+              <p className="nav-error" role="alert">
+                {error || save.error?.message}
+              </p>
+            )}
+          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { DialogActions } from "@/components/ui/dialog";
 import { useMutation } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { api } from "@/api/client";
@@ -51,10 +52,12 @@ export function BankReportPanel() {
                 {t.sections[s]}
               </label>
             ))}
-            <button className="nav-primary" disabled={!picked.length || build.isPending}>
-              {build.isPending ? t.loading : t.build}
-            </button>
-            <FormError error={build.error} />
+            <DialogActions>
+              <button className="nav-primary" disabled={!picked.length || build.isPending}>
+                {build.isPending ? t.loading : t.build}
+              </button>
+              <FormError error={build.error} />
+            </DialogActions>
           </form>
         ) : (
           <>
@@ -65,7 +68,7 @@ export function BankReportPanel() {
               sandbox="allow-same-origin allow-modals"
               style={{ width: "100%", height: "55vh", border: "1px solid GrayText" }}
             />
-            <div className="nav-actions">
+            <DialogActions>
               <button
                 className="nav-primary"
                 onClick={() => {
@@ -78,7 +81,7 @@ export function BankReportPanel() {
               <button className="nav-secondary" onClick={() => setHtml(null)}>
                 {t.back}
               </button>
-            </div>
+            </DialogActions>
           </>
         )}
       </Shell>

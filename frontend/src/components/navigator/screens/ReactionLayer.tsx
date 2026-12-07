@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogActions,
 } from "@/components/ui/dialog";
 import type { Reaction } from "@/lib/navigator-reactions";
 import { Companion } from "./Companion";
@@ -54,9 +55,11 @@ export function ReactionLayer({
             <DialogTitle>{reaction?.title}</DialogTitle>
             <DialogDescription>{reaction?.text}</DialogDescription>
           </DialogHeader>
-          <button className="nav-primary" onClick={onClose}>
-            Продолжить
-          </button>
+          <DialogActions>
+            <button className="nav-primary" onClick={onClose}>
+              Продолжить
+            </button>
+          </DialogActions>
         </DialogContent>
       </Dialog>
     </>

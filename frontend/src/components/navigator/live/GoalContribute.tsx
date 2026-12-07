@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DialogActions } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import type { Account } from "@/api/types";
 import { ru } from "@/i18n/ru";
@@ -139,7 +140,7 @@ export function ContributeDialog({
               {exchange ? t.amountFrom(src!.currency ?? "KZT") : t.amount}
               <MoneyInput
                 name="amount"
-               
+
                 min={1}
                 step={1}
                 required
@@ -162,9 +163,11 @@ export function ContributeDialog({
               {t.note}
               <input name="note" maxLength={200} />
             </label>
-            <button className="nav-primary" disabled={save.isPending}>
-              {t.save}
-            </button>
+            <DialogActions>
+              <button className="nav-primary" disabled={save.isPending}>
+                {t.save}
+              </button>
+            </DialogActions>
           </>
         )}
         <FormError error={save.error} />
