@@ -1046,3 +1046,21 @@
     gap: 12px;
   }
 }
+.nav-legal {
+  width: 100%;
+  max-width: 760px;
+  margin-top: 36px;
+  line-height: 1.55;
+}
+.nav-legal h2 {
+  font-size: 17px;
+  margin: 22px 0 8px;
+}
+.nav-legal p,
+.nav-legal ul {
+  margin: 0 0 8px;
+}
+.nav-legal ul {
+  padding-left: 20px;
+  list-style: disc;
+}

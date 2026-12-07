@@ -66,7 +66,7 @@ from app.schemas import AuthOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, Prof
 from app.services import basis
 
 router = APIRouter(tags=["auth"])
-CONSENT_VERSION = "2026-12"  # version of the consent text shown at sign-up (frontend ru.pub.consent)
+CONSENT_VERSION = "2026-12-07"  # version of the consent text shown at sign-up (frontend/src/i18n/legal.ts)
 
 
 def _major(minor: int | None):
