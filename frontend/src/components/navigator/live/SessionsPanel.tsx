@@ -88,18 +88,3 @@ export function SessionsPanel() {
     </Panel>
   );
 }
-
-/** Honest placeholder: the server has no second factor yet, so nothing can be switched on. */
-export function TwoFactorPanel() {
-  return (
-    <Panel title={t.twoFaTitle}>
-      <p className="nav-small">{t.twoFaText}</p>
-      <div className="nav-actions">
-        <span className="nav-pill warn">{t.twoFaStatus}</span>
-        <button className="nav-secondary" disabled aria-disabled="true">
-          {t.twoFaButton}
-        </button>
-      </div>
-    </Panel>
-  );
-}

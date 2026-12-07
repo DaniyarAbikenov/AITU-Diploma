@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DialogActions } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import type { Account } from "@/api/types";
 import { ru } from "@/i18n/ru";
@@ -128,7 +129,7 @@ export function ContributeDialog({
           </p>
         ) : (
           <>
-            <p className="nav-small">{transfer ? t.byTransferHint : t.byWordHint}</p>
+            {!transfer && <p className="nav-small">{t.byWordHint}</p>}
             {transfer && (
               <>
                 {select(ru.dep.transferFrom, from, setFrom)}
@@ -139,7 +140,7 @@ export function ContributeDialog({
               {exchange ? t.amountFrom(src!.currency ?? "KZT") : t.amount}
               <MoneyInput
                 name="amount"
-               
+
                 min={1}
                 step={1}
                 required
@@ -150,7 +151,8 @@ export function ContributeDialog({
             {exchange && (
               <label className="nav-field">
                 {t.amountTo(dst!.currency ?? "KZT")}
-                <MoneyInput name="toAmount" min={0.01} step={0.01} required />
+                <MoneyInput name="toAmount" min={0.01} step={0.01} placeholder={ru.dep.byRate} />
+                <span className="nav-small">{ru.dep.byRateHint}</span>
               </label>
             )}
             <label className="nav-field">
@@ -161,9 +163,11 @@ export function ContributeDialog({
               {t.note}
               <input name="note" maxLength={200} />
             </label>
-            <button className="nav-primary" disabled={save.isPending}>
-              {t.save}
-            </button>
+            <DialogActions>
+              <button className="nav-primary" disabled={save.isPending}>
+                {t.save}
+              </button>
+            </DialogActions>
           </>
         )}
         <FormError error={save.error} />

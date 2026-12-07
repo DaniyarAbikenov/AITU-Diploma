@@ -20,6 +20,7 @@ from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn, T
 from app.services import accounts as acc_svc
 from app.services import goals as goals_svc
 from app.services import matching
+from app.services import fx
 from app.services.imports import transfer_candidates
 
 router = APIRouter(tags=["data"])
@@ -73,9 +74,14 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
     if on > as_of(u):
         raise ApiError(422, "Перевод не может быть в будущем. Будущий перевод добавьте как плановую статью.")
     out_minor = to_minor(body.amount)
-    if src.currency != dst.currency and body.toAmount is None:
-        raise ApiError(422, "Счета в разных валютах: укажите сумму зачисления")
-    in_minor = to_minor(body.toAmount) if body.toAmount is not None else out_minor
+    if body.toAmount is not None:
+        in_minor = to_minor(body.toAmount)
+    elif src.currency == dst.currency:
+        in_minor = out_minor
+    else:  # the official rate of the transfer date; the amount the bank really credited can be typed instead
+        in_minor = fx.convert_on(db, out_minor, src.currency, dst.currency, on)
+        if not in_minor:
+            raise ApiError(422, "Нет курса на эту дату: укажите сумму зачисления")
     # PostgreSQL: one transfer at a time per account (fixed order, no deadlock); SQLite is already under its write lock
     db.execute(select(Account.id).where(Account.id.in_([src.id, dst.id])).order_by(Account.id).with_for_update())
     info = acc_svc.account_out(db, src)
@@ -121,15 +127,16 @@ def candidates(u: User = Depends(current_user), db: Session = Depends(get_db)):
 PAIR_DAYS = 3  # banks book the two sides of one move up to a few days apart
 
 
-def _other_side(db: Session, t: Transaction, a: Account, amount: int) -> Transaction | None:
-    """The operation on account `a` that can be the other side of `t`: the exact opposite amount, close in time."""
+def _other_side(db: Session, t: Transaction, a: Account, amount: int, slack: float = 0.0) -> Transaction | None:
+    """The operation on account `a` that can be the other side of `t`: the exact opposite amount (within `slack` for a converted
+    one), close in time."""
     day = acc_svc.tx_date(t)
     rows = db.scalars(select(Transaction).where(
         Transaction.user_id == t.user_id, Transaction.account_id == a.id, Transaction.voided.is_(False),
-        Transaction.transfer_group.is_(None), acc_svc.eff_amount == amount,
+        Transaction.transfer_group.is_(None), acc_svc.eff_amount.between(amount - abs(round(amount * slack)), amount + abs(round(amount * slack))),
         acc_svc.eff_date.between(day - timedelta(days=PAIR_DAYS), day + timedelta(days=PAIR_DAYS))))
     fits = [x for x in rows if x.user_kind in (None, "transfer_own")]
-    return min(fits, key=lambda x: (abs((acc_svc.tx_date(x) - day).days), x.id), default=None)
+    return min(fits, key=lambda x: (abs((acc_svc.tx_date(x) - day).days), abs(acc_svc.tx_amount(x) - amount), x.id), default=None)
 
 
 @router.post("/transfers/pair", response_model=list[TransactionOut])
@@ -153,11 +160,17 @@ def pair_with_account(body: TransferPairIn, u: User = Depends(current_user), db:
     if t.transfer_group:
         raise ApiError(409, "У этой операции уже есть другая сторона перевода")
     value = acc_svc.tx_amount(t)
-    if other.currency != t.currency and body.amount is None:
-        raise ApiError(422, "Счета в разных валютах: укажите сумму на другом счёте")
-    size = to_minor(body.amount) if other.currency != t.currency else abs(value)
+    if other.currency == t.currency:
+        size = abs(value)
+    elif body.amount is not None:
+        size = to_minor(body.amount)
+    else:  # by the official rate of the operation's date
+        size = fx.convert_on(db, abs(value), t.currency, other.currency, acc_svc.tx_date(t))
+        if not size:
+            raise ApiError(422, "Нет курса на эту дату: укажите сумму на другом счёте")
     amount = -size if value > 0 else size
-    twin = _other_side(db, t, other, amount)
+    # a converted amount is not what the bank booked: a statement twin within 3 % of it is the same money
+    twin = _other_side(db, t, other, amount, 0.03 if body.amount is None and other.currency != t.currency else 0.0)
     created = twin is None
     if created:
         if not body.createMissing:

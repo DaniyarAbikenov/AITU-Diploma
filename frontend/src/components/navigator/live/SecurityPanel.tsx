@@ -8,7 +8,7 @@ import { Panel } from "../shared";
 import { FormError } from "./forms";
 import { confirmed } from "./hooks";
 import { SharingPanel } from "./SharingPanel";
-import { SessionsPanel, TwoFactorPanel } from "./SessionsPanel";
+import { SessionsPanel } from "./SessionsPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 
 const t = ru.privacy;
@@ -96,7 +96,6 @@ export function SecurityPanel({ email }: { email: string }) {
         {password.isSuccess && <p className="nav-small">{t.passwordChanged}</p>}
         <FormError error={password.error || removeAccount.error} />
       </Panel>
-      <TwoFactorPanel />
       <SessionsPanel />
       <SharingPanel />
       <PrivacyPanel email={email} />

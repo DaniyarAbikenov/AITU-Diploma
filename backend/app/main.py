@@ -21,18 +21,21 @@ from app.routers import (
     hidden,
     macro,
     money_plan,
+    path,
     planned,
     planning,
     rules,
+    scenario_catalog,
     shared,
     smart,
     stress,
     transfers,
 )
+from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
 from app.services import admin_bootstrap
 from app.services import imports as imports_svc
-from app.services import nbk
+from app.services import nbk, price_stats
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)
@@ -53,6 +56,21 @@ async def _rates_loop() -> None:
         await asyncio.sleep(settings.nbk_rates_interval)
 
 
+def _refresh_prices() -> None:
+    with SessionLocal() as db:
+        for name, (ok, message) in price_stats.refresh(db).items():
+            log.log(logging.INFO if ok else logging.ERROR, "prices from stat.gov.kz, %s: %s", name, message)
+
+
+async def _prices_loop() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(_refresh_prices)
+        except Exception:  # keep the previous values and try again next time
+            log.exception("price refresh from stat.gov.kz failed")
+        await asyncio.sleep(settings.price_stats_interval)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     check_settings()
@@ -65,9 +83,11 @@ async def lifespan(_: FastAPI):
         else:
             ensure_reference_data(db)
         admin_bootstrap.bootstrap_from_env(db)
-    task = asyncio.create_task(_rates_loop()) if settings.nbk_rates else None
+        catalog_loader.load_at_startup(db)
+    tasks = [asyncio.create_task(loop()) for enabled, loop in
+             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop)) if enabled]
     yield
-    if task:
+    for task in tasks:
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task
@@ -81,7 +101,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, explain.router, admin.router, shared.router, assets.router, stress.router, hidden.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, explain.router, admin.router, shared.router, assets.router, stress.router, scenario_catalog.router, hidden.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

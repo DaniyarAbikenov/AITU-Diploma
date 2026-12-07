@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogActions,
 } from "@/components/ui/dialog";
 import { DEMO_DATE, NAV_MODEL, goalMonths } from "@/lib/navigator";
 import { Field } from "./shared";
@@ -120,7 +121,7 @@ export function NavigatorDialog({
               Доступно на текущем счёте: {money(m.checking)}. Расход уменьшает баланс счёта;
               накопленные цели сохраняются.
             </p>
-            <div className="nav-actions">
+            <DialogActions>
               <button className="nav-primary" disabled={pending}>
                 Сохранить
               </button>
@@ -133,7 +134,7 @@ export function NavigatorDialog({
                   <Trash2 size={16} /> Удалить
                 </button>
               )}
-            </div>
+            </DialogActions>
           </form>
         )}
         {modal?.type === "transfer" && (
@@ -160,9 +161,11 @@ export function NavigatorDialog({
               До цели осталось {money(modal.goal.target - modal.goal.saved)}. Капитал не изменится,
               сумма на день будет пересчитана.
             </p>
-            <button className="nav-primary" disabled={pending}>
-              Подтвердить демоперевод
-            </button>
+            <DialogActions>
+              <button className="nav-primary" disabled={pending}>
+                Подтвердить демоперевод
+              </button>
+            </DialogActions>
           </form>
         )}
         {modal?.type === "goal" && (
@@ -187,9 +190,11 @@ export function NavigatorDialog({
             />
             <Field name="target" label="Нужная сумма, ₸" />
             <Field name="monthly" label="План взноса в месяц, ₸" defaultValue={30000} />
-            <button className="nav-primary" disabled={pending}>
-              Создать цель
-            </button>
+            <DialogActions>
+              <button className="nav-primary" disabled={pending}>
+                Создать цель
+              </button>
+            </DialogActions>
           </form>
         )}
         {modal?.type === "score" && (
@@ -203,15 +208,17 @@ export function NavigatorDialog({
               Это объяснимая демонстрационная шкала, не кредитный рейтинг и не валидированная
               финансовая оценка. XP в расчёт не входит.
             </p>
-            <button
-              className="nav-primary"
-              onClick={() => {
-                setModal(null);
-                go("goals");
-              }}
-            >
-              Перейти к резерву
-            </button>
+            <DialogActions>
+              <button
+                className="nav-primary"
+                onClick={() => {
+                  setModal(null);
+                  go("goals");
+                }}
+              >
+                Перейти к резерву
+              </button>
+            </DialogActions>
           </>
         )}
         {modal?.type === "strategy" && (
@@ -278,13 +285,15 @@ export function NavigatorDialog({
                   : "Попробуйте ещё: продать квартиру или дождаться премии быстро может не получиться."}
               </p>
             )}
-            <button
-              className="nav-primary"
-              disabled={lessonChoice !== 0 || pending}
-              onClick={() => change({ type: "quest", id: "lesson" })}
-            >
-              Завершить урок · +15 XP
-            </button>
+            <DialogActions>
+              <button
+                className="nav-primary"
+                disabled={lessonChoice !== 0 || pending}
+                onClick={() => change({ type: "quest", id: "lesson" })}
+              >
+                Завершить урок · +15 XP
+              </button>
+            </DialogActions>
           </>
         )}
         {modal?.type === "delete" && (
@@ -293,13 +302,15 @@ export function NavigatorDialog({
               «{modal.entry.name}» — {money(modal.entry.amount)}. Балансы будут пересчитаны. Для
               перевода деньги вернутся из цели на текущий счёт.
             </p>
-            <button
-              className="nav-primary"
-              disabled={pending}
-              onClick={() => change({ type: "delete", id: modal.entry.id })}
-            >
-              Подтвердить отмену
-            </button>
+            <DialogActions>
+              <button
+                className="nav-primary"
+                disabled={pending}
+                onClick={() => change({ type: "delete", id: modal.entry.id })}
+              >
+                Подтвердить отмену
+              </button>
+            </DialogActions>
           </>
         )}
         {modal?.type === "reset" && (
@@ -308,9 +319,11 @@ export function NavigatorDialog({
               Ваши добавленные операции, цели, параметры и XP этого демо будут заменены исходным
               примером Алии.
             </p>
-            <button className="nav-primary" disabled={resetPending} onClick={onReset}>
-              Сбросить только это демо
-            </button>
+            <DialogActions>
+              <button className="nav-primary" disabled={resetPending} onClick={onReset}>
+                Сбросить только это демо
+              </button>
+            </DialogActions>
           </>
         )}
         {formError && (

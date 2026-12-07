@@ -37,6 +37,11 @@ async function call<R>(path: string, mock: () => R, init?: RequestInit): Promise
 }
 const body = (method: string, b: unknown): RequestInit => ({ method, body: JSON.stringify(b) });
 
+/** A query string from the set values only. */
+const qs = (o: Record<string, string | undefined>) => {
+  const p = new URLSearchParams(Object.entries(o).filter((e): e is [string, string] => !!e[1]));
+  return p.size ? `?${p}` : "";
+};
 export const api = {
   navigator: async () => readNavigator(),
   updateNavigator: async (action: NavigatorAction) => mutateNavigator(action),
@@ -142,8 +147,22 @@ export const api = {
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
   explain: (id: string, ref?: string | null) => call<T.Explain>(`/explain/${id}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`, () => m.explain(id)),
   cushion: () => call<T.Cushion>("/cushion", () => m.cushion()),
+  path: () => call<T.PathState>("/path", () => m.pathState()),
+  syncPath: () => call<T.PathSync>("/path/sync", () => m.pathSync(), { method: "POST" }),
+  setCompanionHidden: (companionHidden: boolean) => call<T.PathState>("/path/settings", () => m.pathHide(companionHidden), body("PATCH", { companionHidden })),
   stressCatalog: () => call<T.StressCatalog>("/stress/scenarios", () => m.stressCatalog()),
   stressRun: (id: string) => call<T.StressRun>(`/stress/scenarios/${id}`, () => m.stressRun(id)),
+  scenarioCatalog: () => call<T.ScenarioCatalog>("/scenarios/catalog", () => m.scenarioCatalog()),
+  scenarioProfile: () => call<{ autoTags: { tag: string; reason: string }[] }>("/scenarios/catalog/profile", () => m.scenarioProfile()),
+  scenarioDetail: (id: string, currency?: T.Currency, accountId?: string) =>
+    call<T.ScenarioDetail>(`/scenarios/catalog/${id}${qs({ currency, accountId })}`, () => m.scenarioDetail(id)),
+  scenarioRun: (id: string, req: T.ScenarioRequest) =>
+    call<T.ScenarioRun>(`/scenarios/catalog/${id}/run`, () => m.scenarioRun(id, req.params), body("POST", req)),
+  decisionTree: (req: T.DecisionTreeRequest) =>
+    call<T.DecisionTree>("/scenarios/tree", () => m.decisionTree(req), body("POST", req)),
+  scenarioCompare: (items: (T.ScenarioRequest & { id: string })[], tags?: string[]) =>
+    call<T.ScenarioCompare>("/scenarios/compare", () => m.scenarioCompare(items), body("POST", { items, tags })),
+  fxPosition: () => call<T.FxPosition>("/fx-position", () => ({})),
   debtPlan: (extra: number) => call<T.DebtPlan>(`/debts/plan?extra=${extra}`, () => m.debtPlan(extra)),
   assetOptions: () => call<T.AssetOptions>("/assets/options", () => m.assetOptions()),
   planBasis: (month?: string) => call<T.PlanBasis>("/profile/basis" + (month ? "?month=" + month : ""), () => m.planBasis(month)),
@@ -246,6 +265,11 @@ export const q = {
   planBasis: (month?: string) => queryOptions({ queryKey: ["moneyPlan", "basis", month ?? ""], queryFn: () => api.planBasis(month) }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan }),
   cushion: queryOptions({ queryKey: ["cushion"], queryFn: api.cushion }),
+  path: queryOptions({ queryKey: ["path"], queryFn: api.path }),
+  scenarioCatalog: queryOptions({ queryKey: ["scenarios", "catalog"], queryFn: api.scenarioCatalog, staleTime: Infinity }),
+  scenarioProfile: queryOptions({ queryKey: ["scenarios", "profile"], queryFn: api.scenarioProfile }),
+  scenarioDetail: (id: string, currency?: T.Currency, accountId?: string) =>
+    queryOptions({ queryKey: ["scenarios", "detail", id, currency ?? "", accountId ?? ""], queryFn: () => api.scenarioDetail(id, currency, accountId), staleTime: 60_000 }),
   stressCatalog: queryOptions({ queryKey: ["stress", "catalog"], queryFn: api.stressCatalog, staleTime: Infinity }),
   debtPlan: (extra: number) => queryOptions({ queryKey: ["debtPlan", extra], queryFn: () => api.debtPlan(extra), placeholderData: keepPreviousData }),
   assetOptions: queryOptions({ queryKey: ["assets", "options"], queryFn: api.assetOptions }),

@@ -70,5 +70,40 @@ def rate_on(db: Session, currency: str, day: date) -> float | None:
     return row.rate if row else None
 
 
+def factor_on(db: Session, currency: str, day: date) -> float | None:
+    """Rate of an event that happened on `day`: the official one of that day; the latest one only when history
+    does not reach back (the backfill in services/nbk.py closes such gaps)."""
+    return rate_on(db, currency, day) or factor(db, currency)
+
+
+def convert_on(db: Session, minor: int, source: str, target: str, day: date) -> int | None:
+    """Minor units of one currency in another at the official rates of `day` (through tenge)."""
+    a, b = factor_on(db, source, day), factor_on(db, target, day)
+    return None if a is None or not b else round(minor * a / b)
+
+
 def to_kzt_minor(amount_minor: int, rate: Rate | None) -> int | None:
     return None if rate is None else round(amount_minor * rate.rate)
+
+
+def factor(db: Session, currency: str) -> float | None:
+    """Tenge per unit of the currency: 1 for tenge, the latest official rate, None when there is none."""
+    r = latest(db, currency or "KZT")
+    return None if r is None else r.rate
+
+
+def kzt(db: Session, minor: int, currency: str | None) -> int:
+    """Minor units of a plan item in tenge. Without a rate the amount is not known in tenge and counts as 0: creating an
+    item in a currency without a rate is refused (`require_rate`), so this is only a safety net."""
+    if not currency or currency == "KZT":
+        return minor
+    f = factor(db, currency)
+    return 0 if f is None else round(minor * f)
+
+
+def require_rate(db: Session, currency: str) -> None:
+    """422 for a plan item in a currency that has no official rate yet."""
+    from app.core.errors import ApiError
+
+    if currency != "KZT" and factor(db, currency) is None:
+        raise ApiError(422, f"Нет официального курса {currency}: сначала дождитесь курсов НБ или укажите тенге")

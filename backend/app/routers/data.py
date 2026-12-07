@@ -591,9 +591,10 @@ def delete_rule(rule_id: PathId, u: User = Depends(current_user), db: Session = 
 
 
 def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None = None) -> ImportReportOut:
+    owner = db.get(User, b.user_id) if db is not None else None
     acc = db.get(Account, b.account_id) if db is not None and b.account_id else None
     return ImportReportOut(id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
-                           period={"from": (b.period_from or as_of()).isoformat(), "to": (b.period_to or as_of()).isoformat()},
+                           period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
                            warnings=warnings or [], accountId=str(acc.id) if acc else None,
                            accountName=acc.name if acc else None)
 
@@ -671,7 +672,7 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
 async def import_statement(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
     `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the
-    PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank); the account is the one the user confirmed in the preview."""
+    PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank, ForteBank, Eurasian Bank); the account is the one the user confirmed in the preview."""
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request, db, u)

@@ -7,6 +7,7 @@ import { accountNow } from "@/lib/navigator-live";
 import { addDays } from "@/lib/safe-to-spend";
 import { money, moneyIn } from "../model";
 import { Companion } from "../screens/Companion";
+import { readAnimations } from "@/lib/navigator-effects";
 import { OverviewScreen, type Indicator } from "../screens/OverviewScreen";
 import { NumberRef } from "../explain/NumberRef";
 import { KztHint, Missing, Preliminary } from "./common";
@@ -77,6 +78,8 @@ export function LiveHome(props: LiveProps) {
   const capital = useQuery(q.capital);
   const withAssets = capital.data && capital.data.assets > 0 ? capital.data : null;
   const short = (money_.data?.expected?.deficit ?? 0) > 0;
+  const path = useQuery(q.path).data,
+    next = path?.stations.find((x) => x.id === path.current);
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;
@@ -181,10 +184,18 @@ export function LiveHome(props: LiveProps) {
       }}
       step={
         <section className="nv-block nv-step">
-          {!short && <Companion size={64} />}
+          {!path?.companionHidden && (
+            <Companion size={64} mood={short ? "support" : "neutral"} animated={readAnimations()} />
+          )}
           <div>
-            <h2>Мой путь</h2>
-            <p>{ru.live.quests.empty}</p>
+            <h2>{next ? "Следующий шаг" : "Мой путь"}</h2>
+            <p>
+              {!path
+                ? ru.common.loading
+                : next
+                  ? `${next.label} · +${next.xp} XP`
+                  : `Все станции пройдены · уровень ${path.level}`}
+            </p>
           </div>
           <button className="nav-secondary" onClick={() => go("quests")}>
             Открыть мой путь

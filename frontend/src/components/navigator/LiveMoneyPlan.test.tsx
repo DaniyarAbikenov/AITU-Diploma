@@ -219,7 +219,7 @@ describe("old profile addresses", () => {
   it("leave the profile in the profile for accounts", async () => {
     window.history.replaceState(null, "", "/navigator?tab=profile&section=finance");
     await open();
-    expect(await screen.findByText("Основная валюта: тенге, ₸.")).toBeInTheDocument();
+    expect(await screen.findByText("Ваши счета")).toBeInTheDocument();
     expect(screen.queryByText("Ежедневные потребности")).toBeNull();
   });
 });

@@ -75,6 +75,16 @@ function Register() {
             <input type="checkbox" aria-invalid={!!errors.consent} {...register("consent")} />{" "}
             {rolesRu.consent}
           </label>
+          <p className="nav-small">
+            {/* a new tab, so the filled form is not lost */}
+            <a href="/consent" target="_blank" rel="noopener">
+              {rolesRu.consentText}
+            </a>
+            {" · "}
+            <a href="/privacy" target="_blank" rel="noopener">
+              {rolesRu.privacyLink}
+            </a>
+          </p>
           {errors.consent && (
             <span className="nav-field-error" role="alert">
               {errors.consent.message as string}

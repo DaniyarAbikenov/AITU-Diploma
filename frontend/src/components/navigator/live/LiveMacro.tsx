@@ -20,6 +20,7 @@ export function LiveMacro({ me }: LiveProps) {
   const pi = useQuery(q.personalInflation);
   const prices = useQuery(q.cityPrices(city));
   const p = pi.data;
+  const official = prices.data?.find((c) => c.source === "stat.gov.kz" && c.asOf);
   return (
     <>
       <RatesPanel />
@@ -138,13 +139,25 @@ export function LiveMacro({ me }: LiveProps) {
                   </span>
                   <span>
                     <strong>{money(c.price)}</strong>{" "}
-                    <small className={c.change > 0.1 ? "nav-danger" : ""}>
-                      {formatPercent(c.change, 0, true)}
-                    </small>
+                    {c.change != null && (
+                      <small className={c.change > 0.1 ? "nav-danger" : ""}>
+                        {formatPercent(c.change, 0, true)}
+                      </small>
+                    )}
                   </span>
                 </div>
               ))}
             </div>
+          )}
+          {official && (
+            <p className="nav-small">
+              {t.pricesSource(
+                new Date(official.asOf!).toLocaleDateString("ru-RU", {
+                  month: "long",
+                  year: "numeric",
+                }),
+              )}
+            </p>
           )}
         </Panel>
       </div>

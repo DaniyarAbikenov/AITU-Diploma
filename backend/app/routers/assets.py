@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
+from app.core.config import as_of, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.inputs import PathId
@@ -14,6 +14,8 @@ from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import Asset, User
 from app.schemas import AssetIn, AssetOut, AssetPatch, CapitalOut, Ok
+from app.services import fx
+from app.services import plan_money as pm
 
 router = APIRouter(tags=["assets"])
 SECTIONS = ("resilience", "income", "obligations", "capital")
@@ -128,7 +130,7 @@ def bank_report(sections: str = Query(default=",".join(SECTIONS), max_length=80)
         raise ApiError(422, "Неизвестный раздел отчёта")
     s = Snapshot(db, u)
     dates = [s.account_views[a.id].balanceAsOf for a in s.usable_accounts]
-    out: dict = {"asOf": s.as_of.isoformat(), "generatedOn": date.today().isoformat(), "name": u.name,
+    out: dict = {"asOf": s.as_of.isoformat(), "generatedOn": as_of(u).isoformat(), "name": u.name,
                  "modelVersion": settings.model_version, "sections": chosen,
                  "dataThrough": min((d for d in dates if d), default=None), "currency": "KZT"}
     if "resilience" in chosen:
@@ -142,17 +144,18 @@ def bank_report(sections: str = Query(default=",".join(SECTIONS), max_length=80)
             out["resilience"] = None
     if "income" in chosen:
         inc = s.confirmed_incomes
-        out["income"] = {"items": [{"name": i.name, "kind": i.kind or "salary", "amount": to_major(i.amount_minor),
-                                    "amountMin": _m(i.amount_min_minor), "amountMax": _m(i.amount_max_minor),
+        out["income"] = {"items": [{"name": i.name, "kind": i.kind or "salary", "amount": to_major(pm.inc_minor(s.db, i)),
+                                    "amountMin": _m(None if i.amount_min_minor is None else fx.kzt(s.db, i.amount_min_minor, i.currency)),
+                                    "amountMax": _m(None if i.amount_max_minor is None else fx.kzt(s.db, i.amount_max_minor, i.currency)),
                                     "dayOfMonth": i.day_of_month} for i in inc],
-                         "monthly": _m(sum(i.amount_minor for i in inc)),
-                         "monthlyLow": _m(sum(i.amount_min_minor or i.amount_minor for i in inc))}
+                         "monthly": _m(sum(pm.inc_minor(s.db, i) for i in inc)),
+                         "monthlyLow": _m(sum(pm.inc_low(s.db, i) for i in inc))}
     if "obligations" in chosen:
         ob = [o for o in s.obligations if o.confirmed and o.active_in(s.month)]
-        out["obligations"] = {"items": [{"name": o.name, "kind": o.kind, "amount": to_major(o.amount_minor_in(s.month)),
-                                         "debtLeft": _m(o.debt_left_minor)} for o in ob],
-                              "monthly": _m(sum(o.amount_minor_in(s.month) for o in ob)),
-                              "debtLeft": _m(sum(o.debt_left_minor or 0 for o in ob))}
+        out["obligations"] = {"items": [{"name": o.name, "kind": o.kind, "amount": to_major(pm.ob_minor(s.db, o, s.month)),
+                                         "debtLeft": _m(pm.debt_left_minor(s.db, o))} for o in ob],
+                              "monthly": _m(sum(pm.ob_minor(s.db, o, s.month) for o in ob)),
+                              "debtLeft": _m(sum(pm.debt_left_minor(s.db, o) or 0 for o in ob))}
     if "capital" in chosen:
         c = capital_parts(s)
         out["capital"] = {"accounts": [{"bank": a.bank, "name": a.name, "kind": a.kind,

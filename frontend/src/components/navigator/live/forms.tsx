@@ -6,6 +6,7 @@ import { ruleStateFrom, type RuleState } from "./rule-state";
 import { api, q } from "@/api/client";
 import type {
   Account,
+  Currency,
   Obligation,
   ObligationIn,
   PlannedIn,
@@ -19,6 +20,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogActions,
 } from "@/components/ui/dialog";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDay, txKind } from "@/lib/navigator-live";
@@ -63,16 +65,19 @@ export function Shell({
 }: {
   open: boolean;
   title: string;
-  hint: string;
+  hint?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="navigator nav-dialog">
+      <DialogContent
+        className="navigator nav-dialog"
+        {...(hint ? {} : { "aria-describedby": undefined })}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{hint}</DialogDescription>
+          {hint && <DialogDescription>{hint}</DialogDescription>}
         </DialogHeader>
         {children}
       </DialogContent>
@@ -411,7 +416,9 @@ export function TxDialog({
               <p className="nav-small">
                 {ru.live.transactions.pair}: {pair.date} · {pair.merchant} ·{" "}
                 {moneyIn(Math.abs(pair.amount), pair.currency)}
-                {pair.accountId && byId.get(pair.accountId) ? ` · ${accountLabel(byId.get(pair.accountId)!)}` : ""}
+                {pair.accountId && byId.get(pair.accountId)
+                  ? ` · ${accountLabel(byId.get(pair.accountId)!)}`
+                  : ""}
               </p>
               <button type="button" className="nav-secondary" onClick={() => onOpenPair(pair)}>
                 {ru.live.transactions.pairOpenButton}
@@ -445,7 +452,13 @@ export function TxDialog({
               {other && mine && other.currency !== mine.currency && (
                 <label className="nav-field">
                   {ru.dep.otherAmount}
-                  <MoneyInput name="otherAmount" min={0.01} step={0.01} required />
+                  <MoneyInput
+                    name="otherAmount"
+                    min={0.01}
+                    step={0.01}
+                    placeholder={ru.dep.byRate}
+                  />
+                  <span className="nav-small">{ru.dep.byRateHint}</span>
                 </label>
               )}
               {other && (
@@ -482,7 +495,7 @@ export function TxDialog({
 
                   min={0.01}
                   step={0.01}
-                  placeholder={ru.common.unknown}
+                  placeholder={ru.dep.byRate}
                 />
               </label>
             </>
@@ -527,7 +540,7 @@ export function TxDialog({
               {ru.live.transactions.saveRule(tx.merchant)}
             </label>
           )}
-          <div className="nav-actions">
+          <DialogActions>
             <button className="nav-primary" disabled={busy}>
               {ru.common.save}
             </button>
@@ -563,8 +576,8 @@ export function TxDialog({
                 {c.tx.history}
               </button>
             )}
-          </div>
-          <FormError error={error || save.error || remove.error || voiding.error} />
+            <FormError error={error || save.error || remove.error || voiding.error} />
+          </DialogActions>
           {showHistory && (
             <div className="nav-live-list">
               {(history.data ?? []).length === 0 ? (
@@ -598,7 +611,9 @@ function diff(a: Record<string, unknown>, b: Record<string, unknown>) {
 /** A regular monthly payment, or (on create) a one-off / yearly mandatory item stored as a planned item. */
 export function ObligationDialog(props: Parameters<typeof ObligationDialogBody>[0]) {
   // the form state (kind, parts, rule) belongs to one opening: mounting it afresh each time keeps a new payment empty
-  return props.value ? <ObligationDialogBody key={props.value === "new" ? "new" : props.value.id} {...props} /> : null;
+  return props.value ? (
+    <ObligationDialogBody key={props.value === "new" ? "new" : props.value.id} {...props} />
+  ) : null;
 }
 
 function ObligationDialogBody({
@@ -653,6 +668,7 @@ function ObligationDialogBody({
         amount: items.length ? items.reduce((a, i) => a + i.amount, 0) : Number(f.get("amount")),
         subItems: items,
         dayOfMonth: Number(f.get("day")),
+        currency: (String(f.get("currency") ?? "KZT") || "KZT") as Currency,
         startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
         category,
@@ -763,6 +779,18 @@ function ObligationDialogBody({
             />
           </label>
         )}
+        {monthly && (
+          <label className="nav-field">
+            {ru.scenarios.currency}
+            <select name="currency" defaultValue={current?.currency ?? "KZT"}>
+              {(["KZT", "USD", "EUR", "RUB"] as const).map((c) => (
+                <option key={c} value={c}>
+                  {ru.scenarios.currencyName[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {monthly ? (
           <>
             <label className="nav-field">
@@ -845,10 +873,12 @@ function ObligationDialogBody({
           obligations={obs.data}
           planned={pls.data}
         />
-        <button className="nav-primary" disabled={save.isPending}>
-          {ru.common.save}
-        </button>
-        <FormError error={save.error} />
+        <DialogActions>
+          <button className="nav-primary" disabled={save.isPending}>
+            {ru.common.save}
+          </button>
+          <FormError error={save.error} />
+        </DialogActions>
       </form>
     </Shell>
   );
@@ -971,10 +1001,12 @@ export function PlannedDialog({
           <input type="checkbox" name="movable" defaultChecked={current?.movable ?? false} />
           {p.movable}
         </label>
-        <button className="nav-primary" disabled={save.isPending}>
-          {ru.common.save}
-        </button>
-        <FormError error={error || save.error} />
+        <DialogActions>
+          <button className="nav-primary" disabled={save.isPending}>
+            {ru.common.save}
+          </button>
+          <FormError error={error || save.error} />
+        </DialogActions>
       </form>
     </Shell>
   );
@@ -1081,13 +1113,15 @@ export function SettleDialog({
               {candidates.isPending ? ru.common.loading : p.payNoCandidates}
             </p>
           )}
-          <button
-            className="nav-primary"
-            disabled={save.isPending || (mode === "link" && !list.length)}
-          >
-            {ru.common.save}
-          </button>
-          <FormError error={save.error} />
+          <DialogActions>
+            <button
+              className="nav-primary"
+              disabled={save.isPending || (mode === "link" && !list.length)}
+            >
+              {ru.common.save}
+            </button>
+            <FormError error={save.error} />
+          </DialogActions>
         </form>
       )}
     </Shell>

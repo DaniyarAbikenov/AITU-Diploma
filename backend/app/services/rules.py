@@ -14,6 +14,7 @@ from app.engine.formula import FormulaError, MissingInput, check, evaluate
 from app.models import AmountOverride, AmountRule, IncomeSource, Obligation, PlannedPayment, Transaction, User
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 from app.services.ledger import add_months, month_key
+from app.services import plan_money as pm
 
 VARIABLES = {
     "days_in_month": "дней в месяце (28–31)",
@@ -97,9 +98,9 @@ def env_for(db: Session, user: User, month: str, today: date, with_refs: bool = 
     env: dict[str, Decimal | None] = {
         "days_in_month": Decimal(days),
         "days_left": Decimal(left),
-        "income_month": Decimal(sum(i.amount_minor for i in inc)) / 100 if inc else None,
-        "income_min": Decimal(sum(i.amount_min_minor or i.amount_minor for i in inc)) / 100 if inc else None,
-        "income_max": Decimal(sum(i.amount_max_minor or i.amount_minor for i in inc)) / 100 if inc else None,
+        "income_month": Decimal(sum(pm.inc_minor(db, i) for i in inc)) / 100 if inc else None,
+        "income_min": Decimal(sum(pm.inc_low(db, i) for i in inc)) / 100 if inc else None,
+        "income_max": Decimal(sum(pm.inc_high(db, i) for i in inc)) / 100 if inc else None,
         "income_confirmed": None,
     }
     if month <= cur:
@@ -111,7 +112,7 @@ def env_for(db: Session, user: User, month: str, today: date, with_refs: bool = 
     if with_refs:
         for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False))):
             c = compute(db, user, "obligation", o.id, month, today, refs=False)
-            fixed = Decimal(o.amount_minor_in(month)) / 100
+            fixed = Decimal(pm.ob_minor(db, o, month)) / 100
             env[ref_name("obligation", o.id)] = (c.amount if c else fixed) if o.active_in(month) else Decimal(0)
         for p in db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == user.id)):
             c = compute(db, user, "planned", p.id, month, today, refs=False)

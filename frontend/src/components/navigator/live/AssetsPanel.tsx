@@ -218,7 +218,6 @@ export function AssetsPanel({
   const [adding, setAdding] = useState(false);
   return (
     <Panel title={t.title}>
-      <p className="nav-small">{t.hint}</p>
       {assets.length ? (
         <AssetRows assets={assets} today={today} notify={notify} />
       ) : (

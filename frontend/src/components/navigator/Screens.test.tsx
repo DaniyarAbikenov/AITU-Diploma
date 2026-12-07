@@ -86,17 +86,19 @@ describe("demo: Plan", () => {
 describe("demo: Operations", () => {
   it("prints the large date once per day and filters by search", async () => {
     await show("transactions");
-    await screen.findByText("История операций");
+    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
+    await screen.findByRole("dialog", { name: "История операций" });
     expect(all(".nv-ops .nv-date")).toEqual(["27ноя", "26ноя", "", "25ноя", "", "", "24ноя"]);
     fireEvent.change(screen.getByLabelText("Найти операцию"), { target: { value: "аренда" } });
     expect(all(".nv-ops .nv-date")).toEqual(["25ноя"]);
   });
-  it("folds the categories behind a button for narrow screens", async () => {
+  it("keeps one block: categories with the history button in its header", async () => {
     await show("transactions");
-    const toggle = await screen.findByRole("button", { name: "Расходы по категориям" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const heading = await screen.findByRole("heading", { name: "Расходы по категориям" });
+    const head = heading.closest(".nv-block-head")!;
+    expect(head.querySelector("button")).toHaveAccessibleName("Открыть историю");
+    expect(document.querySelectorAll(".nv-ops-main")).toHaveLength(1);
+    expect(document.querySelector(".nv-aside")).toBeNull();
   });
 });
 

@@ -642,6 +642,7 @@ class ObligationOut(BaseModel):
     debtLeft: int | float | None = None
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
+    currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
     rule: RuleInfoOut | None = None
     matchRules: list[MatchRuleOut] = []
     linkedOperations: int = 0
@@ -662,6 +663,7 @@ class ObligationIn(InModel):
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
+    currency: Currency = "KZT"
 
 
 class ObligationPatch(InModel):
@@ -676,6 +678,7 @@ class ObligationPatch(InModel):
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
+    currency: Currency | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -808,6 +811,7 @@ class IncomeSourceOut(BaseModel):
     amountMin: int | float | None = None
     amountMax: int | float | None = None
     kind: IncomeKind = "salary"
+    currency: Currency = "KZT"  # the currency of amount, amountMin and amountMax
     receipts: list[IncomeReceiptOut] = []  # linked operations, the newest first
 
 
@@ -823,6 +827,7 @@ class IncomeSourceIn(InModel):
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind = "salary"
+    currency: Currency = "KZT"
 
 
 class IncomeSourcePatch(InModel):
@@ -832,6 +837,7 @@ class IncomeSourcePatch(InModel):
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind | None = None
+    currency: Currency | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -980,7 +986,9 @@ class CityPriceOut(BaseModel):
     item: str
     unit: str
     price: int | float
-    change: float
+    change: float | None
+    asOf: str
+    source: str
 
 
 # ---- goals
@@ -1030,3 +1038,39 @@ class GoalOut(BaseModel):
     projection: GoalProjectionOut
     contributions: list[GoalContributionOut] = []  # newest first
     savedThisMonth: int | float = 0  # by contributions dated in the current month
+
+
+class PathSettingsIn(InModel):
+    companionHidden: bool
+
+
+class PathStationOut(BaseModel):
+    id: str
+    label: str
+    skill: str
+    xp: int
+    hint: str
+    status: str  # done | current | ahead
+    doneOn: str | None
+
+
+class PathAwardOut(BaseModel):
+    id: str
+    label: str
+    xp: int
+
+
+class PathOut(BaseModel):
+    xp: int  # all XP paid so far
+    level: int
+    levelXp: int  # XP inside the current level
+    levelSize: int
+    current: str | None  # the first station not passed yet
+    stations: list[PathStationOut]
+    companionHidden: bool
+    model: str
+
+
+class PathSyncOut(PathOut):
+    new: list[PathAwardOut]  # stations paid by this very request
+    levelUp: bool

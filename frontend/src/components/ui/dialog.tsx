@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import "./dialog.css";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -29,13 +30,50 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/** The on-screen keyboard and the browser bars cover the layout viewport; the dialog is sized by what is visible:
+ * `--vvh` is the visible height, `--kb` what is covered at the bottom. */
+function useVisibleViewport() {
+  const [style, setStyle] = React.useState<React.CSSProperties>({});
+  React.useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      // a pinch zoom also shrinks the visual viewport: leave the CSS fallback then
+      if (vv.scale > 1.01) return setStyle({});
+      setStyle({
+        "--vvh": `${Math.round(vv.height)}px`,
+        "--kb": `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`,
+      } as React.CSSProperties);
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+  return style;
+}
+
+const DialogBody = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+>(({ style, ...props }, ref) => {
+  const visible = useVisibleViewport();
+  return (
+    <DialogPrimitive.Content ref={ref} data-dialog="" style={{ ...visible, ...style }} {...props} />
+  );
+});
+DialogBody.displayName = "DialogBody";
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
-    <DialogPrimitive.Content
+    <DialogBody
       ref={ref}
       className={cn(
         "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
@@ -44,11 +82,14 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+      <DialogPrimitive.Close
+        data-dialog-close=""
+        className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
+      >
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
+    </DialogBody>
   </DialogPortal>
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
@@ -65,6 +106,11 @@ const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   />
 );
 DialogFooter.displayName = "DialogFooter";
+
+/** The buttons of a dialog: they stay at the bottom while the content scrolls. Errors of the form go inside too. */
+const DialogActions = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={cn("nav-actions nav-foot", className)} {...props} />
+);
 
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
@@ -99,6 +145,7 @@ export {
   DialogContent,
   DialogHeader,
   DialogFooter,
+  DialogActions,
   DialogTitle,
   DialogDescription,
 };

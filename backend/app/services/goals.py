@@ -24,14 +24,14 @@ def legs(db: Session, t: Transaction) -> list[Transaction]:
 
 
 def value_minor(db: Session, t: Transaction) -> int | None:
-    """Tenge moved by a transfer: its tenge side, else by the latest official rate; None without a rate."""
+    """Tenge moved by a transfer: its tenge side, else by the official rate of its date; None without a rate."""
     both = legs(db, t)
     if any(x.voided for x in both) or not own_move(t):
         return 0
     kzt = next((x for x in [t, *both] if x.currency == "KZT"), None)
     if kzt is not None:
         return abs(tx_amount(kzt))
-    return fx.to_kzt_minor(abs(tx_amount(t)), fx.latest(db, t.currency))
+    return fx.convert_on(db, abs(tx_amount(t)), t.currency, "KZT", tx_date(t))
 
 
 def sync(db: Session, user: User) -> None:

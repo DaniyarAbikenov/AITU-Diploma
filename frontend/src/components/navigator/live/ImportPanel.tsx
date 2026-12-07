@@ -13,7 +13,7 @@ import { accountTypeLabel } from "./account-label";
 import { confirmed } from "./hooks";
 
 const t = ru.imp;
-const BANKS = ["Kaspi Bank", "Halyk Bank", "Freedom Bank"];
+const BANKS = ["Kaspi Bank", "Halyk Bank", "Freedom Bank", "ForteBank", "Eurasian Bank"];
 
 /** PDF statement import: read → preview with the target account (number from the header or the user's choice) →
  * confirm → report. Nothing is written before the confirmation. */

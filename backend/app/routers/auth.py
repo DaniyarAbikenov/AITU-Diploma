@@ -53,6 +53,7 @@ from app.models import (
     ObligationPaidMark,
     PlannedPayment,
     PlannedSettlement,
+    ProgressAward,
     ResilienceSnapshot,
     SavedScenario,
     SavingsMask,
@@ -65,7 +66,7 @@ from app.schemas import AuthOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, Prof
 from app.services import basis
 
 router = APIRouter(tags=["auth"])
-CONSENT_VERSION = "2026-12"  # version of the consent text shown at sign-up (frontend ru.pub.consent)
+CONSENT_VERSION = "2026-12-07"  # version of the consent text shown at sign-up (frontend/src/i18n/legal.ts)
 
 
 def _major(minor: int | None):
@@ -236,7 +237,7 @@ def _erase(db: Session, u: User) -> None:
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, Goal, SavedScenario,
-                  InsightDismissal, ResilienceSnapshot, CategoryPref,
+                  InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref,
                   Category):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
@@ -245,7 +246,7 @@ def _erase(db: Session, u: User) -> None:
     u.planned_income_minor = u.planned_income_set_on = u.essential_expenses_minor = u.essential_set_on = None
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False
     u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
-    u.phone, u.avatar = None, None
+    u.phone, u.avatar, u.companion_hidden = None, None, False
     revoke_sessions(db, u.id)
 
 

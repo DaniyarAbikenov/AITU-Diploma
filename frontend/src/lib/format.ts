@@ -4,9 +4,11 @@ const SYMBOL: Record<Currency, string> = { KZT: "₸", USD: "$", EUR: "€", RUB
 
 /** Groups digits with a regular space: 1080000 -> "1 080 000". */
 export function groupDigits(n: number): string {
-  const sign = n < 0 ? "−" : "";
-  const abs = Math.round(Math.abs(n)).toString();
-  return sign + abs.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const tenths = Math.round(Math.abs(n) * 10);
+  const sign = n < 0 && tenths ? "−" : "";
+  const int = Math.floor(tenths / 10).toString();
+  const frac = tenths % 10 ? "," + (tenths % 10) : "";
+  return sign + int.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + frac;
 }
 
 /** formatMoney(1080000) -> "1 080 000 ₸"; withCode adds the ISO code for tables. */

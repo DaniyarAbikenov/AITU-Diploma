@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DialogActions } from "@/components/ui/dialog";
 import { Banknote, CalendarClock, Plus, RotateCcw } from "lucide-react";
 import { api } from "@/api/client";
 import type { Obligation } from "@/api/types";
@@ -77,10 +78,12 @@ function AmountDialog({
               defaultValue={settled(o, month) ? shiftMonth(month, 1) : month}
             />
           </label>
-          <button className="nav-primary" disabled={save.isPending}>
-            {ru.common.save}
-          </button>
-          <FormError error={save.error} />
+          <DialogActions>
+            <button className="nav-primary" disabled={save.isPending}>
+              {ru.common.save}
+            </button>
+            <FormError error={save.error} />
+          </DialogActions>
         </form>
       )}
       {!!o.amountHistory?.length && (
@@ -145,20 +148,22 @@ function CloseDialog({
             defaultValue={o.endsAt ?? (settled(o, month) ? month : shiftMonth(month, -1))}
           />
         </label>
-        <button className="nav-primary" disabled={save.isPending}>
-          {t.closeSave}
-        </button>
-        {o.endsAt && (
-          <button
-            type="button"
-            className="nav-secondary"
-            disabled={save.isPending}
-            onClick={() => save.mutate(null)}
-          >
-            {t.noEnd}
+        <DialogActions>
+          <button className="nav-primary" disabled={save.isPending}>
+            {t.closeSave}
           </button>
-        )}
-        <FormError error={save.error} />
+          {o.endsAt && (
+            <button
+              type="button"
+              className="nav-secondary"
+              disabled={save.isPending}
+              onClick={() => save.mutate(null)}
+            >
+              {t.noEnd}
+            </button>
+          )}
+          <FormError error={save.error} />
+        </DialogActions>
       </form>
     </Shell>
   );

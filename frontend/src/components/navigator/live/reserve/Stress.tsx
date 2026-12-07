@@ -16,7 +16,7 @@ const months = ru.reserve.months;
 const monthsOrBeyond = (v: number | null | undefined, horizon: number) =>
   v === null || v === undefined ? t.beyond(horizon) : months(v);
 
-function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
+export function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
   if (r.missing.length || !r.cushionMonths || !r.runwayMonths || !r.gapProbability || !r.limit)
     return (
       <Missing

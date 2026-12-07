@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DialogActions } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import type { Account, IncomeIn, IncomeSource, MoneyPlan } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
@@ -108,7 +109,6 @@ function IncomeForm({
         <label className="nav-field">
           {t.amount}
           <MoneyInput
-           
             min={1}
             step="any"
             required
@@ -133,15 +133,15 @@ function IncomeForm({
             {ok ? t.effect(day, formatDay(addDays(nextMonthly(first, day), -1))) : t.wrongDate}
           </p>
         )}
-        <div className="nav-actions">
+        <DialogActions>
           <button className="nav-primary" disabled={save.isPending || (!!date && !ok)}>
             {t.save}
           </button>
           <button type="button" className="nav-secondary" onClick={onClose}>
             {ru.common.cancel}
           </button>
-        </div>
-        <FormError error={save.error} />
+          <FormError error={save.error} />
+        </DialogActions>
       </form>
       {source && (
         <details className="nav-small">
@@ -268,7 +268,6 @@ function ReceiveForm({
       <label className="nav-field">
         {t.receiveAmount}
         <MoneyInput
-         
           min={1}
           step="any"
           required
@@ -305,15 +304,15 @@ function ReceiveForm({
         </p>
       )}
       <p className="nav-small">{t.receiveEffect}</p>
-      <div className="nav-actions">
+      <DialogActions>
         <button className="nav-primary" disabled={save.isPending}>
           {t.save}
         </button>
         <button type="button" className="nav-secondary" onClick={onClose}>
           {ru.common.cancel}
         </button>
-      </div>
-      <FormError error={save.error} />
+        <FormError error={save.error} />
+      </DialogActions>
     </form>
   );
 }

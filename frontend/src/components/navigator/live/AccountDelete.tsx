@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { DialogActions } from "@/components/ui/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { Account, AccountDeleteChoice } from "@/api/types";
@@ -134,14 +135,14 @@ export function AccountDeleteDialog({
           </fieldset>
         )}
         <FormError error={remove.error} />
-        <div className="nav-actions">
+        <DialogActions>
           <button className="nav-primary" disabled={!ready || remove.isPending}>
             {t.submit}
           </button>
           <button type="button" className="nav-secondary" onClick={onClose}>
             {t.cancel}
           </button>
-        </div>
+        </DialogActions>
       </form>
     </Shell>
   );

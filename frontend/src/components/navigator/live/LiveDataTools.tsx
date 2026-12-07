@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Check, Trash2, X } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { Transaction } from "@/api/types";
 import { Chart, baseAxis } from "@/components/charts";
@@ -21,13 +21,18 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
   const cats = useQuery(q.categories);
   const [limit, setLimit] = useState(20);
   const rows = (all.data ?? []).filter((x) => x.needsReview && !x.voided);
+  // after one operation is recategorized, a toast offers the same for the whole merchant
+  const [offer, setOffer] = useState<{ merchant: string; c: string } | null>(null);
   const one = useWrite(
     ({ id, c }: { id: string; c: string }) => api.recategorize(id, c),
-    () => notify(ru.crud.saved),
+    () => undefined,
   );
   const bulk = useWrite(
     ({ merchant, c }: { merchant: string; c: string }) => api.bulkCategorize(merchant, c),
-    () => notify(ru.crud.saved),
+    () => {
+      setOffer(null);
+      notify(ru.crud.saved);
+    },
   );
   if (all.isPending) return null;
   return (
@@ -43,8 +48,12 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
                 tx={x}
                 cats={cats.data ?? []}
                 busy={one.isPending || bulk.isPending}
-                onOne={(c) => one.mutate({ id: x.id, c })}
-                onAll={(c) => bulk.mutate({ merchant: x.merchant, c })}
+                onOne={(c) =>
+                  one.mutate(
+                    { id: x.id, c },
+                    { onSuccess: () => setOffer({ merchant: x.merchant, c }) },
+                  )
+                }
               />
             ))}
           </div>
@@ -56,7 +65,59 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
         </>
       )}
       <FormError error={one.error || bulk.error} />
+      {offer && (
+        <ApplyAllToast
+          key={`${offer.merchant}|${offer.c}`}
+          merchant={offer.merchant}
+          busy={bulk.isPending}
+          onApply={() => bulk.mutate(offer)}
+          onClose={() => setOffer(null)}
+        />
+      )}
     </Panel>
+  );
+}
+
+const TOAST_MS = 5000;
+
+/** Bottom toast with one action; goes away after 5 s, the timer waits while the pointer or focus is on it. */
+function ApplyAllToast({
+  merchant,
+  busy,
+  onApply,
+  onClose,
+}: {
+  merchant: string;
+  busy: boolean;
+  onApply: () => void;
+  onClose: () => void;
+}) {
+  const [paused, setPaused] = useState(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (paused) return;
+    const timer = setTimeout(() => close.current(), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [paused]);
+  return (
+    <div
+      className="nav-toast nav-toast-action"
+      role="status"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <Check size={18} />
+      <span>{ru.crud.saved}</span>
+      <button className="nav-toast-button" disabled={busy} onClick={onApply} title={merchant}>
+        {t.applyAll}
+      </button>
+      <button className="nav-toast-close" aria-label={t.toastClose} onClick={onClose}>
+        <X size={16} />
+      </button>
+    </div>
   );
 }
 
@@ -65,13 +126,11 @@ function ReviewRow({
   cats,
   busy,
   onOne,
-  onAll,
 }: {
   tx: Transaction;
   cats: { id: string; name: string; hidden?: boolean }[];
   busy: boolean;
   onOne: (c: string) => void;
-  onAll: (c: string) => void;
 }) {
   const [cat, setCat] = useState(tx.categoryId);
   return (
@@ -102,9 +161,6 @@ function ReviewRow({
             ))}
         </select>
       </label>
-      <button className="nav-text-button" disabled={busy} onClick={() => onAll(cat)}>
-        {t.applyAll}
-      </button>
     </div>
   );
 }
@@ -151,14 +207,19 @@ export function RulesPanel({ notify }: { notify: (m: string) => void }) {
   );
 }
 
-/** Spending by category in the selected month against the previous one. */
+/**
+ * Spending by category in a month against the previous one. With "all months" or an unknown month
+ * the caller passes the latest month with data, or "" when there is none: no request is sent then.
+ */
 export function CompareMonths({ month }: { month: string }) {
-  const s = useQuery(q.summary(month));
+  const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  const s = useQuery({ ...q.summary(month), enabled: valid });
   const cats = useQuery(q.categories);
   const name = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? id;
   const rows = (s.data?.topCategories ?? []).filter((r) => r.amount > 0 || r.prev > 0);
+  if (!valid) return <Missing>{t.compareNoData}</Missing>;
   return (
-    <Panel title={t.compareTitle(formatMonth(month))}>
+    <>
       {s.isPending ? (
         <p className="nav-small">{ru.common.loading}</p>
       ) : s.isError ? (
@@ -201,7 +262,7 @@ export function CompareMonths({ month }: { month: string }) {
           })}
         />
       )}
-    </Panel>
+    </>
   );
 }
 

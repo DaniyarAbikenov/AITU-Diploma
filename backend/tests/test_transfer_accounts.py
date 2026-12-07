@@ -49,9 +49,8 @@ def test_a_missing_side_is_recorded_only_when_asked(client, h):  # noqa: F811
     assert pair(client, h, op(client, h, a, -1), a).status_code == 422
 
 
-def test_other_currency_needs_the_amount_there(client, h):  # noqa: F811
+def test_the_amount_in_the_other_currency_wins_over_the_rate(client, h):  # noqa: F811
     a, usd = account(client, h), account(client, h, "savings", 0, "USD")
     spent = op(client, h, a, -50_000)
-    assert pair(client, h, spent, usd, createMissing=True).status_code == 422
     legs = pair(client, h, spent, usd, createMissing=True, amount=100).json()
     assert [(x["currency"], x["amount"]) for x in legs] == [("KZT", -50_000), ("USD", 100)]

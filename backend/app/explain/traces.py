@@ -26,6 +26,7 @@ from app.services import safe_to_spend as sts_svc
 from app.stress import debts as debts_eng
 from app.stress import engine as stress_eng
 from app.stress import service as stress_svc
+from app.services import plan_money as pm
 
 SOURCE_WORDS = {"statement": "из выписки", "manual": "введён вручную"}
 
@@ -68,8 +69,8 @@ MONTHS = ("январь", "февраль", "март", "апрель", "май"
 
 
 def num(minor: int) -> str:
-    """Whole tenge with thin groups, for text that has to read like the numbers on the screen."""
-    return f"{round(minor / 100):,}".replace(",", "\u00a0").replace("-", "−")
+    """Tenge to one decimal with thin groups, for text that has to read like the numbers on the screen."""
+    return f"{round(minor / 100, 1):,.1f}".removesuffix(".0").replace(",", "\u00a0").replace(".", ",").replace("-", "−")
 
 
 def month_name(key: str) -> str:
@@ -239,8 +240,8 @@ def cushion_months(s: Snapshot, _: str | None) -> Trace:
     for a, it in zip(b.assets, items, strict=True):
         inputs.append(line(f"asset_{a.id}", f"Имущество: {a.name}", "plus", it.net_minor(),
                            note=f"деньги придут через {it.arrival_month - 1} мес.", to=ref("asset", a.id)))
-    months_cash = stress_eng.cushion_months(b.cash_minor, b.expense_minor, [], cap)
-    months = stress_eng.cushion_months(b.cash_minor, b.expense_minor, items, cap)
+    months_cash = stress_svc.cushion_of(b, cap)
+    months = stress_svc.cushion_of(b, cap, assets=True)
     steps = [step("Только деньги", unit="months", text=_months(months_cash), expr=f"{num(b.cash_minor)} ÷ {num(b.expense_minor)}")]
     for it in sorted(items, key=lambda x: x.arrival_month):
         steps.append(step(f"Продажа «{next(a.name for a in b.assets if a.id == it.id)}» добавит деньги в месяце {it.arrival_month}",
@@ -307,7 +308,7 @@ def gap_probability(s: Snapshot, _: str | None) -> Trace:
         lo, hi = b.income_low, b.income_high if b.income_high is not None else b.income_low
         inputs.append(line("income_confirmed", "Подтверждённый доход в месяц", "plus", round((lo + hi) / 2),
                            note="в полном размере" + ("" if lo == hi else f", от {num(lo)} до {num(hi)} ₸"),
-                           items=[item(i.name, i.amount_minor, note=f"{i.day_of_month}-го числа", to=ref("income", i.id))
+                           items=[item(i.name, pm.inc_minor(s.db, i), note=f"{i.day_of_month}-го числа", to=ref("income", i.id))
                                   for i in s.confirmed_incomes]))
     for p in b.expected:
         when = f"{p.day}-го числа каждого месяца" if p.monthly else f"{p.on.strftime('%d.%m.%Y')}"

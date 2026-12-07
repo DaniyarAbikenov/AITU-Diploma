@@ -71,8 +71,7 @@ def ops(n: int) -> str:
 
 
 def tenge(v_minor: int) -> str:
-    v = round(v_minor / 100)
-    return f"{v:,}".replace(",", " ") + " ₸"
+    return f"{round(v_minor / 100, 1):,.1f}".removesuffix(".0").replace(",", " ").replace(".", ",") + " ₸"
 
 
 def evaluate_all(s: Snapshot, ids: set[str]) -> dict[str, Signal]:

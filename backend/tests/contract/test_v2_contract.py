@@ -34,8 +34,13 @@ STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login", "POST /auth/logout", "
                "GET /report/bank",
                # stress, debts and the liquidity of property: new in v1, their v2 place is decided with the system-variables directory
                "GET /assets/options", "GET /cushion", "GET /stress/scenarios", "GET /stress/scenarios/{sc_id}", "GET /debts/plan",
+               # the built-in catalogue of 500 scenarios: list, profile tags, one record, a calculation from typed values
+               "GET /scenarios/catalog", "GET /scenarios/catalog/profile", "GET /scenarios/catalog/{sid}",
+               "POST /scenarios/catalog/{sid}/run", "POST /scenarios/compare", "GET /fx-position", "POST /scenarios/tree",
                # deleting an account (what to do with its operations) and attaching operations without an account
-               "DELETE /accounts/{account_id}", "GET /accounts/{account_id}/usage", "POST /transactions/attach"}
+               "DELETE /accounts/{account_id}", "GET /accounts/{account_id}/usage", "POST /transactions/attach",
+               # «Мой путь»: level, XP and stations on the server
+               "GET /path", "POST /path/sync", "PATCH /path/settings"}
 
 
 def _v1_routes():

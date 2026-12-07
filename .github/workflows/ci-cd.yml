@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 25
     env:
       NBK_RATES: "0"
+      PRICE_STATS: "0"
       COMPOSE_PROJECT_NAME: aitu-diploma-ci
     steps:
       - uses: actions/checkout@v6

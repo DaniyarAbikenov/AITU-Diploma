@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DialogActions } from "@/components/ui/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { api, q } from "@/api/client";
@@ -208,7 +209,7 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
                   ))}
               </select>
             </label>
-            <div className="nav-actions">
+            <DialogActions>
               <button className="nav-primary" disabled={remove.isPending}>
                 {t.moveAndRemove}
               </button>
@@ -223,8 +224,8 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
               >
                 {t.hideInstead}
               </button>
-            </div>
-            <FormError error={remove.error} />
+              <FormError error={remove.error} />
+            </DialogActions>
           </form>
         )}
       </Shell>

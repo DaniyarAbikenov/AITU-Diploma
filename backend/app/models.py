@@ -60,6 +60,8 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     language: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
     avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # "My path": the companion character can be hidden (the path itself and the XP stay)
+    companion_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class Account(Base):
@@ -270,6 +272,9 @@ class Obligation(Base):
     # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.
     # NULL = one amount without a breakdown (every payment saved before the breakdown existed).
     sub_items: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    # the currency of every amount of the payment (and of the debt left); tenge unless the payment is in another currency.
+    # Calculations read it in tenge at the latest official rate (app/services/fx.py)
+    currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")
     # changes of the amount from a month on; `amount_minor` applies before the first of them
     amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",
                                                             order_by="ObligationAmount.valid_from")
@@ -353,6 +358,8 @@ class IncomeSource(Base):
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # salary | family_help | rental | other. Help from relatives is an income only when the user marks it.
     kind: Mapped[str] = mapped_column(String(20), default="salary", server_default="salary")
+    # the currency of the amounts (a salary paid in dollars is entered in dollars); calculations read it in tenge
+    currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")
 
 
 class Asset(Base):
@@ -527,6 +534,20 @@ class SavedScenario(Base):
     created_at: Mapped[date] = mapped_column(Date)
 
 
+class ProgressAward(Base):
+    """XP for one station of "My path". `key` is the station id and is unique per user, so repeating the action,
+    or two requests at once, can never pay twice. `xp` is what was paid then: changing the table of rewards later
+    does not rewrite anyone's history (app/services/path.py)."""
+    __tablename__ = "progress_awards"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_progress_award"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(40))
+    xp: Mapped[int] = mapped_column(Integer)
+    awarded_on: Mapped[date] = mapped_column(Date)  # the user's own day (time zone of the profile)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class InsightState(Base):
     """Hidden or snoozed smart insight: `key` = entry + root cause + entity + period; `fingerprint` of the evidence
     values brings it back early when the facts change materially."""
@@ -565,6 +586,7 @@ class CityPrice(Base):
     unit: Mapped[str] = mapped_column(String(20))
     price: Mapped[float] = mapped_column(Float)
     change: Mapped[float] = mapped_column(Float)  # share, e.g. 0.12 = +12% y/y
+    no_change: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # nothing comparable a year ago; ignore `change`
     as_of: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(20), default="demo-seed")
 
@@ -641,6 +663,9 @@ class ScenarioEntry(Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # "admin": uploaded by the admin as JSON (feeds the one-button stress tests); "catalog": the built-in catalogue of
+    # scenarios (app/scenario_catalog), shown in the scenarios section and calculated from the user's own parameters
+    source: Mapped[str] = mapped_column(String(12), default="admin", server_default="admin")
 
 
 class AuditLog(Base):

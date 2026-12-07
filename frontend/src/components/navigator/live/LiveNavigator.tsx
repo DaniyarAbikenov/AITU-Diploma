@@ -6,7 +6,7 @@ import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
 import { formatDay, liveSnapshot } from "@/lib/navigator-live";
-import { todayIn } from "@/lib/safe-to-spend";
+import { setProfileZone, todayIn } from "@/lib/safe-to-spend";
 import { dataFreshness, type Freshness } from "@/lib/data-freshness";
 import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
@@ -25,7 +25,12 @@ import { LiveDebts } from "./LiveDebts";
 import { LiveGoals } from "./LiveGoals";
 import { LiveMacro } from "./LiveMacro";
 import { LiveReserve } from "./LiveReserve";
+import { LiveScenarios } from "./scenarios/LiveScenarios";
+import { LiveTree } from "./scenarios/LiveTree";
 import { LivePath } from "./LivePath";
+import { usePathSync } from "./usePathSync";
+import { ReactionLayer } from "../screens/ReactionLayer";
+import { readAnimations } from "@/lib/navigator-effects";
 import { LiveHome } from "./LiveHome";
 import { LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
@@ -60,6 +65,14 @@ export function LiveNavigator({
     goalQ = useQuery({ ...q.goals, ...on }),
     planQ = useQuery({ ...q.planned, ...on });
   const results = [meQ, accQ, obQ, incQ, goalQ, planQ];
+  const moneyQ = useQuery({ ...q.moneyPlan, ...on });
+  // stations are checked on entering and on every change of view; a shortage gets no celebration
+  const sync = usePathSync({
+    enabled: signedIn && meQ.isSuccess,
+    tab,
+    quiet: (moneyQ.data?.expected?.deficit ?? 0) > 0,
+    notify: setToast,
+  });
   const [txOpen, setTxOpen] = useState(false);
   const fresh: { value?: Freshness } = {};
   const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
@@ -138,7 +151,8 @@ export function LiveNavigator({
     goals: LiveGoal[] = goalQ.data ?? [],
     planned = planQ.data ?? [];
   // one clock with the server: the demo account lives on a fixed date, everyone else in their time zone
-  const today = me.pinnedToday ?? todayIn(me.timezone || "Asia/Almaty");
+  setProfileZone(me.timezone);
+  const today = me.pinnedToday ?? todayIn();
   const snap = liveSnapshot({ today, me, accounts, obligations, incomes, planned });
   fresh.value = dataFreshness(accounts, today);
   const props: LiveProps = {
@@ -157,6 +171,7 @@ export function LiveNavigator({
     me.name,
     ru.footer.live(formatDay(today)),
     <ExplainContext.Provider value={(id, ref) => go("explain", { n: id, ref: ref ?? null })}>
+      <ReactionLayer reaction={sync.reaction} animate={readAnimations()} onClose={sync.clear} />
       {tab === "home" && <LiveHome {...props} />}
       {tab === "month" && <LivePlanMonth {...props} />}
       {tab === "dates" && <LiveDates {...props} />}
@@ -166,8 +181,10 @@ export function LiveNavigator({
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "debts" && <LiveDebts {...props} />}
       {tab === "reserve" && <LiveReserve go={go} notify={setToast} today={today} />}
+      {tab === "scenarios" && <LiveScenarios go={go} />}
+      {tab === "tree" && <LiveTree />}
       {tab === "macro" && <LiveMacro {...props} />}
-      {tab === "quests" && <LivePath />}
+      {tab === "quests" && <LivePath go={go} />}
       {tab === "profile" && <LiveProfile {...props} />}
       {tab === "faq" && <FaqTab />}
       {tab === "explain" && <ExplainView go={go} />}

@@ -199,6 +199,7 @@
 }
 .navigator .nav-subnav-more {
   display: flex;
+  flex-wrap: wrap;
   flex-basis: 100%;
   gap: 2px;
   padding-top: 3px;

@@ -647,14 +647,14 @@
 .navigator .nv-figures + .nv-hint {
   margin: -12px 0 18px;
 }
-.navigator .nv-aside {
+.navigator .nv-ops-main {
+  margin-bottom: 18px;
+}
+.navigator .nv-history-button {
+  flex-shrink: 0;
+}
+.navigator .nv-ops-main .nv-block-head h2 {
   min-width: 0;
-}
-.navigator .nv-aside > .nv-aside-content > .nav-panel {
-  margin: 0;
-}
-.navigator .nv-aside-toggle {
-  display: none;
 }
 .navigator .nv-category {
   padding: 9px 0;
@@ -675,33 +675,6 @@
 @media (max-width: 1100px) {
   .navigator .nv-columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* On a single column the categories stay folded above the list. */
-  .navigator .nv-columns.operations .nv-aside {
-    order: -1;
-  }
-  .navigator .nv-aside-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    min-height: 48px;
-    padding: 0 16px;
-    border: 1px solid var(--nv-line);
-    border-radius: 14px;
-    background: var(--nv-surface);
-    font-weight: 600;
-    text-align: left;
-  }
-  .navigator .nv-aside:not(.folded) .nv-aside-toggle {
-    margin-bottom: 10px;
-  }
-  .navigator .nv-aside:not(.folded) .nv-aside-toggle svg {
-    transform: rotate(180deg);
-  }
-  .navigator .nv-aside.folded .nv-aside-content {
-    display: none;
   }
 }
 
@@ -1032,6 +1005,51 @@
   }
 }
 
+/* ---- the companion: it moves only when asked to, and never under reduced motion */
+.navigator .nv-companion .nv-mate-eyes,
+.navigator .nv-companion .nv-mate-wave,
+.navigator .nv-companion .nv-mate-body {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.navigator .nv-companion.alive .nv-mate-body {
+  transform-origin: 50% 100%;
+  animation: nv-breathe 4.5s ease-in-out infinite;
+}
+.navigator .nv-companion.alive .nv-mate-eyes {
+  animation: nv-blink 6s ease-in-out infinite;
+}
+.navigator .nv-companion.alive .nv-mate-wave {
+  animation: nv-wave 2.4s ease-in-out infinite;
+}
+@keyframes nv-breathe {
+  50% {
+    transform: scale(1.02, 0.98);
+  }
+}
+@keyframes nv-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes nv-wave {
+  50% {
+    transform: translateY(-4px) rotate(8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigator .nv-companion.alive .nv-mate-body,
+  .navigator .nv-companion.alive .nv-mate-eyes,
+  .navigator .nv-companion.alive .nv-mate-wave {
+    animation: none;
+  }
+}
+
 /* ---- my path */
 .navigator .nv-path-head {
   display: flex;
@@ -1063,7 +1081,7 @@
 }
 .navigator .nv-stations {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--nv-stations-n, 4), minmax(0, 1fr));
   margin: 24px 0 6px;
   padding: 0;
   list-style: none;
@@ -1135,6 +1153,11 @@
 }
 .navigator .nv-task button {
   min-height: 44px;
+}
+.navigator .nv-total {
+  margin-left: 10px;
+  vertical-align: middle;
+  font-size: 14px;
 }
 .navigator .nv-effects {
   margin-top: 20px;
@@ -1572,4 +1595,75 @@
 .navigator .nav-delete-choice .nav-field {
   grid-column: 2;
   margin: 0;
+}
+
+/* rows with an action strip: the strip sits on the same line as the title, the details run below it */
+.navigator .nav-row-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  align-items: start;
+}
+.navigator .nav-row-split > * {
+  grid-column: 1 / -1;
+}
+.navigator .nav-row-split > :first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+.navigator .nav-row-split > strong {
+  grid-column: 2;
+  grid-row: 1;
+}
+.navigator .nav-row-split > .nav-actions {
+  grid-column: 3;
+  grid-row: 1;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.navigator .nav-row-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.navigator .nav-row-fields .nav-field {
+  flex: 1 1 160px;
+}
+@media (max-width: 650px) {
+  .navigator .nav-row-split > .nav-actions {
+    max-width: 62vw;
+  }
+}
+
+/* operations history: a window with its own scroll, filters stay in view */
+.navigator.nav-history {
+  max-width: min(860px, calc(100vw - 30px)) !important;
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+}
+.navigator .nav-history-list {
+  min-height: 0;
+  max-height: min(62vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 12px;
+}
+@media (max-width: 650px) {
+  .navigator .nav-history-list {
+    max-height: 56vh;
+  }
+}
+
+/* read-only fields look inert: muted ground and text, no pointer */
+.navigator input[readonly],
+.navigator textarea[readonly],
+.navigator select[disabled],
+.navigator input:disabled:not([type="checkbox"], [type="radio"]) {
+  background: var(--nv-inset);
+  color: var(--nv-graphite);
+  border-color: var(--nv-line);
+  cursor: default;
 }

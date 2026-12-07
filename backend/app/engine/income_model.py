@@ -34,6 +34,7 @@ class Payout:
     day: int | None = None  # monthly source: day of month
     on: date | None = None  # one-off: the date (or the start of the window)
     on_to: date | None = None  # end of the window
+    currency: str = "KZT"  # the currency the source is paid in; lo and hi are already in tenge at today's rate
 
     @property
     def monthly(self) -> bool:
@@ -50,12 +51,12 @@ class Payout:
 
 
 def monthly_payout(name: str, amount: float, day: int, confirmed: bool, detected: bool,
-                   amin: float | None = None, amax: float | None = None) -> Payout:
+                   amin: float | None = None, amax: float | None = None, currency: str = "KZT") -> Payout:
     if confirmed:
-        return Payout(name, CONFIRMED, amin or amount, amax or amount, 1.0, day=day)
+        return Payout(name, CONFIRMED, amin or amount, amax or amount, 1.0, day=day, currency=currency)
     lo = amin or amount * UNCONFIRMED_LOW
     hi = max(amax or amount, lo)
-    return Payout(name, EXPECTED, lo, hi, P_DETECTED if detected else P_MANUAL, day=day)
+    return Payout(name, EXPECTED, lo, hi, P_DETECTED if detected else P_MANUAL, day=day, currency=currency)
 
 
 def planned_payout(name: str, amount: float, on: date, on_to: date | None = None) -> Payout:

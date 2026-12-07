@@ -9,8 +9,13 @@
  * BR-14 Reserve days = floor(reserve / (mandatory monthly expenses / 30)); not computed when expenses are unknown.
  */
 
+let profileZone = "Asia/Almaty";
+/** The time zone from the profile: every «today» and «this month» on the screens follows it. */
+export function setProfileZone(zone: string | null | undefined) {
+  profileZone = zone || "Asia/Almaty";
+}
 /** ISO date (YYYY-MM-DD) of "now" in the given IANA time zone (BR-06: Asia/Almaty by default). */
-export function todayIn(timeZone = "Asia/Almaty", now = new Date()): string {
+export function todayIn(timeZone = profileZone, now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",

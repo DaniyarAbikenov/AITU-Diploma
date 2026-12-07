@@ -757,6 +757,56 @@ export function stressRun(id: string): import("./types").StressRun {
   return { ...base, missing: [], cushionMonths: { base: c.monthsCash!, stress: Math.max(0, c.monthsCash! - 1) }, runwayMonths: { base: null, stress: 5 },
     gapProbability: { base: 0, stress: 0.6 }, limit: { base: 8_000, stress: 5_000 }, level: "warn" };
 }
+// The catalogue of scenarios in the mock: a few records that cover the cases of the screen (the real list is served by the backend)
+const SC = (no: number, title: string, kind: import("./types").ScenarioKind, over: Partial<import("./types").ScenarioItem> = {}): import("./types").ScenarioItem => ({
+  id: `cat-${String(no).padStart(3, "0")}`, no, title, kind, categoryNo: 1, requires: [], conditions: "Условие", impact: [{ area: "income", dir: "up" }], impactText: "Доход ↑",
+  prevalence: "common", prevalenceText: "Распространённый", needsSpecialist: false, specialist: [], investment: false, overlaps: [], hasCalc: false, ...over,
+});
+const SC_LIST = [
+  SC(1, "Повышение заработной платы", "opportunity", { requires: ["job"], hasCalc: true, overlaps: ["cat-002"] }),
+  SC(2, "Повышение в должности", "opportunity", { requires: ["job"], overlaps: ["cat-001"] }),
+  SC(18, "Увольнение или сокращение", "shock", { requires: ["job"], hasCalc: true, impact: [{ area: "income", dir: "down" }] }),
+  SC(101, "Подработка в такси", "opportunity", { categoryNo: 5, requires: ["car"], conditions: "Автомобиль, водительские права", impact: [{ area: "income", dir: "up" }, { area: "expense", dir: "up" }] }),
+  SC(58, "Юридические консультации", "opportunity", { categoryNo: 3, requires: ["prof_skills"], needsSpecialist: true, specialist: ["legal", "tax"] }),
+  SC(334, "Покупка акций", "decision", { categoryNo: 17, requires: ["savings"], needsSpecialist: true, specialist: ["financial"], investment: true, prevalence: "common", impact: [{ area: "assets", dir: "both" }] }),
+  SC(495, "Ускорение инфляции", "macro", { categoryNo: 28, impact: [{ area: "expense", dir: "up" }], prevalence: "mass" }),
+];
+export function scenarioCatalog(): import("./types").ScenarioCatalog {
+  return { version: 1, prevalenceNote: "Распространённость — экспертная оценка, не вероятность.",
+    categories: [{ no: 1, title: "Основная работа и заработная плата", note: "" }, { no: 3, title: "Фриланс и профессиональные навыки", note: "" },
+      { no: 5, title: "Автомобиль", note: "Автомобиль — актив и источник расходов." }, { no: 17, title: "Накопления, депозиты и финансовые активы", note: "Это варианты для моделирования." },
+      { no: 28, title: "Макроэкономические события", note: "" }],
+    tags: [{ id: "job", label: "Есть работа", auto: true }, { id: "car", label: "Автомобиль", auto: true }, { id: "prof_skills", label: "Профессиональные навыки", auto: false },
+      { id: "savings", label: "Свободные деньги или накопления", auto: true }],
+    scenarios: SC_LIST };
+}
+export function scenarioProfile() {
+  return { autoTags: [{ tag: "job", reason: "есть подтверждённый доход «зарплата»" }] };
+}
+const SC_PARAMS: Record<string, import("./types").ScenarioDetail["calc"]> = {
+  "cat-001": { params: [{ key: "raise", label: "Прибавка к зарплате, ₸ в месяц", unit: "kzt", min: 0, max: 1e9, required: true, hint: null },
+    { key: "delay", label: "Через сколько месяцев начнётся", unit: "months", min: 0, max: 60, required: false, hint: "Пусто: с этого месяца" }], assumptions: ["Прибавка идёт до конца расчёта."] },
+  "cat-018": { params: [{ key: "months", label: "Сколько месяцев без работы", unit: "months", min: 1, max: 60, required: true, hint: null }], assumptions: ["Весь доход пропадает на срок."] },
+};
+export function scenarioDetail(id: string): import("./types").ScenarioDetail {
+  const s = SC_LIST.find((x) => x.id === id);
+  if (!s) throw new Error("Такого сценария нет");
+  return { ...s, calc: SC_PARAMS[id] ?? null };
+}
+export function scenarioRun(id: string, params: Record<string, number>): import("./types").ScenarioRun {
+  const d = scenarioDetail(id);
+  if (!d.calc) throw new Error("Для этого сценария расчёта нет");
+  for (const p of d.calc.params) if (p.required && params[p.key] === undefined) throw new Error(`Заполните поле «${p.label}»`);
+  return { ...stressRun("job_loss"), id, title: d.title, effects: [`Эффект: ${JSON.stringify(params)}`], params, assumptions: d.calc.assumptions, kind: d.kind, needsSpecialist: d.needsSpecialist, specialist: d.specialist, investment: d.investment };
+}
+export function scenarioCompare(items: { id: string; params: Record<string, number> }[]): import("./types").ScenarioCompare {
+  if (items.length < 2) throw new Error("Для сравнения нужно хотя бы два сценария");
+  const base = stressRun("job_loss");
+  const runs = items.map((i) => scenarioRun(i.id, i.params));
+  return { ...base, id: "combo", title: runs.map((r) => r.title).join(" + "),
+    items: runs.map((r) => ({ id: r.id, title: r.title, params: r.params, effects: r.effects, cushionMonths: r.cushionMonths, runwayMonths: r.runwayMonths, gapProbability: r.gapProbability, limit: r.limit, level: r.level, missing: r.missing })),
+    scenarios: runs.map((r) => ({ id: r.id, title: r.title, assumptions: r.assumptions, needsSpecialist: r.needsSpecialist, specialist: r.specialist, investment: r.investment })) };
+}
 export function debtPlan(extra: number): import("./types").DebtPlan {
   const debts = db.obligations.filter((o) => o.confirmed && (o.kind === "credit" || o.kind === "installment") && o.debtLeft != null);
   const rows = debts.map((o) => ({ id: o.id, name: o.name, balance: o.debtLeft!, payment: o.amount, rate: o.interestRate ?? null, rateKnown: o.interestRate != null, estimated: false }));
@@ -772,4 +822,42 @@ export function assetOptions(): import("./types").AssetOptions {
   return { asOf: AS_OF, source: "default", status: "temporary", missing: c.missing, cushionMonthsNow: c.monthsCash, capMonths: 120, notes: [],
     assets: db.assets.map((a) => ({ ...assetRow(a), variants: [{ id: "sell" as const, title: "Продать", assumptions: ["Срок и скидка — временные значения."], check: ["Проверить цену по объявлениям."],
       oneOff: { low: assetRow(a).netLow, high: assetRow(a).netHigh }, monthly: null, cushionMonthsAfter: null }] })) };
+}
+
+// «Мой путь» in the mock: the same five stations and rewards as the server (backend/app/services/path.py), two conditions
+const PATH_STATIONS = [
+  { id: "accounts", label: "Счета", skill: "Учёт денег", xp: 15, hint: "Добавьте и подтвердите счёт, у которого известен остаток." },
+  { id: "plan", label: "Первый план", skill: "Планирование", xp: 25, hint: "Подтвердите доход и добавьте хотя бы один обязательный платёж." },
+  { id: "week", label: "Сверка недели", skill: "Точные остатки", xp: 25, hint: "Обновите остаток на каждом счёте после первого ввода: сверка не старше 7 дней." },
+  { id: "reserve", label: "Резерв", skill: "Финансовый резерв", xp: 30, hint: "Накопите денег хотя бы на месяц обязательных расходов." },
+  { id: "month", label: "Итог месяца", skill: "Разбор месяца", xp: 30, hint: "Проверьте категории операций за прошлый месяц: операции не меньше чем в 10 днях." },
+];
+const pathAwards = new Map<string, number>();
+let pathHidden = false;
+export function pathState(): import("./types").PathState {
+  const total = [...pathAwards.values()].reduce((a, b) => a + b, 0);
+  const current = PATH_STATIONS.find((s) => !pathAwards.has(s.id))?.id ?? null;
+  return {
+    xp: total, level: 1 + Math.floor(total / 50), levelXp: total % 50, levelSize: 50, current, companionHidden: pathHidden, model: "path-1",
+    stations: PATH_STATIONS.map((s) => ({ ...s, status: pathAwards.has(s.id) ? "done" : s.id === current ? "current" : "ahead", doneOn: pathAwards.has(s.id) ? AS_OF : null })),
+  };
+}
+export function pathSync(): import("./types").PathSync {
+  const level = pathState().level, fresh: { id: string; label: string; xp: number }[] = [];
+  const met: Record<string, boolean> = { accounts: accounts.some((a) => a.confirmed), reserve: (cushion().monthsCash ?? 0) >= 1 };
+  for (const s of PATH_STATIONS) if (met[s.id] && !pathAwards.has(s.id)) { pathAwards.set(s.id, s.xp); fresh.push({ id: s.id, label: s.label, xp: s.xp }); }
+  const now = pathState();
+  return { ...now, new: fresh, levelUp: fresh.length > 0 && now.level > level };
+}
+export function pathHide(hidden: boolean): import("./types").PathState {
+  pathHidden = hidden;
+  return pathState();
+}
+export function pathReset() {
+  pathAwards.clear();
+  pathHidden = false;
+}
+
+export function decisionTree(req: import("./types").DecisionTreeRequest): import("./types").DecisionTree {
+  return { asOf: AS_OF, shock: { id: req.shockId, title: "" }, missing: ["cash"], horizonMonths: 12, cash: null, moves: [], waiting: [], tree: null, best: [], selected: null, assumptions: [] };
 }

@@ -1,0 +1,122 @@
+/* One behaviour for every dialog of the app (components/ui/dialog.tsx): never taller than what is visible, the content
+   scrolls inside, the close button and the actions stay in view; on a phone it is a sheet at the bottom. */
+[data-dialog] {
+  max-height: calc(var(--vvh, 100dvh) - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-dialog].nav-dialog {
+  --pad: 28px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--vvh, 100dvh) - 32px);
+  padding: var(--pad) var(--pad) 0 !important;
+  scroll-padding-block: 56px 96px;
+}
+[data-dialog].nav-dialog > * {
+  flex-shrink: 0;
+}
+/* room under the content when there are no actions to end with */
+[data-dialog].nav-dialog:not(:has(.nav-foot))::after {
+  content: "";
+  flex: none;
+  height: var(--pad);
+}
+[data-dialog].nav-dialog > details:last-of-type {
+  padding-bottom: 12px;
+}
+[data-dialog].nav-dialog > [data-dialog-close] {
+  position: sticky;
+  top: 0;
+  right: auto;
+  order: -1;
+  display: grid;
+  place-items: center;
+  align-self: flex-end;
+  width: 40px;
+  height: 40px;
+  margin: calc(8px - var(--pad)) calc(8px - var(--pad)) -40px 0;
+  z-index: 3;
+  border-radius: 10px;
+  background: var(--nv-surface);
+  opacity: 1;
+}
+[data-dialog].nav-dialog > :nth-child(1) {
+  padding-right: 24px;
+}
+
+.nav-dialog .nav-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 calc(-1 * var(--pad, 28px));
+  padding: 12px var(--pad, 28px) calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--nv-line);
+  background: var(--nv-surface);
+}
+.nav-dialog > .nav-foot {
+  margin-top: 12px;
+}
+.nav-dialog .nav-foot > .nav-primary {
+  min-height: 44px;
+}
+.nav-dialog .nav-foot > .nav-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* the history window scrolls its list, not itself */
+[data-dialog].nav-dialog.nav-history {
+  overflow-y: auto;
+}
+[data-dialog].nav-dialog.nav-history > .nav-history-list {
+  flex: 1 1 auto;
+  min-height: 200px; /* with the keyboard open the whole window scrolls instead of squeezing the list to nothing */
+}
+[data-dialog].nav-dialog.nv-reached {
+  align-items: center;
+}
+[data-dialog].nav-dialog.nv-reached > .nav-foot {
+  align-self: stretch;
+}
+
+@media (max-width: 650px) {
+  [data-dialog] {
+    top: auto;
+    bottom: var(--kb, 0px);
+    left: 0;
+    right: 0;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: calc(var(--vvh, 100dvh) - 12px);
+    translate: none;
+    border-radius: 18px 18px 0 0 !important;
+  }
+  [data-dialog].nav-dialog.nav-dialog {
+    --pad: 20px;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 18px 18px 0 0 !important;
+    max-height: calc(var(--vvh, 100dvh) - 12px);
+  }
+  .nav-dialog .nav-foot > .nav-primary,
+  .nav-dialog .nav-foot > .nav-secondary {
+    flex: 1 1 40%;
+    justify-content: center;
+  }
+  [data-dialog].nav-dialog .nav-history-list {
+    max-height: none;
+  }
+  /* 16px keeps iOS from zooming the page when a field gets focus */
+  [data-dialog] input,
+  [data-dialog] select,
+  [data-dialog] textarea {
+    font-size: 16px;
+  }
+}

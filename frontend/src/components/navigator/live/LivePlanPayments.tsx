@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import type { IncomeIn, IncomeKind, IncomeSource } from "@/api/types";
+import type { Currency, IncomeIn, IncomeKind, IncomeSource } from "@/api/types";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogActions,
 } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
 import { PlanBasisPanel } from "./PlanBasis";
@@ -90,6 +91,7 @@ export function IncomeDialog({
               amountMin: num(f.get("min")),
               amountMax: num(f.get("max")),
               kind: String(f.get("kind")) as IncomeKind,
+              currency: String(f.get("currency")) as Currency,
             };
             if (v.amountMin != null && v.amountMax != null && v.amountMin > v.amountMax) {
               setError("Минимум больше максимума.");
@@ -120,6 +122,16 @@ export function IncomeDialog({
           </label>
           <p className="nav-small">{ru.incomeKind.familyHint}</p>
           <label className="nav-field">
+            {ru.scenarios.currency}
+            <select name="currency" defaultValue={current?.currency ?? "KZT"}>
+              {(["KZT", "USD", "EUR", "RUB"] as const).map((c) => (
+                <option key={c} value={c}>
+                  {ru.scenarios.currencyName[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="nav-field">
             {t.incomeDay}
             <input
               name="day"
@@ -134,7 +146,7 @@ export function IncomeDialog({
             {t.incomeAmount}
             <MoneyInput
               name="amount"
-             
+
               min={1}
               step={1}
               required
@@ -145,7 +157,7 @@ export function IncomeDialog({
             {t.incomeMin}
             <MoneyInput
               name="min"
-             
+
               min={1}
               step={1}
               defaultValue={current?.amountMin ?? ""}
@@ -155,20 +167,22 @@ export function IncomeDialog({
             {t.incomeMax}
             <MoneyInput
               name="max"
-             
+
               min={1}
               step={1}
               defaultValue={current?.amountMax ?? ""}
             />
           </label>
-          <button className="nav-primary" disabled={save.isPending}>
-            {ru.common.save}
-          </button>
-          {(error || save.isError) && (
-            <p className="nav-error" role="alert">
-              {error || save.error?.message}
-            </p>
-          )}
+          <DialogActions>
+            <button className="nav-primary" disabled={save.isPending}>
+              {ru.common.save}
+            </button>
+            {(error || save.isError) && (
+              <p className="nav-error" role="alert">
+                {error || save.error?.message}
+              </p>
+            )}
+          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>

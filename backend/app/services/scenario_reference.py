@@ -111,13 +111,16 @@ def validate_batch(db: Session, payload) -> dict:
     if not isinstance(records, list):
         return {"total": 0, "valid": 0, "ok": False, "items": [],
                 "fileError": "Ожидался список записей или объект {\"scenarios\": [...]}", "records": []}
-    existing = set(db.scalars(select(ScenarioEntry.id)).all())
+    existing = set(db.scalars(select(ScenarioEntry.id).where(ScenarioEntry.source != "catalog")).all())
+    catalog_ids = set(db.scalars(select(ScenarioEntry.id).where(ScenarioEntry.source == "catalog")).all())
     in_file = {r["id"] for r in records if isinstance(r, dict) and isinstance(r.get("id"), str)}
     seen: set[str] = set()
     items, good = [], []
     for i, rec in enumerate(records):
         err, warn = validate_record(rec, existing | in_file)
         rid = rec.get("id") if isinstance(rec, dict) and isinstance(rec.get("id"), str) else None
+        if rid in catalog_ids:
+            err.append({"path": "id", "message": f"id «{rid}» занят встроенным каталогом сценариев"})
         if rid and rid in seen:
             err.append({"path": "id", "message": f"id «{rid}» повторяется в файле"})
         if rid:

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { signIn, signOut } from "@/lib/auth";
+import * as mock from "@/api/mock";
 import { accounts } from "@/api/mock";
 import { initialNavigator, type NavigatorState } from "@/lib/navigator";
 vi.mock("@/components/charts", () => ({
@@ -48,6 +49,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", storage(values));
   vi.stubGlobal("sessionStorage", storage(new Map()));
   vi.stubGlobal("scrollTo", () => {});
+  mock.pathReset();
   signOut();
 });
 
@@ -111,25 +113,51 @@ describe("My path", () => {
     expect(reaction.closest(".nv-reaction")!.className).toContain("still");
     expect(screen.queryByText(/Звук|Шуточные/)).toBeNull();
   });
-  it("has no character on the path or the overview while money is short", async () => {
+  it("meets a shortage with a still, kind face and no celebration", async () => {
     store({
       ...initialNavigator(),
       payments: [{ id: "big", name: "Крупный", amount: 500000, firstDate: "2026-12-05" }],
     });
     await show("quests");
-    expect(companion()).toBeNull();
+    expect(companion()?.getAttribute("class")).toContain("support");
     fireEvent.click(screen.getAllByRole("button", { name: "Отметить выполнение" })[0]);
     expect(await screen.findByText("Изменения сохранены")).toBeInTheDocument();
     expect(document.querySelector(".nv-reaction")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Обзор" })[0]);
-    expect(document.querySelector(".nv-companion")).toBeNull();
+    expect(document.querySelector(".nv-companion.support")).not.toBeNull();
   });
-  it("shows the same path without invented progress in the working mode", async () => {
+  it("shows the five stations of the working mode with XP kept on the server", async () => {
+    mock.pathReset();
     await show("quests", "live");
-    expect(stations()).toEqual(["План:ahead", "Подписки:ahead", "Резерв:ahead", "Урок:ahead"]);
-    expect(screen.getByText(/появятся позже/)).toBeInTheDocument();
-    expect(screen.queryByText(/XP до следующего уровня|^Уровень/)).toBeNull();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    await screen.findByRole("heading", { name: /Уровень 1/ });
+    expect(stations()).toEqual([
+      "Счета:current",
+      "Первый план:ahead",
+      "Сверка недели:ahead",
+      "Резерв:ahead",
+      "Итог месяца:ahead",
+    ]);
+    expect(screen.getByText("0 из 50 XP до следующего уровня")).toBeInTheDocument();
+    expect(companion()).not.toBeNull();
+  });
+  it("passes a station once the data allows it and says so", async () => {
+    mock.pathReset();
+    accounts.forEach((a) => Object.assign(a, { confirmed: true }));
+    await show("quests", "live");
+    await screen.findByText(/Станция пройдена|Станций пройдено/);
+    await waitFor(() => expect(stations()[0]).toBe("Счета:done"));
+    expect(screen.getByText("15 XP")).toBeInTheDocument();
+  });
+  it("hides the companion on the server and keeps the path", async () => {
+    mock.pathReset();
+    await show("quests", "live");
+    const box = await screen.findByRole("checkbox", { name: "Показывать спутника" });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    await waitFor(() => expect(companion()).toBeNull());
+    expect(screen.getByRole("heading", { name: /Уровень 1/ })).toBeInTheDocument();
+    expect(stations().length).toBe(5);
+    expect(box).not.toBeChecked();
   });
 });
 
