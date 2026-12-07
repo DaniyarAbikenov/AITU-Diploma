@@ -33,6 +33,8 @@ async function open() {
   );
   await screen.findByRole("heading", { name: "Сценарии", level: 2 });
   await screen.findByText(/Показано/);
+  // the profile tags (job, car, ...) come from other queries: wait for them, or the filter is not applied yet
+  await screen.findByRole("heading", { name: /Повышение заработной платы/ });
 }
 const titles = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent ?? "");
 

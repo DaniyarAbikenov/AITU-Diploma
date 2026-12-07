@@ -1,6 +1,6 @@
 # Развёртывание на VPS (Debian 13)
 
-Один сервер: Caddy (HTTPS от Let's Encrypt) → фронтенд (SSR) и FastAPI → PostgreSQL, всё в Docker Compose. Workflow [CI/CD](../.github/workflows/ci-cd.yml) после пуша или merge в `main` прогоняет тесты, публикует образы в GHCR с тегом SHA и по SSH обновляет сервер. На сервере ничего не собирается.
+Один сервер: Caddy (HTTPS от Let's Encrypt) → фронтенд (SSR) и FastAPI → PostgreSQL, всё в Docker Compose. Workflow [CI/CD](../.github/workflows/ci-cd.yml) после пуша или merge в `main` прогоняет тесты (параллельно), публикует образы в GHCR с тегом SHA и по SSH обновляет сервер. На сервере ничего не собирается.
 
 Ниже `SERVER_IP` — адрес вашего VPS. Секреты вводите только на сервере и в GitHub.
 
