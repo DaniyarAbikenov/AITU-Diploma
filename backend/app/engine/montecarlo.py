@@ -1,4 +1,4 @@
-"""Balance simulation: known flows (income, obligations) + bootstrap-resampled variable spending.
+"""Balance simulation: known flows (income, obligations, planned expenses) + bootstrap-resampled variable spending.
 
 Each simulated day draws the variable spend from the user's own history for the same weekday (falling back to all
 days when a weekday has too few observations). Scenarios reuse the same random numbers as the base run (common
@@ -41,6 +41,18 @@ def obligation_flow(ctx: Context, d: date, shocks: Shocks | None = None) -> floa
         if d.day == clamp_day(d.year, d.month, ob.day):
             total -= ob.due(month_key(d)) * (k if ob.currency != "KZT" else 1.0)
     return total
+
+
+def planned_on(ctx: Context, d: date) -> list:
+    """Planned expenses of a forecast day. An unpaid one dated today or earlier is expected tomorrow."""
+    first = ctx.as_of + timedelta(days=1)
+    return [p for p in ctx.planned if max(p.on, first) == d]
+
+
+def planned_flow(ctx: Context, d: date, shocks: Shocks | None = None) -> float:
+    """One-off and yearly expenses of the day (negative), foreign ones at the shocked rate."""
+    k = fx_mult(shocks) if shocks else 1.0
+    return -sum((p.amount * (k if p.currency != "KZT" else 1.0) for p in planned_on(ctx, d)), 0.0)
 
 
 def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None) -> np.ndarray:
@@ -111,7 +123,7 @@ def simulate(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None =
         d = ctx.as_of + timedelta(days=i)
         if i == 1:
             bal = bal + shocks.fx / 100 * ctx.fx_cash  # money on foreign-currency accounts is worth the shocked rate
-        bal = bal + income[:, i - 1] + obligation_flow(ctx, d, shocks) - spend[:, i - 1] * var_multiplier(ctx, shocks, i)
+        bal = bal + income[:, i - 1] + obligation_flow(ctx, d, shocks) + planned_flow(ctx, d, shocks) - spend[:, i - 1] * var_multiplier(ctx, shocks, i)
         paths[:, i] = bal
     return paths
 

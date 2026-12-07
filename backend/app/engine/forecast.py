@@ -36,14 +36,16 @@ def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
     key = month_key(today)
     dim = calendar.monthrange(today.year, today.month)[1]
     spent = _month_expense(ctx, key)
-    # obligations still due later this month (not yet visible in the statement)
+    # obligations and planned expenses still to be paid this month (not yet visible in the statement)
     remaining_obl = sum(
         ob.due(key) for ob in ctx.obligations
         if clamp_day(today.year, today.month, ob.day) > today.day and not (ob.ends_at and key > ob.ends_at)
     )
     left = dim - today.day
     draws = mc.draw_spend(ctx, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
-    totals = spent + remaining_obl + draws.sum(axis=1)
+    last = today.replace(day=dim)
+    remaining_planned = sum(p.amount for p in ctx.planned if p.on <= last)
+    totals = spent + remaining_obl + remaining_planned + draws.sum(axis=1)
     rnd = lambda v: float(round(v / 1000.0) * 1000)  # noqa: E731
     prev_key = month_key(add_months(today.replace(day=1), -1))
     prev_total = _month_expense(ctx, prev_key)
@@ -80,6 +82,7 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
             if (not (ob.ends_at and month_key(d) > ob.ends_at)) and d.day == clamp_day(d.year, d.month, ob.day) \
                     and ob.due(month_key(d)) > 0:
                 payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.due(month_key(d))})
+        payments += [{"date": d.isoformat(), "name": p.name, "amount": round(p.amount, 2)} for p in mc.planned_on(ctx, d)]
     risk_days = []
     for i in range(1, days + 1):
         if below[i] >= 0.05 and len(risk_days) < 6:

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog import FIXED_CATEGORIES
 from app.engine.income_model import Payout, monthly_payout
-from app.models import Account, MacroSeries, Obligation, Transaction, User
+from app.models import Account, MacroSeries, Obligation, PlannedSettlement, Transaction, User
 from app.services import categories, fx
 from app.services import plan_money as pm
 from app.services.accounts import eff_amount, eff_date, is_cashflow
@@ -34,6 +34,15 @@ class Ob:
 
 
 @dataclass
+class Due:
+    """One dated planned expense: a one-off item or one occurrence of a yearly one."""
+    name: str
+    on: date  # may be past: an unpaid item is still to be paid
+    amount: float  # tenge at today's rate, what is left after the linked payments
+    currency: str = "KZT"
+
+
+@dataclass
 class Inc:
     name: str
     amount: float
@@ -45,7 +54,7 @@ class Tx:
     on: date
     amount: float  # tenge, negative = expense
     category: str
-    obligation: bool = False  # pays an obligation, so it is not variable spending
+    obligation: bool = False  # pays an obligation or a planned item, so it is not variable spending
     currency: str = "KZT"  # the amount is already in tenge (at the rate of its day); the currency tells what follows the rate
 
 
@@ -67,6 +76,7 @@ class Context:
     fx_cash: float = 0.0  # tenge: spendable money on foreign-currency accounts (a part of `balance`)
     essential: float | None = None  # the user's monthly essential expenses (services/basis.py), None while unknown
     living: float | None = None  # the everyday part of them
+    planned: list[Due] = field(default_factory=list)  # one-off and yearly expenses (incomes are in `payouts`)
     payouts: list[Payout] | None = None  # income the engines count on (confirmed in full, the rest discounted)
 
     @property
@@ -127,6 +137,7 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     paid = matching.paid_by_month(db, user)
     marked = matching.marked_months(db, user)
     linked = {p.transaction.id for p in matching.paid_links(db, user)}
+    linked |= set(db.scalars(select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == user.id)))
 
     from app.services import rules
 
@@ -173,6 +184,7 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     from app.insights.snapshot import Snapshot
 
     snap = Snapshot(db, user, as_of)
+    ctx.planned = _planned_dues(snap)
     if snap.needs and np.count_nonzero(ctx.var_all) < MIN_SPEND_DAYS:
         stated = sum(snap.need_on(as_of + timedelta(days=i)) for i in range(1, 31)) / 30
         ctx.planned_daily = float(stated) / 100
@@ -180,6 +192,27 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
     if e.value_minor is not None:
         ctx.essential, ctx.living = e.value_minor / 100, e.living_minor / 100
     return ctx
+
+
+def _planned_dues(snap) -> list[Due]:
+    """Planned expenses still to be paid, as the daily limit counts them: the current occurrence by what is left of it,
+    later occurrences of a yearly item in full (a year or so ahead, more than any forecast looks)."""
+    from app.routers.planned import _next_year
+
+    until = snap.as_of + timedelta(days=400)
+    out = []
+    for p in snap.planned:
+        if p.direction != "expense":
+            continue
+        if (left := snap.planned_left_minor(p)) > 0:
+            out.append(Due(p.name, p.due_on, left / 100, p.currency))
+        if p.repeat == "yearly":
+            amount, on = snap.planned_amount_minor(p) / 100, _next_year(p.due_on)
+            while on <= until:
+                if on > snap.as_of:
+                    out.append(Due(p.name, on, amount, p.currency))
+                on = _next_year(on)
+    return out
 
 
 def _rule_amount(db: Session, user: User, o: Obligation, as_of: date) -> float:

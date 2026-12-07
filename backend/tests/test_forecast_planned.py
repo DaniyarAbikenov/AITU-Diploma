@@ -1,0 +1,76 @@
+"""One-off and yearly planned expenses are in the balance forecast, once, in tenge."""
+from datetime import timedelta
+
+from app.core.config import as_of
+from app.core.db import SessionLocal
+from app.services import fx
+
+API = "/api/v1"
+
+
+def _setup(client, h):
+    with SessionLocal() as db:
+        fx.store(db, as_of(), {"USD": 470.0})
+        db.commit()
+    r = client.post(f"{API}/accounts", headers=h, json={"bank": "cash", "name": "KZT", "kind": "cash",
+                                                        "currency": "KZT", "balance": 1_000_000})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def _add(client, h, days, **body):
+    r = client.post(f"{API}/planned-payments", headers=h,
+                    json={"name": "Курс", "amount": 100_000, "dueOn": (as_of() + timedelta(days=days)).isoformat(), **body})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def _forecast(client, h, days=30):
+    return client.get(f"{API}/forecast/balance?days={days}", headers=h).json()
+
+
+def test_one_off_in_dollars_then_partly_paid(client, new_user):
+    h = new_user
+    acc = _setup(client, h)
+    pid = _add(client, h, 5, amount=100, currency="USD")
+    f = _forecast(client, h)
+    assert [f["days"][i]["p50"] for i in (4, 5, 30)] == [1_000_000, 953_000, 953_000]
+    assert f["payments"] == [{"date": (as_of() + timedelta(days=5)).isoformat(), "name": "Курс", "amount": 47_000}]
+
+    # only the unpaid part is still ahead (the balance entered today already holds today's payment)
+    assert client.post(f"{API}/planned-payments/{pid}/settle", headers=h,
+                       json={"amount": 40, "accountId": acc}).status_code == 200
+    f = _forecast(client, h)
+    assert (f["days"][0]["p50"], f["days"][-1]["p50"]) == (1_000_000, 971_800)
+
+
+def test_paid_item_is_not_repeated_as_everyday_spending(client, new_user):
+    h = new_user
+    acc = _setup(client, h)
+    pid = _add(client, h, 5)
+    assert client.post(f"{API}/planned-payments/{pid}/settle", headers=h,
+                       json={"accountId": acc, "date": (as_of() - timedelta(days=1)).isoformat()}).status_code == 200
+    f = _forecast(client, h)
+    assert f["days"][0]["p50"] == f["days"][-1]["p50"] and f["payments"] == []
+
+
+def test_overdue_yearly_and_beyond_horizon(client, new_user):
+    h = new_user
+    _setup(client, h)
+    _add(client, h, -3, repeat="yearly")  # unpaid: expected tomorrow, the next one is a year away
+    _add(client, h, 45, repeat="yearly", amount=50_000)
+    _add(client, h, 10, direction="income", amount=1)
+    f = _forecast(client, h)
+    assert (f["days"][1]["p50"], f["days"][-1]["p50"]) == (900_000, 900_000)
+    assert _forecast(client, h, 60)["days"][-1]["p50"] == 850_000
+
+
+def test_cash_gap_and_exchange_rate_scenario(client, new_user):
+    h = new_user
+    _setup(client, h)
+    _add(client, h, 5, amount=3_000, currency="USD")  # 1 410 000 tenge, more than there is
+    f = _forecast(client, h)
+    assert f["riskDays"][0]["reason"] == "Платёж «Курс» до поступления дохода"
+    r = client.post(f"{API}/scenarios/run", headers=h, json={"shocks": [{"type": "fx", "value": 10}], "days": 30})
+    assert r.status_code == 200, r.text
+    assert (r.json()["base"][-1]["p50"], r.json()["scenario"][-1]["p50"]) == (-410_000, -551_000)
