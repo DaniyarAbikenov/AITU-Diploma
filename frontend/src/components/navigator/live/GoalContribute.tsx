@@ -150,7 +150,8 @@ export function ContributeDialog({
             {exchange && (
               <label className="nav-field">
                 {t.amountTo(dst!.currency ?? "KZT")}
-                <MoneyInput name="toAmount" min={0.01} step={0.01} required />
+                <MoneyInput name="toAmount" min={0.01} step={0.01} placeholder={ru.dep.byRate} />
+                <span className="nav-small">{ru.dep.byRateHint}</span>
               </label>
             )}
             <label className="nav-field">

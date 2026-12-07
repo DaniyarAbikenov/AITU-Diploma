@@ -64,7 +64,9 @@ def test_transfer_to_a_deposit_is_two_linked_operations_and_not_spending(client)
     assert client.post(f"{API}/transfers", headers=h, json=future).status_code == 422
     usd = _acc(client, h, name="USD", currency="USD", balance=100)
     cross = {**body, "toAccountId": usd["id"], "requestId": "req-cross-1"}
-    assert client.post(f"{API}/transfers", headers=h, json=cross).status_code == 422  # needs toAmount
+    converted = client.post(f"{API}/transfers", headers=h, json=cross)  # no toAmount: the rate of the date
+    assert converted.status_code == 201 and {t["currency"] for t in converted.json()} == {"KZT", "USD"}
+    assert client.delete(f"{API}/transactions/{converted.json()[0]['id']}", headers=h).status_code == 200
     assert client.delete(f"{API}/transactions/{legs[0]['id']}", headers=h).status_code == 200
     assert client.get(f"{API}/transactions", headers=h).json() == []  # both legs removed together
     other, _ = _user(client)

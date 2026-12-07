@@ -44,7 +44,7 @@ def of(s: Snapshot, source: str, rate: float, account: dict | None = None) -> fl
         total = 0.0
         for t in s.transactions:
             if t.category_id == "transport" and s.amount(t) < 0 and not s.is_own_transfer(t) and start <= s.day(t) <= s.as_of:
-                total += -fx.kzt(s.db, s.amount(t), t.currency)
+                total += -(fx.convert_on(s.db, s.amount(t), t.currency, "KZT", s.day(t)) or 0)
         return _money(total, rate)
     if source == "fx_pass_through":
         v = fx_position.pass_through(s) * 100

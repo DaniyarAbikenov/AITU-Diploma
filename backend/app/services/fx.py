@@ -70,6 +70,18 @@ def rate_on(db: Session, currency: str, day: date) -> float | None:
     return row.rate if row else None
 
 
+def factor_on(db: Session, currency: str, day: date) -> float | None:
+    """Rate of an event that happened on `day`: the official one of that day; the latest one only when history
+    does not reach back (the backfill in services/nbk.py closes such gaps)."""
+    return rate_on(db, currency, day) or factor(db, currency)
+
+
+def convert_on(db: Session, minor: int, source: str, target: str, day: date) -> int | None:
+    """Minor units of one currency in another at the official rates of `day` (through tenge)."""
+    a, b = factor_on(db, source, day), factor_on(db, target, day)
+    return None if a is None or not b else round(minor * a / b)
+
+
 def to_kzt_minor(amount_minor: int, rate: Rate | None) -> int | None:
     return None if rate is None else round(amount_minor * rate.rate)
 

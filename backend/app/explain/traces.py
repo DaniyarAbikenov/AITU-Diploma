@@ -69,8 +69,8 @@ MONTHS = ("январь", "февраль", "март", "апрель", "май"
 
 
 def num(minor: int) -> str:
-    """Whole tenge with thin groups, for text that has to read like the numbers on the screen."""
-    return f"{round(minor / 100):,}".replace(",", "\u00a0").replace("-", "−")
+    """Tenge to one decimal with thin groups, for text that has to read like the numbers on the screen."""
+    return f"{round(minor / 100, 1):,.1f}".removesuffix(".0").replace(",", "\u00a0").replace(".", ",").replace("-", "−")
 
 
 def month_name(key: str) -> str:

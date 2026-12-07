@@ -119,7 +119,7 @@ def percentile_points(ctx: Context, paths: np.ndarray) -> list[dict]:
     out = []
     for i in range(paths.shape[1]):
         d = ctx.as_of + timedelta(days=i)
-        out.append({"date": d.isoformat(), **{f"p{p}": int(round(pct[k, i] / 100.0) * 100) for k, p in enumerate(PERCENTILES)}})
+        out.append({"date": d.isoformat(), **{f"p{p}": int(round(pct[k, i] / 10.0) * 10) for k, p in enumerate(PERCENTILES)}})
     return out
 
 

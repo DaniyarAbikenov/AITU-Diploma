@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
+from app.core.config import as_of, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.inputs import PathId
@@ -130,7 +130,7 @@ def bank_report(sections: str = Query(default=",".join(SECTIONS), max_length=80)
         raise ApiError(422, "Неизвестный раздел отчёта")
     s = Snapshot(db, u)
     dates = [s.account_views[a.id].balanceAsOf for a in s.usable_accounts]
-    out: dict = {"asOf": s.as_of.isoformat(), "generatedOn": date.today().isoformat(), "name": u.name,
+    out: dict = {"asOf": s.as_of.isoformat(), "generatedOn": as_of(u).isoformat(), "name": u.name,
                  "modelVersion": settings.model_version, "sections": chosen,
                  "dataThrough": min((d for d in dates if d), default=None), "currency": "KZT"}
     if "resilience" in chosen:

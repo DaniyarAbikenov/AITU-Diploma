@@ -14,7 +14,7 @@ type Props = Omit<
   onValueChange?: (raw: string) => void;
   min?: number;
   max?: number;
-  /** below 1 (or "any") allows kopecks */
+  /** below 0.1 (or "any") allows two decimals, otherwise one */
   step?: number | "any";
 };
 
@@ -33,7 +33,8 @@ export function MoneyInput({
   required,
   ...rest
 }: Props) {
-  const decimals = step === "any" || step < 1 ? 2 : 0;
+  // tenge go to one decimal; foreign money and "any" keep cents
+  const decimals = step === "any" || step < 0.1 ? 2 : 1;
   const rules = { decimals, negative: min === undefined || min < 0 };
   const [own, setOwn] = useState(() => toRaw(defaultValue));
   const raw = value !== undefined ? toRaw(value) : own;

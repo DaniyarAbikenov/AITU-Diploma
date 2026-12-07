@@ -451,7 +451,8 @@ export function TxDialog({
               {other && mine && other.currency !== mine.currency && (
                 <label className="nav-field">
                   {ru.dep.otherAmount}
-                  <MoneyInput name="otherAmount" min={0.01} step={0.01} required />
+                  <MoneyInput name="otherAmount" min={0.01} step={0.01} placeholder={ru.dep.byRate} />
+                  <span className="nav-small">{ru.dep.byRateHint}</span>
                 </label>
               )}
               {other && (
@@ -488,7 +489,7 @@ export function TxDialog({
 
                   min={0.01}
                   step={0.01}
-                  placeholder={ru.common.unknown}
+                  placeholder={ru.dep.byRate}
                 />
               </label>
             </>

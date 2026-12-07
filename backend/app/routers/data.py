@@ -591,9 +591,10 @@ def delete_rule(rule_id: PathId, u: User = Depends(current_user), db: Session = 
 
 
 def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None = None) -> ImportReportOut:
+    owner = db.get(User, b.user_id) if db is not None else None
     acc = db.get(Account, b.account_id) if db is not None and b.account_id else None
     return ImportReportOut(id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
-                           period={"from": (b.period_from or as_of()).isoformat(), "to": (b.period_to or as_of()).isoformat()},
+                           period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
                            warnings=warnings or [], accountId=str(acc.id) if acc else None,
                            accountName=acc.name if acc else None)
 
