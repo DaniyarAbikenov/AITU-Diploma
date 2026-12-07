@@ -1,7 +1,7 @@
 /** One set of dated events for the feed, the month grid and the day dialog, so all three say the same. */
 import { ru } from "@/i18n/ru";
 import { enteredAmount, monthlyDate, owedIn } from "@/lib/safe-to-spend";
-import { money } from "../model";
+import { money, moneyIn } from "../model";
 import type { DatedEvent } from "../screens/PlanScreens";
 import type { LiveProps } from "./types";
 
@@ -33,11 +33,11 @@ function plannedEvent(p: LiveProps["planned"][number], today: string): Ordered {
       "плановая статья",
       done && "оплачена",
       overdue && "срок прошёл",
-      part && `осталось из ${money(p.amount)}`,
+      part && `осталось из ${moneyIn(p.amount, p.currency)}`,
     ]
       .filter(Boolean)
       .join(" · "),
-    amount: out ? money(-shown) : `+${money(shown)}`,
+    amount: out ? moneyIn(-shown, p.currency) : `+${moneyIn(shown, p.currency)}`,
     positive: !out,
     dim: done,
     overdue,
@@ -71,7 +71,8 @@ export function monthEvents(
         title: o.name,
         note: `обязательный платёж${paid ? " · оплачен" : state(o.confirmed)}`,
         // a rule without a figure for this month shows none rather than the typed one
-        amount: amount == null ? "—" : money(-amount),
+        // a rule computes in tenge, the entered amount is in the payment's currency
+        amount: amount == null ? "—" : o.rule ? money(-amount) : moneyIn(-amount, o.currency),
         dim: paid,
         pending: !o.confirmed,
         payment: !paid,
@@ -89,7 +90,7 @@ export function monthEvents(
         date: on(i.dayOfMonth),
         title: i.name,
         note: `доход${i.amountMin != null ? ", нижняя граница" : ""} · ${status}`,
-        amount: `+${money(i.amountMin ?? i.amount)}`,
+        amount: `+${moneyIn(i.amountMin ?? i.amount, i.currency)}`,
         positive: true,
         dim: received,
         pending: !i.confirmed,

@@ -14,6 +14,7 @@ from app.engine.formula import FormulaError, MissingInput, check, evaluate
 from app.models import AmountOverride, AmountRule, IncomeSource, Obligation, PlannedPayment, Transaction, User
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 from app.services.ledger import add_months, month_key
+from app.services import fx
 from app.services import plan_money as pm
 
 VARIABLES = {
@@ -116,7 +117,7 @@ def env_for(db: Session, user: User, month: str, today: date, with_refs: bool = 
             env[ref_name("obligation", o.id)] = (c.amount if c else fixed) if o.active_in(month) else Decimal(0)
         for p in db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == user.id)):
             c = compute(db, user, "planned", p.id, month, today, refs=False)
-            env[ref_name("planned", p.id)] = c.amount if c else Decimal(p.amount_minor) / 100
+            env[ref_name("planned", p.id)] = c.amount if c else Decimal(fx.kzt(db, p.amount_minor, p.currency)) / 100
     return env
 
 
@@ -159,7 +160,9 @@ def compute(db: Session, user: User, target_type: str, target_id: int, month: st
     ov = db.scalar(select(AmountOverride).where(AmountOverride.user_id == user.id, AmountOverride.target_type == target_type,
                                                 AmountOverride.target_id == target_id, AmountOverride.month == month))
     if ov is not None:
-        v = Decimal(ov.amount_minor) / 100
+        # entered in the item's currency; every computed amount is in tenge
+        item = db.get(Obligation if target_type == "obligation" else PlannedPayment, target_id)
+        v = Decimal(fx.kzt(db, ov.amount_minor, item.currency if item else "KZT")) / 100
         return Computed(v, f"задано вручную на {month}: {_money(v)}", estimate=False, overridden=True)
     r = rule_for(db, user, target_type, target_id, month)
     if r is None:

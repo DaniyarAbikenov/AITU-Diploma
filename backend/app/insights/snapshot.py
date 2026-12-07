@@ -129,12 +129,12 @@ class Snapshot:
     def planned_amount_minor(self, p: PlannedPayment) -> int:
         from app.routers.planned import out
 
-        return to_minor(out(self.db, p).amount)
+        return fx.kzt(self.db, to_minor(out(self.db, p).amount), p.currency)
 
     def planned_left_minor(self, p: PlannedPayment) -> int:
         from app.routers.planned import out
 
-        return to_minor(out(self.db, p).left)
+        return fx.kzt(self.db, to_minor(out(self.db, p).left), p.currency)
 
     def amount(self, t: Transaction) -> int:
         return t.user_amount_minor if t.user_amount_minor is not None else t.amount_minor

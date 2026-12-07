@@ -22,7 +22,7 @@ from app.schemas import (
     SettlementOut,
 )
 from app.services import categories as categories_svc
-from app.services import matching
+from app.services import fx, matching
 from app.services.accounts import tx_amount
 from app.services.ledger import month_key
 
@@ -57,12 +57,14 @@ def _settlements(db: Session, p: PlannedPayment) -> list[PlannedSettlement]:
 
 
 def amount_of(db: Session, p: PlannedPayment) -> tuple[int, object]:
-    """Amount of the current occurrence in minor units: from its rule or override when it has one, else as entered."""
+    """Amount of the current occurrence in minor units of the item's currency: from its rule or override when it has one, else as entered."""
     from app.routers.rules import rule_info
 
     info = rule_info(db, db.get(User, p.user_id), "planned", p.id, month_key(p.due_on))
     if info is not None and info.amountThisMonth is not None:
-        return to_minor(info.amountThisMonth), info
+        # a rule computes in tenge; the item keeps its own currency
+        rate = fx.factor(db, p.currency) or 0
+        return (round(to_minor(info.amountThisMonth) / rate) if rate else 0), info
     return p.amount_minor, info
 
 
@@ -73,7 +75,7 @@ def out(db: Session, p: PlannedPayment) -> PlannedPaymentOut:
     left = max(0, amount_minor - paid)
     status = "cancelled" if p.cancelled else "paid" if left == 0 else "partial" if paid > 0 else "planned"
     return PlannedPaymentOut(
-        id=str(p.id), name=p.name, direction=p.direction, amount=to_major(amount_minor), dueOn=p.due_on.isoformat(),
+        id=str(p.id), name=p.name, direction=p.direction, amount=to_major(amount_minor), currency=p.currency, rate=fx.factor(db, p.currency) or 0, dueOn=p.due_on.isoformat(),
         dueTo=p.due_to.isoformat() if p.due_to else None, repeat=p.repeat, categoryId=p.category_id,
         accountId=str(p.account_id) if p.account_id else None, mandatory=p.mandatory, movable=p.movable,
         status=status, paid=to_major(paid), left=to_major(left),
@@ -91,7 +93,8 @@ def planned(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.post("/planned-payments", response_model=PlannedPaymentOut, status_code=201)
 def add_planned(body: PlannedPaymentIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    p = PlannedPayment(user_id=u.id, name=body.name.strip(), direction=body.direction, amount_minor=to_minor(body.amount),
+    fx.require_rate(db, body.currency)
+    p = PlannedPayment(currency=body.currency, user_id=u.id, name=body.name.strip(), direction=body.direction, amount_minor=to_minor(body.amount),
                        due_on=date.fromisoformat(body.dueOn), due_to=date.fromisoformat(body.dueTo) if body.dueTo else None,
                        repeat=body.repeat, category_id=categories_svc.check(db, u.id, body.category),
                        account_id=_account(db, u, body.accountId), mandatory=body.mandatory, movable=body.movable)
@@ -112,6 +115,11 @@ def update_planned(pid: PathId, body: PlannedPaymentPatch, u: User = Depends(cur
         value = getattr(body, field)
         if value is not None:
             setattr(p, attr, value)
+    if body.currency and body.currency != p.currency:
+        if db.scalar(select(PlannedSettlement.id).where(PlannedSettlement.planned_id == p.id)):
+            raise ApiError(409, "По статье уже есть оплаты: валюту изменить нельзя")
+        fx.require_rate(db, body.currency)
+        p.currency = body.currency
     if body.amount is not None:
         p.amount_minor = to_minor(body.amount)
     if body.dueOn is not None:
@@ -160,7 +168,13 @@ def settle(pid: PathId, body: SettleIn, u: User = Depends(current_user), db: Ses
             raise ApiError(404, "Операция не найдена")
         if db.scalar(select(PlannedSettlement.id).where(PlannedSettlement.transaction_id == t.id)):
             raise ApiError(409, "Эта операция уже привязана к плановой статье")
-        amount = to_minor(body.amount) if body.amount else min(abs(tx_amount(t)), left)
+        if body.amount:
+            amount = to_minor(body.amount)
+        else:
+            paid_by_tx = fx.convert_on(db, abs(tx_amount(t)), t.currency, p.currency, t.user_booked_on or t.booked_on)
+            if paid_by_tx is None:
+                raise ApiError(422, "Нет курса, чтобы пересчитать сумму операции: укажите сумму")
+            amount = min(paid_by_tx, left)
     else:
         account_id = _account(db, u, body.accountId) or p.account_id
         if account_id is None:
@@ -169,7 +183,11 @@ def settle(pid: PathId, body: SettleIn, u: User = Depends(current_user), db: Ses
         on = date.fromisoformat(body.date) if body.date else as_of(u)
         sign = 1 if p.direction == "income" else -1
         acc = db.get(Account, account_id)
-        t = Transaction(user_id=u.id, account_id=account_id, booked_on=on, amount_minor=sign * amount, currency=acc.currency,
+        # the amount is in the item's currency, the operation in the account's
+        booked = fx.convert_on(db, amount, p.currency, acc.currency, on)
+        if booked is None:
+            raise ApiError(422, f"Нет курса для оплаты в {p.currency} со счёта в {acc.currency}")
+        t = Transaction(user_id=u.id, account_id=account_id, booked_on=on, amount_minor=sign * booked, currency=acc.currency,
                         merchant=p.name, category_id=p.category_id or ("income" if sign > 0 else "other"),
                         category_source="user", needs_review=False, internal=False,
                         user_kind="income_other" if sign > 0 else "expense", source="manual",
@@ -177,9 +195,9 @@ def settle(pid: PathId, body: SettleIn, u: User = Depends(current_user), db: Ses
         db.add(t)
         db.flush()
         db.add(TransactionEdit(user_id=u.id, transaction_id=t.id, action="create", before=None,
-                               after={"date": on.isoformat(), "amount": to_major(sign * amount), "plannedId": str(p.id)}))
+                               after={"date": on.isoformat(), "amount": to_major(sign * booked), "plannedId": str(p.id)}))
     if amount > left:
-        raise ApiError(422, f"Сумма больше остатка по статье ({to_major(left)} ₸)")
+        raise ApiError(422, f"Сумма больше остатка по статье ({to_major(left)} {'₸' if p.currency == 'KZT' else p.currency})")
     db.add(PlannedSettlement(user_id=u.id, planned_id=p.id, transaction_id=t.id, amount_minor=amount, period=p.due_on))
     db.flush()
     if p.repeat == "yearly" and paid + amount >= amount_of(db, p)[0]:

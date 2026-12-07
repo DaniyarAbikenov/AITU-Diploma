@@ -9,6 +9,7 @@ import type {
   TxKind,
   User,
 } from "@/api/types";
+import { inTenge } from "./plan-currency";
 import { amountsFrom, owedIn, reserveDays, safeToSpend, type SafeToSpend } from "./safe-to-spend";
 
 /** Money of the account now in tenge: a foreign-currency account at the latest official rate, never unconverted. */
@@ -97,13 +98,18 @@ export function liveSnapshot(input: {
           incomeDays: confirmedIncomes.map((i) => i.dayOfMonth),
           payments: confirmedPayments.map((o) => ({
             dayOfMonth: o.dayOfMonth,
-            amount: o.amount,
+            amount: inTenge(o, o.amount),
             name: o.name,
             endsAt: o.endsAt,
             // by month: the amount that applies then (0 before a start), a rule's figure over it, and for months
             // already (partly) paid by linked operations only the rest
             amountsByMonth: {
-              ...amountsFrom(o, input.today.slice(0, 7)),
+              ...Object.fromEntries(
+                Object.entries(amountsFrom(o, input.today.slice(0, 7))).map(([month, v]) => [
+                  month,
+                  inTenge(o, v),
+                ]),
+              ),
               ...Object.fromEntries(
                 Object.entries(o.rule?.amountsByMonth ?? {}).filter(
                   ([month, v]) => v != null && owedIn(o, month),
@@ -114,7 +120,7 @@ export function liveSnapshot(input: {
           })),
           oneOff: openPlannedExpenses(input.planned ?? []).map((p) => ({
             date: p.dueOn,
-            amount: p.left,
+            amount: inTenge(p, p.left),
             name: p.name,
           })),
         });
@@ -142,7 +148,7 @@ export function liveSnapshot(input: {
 export const cautiousIncome = (incomes: IncomeSource[]) =>
   incomes
     .filter((i) => i.confirmed && !i.rejected)
-    .reduce((a, i) => a + (i.amountMin ?? i.amount), 0);
+    .reduce((a, i) => a + inTenge(i, i.amountMin ?? i.amount), 0);
 
 export const txKind = (t: Transaction): TxKind =>
   t.kind ?? (t.internal ? "transfer_own" : t.amount > 0 ? "income" : "expense");

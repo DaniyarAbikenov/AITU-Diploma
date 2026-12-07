@@ -13,6 +13,7 @@ import { AccountDeleteDialog } from "@/components/navigator/live/AccountDelete";
 import { IconAction } from "@/components/navigator/live/IconAction";
 import { OrphanOperations } from "@/components/navigator/live/OrphanOperations";
 import { IncomeDialog } from "@/components/navigator/live/LivePlanPayments";
+import { NeedsPanel } from "@/components/navigator/live/MoneyPlan";
 import { IncomesPanel, ObligationsPanel } from "@/components/navigator/live/LivePayments";
 import { money, moneyIn } from "@/components/navigator/model";
 import { bankName, ru } from "@/i18n/ru";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/onboarding")({
 });
 
 const t = ru.onboarding;
-const [CITY, ACCOUNTS, INCOME, PAYMENTS, ASSETS, GOALS, RESULT] = [0, 1, 2, 3, 4, 5, 6];
+const [CITY, ACCOUNTS, INCOME, PAYMENTS, EVERYDAY, ASSETS, GOALS, RESULT] = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /** A step of the setup: any step can be skipped, and any step can be opened again from the list on top. */
 function Step({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
@@ -71,7 +72,7 @@ function Onboarding() {
     obligations = useQuery({ ...q.obligations, ...on }),
     assets = useQuery({ ...q.assets, ...on }),
     goals = useQuery({ ...q.goals, ...on }),
-    plan = useQuery({ ...q.moneyPlan, enabled: signedIn && step === RESULT, retry: false }),
+    plan = useQuery({ ...q.moneyPlan, ...on }),
     reserve = useQuery({ ...q.explain("reserve_days"), enabled: signedIn && step === RESULT });
   const today = me.data?.pinnedToday ?? todayIn(me.data?.timezone || "Asia/Almaty");
   const saveCity = useMutation({
@@ -94,6 +95,7 @@ function Onboarding() {
     known.length,
     incomes.length,
     (obligations.data ?? []).filter((o) => !o.rejected).length,
+    plan.data?.needs.length ?? 0,
     (assets.data ?? []).length,
     (goals.data ?? []).length,
   ];
@@ -246,6 +248,13 @@ function Onboarding() {
             {nav()}
           </>
         )}
+        {step === EVERYDAY && (
+          <>
+            <Step title={t.everydayTitle} text={t.everydayText} />
+            <NeedsPanel obligations={obligations.data ?? []} notify={setToast} />
+            {nav()}
+          </>
+        )}
         {step === ASSETS && (
           <>
             <Step title={t.assetsTitle} text={t.assetsText}>
@@ -359,7 +368,7 @@ function Result({
       <section className="nav-panel">
         <h2>{t.summary}</h2>
         <ul className="nav-live-list">
-          {ru.onboarding.steps.slice(1, 6).map((name, i) => (
+          {ru.onboarding.steps.slice(ACCOUNTS, RESULT).map((name, i) => (
             <li className="nav-live-row" key={name}>
               <span>
                 {name}: {counts[i + 1] ? t.filled(counts[i + 1]) : t.empty}

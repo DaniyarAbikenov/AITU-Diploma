@@ -6,7 +6,7 @@ import type { Transaction } from "@/api/types";
 import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
 import { formatMonth } from "@/lib/navigator-live";
-import { compact, money } from "../model";
+import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
@@ -138,7 +138,7 @@ function ReviewRow({
       <div>
         <strong>{tx.merchant}</strong>
         <p className="nav-small">
-          <DayButton date={tx.date} /> · {money(tx.amount)}
+          <DayButton date={tx.date} /> · {moneyIn(tx.amount, tx.currency)}
         </p>
       </div>
       <label className="nav-field">
@@ -278,7 +278,7 @@ export function TransferPairsPanel({ notify }: { notify: (m: string) => void }) 
   const byId = new Map((all.data ?? []).map((x) => [x.id, x]));
   const label = (id: string) => {
     const x = byId.get(id);
-    return x ? `${x.date} · ${x.merchant} · ${money(Math.abs(x.amount))}` : id;
+    return x ? `${x.date} · ${x.merchant} · ${moneyIn(Math.abs(x.amount), x.currency)}` : id;
   };
   return (
     <Panel title={ru.dep.pairsTitle}>

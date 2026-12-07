@@ -3,6 +3,7 @@ import { ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
 import { addDays, nextMonthly } from "@/lib/safe-to-spend";
+import { inTenge } from "@/lib/plan-currency";
 import { money } from "../model";
 import type { Stop } from "../screens/PayHero";
 import { paymentStops } from "../screens/stops";
@@ -64,7 +65,7 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       what: due.length ? due.map((i) => i.name).join(", ") : "Выплата дохода",
       // the cautious plan counts on the lower bound of each payout (FR-29)
       amount: due.length
-        ? `${ranged ? "от " : "+"}${money(due.reduce((a, i) => a + (i.amountMin ?? i.amount), 0))}`
+        ? `${ranged ? "от " : "+"}${money(due.reduce((a, i) => a + inTenge(i, i.amountMin ?? i.amount), 0))}`
         : undefined,
     });
   } else

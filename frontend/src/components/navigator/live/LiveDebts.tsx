@@ -6,6 +6,7 @@ import { owedIn, todayIn } from "@/lib/safe-to-spend";
 import { ru } from "@/i18n/ru";
 import { dtiStatus, monthlyPayment } from "@/lib/finance";
 import { formatPercent } from "@/lib/format";
+import { inTenge } from "@/lib/plan-currency";
 import { cautiousIncome, formatDay, formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
 import { DayButton } from "../screens/DayButton";
@@ -76,7 +77,7 @@ export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
   const known = credits.filter((o) => o.debtLeft != null);
   const fixed = obligations
     .filter((o) => o.confirmed && !o.rejected && owedIn(o, todayIn().slice(0, 7)))
-    .reduce((a, o) => a + o.amount, 0);
+    .reduce((a, o) => a + inTenge(o, o.amount), 0);
   const months = cal.data?.months ?? [];
   const empty = months.every((m) => m.credit + m.installment + m.regular === 0);
   return (
@@ -129,7 +130,7 @@ export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
         <p className="nav-small">
           {known.length
             ? t.debtLeft(
-                money(known.reduce((a, o) => a + (o.debtLeft ?? 0), 0)),
+                money(known.reduce((a, o) => a + inTenge(o, o.debtLeft ?? 0), 0)),
                 known.length,
                 credits.length,
               )

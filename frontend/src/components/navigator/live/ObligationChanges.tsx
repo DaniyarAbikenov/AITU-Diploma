@@ -6,7 +6,7 @@ import type { Obligation } from "@/api/types";
 import { ru } from "@/i18n/ru";
 import { formatMonth } from "@/lib/navigator-live";
 import { enteredAmount, owedIn, todayIn } from "@/lib/safe-to-spend";
-import { money } from "../model";
+import { moneyIn } from "../model";
 import { Panel } from "../shared";
 import { FormError, ObligationDialog, Shell } from "./forms";
 import { useWrite } from "./hooks";
@@ -28,7 +28,7 @@ const settled = (o: Obligation, month: string) =>
 export function AmountChangeLine({ o }: { o: Obligation }) {
   const next = o.amountHistory?.find((a) => a.from > thisMonth());
   if (!next || o.rule) return null;
-  return <p className="nav-small">{t.upcoming(formatMonth(next.from), money(next.amount))}</p>;
+  return <p className="nav-small">{t.upcoming(formatMonth(next.from), moneyIn(next.amount, o.currency))}</p>;
 }
 
 function AmountDialog({
@@ -67,7 +67,14 @@ function AmountDialog({
         >
           <label className="nav-field">
             {t.newAmount}
-            <MoneyInput name="amount" min={1} step={1} required inputMode="numeric" />
+            {o.currency && o.currency !== "KZT" && `, ${o.currency}`}
+            <MoneyInput
+              name="amount"
+              min={1}
+              step={o.currency && o.currency !== "KZT" ? "any" : 1}
+              required
+              inputMode="decimal"
+            />
           </label>
           <label className="nav-field">
             {t.from}
@@ -91,10 +98,10 @@ function AmountDialog({
           <p className="nav-small">
             <strong>{t.history}</strong>
           </p>
-          <p className="nav-small">{t.before(money(o.baseAmount ?? o.amount))}</p>
+          <p className="nav-small">{t.before(moneyIn(o.baseAmount ?? o.amount, o.currency))}</p>
           {o.amountHistory.map((a) => (
             <p className="nav-small" key={a.from}>
-              {t.since(formatMonth(a.from), money(a.amount))}{" "}
+              {t.since(formatMonth(a.from), moneyIn(a.amount, o.currency))}{" "}
               <button
                 type="button"
                 className="nav-text-button"
