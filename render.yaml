@@ -11,6 +11,7 @@ projects:
             dockerfilePath: ./backend/Dockerfile
             dockerContext: ./backend
             healthCheckPath: /healthz
+            branch: main
             autoDeployTrigger: checksPass
             envVars:
               - key: PORT
