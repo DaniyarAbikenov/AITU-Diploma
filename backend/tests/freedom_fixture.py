@@ -12,7 +12,7 @@ ROWS = [
 SUMMARY = [("Перевод", "-13,000.00₸"), ("Покупка", "-2,340.00₸"), ("Пополнение", "+400,000.00₸")]
 
 
-def build_pdf(summary=SUMMARY) -> bytes:
+def build_pdf(summary=SUMMARY, rows=ROWS) -> bytes:
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.pdfgen import canvas
@@ -36,14 +36,17 @@ def build_pdf(summary=SUMMARY) -> bytes:
         text(40, top, f"{name} {amount}")
         top += 14
     top += 30
-    for d, amount, cur, op, details in ROWS:
+    bottom = top - 22
+    for d, amount, cur, op, details in rows:
+        half = 6 * (len(details) - 1)  # the block is centred on the date line, as in the real statement
+        top = bottom + 22 + half
         text(60, top, d)
         text(160, top, amount)
         text(270, top, cur)
         text(310, top, op)
         for i, line in enumerate(details):
-            text(380, top + 12 * (i - len(details) // 2), line)
-        top += 40
+            text(380, top - half + 12 * i, line)
+        bottom = top + half
     text(40, 700, "Подлинность справки можете проверить на сайте банка", 8)
     c.showPage()
     c.save()

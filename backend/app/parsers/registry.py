@@ -2,12 +2,15 @@
 fallback, so choosing the wrong bank in the UI does not break an upload."""
 import io
 
+from app.parsers.eurasian import EurasianParser
+from app.parsers.forte import ForteParser
 from app.parsers.freedom import FreedomParser
 from app.parsers.halyk import HalykParser
 from app.parsers.kaspi import KaspiParser
 from app.parsers.kaspi_business import KaspiBusinessParser
 
-PARSERS = {"kaspi": KaspiParser, "freedom": FreedomParser, "halyk": HalykParser, "kaspi_business": KaspiBusinessParser}
+PARSERS = {"kaspi": KaspiParser, "freedom": FreedomParser, "halyk": HalykParser, "kaspi_business": KaspiBusinessParser,
+           "forte": ForteParser, "fortebank": ForteParser, "eurasian": EurasianParser}
 
 
 def first_page_text(data: bytes) -> str:
@@ -25,6 +28,11 @@ def pick_parser(data: bytes, bank_hint: str = ""):
     text = first_page_text(data)
     if KaspiBusinessParser.detects(text):  # first: other banks may be named among its counterparties
         return KaspiBusinessParser
+    # before the others: the operations of these two name other banks
+    if ForteParser.detects(text):
+        return ForteParser
+    if EurasianParser.detects(text):
+        return EurasianParser
     if FreedomParser.detects(text):
         return FreedomParser
     if HalykParser.detects(text):
@@ -34,4 +42,4 @@ def pick_parser(data: bytes, bank_hint: str = ""):
     key = bank_hint.lower().split()[0] if bank_hint else ""
     if key in PARSERS:
         return PARSERS[key]
-    raise LookupError("Не удалось определить банк: сейчас поддерживаются выписки Kaspi Gold, Kaspi Pay, Halyk и Freedom Bank в PDF")
+    raise LookupError("Не удалось определить банк: сейчас поддерживаются выписки Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank, ForteBank и Евразийского банка в PDF")

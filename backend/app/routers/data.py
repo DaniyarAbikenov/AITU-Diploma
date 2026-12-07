@@ -672,7 +672,7 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
 async def import_statement(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
     `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the
-    PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank); the account is the one the user confirmed in the preview."""
+    PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank, ForteBank, Eurasian Bank); the account is the one the user confirmed in the preview."""
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request, db, u)
