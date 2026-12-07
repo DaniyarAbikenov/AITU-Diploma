@@ -45,7 +45,7 @@ jobs:
           docker compose up --build --wait --wait-timeout 120
       - name: Check SSR and PostgreSQL through the gateway
         run: |
-          curl --retry 5 --retry-connrefused --fail --silent --show-error http://127.0.0.1:8080/navigator -o /dev/null
+          curl --retry 5 --retry-all-errors --fail --silent --show-error http://127.0.0.1:8080/navigator -o /dev/null
           curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/rates | jq -e '.rates | type == "array"'
           token=$(curl --fail-with-body --silent --show-error http://127.0.0.1:8080/api/v1/auth/register \
             -H 'Content-Type: application/json' \
