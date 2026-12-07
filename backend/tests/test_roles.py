@@ -330,6 +330,7 @@ def test_make_admin_promotes_keeps_password_and_creates(client, monkeypatch):
 def test_bootstrap_from_env_is_idempotent_and_only_without_admins(client, monkeypatch):
     from app.services.admin_bootstrap import bootstrap_from_env
 
+    person(client, "admin")  # the test may run first in its process, so it makes its own
     email = f"boot-{uuid.uuid4().hex[:6]}@example.com"
     monkeypatch.setenv("ADMIN_BOOTSTRAP_EMAIL", email)
     with SessionLocal() as db:
