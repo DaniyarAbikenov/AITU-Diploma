@@ -169,6 +169,19 @@ def run(plan: Plan, effects: list[Effect], months: int) -> Run:
     return Run(None, low, cash)
 
 
+def series(plan: Plan, effects: list[Effect], months: int) -> list[int]:
+    """Money in hand now and at the end of each month. Unlike `run` it goes on below zero (the size of the shortfall);
+    sales of assets come from the effects, not from `plan.assets`."""
+    cash, out, prev = plan.cash_minor, [plan.cash_minor], {}
+    for m in range(1, months + 1):
+        inc, exp, one = month_flows(plan, effects, m)
+        f = rate_factors(effects, m)
+        cash += round(sum(v * (f.get(c, 1.0) - prev.get(c, 1.0)) for c, v in plan.fx_cash.items()) + inc - exp - one)
+        prev = f
+        out.append(cash)
+    return out
+
+
 def _asset_factor(a: SaleItem, effects: list[Effect], arrival: int) -> float:
     """Value of an asset at the moment of sale after the scenario's shocks that happened before it."""
     f = 1.0

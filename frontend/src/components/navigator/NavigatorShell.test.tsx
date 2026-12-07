@@ -87,6 +87,7 @@ describe("Navigator shell", () => {
       "Долги",
       "Запас прочности",
       "Сценарии",
+      "Дерево решений",
       "Цены и курс",
     ]);
     fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Долги" }));
@@ -104,6 +105,7 @@ describe("Navigator shell", () => {
     ["debts", "План", "Долги"],
     ["reserve", "План", "Запас прочности"],
     ["scenarios", "План", "Сценарии"],
+    ["tree", "План", "Дерево решений"],
     ["macro", "План", "Цены и курс"],
   ])("opens the old address ?tab=%s inside Plan", async (tab, section, view) => {
     await show(`/navigator?mode=demo&tab=${tab}`);

@@ -50,7 +50,7 @@ function Impact({ s }: { s: ScenarioItem }) {
   );
 }
 
-function ParamField({
+export function ParamField({
   p,
   value,
   onChange,

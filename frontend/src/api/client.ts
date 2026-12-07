@@ -158,6 +158,8 @@ export const api = {
     call<T.ScenarioDetail>(`/scenarios/catalog/${id}${qs({ currency, accountId })}`, () => m.scenarioDetail(id)),
   scenarioRun: (id: string, req: T.ScenarioRequest) =>
     call<T.ScenarioRun>(`/scenarios/catalog/${id}/run`, () => m.scenarioRun(id, req.params), body("POST", req)),
+  decisionTree: (req: T.DecisionTreeRequest) =>
+    call<T.DecisionTree>("/scenarios/tree", () => m.decisionTree(req), body("POST", req)),
   scenarioCompare: (items: (T.ScenarioRequest & { id: string })[], tags?: string[]) =>
     call<T.ScenarioCompare>("/scenarios/compare", () => m.scenarioCompare(items), body("POST", { items, tags })),
   fxPosition: () => call<T.FxPosition>("/fx-position", () => ({})),

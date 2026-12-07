@@ -144,6 +144,7 @@
   "POST /scenarios/catalog/{sid}/run": "200 any",
   "POST /scenarios/compare": "200 any",
   "POST /scenarios/run": "200 ScenarioResultOut",
+  "POST /scenarios/tree": "200 any",
   "POST /shares": "201 ShareOut",
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/attach": "200 AttachOperationsOut",

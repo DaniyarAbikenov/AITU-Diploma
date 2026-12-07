@@ -857,3 +857,7 @@ export function pathReset() {
   pathAwards.clear();
   pathHidden = false;
 }
+
+export function decisionTree(req: import("./types").DecisionTreeRequest): import("./types").DecisionTree {
+  return { asOf: AS_OF, shock: { id: req.shockId, title: "" }, missing: ["cash"], horizonMonths: 12, cash: null, moves: [], waiting: [], tree: null, best: [], selected: null, assumptions: [] };
+}

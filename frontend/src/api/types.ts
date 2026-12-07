@@ -313,6 +313,20 @@ export interface ScenarioRun extends StressRun {
   params: Record<string, number>; assumptions: string[]; kind: ScenarioKind; needsSpecialist: boolean; specialist: Specialist[]; investment: boolean;
   currency?: Currency; incomeName?: string | null; accountName?: string | null; applicability?: ScenarioCondition[];
 }
+export type TreeStatus = "plus" | "holds" | "gap";
+export interface TreeNode { move: string | null; path: string[]; status: TreeStatus; flow: number; gapMonth: number | null; endCash: number; children: TreeNode[] }
+export interface TreeMove { id: string; title: string; monthly: number; once: number; start: number; months: number | null; note: string; temporary: boolean; specialist: boolean; irreversible: boolean }
+export interface DecisionTreeRequest { shockId: string; params: Record<string, number>; tags: string[]; inputs: Record<string, number>; depth: number; path?: string[]; starts: Record<string, number> }
+export interface DecisionTree {
+  asOf: string; shock: { id: string; title: string }; missing: string[]; horizonMonths: number; cash: number | null;
+  moves: TreeMove[]; waiting: { id: string; title: string; why: string; inputs: string[] }[]; tree: TreeNode | null; best: string[];
+  selected: {
+    path: string[]; status: TreeStatus; flow: number; shock: { from: number; to: number };
+    steps: { id: string; start: number; earliest: number; end: number }[];
+    money: { without: number[]; with: number[] }; gapWithout: number | null; gapWith: number | null;
+  } | null;
+  assumptions: string[];
+}
 export type ScenarioMetrics = Pick<StressRun, "cushionMonths" | "runwayMonths" | "gapProbability" | "limit" | "level" | "missing">;
 export interface ScenarioCompare extends StressRun {
   items: (ScenarioMetrics & { id: string; title: string; currency?: Currency; incomeName?: string | null; accountName?: string | null; params: Record<string, number>; effects: string[] })[];

@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   CreditCard,
+  GitBranch,
   Globe2,
   Car,
   CircleHelp,
@@ -49,6 +50,7 @@ export const tabs = [
   { id: "reserve", name: ru.tabs.reserve, icon: ShieldCheck },
   { id: "macro", name: ru.tabs.macro, icon: Globe2 },
   { id: "scenarios", name: ru.tabs.scenarios, icon: Shuffle },
+  { id: "tree", name: ru.tabs.tree, icon: GitBranch },
   { id: "quests", name: ru.tabs.quests, icon: Leaf },
   { id: "profile", name: ru.tabs.profile, icon: Settings2 },
   { id: "faq", name: ru.tabs.faq, icon: CircleHelp },
@@ -59,7 +61,7 @@ export type Tab = (typeof tabs)[number]["id"];
 /** Views that live inside the "Plan" section. */
 export const PLAN_MAIN = ["month", "dates", "payments"] as const;
 /** Behind "More" inside the plan. */
-export const PLAN_MORE = ["forecast", "debts", "reserve", "scenarios", "macro"] as const;
+export const PLAN_MORE = ["forecast", "debts", "reserve", "scenarios", "tree", "macro"] as const;
 export const PLAN_VIEWS = [...PLAN_MAIN, ...PLAN_MORE] as const;
 /** The five sections of the sidebar; `tab` is the view a section opens. */
 export const SECTIONS = [

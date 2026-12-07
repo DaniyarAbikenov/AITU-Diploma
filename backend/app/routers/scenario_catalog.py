@@ -10,7 +10,7 @@ from app.core.errors import ApiError
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import ScenarioEntry, User
-from app.scenario_catalog import calc, loader, service
+from app.scenario_catalog import calc, loader, service, tree
 from app.stress import service as stress
 from app.schemas import InModel
 
@@ -73,6 +73,24 @@ def run(sid: str, body: RunIn, u: User = Depends(current_user), db: Session = De
     rec = _rec(db, sid)
     try:
         return service.run(Snapshot(db, u), rec, _req(body))
+    except calc.ParamError as err:
+        raise ApiError(422, str(err)) from None
+
+
+class TreeIn(RunIn):
+    shockId: str = Field(max_length=80)
+    inputs: dict[str, float | None] = Field(default={}, max_length=12)  # amounts only the person knows (tree.INPUTS)
+    depth: int = Field(default=3, ge=1, le=4)
+    path: list[str] | None = Field(default=None, max_length=4)  # moves of the picked node; none: the best path
+    starts: dict[str, int] = Field(default={}, max_length=12)  # move → month it starts (1 = this one)
+
+
+@router.post("/scenarios/tree")
+def decision_tree(body: TreeIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A shock from the catalogue and the moves the person's own resources allow, as a tree; one path month by month."""
+    rec = _rec(db, body.shockId)
+    try:
+        return tree.build(Snapshot(db, u), rec, _req(body), body.inputs, body.depth, body.path, body.starts)
     except calc.ParamError as err:
         raise ApiError(422, str(err)) from None
 
