@@ -5,3 +5,4 @@ reportlab>=4.0
 ruff>=0.5
 jsonschema>=4.20
 PyYAML>=6
+pytest-xdist>=3.6
