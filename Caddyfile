@@ -3,6 +3,9 @@
 	handle @api {
 		reverse_proxy backend:8000
 	}
+	# the worker of the installed app: the browser must see every new version at once
+	@worker path /sw.js
+	header @worker >Cache-Control "no-cache"
 	handle {
 		reverse_proxy frontend:8080
 	}

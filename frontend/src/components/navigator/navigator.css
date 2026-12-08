@@ -1121,3 +1121,52 @@
   border-color: var(--nv-on-deep);
   color: var(--nv-rail);
 }
+
+/* Notices of the installed app (components/UpdateBanner.tsx, navigator/InstallPrompt.tsx): at the top, under the
+   offline notice, away from the bottom bar, the round plus and the consent question in the corner. */
+.nav-notices {
+  position: fixed;
+  top: calc(52px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  pointer-events: none;
+}
+.nav-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  font-size: 14px;
+  pointer-events: auto;
+}
+.nav-notice > div {
+  display: flex;
+  gap: 8px;
+}
+.nav-notice button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-notice .nav-notice-yes {
+  background: var(--nv-on-deep);
+  border-color: var(--nv-on-deep);
+  color: var(--nv-rail);
+  font-weight: 600;
+}

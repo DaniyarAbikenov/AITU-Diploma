@@ -39,6 +39,8 @@ function withSecurityHeaders(response: Response, nonce: string): Response {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:", // blob: the picked profile photo before it is shrunk
     `connect-src 'self'${origin}${gaSend}`,
+    "worker-src 'self'", // public/sw.js of the installed app
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

@@ -15,6 +15,8 @@ import appCss from "../styles.css?url";
 import { useSession } from "@/lib/auth";
 import { AnalyticsGate } from "@/components/AnalyticsGate";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { UpdateBanner } from "@/components/UpdateBanner";
+import { registerServiceWorker } from "@/lib/pwa";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { reportError, watchErrors } from "@/lib/error-report";
@@ -137,6 +139,7 @@ function RootComponent() {
   const userId = session === undefined ? undefined : (session?.user.id ?? null);
   const shown = useRef<string | null | undefined>(undefined);
   useEffect(() => watchErrors(), []);
+  useEffect(() => registerServiceWorker(), []);
   // answers of one user are never shown to the next one in the same tab
   useLayoutEffect(() => {
     if (shown.current !== undefined && shown.current !== userId) queryClient.clear();
@@ -149,6 +152,9 @@ function RootComponent() {
       <ImpersonationBanner />
       <Outlet />
       <ConnectionBanner />
+      <div className="nav-notices">
+        <UpdateBanner />
+      </div>
       <AnalyticsGate />
     </QueryClientProvider>
   );
