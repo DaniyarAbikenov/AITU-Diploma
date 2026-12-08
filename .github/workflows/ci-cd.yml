@@ -155,6 +155,8 @@ jobs:
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           # without it the published frontend keeps the Демо mode; the backend Dockerfile has no such argument
           build-args: ${{ matrix.service == 'frontend' && 'VITE_APP_ENV=production' || '' }}
+          # a cached apt-get upgrade layer would publish older packages than the ones the scan saw
+          no-cache: ${{ matrix.service == 'backend' }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,scope=${{ matrix.service }},mode=max
 
