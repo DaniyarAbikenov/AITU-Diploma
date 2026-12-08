@@ -6,7 +6,7 @@ export type Status = "ok" | "warn" | "risk";
 export interface User {
   id: string; email: string; name: string; city: string; currency: "KZT";
   /** IANA zone, Asia/Almaty by default. Plan fields: null = not provided yet (never read as 0). */
-  timezone?: string; pinnedToday?: string | null; plannedIncome?: number | null; essentialExpenses?: number | null; workHours?: number | null;
+  timezone?: string; tourDone?: boolean; pinnedToday?: string | null; plannedIncome?: number | null; essentialExpenses?: number | null; workHours?: number | null;
   /** admin | operator | user | observer; consentAt = when the consent to data processing was given. */
   role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null;
   /** An administrator created from the environment: asked to change the password after the first sign-in. */
@@ -14,7 +14,7 @@ export interface User {
   /** Contact phone, interface language and a small avatar (data URL; null = initials). */
   phone?: string | null; language?: "ru" | "kk" | "en"; avatar?: string | null;
 }
-export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours" | "phone" | "language" | "avatar">>;
+export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours" | "phone" | "language" | "avatar" | "tourDone">>;
 /** One place where the person is signed in; `current` is this browser. */
 export interface AuthSessionInfo { id: string; device: string | null; createdAt: string; expiresAt: string; current: boolean }
 export type AccountKind = "current" | "savings" | "deposit" | "cash";

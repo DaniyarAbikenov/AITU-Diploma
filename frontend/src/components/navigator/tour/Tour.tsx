@@ -1,0 +1,171 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { ru } from "@/i18n/ru";
+import type { Tab } from "../model";
+import "./tour.css";
+
+const t = ru.tour;
+
+/** `targets` are tried in order: a screen without data may not have the first one. */
+export const TOUR_STEPS: { key: keyof typeof t.steps; tab: Tab; targets: string[] }[] = [
+  { key: "add", tab: "home", targets: ['[data-tour="add-operation"]'] },
+  { key: "payments", tab: "payments", targets: ['[data-tour="plan-payments"]'] },
+  { key: "dates", tab: "dates", targets: ['[data-tour="plan-dates"]'] },
+  { key: "scenarios", tab: "scenarios", targets: ['[data-tour="plan-more"]'] },
+  { key: "shortfall", tab: "home", targets: ['[data-tour="indicator-score"]'] },
+  { key: "source", tab: "home", targets: [".nav-main .num-ref", '[data-tour="indicators"]'] },
+];
+
+type Box = { top: number; left: number; width: number; height: number };
+const GAP = 12;
+const PAD = 6;
+
+const find = (targets: string[]) => {
+  for (const selector of targets) {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (el) return el;
+  }
+  return null;
+};
+
+/** Out of the window, or cut by it while it would fit. */
+const hidden = (r: DOMRect) =>
+  r.bottom <= 0 ||
+  r.top >= window.innerHeight ||
+  (r.height < window.innerHeight && (r.top < 0 || r.bottom > window.innerHeight));
+
+/** Follows the element of the step: screens load, the window turns, the page scrolls. */
+function useTargetBox(targets: string[]) {
+  const [box, setBox] = useState<Box | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const el = find(targets);
+      let r = el?.getBoundingClientRect();
+      // the screen behind may still be loading or scrolling to its top: bring the element back until it is in sight
+      if (el && r && r.height && hidden(r)) {
+        el.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "instant" });
+        r = el.getBoundingClientRect();
+      }
+      const next =
+        r && r.width && r.height
+          ? { top: r.top, left: r.left, width: r.width, height: r.height }
+          : null;
+      setBox((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    };
+    measure();
+    const timer = setInterval(measure, 150);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
+  }, [targets]);
+  return box;
+}
+
+/** Under the element, else above it, else at the bottom edge; never outside the window. */
+export function cardPosition(
+  box: Box | null,
+  card: { width: number; height: number },
+  view: { width: number; height: number },
+) {
+  const clamp = (v: number, max: number) => Math.max(GAP, Math.min(v, max - GAP));
+  if (!box)
+    return {
+      top: clamp((view.height - card.height) / 2, view.height - card.height),
+      left: clamp((view.width - card.width) / 2, view.width - card.width),
+    };
+  const below = box.top + box.height + PAD + GAP,
+    above = box.top - PAD - GAP - card.height;
+  const top =
+    below + card.height <= view.height - GAP
+      ? below
+      : above >= GAP
+        ? above
+        : view.height - card.height - GAP;
+  return { top: clamp(top, view.height - card.height), left: clamp(box.left, view.width - card.width) };
+}
+
+/** A short walk over the interface: it points at places and does not explain how anything is computed. */
+export function Tour({ go, onClose }: { go: (t: Tab) => void; onClose: () => void }) {
+  const [index, setIndex] = useState(0);
+  const step = TOUR_STEPS[index];
+  const last = index === TOUR_STEPS.length - 1;
+  const box = useTargetBox(step.targets);
+  const card = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState({ top: GAP, left: GAP });
+  const goRef = useRef(go);
+  goRef.current = go;
+  const opened = useRef<Tab | null>(null);
+  useEffect(() => {
+    // opening the same view again would only scroll it back to the top
+    if (opened.current === step.tab) return;
+    opened.current = step.tab;
+    goRef.current(step.tab);
+  }, [step]);
+  useLayoutEffect(() => {
+    const el = card.current;
+    if (!el) return;
+    const next = cardPosition(
+      box,
+      { width: el.offsetWidth, height: el.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight },
+    );
+    setPos((prev) => (prev.top === next.top && prev.left === next.left ? prev : next));
+  });
+  const close = () => {
+    onClose();
+    goRef.current("home");
+  };
+  const text = t.steps[step.key];
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={`nv-tour-veil${box ? "" : " dim"}`} />
+        {box && (
+          <div
+            className="nv-tour-spot"
+            aria-hidden="true"
+            style={{
+              top: box.top - PAD,
+              left: box.left - PAD,
+              width: box.width + PAD * 2,
+              height: box.height + PAD * 2,
+            }}
+          />
+        )}
+        <Dialog.Content
+          ref={card}
+          className="navigator nv-tour-card"
+          style={pos}
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <p className="nav-small">{t.step(index + 1, TOUR_STEPS.length)}</p>
+          <Dialog.Title>{text.title}</Dialog.Title>
+          <Dialog.Description>{text.text}</Dialog.Description>
+          <div className="nv-tour-actions">
+            {!last && (
+              <button type="button" className="nav-text-button" onClick={close}>
+                {t.skip}
+              </button>
+            )}
+            {index > 0 && (
+              <button type="button" className="nav-secondary" onClick={() => setIndex(index - 1)}>
+                {t.back}
+              </button>
+            )}
+            <button
+              type="button"
+              className="nav-primary"
+              onClick={() => (last ? close() : setIndex(index + 1))}
+            >
+              {last ? t.done : t.next}
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

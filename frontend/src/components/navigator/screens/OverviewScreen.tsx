@@ -105,10 +105,10 @@ export function OverviewScreen({
         </div>
         <div className="nv-stack">
           {step}
-          <section className="nv-block" aria-label="Показатели">
+          <section className="nv-block" aria-label="Показатели" data-tour="indicators">
             <ul className="nv-rows">
               {indicators.map((x) => (
-                <li key={x.key} className="nv-indicator">
+                <li key={x.key} className="nv-indicator" data-tour={`indicator-${x.key}`}>
                   <div className="nv-indicator-line">
                     <span>{x.label}</span>
                     {x.value && <strong>{x.value}</strong>}

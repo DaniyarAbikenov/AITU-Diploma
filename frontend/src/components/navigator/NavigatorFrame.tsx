@@ -169,6 +169,7 @@ export function NavigatorFrame({
   const planButton = (view: Tab) => (
     <button
       key={view}
+      data-tour={`plan-${view}`}
       className={tab === view ? "active" : ""}
       aria-current={tab === view ? "page" : undefined}
       onClick={() => go(view)}
@@ -240,7 +241,7 @@ export function NavigatorFrame({
                 <ChevronDown size={15} aria-hidden="true" />
               </button>
               {(planMore || inPlanMore) && (
-                <div className="nav-subnav-more">{PLAN_MORE.map(planButton)}</div>
+                <div className="nav-subnav-more" data-tour="plan-more">{PLAN_MORE.map(planButton)}</div>
               )}
             </nav>
           )}
