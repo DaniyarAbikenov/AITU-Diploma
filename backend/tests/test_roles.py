@@ -16,12 +16,11 @@ PW = "secret-test-12"
 
 def person(client, role="user", name="p"):
     email = f"{name}-{uuid.uuid4().hex[:8]}@example.com"
-    r = client.post(f"{API}/auth/register", json={"email": email, "password": PW, "name": name, "consent": True,
-                                                  "role": "observer" if role == "observer" else "user"})
+    r = client.post(f"{API}/auth/register", json={"email": email, "password": PW, "name": name, "consent": True})
     assert r.status_code == 201, r.text
     with SessionLocal() as db:
         u = db.scalar(select(User).where(User.email == email))
-        if role in ("admin", "operator"):
+        if role != "user":
             u.role = role
             db.commit()
         uid = u.id
@@ -154,6 +153,9 @@ def test_only_admin_changes_roles(client):
     assert client.patch(f"{API}/admin/users/{u['id']}", headers=admin["h"], json={"role": "boss"}).status_code == 422
     log = client.get(f"{API}/admin/audit", headers=admin["h"], params={"subject": u["id"]}).json()
     assert any(x["action"] == "change_role" and x["detail"] == "user -> operator" for x in log)
+    who = person(client)
+    r = client.patch(f"{API}/admin/users/{who['id']}", headers=admin["h"], json={"role": "observer"})
+    assert r.status_code == 200 and r.json()["role"] == "observer"
 
 
 def test_admin_cannot_remove_the_last_admin_or_block_self(client):
@@ -289,8 +291,8 @@ def test_account_deletion_keeps_the_audit_trail_of_staff(client):
 
 
 # ---- the first administrator
-def test_signup_cannot_choose_operator_or_admin(client):
-    for role in ("operator", "admin"):
+def test_signup_cannot_choose_a_role(client):
+    for role in ("observer", "operator", "admin"):
         body = {"email": f"s-{uuid.uuid4().hex[:6]}@example.com", "password": PW, "name": "x", "consent": True, "role": role}
         assert client.post(f"{API}/auth/register", json=body).status_code == 422
 

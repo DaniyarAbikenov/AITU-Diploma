@@ -53,14 +53,14 @@ def my_shares(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.post("/shares", response_model=ShareOut, status_code=201)
 def share_account(body: ShareIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Gives an observer (a person registered with the observer role) access to one of your accounts."""
+    """Gives an observer (a person the administrator gave the observer role) access to one of your accounts."""
     acc = db.get(Account, body.accountId)
     if acc is None or acc.user_id != u.id:
         raise ApiError(404, "Счёт не найден")
     hit(db, [(30, ("share", str(u.id)))])  # no guessing of which addresses are registered observers
     obs = db.scalar(select(User).where(User.email == body.observerEmail.strip().lower()))
     if obs is None or obs.role != OBSERVER or obs.id == u.id or not obs.is_active:
-        raise ApiError(404, "Наблюдатель с таким email не найден. Он должен зарегистрироваться как наблюдатель.")
+        raise ApiError(404, "Наблюдатель с таким email не найден. Роль наблюдателя назначает администратор сервиса.")
     s = db.scalar(select(AccountShare).where(AccountShare.account_id == acc.id, AccountShare.observer_id == obs.id))
     if s is None:
         s = AccountShare(owner_id=u.id, observer_id=obs.id, account_id=acc.id, created_at=datetime.now(timezone.utc))
