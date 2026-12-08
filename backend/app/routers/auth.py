@@ -32,6 +32,7 @@ from app.models import (
     AmountOverride,
     AmountRule,
     Asset,
+    AuditLog,
     AuthSession,
     Category,
     CategoryPref,
@@ -104,6 +105,7 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
              consent_version=CONSENT_VERSION if body.consent else None)
     db.add(u)
     db.commit()
+    request.state.actor = {"id": u.id, "role": u.role}
     return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=False)
 
 
@@ -114,8 +116,12 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     u = db.scalar(select(User).where(User.email == email))
     ok = verify_password(body.password, u.password_hash if u else DUMMY_HASH)
     if not u or not ok or not u.is_active or demo_account_off(u.email):
+        if u:
+            db.add(AuditLog(actor_id=None, actor_role="anonymous", action="login_failed", subject_id=u.id))
+            db.commit()
         raise ApiError(401, "Неверный email или пароль")
     clear(db, "login", email, ip)
+    request.state.actor = {"id": u.id, "role": u.role}
     return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
 
 

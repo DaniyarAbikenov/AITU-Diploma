@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date, timedelta
 
@@ -605,6 +606,8 @@ async def _parse_upload(request: Request, db: Session, u: User):
     bank, file = str(form.get("bank", "")), form.get("file")
     if not isinstance(file, UploadFile):
         raise ApiError(422, "Приложите файл выписки в поле file")
+    # for the admin's list of failed imports: the bank the person chose, never anything from the file
+    request.state.note = f"bank={bank}" if re.fullmatch(r"[A-Za-zА-Яа-яЁё ]{2,30}", bank) else None
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise ApiError(413, "Файл больше 10 МБ")

@@ -26,6 +26,8 @@ STAYS_IN_V1 = {"POST /auth/register", "POST /auth/login", "POST /auth/logout", "
                "DELETE /auth/sessions/{session_id}", "PUT /categories/order", "GET /explain", "GET /explain/{number_id}",
                # roles, system variables, scenario reference, sharing with observers, export and consent: new in v1, no v2 place yet
                "GET /me/export", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
+               # admin tools: one user, imports, alerts, health, the journal
+               "GET /admin/users/{user_id}", "POST /admin/users/{user_id}/password", "POST /admin/users/{user_id}/logout", "POST /admin/users/{user_id}/impersonate", "POST /admin/users/{user_id}/erase", "GET /admin/imports", "GET /admin/alerts", "GET /admin/health", "GET /admin/audit/actions", "GET /admin/audit/export",
                "GET /system/variables", "GET /system/variables/{key}", "GET /system/variables/{key}/versions",
                "PUT /admin/variables/{key}", "GET /system/scenarios", "POST /admin/scenarios/validate",
                "POST /admin/scenarios/import", "PATCH /admin/scenarios/{scenario_id}", "GET /shares", "POST /shares",

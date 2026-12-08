@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminApi, type Role, type ScenarioReport } from "@/api/admin";
+import { adminApi, type AuditFilter, type Role, type ScenarioReport } from "@/api/admin";
 import { Panel } from "@/components/navigator/shared";
 import { FormError } from "@/components/navigator/live/forms";
 import { rolesRu } from "@/i18n/ru-admin";
 import { useSession } from "@/lib/auth";
+import { Monitor } from "./Monitor";
+import { UserCardPanel } from "./UserCardPanel";
 import "./admin.css";
 
 const t = rolesRu.admin;
-const TABS = ["users", "vars", "scenarios", "audit"] as const;
+const TABS = ["users", "monitor", "audit", "vars", "scenarios"] as const;
 type Tab = (typeof TABS)[number];
 const ROLES: Role[] = ["user", "observer", "operator", "admin"];
 const when = (iso: string) => new Date(iso).toLocaleString("ru-RU");
@@ -44,6 +46,7 @@ export function AdminPage() {
         ))}
       </div>
       {tab === "users" && <Users admin={role === "admin"} />}
+      {tab === "monitor" && role === "admin" && <Monitor />}
       {tab === "vars" && role === "admin" && <Variables />}
       {tab === "scenarios" && role === "admin" && <Scenarios />}
       {tab === "audit" && role === "admin" && <Audit />}
@@ -54,6 +57,7 @@ export function AdminPage() {
 function Users({ admin }: { admin: boolean }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
+  const [open, setOpen] = useState<number | null>(null);
   const users = useQuery({
     queryKey: ["admin", "users", search],
     queryFn: () => adminApi.users(search),
@@ -63,63 +67,80 @@ function Users({ admin }: { admin: boolean }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
   return (
-    <Panel title={t.tabs.users}>
-      {!admin && <p className="nav-small">{t.readOnly}</p>}
-      <label className="nav-field">
-        {t.search}
-        <input value={search} onChange={(e) => setSearch(e.target.value)} maxLength={100} />
-      </label>
-      {admin && <p className="nav-small">{t.roleNote}</p>}
-      <div className="adm-scroll">
-        <table className="adm-table">
-          <thead>
-            <tr>
-              <th>{t.colEmail}</th>
-              <th>{t.colName}</th>
-              <th>{t.colRole}</th>
-              <th>{t.colState}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(users.data ?? []).map((u) => (
-              <tr key={u.id}>
-                <td>{u.email}</td>
-                <td>{u.name}</td>
-                <td>
-                  {admin ? (
-                    <select
-                      value={u.role}
-                      aria-label={t.colRole}
-                      onChange={(e) => patch.mutate({ id: u.id, role: e.target.value as Role })}
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {rolesRu.roles[r]}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    rolesRu.roles[u.role]
-                  )}
-                </td>
-                <td>
-                  {u.isActive ? t.active : t.blocked}{" "}
-                  {admin && (
-                    <button
-                      className="nav-text-button"
-                      onClick={() => patch.mutate({ id: u.id, isActive: !u.isActive })}
-                    >
-                      {u.isActive ? t.block : t.unblock}
-                    </button>
-                  )}
-                </td>
+    <>
+      <Panel title={t.tabs.users}>
+        {!admin && <p className="nav-small">{t.readOnly}</p>}
+        <label className="nav-field">
+          {t.search}
+          <input value={search} onChange={(e) => setSearch(e.target.value)} maxLength={100} />
+        </label>
+        {admin && <p className="nav-small">{t.roleNote}</p>}
+        <div className="adm-scroll">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>{t.colEmail}</th>
+                <th>{t.colName}</th>
+                <th>{t.colRole}</th>
+                <th>{t.colState}</th>
+                <th>{t.colSeen}</th>
+                <th>{t.colOps}</th>
+                {admin && <th />}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <FormError error={users.error || patch.error} />
-    </Panel>
+            </thead>
+            <tbody>
+              {(users.data ?? []).map((u) => (
+                <tr key={u.id}>
+                  <td>{u.email}</td>
+                  <td>{u.name}</td>
+                  <td>
+                    {admin ? (
+                      <select
+                        value={u.role}
+                        aria-label={t.colRole}
+                        onChange={(e) => patch.mutate({ id: u.id, role: e.target.value as Role })}
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {rolesRu.roles[r]}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      rolesRu.roles[u.role]
+                    )}
+                  </td>
+                  <td>
+                    {u.isActive ? t.active : t.blocked}{" "}
+                    {admin && (
+                      <button
+                        className="nav-text-button"
+                        onClick={() => patch.mutate({ id: u.id, isActive: !u.isActive })}
+                      >
+                        {u.isActive ? t.block : t.unblock}
+                      </button>
+                    )}
+                  </td>
+                  <td>{u.lastSeenAt ? when(u.lastSeenAt) : t.never}</td>
+                  <td>{u.operations}</td>
+                  {admin && (
+                    <td>
+                      <button className="nav-text-button" onClick={() => setOpen(u.id)}>
+                        {t.open}
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <FormError error={users.error || patch.error} />
+      </Panel>
+      {admin && open !== null && (
+        <UserCardPanel key={open} id={open} onClose={() => setOpen(null)} />
+      )}
+    </>
   );
 }
 
@@ -399,9 +420,57 @@ function Scenarios() {
 }
 
 function Audit() {
-  const rows = useQuery({ queryKey: ["admin", "audit"], queryFn: adminApi.audit });
+  const [filter, setFilter] = useState<AuditFilter>({});
+  const users = useQuery({ queryKey: ["admin", "users", ""], queryFn: () => adminApi.users() });
+  const actions = useQuery({ queryKey: ["admin", "actions"], queryFn: adminApi.auditActions });
+  const rows = useQuery({
+    queryKey: ["admin", "audit", filter],
+    queryFn: () => adminApi.audit(filter),
+  });
+  const download = useMutation({ mutationFn: () => adminApi.exportAudit(filter) });
+  const set = (k: keyof AuditFilter, v: string) => setFilter((f) => ({ ...f, [k]: v }));
+  const who = (id: number | null, email: string | null) => email ?? (id ? `#${id}` : "—");
   return (
     <Panel title={t.tabs.audit}>
+      <div className="adm-row">
+        <label className="nav-field">
+          {t.colUser}
+          <select value={filter.user ?? ""} onChange={(e) => set("user", e.target.value)}>
+            <option value="">{t.allUsers}</option>
+            {(users.data ?? []).map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.email}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="nav-field">
+          {t.colAction}
+          <select value={filter.action ?? ""} onChange={(e) => set("action", e.target.value)}>
+            <option value="">{t.allActions}</option>
+            {(actions.data ?? []).map((a) => (
+              <option key={a} value={a}>
+                {t.actions[a] ?? a}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="nav-field">
+          {t.from}
+          <input type="date" onChange={(e) => set("date_from", e.target.value)} />
+        </label>
+        <label className="nav-field">
+          {t.to}
+          <input type="date" onChange={(e) => set("date_to", e.target.value)} />
+        </label>
+        <button
+          className="nav-secondary"
+          disabled={download.isPending}
+          onClick={() => download.mutate()}
+        >
+          {t.exportCsv}
+        </button>
+      </div>
       {rows.data?.length === 0 && <p className="nav-small">{t.auditEmpty}</p>}
       <div className="adm-scroll">
         <table className="adm-table">
@@ -419,17 +488,18 @@ function Audit() {
               <tr key={r.id}>
                 <td>{when(r.at)}</td>
                 <td>
-                  #{r.actorId} · {rolesRu.roles[r.actorRole] ?? r.actorRole}
+                  {r.impersonatorId && `${t.asUser(who(r.impersonatorId, r.impersonatorEmail))} `}
+                  {who(r.actorId, r.actorEmail)}
                 </td>
-                <td className="adm-mono">{r.action}</td>
-                <td>{r.subjectId ? `#${r.subjectId}` : "—"}</td>
+                <td>{t.actions[r.action] ?? r.action}</td>
+                <td>{r.subjectId ? who(r.subjectId, r.subjectEmail) : "—"}</td>
                 <td>{r.detail}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <FormError error={rows.error} />
+      <FormError error={rows.error || download.error} />
     </Panel>
   );
 }

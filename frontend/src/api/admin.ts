@@ -1,4 +1,6 @@
-import { http } from "./client";
+import { ApiError, http } from "./client";
+import { getToken } from "@/lib/auth";
+import type { User } from "./types";
 
 export type Role = "admin" | "operator" | "user" | "observer";
 export interface StaffUser {
@@ -9,6 +11,54 @@ export interface StaffUser {
   isActive: boolean;
   createdAt: string;
   consentAt: string | null;
+  lastSeenAt: string | null;
+  operations: number;
+}
+export interface UserCard {
+  user: StaffUser;
+  accounts: {
+    id: number;
+    bank: string;
+    name: string;
+    kind: string | null;
+    currency: string;
+    numberMask: string | null;
+    confirmed: boolean;
+    operations: number;
+  }[];
+  imports: {
+    at: string;
+    bank: string;
+    source: string;
+    status: string;
+    parsed: number;
+    needsReview: number;
+  }[];
+  failedImports: string[];
+  sessions: number;
+}
+export interface ImportsOverview {
+  banks: { bank: string; done: number; needsReview: number; lastAt: string }[];
+  failures: { at: string; userId: number | null; email: string | null; detail: string | null }[];
+}
+export interface Alert {
+  kind: string;
+  userId: number | null;
+  email: string | null;
+  count: number;
+  lastAt: string;
+}
+export interface HealthItem {
+  key: string;
+  ok: boolean | null;
+  value: string | null;
+  at: string | null;
+}
+export interface AuditFilter {
+  user?: string;
+  action?: string;
+  date_from?: string;
+  date_to?: string;
 }
 export interface SysVar {
   key: string;
@@ -60,8 +110,12 @@ export interface AuditRow {
   at: string;
   actorId: number | null;
   actorRole: string;
+  actorEmail: string | null;
   action: string;
   subjectId: number | null;
+  subjectEmail: string | null;
+  impersonatorId: number | null;
+  impersonatorEmail: string | null;
   detail: string | null;
 }
 export interface Share {
@@ -91,11 +145,47 @@ const file = (f: File): RequestInit => {
   return { method: "POST", body: form };
 };
 
+const query = (o: object) => {
+  const p = new URLSearchParams(Object.entries(o).filter(([, v]) => v));
+  return p.size ? `?${p}` : "";
+};
+
 export const adminApi = {
   users: (q = "") => http<StaffUser[]>("/admin/users" + (q ? `?q=${encodeURIComponent(q)}` : "")),
   patchUser: (id: number, p: { role?: Role; isActive?: boolean }) =>
     http<StaffUser>(`/admin/users/${id}`, json("PATCH", p)),
-  audit: () => http<AuditRow[]>("/admin/audit?limit=300"),
+  audit: (f: AuditFilter = {}) => http<AuditRow[]>("/admin/audit" + query({ ...f, limit: 300 })),
+  auditActions: () => http<string[]>("/admin/audit/actions"),
+  /** CSV, not JSON: fetched with the token and handed to the browser as a file. */
+  exportAudit: async (f: AuditFilter) => {
+    const base = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
+    const res = await fetch(base + "/admin/audit/export" + query(f), {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    if (!res.ok) throw new ApiError(res.status, "Не удалось выгрузить журнал");
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "audit.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+  userCard: (id: number) => http<UserCard>(`/admin/users/${id}`),
+  setPassword: (id: number, password?: string) =>
+    http<{ temporary: string | null }>(
+      `/admin/users/${id}/password`,
+      json("POST", password ? { password } : {}),
+    ),
+  endSessions: (id: number) => http(`/admin/users/${id}/logout`, { method: "POST" }),
+  impersonate: (id: number) =>
+    http<{ token: string; user: User; onboarded: boolean }>(`/admin/users/${id}/impersonate`, {
+      method: "POST",
+    }),
+  eraseData: (id: number, email: string) =>
+    http(`/admin/users/${id}/erase`, json("POST", { email })),
+  imports: () => http<ImportsOverview>("/admin/imports"),
+  alerts: () => http<Alert[]>("/admin/alerts"),
+  health: () => http<HealthItem[]>("/admin/health"),
   variables: () => http<SysVar[]>("/system/variables"),
   variableVersions: (key: string) =>
     http<SysVarVersion[]>(`/system/variables/${encodeURIComponent(key)}/versions`),

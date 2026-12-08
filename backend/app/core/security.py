@@ -44,13 +44,35 @@ def device_label(request: Request | None) -> str | None:
     return f"{browser} · {system}" if system else browser
 
 
-def create_token(db: Session, user_id: int, device: str | None = None) -> str:
+IMPERSONATION_TTL = timedelta(minutes=30)
+SEEN_EVERY = timedelta(minutes=5)
+
+# what an administrator working in someone's account cannot do: sign-in, consent, giving access, taking all the data
+IMPERSONATION_NEVER = ("/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/me/delete-account", "/api/v1/me/export",
+                       "/api/v1/me/consent", "/api/v1/admin", "/api/v1/who-is-boss")
+
+
+def _check_impersonation(request: Request, db: Session, row) -> None:
+    from app.models import User
+
+    admin = db.get(User, row.impersonator_id)
+    if admin is None or not admin.is_active or admin.role != "admin":
+        raise ApiError(401, "Вход от имени пользователя больше не действует")
+    path, method = request.url.path, request.method
+    read = method in ("GET", "HEAD", "OPTIONS")
+    if (path.startswith(IMPERSONATION_NEVER) or (path == "/api/v1/me" and method == "DELETE")
+            or (path.startswith("/api/v1/shares") and not read) or request.headers.get("x-view-as") is not None):
+        raise ApiError(403, "Это действие недоступно при входе от имени пользователя")
+
+
+def create_token(db: Session, user_id: int, device: str | None = None, impersonator_id: int | None = None) -> str:
     from app.models import AuthSession
 
     now = datetime.now(timezone.utc)
-    exp = now + timedelta(hours=settings.jwt_ttl_hours)
-    row = AuthSession(id=secrets.token_hex(16), user_id=user_id, created_at=now, expires_at=exp, device=device)
-    db.execute(delete(AuthSession).where(AuthSession.expires_at < now))
+    exp = now + (IMPERSONATION_TTL if impersonator_id else timedelta(hours=settings.jwt_ttl_hours))
+    row = AuthSession(id=secrets.token_hex(16), user_id=user_id, created_at=now, expires_at=exp, device=device,
+                      impersonator_id=impersonator_id)
+    db.execute(delete(AuthSession).where(AuthSession.expires_at < now).execution_options(synchronize_session=False))
     db.add(row)
     db.commit()
     return jwt.encode({"sub": str(user_id), "jti": row.id, "iat": now, "exp": exp}, settings.jwt_secret, algorithm="HS256")
@@ -63,8 +85,8 @@ def revoke_sessions(db: Session, user_id: int, only: str | None = None) -> None:
     db.execute(stmt.where(AuthSession.id == only) if only else stmt)
 
 
-def current_session(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    from app.models import AuthSession
+def current_session(request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
+    from app.models import AuthSession, User
 
     if not authorization or not authorization.lower().startswith("bearer "):
         raise ApiError(401, "Требуется авторизация")
@@ -77,6 +99,16 @@ def current_session(authorization: str | None = Header(default=None), db: Sessio
         ok = False
     if not ok:
         raise ApiError(401, "Недействительный или просроченный токен")
+    if row.impersonator_id:
+        _check_impersonation(request, db, row)
+    user = db.get(User, row.user_id)
+    if user is not None:
+        request.state.actor = {"id": user.id, "role": user.role, "imp": row.impersonator_id}
+        now = datetime.now(timezone.utc)
+        seen = user.last_seen_at and user.last_seen_at.replace(tzinfo=user.last_seen_at.tzinfo or timezone.utc)
+        if not row.impersonator_id and (seen is None or now - seen > SEEN_EVERY):
+            user.last_seen_at = now
+            db.commit()
     return row
 
 

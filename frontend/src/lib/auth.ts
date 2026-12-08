@@ -5,7 +5,8 @@ import { isProduction } from "./env";
 // Mock auth: token + profile in sessionStorage (cleared with the tab).
 // Real backend should set an httpOnly cookie instead — see docs/decisions.md.
 const KEY = "fs_session";
-type Session = { token: string; user: User; onboarded: boolean };
+// `back` is the administrator's own session while they work in a user's account (impersonation).
+type Session = { token: string; user: User; onboarded: boolean; back?: Session };
 const listeners = new Set<() => void>();
 let cache: Session | null | undefined;
 
@@ -47,16 +48,32 @@ export function updateSession(patch: Omit<Partial<Session>, "user"> & { user?: P
   const s = read(); if (!s) return;
   write({ ...s, ...patch, user: { ...s.user, ...patch.user } });
 }
+/** The administrator starts working as `session.user`; their own session is kept to return to. */
+export function startImpersonation(session: Omit<Session, "back">) {
+  const own = read();
+  if (own && !own.back) write({ ...session, back: own });
+}
+/** Back to the administrator, with a full load so nothing of the user's stays on the screen. */
+function returnToAdmin(back: Session) {
+  write(back);
+  window.location.assign("/admin");
+}
 /** Ends the session here and on the server (the token stops working even if someone copied it). */
 export async function signOut() {
   const token = getToken();
-  write(null);
+  const back = read()?.back;
+  if (back) returnToAdmin(back);
+  else write(null);
   if (REAL && token) {
     await fetch(BASE + "/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => undefined);
   }
 }
 /** The server no longer accepts the token. */
-export const dropSession = () => write(null);
+export const dropSession = () => {
+  const back = read()?.back;
+  if (back) returnToAdmin(back); // the 30 minutes are over
+  else write(null);
+};
 export async function changePassword(current: string, next: string) {
   if (!REAL) return;
   const res = await fetch(BASE + "/auth/password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ current, new: next }) });

@@ -24,8 +24,14 @@
   "GET /accounts": "200 [AccountOut]",
   "GET /accounts/{account_id}/checkpoints": "200 [CheckpointOut]",
   "GET /accounts/{account_id}/usage": "200 AccountUsageOut",
+  "GET /admin/alerts": "200 [AlertOut]",
   "GET /admin/audit": "200 [AuditOut]",
+  "GET /admin/audit/actions": "200 [string]",
+  "GET /admin/audit/export": "200 any",
+  "GET /admin/health": "200 [HealthItemOut]",
+  "GET /admin/imports": "200 ImportsOut",
   "GET /admin/users": "200 [StaffUserOut]",
+  "GET /admin/users/{user_id}": "200 UserCardOut",
   "GET /allocation-rules": "200 any",
   "GET /assets": "200 [AssetOut]",
   "GET /assets/options": "200 any",
@@ -108,6 +114,10 @@
   "POST /accounts/{account_id}/move-operations": "200 Ok",
   "POST /admin/scenarios/import": "200 any",
   "POST /admin/scenarios/validate": "200 any",
+  "POST /admin/users/{user_id}/erase": "200 Ok",
+  "POST /admin/users/{user_id}/impersonate": "200 AuthOut",
+  "POST /admin/users/{user_id}/logout": "200 Ok",
+  "POST /admin/users/{user_id}/password": "200 PasswordSetOut",
   "POST /assets": "201 AssetOut",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
@@ -208,6 +218,13 @@
    "shares": "integer",
    "transferLegs": "integer"
   },
+  "AlertOut": {
+   "count": "integer",
+   "email": "null | string",
+   "kind": "string",
+   "lastAt": "string",
+   "userId": "integer | null"
+  },
   "AssetOut": {
    "debt": "integer | null | number?",
    "encumbered": "boolean",
@@ -225,11 +242,15 @@
   },
   "AuditOut": {
    "action": "string",
+   "actorEmail": "null | string",
    "actorId": "integer | null",
    "actorRole": "string",
    "at": "string",
    "detail": "null | string",
    "id": "integer",
+   "impersonatorEmail": "null | string",
+   "impersonatorId": "integer | null",
+   "subjectEmail": "null | string",
    "subjectId": "integer | null"
   },
   "AuthOut": {
@@ -251,6 +272,12 @@
    "p50": "integer | number",
    "p75": "integer | number",
    "p90": "integer | number"
+  },
+  "BankImportsOut": {
+   "bank": "string",
+   "done": "integer",
+   "lastAt": "string",
+   "needsReview": "integer"
   },
   "CalendarMonth": {
    "credit": "integer | number",
@@ -328,6 +355,12 @@
    "payments": "integer?",
    "status": "enum(check,incomplete_income,no_income,ok)?"
   },
+  "FailedImportOut": {
+   "at": "string",
+   "detail": "null | string",
+   "email": "null | string",
+   "userId": "integer | null"
+  },
   "GoalContributionOut": {
    "amount": "integer | number",
    "date": "string",
@@ -353,6 +386,12 @@
    "goalId": "string",
    "onTrack": "boolean",
    "requiredMonthly": "integer | number"
+  },
+  "HealthItemOut": {
+   "at": "null | string",
+   "key": "string",
+   "ok": "boolean | null",
+   "value": "null | string"
   },
   "ImportAccountOption": {
    "bank": "string",
@@ -387,6 +426,10 @@
    "period": "map<string>",
    "status": "enum(done,failed,processing)",
    "warnings": "[string]?"
+  },
+  "ImportsOut": {
+   "banks": "[BankImportsOut]",
+   "failures": "[FailedImportOut]"
   },
   "IncomeReceiptOut": {
    "amount": "integer | number",
@@ -517,6 +560,9 @@
   },
   "Ok": {
    "ok": "boolean?"
+  },
+  "PasswordSetOut": {
+   "temporary": "null | string"
   },
   "PathAwardOut": {
    "id": "string",
@@ -742,13 +788,33 @@
    "title": "string",
    "why": "object"
   },
+  "StaffAccountOut": {
+   "bank": "string",
+   "confirmed": "boolean",
+   "currency": "string",
+   "id": "integer",
+   "kind": "null | string",
+   "name": "string",
+   "numberMask": "null | string",
+   "operations": "integer"
+  },
+  "StaffImportOut": {
+   "at": "string",
+   "bank": "string",
+   "needsReview": "integer",
+   "parsed": "integer",
+   "source": "string",
+   "status": "string"
+  },
   "StaffUserOut": {
    "consentAt": "null | string",
    "createdAt": "string",
    "email": "string",
    "id": "integer",
    "isActive": "boolean",
+   "lastSeenAt": "null | string?",
    "name": "string",
+   "operations": "integer?",
    "role": "string"
   },
   "SubItemOut": {
@@ -792,6 +858,13 @@
   "TransferCandidate": {
    "inIds": "[string]",
    "outId": "string"
+  },
+  "UserCardOut": {
+   "accounts": "[StaffAccountOut]",
+   "failedImports": "[string]",
+   "imports": "[StaffImportOut]",
+   "sessions": "integer",
+   "user": "StaffUserOut"
   },
   "UserOut": {
    "avatar": "null | string?",

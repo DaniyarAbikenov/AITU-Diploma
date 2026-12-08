@@ -15,7 +15,7 @@ import re
 import urllib.request
 import zipfile
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime, timezone
 from html import unescape
 
 import defusedxml.ElementTree as ET
@@ -306,6 +306,9 @@ def load_inflation(db: Session, get: Get, today: date) -> str:
 DATASETS = {"розничные цены и тарифы": load_retail, "аренда": load_rent, "инфляция": load_inflation}
 
 
+last_run: dict = {}  # the latest run of this process, for the admin's health page
+
+
 def refresh(db: Session, get: Get = fetch, today: date | None = None) -> dict[str, tuple[bool, str]]:
     """{dataset: (ok, message)}. Every dataset commits or rolls back by itself."""
     out = {}
@@ -321,6 +324,7 @@ def refresh(db: Session, get: Get = fetch, today: date | None = None) -> dict[st
             db.rollback()
             out[name] = (False, f"неожиданная ошибка: {e!r}")
             log.exception("price stats, %s", name)
+    last_run.update(at=datetime.now(timezone.utc), results=out)
     return out
 
 

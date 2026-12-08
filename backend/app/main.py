@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import models  # noqa: F401  (registers tables)
+from app.core.activity import ActivityMiddleware
 from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.errors import install_error_handlers
@@ -96,6 +97,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Financial Resilience API", version="0.1.0", lifespan=lifespan,
               docs_url="/docs" if settings.enable_docs else None, redoc_url="/redoc" if settings.enable_docs else None,
               openapi_url="/openapi.json" if settings.enable_docs else None)
+app.add_middleware(ActivityMiddleware)
 app.add_middleware(GuardMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outermost: every answer carries its headers
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"],

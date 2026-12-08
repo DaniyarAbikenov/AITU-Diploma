@@ -20,6 +20,10 @@ services:
       CORS_ORIGINS: https://${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}
       TRUSTED_PROXY: "1"
       SEED_DEMO: "0"
+      APP_VERSION: ${IMAGE_TAG}
+      BACKUP_STATUS_DIR: /backups
+    volumes:  # read only: the admin's health page shows when the last dump was made
+      - ${BACKUP_DIR:-/var/backups/aitu-diploma}:/backups:ro
 
   frontend:
     logging: *logging

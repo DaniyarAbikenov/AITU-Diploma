@@ -56,6 +56,7 @@ class User(Base):
     # consent to personal data processing: when and to which text version (NULL = not given yet)
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # to 5 minutes
     # profile: contact phone, interface language and a small avatar (data URL, checked on save)
     phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     language: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
@@ -101,6 +102,8 @@ class AuthSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     device: Mapped[str | None] = mapped_column(String(120), nullable=True)  # short "Browser · system" label for the list of sessions
+    # set when an administrator works in this person's account: the id of that administrator
+    impersonator_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class RateCounter(Base):
@@ -671,8 +674,8 @@ class ScenarioEntry(Base):
 
 
 class AuditLog(Base):
-    """What operators and admins did: reading someone's data, changing roles, variables, the scenario reference.
-    Kept when the person concerned deletes their data; holds no request bodies."""
+    """The journal: actions of users (core/activity.py) and of staff (reading someone's data, passwords, roles,
+    variables...). Kept when the person concerned deletes their data; holds no request bodies, amounts or texts."""
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
@@ -681,3 +684,4 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(60))
     subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     detail: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    impersonator_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)  # the admin behind actor_id

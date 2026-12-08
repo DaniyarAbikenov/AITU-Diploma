@@ -13,6 +13,7 @@ import { useEffect, type ReactNode, useLayoutEffect, useRef } from "react";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import appCss from "../styles.css?url";
 import { useSession } from "@/lib/auth";
+import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -130,6 +131,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <ImpersonationBanner />
       <Outlet />
     </QueryClientProvider>
   );
