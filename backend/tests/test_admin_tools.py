@@ -172,7 +172,7 @@ def test_deleting_a_bank_account_is_not_deleting_the_profile(client):
 
 def test_health(client, monkeypatch, tmp_path):
     admin = person(client, "admin")
-    (tmp_path / "diploma-2026-01-01.dump").write_bytes(b"x")
+    (tmp_path / "diploma-2026-01-01.dump.age").write_bytes(b"x")
     monkeypatch.setenv("BACKUP_STATUS_DIR", str(tmp_path))
     items = {i["key"]: i for i in client.get(f"{API}/admin/health", headers=admin["h"]).json()}
     assert set(items) == {"version", "nbk", "prices", "cpi", "backup"} and items["backup"]["ok"] is True

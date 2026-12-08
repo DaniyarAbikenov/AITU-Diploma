@@ -40,7 +40,7 @@ services:
       - "443:443"
 
   backup:
-    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-backup:${IMAGE_TAG:?set IMAGE_TAG}
     restart: unless-stopped
     logging: *logging
     entrypoint: ["sh", "/backup.sh"]
@@ -51,6 +51,8 @@ services:
       PGDATABASE: diploma
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the server .env}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      # public key only; without it nothing is deployed, so plain dumps are never written
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT in the server .env, see docs/deployment.md}
     volumes:
       - ./deploy/backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-/var/backups/aitu-diploma}:/backups
