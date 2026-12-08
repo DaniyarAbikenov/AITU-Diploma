@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { amountLabel } from "@/lib/plan-currency";
 import { useQuery } from "@tanstack/react-query";
 import { confirmed, useWrite } from "./hooks";
 import { RuleEditor } from "./RuleEditor";
@@ -759,8 +760,8 @@ function ObligationDialogBody({
                   }
                 />
                 <MoneyInput
-                  aria-label={p.subItemAmount}
-                  placeholder={p.subItemAmount}
+                  aria-label={amountLabel(p.subItemAmount, currency)}
+                  placeholder={amountLabel(p.subItemAmount, currency)}
                   min={1}
                   step={step}
                   value={it.amount}
@@ -791,7 +792,7 @@ function ObligationDialogBody({
           <p className="nav-small">{ru.obChange.editAmountHint}</p>
         ) : (
           <label className="nav-field">
-            {rule.on ? ru.rules.fallback : c.tx.amount}
+            {amountLabel(rule.on ? ru.rules.fallback : c.tx.amount, currency)}
             <MoneyInput
               name="amount"
 
@@ -844,7 +845,7 @@ function ObligationDialogBody({
             </label>
             {(kind === "credit" || kind === "installment") && (
               <label className="nav-field">
-                {p.debtLeft}
+                {amountLabel(p.debtLeft, currency)}
                 <MoneyInput
                   name="debtLeft"
 
@@ -978,7 +979,7 @@ export function PlannedDialog({
           </select>
         </label>
         <label className="nav-field">
-          {rule.on ? ru.rules.fallback : c.tx.amount}
+          {amountLabel(rule.on ? ru.rules.fallback : c.tx.amount, currency)}
           <MoneyInput
             name="amount"
 
@@ -1085,8 +1086,7 @@ export function SettleDialog({
         >
           <p className="nav-small">{p.left(moneyIn(item.left, item.currency))}</p>
           <label className="nav-field">
-            {p.payAmount}
-            {item.currency && item.currency !== "KZT" && `, ${item.currency}`}
+            {amountLabel(p.payAmount, item.currency)}
             <MoneyInput
               name="amount"
 

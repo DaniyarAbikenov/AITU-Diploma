@@ -261,10 +261,14 @@
   },
   "BalanceForecastOut": {
    "as_of": "string",
+   "dailySpend": "integer | number?",
    "days": "[BalancePointOut]",
+   "history": "[BalancePointOut] | null?",
+   "historyDaily": "integer | null | number?",
    "model_version": "string",
    "payments": "[PaymentOut]",
-   "riskDays": "[RiskDay]"
+   "riskDays": "[RiskDay]",
+   "spendBasis": "enum(history,stated)?"
   },
   "BalancePointOut": {
    "date": "string",

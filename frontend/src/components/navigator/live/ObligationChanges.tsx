@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { amountLabel } from "@/lib/plan-currency";
 import { DialogActions } from "@/components/ui/dialog";
 import { Banknote, CalendarClock, Plus, RotateCcw } from "lucide-react";
 import { api } from "@/api/client";
@@ -66,8 +67,7 @@ function AmountDialog({
           }}
         >
           <label className="nav-field">
-            {t.newAmount}
-            {o.currency && o.currency !== "KZT" && `, ${o.currency}`}
+            {amountLabel(t.newAmount, o.currency)}
             <MoneyInput
               name="amount"
               min={1}

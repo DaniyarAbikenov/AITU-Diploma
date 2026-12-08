@@ -16,7 +16,7 @@ from app.services import plan_money as pm
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 WINDOW_DAYS = 90
-MIN_SPEND_DAYS = 14  # fewer days with everyday spending say too little: the stated everyday needs are used instead
+MIN_SPEND_DAYS = 14  # fewer days with everyday spending say too little to compare the stated needs with
 
 
 @dataclass
@@ -69,7 +69,7 @@ class Context:
     cat_fx: dict[str, float]
     cpi_now: float = 9.0  # headline inflation, %, y/y
     var_all: np.ndarray = field(default_factory=lambda: np.zeros(0))
-    planned_daily: float | None = None  # the user's own everyday spending per day, used while the history is too short
+    planned_daily: float | None = None  # the user's own everyday spending per day; when stated, the engines use it instead of history
     var_by_weekday: dict[int, np.ndarray] = field(default_factory=dict)
     var_by_category: dict[str, float] = field(default_factory=dict)  # tenge over the window, spending in tenge only
     var_foreign: float = 0.0  # tenge over the window, spending in a foreign currency (it follows the rate fully)
@@ -185,9 +185,10 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
 
     snap = Snapshot(db, user, as_of)
     ctx.planned = _planned_dues(snap)
-    if snap.needs and np.count_nonzero(ctx.var_all) < MIN_SPEND_DAYS:
-        stated = sum(snap.need_on(as_of + timedelta(days=i)) for i in range(1, 31)) / 30
-        ctx.planned_daily = float(stated) / 100
+    if snap.needs:
+        stated = float(sum(snap.need_on(as_of + timedelta(days=i)) for i in range(1, 31)) / 30) / 100
+        if stated > 0 or np.count_nonzero(ctx.var_all) < MIN_SPEND_DAYS:
+            ctx.planned_daily = stated
     e = snap.essential
     if e.value_minor is not None:
         ctx.essential, ctx.living = e.value_minor / 100, e.living_minor / 100

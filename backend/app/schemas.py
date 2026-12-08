@@ -466,6 +466,10 @@ class BalanceForecastOut(BaseModel):
     days: list[BalancePointOut]
     riskDays: list[RiskDay]
     payments: list[PaymentOut]
+    spendBasis: Literal["stated", "history"] = "history"  # what the everyday spending of `days` comes from
+    dailySpend: int | float = 0
+    history: list[BalancePointOut] | None = None  # the same forecast at the pace of the last months, next to `stated`
+    historyDaily: int | float | None = None
 
 
 class InsightOut(BaseModel):

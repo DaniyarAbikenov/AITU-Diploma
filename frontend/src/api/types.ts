@@ -103,6 +103,8 @@ export interface BalancePoint { date: string; p10: number; p25: number; p50: num
 export interface BalanceForecast extends Forecasted {
   days: BalancePoint[]; riskDays: { date: string; reason: string; pBelowZero: number }[];
   payments: { date: string; name: string; amount: number }[];
+  /** "stated": `days` spends the user's everyday needs, and `history` is the same forecast at the recent pace. */
+  spendBasis?: "stated" | "history"; dailySpend?: number; history?: BalancePoint[] | null; historyDaily?: number | null;
 }
 
 export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; topCategories: { categoryId: string; amount: number; prev: number }[] }

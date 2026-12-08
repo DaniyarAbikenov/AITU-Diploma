@@ -7,7 +7,7 @@ import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { todayIn } from "@/lib/safe-to-spend";
 import { AmountChangeLine, CloseButtons, useObligationChanges } from "./ObligationChanges";
 import { compact, money, moneyIn } from "../model";
-import { inTenge, isForeign } from "@/lib/plan-currency";
+import { amountLabel, inTenge, isForeign } from "@/lib/plan-currency";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
@@ -147,8 +147,7 @@ function MonthOverride({
         }}
       >
         <label className="nav-field">
-          {ru.rules.monthAmountField(month)}
-          {currency !== "KZT" && `, ${currency}`}
+          {amountLabel(ru.rules.monthAmountField(month), currency)}
           <MoneyInput name="amount" min={0} step={currency === "KZT" ? 1 : "any"} />
         </label>
         <button className="nav-secondary" disabled={save.isPending}>
@@ -324,7 +323,9 @@ export function ObligationsPanel({
 
 const incomeAmount = (i: IncomeSource) =>
   i.amountMin != null && i.amountMax != null
-    ? `${t.range(compact(i.amountMin), compact(i.amountMax))}${isForeign(i) ? ` ${i.currency}` : ""}`
+    ? isForeign(i)
+      ? t.range(moneyIn(i.amountMin, i.currency), moneyIn(i.amountMax, i.currency))
+      : t.range(compact(i.amountMin), compact(i.amountMax))
     : moneyIn(i.amount, i.currency);
 
 /** Income payouts (two a month and an amount range are allowed). */
@@ -370,8 +371,26 @@ export function IncomesPanel({
                 <ReceiptLines source={i} max={1} />
               </div>
               <strong className="nav-positive">
-                +{incomeAmount(i)}
-                {i.amountMin == null && <InTenge item={i} amount={i.amount} />}
+                {i.amountMin != null && i.amountMax != null ? (
+                  <>
+                    {incomeAmount(i)}
+                    {isForeign(i) && !!i.rate && (
+                      <span className="nav-small">
+                        {" "}
+                        ≈{" "}
+                        {t.range(
+                          money(Math.round(inTenge(i, i.amountMin))),
+                          money(Math.round(inTenge(i, i.amountMax))),
+                        )}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    +{incomeAmount(i)}
+                    <InTenge item={i} amount={i.amount} />
+                  </>
+                )}
               </strong>
               <div className="nav-actions">
                 <DecisionButtons

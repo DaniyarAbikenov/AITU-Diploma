@@ -11,6 +11,7 @@ import {
   DialogActions,
 } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
+import { amountLabel } from "@/lib/plan-currency";
 import { PlanBasisPanel } from "./PlanBasis";
 import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
@@ -72,6 +73,10 @@ export function IncomeDialog({
     },
   });
   const [error, setError] = useState("");
+  const [picked, setPicked] = useState<{ id?: string; currency: Currency }>();
+  const currency =
+    (picked && picked.id === current?.id ? picked.currency : current?.currency) ?? "KZT";
+  const step = currency === "KZT" ? 1 : ("any" as const);
   return (
     <Dialog open={!!value} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="navigator nav-dialog">
@@ -123,7 +128,13 @@ export function IncomeDialog({
           <p className="nav-small">{ru.incomeKind.familyHint}</p>
           <label className="nav-field">
             {ru.scenarios.currency}
-            <select name="currency" defaultValue={current?.currency ?? "KZT"}>
+            <select
+              name="currency"
+              value={currency}
+              onChange={(e) =>
+                setPicked({ id: current?.id, currency: e.target.value as Currency })
+              }
+            >
               {(["KZT", "USD", "EUR", "RUB"] as const).map((c) => (
                 <option key={c} value={c}>
                   {ru.scenarios.currencyName[c]}
@@ -143,33 +154,33 @@ export function IncomeDialog({
             />
           </label>
           <label className="nav-field">
-            {t.incomeAmount}
+            {amountLabel(t.incomeAmount, currency)}
             <MoneyInput
               name="amount"
 
               min={1}
-              step={1}
+              step={step}
               required
               defaultValue={current?.amount}
             />
           </label>
           <label className="nav-field">
-            {t.incomeMin}
+            {amountLabel(t.incomeMin, currency)}
             <MoneyInput
               name="min"
 
               min={1}
-              step={1}
+              step={step}
               defaultValue={current?.amountMin ?? ""}
             />
           </label>
           <label className="nav-field">
-            {t.incomeMax}
+            {amountLabel(t.incomeMax, currency)}
             <MoneyInput
               name="max"
 
               min={1}
-              step={1}
+              step={step}
               defaultValue={current?.amountMax ?? ""}
             />
           </label>

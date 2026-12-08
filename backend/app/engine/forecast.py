@@ -1,13 +1,13 @@
 """Month-end spending forecast and balance forecast on top of the Monte Carlo engine."""
 import calendar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 import numpy as np
 
 from app.catalog import FIXED_CATEGORIES
 from app.engine import montecarlo as mc
-from app.services.ledger import Context, add_months, clamp_day, month_key
+from app.services.ledger import MIN_SPEND_DAYS, Context, add_months, clamp_day, month_key
 
 
 def seed_for(user_id: int, ctx: Context) -> int:
@@ -90,4 +90,12 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
             due = [p["name"] for p in payments if p["date"] == d.isoformat()]
             reason = f"Платёж «{due[0]}» до поступления дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
             risk_days.append({"date": d.isoformat(), "reason": reason, "pBelowZero": round(float(below[i]), 2)})
-    return {"points": points, "risk_days": risk_days, "payments": payments, "paths": paths}
+    # the stated needs lead; the same days at the pace of the last months are shown next to them
+    history = None
+    if ctx.planned_daily is not None and np.count_nonzero(ctx.var_all) >= MIN_SPEND_DAYS:
+        history = mc.percentile_points(ctx, mc.simulate(replace(ctx, planned_daily=None), days, n, seed_for(user_id, ctx)))
+    stated = ctx.planned_daily is not None
+    daily = ctx.planned_daily if stated else float(ctx.var_all.mean()) if len(ctx.var_all) else 0.0
+    return {"points": points, "risk_days": risk_days, "payments": payments, "paths": paths, "history": history,
+            "spend_basis": "stated" if stated else "history", "daily_spend": round(daily),
+            "history_daily": round(float(ctx.var_all.mean())) if history else None}

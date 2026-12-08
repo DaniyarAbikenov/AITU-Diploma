@@ -85,8 +85,10 @@ export function fanSeries(points: BalancePoint[], color: string, name: string, p
   ];
 }
 
-export function FanChart({ points, riskDates = [], height = 300, payments = [], compareWith, onDay }: {
+export function FanChart({ points, riskDates = [], height = 300, payments = [], compareWith, alt, onDay }: {
   points: BalancePoint[]; riskDates?: string[]; height?: number; payments?: { date: string; name: string }[]; compareWith?: BalancePoint[];
+  /** A second dashed median shown next to the forecast. */
+  alt?: { name: string; points: BalancePoint[] };
   /** Opens the day that was clicked. */
   onDay?: (date: string) => void;
 }) {
@@ -103,13 +105,15 @@ export function FanChart({ points, riskDates = [], height = 300, payments = [], 
           formatter: (params: unknown) => {
             const arr = params as { dataIndex: number }[]; const d = points[arr[0]?.dataIndex ?? 0]; if (!d) return "";
             const c = compareWith?.[arr[0].dataIndex];
-            return `<b>${formatDayShort(d.date)}</b><br/>Скорее всего: <b>${formatMoneyShort(d.p50)}</b><br/>8 из 10 случаев: ${formatMoneyShort(d.p10)} … ${formatMoneyShort(d.p90)}` + (c ? `<br/><span style="opacity:.7">База: ${formatMoneyShort(c.p50)}</span>` : "");
+            return `<b>${formatDayShort(d.date)}</b><br/>Скорее всего: <b>${formatMoneyShort(d.p50)}</b><br/>8 из 10 случаев: ${formatMoneyShort(d.p10)} … ${formatMoneyShort(d.p90)}` + (c ? `<br/><span style="opacity:.7">База: ${formatMoneyShort(c.p50)}</span>` : "")
+              + (alt?.points[arr[0].dataIndex] ? `<br/><span style="opacity:.7">${alt.name}: ${formatMoneyShort(alt.points[arr[0].dataIndex].p50)}</span>` : "");
           },
         },
         xAxis: { type: "category", data: points.map((d) => formatDayShort(d.date)), boundaryGap: false, axisLine: { lineStyle: { color: p.border } }, axisTick: { show: false }, axisLabel: { interval: Math.ceil(points.length / 7) } },
         yAxis: { type: "value", splitLine: { lineStyle: { color: p.border, type: "dashed" } }, axisLabel: { formatter: (v: number) => formatMoneyShort(v).replace(" ₸", "") } },
         series: [
           ...(compareWith ? [{ type: "line" as const, name: "База", data: compareWith.map((d) => d.p50), symbol: "none", lineStyle: { color: p["muted-foreground"], width: 1.5, type: "dashed" as const } }] : []),
+          ...(alt ? [{ type: "line" as const, name: alt.name, data: alt.points.map((d) => d.p50), symbol: "none", lineStyle: { color: p["muted-foreground"], width: 1.5, type: "dashed" as const } }] : []),
           ...fanSeries(points, compareWith ? p.risk : p.primary, "Прогноз", p, riskDates),
           { type: "line" as const, data: [], markLine: { silent: true, symbol: "none", lineStyle: { color: p.risk, type: "solid", width: 1 }, label: { formatter: "0 ₸", color: p.risk }, data: [{ yAxis: 0 }] } },
           ...(payments.length ? [{ type: "line" as const, data: [], markLine: { silent: true, symbol: "none", lineStyle: { color: alpha(p["muted-foreground"], 0.35), type: "dotted" as const }, label: { show: false }, data: payments.map((pm) => ({ xAxis: formatDayShort(pm.date) })) } }] : []),

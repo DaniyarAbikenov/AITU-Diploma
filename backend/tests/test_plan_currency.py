@@ -60,3 +60,19 @@ def test_stated_everyday_spending_is_in_the_forecast(client, new_user):
     assert client.post(f"{API}/daily-needs", headers=h, json={"name": "Еда", "amount": 5_000, "period": "day"}).status_code == 201
     after = client.get(f"{API}/forecast/balance?days=30", headers=h).json()["days"][-1]["p50"]
     assert flat - after == 150_000
+
+
+def test_stated_spending_leads_and_history_is_shown_next_to_it(client, new_user):
+    h = new_user
+    acc = _account(client, h)
+    for i in range(1, 21):
+        r = client.post(f"{API}/transactions", headers=h, json={
+            "kind": "expense", "amount": -10_000, "date": (as_of() - timedelta(days=i)).isoformat(),
+            "accountId": str(acc), "category": "food", "merchant": "Обед"})
+        assert r.status_code == 201, r.text
+    before = client.get(f"{API}/forecast/balance?days=30", headers=h).json()
+    assert before["spendBasis"] == "history" and before["history"] is None
+    client.post(f"{API}/daily-needs", headers=h, json={"name": "Еда", "amount": 1_000, "period": "day"})
+    after = client.get(f"{API}/forecast/balance?days=30", headers=h).json()
+    assert after["spendBasis"] == "stated" and after["dailySpend"] == 1_000
+    assert after["historyDaily"] == 10_000 and after["history"] == before["days"]
