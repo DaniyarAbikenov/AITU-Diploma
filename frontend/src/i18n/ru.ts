@@ -291,6 +291,7 @@ export const ru = {
     live: (date: string) => `Данные на ${date} · Валюта KZT`,
   },
   common: {
+    offline: "Нет соединения, показаны последние данные",
     preliminary: "предварительно",
     preliminaryUntil: (date: string) => `предварительно · данные до ${date}`,
     preliminaryNote: (date: string | null) =>

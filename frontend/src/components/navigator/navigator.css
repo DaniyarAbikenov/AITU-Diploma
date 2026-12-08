@@ -223,6 +223,25 @@
   align-items: center;
   font-size: 14px;
 }
+.nav-offline {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  font-size: 13px;
+  pointer-events: none;
+}
 .nav-toast-button {
   color: inherit;
   font-weight: 600;

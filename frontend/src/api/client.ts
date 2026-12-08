@@ -5,13 +5,14 @@ import type { NavigatorAction } from "@/lib/navigator";
 import type * as T from "./types";
 import { dropSession, getToken } from "@/lib/auth";
 import { isProduction } from "@/lib/env";
+import { setConnectionLost } from "@/lib/connection";
 import { networkMessage, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
 
 /** VITE_API_MODE=real switches every call to the backend at VITE_API_URL (default /api/v1). */
 export const API_MODE = isProduction() || (import.meta.env.VITE_API_MODE as string | undefined) === "real" ? "real" : "mock"; // production never serves mock data
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
-export class ApiError extends Error { constructor(public status: number, public detail: string) { super(detail); } }
+export class ApiError extends Error { constructor(public status: number, public detail: string, public unreachable = status === 0) { super(detail); } }
 
 export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
   const token = getToken();
@@ -20,13 +21,18 @@ export async function http<R>(path: string, init: RequestInit = {}): Promise<R> 
   try {
     res = await fetch(BASE + path, { ...(upload ? { signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) } : {}), ...init, headers: { ...(upload ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
   } catch (e) {
+    setConnectionLost(true);
     throw new ApiError(0, networkMessage(e, upload)); // «Failed to fetch» tells nobody anything
   }
   if (res.status === 401 && token) dropSession();
   if (!res.ok) {
     const p = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, statusMessage(res.status, p.detail ?? p.title, Number(res.headers.get("Retry-After"))));
+    // a gateway page instead of our own answer: the server was not reached
+    const unreachable = [502, 503, 504].includes(res.status) && !p.detail;
+    setConnectionLost(unreachable);
+    throw new ApiError(res.status, statusMessage(res.status, p.detail ?? p.title, Number(res.headers.get("Retry-After"))), unreachable);
   }
+  setConnectionLost(false);
   return res.json() as Promise<R>;
 }
 const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
@@ -227,7 +233,7 @@ export const api = {
 };
 
 export const q = {
-  navigator: queryOptions({ queryKey: ["navigator"], queryFn: api.navigator, enabled: typeof window !== "undefined", retry: false }),
+  navigator: queryOptions({ queryKey: ["navigator"], queryFn: api.navigator, enabled: typeof window !== "undefined", retry: false, networkMode: "always" }),
   /** NBK publishes one official rate a day; the server re-reads it hourly, the page re-asks every 10 minutes. */
   rates: queryOptions({ queryKey: ["rates"], queryFn: api.rates, refetchInterval: 10 * 60 * 1000 }),
   me: queryOptions({ queryKey: ["me"], queryFn: api.me }),
