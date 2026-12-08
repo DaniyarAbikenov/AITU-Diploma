@@ -25,6 +25,7 @@ export const categories: Category[] = [
   { id: "housing", name: "Жильё и ЖКУ", color: "chart-4" },
   { id: "credit", name: "Кредиты и рассрочки", color: "chart-5" },
   { id: "health", name: "Здоровье", color: "chart-3" },
+  { id: "education", name: "Образование", color: "chart-4" },
   { id: "shopping", name: "Покупки", color: "chart-2" },
   { id: "transfers", name: "Переводы", color: "chart-5" },
   { id: "income", name: "Доход", color: "chart-3" },
@@ -318,7 +319,7 @@ export function calendar(): ObligationsCalendar {
     const d = new Date(Date.UTC(2026, 10 + i, 1)); const mk = iso(d).slice(0, 7);
     const active = (o: Obligation) => !o.endsAt || mk <= o.endsAt;
     const by = (k: Obligation["kind"][]) => db.obligations.filter((o) => k.includes(o.kind) && active(o)).reduce((s, o) => s + o.amount, 0);
-    return { month: mk, credit: by(["credit"]), installment: by(["installment"]), regular: by(["rent", "utility", "subscription"]) };
+    return { month: mk, credit: by(["credit"]), installment: by(["installment"]), regular: by(["rent", "utility", "subscription", "education"]) };
   });
   return { months, income: 800_000 };
 }

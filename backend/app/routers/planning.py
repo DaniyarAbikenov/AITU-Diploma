@@ -500,7 +500,7 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
             return to_major(sum(fx.kzt(db, o.amount_minor_in(key), o.currency) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
-                                 regular=by(("rent", "utility", "subscription", "tax"))))
+                                 regular=by(("rent", "utility", "subscription", "tax", "education"))))
     return ObligationsCalendarOut(months=out, income=_monthly_income(db, u))
 
 

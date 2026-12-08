@@ -263,7 +263,7 @@ class Obligation(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility | tax
+    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility | tax | education
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     day_of_month: Mapped[int] = mapped_column(Integer)
     ends_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM

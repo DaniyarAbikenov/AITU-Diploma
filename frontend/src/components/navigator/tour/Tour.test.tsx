@@ -112,6 +112,7 @@ describe("card position on a 375px phone", () => {
     ["no element", null],
     ["top right", { top: 60, left: 320, width: 44, height: 44 }],
     ["bottom", { top: 600, left: 0, width: 90, height: 56 }],
+    ["a low element on a phone", { top: 700, left: 12, width: 350, height: 40 }],
     ["not scrolled to yet", { top: 1500, left: 12, width: 350, height: 100 }],
     ["taller than the window", { top: -100, left: 12, width: 350, height: 900 }],
   ])("stays inside the window: %s", (_, box) => {

@@ -26,6 +26,7 @@ MCC_CATEGORIES = {
     "shopping": ("5262", "5311", "5611", "5621", "5631", "5641", "5651", "5661", "5691", "5712", "5722", "5732", "5942", "5977"),
     "leisure": ("5815", "5816", "7011", "7832", "7922", "7997"),
     "subscriptions": ("4814", "4899"),
+    "education": ("8211", "8220", "8241", "8244", "8249", "8299", "8351"),
     "housing": ("4900",),
 }
 MCC = {code: category for category, codes in MCC_CATEGORIES.items() for code in codes}

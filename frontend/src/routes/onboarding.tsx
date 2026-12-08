@@ -258,12 +258,18 @@ function Onboarding() {
         {step === ASSETS && (
           <>
             <Step title={t.assetsTitle} text={t.assetsText}>
-              <AssetRows assets={assets.data ?? []} today={today} notify={setToast} />
-              <AssetForm
-                key={(assets.data ?? []).length}
-                today={today}
-                notify={setToast}
-                onSaved={() => undefined}
+              <Added
+                count={assets.data?.length}
+                add={ru.assets.add}
+                list={<AssetRows assets={assets.data ?? []} today={today} notify={setToast} />}
+                form={(done, cancel) => (
+                  <AssetForm
+                    today={today}
+                    notify={setToast}
+                    onSaved={done}
+                    onCancel={cancel}
+                  />
+                )}
               />
             </Step>
             {nav()}
@@ -272,16 +278,17 @@ function Onboarding() {
         {step === GOALS && (
           <>
             <Step title={t.goalsTitle} text={t.goalsText}>
-              {(goals.data ?? []).map((g) => (
-                <p key={g.id} className="nav-small">
-                  <strong>{g.name}</strong> · {money(g.target)}
-                </p>
-              ))}
-              <GoalForm
-                key={(goals.data ?? []).length}
-                today={today}
-                notify={setToast}
-                onDone={() => undefined}
+              <Added
+                count={goals.data?.length}
+                add={t.addGoalMore}
+                list={(goals.data ?? []).map((g) => (
+                  <p key={g.id} className="nav-small">
+                    <strong>{g.name}</strong> · {money(g.target)}
+                  </p>
+                ))}
+                form={(done, cancel) => (
+                  <GoalForm today={today} notify={setToast} onDone={done} onCancel={cancel} />
+                )}
               />
             </Step>
             {nav()}
@@ -388,6 +395,41 @@ function Result({
           {t.back}
         </button>
       </div>
+    </>
+  );
+}
+
+/**
+ * A step that collects several things. The form is open while there is nothing yet; after a save it closes, so the
+ * saved line is what the person sees and the same thing is not typed again into an empty form.
+ */
+function Added({
+  count,
+  add,
+  list,
+  form,
+}: {
+  count: number | undefined;
+  add: string;
+  list: ReactNode;
+  form: (done: () => void, cancel?: () => void) => ReactNode;
+}) {
+  const [adding, setAdding] = useState(false);
+  const close = () => setAdding(false);
+  if (!count) return <>{form(close)}</>;
+  return (
+    <>
+      <p className="nav-small">
+        <strong>{ru.onboarding.added(count)}</strong>
+      </p>
+      {list}
+      {adding ? (
+        form(close, close)
+      ) : (
+        <button type="button" className="nav-secondary" onClick={() => setAdding(true)}>
+          {add}
+        </button>
+      )}
     </>
   );
 }
