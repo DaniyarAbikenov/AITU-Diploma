@@ -1,0 +1,48 @@
+.nv-tour-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+}
+.nv-tour-veil.dim {
+  background: var(--nv-shadow-strong);
+}
+.nv-tour-spot {
+  position: fixed;
+  z-index: 121;
+  border-radius: 10px;
+  outline: 2px solid var(--nv-focus);
+  box-shadow: 0 0 0 200vmax var(--nv-shadow-strong);
+  pointer-events: none;
+}
+.navigator.nv-tour-card {
+  display: block;
+  position: fixed;
+  z-index: 122;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  box-shadow: 0 8px 32px var(--nv-shadow);
+}
+.nv-tour-card h2 {
+  margin: 4px 0 8px;
+  font-size: 1.05rem;
+}
+.nv-tour-card p {
+  margin: 0;
+}
+.nv-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.nv-tour-actions .nav-text-button {
+  margin-right: auto;
+}

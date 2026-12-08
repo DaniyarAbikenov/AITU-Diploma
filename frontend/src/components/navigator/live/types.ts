@@ -23,5 +23,7 @@ export type LiveProps = {
   today: string;
   snap: LiveSnapshot;
   go: (t: Tab) => void;
+  /** Replays the guided tour (the profile offers it). */
+  startTour?: () => void;
   notify: (message: string) => void;
 };

@@ -884,6 +884,7 @@
    "plannedIncome": "integer | null | number?",
    "role": "string?",
    "timezone": "string?",
+   "tourDone": "boolean?",
    "workHours": "integer | null?"
   },
   "VariableOut": {

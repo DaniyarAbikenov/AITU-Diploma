@@ -36,6 +36,8 @@ import { LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
 import { TxDialog } from "./forms";
+import { Tour } from "../tour/Tour";
+import { useTour } from "../tour/useTour";
 import type { LiveGoal, LiveProps } from "./types";
 
 /** Working mode: the signed-in user's data from /api/v1, "today" in the user's time zone (BR-06). */
@@ -66,11 +68,13 @@ export function LiveNavigator({
     planQ = useQuery({ ...q.planned, ...on });
   const results = [meQ, accQ, obQ, incQ, goalQ, planQ];
   const moneyQ = useQuery({ ...q.moneyPlan, ...on });
+  const tour = useTour(meQ.data, !results.some((r) => r.isPending || r.isError));
   // stations are checked on entering and on every change of view; a shortage gets no celebration
   const sync = usePathSync({
     enabled: signedIn && meQ.isSuccess,
     tab,
-    quiet: (moneyQ.data?.expected?.deficit ?? 0) > 0,
+    // no celebration over the tour either
+    quiet: (moneyQ.data?.expected?.deficit ?? 0) > 0 || tour.open || meQ.data?.tourDone === false,
     notify: setToast,
   });
   const [txOpen, setTxOpen] = useState(false);
@@ -166,6 +170,7 @@ export function LiveNavigator({
     snap,
     go,
     notify: setToast,
+    startTour: tour.start,
   };
   return frame(
     me.name,
@@ -198,8 +203,9 @@ export function LiveNavigator({
         onClose={() => setTxOpen(false)}
         notify={setToast}
       />
+      {tour.open && <Tour go={go} onClose={tour.close} />}
     </ExplainContext.Provider>,
-    <button className="nav-primary" onClick={() => setTxOpen(true)}>
+    <button className="nav-primary" data-tour="add-operation" onClick={() => setTxOpen(true)}>
       <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
     </button>,
   );

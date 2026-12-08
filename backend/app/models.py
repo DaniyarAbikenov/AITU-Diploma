@@ -63,6 +63,8 @@ class User(Base):
     avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
     # "My path": the companion character can be hidden (the path itself and the XP stay)
     companion_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # the guided tour of the interface: when it was finished or skipped (NULL = not shown yet)
+    tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Account(Base):

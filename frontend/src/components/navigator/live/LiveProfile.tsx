@@ -95,6 +95,13 @@ export function LiveProfile(props: LiveProps) {
         {section === "general" && (
           <>
             <GeneralSection me={me} notify={props.notify} />
+            {props.startTour && (
+              <Panel title={ru.tour.profileTitle}>
+                <button type="button" className="nav-secondary" onClick={props.startTour}>
+                  {ru.tour.replay}
+                </button>
+              </Panel>
+            )}
             <StaffLink role={me.role} />
           </>
         )}

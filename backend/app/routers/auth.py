@@ -82,6 +82,7 @@ def user_out(db: Session, u: User) -> UserOut:
                    plannedIncome=_major(basis.income(snap)["valueMinor"]), essentialExpenses=_major(snap.essential_minor),
                    workHours=u.work_hours_month, role=u.role, mustChangePassword=bool(u.must_change_password),
                    consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version,
+                   tourDone=u.tour_seen_at is not None,
                    phone=u.phone, language=u.language or "ru", avatar=u.avatar)
 
 
@@ -228,6 +229,8 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
         if phone and not re.fullmatch(r"\+?[0-9 ()\-]{6,24}", phone):
             raise ApiError(422, "Телефон: только цифры, пробелы, скобки и дефис, например +7 700 123 45 67")
         u.phone = phone or None
+    if body.tourDone and u.tour_seen_at is None:
+        u.tour_seen_at = datetime.now(timezone.utc)
     if body.language:
         u.language = body.language
     if "avatar" in sent:
@@ -252,7 +255,7 @@ def _erase(db: Session, u: User) -> None:
     u.planned_income_minor = u.planned_income_set_on = u.essential_expenses_minor = u.essential_set_on = None
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False
     u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
-    u.phone, u.avatar, u.companion_hidden = None, None, False
+    u.phone, u.avatar, u.companion_hidden, u.tour_seen_at = None, None, False, None
     revoke_sessions(db, u.id)
 
 

@@ -48,6 +48,7 @@ class UserOut(BaseModel):
     city: str
     currency: Literal["KZT"] = "KZT"
     timezone: str = "Asia/Almaty"
+    tourDone: bool = False  # the guided tour was finished or skipped
     pinnedToday: str | None = None  # fixed date of the demo account (or of tests); null = the real date
     # null = not provided yet; the UI asks for it instead of showing zero
     plannedIncome: int | float | None = None
@@ -84,6 +85,7 @@ class ProfilePatch(InModel):
     plannedIncome: float | None = Field(default=None, ge=0, le=1e12)
     essentialExpenses: float | None = Field(default=None, ge=0, le=1e12)
     workHours: int | None = Field(default=None, ge=1, le=744)
+    tourDone: Literal[True] | None = None  # only ever set: replaying the tour changes nothing on the server
     phone: str | None = Field(default=None, max_length=32)
     language: Literal["ru", "kk", "en"] | None = None
     avatar: str | None = Field(default=None, max_length=200_000)  # "" or null removes it
