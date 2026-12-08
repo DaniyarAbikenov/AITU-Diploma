@@ -20,56 +20,58 @@ const when = (d: string | null) => (d ? formatMonth(d) : "—");
 function Compare({ plans }: { plans: Partial<Record<DebtStrategy, DebtPlanVariant>> }) {
   const cols = (["minimum", "avalanche", "snowball"] as const).filter((k) => plans[k]);
   return (
-    <table className="rs-table">
-      <thead>
-        <tr>
-          <th scope="col" />
-          {cols.map((k) => (
-            <th scope="col" className="rs-num" key={k}>
-              {t.strategy[k]}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">{t.freeDate}</th>
-          {cols.map((k) => (
-            <td className="rs-num" key={k}>
-              {plans[k]!.months === null ? "—" : when(plans[k]!.debtFreeDate)}
-            </td>
-          ))}
-        </tr>
-        <tr>
-          <th scope="row">{t.interest}</th>
-          {cols.map((k) => (
-            <td className="rs-num" key={k}>
-              {money(plans[k]!.interest)}
-            </td>
-          ))}
-        </tr>
-        <tr>
-          <th scope="row">{t.savedMonths}</th>
-          {cols.map((k) => (
-            <td className="rs-num" key={k}>
-              {k === "minimum" || plans[k]!.monthsSaved == null
-                ? "—"
-                : months(plans[k]!.monthsSaved!)}
-            </td>
-          ))}
-        </tr>
-        <tr>
-          <th scope="row">{t.savedMoney}</th>
-          {cols.map((k) => (
-            <td className="rs-num" key={k}>
-              {k === "minimum" || plans[k]!.interestSaved == null
-                ? "—"
-                : money(plans[k]!.interestSaved!)}
-            </td>
-          ))}
-        </tr>
-      </tbody>
-    </table>
+    <div className="nv-scroll">
+      <table className="rs-table">
+        <thead>
+          <tr>
+            <th scope="col" />
+            {cols.map((k) => (
+              <th scope="col" className="rs-num" key={k}>
+                {t.strategy[k]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{t.freeDate}</th>
+            {cols.map((k) => (
+              <td className="rs-num" key={k}>
+                {plans[k]!.months === null ? "—" : when(plans[k]!.debtFreeDate)}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">{t.interest}</th>
+            {cols.map((k) => (
+              <td className="rs-num" key={k}>
+                {money(plans[k]!.interest)}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">{t.savedMonths}</th>
+            {cols.map((k) => (
+              <td className="rs-num" key={k}>
+                {k === "minimum" || plans[k]!.monthsSaved == null
+                  ? "—"
+                  : months(plans[k]!.monthsSaved!)}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">{t.savedMoney}</th>
+            {cols.map((k) => (
+              <td className="rs-num" key={k}>
+                {k === "minimum" || plans[k]!.interestSaved == null
+                  ? "—"
+                  : money(plans[k]!.interestSaved!)}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -126,7 +128,6 @@ export function DebtPlan({ go }: Pick<LiveProps, "go">) {
             <label className="nav-field">
               {t.extra}
               <MoneyInput
-               
                 inputMode="numeric"
                 min={0}
                 step={1000}

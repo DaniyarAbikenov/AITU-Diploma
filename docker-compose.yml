@@ -2,7 +2,7 @@ name: aitu-diploma
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
     restart: unless-stopped
     environment:
       POSTGRES_DB: diploma
@@ -46,7 +46,7 @@ services:
       retries: 12
 
   gateway:
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     environment:
       SITE_ADDRESS: http://:80

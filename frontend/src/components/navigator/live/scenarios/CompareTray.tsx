@@ -83,43 +83,45 @@ export function CompareTray({
       {cmp.data && (
         <section aria-live="polite">
           <div className="sc-table-wrap">
-            <table className="rs-table">
-              <thead>
-                <tr>
-                  <th scope="col" />
-                  <th scope="col" className="rs-num">
-                    {t.base}
-                  </th>
-                  {cmp.data.items.map((i) => (
-                    <th key={i.id} scope="col" className="rs-num">
-                      {i.title}
+            <div className="nv-scroll">
+              <table className="rs-table">
+                <thead>
+                  <tr>
+                    <th scope="col" />
+                    <th scope="col" className="rs-num">
+                      {t.base}
                     </th>
-                  ))}
-                  <th scope="col" className="rs-num">
-                    {t.together}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.key}>
-                    <th scope="row">{LABEL[r.key]}</th>
-                    <td className="rs-num">{cell(r, r.base)}</td>
-                    {r.values.map((v, k) => (
-                      <td
-                        key={cmp.data.items[k].id}
-                        className={`rs-num ${isWorse(r, v) ? "rs-risk" : ""}`}
-                      >
-                        {cell(r, v)}
-                      </td>
+                    {cmp.data.items.map((i) => (
+                      <th key={i.id} scope="col" className="rs-num">
+                        {i.title}
+                      </th>
                     ))}
-                    <td className={`rs-num ${isWorse(r, r.together) ? "rs-risk" : ""}`}>
-                      {cell(r, r.together)}
-                    </td>
+                    <th scope="col" className="rs-num">
+                      {t.together}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.key}>
+                      <th scope="row">{LABEL[r.key]}</th>
+                      <td className="rs-num">{cell(r, r.base)}</td>
+                      {r.values.map((v, k) => (
+                        <td
+                          key={cmp.data.items[k].id}
+                          className={`rs-num ${isWorse(r, v) ? "rs-risk" : ""}`}
+                        >
+                          {cell(r, v)}
+                        </td>
+                      ))}
+                      <td className={`rs-num ${isWorse(r, r.together) ? "rs-risk" : ""}`}>
+                        {cell(r, r.together)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
           <ul className="rs-list nav-small">
             {cmp.data.notes.map((n) => (

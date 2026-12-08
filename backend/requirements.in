@@ -1,0 +1,14 @@
+# Versions are locked with hashes in requirements.txt. After an edit here, from backend/:
+#   uv pip compile --universal --python-version 3.13 --generate-hashes --no-header requirements.in -o requirements.txt
+#   uv pip compile --universal --python-version 3.13 --generate-hashes --no-header requirements-dev.in -c requirements.txt -o requirements-dev.txt
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic>=2.7
+PyJWT>=2.8
+numpy>=1.26
+pdfplumber>=0.11
+python-multipart>=0.0.9
+psycopg[binary]>=3.2   # only needed with DATABASE_URL=postgresql+psycopg://...
+defusedxml>=0.7
+sentry-sdk>=2.35,<3

@@ -358,6 +358,7 @@ export const ru = {
     subscription: "Подписка",
     utility: "Коммунальные услуги",
     tax: "Налоги",
+    education: "Образование и садик",
   } satisfies Record<Obligation["kind"], string>,
   pub: {
     brandTagline: "ВАШ ФИНАНСОВЫЙ МАРШРУТ",
@@ -1793,6 +1794,8 @@ export const ru = {
     assetsTitle: "Имущество",
     assetsText:
       "Недвижимость, автомобиль, другое. Оценка идёт в капитал, но не в ежедневный лимит.",
+    added: (n: number) => `Уже добавлено: ${n}. Второй раз вносить не нужно.`,
+    addGoalMore: "Добавить ещё цель",
     goalsTitle: "Цели",
     goalsText: "По желанию: на что вы копите. Сумма и срок, остальное посчитаем.",
     resultTitle: "Ваше первое число",

@@ -531,7 +531,7 @@
    "endsAt": "null | string?",
    "id": "string",
    "interestRate": "null | number?",
-   "kind": "enum(credit,installment,rent,subscription,tax,utility)",
+   "kind": "enum(credit,education,installment,rent,subscription,tax,utility)",
    "leftByMonth": "map<integer | number>?",
    "linkedOperations": "integer?",
    "markedPaid": "[string]?",

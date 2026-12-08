@@ -1631,12 +1631,6 @@
 .navigator .nav-row-fields .nav-field {
   flex: 1 1 160px;
 }
-@media (max-width: 650px) {
-  .navigator .nav-row-split > .nav-actions {
-    max-width: 62vw;
-  }
-}
-
 /* operations history: a window with its own scroll, filters stay in view */
 .navigator.nav-history {
   max-width: min(860px, calc(100vw - 30px)) !important;
@@ -1666,4 +1660,164 @@
   color: var(--nv-graphite);
   border-color: var(--nv-line);
   cursor: default;
+}
+
+/* ---- list rows: one set of rules for every "name, amount, buttons" line. Long names wrap inside their own column
+   and nothing widens the page. */
+.navigator :is(.nav-live-list, .sc-list) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.navigator :is(.nav-live-row, .nav-account, .nv-rows > li, .rs-asset, .sc-item) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.navigator .nav-account {
+  flex-wrap: wrap;
+}
+.navigator .nav-account > :first-child {
+  flex: 1 1 10em;
+  min-width: 0;
+}
+.navigator .nav-account > :last-child:not(:first-child) {
+  margin-left: auto;
+  max-width: 100%;
+  text-align: right;
+}
+.navigator .nav-actions {
+  flex-wrap: wrap;
+}
+.navigator .nav-actions > * {
+  max-width: 100%;
+}
+.navigator .nav-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.navigator .nav-form > *,
+.navigator .nav-form section {
+  min-width: 0;
+  max-width: 100%;
+}
+.navigator :is(.nav-form, .nav-pick-list li) {
+  overflow-wrap: anywhere;
+}
+.navigator .nav-form .nav-mode-switch {
+  flex-wrap: wrap;
+}
+/* wide tables scroll inside their own box */
+.navigator :is(.nv-scroll, .adm-scroll) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 900px) {
+  /* a phone or a narrow tablet: name and amount share the first line, details take the full width, the buttons get their own line */
+  .navigator .nav-row-split {
+    grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  }
+  .navigator .nav-row-split > div:first-child {
+    display: contents;
+  }
+  .navigator .nav-row-split > div:first-child > * {
+    grid-column: 1 / -1;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .navigator .nav-row-split > div:first-child > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .navigator .nav-row-split > strong {
+    text-align: right;
+  }
+  .navigator .nav-row-split > .nav-actions {
+    order: 1;
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+  /* the month table: the article on its own line, plan and fact under it */
+  .navigator .nv-table,
+  .navigator .nv-table :is(thead, tbody) {
+    display: block;
+  }
+  .navigator .nv-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .navigator .nv-table tr > :first-child {
+    grid-column: 1 / -1;
+    padding-right: 0;
+  }
+  .navigator .nv-table thead tr > :first-child {
+    display: none;
+  }
+  .navigator .nv-table tbody th {
+    padding-bottom: 0;
+  }
+  .navigator .nv-table tbody td {
+    border-top: 0;
+    padding-top: 4px;
+    white-space: normal;
+  }
+  /* feeds and goals: a long amount moves under the name instead of squeezing it to one word per line */
+  .navigator :is(.nv-op, .nv-goal),
+  .navigator .nv-dates li {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .navigator .nv-dates li > .nv-date {
+    flex: 0 0 44px;
+  }
+  .navigator :is(.nv-op, .nv-goal, .nv-dates li) > :not(.nv-date):not(:last-child) {
+    flex: 1 1 6.5em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .navigator :is(.nv-op, .nv-goal, .nv-dates li) > :last-child:not(:first-child) {
+    margin-left: auto;
+  }
+  .navigator .adm-table {
+    min-width: 560px;
+  }
+  .navigator .adm-table :is(th, td) {
+    overflow-wrap: normal;
+  }
+}
+
+/* a tablet calendar: a long event name is cut with dots, the full one is in the list below */
+@media (min-width: 651px) and (max-width: 1099px) {
+  .navigator .nav-calendar > div {
+    min-width: 0;
+  }
+  .navigator .nav-calendar .nv-cell-event small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---- checkboxes and radios: a visible square that a flex row cannot squeeze; on a touch screen the whole label
+   is a target at least 44px high */
+.navigator input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+}
+@media (pointer: coarse) {
+  .navigator label:has(> input:is([type="checkbox"], [type="radio"])) {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 44px;
+    min-height: 44px;
+    padding-block: 11px;
+    cursor: pointer;
+  }
+  .navigator .nav-delete-choice > label {
+    min-height: 44px;
+    cursor: pointer;
+  }
 }

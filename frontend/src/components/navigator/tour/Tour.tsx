@@ -19,6 +19,7 @@ export const TOUR_STEPS: { key: keyof typeof t.steps; tab: Tab; targets: string[
 type Box = { top: number; left: number; width: number; height: number };
 const GAP = 12;
 const PAD = 6;
+const PHONE = 650;
 
 const find = (targets: string[]) => {
   for (const selector of targets) {
@@ -65,7 +66,7 @@ function useTargetBox(targets: string[]) {
   return box;
 }
 
-/** Under the element, else above it, else at the bottom edge; never outside the window. */
+/** On a wide screen: under the element, else above it, else at the bottom edge; never outside the window. */
 export function cardPosition(
   box: Box | null,
   card: { width: number; height: number },
@@ -77,6 +78,15 @@ export function cardPosition(
       top: clamp((view.height - card.height) / 2, view.height - card.height),
       left: clamp((view.width - card.width) / 2, view.width - card.width),
     };
+  // A phone: the card stays at one edge, opposite the element, and does not follow its small movements.
+  if (view.width <= PHONE)
+    return {
+      top:
+        box.top + box.height / 2 > view.height / 2
+          ? GAP
+          : clamp(view.height - card.height - GAP, view.height - card.height),
+      left: clamp((view.width - card.width) / 2, view.width - card.width),
+    };
   const below = box.top + box.height + PAD + GAP,
     above = box.top - PAD - GAP - card.height;
   const top =
@@ -85,7 +95,10 @@ export function cardPosition(
       : above >= GAP
         ? above
         : view.height - card.height - GAP;
-  return { top: clamp(top, view.height - card.height), left: clamp(box.left, view.width - card.width) };
+  return {
+    top: clamp(top, view.height - card.height),
+    left: clamp(box.left, view.width - card.width),
+  };
 }
 
 /** A short walk over the interface: it points at places and does not explain how anything is computed. */

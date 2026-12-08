@@ -20,7 +20,9 @@ export function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
   if (r.missing.length || !r.cushionMonths || !r.runwayMonths || !r.gapProbability || !r.limit)
     return (
       <Missing
-        action={r.missing.includes("cash") ? ru.reserve.cushion.fix : ru.reserve.cushion.fixExpenses}
+        action={
+          r.missing.includes("cash") ? ru.reserve.cushion.fix : ru.reserve.cushion.fixExpenses
+        }
         onAction={() => go(r.missing.includes("cash") ? "profile" : "payments")}
       >
         {t.missing}
@@ -51,11 +53,7 @@ export function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
     {
       key: "probability",
       label: `${t.probability} ${t.horizon(r.horizonMonths)}`,
-      base: (
-        <NumberRef id="gap_probability">
-          {formatPercent(r.gapProbability.base)}
-        </NumberRef>
-      ),
+      base: <NumberRef id="gap_probability">{formatPercent(r.gapProbability.base)}</NumberRef>,
       stress: formatPercent(r.gapProbability.stress),
       cls: worse(r.gapProbability.base, r.gapProbability.stress),
     },
@@ -79,28 +77,30 @@ export function Result({ r, go }: { r: StressRun; go: LiveProps["go"] }) {
           <li key={e}>{e}</li>
         ))}
       </ul>
-      <table className="rs-table">
-        <thead>
-          <tr>
-            <th scope="col" />
-            <th scope="col" className="rs-num">
-              {t.base}
-            </th>
-            <th scope="col" className="rs-num">
-              {t.stress}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((x) => (
-            <tr key={x.key}>
-              <th scope="row">{x.label}</th>
-              <td className="rs-num">{x.base}</td>
-              <td className={`rs-num ${x.cls ?? ""}`}>{x.stress}</td>
+      <div className="nv-scroll">
+        <table className="rs-table">
+          <thead>
+            <tr>
+              <th scope="col" />
+              <th scope="col" className="rs-num">
+                {t.base}
+              </th>
+              <th scope="col" className="rs-num">
+                {t.stress}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.key}>
+                <th scope="row">{x.label}</th>
+                <td className="rs-num">{x.base}</td>
+                <td className={`rs-num ${x.cls ?? ""}`}>{x.stress}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {r.notes.map((n) => (
         <p className="nav-small" key={n}>
           {n}

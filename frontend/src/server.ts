@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { NONCE_HEADER } from "./lib/csp";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -21,16 +22,17 @@ async function getServerEntry(): Promise<ServerEntry> {
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
 /** Protective headers of every page. In development the dev server needs inline evaluation and a socket. */
-function withSecurityHeaders(response: Response): Response {
+function withSecurityHeaders(response: Response, nonce: string): Response {
   if (!import.meta.env.PROD) return response;
   const api = import.meta.env.VITE_API_URL as string | undefined;
   const origin = api?.startsWith("http") ? " " + new URL(api).origin : "";
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    // inline scripts run only with the nonce of this response; styles stay inline (React, charts)
+    `script-src 'self' 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:", // blob: the picked profile photo before it is shrunk
     `connect-src 'self'${origin}`,
     "object-src 'none'",
     "base-uri 'none'",
@@ -77,10 +79,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
     try {
+      request.headers.set(NONCE_HEADER, nonce); // read by getRouter; replaces what a client sent
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response));
+      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), nonce);
     } catch (error) {
       console.error(error);
       return withSecurityHeaders(
@@ -88,6 +92,7 @@ export default {
           status: 500,
           headers: { "content-type": "text/html; charset=utf-8" },
         }),
+        nonce,
       );
     }
   },

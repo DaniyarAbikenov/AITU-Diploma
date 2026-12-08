@@ -21,10 +21,10 @@ jobs:
       NBK_RATES: "0"
       PRICE_STATS: "0"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
           cache: pip
@@ -32,7 +32,7 @@ jobs:
       - name: Backend tests
         working-directory: backend
         run: |
-          python -m pip install -r requirements-dev.txt
+          python -m pip install --require-hashes -r requirements-dev.txt
           python -m pytest -q -n auto
 
   frontend:
@@ -40,13 +40,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.3.14"  # the version of frontend/Dockerfile
       - name: Frontend tests
@@ -54,6 +54,29 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run test
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
+      # pip-audit has no severity filter: any known vulnerability fails. An accepted one: --ignore-vuln ID with a reason
+      - name: pip-audit
+        working-directory: backend
+        run: pipx run pip-audit==2.10.1 --require-hashes --disable-pip -r requirements-dev.txt
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.3.14"
+      # the frontend is locked by bun.lock, so bun audit stands in for npm audit
+      - name: bun audit (high and critical)
+        working-directory: frontend
+        run: bun audit --audit-level=high
 
   smoke:
     name: Compose smoke test
@@ -64,7 +87,7 @@ jobs:
       PRICE_STATS: "0"
       COMPOSE_PROJECT_NAME: aitu-diploma-ci
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Start Compose with PostgreSQL
@@ -81,6 +104,18 @@ jobs:
             | jq -er '.token')
           curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/me \
             -H "Authorization: Bearer $token" | jq -e '.email == "compose-ci@example.com"'
+      # the image of the scanner is pinned by digest: its tags were hijacked in March 2026
+      - name: Trivy scan of the images (high and critical with a fix)
+        env:
+          TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        run: |
+          # the scanner gets a copy of the image, not the Docker socket of the runner
+          for service in backend frontend; do
+            docker save -o "$RUNNER_TEMP/$service.tar" "$COMPOSE_PROJECT_NAME-$service"
+            chmod 644 "$RUNNER_TEMP/$service.tar"
+            docker run --rm -v "$RUNNER_TEMP/$service.tar:/image.tar:ro" "$TRIVY" image --input /image.tar \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          done
       - name: Compose logs on failure
         if: failure() && hashFiles('.env') != ''
         run: docker compose logs --no-color
@@ -91,7 +126,7 @@ jobs:
   publish:
     name: Publish ${{ matrix.service }} image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend, smoke]
+    needs: [backend, frontend, audit, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -101,18 +136,18 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./${{ matrix.service }}
           push: true
@@ -137,7 +172,7 @@ jobs:
       group: aitu-diploma-production
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Update Compose over SSH
