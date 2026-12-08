@@ -223,6 +223,30 @@ nano ~/aitu-diploma/.env   # добавьте строку SENTRY_DSN=...
 
 **Доступность.** Снаружи проверяется `https://ваш-домен/healthz`: он отвечает 503, если не отвечает база. В Sentry: Alerts → Create → Uptime Monitor, этот адрес, уведомление на почту (в бесплатном тарифе один монитор).
 
+## fail2ban и LLMNR
+
+Под `admin`. fail2ban на 10 минут блокирует адрес после 5 неудачных входов по SSH. Вместо `ВАШ_IP` впишите свой внешний адрес (`curl -4 ifconfig.me` на Mac) или уберите его, если он часто меняется.
+
+```bash
+sudo apt install -y fail2ban python3-systemd
+```
+
+```bash
+printf '[sshd]\nenabled = true\nbackend = systemd\nignoreip = 127.0.0.1/8 ::1 ВАШ_IP\nmaxretry = 5\nfindtime = 10m\nbantime = 10m\n' | sudo tee /etc/fail2ban/jail.local
+```
+
+```bash
+sudo systemctl enable fail2ban && sudo systemctl restart fail2ban && sudo fail2ban-client status sshd
+```
+
+Снять блокировку: `sudo fail2ban-client set sshd unbanip АДРЕС` (из веб-консоли провайдера или с другой сети).
+
+LLMNR (порт 5355) серверу не нужен:
+
+```bash
+sudo mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\nLLMNR=no\n' | sudo tee /etc/systemd/resolved.conf.d/no-llmnr.conf && sudo systemctl restart systemd-resolved
+```
+
 ## Откат версии приложения
 
 В `~/aitu-diploma/releases` лежат конфигурации версий. Локальные образы хранятся 30 дней; более старые придётся скачать заново (`docker login ghcr.io` с токеном `read:packages`, если пакеты приватные).
