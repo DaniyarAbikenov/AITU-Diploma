@@ -19,6 +19,7 @@ from app.models import (
     User,
 )
 from app.parsers.base import ParsedStatement
+from app.parsers.kaspi import is_deposit_move
 from app.services import fx, matching
 from app.services.accounts import add_checkpoint, guess_kind, latest_checkpoint
 
@@ -128,6 +129,25 @@ def dedup_key(user_id: int, account_id: int, row, seq: int) -> str:
     what = f"ref:{row.ref}" if row.ref else row.merchant
     raw = f"{user_id}|{account_id}|{row.booked_on}|{row.amount_minor}|{what}|{seq}"
     return hashlib.sha1(raw.encode()).hexdigest()
+
+
+def backfill_deposit_moves(db: Session) -> int:
+    """Deposit statements imported before the parser knew these rows: moves between own accounts were counted as
+    spending and income. A type the user set by hand wins. Idempotent."""
+    rows = db.scalars(select(Transaction).join(Account, Account.id == Transaction.account_id).where(
+        Account.bank == "Kaspi Bank", Transaction.internal.is_(False), Transaction.user_kind.is_(None),
+        or_(*(Transaction.merchant.startswith(f"{op}:") for op in ("Перевод", "Пополнение"))))).all()
+    fixed = 0
+    for t in rows:
+        op, _, details = t.merchant.partition(": ")
+        if not is_deposit_move(op, details) or (t.amount_minor < 0) != (op == "Перевод"):
+            continue
+        t.internal, t.needs_review = True, False
+        if t.category_source != "user":
+            t.category_id = "transfers"
+        fixed += 1
+    db.commit()
+    return fixed
 
 
 def import_statement(db: Session, user: User, parsed: ParsedStatement, source: str = "synthetic",

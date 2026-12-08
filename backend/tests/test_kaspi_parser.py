@@ -1,6 +1,6 @@
 import pytest
 
-from app.parsers.kaspi import KaspiParser
+from app.parsers.kaspi import KaspiParser, is_deposit_move
 from tests import kaspi_fixture as fx
 
 pytestmark = pytest.mark.skipif(not fx.font_available(), reason="DejaVu font for the PDF fixture is not installed")
@@ -27,3 +27,10 @@ def test_reconciles_with_balances_and_warns_otherwise():
 def test_rejects_other_pdfs_and_garbage():
     with pytest.raises(ValueError):
         KaspiParser().parse(b"not a pdf")
+
+
+def test_deposit_moves_are_between_own_accounts():
+    assert is_deposit_move("Перевод", "Перевод на карту на kaspi.kz 59 000,00 ₸")
+    assert is_deposit_move("Пополнение", "С Kaspi Gold через kaspi.kz 60 000,00 ₸")
+    assert not is_deposit_move("Перевод", "Анна А.")
+    assert not is_deposit_move("Пополнение", "В Kaspi Банкомате")

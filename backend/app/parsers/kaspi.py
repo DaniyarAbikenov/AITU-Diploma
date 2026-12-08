@@ -17,7 +17,14 @@ FOREIGN_RE = re.compile(r"\(([+-])\s*([\d\s]+,\d{2})\s+([A-Z]{3})\)")
 BALANCE_RE = re.compile(r"Доступно на (\d{2}\.\d{2}\.\d{2})[:\s]+([+-])\s*([\d\s]+),(\d{2})\s*₸")
 FOOTER_STARTS = ("АО «Kaspi", "- Сумма заблокирована", "Раздел «Краткое")
 OWN_ACCOUNT_OPS = ("поступление со своего счета", "перевод на свой счет")
+# A deposit statement names the other side only in the details: money to and from the owner's own card or deposit.
+DEPOSIT_MOVES = (("перевод", "перевод на карту на kaspi.kz"), ("пополнение", "с kaspi gold"),
+                 ("пополнение", "с kaspi депозита"), ("пополнение", "с депозита"))
 DEFAULT_BORDERS = (108.0, 204.0, 301.0)  # end of date, amount and operation columns (pt)
+
+
+def is_deposit_move(op: str, details: str) -> bool:
+    return any(op.lower() == o and details.lower().startswith(d) for o, d in DEPOSIT_MOVES)
 
 
 def _undouble(word: str) -> str:
@@ -99,7 +106,7 @@ def parse_pages(pages_words: list[list[dict]], text: str = "") -> ParsedStatemen
             merchant += " (курсовая разница)"
         if foreign and not fx_adjustment:
             merchant += f" ({foreign.group(1)}{foreign.group(2).strip()} {foreign.group(3)})"
-        parsed.append(ParsedRow(booked_on=_date(r["date"]), amount_minor=_minor(*m.groups()), merchant=merchant, internal=own))
+        parsed.append(ParsedRow(booked_on=_date(r["date"]), amount_minor=_minor(*m.groups()), merchant=merchant, internal=own or is_deposit_move(op, details)))
     account = re.search(r"Выписка по ([^\n]+?) за период", text.replace("ВЫПИСКА\n", "ВЫПИСКА ")) or re.search(r"по (Kaspi [A-Za-z]+)", text)
     st = ParsedStatement(bank="Kaspi Bank", account_name=account.group(1).strip() if account else "Kaspi Gold", rows=parsed,
                          warnings=warnings, account_mask=find_mask(text.split("Дата")[0]))

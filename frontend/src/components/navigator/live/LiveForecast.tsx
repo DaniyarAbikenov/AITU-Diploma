@@ -87,8 +87,15 @@ function Balance() {
               payments={d.payments}
               onDay={openDay}
               height={300}
+              alt={d.history ? { name: t.historyLine, points: d.history } : undefined}
             />
             <p className="nav-small">{t.legend}</p>
+            {d.spendBasis === "stated" && (
+              <p className="nav-small">
+                {t.statedSpend(money(d.dailySpend ?? 0))}
+                {d.historyDaily != null && ` ${t.historySpend(money(d.historyDaily))}`}
+              </p>
+            )}
             <EstimateNote asOf={d.as_of} model={d.model_version} />
           </>
         )}

@@ -83,6 +83,7 @@ async def lifespan(_: FastAPI):
     add_missing_columns(engine)
     with SessionLocal() as db:
         imports_svc.backfill_statement_keys(db)
+        imports_svc.backfill_deposit_moves(db)
         if settings.seed_demo:
             seed_all(db)
         else:
