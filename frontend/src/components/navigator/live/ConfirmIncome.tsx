@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { amountLabel } from "@/lib/plan-currency";
 import { DialogActions } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import type { Account, IncomeIn, IncomeSource, MoneyPlan } from "@/api/types";
@@ -107,7 +108,7 @@ function IncomeForm({
           </label>
         )}
         <label className="nav-field">
-          {t.amount}
+          {amountLabel(t.amount, source?.currency)}
           <MoneyInput
             min={1}
             step="any"

@@ -6,3 +6,9 @@ export const isForeign = (x: PlanItem) => !!x.currency && x.currency !== "KZT";
 
 export const inTenge = (x: PlanItem, amount: number) =>
   isForeign(x) ? Math.round(amount * (x.rate ?? 0) * 100) / 100 : amount;
+
+const SIGN: Record<string, string> = { KZT: "₸", USD: "$", EUR: "€", RUB: "₽" };
+
+/** A field label written for tenge ("Сумма, ₸"), for an amount entered in another currency. */
+export const amountLabel = (label: string, currency = "KZT") =>
+  label.replace("₸", SIGN[currency] ?? currency);
