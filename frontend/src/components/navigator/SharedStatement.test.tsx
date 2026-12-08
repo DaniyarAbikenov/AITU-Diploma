@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { signIn, signOut, startImpersonation } from "@/lib/auth";
 import * as shared from "@/lib/shared-file";
+import { db } from "@/api/mock";
 
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
@@ -93,5 +94,19 @@ describe("a statement shared from another app (share_target)", () => {
     vi.mocked(shared.clearSharedFile).mockClear();
     await signOut();
     expect(shared.clearSharedFile).toHaveBeenCalled();
+  });
+  it("waits while the first tour moves between views", async () => {
+    window.history.replaceState(null, "", "/navigator?mode=live");
+    vi.mocked(shared.takeSharedFile).mockResolvedValue(pdf());
+    const before = db.me.tourDone;
+    db.me.tourDone = false;
+    try {
+      await signIn("mock@example.com");
+      show();
+      await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
+      expect(shared.takeSharedFile).not.toHaveBeenCalled();
+    } finally {
+      db.me.tourDone = before;
+    }
   });
 });

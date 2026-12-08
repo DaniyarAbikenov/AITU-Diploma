@@ -93,6 +93,7 @@ export function LiveNavigator({
   const [shared, setShared] = useState<File | null>(null),
     [shareWaits, setShareWaits] = useState(false);
   const canImport = !session?.back && session?.user.role !== "observer";
+  const tourPending = tour.open || meQ.data?.tourDone === false;
   useEffect(() => {
     if (!signedIn) {
       void hasSharedFile().then(setShareWaits);
@@ -103,6 +104,8 @@ export function LiveNavigator({
       void clearSharedFile();
       return;
     }
+    // the first tour moves between views: the file waits until it is over
+    if (tourPending) return;
     // no cancel flag: the record is already removed when it is read, the file must not be lost
     void takeSharedFile().then((file) => {
       if (!file) return;
@@ -110,7 +113,7 @@ export function LiveNavigator({
       if (tabFromUrl() !== "transactions") setTab("transactions");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per sign-in
-  }, [signedIn, meQ.isSuccess, canImport]);
+  }, [signedIn, meQ.isSuccess, canImport, tourPending]);
   // the install notice appears by itself only here: signed in, the data loaded, no tour, the person's own account
   useInstallNudgeAllowed(
     signedIn &&
