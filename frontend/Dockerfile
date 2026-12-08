@@ -13,6 +13,11 @@ RUN VITE_APP_ENV=$VITE_APP_ENV VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRE
 FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
+# security fixes Debian released after the pinned base image
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# the server needs only node: the tar bundled in npm fails the image scan
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 COPY --from=build /app/.output ./.output
 USER node
 EXPOSE 8080
