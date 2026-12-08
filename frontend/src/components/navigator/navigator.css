@@ -1170,3 +1170,12 @@
   color: var(--nv-rail);
   font-weight: 600;
 }
+.nav-install-steps {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  list-style: decimal;
+  line-height: 1.6;
+}
+.nav-install-steps svg {
+  vertical-align: -3px;
+}

@@ -11,6 +11,7 @@ import {
 import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
 import { signOut, useSession } from "@/lib/auth";
+import { InstallButton } from "./InstallPrompt";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
@@ -129,6 +130,7 @@ function PhoneBar({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
               </button>
             ),
           )}
+          <InstallButton />
           <LogoutButton />
         </DialogContent>
       </Dialog>

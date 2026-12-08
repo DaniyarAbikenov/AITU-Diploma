@@ -40,6 +40,7 @@ import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
 import { TxDialog } from "./forms";
 import { Tour } from "../tour/Tour";
+import { useInstallNudgeAllowed } from "../InstallPrompt";
 import { useTour } from "../tour/useTour";
 import type { LiveGoal, LiveProps } from "./types";
 
@@ -110,6 +111,15 @@ export function LiveNavigator({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per sign-in
   }, [signedIn, meQ.isSuccess, canImport]);
+  // the install notice appears by itself only here: signed in, the data loaded, no tour, the person's own account
+  useInstallNudgeAllowed(
+    signedIn &&
+      meQ.isSuccess &&
+      !tour.open &&
+      meQ.data?.tourDone !== false &&
+      !session?.back &&
+      !meQ.data?.mustChangePassword,
+  );
   const fresh: { value?: Freshness } = {};
   const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
     <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
