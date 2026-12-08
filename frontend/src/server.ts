@@ -32,7 +32,7 @@ function withSecurityHeaders(response: Response, nonce: string): Response {
     `script-src 'self' 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:", // blob: the picked profile photo before it is shrunk
     `connect-src 'self'${origin}`,
     "object-src 'none'",
     "base-uri 'none'",
