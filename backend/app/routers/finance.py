@@ -97,7 +97,8 @@ def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(curre
             {"pShortfall": mc.p_shortfall(out["paths"]), "riskDays": len(out["risk_days"])})
     return BalanceForecastOut(as_of=ctx.as_of.isoformat(), model_version=MODEL, days=out["points"], riskDays=out["risk_days"],
                               payments=out["payments"], spendBasis=out["spend_basis"], dailySpend=out["daily_spend"],
-                              history=out["history"], historyDaily=out["history_daily"])
+                              history=out["history"], historyDaily=out["history_daily"],
+                              uncoveredMonthly=out["uncovered_monthly"])
 
 
 @router.get("/resilience", response_model=ResilienceOut)

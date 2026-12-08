@@ -105,6 +105,8 @@ export interface BalanceForecast extends Forecasted {
   payments: { date: string; name: string; amount: number }[];
   /** "stated": `days` spends the user's everyday needs, and `history` is the same forecast at the recent pace. */
   spendBasis?: "stated" | "history"; dailySpend?: number; history?: BalancePoint[] | null; historyDaily?: number | null;
+  /** Loan and housing payments a month that the statement shows but the obligations do not; `days` counts them. */
+  uncoveredMonthly?: number;
 }
 
 export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; topCategories: { categoryId: string; amount: number; prev: number }[] }

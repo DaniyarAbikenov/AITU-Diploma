@@ -96,6 +96,7 @@ function Balance() {
                 {d.historyDaily != null && ` ${t.historySpend(money(d.historyDaily))}`}
               </p>
             )}
+            {!!d.uncoveredMonthly && <p className="nav-small">{t.uncovered(money(d.uncoveredMonthly))}</p>}
             <EstimateNote asOf={d.as_of} model={d.model_version} />
           </>
         )}
