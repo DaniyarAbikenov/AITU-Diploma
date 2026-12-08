@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="robots" content="noindex" />
+    <title>Нет интернета — Financial Life Navigator</title>
+    <!-- Shown by the service worker (sw/sw.js) when a page cannot be loaded. No scripts and no outside files:
+         it must open with no network at all. Nothing of the user is kept on the device. -->
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #ffffff;
+        color: #1a1a1a;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
+          calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+        text-align: center;
+      }
+      svg {
+        width: 72px;
+        height: 72px;
+      }
+      h1 {
+        margin: 6px 0 0;
+        font-size: 24px;
+        line-height: 1.25;
+      }
+      p {
+        max-width: 340px;
+        margin: 0;
+        color: #4a4a4a;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        margin-top: 8px;
+        padding: 0 28px;
+        border-radius: 12px;
+        background: #005245;
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #1a1a1a;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#b5dfd4" />
+        <g
+          transform="translate(4 4)"
+          fill="none"
+          stroke="#005245"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path
+            d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"
+          />
+        </g>
+      </svg>
+      <h1>Нет интернета</h1>
+      <p>Данные не хранятся на устройстве. Подключитесь и повторите.</p>
+      <a href="/navigator">Повторить</a>
+    </main>
+  </body>
+</html>
