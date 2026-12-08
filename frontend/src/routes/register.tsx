@@ -23,7 +23,6 @@ const schema = z.object({
   email: z.string().email(t.emailInvalid),
   password: z.string().min(10, t.passwordShort(10)).max(128),
   consent: z.boolean().refine((v) => v, rolesRu.consentRequired),
-  observer: z.boolean().optional(),
 });
 const FIELDS = [
   ["name", t.name, "text", "name"],
@@ -47,11 +46,8 @@ function Register() {
           className="nav-form"
           onSubmit={handleSubmit(async (v) => {
             try {
-              await registerUser(v.email, v.name, v.password, {
-                consent: v.consent,
-                observer: v.observer,
-              });
-              navigate({ to: v.observer ? "/observer" : "/onboarding" });
+              await registerUser(v.email, v.name, v.password, { consent: v.consent });
+              navigate({ to: "/onboarding" });
             } catch (e) {
               setError("email", { message: (e as Error).message });
             }
@@ -68,9 +64,6 @@ function Register() {
               )}
             </label>
           ))}
-          <label className="nav-checkbox">
-            <input type="checkbox" {...register("observer")} /> {rolesRu.asObserver}
-          </label>
           <label className="nav-checkbox">
             <input type="checkbox" aria-invalid={!!errors.consent} {...register("consent")} />{" "}
             {rolesRu.consent}

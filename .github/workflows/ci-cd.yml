@@ -180,7 +180,8 @@ jobs:
             "${compose[@]}" run --rm --no-deps -T backup once "before-${3:0:7}" </dev/null
           fi
           "${compose[@]}" up --no-build --pull never --wait --wait-timeout 120
-          public_host=$("${compose[@]}" exec -T gateway printenv SITE_ADDRESS)
+          # without </dev/null exec reads the rest of this script from stdin, and the checks below never run
+          public_host=$("${compose[@]}" exec -T gateway printenv SITE_ADDRESS </dev/null)
           curl --retry 10 --retry-delay 3 --retry-all-errors --max-time 10 --fail --silent --show-error "https://$public_host/navigator" -o /dev/null
           curl --max-time 10 --fail --silent --show-error "https://$public_host/api/v1/rates" -o /dev/null
           ln -sfn "$release_dir" current

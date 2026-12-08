@@ -24,7 +24,7 @@ class RegisterIn(InModel):
     name: str = Field(min_length=1, max_length=120)
     city: str | None = Field(default=None, max_length=80)
     consent: bool = False  # consent to personal data processing; registration is refused without it
-    role: Literal["user", "observer"] = "user"  # staff roles are never self-assigned
+    role: Literal["user"] = "user"  # other roles are given only by an administrator
 
 
 class LoginIn(InModel):
