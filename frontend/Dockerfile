@@ -8,7 +8,9 @@ RUN bun install --frozen-lockfile
 COPY . .
 # VITE_APP_ENV=production (build arg) removes the Демо mode from the bundle's behaviour; empty keeps it for local runs
 ARG VITE_APP_ENV=
-RUN VITE_APP_ENV=$VITE_APP_ENV VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRESET=node-server bun run build
+# Google Analytics 4 measurement id (G-XXXXXXXXXX); empty: nothing of Google Analytics is loaded
+ARG VITE_GA_ID=
+RUN VITE_APP_ENV=$VITE_APP_ENV VITE_GA_ID=$VITE_GA_ID VITE_API_MODE=real VITE_API_URL=/api/v1 NITRO_PRESET=node-server bun run build
 
 FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS runtime
 WORKDIR /app

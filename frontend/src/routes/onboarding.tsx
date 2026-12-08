@@ -17,6 +17,7 @@ import { NeedsPanel } from "@/components/navigator/live/MoneyPlan";
 import { IncomesPanel, ObligationsPanel } from "@/components/navigator/live/LivePayments";
 import { money, moneyIn } from "@/components/navigator/model";
 import { bankName, ru } from "@/i18n/ru";
+import { track, trackScreen } from "@/lib/analytics";
 import { updateSession, useSession } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { todayIn } from "@/lib/safe-to-spend";
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/onboarding")({
 
 const t = ru.onboarding;
 const [CITY, ACCOUNTS, INCOME, PAYMENTS, EVERYDAY, ASSETS, GOALS, RESULT] = [0, 1, 2, 3, 4, 5, 6, 7];
+const STEP_NAMES = ["city", "accounts", "income", "payments", "everyday", "assets", "goals", "result"];
 
 /** A step of the setup: any step can be skipped, and any step can be opened again from the list on top. */
 function Step({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
@@ -64,6 +66,10 @@ function Onboarding() {
     // the setup runs once, after sign-up: whoever has finished it (or already has data) goes to the app
     else if (session?.onboarded) navigate({ to: "/navigator" });
   }, [session, navigate]);
+  const running = !!session && !session.onboarded;
+  useEffect(() => {
+    if (running) trackScreen(`onboarding-${STEP_NAMES[step]}`);
+  }, [running, step]);
   const signedIn = session !== null;
   const on = { enabled: signedIn, retry: false } as const;
   const me = useQuery({ ...q.me, ...on }),
@@ -84,6 +90,7 @@ function Onboarding() {
     },
   });
   const finish = () => {
+    track("onboarding_finish", { how: step === RESULT ? "completed" : "skipped" });
     updateSession({ onboarded: true });
     navigate({ to: "/navigator" });
   };

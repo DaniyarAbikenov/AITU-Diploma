@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Download, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
-import { signOut } from "@/lib/auth";
+import { allowed, gaId, setChoice } from "@/lib/analytics";
+import { signOut, useSession } from "@/lib/auth";
 import { Panel } from "../shared";
 import { FormError } from "./forms";
 import { confirmed } from "./hooks";
@@ -12,6 +14,8 @@ const t = ru.privacy;
 /** The person's data: export and erasure. Sign-in, password and access of other people are in SecurityPanel. */
 export function PrivacyPanel({ email }: { email: string }) {
   const qc = useQueryClient();
+  const session = useSession();
+  const [analytics, setAnalytics] = useState(() => allowed(session ?? null));
   const exportJson = useMutation({
     mutationFn: async () => {
       const blob = new Blob([JSON.stringify(await api.exportMyData(), null, 2)], {
@@ -34,6 +38,19 @@ export function PrivacyPanel({ email }: { email: string }) {
     <Panel title={t.title}>
       <p className="nav-small">{t.email(email)}</p>
       <p className="nav-small">{t.text}</p>
+      {gaId() && session && !session.back && (
+        <label className="nav-checkbox">
+          <input
+            type="checkbox"
+            checked={analytics}
+            onChange={(e) => {
+              setChoice(session.user.id, e.target.checked ? "on" : "off");
+              setAnalytics(e.target.checked);
+            }}
+          />{" "}
+          {ru.analytics.toggle}
+        </label>
+      )}
       <div className="nav-actions">
         <button
           className="nav-secondary"

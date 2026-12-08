@@ -264,3 +264,15 @@ docker compose -p aitu-diploma --env-file .env \
 ## После переезда
 
 В Render бэкенд всё ещё выкатывается из `main` по `render.yaml`. Когда новый адрес заработает, отключите автодеплой или удалите сервисы в Render и Vercel.
+
+## Google Analytics 4
+
+Счётчик включается только если в GitHub → Settings → Secrets and variables → Actions → Variables есть `GA_MEASUREMENT_ID` (`G-XXXXXXXXXX`): он попадает в образ фронтенда при сборке. Без него ничего от Google Analytics не загружается. Переменную добавляют до выкатки, потому что политика конфиденциальности уже описывает счётчик.
+
+В самом ресурсе Google Analytics (это обещано в политике):
+
+- Data retention: 2 месяца, «Reset user data on new activity» выключить;
+- веб-поток → Enhanced measurement: выключить целиком (иначе GA сам читает адреса и клики);
+- Google signals, user-provided data и связь с Google Ads не включать.
+
+Отправляются `sign_up`, `onboarding_finish`, `tour_close`, `statement_import` и `page_view` с выдуманными адресами `/s/<экран>` (`frontend/src/lib/analytics.ts`). Чтобы видеть параметры в отчётах, заведите custom definitions: `bank`, `stage`, `result`, `how`, `duration_ms`.

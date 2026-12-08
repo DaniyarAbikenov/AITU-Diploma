@@ -8,7 +8,7 @@ export interface User {
   /** IANA zone, Asia/Almaty by default. Plan fields: null = not provided yet (never read as 0). */
   timezone?: string; tourDone?: boolean; pinnedToday?: string | null; plannedIncome?: number | null; essentialExpenses?: number | null; workHours?: number | null;
   /** admin | operator | user | observer; consentAt = when the consent to data processing was given. */
-  role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null;
+  role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null; consentVersion?: string | null;
   /** An administrator created from the environment: asked to change the password after the first sign-in. */
   mustChangePassword?: boolean;
   /** Contact phone, interface language and a small avatar (data URL; null = initials). */

@@ -6,7 +6,7 @@ import { isProduction } from "./env";
 // Real backend should set an httpOnly cookie instead — see docs/decisions.md.
 const KEY = "fs_session";
 // `back` is the administrator's own session while they work in a user's account (impersonation).
-type Session = { token: string; user: User; onboarded: boolean; back?: Session };
+export type Session = { token: string; user: User; onboarded: boolean; back?: Session };
 const listeners = new Set<() => void>();
 let cache: Session | null | undefined;
 
@@ -43,6 +43,7 @@ export async function register(email: string, name: string, password = "", opts:
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ token: "mock-" + Math.random().toString(36).slice(2), user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: false });
 }
+export const getSession = () => (typeof window === "undefined" ? null : read());
 export const getRole = () => read()?.user.role ?? "user";
 export function updateSession(patch: Omit<Partial<Session>, "user"> & { user?: Partial<User> }) {
   const s = read(); if (!s) return;

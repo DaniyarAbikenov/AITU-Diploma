@@ -5,6 +5,7 @@ import { API_MODE, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
+import { trackScreen } from "@/lib/analytics";
 import { formatDay, liveSnapshot } from "@/lib/navigator-live";
 import { setProfileZone, todayIn } from "@/lib/safe-to-spend";
 import { dataFreshness, type Freshness } from "@/lib/data-freshness";
@@ -55,6 +56,9 @@ export function LiveNavigator({
     const timer = setTimeout(() => setToast(""), 4500);
     return () => clearTimeout(timer);
   }, [toast]);
+  useEffect(() => {
+    if (signedIn) trackScreen(tab); // `tab` is one of the fixed ids of model.ts
+  }, [signedIn, tab]);
   const go = (t: Tab, extra?: Record<string, string | null>) => {
     setTab(t, extra);
     window.scrollTo({ top: 0, behavior: "smooth" });
