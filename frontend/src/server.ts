@@ -86,6 +86,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // a PDF shared from another app before the service worker took over: open the import, do not read the body
+    if (request.method === "POST" && new URL(request.url).pathname === "/share-target")
+      return new Response(null, {
+        status: 303,
+        headers: { Location: "/navigator?tab=transactions&import=1", "Cache-Control": "no-store" },
+      });
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
     try {
       request.headers.set(NONCE_HEADER, nonce); // read by getRouter; replaces what a client sent

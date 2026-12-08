@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { User } from "@/api/types";
 import { isProduction } from "./env";
+import { clearSharedFile } from "./shared-file";
 
 // Mock auth: token + profile in sessionStorage (cleared with the tab).
 // Real backend should set an httpOnly cookie instead — see docs/decisions.md.
@@ -16,6 +17,9 @@ function read(): Session | null {
   return cache ?? null;
 }
 function write(s: Session | null) {
+  // a statement shared from another app belongs to whoever was signed in when it came: not to the next person,
+  // an observer or an administrator working in someone else's account
+  if (!s || s.back || s.user.role === "observer") void clearSharedFile();
   cache = s;
   if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY);
   listeners.forEach((l) => l());

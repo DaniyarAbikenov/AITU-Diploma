@@ -56,3 +56,29 @@ export function storable(response) {
 export function staleCaches(names, keep) {
   return names.filter((n) => n.startsWith(CACHE_PREFIX) && !keep.includes(n));
 }
+
+/* A PDF sent from another app (manifest share_target). The worker keeps one file in IndexedDB for the app to pick
+   up (src/lib/shared-file.ts): nothing is sent anywhere from the worker. */
+export const SHARE_DB = "navigator-share";
+export const SHARE_STORE = "files";
+export const SHARE_KEY = "pending";
+/** The same limit as the upload itself (src/lib/http-errors.ts, MAX_UPLOAD_MB). */
+export const SHARE_MAX_BYTES = 10 * 1024 * 1024;
+/** A file not picked up in this time is dropped without being shown. */
+export const SHARE_TTL_MS = 15 * 60 * 1000;
+
+/** Why a shared file is not taken: "none" (no file), "type" (not a PDF), "size" (over 10 MB); null: it is taken. */
+export function shareProblem(file, head) {
+  if (!file || typeof file === "string" || !(file.size > 0)) return "none";
+  if (file.size > SHARE_MAX_BYTES) return "size";
+  const named = /\.pdf$/i.test(file.name || "") || file.type === "application/pdf";
+  // a PDF starts with «%PDF-», whatever the sending app called it
+  const pdf = !!head && head.length >= 5 && String.fromCharCode(...head.slice(0, 5)) === "%PDF-";
+  return named && pdf ? null : "type";
+}
+
+/** Where the app opens after a share: the operations with the import, or the reason the file was not taken. */
+export function shareRedirect(problem) {
+  const base = "/navigator?tab=transactions&mode=live";
+  return problem ? `${base}&import=1&share_error=${problem}` : `${base}&shared=1`;
+}

@@ -57,7 +57,38 @@ async function asset(request) {
   return response;
 }
 
-/** A file sent from another app (manifest share_target): for now the import opens and asks for the file. */
-async function share() {
-  return Response.redirect("/navigator?tab=transactions&import=1", 303);
+/** A PDF sent from another app (manifest share_target): kept in IndexedDB until the app picks it up after sign-in. */
+async function share(request) {
+  let problem = "none";
+  try {
+    const form = await request.formData();
+    const file = form.getAll("file").find((f) => typeof f !== "string") || null;
+    const head = file ? new Uint8Array(await file.slice(0, 5).arrayBuffer()) : null;
+    problem = shareProblem(file, head);
+    if (!problem) await keepShared({ blob: file, name: file.name, type: file.type, at: Date.now() });
+  } catch {
+    problem = "none";
+  }
+  return Response.redirect(shareRedirect(problem), 303);
+}
+
+function keepShared(record) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(SHARE_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(SHARE_STORE);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction(SHARE_STORE, "readwrite");
+      tx.objectStore(SHARE_STORE).put(record, SHARE_KEY);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+    };
+  });
 }
