@@ -16,6 +16,7 @@ export const ru = {
     update: "Обновить",
     later: "Позже",
     signInToImport: "Войдите, чтобы загрузить выписку",
+    back: "Назад",
     install: "Установить приложение",
     installShort: "Установить",
     notNow: "Не сейчас",

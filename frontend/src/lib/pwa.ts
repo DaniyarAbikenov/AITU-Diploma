@@ -109,6 +109,15 @@ export function _setWaitingForTest(w: ServiceWorker | null) {
   emit();
 }
 
+/**
+ * «Назад» where an installed window has no back button of its own: one step back, or into the app when the page was
+ * the first one of the window (a link from another app, a shortcut).
+ */
+export function goBack(fallback = "/navigator") {
+  if (window.history.length > 1) window.history.back();
+  else window.location.assign(fallback);
+}
+
 /* ---------- Installing the app ---------- */
 
 type InstallEvent = Event & {

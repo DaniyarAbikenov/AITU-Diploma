@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { UpdateBanner } from "@/components/UpdateBanner";
-import { _setWaitingForTest, applyUpdate, watchRegistration } from "./pwa";
+import { _setWaitingForTest, applyUpdate, goBack, watchRegistration } from "./pwa";
 
 function fakeWorker(state: ServiceWorkerState = "installing") {
   const handlers: Array<() => void> = [];
@@ -88,6 +88,29 @@ describe("updates of the installed app", () => {
     } finally {
       Object.defineProperty(window, "location", { value: location, configurable: true });
       vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("«Назад» in an installed window", () => {
+  it("goes into the app when the page is the first of the window, one step back otherwise", () => {
+    const location = window.location;
+    const assign = vi.fn();
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const length = vi.spyOn(window.history, "length", "get");
+    Object.defineProperty(window, "location", { value: { ...location, assign }, configurable: true });
+    try {
+      length.mockReturnValue(1);
+      goBack();
+      expect(assign).toHaveBeenCalledWith("/navigator");
+      expect(back).not.toHaveBeenCalled();
+      length.mockReturnValue(3);
+      goBack();
+      expect(back).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, "location", { value: location, configurable: true });
+      back.mockRestore();
+      length.mockRestore();
     }
   });
 });
