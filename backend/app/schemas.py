@@ -470,6 +470,7 @@ class BalanceForecastOut(BaseModel):
     dailySpend: int | float = 0
     history: list[BalancePointOut] | None = None  # the same forecast at the pace of the last months, next to `stated`
     historyDaily: int | float | None = None
+    uncoveredMonthly: int | float = 0  # loan and housing payments seen in the statement, not entered as obligations
 
 
 class InsightOut(BaseModel):

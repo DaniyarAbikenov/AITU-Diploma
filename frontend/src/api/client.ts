@@ -228,6 +228,7 @@ export const api = {
   bankReport: (sections: T.ReportSection[]) => call<T.BankReport>("/report/bank?sections=" + sections.join(","), () => m.bankReport(sections)),
   deleteAccount: (password: string) => call("/me/delete-account", () => ({ ok: true }), body("POST", { password })),
   /** Everything stored about the person (JSON from the server, without the password hash). */
+  giveConsent: () => call<T.User>("/me/consent", () => m.db.me, { method: "POST" }),
   exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
   deleteAllData: () => call("/me", () => { m.db.transactions = []; m.db.goals = []; m.db.assets = []; m.db.scenarios = []; return { ok: true }; }, { method: "DELETE" }),
 };

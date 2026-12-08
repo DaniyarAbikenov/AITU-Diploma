@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { ru } from "@/i18n/ru";
+import { track } from "@/lib/analytics";
 import { register as registerUser } from "@/lib/auth";
 import { rolesRu } from "@/i18n/ru-admin";
 
@@ -47,6 +48,7 @@ function Register() {
           onSubmit={handleSubmit(async (v) => {
             try {
               await registerUser(v.email, v.name, v.password, { consent: v.consent });
+              track("sign_up");
               navigate({ to: "/onboarding" });
             } catch (e) {
               setError("email", { message: (e as Error).message });

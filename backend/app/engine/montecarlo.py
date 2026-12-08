@@ -55,6 +55,11 @@ def planned_flow(ctx: Context, d: date, shocks: Shocks | None = None) -> float:
     return -sum((p.amount * (k if p.currency != "KZT" else 1.0) for p in planned_on(ctx, d)), 0.0)
 
 
+def uncovered_per_day(ctx: Context) -> float:
+    """Loan and housing payments outside the plan: their days are unknown, so they leave evenly through the month."""
+    return ctx.uncovered_fixed * 12 / 365
+
+
 def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None) -> np.ndarray:
     """(n, days) matrix of income arrivals; column i is day as_of + i + 1. Confirmed payouts always arrive, within their
     range; expected and planned ones exist in a draw with their probability (see engine/income_model.py). The draws
@@ -119,11 +124,12 @@ def simulate(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None =
     income = draw_income(ctx, days, n, seed, shocks) * income_mult
     income[:, :min(job_days, days)] = 0.0
     bal = np.full(n, ctx.balance)
+    uncovered = uncovered_per_day(ctx)
     for i in range(1, days + 1):
         d = ctx.as_of + timedelta(days=i)
         if i == 1:
             bal = bal + shocks.fx / 100 * ctx.fx_cash  # money on foreign-currency accounts is worth the shocked rate
-        bal = bal + income[:, i - 1] + obligation_flow(ctx, d, shocks) + planned_flow(ctx, d, shocks) - spend[:, i - 1] * var_multiplier(ctx, shocks, i)
+        bal = bal + income[:, i - 1] + obligation_flow(ctx, d, shocks) + planned_flow(ctx, d, shocks) - spend[:, i - 1] * var_multiplier(ctx, shocks, i) - uncovered
         paths[:, i] = bal
     return paths
 

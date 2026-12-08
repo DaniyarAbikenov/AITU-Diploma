@@ -4,6 +4,7 @@ import { FileUp, Lock } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { ImportPreview, ImportReport } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
+import { track } from "@/lib/analytics";
 import { demoEnabled } from "@/lib/env";
 import { uploadSizeError } from "@/lib/http-errors";
 import { formatDay } from "@/lib/navigator-live";
@@ -29,16 +30,32 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
     [tooBig, setTooBig] = useState<string | null>(null),
     [slow, setSlow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  /** Only the bank chosen from our list, the outcome and how long it took: nothing from the file. */
+  const timed = async <R,>(stage: "preview" | "import", request: Promise<R>) => {
+    const from = Date.now();
+    const sent = (result: "ok" | "error") =>
+      track("statement_import", { bank, stage, result, duration_ms: Date.now() - from });
+    try {
+      const answer = await request;
+      sent("ok");
+      return answer;
+    } catch (e) {
+      sent("error");
+      throw e;
+    }
+  };
   const read = useMutation({
-    mutationFn: (f: File) => api.previewStatement(bank, f),
+    mutationFn: (f: File) => timed("preview", api.previewStatement(bank, f)),
     onSuccess: (p) => {
       setPreview(p);
       setTarget(p.suggestedAccountId ?? "new");
     },
   });
   const run = useMutation({
-    mutationFn: (v: { f: File | null; target: string }) =>
-      api.importStatement(bank, v.f ?? undefined, v.target),
+    mutationFn: (v: { f: File | null; target: string }) => {
+      const request = api.importStatement(bank, v.f ?? undefined, v.target);
+      return v.f ? timed("import", request) : request; // the synthetic demo statement is not counted
+    },
     onSuccess: (r) => {
       setReport(r);
       setPreview(null);

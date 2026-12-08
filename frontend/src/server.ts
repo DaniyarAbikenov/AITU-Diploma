@@ -26,14 +26,19 @@ function withSecurityHeaders(response: Response, nonce: string): Response {
   if (!import.meta.env.PROD) return response;
   const api = import.meta.env.VITE_API_URL as string | undefined;
   const origin = api?.startsWith("http") ? " " + new URL(api).origin : "";
+  // Google Analytics only when the build has a measurement id (see lib/analytics.ts)
+  const ga = import.meta.env.VITE_GA_ID ? " https://www.googletagmanager.com" : "";
+  const gaSend = ga
+    ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
+    : "";
   const csp = [
     "default-src 'self'",
     // inline scripts run only with the nonce of this response; styles stay inline (React, charts)
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}'${ga}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:", // blob: the picked profile photo before it is shrunk
-    `connect-src 'self'${origin}`,
+    `connect-src 'self'${origin}${gaSend}`,
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

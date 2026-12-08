@@ -17,6 +17,9 @@ from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 WINDOW_DAYS = 90
 MIN_SPEND_DAYS = 14  # fewer days with everyday spending say too little to compare the stated needs with
+# categories left out of everyday spending -> the kinds of obligation that stand for them in the forecast
+FIXED_KINDS = {"credit": ("credit", "installment"), "housing": ("rent", "utility")}
+FIXED_MONTHS = 3  # full calendar months the usual payment is read from
 
 
 @dataclass
@@ -74,6 +77,7 @@ class Context:
     var_by_category: dict[str, float] = field(default_factory=dict)  # tenge over the window, spending in tenge only
     var_foreign: float = 0.0  # tenge over the window, spending in a foreign currency (it follows the rate fully)
     fx_cash: float = 0.0  # tenge: spendable money on foreign-currency accounts (a part of `balance`)
+    uncovered_fixed: float = 0.0  # tenge a month: loan and housing payments seen in the statement but not in the plan
     essential: float | None = None  # the user's monthly essential expenses (services/basis.py), None while unknown
     living: float | None = None  # the everyday part of them
     planned: list[Due] = field(default_factory=list)  # one-off and yearly expenses (incomes are in `payouts`)
@@ -181,6 +185,7 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
         cpi_now=cpi.value if cpi else 9.0, payouts=payouts,
     )
     _fill_variable_spend(ctx)
+    ctx.uncovered_fixed = uncovered_fixed(ctx)
     from app.insights.snapshot import Snapshot
 
     snap = Snapshot(db, user, as_of)
@@ -277,6 +282,27 @@ def _fill_variable_spend(ctx: Context) -> None:
     for w in range(7):
         pool = np.array([v for d, v in zip(days, values, strict=True) if d.weekday() == w], dtype=float)
         ctx.var_by_weekday[w] = pool
+
+
+def uncovered_fixed(ctx: Context) -> float:
+    """Loans and housing are not part of everyday spending: the forecast takes them from the obligations. What the
+    statement shows on top of those obligations would be lost, so it is added: per category, the median of the last
+    full months minus the entered monthly amounts. A median of three drops a single early repayment."""
+    cur = ctx.as_of.replace(day=1)
+    first = min((t.on for t in ctx.txs), default=ctx.as_of)
+    months = [month_key(m) for m in (add_months(cur, -k) for k in range(1, FIXED_MONTHS + 1)) if m >= first.replace(day=1)]
+    if len(months) < 2:  # one month cannot tell a regular payment from a single one
+        return 0.0
+    now, ahead = month_key(cur), month_key(add_months(cur, 1))
+    total = 0.0
+    for category, kinds in FIXED_KINDS.items():
+        paid = [sum(-t.amount for t in ctx.txs if t.amount < 0 and t.category == category and month_key(t.on) == m)
+                for m in months]
+        # `ahead`: a payment entered now but starting next month already stands for these operations
+        planned = sum(max(o.due(now) if o.amount == 0 else o.amount, o.left.get(ahead, o.amount))
+                      for o in ctx.obligations if o.kind in kinds and not (o.ends_at and now > o.ends_at))
+        total += max(0.0, float(np.median(paid)) - planned)
+    return total
 
 
 def monthly_totals(ctx: Context, months: int) -> dict[str, dict[str, float]]:

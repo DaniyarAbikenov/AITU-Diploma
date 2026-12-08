@@ -1083,3 +1083,41 @@
   padding-left: 20px;
   list-style: disc;
 }
+
+/* the one-time question about usage statistics (components/AnalyticsGate.tsx) */
+.nav-consent {
+  position: fixed;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 90;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  font-size: 13px;
+}
+.nav-consent a {
+  color: inherit;
+  text-decoration: underline;
+}
+.nav-consent div {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.nav-consent button {
+  padding: 8px 14px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-consent .nav-consent-yes {
+  background: var(--nv-on-deep);
+  border-color: var(--nv-on-deep);
+  color: var(--nv-rail);
+}

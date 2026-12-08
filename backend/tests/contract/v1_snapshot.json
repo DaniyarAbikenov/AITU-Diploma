@@ -268,7 +268,8 @@
    "model_version": "string",
    "payments": "[PaymentOut]",
    "riskDays": "[RiskDay]",
-   "spendBasis": "enum(history,stated)?"
+   "spendBasis": "enum(history,stated)?",
+   "uncoveredMonthly": "integer | number?"
   },
   "BalancePointOut": {
    "date": "string",

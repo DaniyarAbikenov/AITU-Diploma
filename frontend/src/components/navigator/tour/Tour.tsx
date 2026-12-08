@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ru } from "@/i18n/ru";
@@ -129,6 +130,7 @@ export function Tour({ go, onClose }: { go: (t: Tab) => void; onClose: () => voi
     setPos((prev) => (prev.top === next.top && prev.left === next.left ? prev : next));
   });
   const close = () => {
+    track("tour_close", { result: index === TOUR_STEPS.length - 1 ? "completed" : "skipped" });
     onClose();
     goRef.current("home");
   };

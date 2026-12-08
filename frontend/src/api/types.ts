@@ -8,7 +8,7 @@ export interface User {
   /** IANA zone, Asia/Almaty by default. Plan fields: null = not provided yet (never read as 0). */
   timezone?: string; tourDone?: boolean; pinnedToday?: string | null; plannedIncome?: number | null; essentialExpenses?: number | null; workHours?: number | null;
   /** admin | operator | user | observer; consentAt = when the consent to data processing was given. */
-  role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null;
+  role?: "admin" | "operator" | "user" | "observer"; consentAt?: string | null; consentVersion?: string | null;
   /** An administrator created from the environment: asked to change the password after the first sign-in. */
   mustChangePassword?: boolean;
   /** Contact phone, interface language and a small avatar (data URL; null = initials). */
@@ -105,6 +105,8 @@ export interface BalanceForecast extends Forecasted {
   payments: { date: string; name: string; amount: number }[];
   /** "stated": `days` spends the user's everyday needs, and `history` is the same forecast at the recent pace. */
   spendBasis?: "stated" | "history"; dailySpend?: number; history?: BalancePoint[] | null; historyDaily?: number | null;
+  /** Loan and housing payments a month that the statement shows but the obligations do not; `days` counts them. */
+  uncoveredMonthly?: number;
 }
 
 export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; topCategories: { categoryId: string; amount: number; prev: number }[] }

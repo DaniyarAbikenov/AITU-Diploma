@@ -45,7 +45,7 @@ def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
     draws = mc.draw_spend(ctx, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
     last = today.replace(day=dim)
     remaining_planned = sum(p.amount for p in ctx.planned if p.on <= last)
-    totals = spent + remaining_obl + remaining_planned + draws.sum(axis=1)
+    totals = spent + remaining_obl + remaining_planned + mc.uncovered_per_day(ctx) * left + draws.sum(axis=1)
     rnd = lambda v: float(round(v / 1000.0) * 1000)  # noqa: E731
     prev_key = month_key(add_months(today.replace(day=1), -1))
     prev_total = _month_expense(ctx, prev_key)
@@ -97,5 +97,5 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
     stated = ctx.planned_daily is not None
     daily = ctx.planned_daily if stated else float(ctx.var_all.mean()) if len(ctx.var_all) else 0.0
     return {"points": points, "risk_days": risk_days, "payments": payments, "paths": paths, "history": history,
-            "spend_basis": "stated" if stated else "history", "daily_spend": round(daily),
+            "uncovered_monthly": round(ctx.uncovered_fixed), "spend_basis": "stated" if stated else "history", "daily_spend": round(daily),
             "history_daily": round(float(ctx.var_all.mean())) if history else None}
