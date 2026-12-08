@@ -6,6 +6,7 @@ from starlette.datastructures import MutableHeaders
 
 from app.core.config import settings
 from app.core.errors import problem
+from app.core.monitoring import route_of
 
 log = logging.getLogger("app.guard")
 MAX_BODY = 256 * 1024
@@ -76,5 +77,8 @@ class GuardMiddleware:
             # shows only "Failed to fetch". Answer here instead: it passes through CORS like any other reply.
             if started:
                 raise
-            log.exception("unhandled error in %s %s [%s]", scope.get("method"), path, rid)
+            actor = scope["state"].get("actor") or {}
+            log.exception("unhandled error in %s %s [%s]", scope.get("method"), path, rid,
+                          extra={"route": route_of(scope), "method": scope.get("method"), "request_id": rid,
+                                 "user_id": actor.get("id")})
             await problem(500, "Внутренняя ошибка", "Что-то пошло не так. Попробуйте ещё раз.")(scope, receive, send_guarded)

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from pathlib import Path
 from app.core.config import settings
 from app.parsers.base import ParsedRow, ParsedStatement
 
+log = logging.getLogger(__name__)
 TIMEOUT = settings.parse_timeout  # seconds
 PARALLEL = 2
 ROOT = Path(__file__).parents[2]
@@ -34,6 +36,7 @@ def _run(data: bytes, bank: str) -> dict:
     try:
         return json.loads(p.stdout)
     except ValueError:
+        log.error("statement parser process failed with exit code %s", p.returncode)  # nothing from the file
         if p.returncode < 0:  # killed by a signal: the host ran out of memory
             return {"error": "value", "message": "выписка слишком большая для разбора на этом сервере: загрузите её по частям (по месяцам)"}
         return {"error": "value", "message": "файл не удалось разобрать"}

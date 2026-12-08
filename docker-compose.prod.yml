@@ -21,6 +21,7 @@ services:
       TRUSTED_PROXY: "1"
       SEED_DEMO: "0"
       APP_VERSION: ${IMAGE_TAG}
+      SENTRY_DSN: ${SENTRY_DSN:-}  # empty: no errors are sent anywhere
       BACKUP_STATUS_DIR: /backups
     volumes:  # read only: the admin's health page shows when the last dump was made
       - ${BACKUP_DIR:-/var/backups/aitu-diploma}:/backups:ro

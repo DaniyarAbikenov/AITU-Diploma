@@ -126,6 +126,7 @@
   "POST /auth/sessions/all": "200 Ok",
   "POST /auth/sessions/others": "200 Ok",
   "POST /categories": "201 CategoryOut",
+  "POST /client-errors": "204 any",
   "POST /daily-needs": "201 Ok",
   "POST /goals": "201 Ok",
   "POST /goals/{goal_id}/contributions": "201 GoalOut",

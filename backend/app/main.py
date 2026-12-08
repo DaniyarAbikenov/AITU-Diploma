@@ -4,18 +4,21 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app import models  # noqa: F401  (registers tables)
+from app.core import monitoring
 from app.core.activity import ActivityMiddleware
 from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
-from app.core.errors import install_error_handlers
+from app.core.errors import ApiError, install_error_handlers
 from app.core.middleware import GuardMiddleware
 from app.core.migrate import add_missing_columns
 from app.routers import (
     admin,
     assets,
     auth,
+    client_errors,
     data,
     explain,
     finance,
@@ -75,6 +78,7 @@ async def _prices_loop() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     check_settings()
+    monitoring.init()
     Base.metadata.create_all(engine)
     add_missing_columns(engine)
     with SessionLocal() as db:
@@ -103,10 +107,17 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, explain.router, admin.router, shared.router, assets.router, stress.router, scenario_catalog.router, hidden.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, explain.router, admin.router, shared.router, assets.router, stress.router, scenario_catalog.router, hidden.router, client_errors.router):
     app.include_router(r, prefix=API_PREFIX)
 
 
 @app.get("/healthz", tags=["ops"])
 def healthz():
+    """For the outside monitor: answers 503 when the database does not, not only when the process is down."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        log.exception("healthz: the database does not answer")
+        raise ApiError(503, "База данных не отвечает") from None
     return {"status": "ok"}

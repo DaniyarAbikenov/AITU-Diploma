@@ -16,6 +16,7 @@ import { useSession } from "@/lib/auth";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { reportError, watchErrors } from "@/lib/error-report";
 
 function NotFoundComponent() {
   return (
@@ -41,6 +42,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportError(error);
   }, [error]);
   return (
     <PublicFrame>
@@ -123,6 +125,7 @@ function RootComponent() {
   const session = useSession();
   const userId = session === undefined ? undefined : (session?.user.id ?? null);
   const shown = useRef<string | null | undefined>(undefined);
+  useEffect(() => watchErrors(), []);
   // answers of one user are never shown to the next one in the same tab
   useLayoutEffect(() => {
     if (shown.current !== undefined && shown.current !== userId) queryClient.clear();

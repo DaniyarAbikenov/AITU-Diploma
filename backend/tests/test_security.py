@@ -316,7 +316,8 @@ def test_lists_and_summaries_do_not_mix_users(client, pair):
 
 
 def test_only_the_expected_routes_work_without_signing_in(client):
-    open_ = {"POST /api/v1/auth/register", "POST /api/v1/auth/login", "GET /api/v1/rates", "GET /healthz"}
+    open_ = {"POST /api/v1/auth/register", "POST /api/v1/auth/login", "GET /api/v1/rates", "GET /healthz",
+             "POST /api/v1/client-errors"}
     for path, methods in app.openapi()["paths"].items():
         for m in methods:
             r = client.request(m, re.sub(r"{\w+}", "1", path))
