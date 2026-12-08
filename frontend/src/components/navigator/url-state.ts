@@ -77,6 +77,18 @@ export function useUrlParam(key: string, fallback = ""): [string, (v: string) =>
   return [params().get(key) ?? fallback, set];
 }
 
+/**
+ * A one-time action asked by the address, such as ?add=1 from a shortcut of the installed app: read on arrival and
+ * dropped from the address at once, so the back button and a reload do not repeat it.
+ */
+export function useOnceParam(key: string): boolean {
+  const [asked] = useState(() => params().get(key) === "1");
+  useEffect(() => {
+    if (params().has(key)) writeUrl({ [key]: null }, "replace");
+  }, [key]);
+  return asked;
+}
+
 /** "transactions?kind=transfers" (what the server names as the target of a card) -> view and parameters. */
 export function parseTarget(target: string): { tab: string; extra: Record<string, string> } {
   const [tab, query = ""] = target.split("?");

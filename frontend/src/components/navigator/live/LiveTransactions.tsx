@@ -16,7 +16,7 @@ import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen } from "../screens/OperationsScreen";
 import { CategoriesPanel } from "./Categories";
-import { useUrlParam } from "../url-state";
+import { useOnceParam, useUrlParam } from "../url-state";
 import { accountLabel } from "./account-label";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
@@ -42,8 +42,10 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
     [opId, setOpId] = useUrlParam("op");
   const month = monthParam === ALL || months.includes(monthParam) ? monthParam : months[0];
   const kind = kindParam === "transfers" || KINDS.includes(kindParam as TxKind) ? kindParam : "";
+  // ?import=1: the shortcut «Загрузить выписку» of the installed app opens the import right away
+  const importAsked = useOnceParam("import");
   const [picked, setPicked] = useState<Transaction | null>(null),
-    [importing, setImporting] = useState(false);
+    [importing, setImporting] = useState(importAsked);
   const everything = month === ALL;
   // the comparison needs a real month: for "all months" it takes the latest one with data
   const compareMonth = (everything ? months[0] : month) ?? "";

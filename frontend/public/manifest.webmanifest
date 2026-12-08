@@ -1,0 +1,43 @@
+{
+  "id": "/navigator",
+  "name": "Financial Life Navigator",
+  "short_name": "Navigator",
+  "description": "Личные финансы: сколько можно тратить в день, хватит ли денег до зарплаты и что будет при шоках.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/navigator",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Загрузить выписку",
+      "short_name": "Выписка",
+      "description": "Загрузить PDF-выписку банка",
+      "url": "/navigator?tab=transactions&import=1&mode=live",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Добавить операцию",
+      "short_name": "Операция",
+      "description": "Записать расход или доход",
+      "url": "/navigator?tab=transactions&add=1&mode=live",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Даты платежей",
+      "short_name": "Даты",
+      "description": "Платежи и доходы по датам",
+      "url": "/navigator?tab=dates&mode=live",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

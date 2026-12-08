@@ -12,7 +12,7 @@ import { dataFreshness, type Freshness } from "@/lib/data-freshness";
 import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { type Tab } from "../model";
-import { useUrlTab } from "../url-state";
+import { useOnceParam, useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
 import { ExplainContext } from "../explain/context";
 import { ExplainView } from "../explain/ExplainView";
@@ -81,7 +81,9 @@ export function LiveNavigator({
     quiet: (moneyQ.data?.expected?.deficit ?? 0) > 0 || tour.open || meQ.data?.tourDone === false,
     notify: setToast,
   });
-  const [txOpen, setTxOpen] = useState(false);
+  // ?add=1 (shortcut «Добавить операцию» of the installed app) opens the new operation once the data is here
+  const addAsked = useOnceParam("add");
+  const [txOpen, setTxOpen] = useState(addAsked);
   const fresh: { value?: Freshness } = {};
   const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
     <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
