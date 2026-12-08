@@ -87,7 +87,8 @@ def drop_goal(db: Session, goal_id: int) -> None:
 
 def projection(target: float, saved: float, monthly: float, deadline: str, as_of: date) -> dict:
     left = max(0.0, target - saved)
-    months = math.ceil(left / monthly) if monthly > 0 else 999
+    # 999 months stands for "never": a tiny contribution must not push the date past year 9999
+    months = min(999, math.ceil(left / monthly)) if monthly > 0 else 999
     eta = month_key(add_months(as_of.replace(day=1), months))
     dy, dm = (int(x) for x in deadline.split("-"))
     months_to_deadline = (dy - as_of.year) * 12 + (dm - as_of.month)
