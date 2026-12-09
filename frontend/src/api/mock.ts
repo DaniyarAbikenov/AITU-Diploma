@@ -427,7 +427,7 @@ export function goalProjection(g: Goal): GoalProjection {
 }
 
 export function fakeImport(bank: string): ImportReport {
-  return { id: "imp-" + Date.now(), status: "done", parsed: db.transactions.length, needsReview: db.transactions.filter((t) => t.needsReview).length, period: { from: addDays(AS_OF, -110), to: AS_OF }, bank };
+  return { id: "imp-" + Date.now(), status: "done", parsed: db.transactions.length, needsReview: db.transactions.filter((t) => t.needsReview).length, period: { from: addDays(AS_OF, -110), to: AS_OF }, bank: bank || "Kaspi Bank" };
 }
 
 export function createTx(t: TransactionIn): Transaction {
@@ -495,7 +495,7 @@ export function pairTransfer(p: TransferPairIn): Transaction[] {
 }
 
 export function fakePreview(bank: string): ImportPreview {
-  return { bank, accountName: "Kaspi Gold", numberMask: null, currency: "KZT", periodFrom: "2026-09-01", periodTo: "2026-09-30", operations: 42,
+  return { bank: bank || "Kaspi Bank", accountName: "Kaspi Gold", numberMask: null, currency: "KZT", periodFrom: "2026-09-01", periodTo: "2026-09-30", operations: 42,
     closingBalance: 120000, suggestedAccountId: accounts[0]?.id ?? null, matchedBy: "name", needsChoice: true,
     accounts: accounts.map((a) => ({ id: a.id, bank: a.bank, name: a.name, currency: a.currency, numberMask: a.numberMask ?? null })) };
 }

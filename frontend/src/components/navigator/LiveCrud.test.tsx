@@ -566,7 +566,7 @@ describe("statement import", () => {
     const spy = vi.spyOn(api, "importStatement");
     await open("Операции");
     fireEvent.click(await screen.findByRole("button", { name: /Импорт выписки/ }));
-    const input = screen.getByLabelText("Выбрать файл") as HTMLInputElement;
+    const input = screen.getByLabelText("Выбрать файлы") as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(["%PDF"], "kaspi.pdf", { type: "application/pdf" })] },
     });
@@ -575,7 +575,29 @@ describe("statement import", () => {
     expect(spy).not.toHaveBeenCalled(); // nothing is written by the preview
     fireEvent.change(screen.getByLabelText("Это счёт"), { target: { value: "new" } });
     fireEvent.click(screen.getByRole("button", { name: "Загрузить в выбранный счёт" }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith("Kaspi Bank", expect.any(File), "new"));
+    // no bank is sent: the server detects it from the file
+    await waitFor(() => expect(spy).toHaveBeenCalledWith("", expect.any(File), "new"));
+  });
+
+  it("reads several files, each with its own account, and imports them with one confirmation", async () => {
+    const preview = vi.spyOn(api, "previewStatement");
+    const spy = vi.spyOn(api, "importStatement");
+    await open("Операции");
+    fireEvent.click(await screen.findByRole("button", { name: /Импорт выписки/ }));
+    const files = ["card.pdf", "deposit.pdf"].map((n) => new File(["%PDF"], n, { type: "application/pdf" }));
+    fireEvent.change(screen.getByLabelText("Выбрать файлы"), { target: { files } });
+    expect(await screen.findByRole("button", { name: "Загрузить все (2)" })).toBeInTheDocument();
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByLabelText("Это счёт")).toHaveLength(2);
+    fireEvent.change(screen.getAllByLabelText("Это счёт")[1], { target: { value: "new" } });
+    expect(spy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Загрузить все (2)" }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(spy.mock.calls.map((c) => [c[1]?.name, c[2]])).toEqual([
+      ["card.pdf", expect.not.stringMatching(/^(new|auto)$/)],
+      ["deposit.pdf", "new"],
+    ]);
+    expect(await screen.findByRole("button", { name: "Загрузить ещё" })).toBeInTheDocument();
   });
 });
 
