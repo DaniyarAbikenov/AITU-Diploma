@@ -4,6 +4,11 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { NONCE_HEADER } from "./lib/csp";
 import { createQueryClient } from "./lib/query-client";
 import { routeTree } from "./routeTree.gen";
+import { z } from "zod";
+
+// zod checks once whether it may compile validators with new Function; the CSP forbids that (no 'unsafe-eval'), so the
+// browser logged a blocked eval on every page. Without the check zod validates the same way, only without compiling.
+z.config({ jitless: true });
 
 // on the server only: in the browser the router takes the nonce from the page itself
 const cspNonce = createIsomorphicFn().server(() => getRequestHeader(NONCE_HEADER));
