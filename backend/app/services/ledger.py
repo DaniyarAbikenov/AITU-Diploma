@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import FIXED_CATEGORIES
+from app.engine import spend_models
 from app.engine.income_model import Payout, monthly_payout
 from app.models import Account, MacroSeries, Obligation, PlannedSettlement, Transaction, User
 from app.services import categories, fx
@@ -59,6 +60,7 @@ class Tx:
     category: str
     obligation: bool = False  # pays an obligation or a planned item, so it is not variable spending
     currency: str = "KZT"  # the amount is already in tenge (at the rate of its day); the currency tells what follows the rate
+    merchant: str = ""  # the statement's description: recurring payments and one-off purchases are told by it
 
 
 @dataclass
@@ -82,6 +84,7 @@ class Context:
     living: float | None = None  # the everyday part of them
     planned: list[Due] = field(default_factory=list)  # one-off and yearly expenses (incomes are in `payouts`)
     payouts: list[Payout] | None = None  # income the engines count on (confirmed in full, the rest discounted)
+    spend_model: str = spend_models.DEFAULT  # the everyday-spending method (engine/spend_models.py)
 
     @property
     def income_payouts(self) -> list[Payout]:
@@ -134,7 +137,7 @@ def clamp_day(year: int, month: int, day: int) -> int:
     return min(day, calendar.monthrange(year, month)[1])
 
 
-def build_context(db: Session, user: User, as_of: date) -> Context:
+def build_context(db: Session, user: User, as_of: date, history_days: int = 400) -> Context:
     from app.services import matching
 
     accounts = db.scalars(select(Account).where(Account.user_id == user.id)).all()
@@ -170,12 +173,12 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
 
     payouts = expected_income.load(db, user, as_of, WINDOW_DAYS)
     incomes = [Inc(p.name, p.mid, p.day) for p in payouts if p.monthly]
-    horizon_start = as_of - timedelta(days=400)
+    horizon_start = as_of - timedelta(days=history_days)
     rows = db.execute(
-        select(eff_date, eff_amount, Transaction.category_id, Transaction.id, Transaction.currency).where(
+        select(eff_date, eff_amount, Transaction.category_id, Transaction.id, Transaction.currency, Transaction.merchant).where(
             Transaction.user_id == user.id, is_cashflow(), eff_date >= horizon_start, eff_date <= as_of)
     ).all()
-    txs = [Tx(r[0], _tenge(db, r[1], r[4], r[0]) / 100, r[2], r[3] in linked, r[4]) for r in rows]
+    txs = [Tx(r[0], _tenge(db, r[1], r[4], r[0]) / 100, r[2], r[3] in linked, r[4], r[5] or "") for r in rows]
     cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
     balance, fx_cash = _balance_kzt(db, user, as_of, accounts)

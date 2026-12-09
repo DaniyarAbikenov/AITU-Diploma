@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
+from app.engine import spend_models
 from app.services.ledger import Context, clamp_day, month_key
 
 MIN_WEEKDAY_SAMPLES = 6
@@ -103,7 +104,10 @@ def _pool(ctx: Context, d: date) -> np.ndarray:
 
 
 def draw_spend(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
-    """(n, days) matrix of bootstrap draws of variable spend; column i is day as_of + i + 1."""
+    """(n, days) matrix of draws of variable spend; column i is day as_of + i + 1. The stated daily spending, when
+    there is one, leads; otherwise the method of ctx.spend_model (the app's own weekday bootstrap by default)."""
+    if ctx.planned_daily is None and ctx.spend_model != spend_models.BASELINE:
+        return spend_models.draw(ctx.spend_model, spend_models.series(ctx.txs, ctx.as_of), days, n, seed)
     u = np.random.default_rng(seed).random((n, days))
     out = np.zeros((n, days))
     for i in range(days):
