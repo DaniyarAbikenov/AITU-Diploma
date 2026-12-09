@@ -96,3 +96,47 @@ def test_move_operations_to_another_account(client):
     other, _ = _user(client)
     r = client.post(f"{API}/accounts/{dst['id']}/move-operations", headers=other, json={"targetAccountId": src["id"]})
     assert r.status_code == 404
+
+
+def test_long_descriptions_fit_their_columns(client):
+    """A Freedom top-up prints the sender, a reference and the transfer type: over 200 characters. PostgreSQL refused
+    the row and the whole upload failed ("Число вне допустимых границ"); SQLite in tests kept it, so the length is
+    checked here directly. A second import of the same statement still adds nothing."""
+    long = "Пополнение. ФИО: ТЕСТ Т.. Мобильный: . Референс: TEST0000000000. " + "Перевод по мобильному номеру. " * 8
+    name = "Карта " + "Тест " * 40
+    st = ParsedStatement(bank="Freedom Bank", account_name=name, rows=[ParsedRow(date(2026, 9, 1), 400_000, long)],
+                         closing_balance_minor=400_000)
+    _, email = _user(client)
+    with SessionLocal() as db:
+        u = _db_user(db, email)
+        b = imports.import_statement(db, u, st, "pdf")
+        acc = db.get(Account, b.account_id)
+        t = db.query(Transaction).filter(Transaction.account_id == acc.id).one()
+        assert len(t.merchant) <= Transaction.merchant.type.length and t.merchant.startswith("Пополнение. ФИО")
+        assert len(acc.name) <= Account.name.type.length
+        assert len(acc.statement_key) <= Account.statement_key.type.length
+        again = imports.import_statement(db, u, st, "pdf")
+        assert again.parsed == 0 and again.account_id == acc.id
+
+
+def test_too_long_text_is_not_reported_as_a_number():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from sqlalchemy.exc import DataError
+
+    from app.core.errors import install_error_handlers
+
+    class Orig(Exception):
+        def __init__(self, sqlstate):
+            self.sqlstate = sqlstate
+
+    app = FastAPI()
+    install_error_handlers(app)
+
+    @app.get("/{code}")
+    def fail(code: str):
+        raise DataError("INSERT", {}, Orig(code))
+
+    with TestClient(app) as c:
+        assert c.get("/22001").json()["detail"] == "Текст длиннее допустимого"
+        assert c.get("/22003").json()["detail"] == "Число вне допустимых границ"

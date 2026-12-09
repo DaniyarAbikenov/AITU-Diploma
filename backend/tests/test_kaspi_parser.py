@@ -24,6 +24,16 @@ def test_reconciles_with_balances_and_warns_otherwise():
     assert any("не сходится" in w for w in bad.warnings)
 
 
+def test_statement_attached_to_a_balance_certificate():
+    """The note "- Сумма заблокирована" under the table once replaced the column name "Сумма": the amount column
+    shrank, no amount was read and the upload failed with "no operations". The card number of the statement header
+    is the account number, not the IBAN of the certificate page."""
+    st = KaspiParser().parse(fx.build_pdf(certificate=True))
+    assert [r.amount_minor for r in st.rows] == [-234_000, 500_000, -1_375_620, -3_000_000, 40_000_000, -11_000]
+    assert st.warnings == [] and st.closing_balance_minor == 45_879_380
+    assert st.account_mask == "*1111"
+
+
 def test_rejects_other_pdfs_and_garbage():
     with pytest.raises(ValueError):
         KaspiParser().parse(b"not a pdf")

@@ -33,6 +33,9 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(OverflowError)
     @app.exception_handler(DataError)
     async def _range(_: Request, exc: Exception):
+        # 22001: a text longer than its column (PostgreSQL), not a number: say so instead of "number out of range"
+        if getattr(getattr(exc, "orig", None), "sqlstate", None) == "22001":
+            return problem(422, "Некорректные данные", "Текст длиннее допустимого")
         return problem(422, "Некорректные данные", "Число вне допустимых границ")
 
     @app.exception_handler(Exception)

@@ -24,6 +24,15 @@ from app.services import fx, matching
 from app.services.accounts import add_checkpoint, guess_kind, latest_checkpoint
 
 
+def fit(value: str | None, column) -> str | None:
+    """Text from a statement cut to the length of its column. PostgreSQL rejects a longer value (SQLite keeps it), so
+    one long description, such as a Freedom top-up with the sender's details, would fail the whole import."""
+    limit = column.type.length
+    if value is None or len(value) <= limit:
+        return value
+    return value[:limit - 1].rstrip() + "…"
+
+
 def user_rules(db: Session, user: User) -> dict[str, str]:
     rows = db.scalars(select(MerchantRule).where(MerchantRule.user_id == user.id)).all()
     return {r.merchant: r.category_id for r in rows}
@@ -34,8 +43,8 @@ def match_account(db: Session, user: User, parsed: ParsedStatement) -> tuple[Acc
     by the header name (no number printed: needs the user's confirmation in the preview), or none."""
     # accounts in different currencies may share the last 4 digits
     same_currency = [Account.currency == parsed.currency] if parsed.currency else []
-    acc = db.scalar(select(Account).where(Account.user_id == user.id, Account.statement_key == parsed.statement_key,
-                                          *same_currency))
+    key = fit(parsed.statement_key, Account.statement_key)
+    acc = db.scalar(select(Account).where(Account.user_id == user.id, Account.statement_key == key, *same_currency))
     if acc is not None:
         return acc, "number" if parsed.account_mask else "name"
     if parsed.account_mask:
@@ -43,10 +52,10 @@ def match_account(db: Session, user: User, parsed: ParsedStatement) -> tuple[Acc
                                               Account.number_mask == parsed.account_mask))
         if acc is not None:
             return acc, "number"
-    name_key = f"{parsed.bank}|name:{parsed.account_name}"
+    name_key = fit(f"{parsed.bank}|name:{parsed.account_name}", Account.statement_key)
     acc = db.scalar(select(Account).where(Account.user_id == user.id, Account.bank == parsed.bank, or_(
         Account.statement_key == name_key,
-        and_(Account.statement_key.is_(None), Account.name == parsed.account_name))))
+        and_(Account.statement_key.is_(None), Account.name == fit(parsed.account_name, Account.name)))))
     return (acc, "name") if acc is not None else (None, None)
 
 
@@ -61,14 +70,14 @@ def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, targ
     elif target == "auto":
         acc, _ = match_account(db, user, parsed)
     if acc is None:
-        acc = Account(user_id=user.id, bank=parsed.bank, name=parsed.account_name, currency=statement_currency(parsed),
+        acc = Account(user_id=user.id, bank=parsed.bank, name=fit(parsed.account_name, Account.name), currency=statement_currency(parsed),
                       balance_minor=parsed.closing_balance_minor or 0, kind=guess_kind(parsed.account_name),
                       confirmed=False)
         db.add(acc)
         db.flush()
     # a number from the header upgrades a name-based key; a key never changes when the account is renamed
     if acc.statement_key is None or (parsed.account_mask and acc.number_mask is None):
-        acc.statement_key = parsed.statement_key
+        acc.statement_key = fit(parsed.statement_key, Account.statement_key)
     if parsed.account_mask and acc.number_mask is None:
         acc.number_mask = parsed.account_mask
     return acc
@@ -171,13 +180,15 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
         dates.append(row.booked_on)
         if db.scalar(select(Transaction.id).where(Transaction.user_id == user.id, Transaction.dedup_key == key)):
             continue
-        cat = categorize(row.merchant, rules)
+        merchant = fit(row.merchant, Transaction.merchant)
+        cat = categorize(merchant, rules)
         if row.category and cat.source != "user":
             cat = Categorized(row.category, "model", False)
         db.add(Transaction(user_id=user.id, account_id=acc.id, batch_id=batch.id, booked_on=row.booked_on,
-                           amount_minor=row.amount_minor, currency=row.currency, merchant=row.merchant,
+                           amount_minor=row.amount_minor, currency=row.currency, merchant=merchant,
                            category_id=cat.category_id, category_source=cat.source, needs_review=cat.needs_review,
-                           internal=row.internal, user_kind=kind_rules.get(row.merchant), deal_ref=row.deal, dedup_key=key))
+                           internal=row.internal, user_kind=kind_rules.get(merchant),
+                           deal_ref=fit(row.deal, Transaction.deal_ref), dedup_key=key))
         added += 1
         review += cat.needs_review
     batch.parsed, batch.needs_review = added, review
