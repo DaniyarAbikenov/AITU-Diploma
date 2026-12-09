@@ -479,6 +479,7 @@ level_method("unc_level_block", Spec("mean", 90, level_sd=True, block=7, **_flat
 
 from app.engine import outliers as _outliers  # noqa: E402,F401 - registers the one-off methods
 from app.engine import external as _external  # noqa: E402,F401 - registers the methods with inflation and the dollar
+from app.engine import hierarchy as _hierarchy  # noqa: E402,F401 - registers the general level + personal correction
 
 # The method of the app; changed only after a backtest win on synthetic lives and on a real history
 # (evaluation/results/README.md, task 7): one-off purchases apart, the level itself uncertain, calibrated bands.
