@@ -467,6 +467,18 @@ class PaymentOut(BaseModel):
     amount: int | float
 
 
+class ForecastQualityOut(BaseModel):
+    """How well the method of the everyday spending did on the backtest (ADR-0008), not on this user's data."""
+    method: str
+    version: str
+    source: str  # synthetic-backtest: held-out synthetic lives with known truth
+    origins: int
+    baseline: str | None = None
+    baselineWape30: float  # error of the 30-day spending sum of the old method, share of what was spent
+    wape30: float  # the same for this method
+    intervalCoverage: dict[str, float]  # horizon in days -> share of cases the 80% band of the balance held the truth
+
+
 class BalanceForecastOut(BaseModel):
     as_of: str
     model_version: str
@@ -478,6 +490,7 @@ class BalanceForecastOut(BaseModel):
     history: list[BalancePointOut] | None = None  # the same forecast at the pace of the last months, next to `stated`
     historyDaily: int | float | None = None
     uncoveredMonthly: int | float = 0  # loan and housing payments seen in the statement, not entered as obligations
+    quality: ForecastQualityOut | None = None  # only for spending from history with calibrated bands
 
 
 class InsightOut(BaseModel):

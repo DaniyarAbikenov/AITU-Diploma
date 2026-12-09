@@ -47,6 +47,12 @@ def test_contract_shapes(client, auth):
     assert me["low"] <= me["median"] <= me["high"]
     bal = get(client, auth, "/forecast/balance?days=30")
     assert BALANCE_KEYS <= bal.keys() and len(bal["days"]) == 31
+    if bal["spendBasis"] == "history":  # the backtest of the method rides along with the forecast (ADR-0008)
+        q = bal["quality"]
+        assert q["method"] == "oneoff_unc" and q["wape30"] < q["baselineWape30"]
+        assert set(q["intervalCoverage"]) == {"30", "60", "90"} and all(0.7 < v < 0.9 for v in q["intervalCoverage"].values())
+    else:
+        assert bal["quality"] is None
     r = get(client, auth, "/resilience")
     assert 0 <= r["score"] <= 100 and 0 <= r["pShortfall"] <= 1 and len(r["components"]) == 5
     assert {"personal", "official", "contributions"} <= get(client, auth, "/macro/personal-inflation").keys()

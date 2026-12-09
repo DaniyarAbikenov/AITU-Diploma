@@ -97,6 +97,15 @@ function Balance() {
               </p>
             )}
             {!!d.uncoveredMonthly && <p className="nav-small">{t.uncovered(money(d.uncoveredMonthly))}</p>}
+            {d.quality && d.quality.intervalCoverage["30"] != null && (
+              <p className="nav-small">
+                {t.quality(
+                  formatPercent(d.quality.wape30),
+                  formatPercent(d.quality.baselineWape30),
+                  formatPercent(d.quality.intervalCoverage["30"]),
+                )}
+              </p>
+            )}
             <EstimateNote asOf={d.as_of} model={d.model_version} />
           </>
         )}

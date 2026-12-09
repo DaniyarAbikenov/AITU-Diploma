@@ -29,7 +29,7 @@ class Settings:
     # a statement is parsed in a separate process; a free 0.1 CPU instance needs far more than a laptop does
     parse_timeout: int = int(os.getenv("PARSE_TIMEOUT", "80"))  # seconds; keep below the host's request limit (100 s)
     parse_memory_mb: int = int(os.getenv("PARSE_MEMORY_MB", "1024"))  # address-space cap of that process (Linux)
-    model_version: str = "fc-1.0-bootstrap"
+    model_version: str = "fc-2.0-oneoff-cal-1"
 
 
 settings = Settings()

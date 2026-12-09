@@ -76,9 +76,10 @@ def test_no_look_ahead(method):
 
 
 def test_registry_baseline_is_the_app_method():
-    """The registered baseline draws exactly what the engine has always drawn."""
+    """The registered baseline draws exactly what the engine has always drawn (without the band calibration)."""
     ctx = bt.at(_life(), date(2025, 6, 15))
-    assert ctx.spend_model == sm.BASELINE == sm.DEFAULT
+    assert ctx.spend_model == sm.DEFAULT == "oneoff_unc"
+    ctx.spend_model, ctx.calibrate = sm.BASELINE, False
     a = mc.draw_spend(ctx, 60, 300, 42)
     b = sm.draw(sm.BASELINE, sm.series(ctx.txs, ctx.as_of), 60, 300, 42)
     assert np.allclose(a, b)

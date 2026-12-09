@@ -272,6 +272,7 @@
    "historyDaily": "integer | null | number?",
    "model_version": "string",
    "payments": "[PaymentOut]",
+   "quality": "ForecastQualityOut | null?",
    "riskDays": "[RiskDay]",
    "spendBasis": "enum(history,stated)?",
    "uncoveredMonthly": "integer | number?"
@@ -374,6 +375,16 @@
    "detail": "null | string",
    "email": "null | string",
    "userId": "integer | null"
+  },
+  "ForecastQualityOut": {
+   "baseline": "null | string?",
+   "baselineWape30": "number",
+   "intervalCoverage": "map<number>",
+   "method": "string",
+   "origins": "integer",
+   "source": "string",
+   "version": "string",
+   "wape30": "number"
   },
   "GoalContributionOut": {
    "amount": "integer | number",

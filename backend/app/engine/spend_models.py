@@ -224,6 +224,26 @@ class Spec:
     calendar: tuple[str, ...] = ()  # more day factors: payday, monthpart, holiday, season (engine/calendar_features.py)
     season_k: float = 1.0  # shrinkage of a month-of-year factor, in years seen
     long_calendar: bool = False  # payday and month-part factors from the whole history, not only from the window
+    level_sd: bool = False  # the level itself is uncertain: a random walk of 30-day blocks per path
+    block: int = 0  # draw the residuals in blocks of this many consecutive days (0: day by day)
+
+
+LEVEL_BLOCK = 28  # days of a block whose sums tell how much the level moves
+DEFAULT_LEVEL_SD = 0.12  # when the history has fewer than four blocks (found on synthetic lives, see task 7)
+
+
+def level_sd(values: np.ndarray) -> float:
+    """How much the everyday level moves from one 4-week block to the next, as a log-scale standard deviation, with
+    the part that is only the noise of single days taken out. Too short a history gives the general value."""
+    k = len(values) // LEVEL_BLOCK
+    if k < 4:
+        return DEFAULT_LEVEL_SD
+    blocks = values[len(values) - k * LEVEL_BLOCK:].reshape(k, LEVEL_BLOCK).sum(axis=1)
+    if (blocks <= 0).any() or values.mean() <= 0:
+        return DEFAULT_LEVEL_SD
+    observed = float(np.var(np.log(blocks), ddof=1))
+    noise = float(values.var() / (LEVEL_BLOCK * values.mean() ** 2))
+    return float(np.sqrt(max(0.0, observed - noise)))
 
 
 SHRINK = {"payday": 10.0, "monthpart": 10.0, "holiday": 3.0}
@@ -277,6 +297,7 @@ class LevelShapeFit(Fit):
         self.pool = resid / mean if mean > 0 else np.zeros(len(resid))
         base = values if not spec.calendar else resid  # task-2 methods keep their level of the raw days
         self.level = level_of(base, spec.level) if mean > 0 else 0.0
+        self.sigma = level_sd(s.tail(365)) if spec.level_sd else 0.0
 
     def key(self, family: str, d: date):
         if family == "payday":
@@ -305,7 +326,21 @@ class LevelShapeFit(Fit):
             return np.zeros((n, len(days)))
         u = rng.random((n, len(days)))
         f = self.mean(days)
-        return _pick(self.pool, u) * f
+        b = self.spec.block
+        if b and len(self.pool) >= b:
+            # whole weeks of the history in a row: a busy week stays busy, days are not independent
+            starts = (rng.random((n, -(-len(days) // b))) * (len(self.pool) - b + 1)).astype(int)
+            idx = (starts[:, :, None] + np.arange(b)[None, None, :]).reshape(n, -1)[:, :len(days)]
+            out = self.pool[idx] * f
+        else:
+            out = _pick(self.pool, u) * f
+        if self.sigma:
+            # the level of each 30-day block walks away from today's estimate; the mean stays the same
+            k = -(-len(days) // 30)
+            walk = np.cumsum(rng.normal(0, self.sigma, (n, k)), axis=1)
+            walk -= self.sigma ** 2 * np.arange(1, k + 1) / 2
+            out *= np.exp(np.repeat(walk, 30, axis=1)[:, :len(days)])
+        return out
 
 
 def _factors(days: list[date], values: np.ndarray, key, k: float) -> dict:
@@ -435,9 +470,16 @@ register(Method("cat_best_min30", lambda s: ByCategoryFit(s, CANDIDATES, min_act
 register(Method("one_best", lambda s: LevelShapeFit(s, CANDIDATES[choose(s, CANDIDATES)]),
                 "один метод на все траты, выбранный по прошлому пользователя"))
 
+_flat = dict(weekday=False, calendar=("none",))
+level_method("unc_level", Spec("mean", 90, level_sd=True, **_flat), "уровень 90 дней + неопределённость самого уровня (случайное блуждание по месяцам)")
+level_method("unc_block", Spec("mean", 90, block=7, **_flat), "уровень 90 дней, остатки неделями подряд (блочный бутстрэп)")
+level_method("unc_level_block", Spec("mean", 90, level_sd=True, block=7, **_flat), "неопределённость уровня + блочный бутстрэп")
+
 from app.engine import outliers as _outliers  # noqa: E402,F401 - registers the one-off methods
 
-DEFAULT = BASELINE  # the method of the app; changed only after a backtest win (synthetic and real history)
+# The method of the app; changed only after a backtest win on synthetic lives and on a real history
+# (evaluation/results/README.md, task 7): one-off purchases apart, the level itself uncertain, calibrated bands.
+DEFAULT = "oneoff_unc"
 
 
 def forecast_days(as_of: date, days: int) -> list[date]:

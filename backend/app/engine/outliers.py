@@ -96,7 +96,11 @@ def _register() -> None:
             ("oneoff_k8", flat, Rule(8, 0.25, 2), True, "то же, порог выше (k = 8, 25% месяца)"),
             ("oneoff_anymerchant", flat, Rule(5, 0.15, 10 ** 6), True, "то же, без условия редкого продавца"),
             ("oneoff_week", week, Rule(5, 0.15, 2), True, "фон с формой недели + разовые скачки"),
-            ("oneoff_dropped", flat, Rule(5, 0.15, 2), False, "фон без разовых, сами разовые выброшены (для сравнения)")):
+            ("oneoff_dropped", flat, Rule(5, 0.15, 2), False, "фон без разовых, сами разовые выброшены (для сравнения)"),
+            ("oneoff_unc", Spec("mean", 90, weekday=False, calendar=("none",), level_sd=True), Rule(5, 0.15, 2), True,
+             "разовые отдельно + неопределённость уровня"),
+            ("oneoff_unc_block", Spec("mean", 90, weekday=False, calendar=("none",), level_sd=True, block=7),
+             Rule(5, 0.15, 2), True, "разовые отдельно + неопределённость уровня + блочный бутстрэп")):
         register(Method(name, lambda s, spec=spec, rule=rule, jumps=jumps: OneOffFit(s, spec, rule, jumps), note))
 
 

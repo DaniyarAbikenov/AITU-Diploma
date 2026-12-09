@@ -107,6 +107,15 @@ export interface BalanceForecast extends Forecasted {
   spendBasis?: "stated" | "history"; dailySpend?: number; history?: BalancePoint[] | null; historyDaily?: number | null;
   /** Loan and housing payments a month that the statement shows but the obligations do not; `days` counts them. */
   uncoveredMonthly?: number;
+  /** How the spending method did on the backtest (held-out synthetic lives, not this user's data); null for "stated". */
+  quality?: ForecastQuality | null;
+}
+export interface ForecastQuality {
+  method: string; version: string; source: string; origins: number; baseline: string | null;
+  /** Error of the 30-day spending sum as a share of what was spent: this method and the old one. */
+  wape30: number; baselineWape30: number;
+  /** Horizon in days ("30", "60", "90") -> share of cases the 80% band of the balance held the truth. */
+  intervalCoverage: Record<string, number>;
 }
 
 export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; topCategories: { categoryId: string; amount: number; prev: number }[] }

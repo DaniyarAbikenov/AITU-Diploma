@@ -97,11 +97,7 @@ def predict(ctx: Context, method: str, days: int, paths: int, seed: int) -> tupl
 
 def fixed_outflow(ctx: Context, days: int) -> np.ndarray:
     """Payments of each day after as_of the forecast knows of: obligations, planned items, payments outside the plan."""
-    out = np.zeros(days)
-    for i in range(days):
-        d = ctx.as_of + timedelta(days=i + 1)
-        out[i] = -mc.obligation_flow(ctx, d) - mc.planned_flow(ctx, d) + mc.uncovered_on(ctx, d)
-    return out
+    return mc.known_outflow(ctx, days)
 
 
 def score(person: Person, ctx: Context, draws: np.ndarray, mean: np.ndarray, fixed: np.ndarray) -> dict:
@@ -155,23 +151,52 @@ def run(person: Person, methods: list[str], step: int, paths: int, min_history: 
     context of an origin (another obligation list, a model parameter) the same way for all methods; by default the
     obligations are what the app does (today's plan, regular extras on their day)."""
     prepare = prepare or plan_dated
+    from app.engine import calibration as cb
+
     out: dict[str, list[dict]] = {m: [] for m in methods}
+    past: dict[str, list[tuple]] = {}  # base method -> (origin, horizon, actual, median, q10, q90) of its raw draws
     origin = person.first + timedelta(days=min_history)
     while origin + timedelta(days=HORIZONS[0]) <= person.end:
         ctx = at(person.base, origin, person.stated, uncovered)
-        if prepare:
-            ctx = prepare(ctx) or ctx
+        ctx = prepare(ctx) or ctx
         fixed = fixed_outflow(ctx, HORIZONS[-1])
         seed = origin.toordinal()
+        raw: dict[str, tuple] = {}
         for m in methods:
             if m == "stated" and person.stated is None:
                 continue
-            draws, mean = predict(ctx, m, HORIZONS[-1], paths, seed)
+            kind, _, base = m.rpartition(":")
+            if base not in raw:
+                raw[base] = predict(ctx, base, HORIZONS[-1], paths, seed)
+            draws, mean = raw[base]
+            if kind:  # calg: general factors only; calp: the person's own past origins, leaning on the general ones
+                prior = cb.GENERAL.get(base)
+                if kind == "calg":
+                    cal = prior
+                else:
+                    rows = [r[1:] for r in past.get(base, []) if r[0] + timedelta(days=r[1]) <= origin]
+                    cal = cb.fit(rows, prior) if rows else prior
+                draws = cb.apply(draws, cal, fixed)
+                mean = draws.mean(axis=0)
             rec = score(person, ctx, draws, mean, fixed)
             rec["origin"] = origin.isoformat()
             rec["person"] = person.name
             out[m].append(rec)
+        for base, (draws, _) in raw.items():
+            past.setdefault(base, []).extend((origin, *r) for r in outflow_rows(person, origin, draws, fixed))
         origin += timedelta(days=step)
+    return out
+
+
+def outflow_rows(person: Person, origin: date, draws: np.ndarray, fixed: np.ndarray) -> list[tuple]:
+    """(horizon, money that left, median, q10, q90 of the forecast of it, median of everyday spending alone) for the
+    calibration of the bands."""
+    out = []
+    for h in HORIZONS:
+        if origin + timedelta(days=h) <= person.end:
+            spend = draws[:, :h].sum(axis=1)
+            q10, q50, q90 = np.percentile(spend + fixed[:h].sum(), [10, 50, 90])
+            out.append((h, person.gone(origin, h), q50, q10, q90, float(np.median(spend))))
     return out
 
 
@@ -263,6 +288,12 @@ def table(summary: dict[str, dict], notes: dict[str, str] | None = None, horizon
               "началам / сумма факта). Смещение > 0: прогноз тратит больше факта (у «ушло со счетов» < 0 значит, что "
               "баланс в прогнозе слишком оптимистичен). Покрытие — доля начал, где факт попал в полосу (цель 80% и 50%)."]
     return "\n".join(lines)
+
+
+def note(m: str) -> str:
+    kind, _, base = m.rpartition(":")
+    text = sm.METHODS[base].note if base in sm.METHODS else "заявленная пользователем сумма в день"
+    return {"calg": "общая калибровка полос (синтетика) · ", "calp": "личная калибровка полос по прошлым началам · "}.get(kind, "") + text
 
 
 def diff_table(records: dict[str, list[dict]], methods: list[str], base: str = sm.BASELINE) -> str:
@@ -385,7 +416,7 @@ def main(argv=None) -> None:
     runs = [run(p, methods, a.step, a.paths, prepare=PLANS[a.plan]) for p in people]
     records = {m: [r for run_ in runs for r in run_[m]] for m in methods}
     summary = {m: summarize(records[m]) for m in methods}
-    notes = {m: sm.METHODS[m].note if m in sm.METHODS else "заявленная пользователем сумма в день" for m in methods}
+    notes = {m: note(m) for m in methods}
     text = table(summary, notes) + "\n" + diff_table(records, methods)
     source += f"; обязательства: {a.plan}"
     print(f"\n== {source}; origins per method: {summary[methods[0]].get('origins', 0)}, step {a.step} d\n")

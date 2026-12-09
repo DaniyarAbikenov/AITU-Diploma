@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from app.engine import spend_models
+from app.engine import calibration, spend_models
 from app.services.ledger import Context, clamp_day, month_key
 
 MIN_WEEKDAY_SAMPLES = 6
@@ -115,17 +115,32 @@ def _pool(ctx: Context, d: date) -> np.ndarray:
     return pool
 
 
+def known_outflow(ctx: Context, days: int) -> np.ndarray:
+    """Tenge of known payments on each day after as_of: obligations, planned items, payments outside the plan."""
+    out = np.zeros(days)
+    for i in range(days):
+        d = ctx.as_of + timedelta(days=i + 1)
+        out[i] = -obligation_flow(ctx, d) - planned_flow(ctx, d) + uncovered_on(ctx, d)
+    return out
+
+
 def draw_spend(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
     """(n, days) matrix of draws of variable spend; column i is day as_of + i + 1. The stated daily spending, when
-    there is one, leads; otherwise the method of ctx.spend_model (the app's own weekday bootstrap by default)."""
+    there is one, leads as it is; otherwise the method of ctx.spend_model, with its bands calibrated by the backtest
+    (engine/calibration.py) when ctx.calibrate is on and the method has factors."""
     if ctx.planned_daily is None and ctx.spend_model != spend_models.BASELINE:
-        return spend_models.draw(ctx.spend_model, spend_models.series(ctx.txs, ctx.as_of), days, n, seed)
-    u = np.random.default_rng(seed).random((n, days))
-    out = np.zeros((n, days))
-    for i in range(days):
-        pool = _pool(ctx, ctx.as_of + timedelta(days=i + 1))
-        if len(pool):
-            out[:, i] = pool[np.minimum((u[:, i] * len(pool)).astype(int), len(pool) - 1)]
+        out = spend_models.draw(ctx.spend_model, spend_models.series(ctx.txs, ctx.as_of), days, n, seed)
+    else:
+        u = np.random.default_rng(seed).random((n, days))
+        out = np.zeros((n, days))
+        for i in range(days):
+            pool = _pool(ctx, ctx.as_of + timedelta(days=i + 1))
+            if len(pool):
+                out[:, i] = pool[np.minimum((u[:, i] * len(pool)).astype(int), len(pool) - 1)]
+    if ctx.planned_daily is None and ctx.calibrate:
+        cal = calibration.GENERAL.get(ctx.spend_model)
+        if cal is not None:
+            out = calibration.apply(out, cal, known_outflow(ctx, days))
     return out
 
 

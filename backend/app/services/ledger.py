@@ -88,6 +88,7 @@ class Context:
     payouts: list[Payout] | None = None  # income the engines count on (confirmed in full, the rest discounted)
     spend_model: str = spend_models.DEFAULT  # the everyday-spending method (engine/spend_models.py)
     recurring: list = field(default_factory=list)  # regular payments outside the plan with their days (engine/recurring.py)
+    calibrate: bool = True  # widen and centre the bands by the backtest's factors (engine/calibration.py)
 
     @property
     def income_payouts(self) -> list[Payout]:
