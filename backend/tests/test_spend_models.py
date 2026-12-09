@@ -56,3 +56,30 @@ def test_every_method_survives_an_empty_history():
     for m in sm.METHODS.values():
         fit = m.fit(s)
         assert fit.draw(sm.forecast_days(AS_OF, 5), 3, np.random.default_rng(0)).shape == (3, 5)
+
+
+def test_calendar_finds_what_the_synthetic_life_put_in():
+    from app.parsers import synthetic_life as sl
+
+    est = []
+    for seed in range(3):
+        life = sl.generate("salary", date(2016, 12, 1), date(2026, 11, 30), seed)
+        s = sm.series(life.txs, date(2026, 12, 1), max_days=4000)
+        est.append(sm._season(s.dates(), s.values, 0.0))
+    dec = np.mean([e[12] for e in est])
+    jan = np.mean([e[1] for e in est])
+    assert dec > 1.15 and jan < 0.95  # the profile: December x1.3, January x0.85
+
+    # the profile spends x1.3 for three days after pay: two years show it (half a year is still too noisy)
+    life = sl.generate("salary", date(2024, 12, 1), date(2026, 11, 30), 1)
+    s = sm.series(life.txs, date(2026, 12, 1))
+    fit = sm.LevelShapeFit(s, sm.Spec("mean", 730, calendar=("payday",)))
+    assert fit.pay_next and fit.factors["payday"]["after"] > 1.1
+    # ahead of as_of the usual days count, behind it the real incomes
+    assert all(d.day in (5, 20) for d in fit.pay_next if d > date(2026, 12, 1))
+
+
+def test_season_needs_thirteen_months():
+    v = np.ones(300)
+    days = [AS_OF - timedelta(days=300 - i) for i in range(300)]
+    assert sm._season(days, v) == {}

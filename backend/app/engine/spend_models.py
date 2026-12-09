@@ -16,6 +16,7 @@ from datetime import date, timedelta
 import numpy as np
 
 from app.catalog import FIXED_CATEGORIES
+from app.engine import calendar_features as cal
 
 MAX_DAYS = 800  # the longest history any method reads (a year-ago month needs a little over 13 months)
 
@@ -219,35 +220,82 @@ class Spec:
     level: str = "mean"
     window: int = 90
     weekday: bool = True
-    k: float = 4.0  # shrinkage of calendar factors, in observations
+    k: float = 4.0  # shrinkage of the weekday factors, in observations
+    calendar: tuple[str, ...] = ()  # more day factors: payday, monthpart, holiday, season (engine/calendar_features.py)
+    season_k: float = 1.0  # shrinkage of a month-of-year factor, in years seen
+    long_calendar: bool = False  # payday and month-part factors from the whole history, not only from the window
+
+
+SHRINK = {"payday": 10.0, "monthpart": 10.0, "holiday": 3.0}
+LONG = ("season", "holiday")  # rare days: read from the whole history, not only from the window
 
 
 class LevelShapeFit(Fit):
     """Spending of a day = level x calendar factor of the day x a residual drawn from the history.
 
     The residuals are the window's days divided by their own calendar factor, so a draw keeps the real mix of quiet
-    days and big shopping days; the level sets the scale (mean of the residual pool = 1)."""
+    days and big shopping days; the level sets the scale (mean of the residual pool = 1). Each calendar factor is the
+    mean of its days over the mean of all days, pulled towards 1 when it is seen rarely (`shrink`)."""
 
     def __init__(self, s: Series, spec: Spec):
         self.spec = spec
+        self.as_of = s.as_of
+        self.wd = np.ones(7)
+        self.factors: dict[str, dict] = {}
+        self.pay_hist: list[date] = []
+        self.pay_next: list[date] = []
+        if "payday" in spec.calendar:
+            usual = cal.paydays(s.incomes, s.as_of)
+            if usual:
+                big = max(a for _, a in s.incomes) / 5
+                self.pay_hist = [d for d, a in s.incomes if a >= big]
+                self.pay_next = cal.projected_paydays(usual, s.as_of - timedelta(days=40), s.as_of + timedelta(days=400))
+        all_days, all_values = s.dates(), s.values
+        if "season" in spec.calendar:
+            self.factors["season"] = _season(all_days, all_values, spec.season_k)
+        if "holiday" in spec.calendar and len(all_values):
+            adj = all_values / np.array([self.factor(d) for d in all_days])
+            self.factors["holiday"] = _factors(all_days, adj, cal.holiday_kind, SHRINK["holiday"])
         values = s.tail(spec.window)
         days = s.dates(spec.window)
-        self.wd = np.ones(7)
+        for fam in ("payday", "monthpart"):
+            fv, fd = (all_values, all_days) if spec.long_calendar else (values, days)
+            if fam in spec.calendar and len(fv) and (fam != "payday" or self.pay_hist):
+                adj = fv / np.array([self.factor(d) for d in fd])
+                self.factors[fam] = _factors(fd, adj, lambda d, f=fam: self.key(f, d), SHRINK[fam])
         if spec.weekday and len(values) and values.mean() > 0:
-            m = values.mean()
+            adj = values / np.array([self.factor(d) for d in days])
+            m = adj.mean()
             for w in range(7):
-                obs = values[[d.weekday() == w for d in days]]
-                if len(obs):
+                obs = adj[[d.weekday() == w for d in days]]
+                if len(obs) and m > 0:
                     self.wd[w] = shrink(obs.mean() / m, len(obs), spec.k)
             self.wd /= self.wd.mean()
         f = np.array([self.factor(d) for d in days])
         resid = values / f if len(values) else values
         mean = resid.mean() if len(resid) else 0.0
         self.pool = resid / mean if mean > 0 else np.zeros(len(resid))
-        self.level = level_of(values, spec.level) if mean > 0 else 0.0
+        base = values if not spec.calendar else resid  # task-2 methods keep their level of the raw days
+        self.level = level_of(base, spec.level) if mean > 0 else 0.0
+
+    def key(self, family: str, d: date):
+        if family == "payday":
+            pays = self.pay_hist if d < self.as_of else self.pay_next  # past days: real incomes; ahead: the usual days
+            after = cal.days_after_income(d, pays)
+            return "after" if after is not None and after <= 2 else "other"
+        if family == "monthpart":
+            return cal.month_part(d)
+        if family == "holiday":
+            return cal.holiday_kind(d)
+        if family == "season":
+            return d.month
+        raise ValueError(family)
 
     def factor(self, d: date) -> float:
-        return float(self.wd[d.weekday()])
+        f = float(self.wd[d.weekday()])
+        for fam, table in self.factors.items():
+            f *= table.get(self.key(fam, d), 1.0)
+        return f
 
     def mean(self, days):
         return np.array([self.level * self.factor(d) for d in days])
@@ -258,6 +306,36 @@ class LevelShapeFit(Fit):
         u = rng.random((n, len(days)))
         f = self.mean(days)
         return _pick(self.pool, u) * f
+
+
+def _factors(days: list[date], values: np.ndarray, key, k: float) -> dict:
+    """Mean of each key's days over the mean of all days, shrunk to 1 by k observations."""
+    m = values.mean() if len(values) else 0.0
+    if m <= 0:
+        return {}
+    groups: dict = {}
+    for d, v in zip(days, values, strict=True):
+        groups.setdefault(key(d), []).append(v)
+    return {g: shrink(float(np.mean(v)) / m, len(v), k) for g, v in groups.items()}
+
+
+def _season(days: list[date], values: np.ndarray, k: float = 1.0) -> dict:
+    """Month of the year: each complete month against the 12 months around it (so the trend of prices and habits does
+    not count as season), averaged over the years and pulled to 1. Needs 13 months, else no factor."""
+    months: dict[tuple[int, int], list[float]] = {}
+    for d, v in zip(days, values, strict=True):
+        months.setdefault((d.year, d.month), []).append(v)
+    complete = [ym for ym, v in months.items() if len(v) >= 28]
+    complete.sort()
+    if len(complete) < 13:
+        return {}
+    mean = {ym: float(np.mean(months[ym])) for ym in complete}
+    ratios: dict[int, list[float]] = {}
+    for i, ym in enumerate(complete):
+        around = [mean[x] for x in complete[max(0, i - 6):i + 6] if x != ym]
+        if len(around) >= 10 and np.mean(around) > 0:
+            ratios.setdefault(ym[1], []).append(mean[ym] / float(np.mean(around)))
+    return {m: shrink(float(np.mean(r)), len(r), k) for m, r in ratios.items()}
 
 
 def level_method(name: str, spec: Spec, note: str) -> Method:
@@ -274,6 +352,19 @@ level_method("trim5_90d", Spec("trim5", 90), "среднее без 5% самы�
 level_method("trim10_90d", Spec("trim10", 90), "среднее без 10% самых дорогих дней × форма недели")
 for _hl in (2, 4, 8):
     level_method(f"ewm{_hl}w_180d", Spec(f"ewm{_hl}", 180), f"недельные суммы с полураспадом {_hl} нед. × форма недели")
+
+for _name, _cal, _note in (
+        ("cal_flat", (), "уровень за 90 дней без календаря"),
+        ("cal_week", (), "уровень × день недели"),
+        ("cal_week_pay", ("payday",), "+ три дня после дохода"),
+        ("cal_week_month", ("monthpart",), "+ начало/конец месяца"),
+        ("cal_week_holiday", ("holiday",), "+ праздники РК и канун"),
+        ("cal_week_season", ("season",), "+ месяц года (если история ≥ 13 мес.)"),
+        ("cal_all", ("payday", "monthpart", "holiday", "season"), "+ все календарные признаки")):
+    level_method(_name, Spec("mean", 90, weekday=_name != "cal_flat", calendar=_cal or ("none",)), _note)
+
+level_method("cal_week_pay_long", Spec("mean", 90, calendar=("payday",), long_calendar=True), "+ дни после дохода, оценка по всей истории")
+level_method("cal_week_season_k3", Spec("mean", 90, calendar=("season",), season_k=3.0), "+ месяц года, сильнее сжатие к 1 (k = 3 года)")
 
 DEFAULT = BASELINE  # the method of the app; changed only after a backtest win (synthetic and real history)
 

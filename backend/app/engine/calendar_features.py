@@ -64,13 +64,20 @@ def paydays(incomes: list[tuple[date, float]], as_of: date, months: int = 3) -> 
     if not recent:
         return []
     big = max(a for _, a in recent) / 5
-    hits: dict[int, set[tuple[int, int]]] = {}
-    for d, a in recent:
+    clusters: list[list[date]] = []
+    for d, a in sorted(recent, key=lambda x: x[0].day):
         if a < big:
             continue
-        key = next((k for k in hits if abs(k - d.day) <= 2), d.day)
-        hits.setdefault(key, set()).add((d.year, d.month))
-    return sorted(k for k, m in hits.items() if len(m) >= 2)
+        if clusters and d.day - clusters[-1][-1].day <= 2:
+            clusters[-1].append(d)
+        else:
+            clusters.append([d])
+    out = []
+    for c in clusters:
+        if len({(d.year, d.month) for d in c}) >= 2:
+            days = [d.day for d in c]
+            out.append(max(set(days), key=lambda x: (days.count(x), x)))  # the usual day (the latest on a tie)
+    return sorted(out)
 
 
 def days_after_income(d: date, income_days: list[date]) -> int | None:
