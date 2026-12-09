@@ -15,6 +15,9 @@ import appCss from "../styles.css?url";
 import { useSession } from "@/lib/auth";
 import { AnalyticsGate } from "@/components/AnalyticsGate";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { UpdateBanner } from "@/components/UpdateBanner";
+import { listenForInstall, registerServiceWorker } from "@/lib/pwa";
+import { InstallNudge } from "@/components/navigator/InstallPrompt";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { reportError, watchErrors } from "@/lib/error-report";
@@ -84,6 +87,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Загрузите выписку банка и узнайте, какие финансовые проблемы могут возникнуть и как ваши решения влияют на устойчивость.",
       },
+      // installed app (public/manifest.webmanifest): the top of the window matches the white page
+      { name: "theme-color", content: "#ffffff" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Navigator" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -96,6 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -130,6 +140,10 @@ function RootComponent() {
   const userId = session === undefined ? undefined : (session?.user.id ?? null);
   const shown = useRef<string | null | undefined>(undefined);
   useEffect(() => watchErrors(), []);
+  useEffect(() => {
+    listenForInstall();
+    registerServiceWorker();
+  }, []);
   // answers of one user are never shown to the next one in the same tab
   useLayoutEffect(() => {
     if (shown.current !== undefined && shown.current !== userId) queryClient.clear();
@@ -142,6 +156,10 @@ function RootComponent() {
       <ImpersonationBanner />
       <Outlet />
       <ConnectionBanner />
+      <div className="nav-notices">
+        <UpdateBanner />
+        <InstallNudge />
+      </div>
       <AnalyticsGate />
     </QueryClientProvider>
   );

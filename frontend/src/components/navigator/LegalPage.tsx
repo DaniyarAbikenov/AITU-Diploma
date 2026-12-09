@@ -1,9 +1,19 @@
+import { ArrowLeft } from "lucide-react";
 import type { LegalDoc } from "@/i18n/legal";
+import { ru } from "@/i18n/ru";
+import { goBack } from "@/lib/pwa";
 import { PublicFrame } from "./PublicFrame";
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
-    <PublicFrame>
+    <PublicFrame
+      actions={
+        // an installed window has no back button: this page is often opened from the consent question
+        <button type="button" className="nav-secondary nav-standalone-only" onClick={() => goBack()}>
+          <ArrowLeft size={16} aria-hidden="true" /> {ru.pwa.back}
+        </button>
+      }
+    >
       <article className="nav-panel nav-legal">
         <h1>{doc.title}</h1>
         <p className="nav-small">Редакция: {doc.updated}</p>

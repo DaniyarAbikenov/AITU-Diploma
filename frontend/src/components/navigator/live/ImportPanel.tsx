@@ -18,7 +18,17 @@ const BANKS = ["Kaspi Bank", "Halyk Bank", "Freedom Bank", "ForteBank", "Eurasia
 
 /** PDF statement import: read → preview with the target account (number from the header or the user's choice) →
  * confirm → report. Nothing is written before the confirmation. */
-export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) {
+export function ImportPanel({
+  onDone,
+  initialFile,
+  initialError,
+}: {
+  onDone?: (r: ImportReport) => void;
+  /** A PDF sent from another app: read at once, imported only after the usual confirmation. */
+  initialFile?: File | null;
+  /** Why a file sent from another app was not taken (not a PDF, too big). */
+  initialError?: string | null;
+}) {
   const qc = useQueryClient();
   const own = useQuery(q.accounts); // the type of an account («депозит» or «обычный счёт») is not in the preview
   const [bank, setBank] = useState(BANKS[0]),
@@ -27,7 +37,7 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
     [preview, setPreview] = useState<ImportPreview | null>(null),
     [target, setTarget] = useState("new"),
     [report, setReport] = useState<ImportReport | null>(null),
-    [tooBig, setTooBig] = useState<string | null>(null),
+    [tooBig, setTooBig] = useState<string | null>(initialError ?? null),
     [slow, setSlow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   /** Only the bank chosen from our list, the outcome and how long it took: nothing from the file. */
@@ -73,6 +83,13 @@ export function ImportPanel({ onDone }: { onDone?: (r: ImportReport) => void }) 
     setFile(f);
     read.mutate(f);
   };
+  const taken = useRef<File | null>(null);
+  useEffect(() => {
+    if (!initialFile || taken.current === initialFile) return;
+    taken.current = initialFile;
+    start(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per file; start() is a fresh closure every render
+  }, [initialFile]);
   const busy = read.isPending || run.isPending;
   useEffect(() => {
     setSlow(false);

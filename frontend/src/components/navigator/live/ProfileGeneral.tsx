@@ -8,6 +8,8 @@ import { ru } from "@/i18n/ru";
 import { Panel } from "../shared";
 import { FormError } from "./forms";
 import { CityPicker } from "../CityPicker";
+import { InstallButton } from "../InstallPrompt";
+import { useInstallWay } from "@/lib/pwa";
 
 const t = ru.live.profile;
 const p = ru.prof;
@@ -204,7 +206,22 @@ export function GeneralSection({
           <FormError error={save.error} />
         </form>
       </Panel>
+      <InstallPanel />
     </>
+  );
+}
+
+/** «Установить приложение»: always here while this browser can install it (not in an installed window). */
+function InstallPanel() {
+  const way = useInstallWay();
+  if (!way) return null;
+  return (
+    <Panel title={ru.pwa.installTitle}>
+      <p className="nav-small">{ru.pwa.installText}</p>
+      <div className="nav-actions">
+        <InstallButton className="nav-secondary" />
+      </div>
+    </Panel>
   );
 }
 

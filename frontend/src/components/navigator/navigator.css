@@ -1121,3 +1121,131 @@
   border-color: var(--nv-on-deep);
   color: var(--nv-rail);
 }
+
+/* Notices of the installed app (components/UpdateBanner.tsx, navigator/InstallPrompt.tsx): at the top, under the
+   offline notice, away from the bottom bar, the round plus and the consent question in the corner. */
+.nav-notices {
+  position: fixed;
+  top: calc(52px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  pointer-events: none;
+}
+.nav-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  font-size: 14px;
+  pointer-events: auto;
+}
+.nav-notice > div {
+  display: flex;
+  gap: 8px;
+}
+.nav-notice button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-notice .nav-notice-yes {
+  background: var(--nv-on-deep);
+  border-color: var(--nv-on-deep);
+  color: var(--nv-rail);
+  font-weight: 600;
+}
+.nav-install-steps {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  list-style: decimal;
+  line-height: 1.6;
+}
+.nav-install-steps svg {
+  vertical-align: -3px;
+}
+
+/* Safe areas of phones with a notch or rounded corners: an installed app fills the whole screen, in landscape too.
+   env() is 0 on other screens, so nothing moves on a desktop. */
+.navigator .nav-rail {
+  width: calc(232px + env(safe-area-inset-left));
+  padding-top: calc(22px + env(safe-area-inset-top));
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  padding-left: calc(14px + env(safe-area-inset-left));
+}
+.navigator .nav-workspace {
+  margin-left: calc(232px + env(safe-area-inset-left));
+  padding-right: env(safe-area-inset-right);
+}
+.navigator .nav-modebar {
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
+.navigator .nav-toast {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.nav-consent {
+  right: calc(12px + env(safe-area-inset-right));
+}
+.navigator.nav-public {
+  padding: calc(28px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+@media (max-width: 900px) {
+  .navigator .nav-rail {
+    width: calc(92px + env(safe-area-inset-left));
+    padding-top: calc(18px + env(safe-area-inset-top));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    padding-left: calc(6px + env(safe-area-inset-left));
+  }
+  .navigator .nav-workspace {
+    margin-left: calc(92px + env(safe-area-inset-left));
+  }
+  .navigator .nav-modebar {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 650px) {
+  .navigator .nav-workspace {
+    margin-left: 0;
+    padding-left: env(safe-area-inset-left);
+  }
+  .navigator .nav-modebar {
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  .navigator .nav-bar {
+    padding-right: calc(4px + env(safe-area-inset-right));
+    padding-left: calc(4px + env(safe-area-inset-left));
+  }
+  .navigator .nav-toast {
+    bottom: calc(85px + env(safe-area-inset-bottom));
+  }
+  .navigator.nav-more {
+    padding-right: calc(16px + env(safe-area-inset-right));
+    padding-left: calc(16px + env(safe-area-inset-left));
+  }
+}
+
+/* Only in an installed window, which has no back button of its own (LegalPage). */
+.nav-standalone-only {
+  display: none;
+}
+@media (display-mode: standalone) {
+  .nav-standalone-only {
+    display: inline-flex;
+  }
+}

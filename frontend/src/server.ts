@@ -39,6 +39,8 @@ function withSecurityHeaders(response: Response, nonce: string): Response {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:", // blob: the picked profile photo before it is shrunk
     `connect-src 'self'${origin}${gaSend}`,
+    "worker-src 'self'", // public/sw.js of the installed app
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -84,6 +86,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // a PDF shared from another app before the service worker took over: open the import, do not read the body
+    if (request.method === "POST" && new URL(request.url).pathname === "/share-target")
+      return new Response(null, {
+        status: 303,
+        headers: { Location: "/navigator?tab=transactions&import=1", "Cache-Control": "no-store" },
+      });
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
     try {
       request.headers.set(NONCE_HEADER, nonce); // read by getRouter; replaces what a client sent

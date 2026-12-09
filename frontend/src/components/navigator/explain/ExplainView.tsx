@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { goBack } from "@/lib/pwa";
 import { ArrowLeft } from "lucide-react";
 import { q } from "@/api/client";
 import type { Explain, ExplainInput, ExplainRef } from "@/api/types";
@@ -90,7 +91,7 @@ export function ExplainView({ go }: { go: (t: Tab) => void }) {
     enabled: !!target,
   });
   const back = (
-    <button type="button" className="nav-text-button nx-back" onClick={() => window.history.back()}>
+    <button type="button" className="nav-text-button nx-back" onClick={() => goBack("/navigator")}>
       <ArrowLeft size={16} /> {t.back}
     </button>
   );

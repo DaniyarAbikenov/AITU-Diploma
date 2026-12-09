@@ -8,11 +8,13 @@ import { demoEnabled } from "@/lib/env";
 import { trackScreen } from "@/lib/analytics";
 import { formatDay, liveSnapshot } from "@/lib/navigator-live";
 import { setProfileZone, todayIn } from "@/lib/safe-to-spend";
+import { useSession } from "@/lib/auth";
+import { clearSharedFile, hasSharedFile, takeSharedFile } from "@/lib/shared-file";
 import { dataFreshness, type Freshness } from "@/lib/data-freshness";
 import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { type Tab } from "../model";
-import { useUrlTab } from "../url-state";
+import { tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
 import { ExplainContext } from "../explain/context";
 import { ExplainView } from "../explain/ExplainView";
@@ -38,6 +40,7 @@ import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
 import { TxDialog } from "./forms";
 import { Tour } from "../tour/Tour";
+import { useInstallNudgeAllowed } from "../InstallPrompt";
 import { useTour } from "../tour/useTour";
 import type { LiveGoal, LiveProps } from "./types";
 
@@ -81,7 +84,45 @@ export function LiveNavigator({
     quiet: (moneyQ.data?.expected?.deficit ?? 0) > 0 || tour.open || meQ.data?.tourDone === false,
     notify: setToast,
   });
-  const [txOpen, setTxOpen] = useState(false);
+  // ?add=1 (shortcut «Добавить операцию» of the installed app) opens the new operation once the data is here
+  const addAsked = useOnceParam("add") === "1";
+  const [txOpen, setTxOpen] = useState(addAsked);
+  // a PDF sent from another app (manifest share_target): taken once the user's data is here, then the import
+  // opens with it; an observer and an administrator in someone else's account never see it
+  const session = useSession();
+  const [shared, setShared] = useState<File | null>(null),
+    [shareWaits, setShareWaits] = useState(false);
+  const canImport = !session?.back && session?.user.role !== "observer";
+  const tourPending = tour.open || meQ.data?.tourDone === false;
+  useEffect(() => {
+    if (!signedIn) {
+      void hasSharedFile().then(setShareWaits);
+      return;
+    }
+    if (!meQ.isSuccess) return;
+    if (!canImport) {
+      void clearSharedFile();
+      return;
+    }
+    // the first tour moves between views: the file waits until it is over
+    if (tourPending) return;
+    // no cancel flag: the record is already removed when it is read, the file must not be lost
+    void takeSharedFile().then((file) => {
+      if (!file) return;
+      setShared(file);
+      if (tabFromUrl() !== "transactions") setTab("transactions");
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per sign-in
+  }, [signedIn, meQ.isSuccess, canImport, tourPending]);
+  // the install notice appears by itself only here: signed in, the data loaded, no tour, the person's own account
+  useInstallNudgeAllowed(
+    signedIn &&
+      meQ.isSuccess &&
+      !tour.open &&
+      meQ.data?.tourDone !== false &&
+      !session?.back &&
+      !meQ.data?.mustChangePassword,
+  );
   const fresh: { value?: Freshness } = {};
   const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
     <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
@@ -119,6 +160,11 @@ export function LiveNavigator({
       "",
       ru.footer.live("—"),
       <Panel title={ru.auth.title}>
+        {(shareWaits || /[?&]shared=1/.test(window.location.search)) && (
+          <p>
+            <strong>{ru.pwa.signInToImport}</strong>
+          </p>
+        )}
         <p>{ru.auth.text}</p>
         <div className="nav-actions">
           <a className="nav-primary" href="/login?next=/navigator">
@@ -186,7 +232,9 @@ export function LiveNavigator({
       {tab === "dates" && <LiveDates {...props} />}
       {tab === "payments" && <LivePlanPayments {...props} />}
       {tab === "goals" && <LiveGoals {...props} />}
-      {tab === "transactions" && <LiveTransactions {...props} />}
+      {tab === "transactions" && (
+        <LiveTransactions {...props} sharedFile={shared} onSharedTaken={() => setShared(null)} />
+      )}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "debts" && <LiveDebts {...props} />}
       {tab === "reserve" && <LiveReserve go={go} notify={setToast} today={today} />}

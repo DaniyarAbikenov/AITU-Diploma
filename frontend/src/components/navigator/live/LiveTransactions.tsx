@@ -16,11 +16,12 @@ import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen } from "../screens/OperationsScreen";
 import { CategoriesPanel } from "./Categories";
-import { useUrlParam } from "../url-state";
+import { useOnceParam, useUrlParam } from "../url-state";
 import { accountLabel } from "./account-label";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
 import { ImportPanel } from "./ImportPanel";
+import { shareProblemOf } from "@/lib/shared-file";
 import { CompareMonths, ReviewPanel, RulesPanel, TransferPairsPanel } from "./LiveDataTools";
 import type { LiveProps } from "./types";
 
@@ -30,7 +31,18 @@ const KINDS = Object.keys(ru.txKind) as TxKind[];
 const isTransfer = (k: TxKind) => k === "transfer_own" || k === "transfer_third_party";
 const ALL = "all";
 
-export function LiveTransactions({ accounts, today, notify }: LiveProps) {
+export function LiveTransactions({
+  accounts,
+  today,
+  notify,
+  sharedFile,
+  onSharedTaken,
+}: LiveProps & {
+  /** A PDF sent from another app (lib/shared-file.ts): goes to the import with its usual preview. */
+  sharedFile?: File | null;
+  /** The import has the file in memory: it is not handed over again when this screen opens next time. */
+  onSharedTaken?: () => void;
+}) {
   const months = useMemo(() => recentMonths(today), [today]);
   // the filters live in the address (?month=&bank=&account=&kind=&q=&review=1): a link from a hint arrives with them set
   const [monthParam, setMonth] = useUrlParam("month", months[0]),
@@ -42,8 +54,21 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
     [opId, setOpId] = useUrlParam("op");
   const month = monthParam === ALL || months.includes(monthParam) ? monthParam : months[0];
   const kind = kindParam === "transfers" || KINDS.includes(kindParam as TxKind) ? kindParam : "";
+  // ?import=1: the shortcut «Загрузить выписку» of the installed app opens the import right away
+  const importAsked = useOnceParam("import") === "1",
+    shareError = shareProblemOf(useOnceParam("share_error"));
+  useOnceParam("shared"); // the worker's mark that a file came; the file itself is in IndexedDB
   const [picked, setPicked] = useState<Transaction | null>(null),
-    [importing, setImporting] = useState(false);
+    [importing, setImporting] = useState(importAsked || !!sharedFile),
+    [handed, setHanded] = useState<File | null>(sharedFile ?? null);
+  useEffect(() => {
+    if (!sharedFile) return;
+    // kept here while this screen is open; the navigator lets it go, so it is not handed over twice
+    setHanded(sharedFile);
+    setImporting(true);
+    onSharedTaken?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per file
+  }, [sharedFile]);
   const everything = month === ALL;
   // the comparison needs a real month: for "all months" it takes the latest one with data
   const compareMonth = (everything ? months[0] : month) ?? "";
@@ -137,7 +162,10 @@ export function LiveTransactions({ accounts, today, notify }: LiveProps) {
               </button>
             </div>
             {(importing || (!query.isPending && month === months[0] && !query.data?.length)) && (
-              <ImportPanel />
+              <ImportPanel
+                initialFile={handed}
+                initialError={shareError ? ru.pwa.shareError[shareError] : null}
+              />
             )}
           </>
         }
