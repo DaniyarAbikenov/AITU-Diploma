@@ -81,6 +81,11 @@ function Balance() {
         ) : (
           <>
             <Preliminary />
+            {d.shortHistory && (
+              <p className="nav-small">
+                <span className="nav-pill warn">{t.shortHistoryPill}</span> {t.shortHistory(d.historyDays ?? 0)}
+              </p>
+            )}
             <FanChart
               points={d.days}
               riskDates={d.riskDays.map((r) => r.date)}
@@ -97,7 +102,7 @@ function Balance() {
               </p>
             )}
             {!!d.uncoveredMonthly && <p className="nav-small">{t.uncovered(money(d.uncoveredMonthly))}</p>}
-            {d.quality && d.quality.intervalCoverage["30"] != null && (
+            {d.quality && !d.shortHistory && d.quality.intervalCoverage["30"] != null && (
               <p className="nav-small">
                 {t.quality(
                   formatPercent(d.quality.wape30),

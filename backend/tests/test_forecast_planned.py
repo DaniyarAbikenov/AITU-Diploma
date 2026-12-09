@@ -74,3 +74,16 @@ def test_cash_gap_and_exchange_rate_scenario(client, new_user):
     r = client.post(f"{API}/scenarios/run", headers=h, json={"shocks": [{"type": "fx", "value": 10}], "days": 30})
     assert r.status_code == 200, r.text
     assert (r.json()["base"][-1]["p50"], r.json()["scenario"][-1]["p50"]) == (-410_000, -551_000)
+
+
+def test_a_new_user_sees_that_the_history_is_short(client, new_user):
+    h = new_user
+    acc = _setup(client, h)
+    for i in range(1, 11):
+        r = client.post(f"{API}/transactions", headers=h, json={
+            "date": (as_of() - timedelta(days=i)).isoformat(), "amount": -3000, "currency": "KZT", "accountId": acc,
+            "categoryId": "food", "merchant": "Магазин"})
+        assert r.status_code in (200, 201), r.text
+    f = _forecast(client, h)
+    assert f["shortHistory"] is True and 10 <= f["historyDays"] < 30
+    assert f["quality"] is None  # the backtest numbers hold for a long history only

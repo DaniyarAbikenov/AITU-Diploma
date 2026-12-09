@@ -101,7 +101,8 @@ def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(curre
                               history=out["history"], historyDaily=out["history_daily"],
                               uncoveredMonthly=out["uncovered_monthly"],
                               quality=calibration.quality_of(ctx.spend_model)
-                              if out["spend_basis"] == "history" and ctx.calibrate else None)
+                              if out["spend_basis"] == "history" and ctx.calibrate and not out["short_history"] else None,
+                              historyDays=out["history_days"], shortHistory=out["short_history"])
 
 
 @router.get("/resilience", response_model=ResilienceOut)

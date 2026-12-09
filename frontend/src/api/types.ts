@@ -109,6 +109,8 @@ export interface BalanceForecast extends Forecasted {
   uncoveredMonthly?: number;
   /** How the spending method did on the backtest (held-out synthetic lives, not this user's data); null for "stated". */
   quality?: ForecastQuality | null;
+  /** Days of operations the everyday spending comes from; shortHistory: under 30 of them, a rough forecast. */
+  historyDays?: number; shortHistory?: boolean;
 }
 export interface ForecastQuality {
   method: string; version: string; source: string; origins: number; baseline: string | null;

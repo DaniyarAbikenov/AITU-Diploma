@@ -7,6 +7,7 @@ import numpy as np
 
 from app.catalog import FIXED_CATEGORIES
 from app.engine import montecarlo as mc
+from app.engine import spend_models
 from app.services.ledger import MIN_SPEND_DAYS, Context, add_months, clamp_day, month_key
 
 
@@ -71,6 +72,11 @@ def _drivers(ctx: Context, key: str, prev_key: str, day: int, dim: int) -> list[
     return [d for d in out if d[1] != 0][:3]
 
 
+# Below this many days of operations the everyday spending is guessed from a few weeks: on the backtest the error of
+# the 30-day sum is 34-39% and the 80% band holds the truth about half the time (evaluation/results/README.md, task 9).
+SHORT_HISTORY_DAYS = 30
+
+
 def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
     paths = mc.simulate(ctx, days, n, seed_for(user_id, ctx))
     points = mc.percentile_points(ctx, paths)
@@ -96,6 +102,8 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
         history = mc.percentile_points(ctx, mc.simulate(replace(ctx, planned_daily=None), days, n, seed_for(user_id, ctx)))
     stated = ctx.planned_daily is not None
     daily = ctx.planned_daily if stated else float(ctx.var_all.mean()) if len(ctx.var_all) else 0.0
+    seen = spend_models.series(ctx.txs, ctx.as_of).n
     return {"points": points, "risk_days": risk_days, "payments": payments, "paths": paths, "history": history,
+            "history_days": seen, "short_history": not stated and seen < SHORT_HISTORY_DAYS,
             "uncovered_monthly": round(ctx.uncovered_fixed), "spend_basis": "stated" if stated else "history", "daily_spend": round(daily),
             "history_daily": round(float(ctx.var_all.mean())) if history else None}

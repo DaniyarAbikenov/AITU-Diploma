@@ -270,10 +270,12 @@
    "days": "[BalancePointOut]",
    "history": "[BalancePointOut] | null?",
    "historyDaily": "integer | null | number?",
+   "historyDays": "integer?",
    "model_version": "string",
    "payments": "[PaymentOut]",
    "quality": "ForecastQualityOut | null?",
    "riskDays": "[RiskDay]",
+   "shortHistory": "boolean?",
    "spendBasis": "enum(history,stated)?",
    "uncoveredMonthly": "integer | number?"
   },
