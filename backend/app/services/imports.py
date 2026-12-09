@@ -1,7 +1,9 @@
 """Statement import pipeline: accounts -> dedup -> categorization -> internal transfers -> recurring detection."""
 import hashlib
+import re
 from collections import Counter, defaultdict
 from datetime import date
+from types import SimpleNamespace
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
@@ -75,12 +77,64 @@ def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, targ
                       confirmed=False)
         db.add(acc)
         db.flush()
+    else:
+        _fix_misread_deposit(acc, parsed.account_name)
     # a number from the header upgrades a name-based key; a key never changes when the account is renamed
     if acc.statement_key is None or (parsed.account_mask and acc.number_mask is None):
         acc.statement_key = fit(parsed.statement_key, Account.statement_key)
     if parsed.account_mask and acc.number_mask is None:
         acc.number_mask = parsed.account_mask
     return acc
+
+
+MISREAD_DEPOSIT_NAME = "Kaspi Gold"
+# Before the parser knew the running-balance column of a Kaspi deposit statement, the balance after each operation
+# was glued to its description: "Перевод: Перевод на карту на kaspi.kz 58 164,61 ₸", and the page footer to the
+# last operation of the statement.
+BALANCE_TAIL = re.compile(r" +(\d{1,3}(?: \d{3})*),(\d{2}) ₸$")
+FOOTER_TAIL = ' АО "Kaspi Bank"'
+
+
+def _fix_misread_deposit(acc: Account, statement_name: str) -> bool:
+    """A Kaspi deposit statement was once read as "Kaspi Gold" (its details mention the card), so the deposit
+    became a current account. Fixed only while the account keeps that name and type: a user's choice stays."""
+    if acc.name == MISREAD_DEPOSIT_NAME and acc.kind == "current" and guess_kind(statement_name) == "deposit":
+        acc.name, acc.kind = statement_name, "deposit"
+        return True
+    return False
+
+
+def backfill_deposit_balances(db: Session) -> int:
+    """Kaspi deposit statements imported before the fix: strip the glued balance from the descriptions (and
+    recompute their dedup keys, so uploading the statement again adds no copies), make the account a deposit and
+    give it its last printed balance when it has none. Idempotent."""
+    rows = db.scalars(select(Transaction).join(Account, Account.id == Transaction.account_id).where(
+        Account.bank == "Kaspi Bank", Transaction.source != "manual",
+        or_(Transaction.merchant.endswith(" ₸"), Transaction.merchant.contains(FOOTER_TAIL))).order_by(Transaction.id)).all()
+    last: dict[int, tuple[date, int]] = {}
+    for t in rows:
+        merchant = t.merchant.split(FOOTER_TAIL)[0]
+        m = BALANCE_TAIL.search(merchant)
+        if not m or merchant.partition(": ")[0] not in ("Пополнение", "Перевод", "Вознаграждение", "Снятие", "Платеж", "Разное"):
+            continue
+        t.merchant = merchant[:m.start()]
+        balance = int(m.group(1).replace(" ", "")) * 100 + int(m.group(2))
+        if t.account_id not in last or t.booked_on >= last[t.account_id][0]:  # rows are stored in statement order
+            last[t.account_id] = (t.booked_on, balance)
+    for account_id, (day, balance) in last.items():
+        acc = db.get(Account, account_id)
+        _fix_misread_deposit(acc, "Kaspi Депозит")
+        seen: Counter = Counter()
+        for t in db.scalars(select(Transaction).where(Transaction.account_id == acc.id, Transaction.source != "manual")
+                            .order_by(Transaction.id)):
+            base = (t.booked_on, t.amount_minor, t.merchant)
+            row = SimpleNamespace(ref=None, booked_on=t.booked_on, amount_minor=t.amount_minor, merchant=t.merchant)
+            t.dedup_key = dedup_key(acc.user_id, acc.id, row, seen[base])
+            seen[base] += 1
+        if latest_checkpoint(db, acc) is None:
+            add_checkpoint(db, acc, balance, day, "statement")
+    db.commit()
+    return len(last)
 
 
 def backfill_statement_keys(db: Session) -> int:

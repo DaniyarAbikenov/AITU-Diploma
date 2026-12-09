@@ -105,3 +105,57 @@ def build_pdf(opening: str = OPENING, closing: str = CLOSING, many: int = 0, cer
                 footer()
     c.save()
     return buf.getvalue()
+
+
+DEPOSIT_ROWS = [  # date, amount, operation, details, balance after it
+    ("01.09.26", "+50 000,00 ₸", "Пополнение", "С Kaspi Gold через kaspi.kz", "51 000,00 ₸"),
+    ("02.09.26", "-3 000,00 ₸", "Перевод", "Перевод на карту на kaspi.kz", "48 000,00 ₸"),
+    ("02.09.26", "-3 000,00 ₸", "Перевод", "Перевод на карту на kaspi.kz", "45 000,00 ₸"),
+    ("03.09.26", "+512,50 ₸", "Вознаграждение", "Проценты по Kaspi Депозиту", "45 512,50 ₸"),
+]
+
+
+def build_deposit_pdf(closing: str = "45 512,50") -> bytes:
+    """A Kaspi deposit statement: balances without a sign ("На Депозите 03.09.26: ..."), the period and the
+    contract on the right, and a fifth table column with the balance after every operation."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.pdfgen import canvas
+
+    pdfmetrics.registerFont(TTFont("DejaVu", FONT))
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=(595, HEIGHT))
+
+    def text(x: float, top: float, s: str, size: int = 9) -> None:
+        c.setFont("DejaVu", size)
+        c.drawString(x, HEIGHT - top, s)
+
+    def right(x1: float, top: float, s: str) -> None:
+        text(x1 - pdfmetrics.stringWidth(s, "DejaVu", 9), top, s)
+
+    text(40, 60, "ВЫПИСКА", 12)
+    text(40, 78, "По Депозиту за период с 01.09.26 по 04.09.26")
+    text(40, 100, "Тестов")
+    text(280, 100, "Номер договора: D0000000000-001")
+    text(280, 114, "Номер счета:")
+    text(280, 128, "KZ00722RD00000004444")
+    text(40, 142, f"На Депозите 04.09.26: {closing} ₸")
+    text(280, 142, "Валюта счета: теңге")
+    text(50, 160, "Эффективная ставка")
+    text(272, 160, "Дата открытия: 01.08.2026")
+    text(40, 190, "Краткое содержание операций по депозиту:")
+    text(40, 204, "На Депозите 01.09.26 1 000,00 ₸")
+    text(40, 218, f"На Депозите 04.09.26 {closing} ₸")
+    for x, word in ((64, "Дата"), (153, "Сумма"), (200, "Операция"), (276, "Детали"), (487, "На"), (503, "Депозите")):
+        text(x, 250, word)
+    top = 270
+    for d, amount, op, details, balance in DEPOSIT_ROWS:
+        text(57, top, d)
+        right(185, top, amount)
+        text(200, top, op, 8)
+        text(276, top, details, 8)
+        right(547, top, balance)
+        top += 30
+    text(40, 780, "АО \"Kaspi Bank\", БИК CASPKZKA www.kaspi.kz", 8)
+    c.save()
+    return buf.getvalue()

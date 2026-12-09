@@ -153,3 +153,41 @@ def test_topups_of_savings_count_as_spending_by_the_users_rules(client):
     client.delete(f"{API}/savings-masks/{masks.json()[0]['id']}", headers=h)
     client.patch(f"{API}/accounts/{dep['id']}", headers=h, json={"countTopups": False})
     assert expense()["expense"] == before["expense"]
+
+
+def test_deposit_imported_before_the_fix_is_repaired_and_not_duplicated(client):
+    """Old import of a deposit statement: account "Kaspi Gold" (current), balance glued to the descriptions and the
+    footer to the last one, no checkpoint. The startup backfill cleans it, and the same statement read by the fixed
+    parser then adds no copies."""
+    from app.parsers.base import ParsedRow, ParsedStatement
+    from app.services import imports
+    from app.services.accounts import latest_checkpoint
+
+    _, email = _user(client)
+    glued = ["Пополнение: С Kaspi Gold через kaspi.kz 51 000,00 ₸", "Перевод: Перевод на карту на kaspi.kz 48 000,00 ₸",
+             "Перевод: Перевод на карту на kaspi.kz 45 000,00 ₸",
+             'Вознаграждение: Проценты по Kaspi Депозиту 45 512,50 ₸ АО "Kaspi Bank", БИК CASPKZKA www.kaspi.kz']
+    days = [date(2026, 9, 1), date(2026, 9, 2), date(2026, 9, 2), date(2026, 9, 3)]
+    amounts = [5_000_000, -300_000, -300_000, 51_250]
+
+    def statement(merchants, name):
+        return ParsedStatement(bank="Kaspi Bank", account_name=name, account_mask="*4444",
+                               rows=[ParsedRow(d, a, m, internal=i < 3) for i, (d, a, m) in enumerate(zip(days, amounts, merchants, strict=True))])
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).one()
+        old = imports.import_statement(db, user, statement(glued, "Kaspi Gold"), "pdf")
+        acc_id = old.account_id
+        assert db.get(Account, acc_id).kind == "current"
+        imports.backfill_deposit_balances(db)
+        imports.backfill_deposit_balances(db)  # idempotent
+        acc = db.get(Account, acc_id)
+        assert (acc.name, acc.kind) == ("Kaspi Депозит", "deposit")
+        cp = latest_checkpoint(db, acc)
+        assert (cp.balance_minor, cp.as_of) == (4_551_250, date(2026, 9, 3)) and acc.balance_minor == 4_551_250
+        merchants = [t.merchant for t in db.query(Transaction).filter(Transaction.account_id == acc_id).order_by(Transaction.id)]
+        clean = ["Пополнение: С Kaspi Gold через kaspi.kz", "Перевод: Перевод на карту на kaspi.kz",
+                 "Перевод: Перевод на карту на kaspi.kz", "Вознаграждение: Проценты по Kaspi Депозиту"]
+        assert merchants == clean
+        again = imports.import_statement(db, user, statement(clean, "Kaspi Депозит"), "pdf")
+        assert again.account_id == acc_id and again.parsed == 0
