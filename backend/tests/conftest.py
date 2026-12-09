@@ -27,6 +27,9 @@ API = "/api/v1"
 @pytest.fixture(scope="session")
 def client():
     with TestClient(app) as c:
+        # the tests sign in with Bearer tokens (taken from the cookie a sign-in sets): a cookie kept by the client
+        # would sign in every later request too. tests/test_cookie_session.py checks the cookie itself.
+        c.event_hooks["response"].append(lambda _: c.cookies.clear())
         yield c
 
 
@@ -34,7 +37,7 @@ def client():
 def auth(client):
     r = client.post(f"{API}/auth/login", json=DEMO)
     assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 @pytest.fixture()
@@ -45,4 +48,4 @@ def new_user(client):
     email = f"user-{uuid.uuid4().hex[:8]}@example.com"
     r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Тест"})
     assert r.status_code == 201, r.text
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}

@@ -12,7 +12,7 @@ from tests.conftest import API
 def h(client):
     r = client.post(f"{API}/auth/register", json={"email": f"pt-{uuid.uuid4().hex[:8]}@example.com",
                                                  "password": "secret-test-12", "name": "Тест"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def sync(client, h):

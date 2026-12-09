@@ -9,7 +9,7 @@ from tests.conftest import API
 @pytest.fixture()
 def h(client):
     r = client.post(f"{API}/auth/register", json={"email": f"b-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Т"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def basis(client, h, month=None):
@@ -182,7 +182,7 @@ def test_erasure_clears_the_plan(client, h):
     client.delete(f"{API}/me", headers=h)
     r = client.get(f"{API}/me", headers=h)
     assert r.status_code == 401  # erasure ends the session
-    h = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", json={"email": email, "password": "secret-test-12"}).json()["token"]}
+    h = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", json={"email": email, "password": "secret-test-12"}).cookies["session"]}
     me = client.get(f"{API}/me", headers=h).json()
     assert me["city"] == "" and me["name"] == "Пользователь"
     assert me["essentialExpenses"] is None and me["plannedIncome"] is None and me["workHours"] is None

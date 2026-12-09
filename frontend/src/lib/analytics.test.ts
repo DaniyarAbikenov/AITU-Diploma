@@ -7,7 +7,6 @@ const signedIn = (user: Record<string, unknown> = {}, extra: Record<string, unkn
   sessionStorage.setItem(
     "fs_session",
     JSON.stringify({
-      token: "t",
       onboarded: true,
       user: { id: "7", email: "a@b.kz", name: "Имя", consentVersion: CONSENT_VERSION, ...user },
       ...extra,
@@ -38,7 +37,7 @@ describe("analytics", () => {
     ["signed out", () => undefined],
     ["consent of the older text", () => signedIn({ consentVersion: "2026-12-08" })],
     ["refused", () => (signedIn(), localStorage.setItem("fln-analytics.7", "off"))],
-    ["impersonation", () => signedIn({}, { back: { token: "a" } })],
+    ["impersonation", () => signedIn({}, { back: true })],
     ["admin pages", () => (signedIn(), window.history.replaceState(null, "", "/admin"))],
   ])("sends and loads nothing: %s", async (_, arrange) => {
     arrange();

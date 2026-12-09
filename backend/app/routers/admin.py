@@ -18,7 +18,17 @@ from app.core.config import demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.roles import ADMIN, OPERATOR, ROLES, audit, require
-from app.core.security import IMPERSONATION_TTL, create_token, hash_password, principal, revoke_sessions
+from app.core.security import (
+    BACK_COOKIE,
+    IMPERSONATION_TTL,
+    _aware,
+    hash_password,
+    principal,
+    queue_cookie,
+    revoke_sessions,
+    session_of,
+    sign_in,
+)
 from app.models import (
     Account,
     AuditLog,
@@ -228,7 +238,7 @@ def end_user_sessions(user_id: int, who: User = Depends(require(ADMIN)), db: Ses
 
 
 @router.post("/admin/users/{user_id}/impersonate", response_model=AuthOut)
-def impersonate(user_id: int, who: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
+def impersonate(user_id: int, request: Request, who: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
     """A short session (30 minutes) in the user's account. What it cannot do: core/security.IMPERSONATION_NEVER."""
     u = _user(db, user_id)
     if u.id == who.id or u.role == ADMIN:
@@ -236,8 +246,11 @@ def impersonate(user_id: int, who: User = Depends(require(ADMIN)), db: Session =
     if not u.is_active or demo_account_off(u.email):
         raise ApiError(422, "Пользователь заблокирован или отключён")
     audit(db, who, "impersonation_start", u.id, f"{int(IMPERSONATION_TTL.total_seconds() // 60)} min")
-    token = create_token(db, u.id, "Администратор сервиса", impersonator_id=who.id)  # commits the row above too
-    return AuthOut(token=token, user=user_out(db, u), onboarded=onboarded(db, u))
+    own = request.state.session_token
+    left = int((_aware(session_of(db, own).expires_at) - datetime.now(timezone.utc)).total_seconds())
+    queue_cookie(request, BACK_COOKIE, own, left)  # POST /auth/back makes it the session again
+    csrf = sign_in(request, db, u.id, "Администратор сервиса", impersonator_id=who.id)  # commits the row above too
+    return AuthOut(csrf=csrf, user=user_out(db, u), onboarded=onboarded(db, u), impersonating=True)
 
 
 @router.post("/admin/users/{user_id}/erase", response_model=Ok)

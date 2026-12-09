@@ -24,7 +24,7 @@ def prod(monkeypatch):
 
 # ---- production has no demo data
 def test_demo_and_dev_accounts_cannot_sign_in_or_register_in_production(client, monkeypatch):
-    token = client.post(f"{API}/auth/login", json={"email": "demo@zapas.kz", "password": "demo1234"}).json()["token"]
+    token = client.post(f"{API}/auth/login", json={"email": "demo@zapas.kz", "password": "demo1234"}).cookies["session"]
     prod(monkeypatch)
     assert client.get(f"{API}/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
     assert client.post(f"{API}/auth/login", json={"email": "demo@zapas.kz", "password": "demo1234"}).status_code == 401

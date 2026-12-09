@@ -3,7 +3,6 @@
  * Only the error type, the positions in our code and the page name leave the browser: never the message, which may
  * quote what the person typed or sees.
  */
-import { getToken } from "./auth";
 import { isProduction } from "./env";
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
@@ -52,13 +51,10 @@ export function reportError(error: unknown) {
   const key = JSON.stringify(report);
   if (sent.has(key)) return;
   sent.add(key);
-  const token = getToken();
   void fetch(BASE + "/client-errors", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    credentials: "include", // the server learns whose page broke from the sign-in cookie
+    headers: { "Content-Type": "application/json" },
     body: key,
     keepalive: true,
   }).catch(() => {});

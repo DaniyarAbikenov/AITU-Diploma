@@ -12,7 +12,7 @@ from tests.conftest import API
 def h(client):
     r = client.post(f"{API}/auth/register", json={"email": f"mp-{uuid.uuid4().hex[:8]}@example.com",
                                                  "password": "secret-test-12", "name": "Тест"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def acc(client, h, name="Gold", balance=100_000, **kw):
@@ -137,7 +137,7 @@ def test_other_users_are_not_reachable(client, h):
     need(client, h)
     nid = plan(client, h)["needs"][0]["id"]
     r = client.post(f"{API}/auth/register", json={"email": f"mp-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "x"})
-    o = {"Authorization": f"Bearer {r.json()['token']}"}
+    o = {"Authorization": f"Bearer {r.cookies['session']}"}
     assert client.delete(f"{API}/daily-needs/{nid}", headers=o).status_code == 404
     assert client.put(f"{API}/daily-needs/{nid}", headers=o, json={"name": "x", "amount": 1}).status_code == 404
 

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
-import { getToken, signIn, signOut } from "@/lib/auth";
+import { getSession, signIn, signOut } from "@/lib/auth";
 import { parseTarget } from "./url-state";
 
 vi.mock("@/components/charts", () => ({
@@ -95,9 +95,9 @@ describe("profile", () => {
   });
   it("shows a sign-out button on every screen and ends the session", async () => {
     await open();
-    expect(getToken()).not.toBeNull();
+    expect(getSession()).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Выйти" }));
-    await waitFor(() => expect(getToken()).toBeNull());
+    await waitFor(() => expect(getSession()).toBeNull());
   });
 });
 

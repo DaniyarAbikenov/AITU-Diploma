@@ -9,7 +9,7 @@ from tests.conftest import API
 @pytest.fixture()
 def h(client):
     r = client.post(f"{API}/auth/register", json={"email": f"g-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Т"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def account(client, h, kind="current", balance=500_000, currency="KZT"):

@@ -99,7 +99,7 @@ export function LiveNavigator({
       void hasSharedFile().then(setShareWaits);
       return;
     }
-    if (!meQ.isSuccess) return;
+    if (!meQ.isSuccess || session === undefined) return; // who it is (observer, impersonation) is not known yet
     if (!canImport) {
       void clearSharedFile();
       return;
@@ -113,11 +113,12 @@ export function LiveNavigator({
       if (tabFromUrl() !== "transactions") setTab("transactions");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per sign-in
-  }, [signedIn, meQ.isSuccess, canImport, tourPending]);
+  }, [signedIn, meQ.isSuccess, session === undefined, canImport, tourPending]);
   // the install notice appears by itself only here: signed in, the data loaded, no tour, the person's own account
   useInstallNudgeAllowed(
     signedIn &&
       meQ.isSuccess &&
+      session !== undefined &&
       !tour.open &&
       meQ.data?.tourDone !== false &&
       !session?.back &&

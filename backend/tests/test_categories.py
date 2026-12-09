@@ -13,7 +13,7 @@ def cats(client, h):  # noqa: F811
 
 def other_user(client):
     r = client.post(f"{API}/auth/register", json={"email": f"c-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Т"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def test_own_categories_are_private_and_names_do_not_repeat(client, h):  # noqa: F811

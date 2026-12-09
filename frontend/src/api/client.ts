@@ -3,7 +3,7 @@ import * as m from "./mock";
 import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
 import type { NavigatorAction } from "@/lib/navigator";
 import type * as T from "./types";
-import { dropSession, getToken } from "@/lib/auth";
+import { csrfHeader, dropSession, getSession } from "@/lib/auth";
 import { isProduction } from "@/lib/env";
 import { setConnectionLost } from "@/lib/connection";
 import { networkMessage, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
@@ -15,16 +15,16 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 export class ApiError extends Error { constructor(public status: number, public detail: string, public unreachable = status === 0) { super(detail); } }
 
 export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
-  const token = getToken();
   const upload = init.body instanceof FormData;
+  const changes = !!init.method && !["GET", "HEAD"].includes(init.method.toUpperCase());
   let res: Response;
   try {
-    res = await fetch(BASE + path, { ...(upload ? { signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) } : {}), ...init, headers: { ...(upload ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } });
+    res = await fetch(BASE + path, { ...(upload ? { signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) } : {}), ...init, credentials: "include", headers: { ...(upload ? {} : { "Content-Type": "application/json" }), ...(changes ? csrfHeader() : {}), ...init.headers } });
   } catch (e) {
     setConnectionLost(true);
     throw new ApiError(0, networkMessage(e, upload)); // «Failed to fetch» tells nobody anything
   }
-  if (res.status === 401 && token) dropSession();
+  if (res.status === 401 && getSession()) dropSession(); // the sign-in cookie expired or was ended elsewhere
   if (!res.ok) {
     const p = await res.json().catch(() => ({}));
     // a gateway page instead of our own answer: the server was not reached

@@ -18,7 +18,7 @@ ORIGIN = settings.cors_origins[0]
 def _user(client):
     r = client.post(f"{API}/auth/register", json={"email": f"big-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Тест"})
     assert r.status_code == 201, r.text
-    return {"Authorization": f"Bearer {r.json()['token']}", "Origin": ORIGIN}
+    return {"Authorization": f"Bearer {r.cookies['session']}", "Origin": ORIGIN}
 
 
 def _upload(client, h, data=b"%PDF-1.4 x", path="imports/preview"):

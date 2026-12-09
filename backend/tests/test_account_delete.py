@@ -148,7 +148,7 @@ def test_other_user_cannot_delete_or_see(client, new_user):
     a = _acc(client, new_user, "Мой")
     other = client.post(f"{API}/auth/register", json={"email": f"o-{uuid.uuid4().hex[:6]}@example.com",
                                                       "password": "secret-test-12", "name": "Чужой"})
-    h2 = {"Authorization": f"Bearer {other.json()['token']}"}
+    h2 = {"Authorization": f"Bearer {other.cookies['session']}"}
     assert client.delete(f"{API}/accounts/{a}", headers=h2).status_code == 404
     assert client.get(f"{API}/accounts/{a}/usage", headers=h2).status_code == 404
 

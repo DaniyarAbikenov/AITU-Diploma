@@ -11,7 +11,7 @@ from tests.conftest import API
 def _user(client, synthetic=True):
     r = client.post(f"{API}/auth/register", json={"email": f"kb-{uuid.uuid4().hex[:8]}@example.com",
                                                  "password": "secret-test-12", "name": "Тест"})
-    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
     if synthetic:
         client.post(f"{API}/imports", headers=h, json={"bank": "kaspi"})
     return h

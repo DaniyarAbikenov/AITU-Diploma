@@ -14,13 +14,20 @@ from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
 from app.core.ratelimit import clear, client_ip, hit
 from app.core.security import (
+    BACK_COOKIE,
     DUMMY_HASH,
-    create_token,
-    device_label,
+    SESSION_COOKIE,
+    _aware,
+    check_origin,
+    csrf_for,
     current_session,
     current_user,
+    device_label,
     hash_password,
+    queue_cookie,
     revoke_sessions,
+    session_of,
+    sign_in,
     verify_password,
 )
 from app.insights.snapshot import Snapshot
@@ -63,7 +70,7 @@ from app.models import (
     TransferRequest,
     User,
 )
-from app.schemas import AuthOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, SessionOut, UserOut
+from app.schemas import AuthOut, CsrfOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, SessionOut, UserOut
 from app.services import basis
 
 router = APIRouter(tags=["auth"])
@@ -92,6 +99,7 @@ def onboarded(db: Session, u: User) -> bool:
 
 @router.post("/auth/register", response_model=AuthOut, status_code=201)
 def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
+    check_origin(request)
     email = body.email.strip().lower()
     hit(db, [(10, ("register-ip", client_ip(request)))])
     if settings.require_consent and not body.consent:
@@ -107,11 +115,12 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     db.add(u)
     db.commit()
     request.state.actor = {"id": u.id, "role": u.role}
-    return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=False)
+    return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=user_out(db, u), onboarded=False)
 
 
 @router.post("/auth/login", response_model=AuthOut)
 def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    check_origin(request)
     email, ip = body.email.strip().lower(), client_ip(request)
     hit(db, [(5, ("login", email, ip)), (50, ("login-account", email)), (60, ("login-ip", ip))])
     u = db.scalar(select(User).where(User.email == email))
@@ -123,14 +132,54 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
         raise ApiError(401, "Неверный email или пароль")
     clear(db, "login", email, ip)
     request.state.actor = {"id": u.id, "role": u.role}
-    return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
+    return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
 
 
 @router.post("/auth/logout", response_model=Ok)
-def logout(s: AuthSession = Depends(current_session), db: Session = Depends(get_db)):
+def logout(request: Request, s: AuthSession = Depends(current_session), db: Session = Depends(get_db)):
     revoke_sessions(db, s.user_id, only=s.id)
     db.commit()
+    queue_cookie(request, SESSION_COOKIE)
     return Ok()
+
+
+@router.get("/auth/session", response_model=AuthOut)
+def this_session(s: AuthSession = Depends(current_session), u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Who is signed in by the cookie, for a page opened after the sign-in (a new tab, the installed app started again):
+    the page never sees the cookie itself."""
+    return AuthOut(csrf=csrf_for(s.id), user=user_out(db, u), onboarded=onboarded(db, u), impersonating=bool(s.impersonator_id))
+
+
+@router.post("/auth/cookie", response_model=CsrfOut)
+def move_to_cookie(request: Request, s: AuthSession = Depends(current_session)):
+    """A session signed in before the cookie (Bearer token in the tab) moves into the cookie, without a new sign-in."""
+    token = request.state.session_token
+    left = int((_aware(s.expires_at) - datetime.now(timezone.utc)).total_seconds())
+    queue_cookie(request, SESSION_COOKIE, token, left)
+    return CsrfOut(csrf=csrf_for(s.id))
+
+
+@router.post("/auth/back", response_model=AuthOut)
+def back_to_admin(request: Request, db: Session = Depends(get_db)):
+    """The administrator stops working in a user's account (or its 30 minutes are over): that session ends and their
+    own sign-in, kept in its own cookie, is the session again."""
+    check_origin(request)
+    queue_cookie(request, BACK_COOKIE)
+    imp = session_of(db, request.cookies.get(SESSION_COOKIE))
+    if imp is not None and imp.impersonator_id:
+        worked_as = db.get(User, imp.user_id)
+        request.state.actor = {"id": imp.user_id, "role": worked_as.role if worked_as else "user", "imp": imp.impersonator_id}
+        db.delete(imp)
+        db.commit()
+    token = request.cookies.get(BACK_COOKIE)
+    own = session_of(db, token)
+    admin = own and db.get(User, own.user_id)
+    if own is None or own.impersonator_id or admin is None or not admin.is_active or admin.role != "admin":
+        queue_cookie(request, SESSION_COOKIE)
+        raise ApiError(401, "Войдите снова")
+    left = int((_aware(own.expires_at) - datetime.now(timezone.utc)).total_seconds())
+    queue_cookie(request, SESSION_COOKIE, token, left)
+    return AuthOut(csrf=csrf_for(own.id), user=user_out(db, admin), onboarded=onboarded(db, admin))
 
 
 def _confirm_password(db: Session, u: User, password: str, request: Request) -> None:
@@ -150,7 +199,7 @@ def change_password(body: PasswordChangeIn, request: Request, u: User = Depends(
     u.must_change_password = False
     revoke_sessions(db, u.id)
     db.commit()
-    return AuthOut(token=create_token(db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
+    return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
 
 
 @router.get("/auth/sessions", response_model=list[SessionOut])
@@ -158,7 +207,7 @@ def list_sessions(s: AuthSession = Depends(current_session), db: Session = Depen
     """Where the person is signed in now: every live session of this user, the current one marked."""
     now = datetime.now(timezone.utc)
     rows = db.scalars(select(AuthSession).where(AuthSession.user_id == s.user_id).order_by(AuthSession.created_at.desc())).all()
-    aware = lambda d: d if d.tzinfo else d.replace(tzinfo=timezone.utc)  # noqa: E731 (SQLite returns naive datetimes)
+    aware = _aware
     return [SessionOut(id=r.id, device=r.device, createdAt=aware(r.created_at).isoformat(), expiresAt=aware(r.expires_at).isoformat(),
                        current=r.id == s.id) for r in rows if aware(r.expires_at) > now]
 

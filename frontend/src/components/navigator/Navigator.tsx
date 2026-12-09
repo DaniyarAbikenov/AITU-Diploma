@@ -47,7 +47,8 @@ export function Navigator() {
       {mode === "demo" ? (
         <DemoNavigator onMode={onMode} />
       ) : (
-        <LiveNavigator onMode={onMode} signedIn={!!session} />
+        // undefined: the server is being asked who is signed in; the data loads meanwhile by the cookie
+        <LiveNavigator onMode={onMode} signedIn={session !== null} />
       )}
     </DayProvider>
   );

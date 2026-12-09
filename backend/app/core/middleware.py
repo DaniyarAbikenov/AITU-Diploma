@@ -44,6 +44,8 @@ class GuardMiddleware:
                 for k, v in HEADERS.items():
                     if not (docs and k == "Content-Security-Policy"):
                         h.setdefault(k, v)
+                for cookie in scope["state"].get("set_cookies") or ():  # core/security.queue_cookie
+                    h.append("Set-Cookie", cookie)
                 if settings.production:
                     h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
             await send(message)

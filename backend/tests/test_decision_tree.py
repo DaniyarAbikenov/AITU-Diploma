@@ -13,7 +13,7 @@ def post(client, h, path, body):
 def person(client, car=True, rent=True, home=False):
     r = client.post(f"{API}/auth/register", json={"email": f"tree-{uuid.uuid4().hex[:8]}@example.com",
                                                   "password": "secret-test-12", "name": "Тест"})
-    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
     post(client, h, "/accounts", {"bank": "Kaspi Bank", "name": "Gold", "kind": "current", "balance": 600_000, "balanceAsOf": "2026-10-19"})
     post(client, h, "/income-sources", {"name": "Зарплата", "amount": 500_000, "dayOfMonth": 5})
     if rent:
