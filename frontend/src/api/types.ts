@@ -203,7 +203,15 @@ export interface PersonalInflation extends Forecasted { personal: number; offici
 export interface CityPrice { item: string; unit: string; price: number; change: number | null; asOf?: string; source?: string }
 
 export interface GoalContribution { id: string; date: string; amount: number; transactionId?: string | null; fromAccountId?: string | null; toAccountId?: string | null; note?: string | null }
-export interface Goal { id: string; name: string; target: number; saved: number; monthly: number; deadline: string; contributions?: GoalContribution[]; savedThisMonth?: number }
+export interface Goal {
+  id: string; name: string; target: number; saved: number; monthly: number; deadline: string; contributions?: GoalContribution[]; savedThisMonth?: number;
+  /** Where the money lies: a linked goal has saved = the account balance in tenge, contributions are not added. */
+  accountId?: string | null; linked?: boolean; accountName?: string | null; accountKind?: AccountKind | null;
+  accountCurrency?: AccountCurrency | null;
+  /** Date of the balance behind `saved`; null on a linked goal means the balance is unknown. */
+  accountBalanceAsOf?: string | null;
+}
+export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & { accountId?: string | null };
 export interface ContributionIn { amount: number; date: string; note?: string | null }
 export interface GoalProjection { goalId: string; etaMonth: string; requiredMonthly: number; onTrack: boolean }
 

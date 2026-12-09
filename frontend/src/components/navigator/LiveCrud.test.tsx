@@ -660,6 +660,37 @@ describe("goals", () => {
   });
 });
 
+describe("goal linked to an account", () => {
+  it("shows the account balance instead of contributions and unlinks with the last balance", async () => {
+    const goal = db.goals[0];
+    try {
+      await open("Цели");
+      const before = (await screen.findAllByRole("button", { name: "Вложить" })).length;
+      fireEvent.click(screen.getAllByRole("button", { name: "Привязать к счёту" })[0]);
+      fireEvent.change(screen.getByLabelText(/Где лежат деньги/), {
+        target: { value: accounts[1].id },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Привязать" }));
+      await screen.findByText(/Остаток счёта Halyk карта/);
+      expect(goal.accountId).toBe(accounts[1].id);
+      expect(screen.getAllByRole("button", { name: "Вложить" })).toHaveLength(before - 1);
+      expect(screen.getByRole("button", { name: "Открыть счёт" })).toBeTruthy();
+      // the same account is not offered to another goal
+      fireEvent.click(screen.getAllByRole("button", { name: "Привязать к счёту" })[0]);
+      const option = screen.getByRole("option", { name: /Halyk карта/ }) as HTMLOptionElement;
+      expect(option.disabled).toBe(true);
+      expect(option.textContent).toContain(`уже связан с целью «${goal.name}»`);
+      fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      fireEvent.click(screen.getByRole("button", { name: "Отвязать от счёта" }));
+      await waitFor(() => expect(goal.accountId).toBeNull());
+      expect(goal.saved).toBe(accounts[1].balance);
+    } finally {
+      Object.assign(goal, { accountId: null });
+    }
+  });
+});
+
 describe("account for goals", () => {
   it("is offered first in the invest dialog and marked", async () => {
     Object.assign(accounts[0], { forGoals: true });

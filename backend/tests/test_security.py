@@ -233,7 +233,7 @@ BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_
         "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
         "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},
         "PUT /obligations/{ob_id}/paid-months/{month}": {}, "PUT /obligations/{ob_id}/amounts/{month}": {"amount": 5},
-        "POST /goals/{goal_id}/contributions": {"amount": 5, "date": "D"}, "PUT /transactions/{tx_id}/goal": {"goalId": None},
+        "POST /goals/{goal_id}/contributions": {"amount": 5, "date": "D"}, "PATCH /goals/{goal_id}": {"name": "x"}, "PUT /transactions/{tx_id}/goal": {"goalId": None},
         "POST /income-sources/{inc_id}/receipts": {"transactionId": "1"},
         "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /assets/{asset_id}": {"name": "x"}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},

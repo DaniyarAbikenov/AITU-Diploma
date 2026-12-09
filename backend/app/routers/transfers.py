@@ -93,6 +93,7 @@ def create_transfer(body: TransferIn, u: User = Depends(current_user), db: Sessi
         goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
         if goal is None or goal.user_id != u.id:
             raise ApiError(404, "Цель не найдена")
+        goals_svc.not_linked(db, goal)
     legs = []
     for acc, amount, name in ((src, -out_minor, f"Перевод на {dst.name}"), (dst, in_minor, f"Перевод с {src.name}")):
         t = Transaction(user_id=u.id, account_id=acc.id, booked_on=on, amount_minor=amount, currency=acc.currency,

@@ -2,7 +2,7 @@ import { enteredAmount, todayIn } from "@/lib/safe-to-spend";
 // In-memory mock backend with deterministic fixtures. Used when VITE_API_MODE !== "real".
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
-  Account, AccountDeleteChoice, AccountDeleteResult, AccountUsage, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalProjection, ImportReport, IncomeSource,
+  Account, AccountDeleteChoice, AccountDeleteResult, AccountUsage, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalPatch, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
@@ -175,6 +175,7 @@ export function removeAccount(id: string, c?: AccountDeleteChoice): AccountDelet
   if (c?.operations === "delete" && c.confirmCount !== own.length) throw new Error("Число операций не совпадает");
   if (c?.operations === "delete") db.transactions = db.transactions.filter((t) => t.accountId !== id);
   else own.forEach((t) => { t.accountId = c?.operations === "move" ? c.moveTo : null; });
+  for (const g of db.goals) if (g.accountId === id) linkGoal(g, null); // the goal keeps the last balance
   const i = accounts.findIndex((a) => a.id === id);
   if (i >= 0) accounts.splice(i, 1);
   return { operations: own.length, mode: own.length ? c!.operations : "none", dissolvedTransfers: 0 };
@@ -697,9 +698,50 @@ export function setObligationAmount(id: string, month: string, amount: number | 
   return o;
 }
 
+/** Mock of a goal linked to an account: saved = that account's balance in tenge, as on the server. */
+function goalAccount(g: Goal): Account | undefined {
+  return g.accountId ? accounts.find((a) => a.id === g.accountId) : undefined;
+}
+export function goalView(g: Goal): Goal & { projection: GoalProjection } {
+  const a = goalAccount(g);
+  if (!a) return { ...g, linked: false, accountId: null, projection: goalProjection(g) };
+  const balance = a.currentBalanceKzt ?? a.balanceKzt ?? (a.currency === "KZT" ? a.balance : null);
+  const v: Goal = { ...g, saved: balance ?? g.saved, linked: true, accountName: a.name, accountKind: a.kind ?? null,
+    accountCurrency: a.currency, accountBalanceAsOf: balance == null ? null : (a.balanceAsOf ?? todayIn()), savedThisMonth: 0 };
+  return { ...v, projection: goalProjection(v) };
+}
+function linkGoal(g: Goal, accountId: string | null) {
+  if (accountId === (g.accountId ?? null)) return;
+  if (g.accountId) g.saved = goalView(g).saved;
+  if (accountId) {
+    const a = accounts.find((x) => x.id === accountId);
+    if (!a) throw new Error("Счёт не найден");
+    const other = db.goals.find((x) => x.accountId === accountId && x.id !== g.id);
+    if (other) throw new Error(`Счёт «${a.name}» уже связан с целью «${other.name}». Один счёт — одна цель.`);
+  }
+  g.accountId = accountId;
+}
+export function addGoal(input: Omit<Goal, "id">) {
+  const g: Goal = { ...input, id: "g" + Date.now(), accountId: null };
+  linkGoal(g, input.accountId ?? null);
+  db.goals.push(g);
+  return { ok: true };
+}
+export function updateGoal(id: string, p: GoalPatch) {
+  const g = db.goals.find((x) => x.id === id)!;
+  if ("accountId" in p) linkGoal(g, p.accountId ?? null);
+  Object.assign(g, { name: p.name ?? g.name, target: p.target ?? g.target, monthly: p.monthly ?? g.monthly, deadline: p.deadline ?? g.deadline });
+  return goalView(g);
+}
+function notLinked(g: Goal) {
+  const a = goalAccount(g);
+  if (a) throw new Error(`Цель считается по остатку счёта «${a.name}»: вкладывать вручную не нужно, пополните сам счёт.`);
+}
+
 /** Mock of goal contributions: the saved amount follows them. */
 export function addContribution(goalId: string, c: ContributionIn, tx?: Transaction): Goal {
   const g = db.goals.find((x) => x.id === goalId)!;
+  notLinked(g);
   const legs = tx ? db.transactions.filter((t) => t === tx || (!!tx.transferGroup && t.transferGroup === tx.transferGroup)) : [];
   g.contributions = [{ id: "c" + Date.now() + (g.contributions?.length ?? 0), date: c.date, amount: c.amount, note: c.note, transactionId: tx?.id,
     fromAccountId: legs.find((t) => t.amount < 0)?.accountId, toAccountId: legs.find((t) => t.amount > 0)?.accountId }, ...(g.contributions ?? [])];

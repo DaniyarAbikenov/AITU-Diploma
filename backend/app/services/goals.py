@@ -1,12 +1,15 @@
 import math
+from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import Goal, GoalContribution, Transaction, User
+from app.core.errors import ApiError
+from app.core.money import to_minor
+from app.models import Account, Goal, GoalContribution, Transaction, User
 from app.services import fx
-from app.services.accounts import tx_amount, tx_date
+from app.services.accounts import account_out, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
 
 
@@ -94,3 +97,79 @@ def projection(target: float, saved: float, monthly: float, deadline: str, as_of
     months_to_deadline = (dy - as_of.year) * 12 + (dm - as_of.month)
     required = math.ceil(left / max(1, months_to_deadline) / 1000) * 1000
     return {"etaMonth": eta, "requiredMonthly": required, "onTrack": eta <= deadline}
+
+
+# ---- a goal linked to an account (usually a deposit): its saved amount is the balance of that account
+@dataclass
+class Linked:
+    account: Account
+    balance_minor: int | None  # tenge now; None when the balance or the rate is unknown
+    as_of: str | None  # date of the known balance
+    month_minor: int  # net inflow to the account in the current month, tenge, interest left out
+
+
+INTEREST_WORDS = ("вознагражд", "капитализ", "процент", "interest")
+
+
+def account_of(db: Session, g) -> Account | None:
+    if not g.account_id:
+        return None
+    a = db.get(Account, g.account_id)
+    return a if a is not None and a.user_id == g.user_id else None
+
+
+def _interest(t: Transaction) -> bool:
+    text = f"{t.merchant or ''} {t.user_note or ''} {t.category_id or ''}".lower()
+    return tx_amount(t) > 0 and any(w in text for w in INTEREST_WORDS)
+
+
+def linked(db: Session, g, today: date) -> Linked | None:
+    a = account_of(db, g)
+    if a is None:
+        return None
+    info = account_out(db, a)
+    balance = to_minor(info.currentBalanceKzt) if info.currentBalanceKzt is not None else None
+    first = today.replace(day=1)
+    rows = db.scalars(select(Transaction).where(Transaction.user_id == g.user_id, Transaction.account_id == a.id,
+                                                Transaction.voided.is_(False)))
+    native = sum(tx_amount(t) for t in rows if first <= tx_date(t) <= today and not _interest(t))
+    r = fx.latest(db, a.currency)
+    month = round(native * r.rate) if r is not None else 0
+    return Linked(a, balance, info.balanceAsOf, month)
+
+
+def current_minor(db: Session, g, today: date) -> int:
+    """Saved on the goal now: the balance of its account when linked and known, else the recorded amount."""
+    lk = linked(db, g, today)
+    return lk.balance_minor if lk is not None and lk.balance_minor is not None else g.saved_minor
+
+
+def not_linked(db: Session, g: Goal) -> None:
+    """Contributions by hand or by an operation make no sense for a goal that reads an account balance."""
+    a = account_of(db, g)
+    if a is not None:
+        raise ApiError(409, f"Цель считается по остатку счёта «{a.name}»: вкладывать вручную не нужно, "
+                            "пополните сам счёт. Чтобы вести взносы вручную, отвяжите цель от счёта.")
+
+
+def link(db: Session, g: Goal, account: Account | None, today: date) -> None:
+    """Link the goal to `account` (one goal per account) or unlink it with `None`. Unlinking keeps the last known
+    balance as the saved amount, so the goal does not jump; contributions count again from there. Does not commit."""
+    if account is not None and account.id == g.account_id:
+        return
+    if g.account_id:
+        g.saved_minor = current_minor(db, g, today)
+    if account is not None:
+        # PostgreSQL: one link at a time per account, so two goals cannot take it together
+        db.execute(select(Account.id).where(Account.id == account.id).with_for_update())
+        other = db.scalar(select(Goal).where(Goal.user_id == g.user_id, Goal.account_id == account.id, Goal.id != g.id))
+        if other is not None:
+            raise ApiError(409, f"Счёт «{account.name}» уже связан с целью «{other.name}». Один счёт — одна цель.")
+    g.account_id = account.id if account is not None else None
+
+
+def release_account(db: Session, account: Account, today: date) -> None:
+    """The account goes: its goal becomes an ordinary one with the last known balance. Does not commit."""
+    for g in db.scalars(select(Goal).where(Goal.user_id == account.user_id, Goal.account_id == account.id)):
+        link(db, g, None, today)
+    db.flush()

@@ -101,6 +101,7 @@
   "PATCH /admin/users/{user_id}": "200 StaffUserOut",
   "PATCH /assets/{asset_id}": "200 AssetOut",
   "PATCH /categories/{category_id}": "200 CategoryOut",
+  "PATCH /goals/{goal_id}": "200 GoalOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 any",
   "PATCH /me": "200 UserOut",
@@ -398,9 +399,15 @@
    "transactionId": "null | string?"
   },
   "GoalOut": {
+   "accountBalanceAsOf": "null | string?",
+   "accountCurrency": "null | string?",
+   "accountId": "null | string?",
+   "accountKind": "null | string?",
+   "accountName": "null | string?",
    "contributions": "[GoalContributionOut]?",
    "deadline": "string",
    "id": "string",
+   "linked": "boolean?",
    "monthly": "integer | number",
    "name": "string",
    "projection": "GoalProjectionOut",

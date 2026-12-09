@@ -3,12 +3,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
+import { formatDate } from "@/lib/format";
 import { formatMonth } from "@/lib/navigator-live";
 import { money } from "../model";
+import { NumberRef } from "../explain/NumberRef";
 import { GoalsScreen } from "../screens/GoalsScreen";
 import { Panel } from "../shared";
 import { Missing, Preliminary } from "./common";
 import { ContributeDialog, ContributionHistory } from "./GoalContribute";
+import { GoalLinkForm } from "./GoalAccountPicker";
 import { GoalForm } from "./GoalForm";
 import type { LiveGoal, LiveProps } from "./types";
 
@@ -19,16 +22,83 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
   const onGoalAccounts = snap.onGoalAccounts;
   const qc = useQueryClient();
   const [formOpen, setFormOpen] = useState(false),
-    [investing, setInvesting] = useState<string | null>(null);
+    [investing, setInvesting] = useState<string | null>(null),
+    [linking, setLinking] = useState<string | null>(null);
   const remove = useMutation({
     mutationFn: api.deleteGoal,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["goals"] }),
   });
+  const unlink = useMutation({
+    mutationFn: (id: string) => api.updateGoal(id, { accountId: null }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["goals"] });
+      notify(t.unlinked);
+    },
+    onError: (e: Error) => notify(e.message),
+  });
+  const deleteButton = (g: LiveGoal) => (
+    <button
+      className="nav-text-button"
+      onClick={() => {
+        if (window.confirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
+      }}
+    >
+      <Trash2 size={14} /> {ru.common.delete}
+    </button>
+  );
+  /** A goal linked to an account: saved is that account's balance, so no "Вложить" and no contribution history. */
+  const linkedLines = (g: LiveGoal) => [
+    <>
+      {t.fromAccount(g.accountName ?? "")}
+      {g.accountBalanceAsOf ? ` · ${t.balanceAsOf(formatDate(g.accountBalanceAsOf, true))}` : ""}
+    </>,
+    ...(g.accountBalanceAsOf ? [] : [<Missing>{t.balanceUnknown}</Missing>]),
+    g.monthly > 0 ? (
+      <>
+        {t.eta(formatMonth(g.projection.etaMonth))} ·{" "}
+        {g.projection.onTrack ? t.onTrack : t.offTrack} <Preliminary />
+      </>
+    ) : (
+      <Missing>{t.noMonthly}</Missing>
+    ),
+    t.required(money(g.projection.requiredMonthly)),
+    g.monthly > 0
+      ? t.inflowThisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
+      : t.inflowThisMonth(money(g.savedThisMonth ?? 0)),
+  ];
   const item = (g: LiveGoal) => ({
     id: g.id,
     name: g.name,
     saved: g.saved,
     target: g.target,
+    savedNode: (
+      <NumberRef id="goal_saved" refId={g.id}>
+        {money(g.saved)}
+      </NumberRef>
+    ),
+    ...(g.linked ? linkedItem(g) : ordinaryItem(g)),
+  });
+  const linkedItem = (g: LiveGoal) => ({
+    lines: linkedLines(g),
+    actions: (
+      <div className="nav-actions">
+        <button className="nav-secondary" onClick={() => go("profile", { section: "finance" })}>
+          {t.openAccount}
+        </button>
+        <button
+          className="nav-text-button"
+          disabled={unlink.isPending}
+          onClick={() => {
+            if (window.confirm(t.unlinkConfirm(g.accountName ?? ""))) unlink.mutate(g.id);
+          }}
+        >
+          {t.unlink}
+        </button>
+        {deleteButton(g)}
+      </div>
+    ),
+  });
+  const ordinaryItem = (g: LiveGoal) => ({
     lines: [
       <>
         {g.monthly > 0 ? `${money(g.monthly)} / мес.` : "Ежемесячный взнос не указан"} · срок{" "}
@@ -53,14 +123,10 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         <button className="nav-primary" onClick={() => setInvesting(g.id)}>
           {t.invest}
         </button>
-        <button
-          className="nav-text-button"
-          onClick={() => {
-            if (window.confirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
-          }}
-        >
-          <Trash2 size={14} /> {ru.common.delete}
+        <button className="nav-text-button" onClick={() => setLinking(g.id)}>
+          {t.link}
         </button>
+        {deleteButton(g)}
       </div>
     ),
   });
@@ -96,6 +162,16 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
               onProfile={() => go("profile")}
               notify={notify}
             />
+          )}
+          {linking && goals.some((g) => g.id === linking) && (
+            <Panel title={t.linkTitle(goals.find((g) => g.id === linking)!.name)}>
+              <GoalLinkForm
+                key={linking}
+                goalId={linking}
+                notify={notify}
+                onDone={() => setLinking(null)}
+              />
+            </Panel>
           )}
           {formOpen && (
             <Panel title={t.add}>

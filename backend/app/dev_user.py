@@ -60,7 +60,7 @@ TEST_NAME = "Тестовый пользователь"
 
 def _wipe(db, user: User) -> None:
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
-                  PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, ImportBatch, AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, Goal,
+                  PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, ImportBatch, Goal, AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset,
                   SavedScenario, InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref,
                   Category):
         db.execute(delete(model).where(model.user_id == user.id))

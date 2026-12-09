@@ -62,6 +62,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /goals` | `GET /goals` | partial | saved — введённое число, не allocations | 2 | M |
 | `POST /goals` | `POST /goals` | partial | ответ без id; saved принимается от клиента | 2 | M |
 | `DELETE /goals/{goal_id}` | `PATCH /goals/{id}` | partial | изменения нет, только удаление | 2 | M |
+| `PATCH /goals/{goal_id}` | `PATCH /goals/{id}` | partial | параметры и связь со счётом (`accountId`: накоплено = остаток счёта); нет приоритета, паузы, архива | 2 | S |
 | `POST /imports` | `POST /imports/{id}/confirm` | partial | файл загружается повторно, выбора строк нет | 5 | L |
 | `POST /imports/preview` | `POST /imports` | partial | синхронно, без строк и статусов; PDF, без CSV | 5 | L |
 | `GET /income-allocations` | `GET /income-allocations` | implemented | единицы, обёртка meta | 2 | S |

@@ -516,6 +516,9 @@ class Goal(Base):
     saved_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     monthly_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     deadline: Mapped[str] = mapped_column(String(7))  # YYYY-MM
+    # The account where the money of the goal lies (usually a deposit): then the saved amount is that account's
+    # balance and `saved_minor` is only the snapshot kept for when the link goes (app/services/goals.py).
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
 
 
 class GoalContribution(Base):

@@ -1033,6 +1033,16 @@ class GoalIn(InModel):
     saved: float = Field(ge=0, le=MAX_MONEY, default=0)
     monthly: float = Field(ge=0, le=MAX_MONEY, default=0)
     deadline: Month
+    accountId: str | None = Field(default=None, max_length=20)  # where the money lies: saved = its balance
+
+
+class GoalPatch(InModel):
+    """Only the fields sent change. `accountId: null` unlinks the goal from its account."""
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    target: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+    monthly: float | None = Field(default=None, ge=0, le=MAX_MONEY)
+    deadline: Month | None = None
+    accountId: str | None = Field(default=None, max_length=20)
 
 
 class GoalProjectionOut(BaseModel):
@@ -1072,7 +1082,13 @@ class GoalOut(BaseModel):
     deadline: str
     projection: GoalProjectionOut
     contributions: list[GoalContributionOut] = []  # newest first
-    savedThisMonth: int | float = 0  # by contributions dated in the current month
+    savedThisMonth: int | float = 0  # by contributions dated in the current month; a linked goal: net inflow to its account
+    linked: bool = False  # saved is the balance of the account below, contributions are not added
+    accountId: str | None = None
+    accountName: str | None = None
+    accountKind: str | None = None
+    accountCurrency: str | None = None
+    accountBalanceAsOf: str | None = None  # date of the balance; null for a linked goal: the balance is unknown
 
 
 class PathSettingsIn(InModel):

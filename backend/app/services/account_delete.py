@@ -13,6 +13,7 @@ payment that paid from it stays and simply has no account."""
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import as_of as app_today
 from app.core.errors import ApiError
 from app.models import (
     Account,
@@ -78,6 +79,8 @@ def remove(db: Session, u: User, a: Account, mode: str | None, move_to: Account 
     if mode == "delete" and confirm_count != len(ops):
         raise ApiError(409, f"Подтвердите удаление {len(ops)} операций: число в запросе не совпадает с числом операций")
 
+    # a goal that read this account's balance keeps the last known one and becomes an ordinary goal
+    goals_svc.release_account(db, a, app_today(u))
     ids = [t.id for t in ops]
     if mode in ("detach", "move"):
         for t in ops:

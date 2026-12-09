@@ -34,6 +34,23 @@ from app.services import plan_money as pm
 HISTORY_DAYS = 120
 
 
+@dataclass(frozen=True)
+class GoalView:
+    """A goal read for signals and explanations. `saved_minor` is what the goal has now (the account balance for a
+    linked goal), `recorded_minor` is the stored amount (initial + contributions, or the snapshot)."""
+    id: int
+    user_id: int
+    name: str
+    target_minor: int
+    saved_minor: int
+    monthly_minor: int
+    deadline: str
+    recorded_minor: int
+    account_id: int | None = None
+    account: object | None = None
+    balance_as_of: str | None = None
+
+
 @dataclass
 class Snapshot:
     db: Session
@@ -119,8 +136,21 @@ class Snapshot:
                                                                  PlannedPayment.cancelled.is_(False))))
 
     @cached_property
-    def goals(self) -> list[Goal]:
-        return list(self.db.scalars(select(Goal).where(Goal.user_id == self.user.id)))
+    def goals(self) -> list["GoalView"]:
+        """Goals as the screen shows them: a goal linked to an account has saved = that account's balance."""
+        from app.services import goals as goal_svc
+
+        out = []
+        for g in self.db.scalars(select(Goal).where(Goal.user_id == self.user.id).order_by(Goal.id)):
+            lk = goal_svc.linked(self.db, g, self.as_of)
+            known = lk is not None and lk.balance_minor is not None
+            out.append(GoalView(id=g.id, user_id=g.user_id, name=g.name, target_minor=g.target_minor,
+                                saved_minor=lk.balance_minor if known else g.saved_minor, monthly_minor=g.monthly_minor,
+                                deadline=g.deadline, recorded_minor=g.saved_minor,
+                                account_id=lk.account.id if lk is not None else None,
+                                account=lk.account if lk is not None else None,
+                                balance_as_of=lk.as_of if known else None))
+        return out
 
     def rule_amount_minor(self, target_type: str, target_id: int, month: str) -> int | None:
         c = rule_svc.compute(self.db, self.user, target_type, target_id, month, self.as_of)

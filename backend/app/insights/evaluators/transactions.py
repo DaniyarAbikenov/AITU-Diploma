@@ -1,6 +1,7 @@
 """Operations: K011–K020 (R011–R020)."""
 from app.insights.signals import Signal, money, needs, not_ready, ops, plural, signal, tenge
 from app.insights.snapshot import Snapshot
+from app.services import accounts as acc_svc
 
 
 @signal("R011")
@@ -51,17 +52,20 @@ def r012(s: Snapshot) -> Signal:
 
 @signal("R018")
 def r018(s: Snapshot) -> Signal:
-    """overallocated = max(0, sum(goalAllocations) - eligibleBalance) — goals are not linked to accounts yet, so the
-    check is for all savings and deposit accounts together."""
-    saved = sum(g.saved_minor for g in s.goals)
-    if not s.goals or s.savings_total_minor is None:
+    """overallocated = max(0, sum(goalAllocations) - eligibleBalance). A goal linked to an account is backed by that
+    account by definition: it is left out, and so is its account's money when the account is a savings one."""
+    free = [g for g in s.goals if g.account_id is None]
+    saved = sum(g.saved_minor for g in free)
+    if not free or s.savings_total_minor is None:
         return not_ready("R018", "нет целей или подтверждённых накопительных счетов")
-    over = max(0, saved - s.savings_total_minor)
+    taken = sum(g.saved_minor for g in s.goals if g.account is not None and acc_svc.is_saving(g.account))
+    pool = max(0, s.savings_total_minor - taken)
+    over = max(0, saved - pool)
     return Signal("R018", ready=True, triggered=over > 0, evidence_valid=True,
                   values={"overallocated": money(over), "goalsSaved": money(saved),
-                          "savings": money(s.savings_total_minor)},
-                  evidence_ids=[f"goal:{g.id}" for g in s.goals],
-                  summary=f"В целях записано {tenge(saved)}, а на накопительных счетах и депозитах {tenge(s.savings_total_minor)}: "
+                          "savings": money(pool)},
+                  evidence_ids=[f"goal:{g.id}" for g in free],
+                  summary=f"В целях записано {tenge(saved)}, а на накопительных счетах и депозитах {tenge(pool)}: "
                           f"не обеспечено {tenge(over)}." if over else None,
                   entity="goals", period=s.month, root_cause="goal_backing", impact_minor=over, effort=0.3)
 

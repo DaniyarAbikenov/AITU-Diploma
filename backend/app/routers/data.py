@@ -519,6 +519,7 @@ def set_goal(tx_id: PathId, body: TxGoalIn, u: User = Depends(current_user), db:
         goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
         if goal is None or goal.user_id != u.id:
             raise ApiError(404, "Цель не найдена")
+        goals_svc.not_linked(db, goal)
         if t.voided or not goals_svc.own_move(t):
             raise ApiError(422, "В цель можно записать только действующий перевод между своими счетами")
     have = goals_svc.of_transaction(db, t)
