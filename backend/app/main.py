@@ -84,6 +84,7 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:
         imports_svc.backfill_statement_keys(db)
         imports_svc.backfill_deposit_moves(db)
+        imports_svc.backfill_deposit_balances(db)
         if settings.seed_demo:
             seed_all(db)
         else:

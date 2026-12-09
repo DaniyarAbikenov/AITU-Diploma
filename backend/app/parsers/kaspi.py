@@ -15,12 +15,17 @@ DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{2}$")
 AMOUNT_RE = re.compile(r"^([+-])\s*([\d\s]+),(\d{2})\s*₸$")
 FOREIGN_RE = re.compile(r"\(([+-])\s*([\d\s]+,\d{2})\s+([A-Z]{3})\)")
 BALANCE_RE = re.compile(r"Доступно на (\d{2}\.\d{2}\.\d{2})[:\s]+([+-])\s*([\d\s]+),(\d{2})\s*₸")
-FOOTER_STARTS = ("АО «Kaspi", "- Сумма заблокирована", "Раздел «Краткое")
+# A deposit statement prints its balances unsigned: "На Депозите 09.12.26: 82 179,28 ₸". Within one line only: the
+# same words head the running-balance column of the table, followed by the first operation on the next line.
+DEPOSIT_BALANCE_RE = re.compile(r"На Депозите (\d{2}\.\d{2}\.\d{2}):? +([+-]?) *(\d[\d ]*),(\d{2}) *₸")
+PERIOD_RE = re.compile(r"за период с (\d{2}\.\d{2}\.\d{2}) по (\d{2}\.\d{2}\.\d{2})")
+FOOTER_STARTS = ("АО «Kaspi", "АО \"Kaspi", "- Сумма заблокирована", "Раздел «Краткое")
 OWN_ACCOUNT_OPS = ("поступление со своего счета", "перевод на свой счет")
 # A deposit statement names the other side only in the details: money to and from the owner's own card or deposit.
 DEPOSIT_MOVES = (("перевод", "перевод на карту на kaspi.kz"), ("пополнение", "с kaspi gold"),
                  ("пополнение", "с kaspi депозита"), ("пополнение", "с депозита"))
 DEFAULT_BORDERS = (108.0, 204.0, 301.0)  # end of date, amount and operation columns (pt)
+NO_BALANCE_COLUMN = 10_000.0
 
 
 def is_deposit_move(op: str, details: str) -> bool:
@@ -50,10 +55,11 @@ def _lines(words: list[dict]) -> list[tuple[float, list[dict]]]:
     return [(min(w["top"] for w in ws), sorted(ws, key=lambda w: w["x0"])) for _, ws in sorted(by_top.items())]
 
 
-def _borders(pages_words: list[list[dict]]) -> tuple[float, float, float]:
+def _borders(pages_words: list[list[dict]]) -> tuple[float, float, float, float]:
     """Borders from the table header: the line that holds all four column names. The same words occur elsewhere,
     e.g. "Сумма" in the note "- Сумма заблокирована" under the table or in the balance certificate that may
-    precede the statement, and must not move the columns."""
+    precede the statement, and must not move the columns. The fourth border starts the running balance column
+    "На Депозите" of a deposit statement (none on a card statement)."""
     names = ("Дата", "Сумма", "Операция", "Детали")
     for words in pages_words:
         for _, line in _lines(words):
@@ -61,13 +67,15 @@ def _borders(pages_words: list[list[dict]]) -> tuple[float, float, float]:
             for w in line:
                 head.setdefault(w["text"], w)
             if all(n in head for n in names):
+                after = [w for w in line if w["x0"] > head["Детали"]["x1"]]
+                balance = after[0]["x0"] if after and after[0]["text"] == "На" else NO_BALANCE_COLUMN
                 return ((head["Дата"]["x1"] + head["Сумма"]["x0"]) / 2, (head["Сумма"]["x1"] + head["Операция"]["x0"]) / 2,
-                        (head["Операция"]["x1"] + head["Детали"]["x0"]) / 2)
-    return DEFAULT_BORDERS
+                        (head["Операция"]["x1"] + head["Детали"]["x0"]) / 2, balance)
+    return (*DEFAULT_BORDERS, NO_BALANCE_COLUMN)
 
 
 def parse_pages(pages_words: list[list[dict]], text: str = "") -> ParsedStatement:
-    date_end, amount_end, op_end = _borders(pages_words)
+    date_end, amount_end, op_end, balance_start = _borders(pages_words)
     rows: list[dict] = []
     warnings: list[str] = []
     for words in pages_words:
@@ -85,6 +93,8 @@ def parse_pages(pages_words: list[list[dict]], text: str = "") -> ParsedStatemen
             for w in line:
                 if w is first and w["text"] == current["date"]:
                     continue
+                if w["x1"] > balance_start:
+                    continue  # the balance after the operation, right-aligned under "На Депозите": not a detail
                 col = "amount" if w["x0"] < amount_end else "op" if w["x0"] < op_end else "details"
                 if col == "amount" and abs(w["top"] - current["top"]) > 3:
                     col = "details"  # second line of the amount cell: "(- 30,00 USD)" for foreign-currency purchases
@@ -114,11 +124,26 @@ def parse_pages(pages_words: list[list[dict]], text: str = "") -> ParsedStatemen
         if foreign and not fx_adjustment:
             merchant += f" ({foreign.group(1)}{foreign.group(2).strip()} {foreign.group(3)})"
         parsed.append(ParsedRow(booked_on=_date(r["date"]), amount_minor=_minor(*m.groups()), merchant=merchant, internal=own or is_deposit_move(op, details)))
-    account = re.search(r"Выписка по ([^\n]+?) за период", text.replace("ВЫПИСКА\n", "ВЫПИСКА ")) or re.search(r"по (Kaspi [A-Za-z]+)", text)
-    st = ParsedStatement(bank="Kaspi Bank", account_name=account.group(1).strip() if account else "Kaspi Gold", rows=parsed,
+    st = ParsedStatement(bank="Kaspi Bank", account_name=_account_name(text), rows=parsed,
                          warnings=warnings, account_mask=find_mask(_header(text)))
+    if m := PERIOD_RE.search(_header(text)):
+        st.period_from, st.period_to = _date(m.group(1)), _date(m.group(2))
     _reconcile(st, text)
     return st
+
+
+def _account_name(text: str) -> str:
+    """"ВЫПИСКА по Kaspi Gold за период ..." names the account; a deposit statement says "По Депозиту" and its
+    details mention Kaspi Gold, which must not name the deposit (it would become a current account)."""
+    head = _header(text).replace("ВЫПИСКА\n", "ВЫПИСКА ")
+    m = re.search(r"Выписка по ([^\n]+?) за период", head, re.I)
+    name = m.group(1).strip() if m else ""
+    if "депозит" in name.lower():
+        return "Kaspi Депозит"
+    if name:
+        return name
+    m = re.search(r"по (Kaspi [A-Za-z]+)", text)
+    return m.group(1) if m else "Kaspi Gold"
 
 
 def _header(text: str) -> str:
@@ -137,7 +162,7 @@ def _join_lines(cells: list[tuple[float, str]]) -> list[str]:
 
 
 def _reconcile(st: ParsedStatement, text: str) -> None:
-    balances = [(_date(d), _minor(s, w, c)) for d, s, w, c in BALANCE_RE.findall(text)]
+    balances = [(_date(d), _minor(s, w, c)) for d, s, w, c in BALANCE_RE.findall(text) + DEPOSIT_BALANCE_RE.findall(text)]
     if len(balances) < 2:
         st.warnings.append("Не найден остаток на начало или конец периода: сверка не выполнена")
         return

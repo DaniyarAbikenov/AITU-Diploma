@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app.parsers.kaspi import KaspiParser, is_deposit_move
@@ -44,3 +46,18 @@ def test_deposit_moves_are_between_own_accounts():
     assert is_deposit_move("Пополнение", "С Kaspi Gold через kaspi.kz 60 000,00 ₸")
     assert not is_deposit_move("Перевод", "Анна А.")
     assert not is_deposit_move("Пополнение", "В Kaspi Банкомате")
+
+
+def test_deposit_statement_balance_name_and_clean_details():
+    """A deposit statement prints "На Депозите <date>: <sum>" without a sign: the balance was not read, the account
+    was named after "Kaspi Gold" from the details (a current account, not a deposit) and the running balance and the
+    footer were glued to the descriptions."""
+    st = KaspiParser().parse(fx.build_deposit_pdf())
+    assert st.account_name == "Kaspi Депозит" and st.account_mask == "*4444"
+    assert st.closing_balance_minor == 4_551_250 and st.warnings == []
+    assert (st.period_from, st.period_to) == (date(2026, 9, 1), date(2026, 9, 4))
+    assert [r.merchant for r in st.rows] == ["Пополнение: С Kaspi Gold через kaspi.kz", "Перевод: Перевод на карту на kaspi.kz",
+                                             "Перевод: Перевод на карту на kaspi.kz", "Вознаграждение: Проценты по Kaspi Депозиту"]
+    assert [r.internal for r in st.rows] == [True, True, True, False]  # interest is income
+    bad = KaspiParser().parse(fx.build_deposit_pdf(closing="45 000,00"))
+    assert any("не сходится" in w for w in bad.warnings)
