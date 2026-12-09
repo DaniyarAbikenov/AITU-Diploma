@@ -91,7 +91,7 @@ def predict(ctx: Context, method: str, days: int, paths: int, seed: int) -> tupl
     if method == "stated":
         fit = sm.ConstFit(ctx.planned_daily or 0.0)
     else:
-        fit = sm.METHODS[method].fit(sm.series(ctx.txs, ctx.as_of))
+        fit = sm.METHODS[method].fit(sm.series(ctx.txs, ctx.as_of, macro=ctx.macro))
     return fit.draw(dd, paths, np.random.default_rng(seed)), fit.mean(dd)
 
 
@@ -341,17 +341,44 @@ PLANS = {"today": plan_smeared, "dated": plan_dated, "detected": plan_detected}
 
 
 # ------------------------------------------------------------------------------------------------ data sources
+def synthetic_macro():
+    """Published inflation and dollar rate of the synthetic world (the tables its prices follow), month by month."""
+    from app.engine.external import Macro
+    from app.parsers import synthetic_life as sl
+
+    cpi, usd = {}, {}
+    for y in range(2013, 2028):
+        for m in range(1, 13):
+            nxt = (y + (m == 12), m % 12 + 1)
+            yoy = sl._pidx(*nxt, 2000, 1) / sl._pidx(y - 1, m % 12 + 1, 2000, 1) if m < 12 else \
+                sl._pidx(y + 1, 1, 2000, 1) / sl._pidx(y, 1, 2000, 1)
+            cpi[date(y, m, 1)] = {"cpi": round((yoy - 1) * 100, 1)}
+            for d in (1, 15):
+                usd[date(y, m, d)] = sl.usd_rate(date(y, m, d))
+    return Macro(cpi, usd)
+
+
+def real_macro():
+    """Official inflation (stat.gov.kz) and dollar rate (National Bank) saved in evaluation/data/kz-macro.json."""
+    from app.engine.external import Macro
+
+    raw = json.loads((ROOT / "evaluation" / "data" / "kz-macro.json").read_text())
+    return Macro({date.fromisoformat(k): v for k, v in raw["cpi"].items()},
+                 {date.fromisoformat(k): v for k, v in raw["usdkzt"].items()})
+
+
 def synthetic_people(count: int, years: float = 3.0, end: date = date(2026, 11, 30), profiles=None,
                      seed0: int = 1000) -> list[Person]:
     from app.parsers import synthetic_life as sl
 
     names = profiles or list(sl.PROFILES)
+    macro = synthetic_macro()
     people = []
     for i in range(count):
         prof = names[i % len(names)]
         life = sl.generate(prof, end - timedelta(days=int(365.25 * years)), end, seed=seed0 + i)
         base = Context(as_of=end, balance=0, obligations=life.obligations_today(end), incomes=[], txs=life.txs,
-                       cat_names={}, cat_fx={})
+                       cat_names={}, cat_fx={}, macro=macro)
         people.append(Person(f"{prof}-{i + 1}", base, None, life.truth))
     return people
 
@@ -372,6 +399,7 @@ def real_person(email: str) -> Person:
         # today's obligations, as if they had always been there
         ctx.obligations = [Ob(o.name, o.kind, o.amount_minor / 100, o.day_of_month, o.ends_at) for o in db.scalars(
             select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))]
+        ctx.macro = real_macro()
     return Person("real", ctx, ctx.planned_daily)
 
 

@@ -34,6 +34,7 @@ class Series:
     cats: dict[str, np.ndarray] = field(default_factory=dict)
     events: list = field(default_factory=list)  # the everyday operations behind `values`
     incomes: list = field(default_factory=list)  # income operations up to as_of, (date, amount)
+    macro: object | None = None  # published inflation and dollar rate (engine/external.py), None = not used
 
     @property
     def n(self) -> int:
@@ -50,16 +51,17 @@ class Series:
         """The same history as it was seen on day t (t <= as_of)."""
         k = max(0, (t - self.start).days)
         return Series(t, self.start, self.values[:k], {c: v[:k] for c, v in self.cats.items()},
-                      [e for e in self.events if e.on < t], [i for i in self.incomes if i[0] <= t])
+                      [e for e in self.events if e.on < t], [i for i in self.incomes if i[0] <= t],
+                      self.macro.until(t) if self.macro is not None else None)
 
     def only(self, category: str | set[str]) -> Series:
         keep = {category} if isinstance(category, str) else category
         values = sum((v for c, v in self.cats.items() if c in keep), np.zeros(self.n))
         return Series(self.as_of, self.start, values, {c: v for c, v in self.cats.items() if c in keep},
-                      [e for e in self.events if e.category in keep], self.incomes)
+                      [e for e in self.events if e.category in keep], self.incomes, self.macro)
 
 
-def series(txs, as_of: date, max_days: int = MAX_DAYS) -> Series:
+def series(txs, as_of: date, max_days: int = MAX_DAYS, macro=None) -> Series:
     """Daily everyday spending up to as_of. The history starts at the first operation of any kind (as in
     ledger._fill_variable_spend), so days before the statements are not read as days without spending."""
     first = min((t.on for t in txs), default=as_of)
@@ -78,7 +80,7 @@ def series(txs, as_of: date, max_days: int = MAX_DAYS) -> Series:
             cats.setdefault(t.category, np.zeros(n))[i] += -t.amount
             events.append(t)
     incomes.sort()
-    return Series(as_of, start, values, cats, events, incomes)
+    return Series(as_of, start, values, cats, events, incomes, macro.until(as_of) if macro is not None else None)
 
 
 class Fit:
@@ -476,6 +478,7 @@ level_method("unc_block", Spec("mean", 90, block=7, **_flat), "уровень 90
 level_method("unc_level_block", Spec("mean", 90, level_sd=True, block=7, **_flat), "неопределённость уровня + блочный бутстрэп")
 
 from app.engine import outliers as _outliers  # noqa: E402,F401 - registers the one-off methods
+from app.engine import external as _external  # noqa: E402,F401 - registers the methods with inflation and the dollar
 
 # The method of the app; changed only after a backtest win on synthetic lives and on a real history
 # (evaluation/results/README.md, task 7): one-off purchases apart, the level itself uncertain, calibrated bands.

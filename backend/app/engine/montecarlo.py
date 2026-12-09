@@ -129,7 +129,7 @@ def draw_spend(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
     there is one, leads as it is; otherwise the method of ctx.spend_model, with its bands calibrated by the backtest
     (engine/calibration.py) when ctx.calibrate is on and the method has factors."""
     if ctx.planned_daily is None and ctx.spend_model != spend_models.BASELINE:
-        out = spend_models.draw(ctx.spend_model, spend_models.series(ctx.txs, ctx.as_of), days, n, seed)
+        out = spend_models.draw(ctx.spend_model, spend_models.series(ctx.txs, ctx.as_of, macro=ctx.macro), days, n, seed)
     else:
         u = np.random.default_rng(seed).random((n, days))
         out = np.zeros((n, days))
