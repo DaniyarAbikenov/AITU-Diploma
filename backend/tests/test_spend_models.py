@@ -83,3 +83,24 @@ def test_season_needs_thirteen_months():
     v = np.ones(300)
     days = [AS_OF - timedelta(days=300 - i) for i in range(300)]
     assert sm._season(days, v) == {}
+
+
+def test_category_choice_reads_only_the_past():
+    # food steady, cafe doubles after the forecast day: the choice cannot know it
+    start = AS_OF - timedelta(days=200)
+    txs = [Tx(start + timedelta(days=i), -100, "food") for i in range(260)]
+    txs += [Tx(start + timedelta(days=i), -(50 if i < 200 else 500), "cafe") for i in range(0, 260, 2)]
+    s_now = sm.series(txs, AS_OF)
+    s_cut = sm.series([t for t in txs if t.on < AS_OF], AS_OF)
+    a, b = sm.ByCategoryFit(s_now, sm.CANDIDATES), sm.ByCategoryFit(s_cut, sm.CANDIDATES)
+    assert a.choice == b.choice and set(a.choice) == {"food", "cafe"}
+    days = sm.forecast_days(AS_OF, 30)
+    assert a.mean(days).sum() == pytest.approx(30 * 100 + 15 * 50, rel=0.05)
+
+
+def test_rare_categories_go_together():
+    start = AS_OF - timedelta(days=120)
+    txs = [Tx(start + timedelta(days=i), -100, "food") for i in range(120)]
+    txs += [Tx(start + timedelta(days=i), -900, c) for i, c in ((5, "health"), (40, "leisure"), (90, "shopping"))]
+    fit = sm.ByCategoryFit(sm.series(txs, AS_OF), sm.CANDIDATES)
+    assert set(fit.choice) == {"food", "rest"}

@@ -366,6 +366,75 @@ for _name, _cal, _note in (
 level_method("cal_week_pay_long", Spec("mean", 90, calendar=("payday",), long_calendar=True), "+ дни после дохода, оценка по всей истории")
 level_method("cal_week_season_k3", Spec("mean", 90, calendar=("season",), season_k=3.0), "+ месяц года, сильнее сжатие к 1 (k = 3 года)")
 
+# ---------------------------------------------------------------- per category: the method chosen inside the history
+MIN_ACTIVE_DAYS = 15  # a category with fewer days of spending in the window goes to "the rest"
+CANDIDATES: dict[str, Spec] = {
+    "flat_90d": Spec("mean", 90, weekday=False, calendar=("none",)),
+    "week_90d": Spec("mean", 90),
+    "mean_180d": Spec("mean", 180),
+    "median_week_90d": Spec("median_week", 90),
+    "ewm4w_180d": Spec("ewm4", 180),
+}
+
+
+def choose(s: Series, candidates: dict[str, Spec], inner: int = 3, horizon: int = 30, min_train: int = 60) -> str:
+    """The candidate with the least absolute error of the `horizon`-day sum on `inner` earlier origins of the same
+    history (t - 30, t - 60, ...): chosen on the past only, then used after t. The first candidate when the history is
+    too short to check."""
+    errors = dict.fromkeys(candidates, 0.0)
+    checked = 0
+    for j in range(1, inner + 1):
+        t = s.as_of - timedelta(days=horizon * j)
+        if (t - s.start).days < min_train:
+            break
+        past = s.until(t)
+        i = (t - s.start).days
+        actual = float(s.values[i:i + horizon].sum())
+        days = forecast_days(t, horizon)
+        for name, spec in candidates.items():
+            errors[name] += abs(float(LevelShapeFit(past, spec).mean(days).sum()) - actual)
+        checked += 1
+    if not checked:
+        return next(iter(candidates))
+    return min(errors, key=lambda k: errors[k])
+
+
+class ByCategoryFit(Fit):
+    """Everyday spending as the sum of its categories, each with its own method; rare categories together."""
+
+    def __init__(self, s: Series, candidates: dict[str, Spec], select: bool = True, window: int = 90,
+                 min_active: int = MIN_ACTIVE_DAYS):
+        active = {c for c, v in s.cats.items() if np.count_nonzero(v[-window:]) >= min_active}
+        groups: dict[str, set[str]] = {c: {c} for c in sorted(active)}
+        rest = set(s.cats) - active
+        if rest:
+            groups["rest"] = rest
+        self.choice: dict[str, str] = {}
+        self.fits: list[Fit] = []
+        for name, cats in groups.items():
+            part = s.only(cats)
+            how = choose(part, candidates) if select else next(iter(candidates))
+            self.choice[name] = how
+            self.fits.append(LevelShapeFit(part, candidates[how]))
+
+    def mean(self, days):
+        return sum((f.mean(days) for f in self.fits), np.zeros(len(days)))
+
+    def draw(self, days, n, rng):
+        out = np.zeros((n, len(days)))
+        for f, child in zip(self.fits, rng.spawn(len(self.fits)), strict=True):
+            out += f.draw(days, n, child)
+        return out
+
+
+register(Method("cat_split_flat", lambda s: ByCategoryFit(s, {"flat_90d": CANDIDATES["flat_90d"]}, select=False),
+                "сумма категорий, у каждой уровень за 90 дней"))
+register(Method("cat_best", lambda s: ByCategoryFit(s, CANDIDATES), "у каждой категории свой метод, выбранный по её прошлому"))
+register(Method("cat_best_min30", lambda s: ByCategoryFit(s, CANDIDATES, min_active=30),
+                "то же, отдельно только категории с ≥ 30 днями трат из 90"))
+register(Method("one_best", lambda s: LevelShapeFit(s, CANDIDATES[choose(s, CANDIDATES)]),
+                "один метод на все траты, выбранный по прошлому пользователя"))
+
 DEFAULT = BASELINE  # the method of the app; changed only after a backtest win (synthetic and real history)
 
 
