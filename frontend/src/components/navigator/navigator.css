@@ -1249,3 +1249,14 @@
     display: inline-flex;
   }
 }
+
+/* iPhone and iPad zoom the page in when a field under 16px gets focus, and the page stays zoomed after it: in the
+   installed app (no address bar, sign-in on every launch) every screen then looked wider than the phone. Every
+   field of a touch screen is 16px, whatever the screen's own rules say. Nothing changes with a mouse. */
+@media (max-width: 650px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
