@@ -177,6 +177,104 @@ register(Method("naive_mean_7d", lambda s: ConstFit(_mean(s.tail(7))), "кажд
 register(Method("naive_mean_90d", lambda s: ConstFit(_mean(s.tail(90))), "каждый день как среднее за 90 дней", "naive"))
 register(Method("iid_90d", lambda s: IidFit(s.tail(90)), "бутстрэп всех дней за 90 дней без дня недели", "naive"))
 
+# ---------------------------------------------------------------- level x shape: the family of the new methods
+def weekly_sums(values: np.ndarray) -> np.ndarray:
+    """Sums of complete 7-day blocks counted back from the last day (oldest first)."""
+    k = len(values) // 7
+    return values[len(values) - 7 * k:].reshape(k, 7).sum(axis=1) if k else np.zeros(0)
+
+
+def level_of(values: np.ndarray, how: str) -> float:
+    """Everyday spending per day, the 'usual' level, by one of the estimators the backtest compares."""
+    if not len(values):
+        return 0.0
+    if how == "mean":
+        return float(values.mean())
+    if how == "median_day":
+        return float(np.median(values))
+    weeks = weekly_sums(values)
+    if how == "median_week":
+        return float(np.median(weeks)) / 7 if len(weeks) else float(values.mean())
+    if how.startswith("trim"):  # drop the top p% of days
+        p = int(how[4:]) / 100
+        cut = np.quantile(values, 1 - p)
+        kept = values[values <= cut]
+        return float(kept.mean()) if len(kept) else float(values.mean())
+    if how.startswith("ewm"):  # weekly sums weighted by age, half-life in weeks
+        if not len(weeks):
+            return float(values.mean())
+        hl = float(how[3:])
+        w = 0.5 ** (np.arange(len(weeks))[::-1] / hl)
+        return float((weeks * w).sum() / w.sum()) / 7
+    raise ValueError(how)
+
+
+def shrink(x: float, n: float, k: float) -> float:
+    """A factor seen n times pulled towards 1: (n*x + k*1) / (n + k)."""
+    return (n * x + k) / (n + k)
+
+
+@dataclass
+class Spec:
+    level: str = "mean"
+    window: int = 90
+    weekday: bool = True
+    k: float = 4.0  # shrinkage of calendar factors, in observations
+
+
+class LevelShapeFit(Fit):
+    """Spending of a day = level x calendar factor of the day x a residual drawn from the history.
+
+    The residuals are the window's days divided by their own calendar factor, so a draw keeps the real mix of quiet
+    days and big shopping days; the level sets the scale (mean of the residual pool = 1)."""
+
+    def __init__(self, s: Series, spec: Spec):
+        self.spec = spec
+        values = s.tail(spec.window)
+        days = s.dates(spec.window)
+        self.wd = np.ones(7)
+        if spec.weekday and len(values) and values.mean() > 0:
+            m = values.mean()
+            for w in range(7):
+                obs = values[[d.weekday() == w for d in days]]
+                if len(obs):
+                    self.wd[w] = shrink(obs.mean() / m, len(obs), spec.k)
+            self.wd /= self.wd.mean()
+        f = np.array([self.factor(d) for d in days])
+        resid = values / f if len(values) else values
+        mean = resid.mean() if len(resid) else 0.0
+        self.pool = resid / mean if mean > 0 else np.zeros(len(resid))
+        self.level = level_of(values, spec.level) if mean > 0 else 0.0
+
+    def factor(self, d: date) -> float:
+        return float(self.wd[d.weekday()])
+
+    def mean(self, days):
+        return np.array([self.level * self.factor(d) for d in days])
+
+    def draw(self, days, n, rng):
+        if not len(self.pool):
+            return np.zeros((n, len(days)))
+        u = rng.random((n, len(days)))
+        f = self.mean(days)
+        return _pick(self.pool, u) * f
+
+
+def level_method(name: str, spec: Spec, note: str) -> Method:
+    return register(Method(name, lambda s, spec=spec: LevelShapeFit(s, spec), note))
+
+
+for _w in (30, 60, 90, 180):
+    level_method(f"mean_{_w}d", Spec("mean", _w), f"среднее за {_w} дней × форма недели")
+level_method("median_day_90d", Spec("median_day", 90), "медиана дня за 90 дней × форма недели")
+level_method("median_week_90d", Spec("median_week", 90), "медиана недельных сумм за 90 дней × форма недели")
+level_method("median_week_180d", Spec("median_week", 180), "медиана недельных сумм за 180 дней × форма недели")
+level_method("median_week_90d_flat", Spec("median_week", 90, weekday=False), "медиана недельных сумм за 90 дней, без формы недели")
+level_method("trim5_90d", Spec("trim5", 90), "среднее без 5% самых дорогих дней × форма недели")
+level_method("trim10_90d", Spec("trim10", 90), "среднее без 10% самых дорогих дней × форма недели")
+for _hl in (2, 4, 8):
+    level_method(f"ewm{_hl}w_180d", Spec(f"ewm{_hl}", 180), f"недельные суммы с полураспадом {_hl} нед. × форма недели")
+
 DEFAULT = BASELINE  # the method of the app; changed only after a backtest win (synthetic and real history)
 
 
