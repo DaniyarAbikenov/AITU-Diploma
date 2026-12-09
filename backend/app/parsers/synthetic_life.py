@@ -59,6 +59,7 @@ class Profile:
     drift_rho: float = 0.85
     oneoff_rate: float = 3.0  # one-off large purchases a year
     oneoff_size: tuple[float, float] = (12, 45)  # in days of the level
+    oneoff_common: float = 0.0  # share of one-offs bought at an everyday merchant of their category (harder to tell)
     income: str = "salary"  # salary | stipend | irregular
     income_amount: float = 600_000
     rent: float = 0.0
@@ -240,7 +241,10 @@ def generate(profile: str | Profile, start: date, end: date, seed: int) -> Life:
         if rng.random() < p.oneoff_rate / 365:
             cat, what = ONE_OFF_KINDS[int(rng.integers(len(ONE_OFF_KINDS)))]
             amount = -round(float(level[i] * rng.uniform(*p.oneoff_size)), -2)
-            t = Tx(d, amount, cat, merchant=f"Разовая покупка: {what} №{len(oneoffs) + 1}")
+            name = f"Разовая покупка: {what} №{len(oneoffs) + 1}"
+            if p.oneoff_common and rng.random() < p.oneoff_common and cat in MERCHANTS:
+                name = MERCHANTS[cat][0]
+            t = Tx(d, amount, cat, merchant=name)
             oneoffs.append(t)
             txs.append(t)
 

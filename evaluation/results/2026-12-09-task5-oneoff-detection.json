@@ -1,0 +1,58 @@
+{
+ "easy/oneoff_k5": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "tp": 78,
+  "fp": 0,
+  "fn": 0
+ },
+ "easy/oneoff_k3": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "tp": 78,
+  "fp": 0,
+  "fn": 0
+ },
+ "easy/oneoff_k8": {
+  "precision": 1.0,
+  "recall": 0.9358974358974359,
+  "tp": 73,
+  "fp": 0,
+  "fn": 5
+ },
+ "easy/oneoff_anymerchant": {
+  "precision": 0.9176470588235294,
+  "recall": 1.0,
+  "tp": 78,
+  "fp": 7,
+  "fn": 0
+ },
+ "hard/oneoff_k5": {
+  "precision": 1.0,
+  "recall": 0.6410256410256411,
+  "tp": 50,
+  "fp": 0,
+  "fn": 28
+ },
+ "hard/oneoff_k3": {
+  "precision": 1.0,
+  "recall": 0.6794871794871795,
+  "tp": 53,
+  "fp": 0,
+  "fn": 25
+ },
+ "hard/oneoff_k8": {
+  "precision": 1.0,
+  "recall": 0.5384615384615384,
+  "tp": 42,
+  "fp": 0,
+  "fn": 36
+ },
+ "hard/oneoff_anymerchant": {
+  "precision": 0.8902439024390244,
+  "recall": 0.9358974358974359,
+  "tp": 73,
+  "fp": 9,
+  "fn": 5
+ }
+}

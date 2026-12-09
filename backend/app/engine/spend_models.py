@@ -435,6 +435,8 @@ register(Method("cat_best_min30", lambda s: ByCategoryFit(s, CANDIDATES, min_act
 register(Method("one_best", lambda s: LevelShapeFit(s, CANDIDATES[choose(s, CANDIDATES)]),
                 "один метод на все траты, выбранный по прошлому пользователя"))
 
+from app.engine import outliers as _outliers  # noqa: E402,F401 - registers the one-off methods
+
 DEFAULT = BASELINE  # the method of the app; changed only after a backtest win (synthetic and real history)
 
 
