@@ -98,12 +98,13 @@ jobs:
         run: |
           curl --retry 5 --retry-all-errors --fail --silent --show-error http://127.0.0.1:8080/navigator -o /dev/null
           curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/rates | jq -e '.rates | type == "array"'
-          token=$(curl --fail-with-body --silent --show-error http://127.0.0.1:8080/api/v1/auth/register \
+          # the sign-in is an httpOnly cookie (ADR-0005): kept in a jar, never in the answer
+          jar="$RUNNER_TEMP/cookies.txt"
+          curl --fail-with-body --silent --show-error -c "$jar" http://127.0.0.1:8080/api/v1/auth/register \
             -H 'Content-Type: application/json' \
             -d '{"email":"compose-ci@example.com","password":"CI-only-64cd3ceaf9","name":"Compose CI","consent":true}' \
-            | jq -er '.token')
-          curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/me \
-            -H "Authorization: Bearer $token" | jq -e '.email == "compose-ci@example.com"'
+            | jq -e '.token == null and (.csrf | length) > 0'
+          curl --fail --silent --show-error -b "$jar" http://127.0.0.1:8080/api/v1/me | jq -e '.email == "compose-ci@example.com"'
       # the image of the scanner is pinned by digest: its tags were hijacked in March 2026
       - name: Trivy scan of the images (high and critical with a fix)
         env:

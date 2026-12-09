@@ -51,11 +51,18 @@ def _lines(words: list[dict]) -> list[tuple[float, list[dict]]]:
 
 
 def _borders(pages_words: list[list[dict]]) -> tuple[float, float, float]:
+    """Borders from the table header: the line that holds all four column names. The same words occur elsewhere,
+    e.g. "Сумма" in the note "- Сумма заблокирована" under the table or in the balance certificate that may
+    precede the statement, and must not move the columns."""
+    names = ("Дата", "Сумма", "Операция", "Детали")
     for words in pages_words:
-        head = {w["text"]: w for w in words if w["text"] in ("Дата", "Сумма", "Операция", "Детали")}
-        if len(head) == 4:
-            return ((head["Дата"]["x1"] + head["Сумма"]["x0"]) / 2, (head["Сумма"]["x1"] + head["Операция"]["x0"]) / 2,
-                    (head["Операция"]["x1"] + head["Детали"]["x0"]) / 2)
+        for _, line in _lines(words):
+            head = {}
+            for w in line:
+                head.setdefault(w["text"], w)
+            if all(n in head for n in names):
+                return ((head["Дата"]["x1"] + head["Сумма"]["x0"]) / 2, (head["Сумма"]["x1"] + head["Операция"]["x0"]) / 2,
+                        (head["Операция"]["x1"] + head["Детали"]["x0"]) / 2)
     return DEFAULT_BORDERS
 
 
@@ -109,9 +116,17 @@ def parse_pages(pages_words: list[list[dict]], text: str = "") -> ParsedStatemen
         parsed.append(ParsedRow(booked_on=_date(r["date"]), amount_minor=_minor(*m.groups()), merchant=merchant, internal=own or is_deposit_move(op, details)))
     account = re.search(r"Выписка по ([^\n]+?) за период", text.replace("ВЫПИСКА\n", "ВЫПИСКА ")) or re.search(r"по (Kaspi [A-Za-z]+)", text)
     st = ParsedStatement(bank="Kaspi Bank", account_name=account.group(1).strip() if account else "Kaspi Gold", rows=parsed,
-                         warnings=warnings, account_mask=find_mask(text.split("Дата")[0]))
+                         warnings=warnings, account_mask=find_mask(_header(text)))
     _reconcile(st, text)
     return st
+
+
+def _header(text: str) -> str:
+    """The statement header above the table. A statement ordered with a balance certificate ("Справка об остатке")
+    starts with the certificate page, which names only the IBAN: the card number of the header below must win, as
+    for the same statement downloaded on its own."""
+    start = text.find("ВЫПИСКА")
+    return text[max(start, 0):].split("Дата")[0]
 
 
 def _join_lines(cells: list[tuple[float, str]]) -> list[str]:

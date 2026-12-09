@@ -27,9 +27,11 @@ def _money(minor: int) -> str:
     return f"{minor / 100:,.2f}".replace(",", " ").replace(".", ",")
 
 
-def build_pdf(opening: str = OPENING, closing: str = CLOSING, many: int = 0) -> bytes:
+def build_pdf(opening: str = OPENING, closing: str = CLOSING, many: int = 0, certificate: bool = False) -> bytes:
     """`many` > 0 makes a long statement of that many extra operations (synthetic, for size and load tests); the
-    balances then add up to the rows."""
+    balances then add up to the rows. `certificate` orders the statement as the bank's balance certificate: a
+    certificate page first (IBAN only), card and account numbers in the header and the note on blocked sums under
+    the table, whose first word "Сумма" is also a column name."""
     if many:
         opening = _money(10_000_000 + sum((100 + (i * 37) % 9000) * 100 + 20 for i in range(many)))
     from reportlab.pdfbase import pdfmetrics
@@ -60,8 +62,21 @@ def build_pdf(opening: str = OPENING, closing: str = CLOSING, many: int = 0) -> 
                     text(311, top + 12 * i, line)
             top += 12 * max(len(op), len(details), 1) + 14
 
+    if certificate:
+        text(40, 60, "СПРАВКА", 12)
+        text(40, 80, "об остатке на счете")
+        text(40, 110, "АО «Kaspi Bank» подтверждает, что Тестов Тест Тестович, ИИН 000000000000,")
+        text(40, 124, "действительно является клиентом со счетом KZ00722C000000002222.")
+        text(40, 150, "Сумма на счете в теңге Эквивалент в USD Эквивалент в EUR")
+        text(40, 166, f"₸ {closing} $ 1,00 € 1,00")
+        text(40, 190, "Выписка по Kaspi Gold за период с 01.09.26 по 03.09.26 прилагается.")
+        footer()
+        c.showPage()
     text(40, 60, "Приложение к Справке №1 от 03 сентября 2026", 8)
     text(40, 90, "ВЫПИСКА", 12)
+    if certificate:
+        text(327, 125, "Номер карты: *1111")
+        text(327, 137, "Номер счета: KZ00722C000000002222")
     text(40, 108, "по Kaspi Gold за период с 01.09.26 по 03.09.26")
     text(40, 140, f"Доступно на 03.09.26: + {closing} ₸")
     text(40, 160, f"Доступно на 01.09.26 + {opening} ₸")
@@ -70,6 +85,8 @@ def build_pdf(opening: str = OPENING, closing: str = CLOSING, many: int = 0) -> 
     text(243, 200, "Операция")
     text(312, 200, "Детали")
     rows(PAGE1, 220)
+    if certificate:
+        text(49, 330, "- Сумма заблокирована. Банк ожидает подтверждения от платежной системы.", 8)
     footer()
     c.showPage()
     text(40, 60, "Приложение к Справке №1 от 03 сентября 2026", 8)
