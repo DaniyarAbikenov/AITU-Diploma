@@ -76,7 +76,8 @@ def at(base: Context, origin: date, stated: float | None = None, uncovered: bool
     """The context as the app would have built it on day `origin`: nothing after it."""
     since = origin - timedelta(days=sm.MAX_DAYS + 31)
     ctx = replace(base, as_of=origin, txs=[t for t in base.txs if since <= t.on <= origin], balance=0.0, fx_cash=0.0,
-                  payouts=[], planned=[], planned_daily=stated, var_by_weekday={}, uncovered_fixed=0.0)
+                  payouts=[], planned=[], planned_daily=stated, var_by_weekday={}, uncovered_fixed=0.0,
+                  recurring=[])
     _fill_variable_spend(ctx)
     if uncovered:
         ctx.uncovered_fixed = uncovered_fixed(ctx)
@@ -99,7 +100,7 @@ def fixed_outflow(ctx: Context, days: int) -> np.ndarray:
     out = np.zeros(days)
     for i in range(days):
         d = ctx.as_of + timedelta(days=i + 1)
-        out[i] = -mc.obligation_flow(ctx, d) - mc.planned_flow(ctx, d) + mc.uncovered_per_day(ctx)
+        out[i] = -mc.obligation_flow(ctx, d) - mc.planned_flow(ctx, d) + mc.uncovered_on(ctx, d)
     return out
 
 
@@ -113,6 +114,13 @@ def score(person: Person, ctx: Context, draws: np.ndarray, mean: np.ndarray, fix
     r["d_abs"] = float(np.abs(y - mean[:DAILY]).sum())
     for k, tau in enumerate(M.QUANTILES):
         r[f"d_pin{int(tau * 100)}"] = float(M.pinball(y, q[k], tau).sum())
+    # the balance path of the next 30 days, day by day: when money leaves matters for a shortfall, not only how much
+    i0 = (t - person.first).days + 1
+    gone = np.cumsum(person.outflow[i0:i0 + DAILY])
+    if len(gone) == DAILY:
+        path = np.median(np.cumsum(draws[:, :DAILY], axis=1), axis=0) + np.cumsum(fixed[:DAILY])
+        r["p_abs"] = float(np.abs(gone - path).sum())
+        r["p_y"] = float(gone.sum())
     for h in HORIZONS:
         if t + timedelta(days=h) > person.end:
             continue
@@ -144,7 +152,9 @@ def score(person: Person, ctx: Context, draws: np.ndarray, mean: np.ndarray, fix
 def run(person: Person, methods: list[str], step: int, paths: int, min_history: int = MIN_HISTORY,
         uncovered: bool = True, prepare=None) -> dict[str, list[dict]]:
     """Scores of every origin for every method: {method: [record per origin]}. `prepare(ctx)` may change the
-    context of an origin (another obligation list, a model parameter) the same way for all methods."""
+    context of an origin (another obligation list, a model parameter) the same way for all methods; by default the
+    obligations are what the app does (today's plan, regular extras on their day)."""
+    prepare = prepare or plan_dated
     out: dict[str, list[dict]] = {m: [] for m in methods}
     origin = person.first + timedelta(days=min_history)
     while origin + timedelta(days=HORIZONS[0]) <= person.end:
@@ -180,6 +190,8 @@ def summarize(records: list[dict]) -> dict[str, float]:
     s["day_wape"] = tot("d_abs") / dy
     s["day_pin50"] = tot("d_pin50") / dy
     s["day_ql"] = (tot("d_pin10") + tot("d_pin50") + tot("d_pin90")) / 3 / dy
+    if cnt("p_y"):
+        s["path_wape"] = tot("p_abs") / (tot("p_y") or float("nan"))
     for h in HORIZONS:
         n = cnt(f"s{h}_y")
         if not n:
@@ -238,11 +250,11 @@ def table(summary: dict[str, dict], notes: dict[str, str] | None = None, horizon
                              f"{pct(s[f's{h}_ql'])} | {pct(s[f's{h}_crps'])} | {pct(s[f's{h}_wink80'])} | "
                              f"{pct(s[f's{h}_width80'])} | {pct(s[f's{h}_cov80'])} | {pct(s[f's{h}_cov50'])} |")
     lines += ["", "### Ушло со счетов (повседневные + платежи), основа прогноза баланса", "",
-              "| метод | " + " | ".join(f"WAPE {h} д | смещение {h} д | покрытие 80% {h} д" for h in horizons) + " |",
-              "|---|" + "---|" * (3 * len(horizons))]
+              "| метод | WAPE пути 30 д | " + " | ".join(f"WAPE {h} д | смещение {h} д | покрытие 80% {h} д" for h in horizons) + " |",
+              "|---|---|" + "---|" * (3 * len(horizons))]
     for m, s in summary.items():
         if s.get("origins"):
-            cells = []
+            cells = [pct(s.get("path_wape", float("nan")))]
             for h in horizons:
                 cells += [pct(s.get(f"b{h}_wape", float("nan"))), pct(s.get(f"b{h}_bias", float("nan")), True),
                           pct(s.get(f"b{h}_cov80", float("nan")))]
@@ -263,6 +275,38 @@ def diff_table(records: dict[str, list[dict]], methods: list[str], base: str = s
             d, lo, hi = paired(records[base], records[m])
             lines.append(f"| {m} | {pct(d, True)} | {pct(lo, True)} … {pct(hi, True)} |")
     return "\n".join(lines)
+
+
+# ------------------------------------------------------------------------------------------------ obligation lists
+def plan_dated(ctx: Context) -> Context:
+    """Today's plan; payments outside it that the history shows as regular leave on their own day (as the app does)."""
+    from app.engine import recurring as rc
+
+    ctx.recurring = rc.outside_plan(ctx.txs, ctx.as_of, ctx.obligations, ctx.uncovered_fixed)
+    return ctx
+
+
+def plan_smeared(ctx: Context) -> Context:
+    """Today's plan; payments outside it spread evenly over the month (the app before task 6)."""
+    ctx.recurring = []
+    return ctx
+
+
+def plan_detected(ctx: Context) -> Context:
+    """No plan from today: the obligations of day t are what the history up to t shows as regular (no look-ahead)."""
+    from app.catalog import FIXED_CATEGORIES
+    from app.engine import recurring as rc
+    from app.services.ledger import Ob
+
+    kind = {"housing": "rent", "credit": "credit"}
+    found = rc.detect(ctx.txs, ctx.as_of, FIXED_CATEGORIES)
+    ctx.obligations = [Ob(f.merchant, kind[f.category], f.amount, f.day) for f in found if f.period == "month"]
+    ctx.uncovered_fixed = uncovered_fixed(ctx)
+    ctx.recurring = []
+    return ctx
+
+
+PLANS = {"today": plan_smeared, "dated": plan_dated, "detected": plan_detected}
 
 
 # ------------------------------------------------------------------------------------------------ data sources
@@ -331,16 +375,19 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     add_source_args(ap)
     ap.add_argument("--methods", default="")
+    ap.add_argument("--plan", choices=list(PLANS), default="dated",
+                    help="obligations: today's list (smeared extras), today's + dated extras, or detected at each t")
     a = ap.parse_args(argv)
     methods = [m for m in a.methods.split(",") if m] or list(sm.METHODS)
     people, source = people_from(a)
     if any(p.stated is not None for p in people) and "stated" not in methods:
         methods.append("stated")
-    runs = [run(p, methods, a.step, a.paths) for p in people]
+    runs = [run(p, methods, a.step, a.paths, prepare=PLANS[a.plan]) for p in people]
     records = {m: [r for run_ in runs for r in run_[m]] for m in methods}
     summary = {m: summarize(records[m]) for m in methods}
     notes = {m: sm.METHODS[m].note if m in sm.METHODS else "заявленная пользователем сумма в день" for m in methods}
     text = table(summary, notes) + "\n" + diff_table(records, methods)
+    source += f"; обязательства: {a.plan}"
     print(f"\n== {source}; origins per method: {summary[methods[0]].get('origins', 0)}, step {a.step} d\n")
     print(text)
     if a.save:

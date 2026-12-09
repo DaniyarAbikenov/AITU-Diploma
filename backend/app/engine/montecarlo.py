@@ -61,6 +61,18 @@ def uncovered_per_day(ctx: Context) -> float:
     return ctx.uncovered_fixed * 12 / 365
 
 
+def uncovered_on(ctx: Context, d: date) -> float:
+    """Payments outside the plan on day d. Those the history shows as regular (ctx.recurring, engine/recurring.py) leave
+    on their own day; what is left of `uncovered_fixed` leaves evenly, as before."""
+    if not ctx.recurring:
+        return uncovered_per_day(ctx)
+    prev = d - timedelta(days=1)
+    monthly = sum(f.amount for f in ctx.recurring)
+    k = min(1.0, ctx.uncovered_fixed / monthly) if monthly > 0 else 0.0  # never more than the statement shows
+    dated = sum(f.amount for f in ctx.recurring if f.next_on(prev) == d) * k
+    return dated + max(0.0, ctx.uncovered_fixed - monthly) * 12 / 365
+
+
 def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None) -> np.ndarray:
     """(n, days) matrix of income arrivals; column i is day as_of + i + 1. Confirmed payouts always arrive, within their
     range; expected and planned ones exist in a draw with their probability (see engine/income_model.py). The draws
@@ -128,12 +140,11 @@ def simulate(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None =
     income = draw_income(ctx, days, n, seed, shocks) * income_mult
     income[:, :min(job_days, days)] = 0.0
     bal = np.full(n, ctx.balance)
-    uncovered = uncovered_per_day(ctx)
     for i in range(1, days + 1):
         d = ctx.as_of + timedelta(days=i)
         if i == 1:
             bal = bal + shocks.fx / 100 * ctx.fx_cash  # money on foreign-currency accounts is worth the shocked rate
-        bal = bal + income[:, i - 1] + obligation_flow(ctx, d, shocks) + planned_flow(ctx, d, shocks) - spend[:, i - 1] * var_multiplier(ctx, shocks, i) - uncovered
+        bal = bal + income[:, i - 1] + obligation_flow(ctx, d, shocks) + planned_flow(ctx, d, shocks) - spend[:, i - 1] * var_multiplier(ctx, shocks, i) - uncovered_on(ctx, d)
         paths[:, i] = bal
     return paths
 

@@ -21,6 +21,8 @@ MIN_SPEND_DAYS = 14  # fewer days with everyday spending say too little to compa
 # categories left out of everyday spending -> the kinds of obligation that stand for them in the forecast
 FIXED_KINDS = {"credit": ("credit", "installment"), "housing": ("rent", "utility")}
 FIXED_MONTHS = 3  # full calendar months the usual payment is read from
+# payments outside the plan leave on the day the history shows instead of evenly (backtest: evaluation/results, task 6)
+DATED_EXTRAS = True
 
 
 @dataclass
@@ -85,6 +87,7 @@ class Context:
     planned: list[Due] = field(default_factory=list)  # one-off and yearly expenses (incomes are in `payouts`)
     payouts: list[Payout] | None = None  # income the engines count on (confirmed in full, the rest discounted)
     spend_model: str = spend_models.DEFAULT  # the everyday-spending method (engine/spend_models.py)
+    recurring: list = field(default_factory=list)  # regular payments outside the plan with their days (engine/recurring.py)
 
     @property
     def income_payouts(self) -> list[Payout]:
@@ -189,6 +192,10 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
     )
     _fill_variable_spend(ctx)
     ctx.uncovered_fixed = uncovered_fixed(ctx)
+    if DATED_EXTRAS:
+        from app.engine import recurring
+
+        ctx.recurring = recurring.outside_plan(ctx.txs, as_of, ctx.obligations, ctx.uncovered_fixed)
     from app.insights.snapshot import Snapshot
 
     snap = Snapshot(db, user, as_of)

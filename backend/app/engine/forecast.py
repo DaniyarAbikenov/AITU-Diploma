@@ -45,7 +45,7 @@ def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
     draws = mc.draw_spend(ctx, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
     last = today.replace(day=dim)
     remaining_planned = sum(p.amount for p in ctx.planned if p.on <= last)
-    totals = spent + remaining_obl + remaining_planned + mc.uncovered_per_day(ctx) * left + draws.sum(axis=1)
+    totals = spent + remaining_obl + remaining_planned + sum(mc.uncovered_on(ctx, today + timedelta(days=i)) for i in range(1, left + 1)) + draws.sum(axis=1)
     rnd = lambda v: float(round(v / 1000.0) * 1000)  # noqa: E731
     prev_key = month_key(add_months(today.replace(day=1), -1))
     prev_total = _month_expense(ctx, prev_key)
