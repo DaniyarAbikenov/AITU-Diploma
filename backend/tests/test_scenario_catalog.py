@@ -228,7 +228,7 @@ def test_admin_cannot_overwrite_a_catalog_record_by_import(client, session):
 def register(client):
     r = client.post(f"{API}/auth/register", json={"email": f"cat-{uuid.uuid4().hex[:8]}@example.com",
                                                  "password": "secret-test-12", "name": "Тест"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def post(client, h, path, body):

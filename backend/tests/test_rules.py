@@ -11,7 +11,7 @@ from tests.conftest import API
 def _user(client):
     r = client.post(f"{API}/auth/register", json={"email": f"rule-{uuid.uuid4().hex[:8]}@example.com",
                                                  "password": "secret-test-12", "name": "Тест"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 @pytest.mark.parametrize("src", ['__import__("os")', "x.__class__", "2**10", "2 ** 1000", "open(1)", "a[0]",

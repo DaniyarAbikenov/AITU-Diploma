@@ -52,7 +52,7 @@ EMAIL = {}
 def user(client):
     email = f"sp-{uuid.uuid4().hex[:8]}@example.com"
     r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Тест"})
-    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
     EMAIL[h["Authorization"]] = email
     return h
 

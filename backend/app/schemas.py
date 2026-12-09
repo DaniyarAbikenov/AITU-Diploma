@@ -72,9 +72,16 @@ class SessionOut(BaseModel):
 
 
 class AuthOut(BaseModel):
-    token: str
+    """The session itself is in the httpOnly cookie; token stays null (it was the Bearer token before the cookie)."""
+    token: str | None = None
+    csrf: str
     user: UserOut
     onboarded: bool
+    impersonating: bool = False  # an administrator works in this account (POST /admin/users/{id}/impersonate)
+
+
+class CsrfOut(BaseModel):
+    csrf: str
 
 
 class ProfilePatch(InModel):

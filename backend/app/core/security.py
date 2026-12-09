@@ -3,6 +3,7 @@ import hmac
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 import jwt
 from fastapi import Depends, Header, Request
@@ -69,13 +70,96 @@ def create_token(db: Session, user_id: int, device: str | None = None, impersona
     from app.models import AuthSession
 
     now = datetime.now(timezone.utc)
-    exp = now + (IMPERSONATION_TTL if impersonator_id else timedelta(hours=settings.jwt_ttl_hours))
+    exp = now + (IMPERSONATION_TTL if impersonator_id else SESSION_TTL)
     row = AuthSession(id=secrets.token_hex(16), user_id=user_id, created_at=now, expires_at=exp, device=device,
                       impersonator_id=impersonator_id)
     db.execute(delete(AuthSession).where(AuthSession.expires_at < now).execution_options(synchronize_session=False))
     db.add(row)
     db.commit()
-    return jwt.encode({"sub": str(user_id), "jti": row.id, "iat": now, "exp": exp}, settings.jwt_secret, algorithm="HS256")
+    return _jwt(row.id, user_id, now, exp)
+
+
+def _jwt(jti: str, user_id: int, now: datetime, exp: datetime) -> str:
+    return jwt.encode({"sub": str(user_id), "jti": jti, "iat": now, "exp": exp}, settings.jwt_secret, algorithm="HS256")
+
+
+# The sign-in lives in an httpOnly cookie: the page's scripts never see it, so a script injected into the page cannot
+# carry it away. Bearer tokens are still accepted for the sessions signed in before the cookie (ADR-0005).
+SESSION_TTL = timedelta(days=settings.session_days)
+RENEW_AFTER = timedelta(days=1)  # the cookie is extended at most once a day, not on every request
+SESSION_COOKIE = "__Host-session" if settings.production else "session"
+BACK_COOKIE = "__Host-session-back" if settings.production else "session_back"  # the administrator's own sign-in
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+def _aware(d: datetime) -> datetime:
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)  # SQLite returns naive datetimes
+
+
+def cookie_header(name: str, value: str = "", max_age: int = 0) -> str:
+    parts = [f"{name}={value}", "Path=/", f"Max-Age={max(0, max_age)}", "HttpOnly", "SameSite=Lax"]
+    if settings.production:
+        parts.append("Secure")
+    return "; ".join(parts)
+
+
+def queue_cookie(request: Request, name: str, value: str = "", max_age: int = 0) -> None:
+    """Set-Cookie for this answer, whatever it is (an error too): written by core/middleware.GuardMiddleware."""
+    cookies = getattr(request.state, "set_cookies", None) or []
+    request.state.set_cookies = [*cookies, cookie_header(name, value, max_age)]
+
+
+def csrf_for(session_id: str) -> str:
+    """The token every changing request signed in by cookie must carry in X-CSRF-Token: another site can make the
+    browser send the cookie, but cannot read this value."""
+    return hmac.new(settings.jwt_secret.encode(), f"csrf:{session_id}".encode(), hashlib.sha256).hexdigest()
+
+
+def check_origin(request: Request) -> None:
+    """A changing request from a page of another site is refused (the browser always sends Origin with those)."""
+    origin = request.headers.get("origin")
+    if not origin:
+        return
+    host = request.headers.get("x-forwarded-host") if settings.trusted_proxy else None
+    if origin in settings.cors_origins or urlsplit(origin).netloc == (host or request.headers.get("host")):
+        return
+    raise ApiError(403, "Запрос с чужого сайта отклонён")
+
+
+def sign_in(request: Request, db: Session, user_id: int, device: str | None = None,
+            impersonator_id: int | None = None) -> str:
+    """A new session in the cookie. Returns the CSRF token of that session."""
+    token = create_token(db, user_id, device, impersonator_id)
+    ttl = IMPERSONATION_TTL if impersonator_id else SESSION_TTL
+    queue_cookie(request, SESSION_COOKIE, token, int(ttl.total_seconds()))
+    return csrf_for(jwt.decode(token, options={"verify_signature": False})["jti"])
+
+
+def session_of(db: Session, token: str | None):
+    """The live session row of a token, or None."""
+    from app.models import AuthSession
+
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"],
+                             options={"require": ["exp", "iat", "sub", "jti"]})
+        row = db.get(AuthSession, str(payload["jti"]))
+    except (jwt.PyJWTError, ValueError, KeyError):
+        return None
+    if row is None or str(row.user_id) != payload["sub"] or _aware(row.expires_at) <= datetime.now(timezone.utc):
+        return None
+    return row
+
+
+def _renew(request: Request, db: Session, row) -> None:
+    """While the person keeps using the app the sign-in keeps going: 30 days from the last day of use."""
+    now = datetime.now(timezone.utc)
+    if row.impersonator_id or _aware(row.expires_at) - now > SESSION_TTL - RENEW_AFTER:
+        return
+    row.expires_at = now + SESSION_TTL
+    db.commit()
+    queue_cookie(request, SESSION_COOKIE, _jwt(row.id, row.user_id, now, row.expires_at), int(SESSION_TTL.total_seconds()))
 
 
 def revoke_sessions(db: Session, user_id: int, only: str | None = None) -> None:
@@ -86,19 +170,24 @@ def revoke_sessions(db: Session, user_id: int, only: str | None = None) -> None:
 
 
 def current_session(request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
-    from app.models import AuthSession, User
+    from app.models import User
 
-    if not authorization or not authorization.lower().startswith("bearer "):
+    by_cookie = not authorization
+    if authorization and not authorization.lower().startswith("bearer "):
         raise ApiError(401, "Требуется авторизация")
-    try:
-        payload = jwt.decode(authorization[7:], settings.jwt_secret, algorithms=["HS256"],
-                             options={"require": ["exp", "iat", "sub", "jti"]})
-        row = db.get(AuthSession, str(payload["jti"]))
-        ok = row is not None and str(row.user_id) == payload["sub"]
-    except (jwt.PyJWTError, ValueError, KeyError):
-        ok = False
-    if not ok:
+    token = authorization[7:] if authorization else request.cookies.get(SESSION_COOKIE)
+    if not token:
+        raise ApiError(401, "Требуется авторизация")
+    row = session_of(db, token)
+    if row is None:
+        if by_cookie:
+            queue_cookie(request, SESSION_COOKIE)
         raise ApiError(401, "Недействительный или просроченный токен")
+    if by_cookie and request.method not in SAFE_METHODS:
+        check_origin(request)
+        if not hmac.compare_digest(request.headers.get("x-csrf-token", ""), csrf_for(row.id)):
+            raise ApiError(403, "Страница устарела: обновите её и повторите")
+    request.state.session_token = token
     if row.impersonator_id:
         _check_impersonation(request, db, row)
     user = db.get(User, row.user_id)
@@ -109,6 +198,8 @@ def current_session(request: Request, authorization: str | None = Header(default
         if not row.impersonator_id and (seen is None or now - seen > SEEN_EVERY):
             user.last_seen_at = now
             db.commit()
+    if by_cookie:
+        _renew(request, db, row)
     return row
 
 

@@ -98,7 +98,7 @@ describe("guided tour", () => {
     expect(save).not.toHaveBeenCalled();
   });
   it("does not open for an administrator working in the account", async () => {
-    startImpersonation({ token: "mock-imp", user: { ...me }, onboarded: true });
+    startImpersonation({ user: { ...me }, onboarded: true });
     show();
     await screen.findByText(me.name, { selector: "[data-testid=nav-account-name]" });
     expect(tour()).toBeNull();

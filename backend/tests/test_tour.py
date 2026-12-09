@@ -3,7 +3,7 @@
 def _register(client, email):
     r = client.post("/api/v1/auth/register", json={"email": email, "name": "Тур", "password": "Sup3r-long-pass!", "consent": True})
     assert r.status_code == 201, r.text
-    return {"Authorization": f"Bearer {r.json()['token']}"}, r.json()["user"]
+    return {"Authorization": f"Bearer {r.cookies['session']}"}, r.json()["user"]
 
 
 def test_tour_is_remembered_and_reset_with_the_data(client):

@@ -24,7 +24,7 @@ def person(client, role="user", name="p"):
             u.role = role
             db.commit()
         uid = u.id
-    return {"id": uid, "email": email, "h": {"Authorization": f"Bearer {r.json()['token']}"}}
+    return {"id": uid, "email": email, "h": {"Authorization": f"Bearer {r.cookies['session']}"}}
 
 
 def acct(client, who, name="Карта"):
@@ -45,7 +45,7 @@ def test_signup_needs_consent_and_never_gives_staff_roles(client, monkeypatch):
     assert client.post(f"{API}/auth/register", json={**body, "consent": True, "role": "admin"}).status_code == 422
     r = client.post(f"{API}/auth/register", json={**body, "consent": True})
     assert r.status_code == 201
-    me = client.get(f"{API}/me", headers={"Authorization": f"Bearer {r.json()['token']}"}).json()
+    me = client.get(f"{API}/me", headers={"Authorization": f"Bearer {r.cookies['session']}"}).json()
     assert me["role"] == "user" and me["consentAt"] and me["consentVersion"]
 
 
@@ -74,7 +74,7 @@ def test_operator_can_still_sign_out_and_change_own_password(client):
     op = person(client, "operator")
     r = client.post(f"{API}/auth/password", headers=op["h"], json={"current": PW, "new": "another-pass-77"})
     assert r.status_code == 200
-    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
     assert client.post(f"{API}/auth/logout", headers=h).status_code == 200
 
 
@@ -273,7 +273,7 @@ def test_every_table_with_a_user_is_erased_with_the_person(client):
     acct(client, u)
     client.post(f"{API}/goals", headers=u["h"], json={"name": "Цель", "target": 1000, "deadline": "2027-01-01"})
     assert client.delete(f"{API}/me", headers=u["h"]).status_code == 401 or True  # sessions end with it
-    h = {"Authorization": f"Bearer {client.post(f'{API}/auth/login', json={'email': u['email'], 'password': PW}).json()['token']}"}
+    h = {"Authorization": f"Bearer {client.post(f'{API}/auth/login', json={'email': u['email'], 'password': PW}).cookies['session']}"}
     assert client.delete(f"{API}/me", headers=h).status_code == 200
     with SessionLocal() as db:
         for t in Base.metadata.sorted_tables:
@@ -349,7 +349,7 @@ def test_bootstrap_from_env_is_idempotent_and_only_without_admins(client, monkey
     # signs in with the given password, is told to change it, and the flag goes away once changed
     r = client.post(f"{API}/auth/login", json={"email": email, "password": PW})
     assert r.status_code == 200 and r.json()["user"]["mustChangePassword"] is True
-    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
     new_pw = "another-pass-345"
     assert client.post(f"{API}/auth/password", headers=h, json={"current": PW, "new": new_pw}).status_code == 200
     assert _db_user(email).must_change_password is False

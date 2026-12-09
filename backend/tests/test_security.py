@@ -26,7 +26,7 @@ def reg(client, name="u"):
     email = f"{name}-{uuid.uuid4().hex[:10]}@example.com"
     r = client.post(f"{API}/auth/register", json={"email": email, "password": PW, "name": name})
     assert r.status_code == 201, r.text
-    return email, {"Authorization": f"Bearer {r.json()['token']}"}
+    return email, {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 @pytest.fixture()
@@ -84,7 +84,7 @@ def test_forged_and_incomplete_tokens_are_rejected(client):
 
 def test_logout_revokes_only_this_session(client):
     email, h = reg(client)
-    h2 = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", json={"email": email, "password": PW}).json()["token"]}
+    h2 = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", json={"email": email, "password": PW}).cookies["session"]}
     assert client.post(f"{API}/auth/logout", headers=h).status_code == 200
     assert client.get(f"{API}/me", headers=h).status_code == 401 and client.get(f"{API}/me", headers=h2).status_code == 200
 
@@ -95,7 +95,7 @@ def test_password_change_ends_every_session(client):
     assert client.post(f"{API}/auth/password", headers=h, json={"current": PW, "new": "1234567890"}).status_code == 422
     r = client.post(f"{API}/auth/password", headers=h, json={"current": PW, "new": "another-good-1"})
     assert r.status_code == 200 and client.get(f"{API}/me", headers=h).status_code == 401
-    assert client.get(f"{API}/me", headers={"Authorization": "Bearer " + r.json()["token"]}).status_code == 200
+    assert client.get(f"{API}/me", headers={"Authorization": "Bearer " + r.cookies["session"]}).status_code == 200
     assert client.post(f"{API}/auth/login", json={"email": email, "password": PW}).status_code == 401
 
 
@@ -109,7 +109,7 @@ def test_erasure_and_account_deletion(client):
     with SessionLocal() as db:
         u = db.get(User, uid)
         assert (u.name, u.city, u.insight_settings) == ("Пользователь", "", None)
-    h = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", json={"email": email, "password": PW}).json()["token"]}
+    h = {"Authorization": "Bearer " + client.post(f"{API}/auth/login", json={"email": email, "password": PW}).cookies["session"]}
     assert client.post(f"{API}/me/delete-account", headers=h, json={"password": "wrong"}).status_code == 422
     assert client.post(f"{API}/me/delete-account", headers=h, json={"password": PW}).status_code == 200
     with SessionLocal() as db:
@@ -491,7 +491,9 @@ def test_headers_and_cors(client):
     assert "frame-ancestors 'none'" in h["content-security-policy"] and h["referrer-policy"] == "no-referrer" and h["x-request-id"]
     r = client.options(f"{API}/me", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"})
     assert "access-control-allow-origin" not in r.headers
-    assert "access-control-allow-credentials" not in client.get("/healthz", headers={"Origin": settings.cors_origins[0]}).headers
+    # the sign-in cookie goes only with requests from the listed origins
+    assert client.get("/healthz", headers={"Origin": settings.cors_origins[0]}).headers["access-control-allow-credentials"] == "true"
+    assert "access-control-allow-origin" not in client.get("/healthz", headers={"Origin": "https://evil.example"}).headers
 
 
 def test_hsts_in_production(client, monkeypatch):

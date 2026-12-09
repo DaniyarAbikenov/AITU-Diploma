@@ -23,7 +23,7 @@ def ok(r, code=200):
 def h(client):
     email = f"match-{uuid.uuid4().hex[:8]}@example.com"
     r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Т"})
-    return {"Authorization": f"Bearer {r.json()['token']}", "x-email": email}
+    return {"Authorization": f"Bearer {r.cookies['session']}", "x-email": email}
 
 
 def _account(client, h, balance=100000):
@@ -323,7 +323,7 @@ def test_upgrade_of_an_existing_database(tmp_path):
 def test_a_payment_can_be_marked_paid_by_hand_and_past_months_show_what_was_not_found(client):
     """Tests run on 20 October."""
     email = f"mark-{uuid.uuid4().hex[:8]}@example.com"
-    h = {"Authorization": f"Bearer {client.post(f'{API}/auth/register', json={'email': email, 'password': 'secret-test-12', 'name': 'T'}).json()['token']}"}
+    h = {"Authorization": f"Bearer {client.post(f'{API}/auth/register', json={'email': email, 'password': 'secret-test-12', 'name': 'T'}).cookies['session']}"}
     a = client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Gold", "kind": "current", "balance": 500_000,
                                                       "balanceAsOf": "2026-10-19"}).json()
     o = client.post(f"{API}/obligations", headers=h, json={"name": "Аренда квартиры", "kind": "rent", "amount": 100_000, "dayOfMonth": 25}).json()

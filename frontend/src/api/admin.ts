@@ -1,5 +1,4 @@
 import { ApiError, http } from "./client";
-import { getToken } from "@/lib/auth";
 import type { User } from "./types";
 
 export type Role = "admin" | "operator" | "user" | "observer";
@@ -156,11 +155,11 @@ export const adminApi = {
     http<StaffUser>(`/admin/users/${id}`, json("PATCH", p)),
   audit: (f: AuditFilter = {}) => http<AuditRow[]>("/admin/audit" + query({ ...f, limit: 300 })),
   auditActions: () => http<string[]>("/admin/audit/actions"),
-  /** CSV, not JSON: fetched with the token and handed to the browser as a file. */
+  /** CSV, not JSON: fetched with the sign-in cookie and handed to the browser as a file. */
   exportAudit: async (f: AuditFilter) => {
     const base = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
     const res = await fetch(base + "/admin/audit/export" + query(f), {
-      headers: { Authorization: `Bearer ${getToken()}` },
+      credentials: "include",
     });
     if (!res.ok) throw new ApiError(res.status, "Не удалось выгрузить журнал");
     const url = URL.createObjectURL(await res.blob());

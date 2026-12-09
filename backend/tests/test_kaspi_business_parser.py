@@ -24,7 +24,7 @@ def parse(currency="KZT", **kw):
 def _user(client):
     email = f"biz-{uuid.uuid4().hex[:8]}@example.com"
     r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Тест"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}, email
+    return {"Authorization": f"Bearer {r.cookies['session']}"}, email
 
 
 def _db_user(db, email):

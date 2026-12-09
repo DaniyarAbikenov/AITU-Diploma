@@ -10,7 +10,7 @@ from app.models import AuditLog
 log = logging.getLogger("app.activity")
 
 # writes that only calculate something, or that the interface sends by itself
-SILENT = {"match_preview", "preview", "run_scenario", "run", "decision_tree", "compare", "sync_path", "dismiss",
+SILENT = {"move_to_cookie", "match_preview", "preview", "run_scenario", "run", "decision_tree", "compare", "sync_path", "dismiss",
           "hide", "snooze"}
 # a failed attempt is worth a row too: the admin sees which imports did not work
 LOG_FAILURES = {"import_statement": "import_failed", "preview_import": "import_failed"}
@@ -59,7 +59,7 @@ class ActivityMiddleware:
                 return
             detail = " ".join(x for x in (f"status={status}", state.get("note")) if x)
         else:
-            action = "impersonation_end" if actor.get("imp") and name == "logout" else NAMES.get((endpoint.__module__, name), name)
+            action = "impersonation_end" if actor.get("imp") and name in ("logout", "back_to_admin") else NAMES.get((endpoint.__module__, name), name)
             detail = " ".join(f"{k}={v}" for k, v in (scope.get("path_params") or {}).items()
                               if k.endswith(ID_PARAMS) and str(v).replace("-", "").isdigit()) or None
         await asyncio.to_thread(_write, actor, action, detail)

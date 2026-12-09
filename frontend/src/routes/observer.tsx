@@ -7,15 +7,15 @@ import { Panel } from "@/components/navigator/shared";
 import { FormError } from "@/components/navigator/live/forms";
 import { rolesRu } from "@/i18n/ru-admin";
 import { formatMoney } from "@/lib/format";
-import { getToken, signOut } from "@/lib/auth";
+import { sessionReady, signOut } from "@/lib/auth";
 import "@/components/admin/admin.css";
 
 const t = rolesRu.observer;
 
 export const Route = createFileRoute("/observer")({
   head: () => ({ meta: [{ title: "Доступные счета — Financial Life Navigator" }] }),
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && !getToken()) throw redirect({ to: "/login" });
+  beforeLoad: async () => {
+    if (typeof window !== "undefined" && !(await sessionReady())) throw redirect({ to: "/login" });
   },
   component: Observer,
 });

@@ -35,6 +35,7 @@
   "GET /allocation-rules": "200 any",
   "GET /assets": "200 [AssetOut]",
   "GET /assets/options": "200 any",
+  "GET /auth/session": "200 AuthOut",
   "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
@@ -119,6 +120,8 @@
   "POST /admin/users/{user_id}/logout": "200 Ok",
   "POST /admin/users/{user_id}/password": "200 PasswordSetOut",
   "POST /assets": "201 AssetOut",
+  "POST /auth/back": "200 AuthOut",
+  "POST /auth/cookie": "200 CsrfOut",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
   "POST /auth/password": "200 AuthOut",
@@ -255,8 +258,10 @@
    "subjectId": "integer | null"
   },
   "AuthOut": {
+   "csrf": "string",
+   "impersonating": "boolean?",
    "onboarded": "boolean",
-   "token": "string",
+   "token": "null | string?",
    "user": "UserOut"
   },
   "BalanceForecastOut": {
@@ -326,6 +331,9 @@
   "Contribution": {
    "category": "string",
    "pp": "number"
+  },
+  "CsrfOut": {
+   "csrf": "string"
   },
   "DashboardSummaryOut": {
    "expense": "integer | number",

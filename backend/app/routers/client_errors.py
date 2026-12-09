@@ -2,16 +2,14 @@
 address is not sent to one and the DSN stays on the server. Only a type name and code positions are accepted."""
 from typing import Annotated
 
-import jwt
 import sentry_sdk
 from fastapi import APIRouter, Depends, Header, Request, Response
 from pydantic import Field
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.db import get_db
 from app.core.ratelimit import client_ip, hit
-from app.models import AuthSession
+from app.core.security import SESSION_COOKIE, session_of
 from app.schemas import InModel
 
 router = APIRouter(tags=["ops"])
@@ -30,14 +28,9 @@ class ClientErrorIn(InModel):
     frames: list[Frame] = Field(default_factory=list, max_length=30)
 
 
-def _user_id(db: Session, authorization: str | None) -> int | None:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        return None
-    try:
-        payload = jwt.decode(authorization[7:], settings.jwt_secret, algorithms=["HS256"])
-        row = db.get(AuthSession, str(payload.get("jti")))
-    except jwt.PyJWTError:
-        return None
+def _user_id(db: Session, request: Request, authorization: str | None) -> int | None:
+    bearer = authorization[7:] if authorization and authorization.lower().startswith("bearer ") else None
+    row = session_of(db, bearer or request.cookies.get(SESSION_COOKIE))
     return row.user_id if row else None
 
 
@@ -52,7 +45,7 @@ def client_error(body: ClientErrorIn, request: Request, authorization: Annotated
         "platform": "javascript", "level": "error", "tags": {"source": "frontend", "page": body.page},
         "exception": {"values": [{"type": body.name, "stacktrace": {"frames": frames}}]},
     }
-    if uid := _user_id(db, authorization):
+    if uid := _user_id(db, request, authorization):
         event["user"] = {"id": str(uid)}
     sentry_sdk.capture_event(event)  # does nothing without SENTRY_DSN
     return Response(status_code=204)

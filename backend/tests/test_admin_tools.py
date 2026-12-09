@@ -12,13 +12,14 @@ PASSWORD = "secret-test-12"
 
 def person(client, role="user"):
     email = f"adm-{uuid.uuid4().hex[:8]}@example.com"
-    r = client.post(f"{API}/auth/register", json={"email": email, "password": PASSWORD, "name": "Тест"}).json()
+    res = client.post(f"{API}/auth/register", json={"email": email, "password": PASSWORD, "name": "Тест"})
+    r, token = res.json(), res.cookies["session"]
     uid = int(r["user"]["id"])
     if role != "user":
         with SessionLocal() as db:
             db.get(User, uid).role = role
             db.commit()
-    return {"id": uid, "email": email, "h": {"Authorization": f"Bearer {r['token']}"}}
+    return {"id": uid, "email": email, "h": {"Authorization": f"Bearer {token}"}}
 
 
 def journal(client, admin, **params):
@@ -105,7 +106,7 @@ def test_impersonation(client):
         assert client.post(f"{API}/admin/users/{target['id']}/impersonate", headers=admin["h"]).status_code == 403
     r = client.post(f"{API}/admin/users/{u['id']}/impersonate", headers=admin["h"])
     assert r.status_code == 200, r.text
-    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
     assert client.get(f"{API}/me", headers=h).json()["email"] == u["email"]
     account(client, {"h": h})
     for method, path, body in (("POST", "/auth/password", {"current": PASSWORD, "new": "another-pass-77"}),
@@ -129,7 +130,7 @@ def test_impersonation(client):
 
 def test_impersonation_ends_when_the_admin_loses_the_role(client):
     admin, u = person(client, "admin"), person(client)
-    token = client.post(f"{API}/admin/users/{u['id']}/impersonate", headers=admin["h"]).json()["token"]
+    token = client.post(f"{API}/admin/users/{u['id']}/impersonate", headers=admin["h"]).cookies["session"]
     with SessionLocal() as db:
         db.get(User, admin["id"]).role = "user"
         db.commit()

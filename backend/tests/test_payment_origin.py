@@ -11,7 +11,7 @@ from tests.test_api import get
 @pytest.fixture()
 def h(client):
     r = client.post(f"{API}/auth/register", json={"email": f"o-{uuid.uuid4().hex[:8]}@example.com", "password": "secret-test-12", "name": "Т"})
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def test_entered_by_hand_is_confirmed_and_not_detected(client, h):

@@ -11,7 +11,8 @@ class Settings:
     require_consent: bool = os.getenv("REQUIRE_CONSENT", "1") == "1"  # sign-up needs the consent to data processing
     rate_limit: bool = os.getenv("RATE_LIMIT", "1") == "1"
     trusted_proxy: bool = os.getenv("TRUSTED_PROXY", "0") == "1"
-    jwt_ttl_hours: int = int(os.getenv("JWT_TTL_HOURS", "12"))
+    # a sign-in lasts this long and is extended while the person keeps using it (the httpOnly cookie, core/security.py)
+    session_days: int = int(os.getenv("SESSION_DAYS", "30"))
     cors_origins: list[str] = [
         o.strip()
         for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:8080").split(",")

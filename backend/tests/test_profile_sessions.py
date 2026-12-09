@@ -5,7 +5,7 @@ from tests.conftest import API
 def _login(client, email, password):
     r = client.post(f"{API}/auth/login", json={"email": email, "password": password}, headers={"user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"})
     assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
 def test_profile_contact_fields(client, new_user):

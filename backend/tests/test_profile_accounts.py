@@ -112,7 +112,7 @@ def test_dev_user_is_synthetic_and_isolated(client):
         ensure_test_user(db)
         ensure_test_user(db, reset=True)  # reset regenerates the same history
     r = client.post(f"{API}/auth/login", json={"email": TEST_EMAIL, "password": TEST_PASSWORD})
-    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
     assert len(client.get(f"{API}/accounts", headers=h).json()) == 2
     assert client.get(f"{API}/me", headers=h).json()["plannedIncome"] is None
     demo = client.post(f"{API}/auth/login", json={"email": "demo@zapas.kz", "password": "demo1234"}).json()
