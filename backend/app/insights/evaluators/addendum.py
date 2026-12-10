@@ -14,11 +14,12 @@ def a001(s: Snapshot) -> Signal:
         return not_ready("A001", "нет подтверждённых текущих счетов")
     if s.sts.safe_daily_minor <= 0:
         return Signal("A001", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="ceiling")
-    ops = [t for t in s.cashflow(s.as_of - timedelta(days=7), s.as_of - timedelta(days=1))
-           if s.amount(t) < 0 and t.category_id not in ("housing", "credit")]
-    if not ops:
+    # every currency in tenge at the rate of its day, a refund lowers the spending (services/analytics)
+    spent = [v for t in s.cashflow_any(s.as_of - timedelta(days=7), s.as_of - timedelta(days=1))
+             if t.category_id not in ("housing", "credit") and (v := s.spent(t))]
+    if not any(v > 0 for v in spent):
         return not_ready("A001", "нет трат за 7 дней")
-    pace = -sum(s.amount(t) for t in ops) // 7
+    pace = max(0, sum(spent)) // 7
     hit = pace >= 0.9 * s.sts.safe_daily_minor
     return Signal("A001", ready=True, triggered=hit, evidence_valid=True,
                   values={"pace7": money(pace), "ceiling": money(s.sts.safe_daily_minor)},
@@ -108,7 +109,7 @@ def a004(s: Snapshot) -> Signal:
     first = add_months(s.as_of.replace(day=1), -1)
     last = s.as_of.replace(day=1) - timedelta(days=1)
     income = s.income_minor(first, last)
-    if not s.cashflow(first, last) and not income:
+    if not s.cashflow_any(first, last) and not income:
         return not_ready("A004", "нет операций за прошлый месяц")
     payments = sum(s.obligation_month_minor(o, s.month) for o in debts)
     expected = s.income_floor_minor

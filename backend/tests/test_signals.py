@@ -389,3 +389,62 @@ def test_a004_debt_income_guard(we):
     assert we.sig("R081").ready is False  # the debt-load advice itself stays hidden
     we.tx(a, date(2026, 9, 6), 297_000, cat="income")
     assert we.sig("A004").triggered is False
+
+
+# ---- cards read operations in every currency through the owners (docs/architecture/sources-of-truth.md, step 4)
+
+@pytest.fixture()
+def usd450(client):
+    """USD at 450 ₸ from 1 September: September and October operations convert at the rate of their day."""
+    from app.models import FxRate, FxRateHistory
+
+    with SessionLocal() as db:
+        fx.store(db, date(2026, 9, 1), {"USD": 450.0})
+        db.commit()
+    yield
+    with SessionLocal() as db:
+        db.query(FxRateHistory).filter(FxRateHistory.currency == "USD").delete()
+        db.query(FxRate).filter(FxRate.currency == "USD").delete()
+        db.commit()
+
+
+def test_r041_is_the_overview_month_in_every_currency(usd450, we):
+    from app.services import analytics
+
+    kzt, usd = we.account(), we.account(name="USD", currency="USD", balance=0, confirmed=False)
+    we.tx(usd, date(2026, 9, 5), 1_000, cat="transfers", kind="income_salary")  # 450 000 ₸, the type set by hand
+    we.tx(kzt, date(2026, 9, 10), -500_000)
+    we.tx(kzt, date(2026, 9, 12), 20_000, kind="expense")  # a refund lowers the spending, it is not income
+    s = we.sig("R041")
+    month = analytics.month(we.db, we.u, "2026-09")
+    assert (month.income, month.expense) == (450_000 * K, 480_000 * K)
+    assert s.values["income"]["value_minor"] == month.income and s.values["expense"]["value_minor"] == month.expense
+    assert s.triggered and s.values["net"]["value_minor"] == -30_000 * K
+
+
+def test_a001_counts_spending_in_another_currency(usd450, w):
+    a = w.account(balance=120_000)
+    usd = w.account(name="USD", currency="USD", balance=0, confirmed=False)
+    w.income(1, 400_000)  # ceiling 10 000 a day
+    for i in range(1, 8):
+        w.tx(a, T - timedelta(days=i), -8_000)
+    assert w.sig("A001").triggered is False  # 8 000 a day
+    w.tx(usd, T - timedelta(days=1), -20)  # 9 000 ₸: (56 000 + 9 000) / 7 = 9 285 ≥ 9 000
+    s = w.sig("A001")
+    assert s.triggered and s.values["pace7"]["value_minor"] == 65_000 * K // 7
+
+
+def test_r043_counts_spending_in_another_currency(usd450, we):
+    we.account()
+    usd = we.account(name="USD", currency="USD", balance=0, confirmed=False)
+    we.tx(usd, date(2026, 10, 3), -578)  # 260 100 ₸; the plan by the 20th is 300 000 × 20/31 = 193 548
+    s = we.sig("R043")
+    assert s.triggered and s.values["actual"]["value_minor"] == 260_100 * K
+
+
+def test_r082_counts_a_debt_payment_in_another_currency(usd450, we):
+    we.account()
+    usd = we.account(name="USD", currency="USD", balance=0, confirmed=False)
+    we.tx(usd, date(2026, 10, 2), -40, cat="credit", merchant="Halyk Кредит наличными")
+    s = we.sig("R082")
+    assert s.triggered and s.values["unmapped"]["value_minor"] == 18_000 * K

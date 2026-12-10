@@ -78,14 +78,14 @@ def r039(s: Snapshot) -> Signal:
 
 @signal("R041")
 def r041(s: Snapshot) -> Signal:
-    """netFlow = I_month - E_month for the last complete month (own transfers excluded)."""
+    """netFlow = I_month - E_month for the last complete month: the month totals of the overview (services/analytics:
+    own transfers excluded, the type the user set wins over the sign, every currency at the rate of its day)."""
     first = add_months(s.as_of.replace(day=1), -1)
     last = s.as_of.replace(day=1) - timedelta(days=1)
-    ops = s.cashflow(first, last)
-    if not ops:
+    if not s.cashflow_any(first, last):
         return not_ready("R041", "нет операций за прошлый месяц")
-    inc = sum(s.amount(t) for t in ops if s.amount(t) > 0)
-    exp = -sum(s.amount(t) for t in ops if s.amount(t) < 0)
+    totals = analytics.month(s.db, s.user, month_key(first))
+    inc, exp = totals.income, totals.expense
     net = inc - exp
     return Signal("R041", ready=True, triggered=net < 0, evidence_valid=True,
                   values={"income": money(inc), "expense": money(exp), "net": money(net)},
@@ -116,11 +116,12 @@ def r043(s: Snapshot) -> Signal:
     if not s.living_minor:
         return not_ready("R043", "нужны ежедневные потребности или обязательные расходы")
     first = s.as_of.replace(day=1)
-    ops = s.cashflow(first, s.as_of)
+    ops = s.cashflow_any(first, s.as_of)
     if not ops:
         return not_ready("R043", "нет операций в этом месяце")
     fixed = {"housing", "credit"}
-    actual = -sum(s.amount(t) for t in ops if s.amount(t) < 0 and t.category_id not in fixed)
+    # every currency in tenge at the rate of its day, a refund lowers the spending (services/analytics)
+    actual = max(0, sum(s.spent(t) or 0 for t in ops if t.category_id not in fixed))
     days = (monthly_date(first.year, first.month, 31) - first).days + 1
     planned = s.living_minor * s.as_of.day // days
     variance = actual - planned

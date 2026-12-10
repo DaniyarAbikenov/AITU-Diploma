@@ -43,12 +43,13 @@ def r081(s: Snapshot) -> Signal:
 def r082(s: Snapshot) -> Signal:
     """unmappedDebt = sum(debt operations of 60 days that match no confirmed loan or installment)."""
     start = s.as_of - timedelta(days=60)
-    ops = [t for t in s.cashflow(start, s.as_of) if t.category_id == "credit" and s.amount(t) < 0]
+    # debt payments in every currency, in tenge at the rate of their day
+    ops = [t for t in s.cashflow_any(start, s.as_of) if t.category_id == "credit" and (s.spent(t) or 0) > 0]
     if not ops:
         return not_ready("R082", "нет платежей по кредитам за 60 дней")
     names = [o.name.lower() for o in _debts(s)]
     lone = [t for t in ops if not any(n in t.merchant.lower() or t.merchant.lower() in n for n in names)]
-    total = -sum(s.amount(t) for t in lone)
+    total = sum(s.spent(t) for t in lone)
     return Signal("R082", ready=True, triggered=total > 0, evidence_valid=True, values={"unmapped": money(total)},
                   evidence_ids=[f"transaction:{t.id}" for t in lone[:20]],
                   summary=f"{plural(len(lone), 'платёж', 'платежа', 'платежей')} по кредитам на {tenge(total)} за 60 дней не связаны ни с одним "

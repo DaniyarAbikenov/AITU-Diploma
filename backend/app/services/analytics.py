@@ -42,6 +42,12 @@ def is_income(user_kind: str | None, amount: int, savings_topup: bool = False) -
     return amount > 0  # no type set, or a transfer to/from a person: by the sign
 
 
+def spending(user_kind: str | None, amount: int, savings_topup: bool = False) -> int:
+    """What the operation adds to spending, by the rule of `months`: its amount as a positive number for an expense, a
+    negative one for a refund (an incoming amount marked "expense"), 0 for income. Amounts in tenge."""
+    return 0 if is_income(user_kind, amount, savings_topup) else -amount
+
+
 def is_received_income(user_kind: str | None, category: str, amount: int) -> bool:
     """Income the user earned (debt-to-income, "income came this month"): an incoming operation of an income type the
     user set, or of the income category when no type is set. A refund or money from a person is not earned income."""
@@ -85,8 +91,9 @@ def months(db: Session, user: User, keys: set[str]) -> dict[str, MonthTotals]:
         if is_income(kind, v, topup):
             m.income += v
         else:
-            m.expense -= v
-            m.by_category[cat] = m.by_category.get(cat, 0) - v
+            spent = spending(kind, v, topup)
+            m.expense += spent
+            m.by_category[cat] = m.by_category.get(cat, 0) + spent
     return out
 
 

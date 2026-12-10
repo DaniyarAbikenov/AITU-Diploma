@@ -196,10 +196,13 @@ class Snapshot:
                 total += analytics.in_tenge(self.db, self.amount(t), t.currency, self.day(t)) or 0
         return total
 
-    def cashflow(self, start, end, currency: str = "KZT") -> list[Transaction]:
-        """Income and spending operations in [start, end] (own transfers excluded)."""
-        return [t for t in self.transactions if start <= self.day(t) <= end and t.currency == currency
-                and not self.is_own_transfer(t)]
+    def spent(self, t: Transaction) -> int | None:
+        """What the operation adds to spending in tenge, by the rule of the month totals (services/analytics): positive
+        for an expense, negative for a refund, 0 for income; None when its currency has no rate at all."""
+        from app.services import analytics
+
+        v = self.tenge(t)
+        return None if v is None else analytics.spending(t.user_kind, v, t.savings_topup)
 
     @cached_property
     def essential(self) -> basis_svc.Essential:

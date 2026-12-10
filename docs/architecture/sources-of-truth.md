@@ -132,7 +132,7 @@ flowchart LR
 | ~~`routers/money_plan.py:191` `_income_ops`~~ (убрано, шаг 2) | только `income_salary` или категория «Доход», **только тенге** (`s.cashflow`) | долларовая зарплата не получит предложение «что делать с зарплатой»; тот же класс ошибки, что в КДН |
 | `services/ledger.py:330` `monthly_totals` | `amount > 0 and category == "income"` | **тип пользователя игнорируется**: индекс устойчивости (компоненты «доход» и запасной доход) не видит зарплату с типом, заданным вручную |
 | `engine/spend_models.py:75` `series` | `amount > 0 and category == "income"` | то же: даты выплат для модели трат |
-| `insights/evaluators/plan.py:80` R041 | `amount > 0` → доход, только тенге | третье определение («всё входящее»), валюта отброшена; карточка «за месяц минус» спорит с обзором |
+| ~~`insights/evaluators/plan.py:80` R041~~ (убрано, шаг 4: читает `analytics.month`) | `amount > 0` → доход, только тенге | третье определение («всё входящее»), валюта отброшена; карточка «за месяц минус» спорит с обзором |
 | `frontend/src/lib/navigator-live.ts:153,159` `txKind`, `monthTotals` | тип только для «перевод себе», дальше по знаку | возврат с типом «Расход» считается доходом; расходится с `/dashboard/summary` |
 
 Корень: у модели `Transaction` три оси (знак суммы, `user_kind`, `category_id`), а правило их сочетания нигде не
@@ -159,8 +159,8 @@ flowchart LR
 `monthTotals` и `:190` `convert` (**последний** курс для операций прошлых месяцев, тогда как бэкенд берёт курс дня).
 
 Кроме разнобоя функций есть места, которые валюту просто **отбрасывают**: `Snapshot.cashflow`
-(`insights/snapshot.py:199`, по умолчанию `currency="KZT"`) — его до сих пор вызывают A001, R082, R041, R043
-(`_income_ops` переведён в шаге 2); `ledger._fill_variable_spend` (`ledger.py:285`) кладёт валютные траты не в категории, а в общий
+(`insights/snapshot.py:199`, по умолчанию `currency="KZT"`) — его вызывали A001, R082, R041, R043 и `_income_ops`
+(убран в шагах 2 и 4); `ledger._fill_variable_spend` (`ledger.py:285`) кладёт валютные траты не в категории, а в общий
 `var_foreign`; `insights/evaluators/transactions.py:36`, `data_quality.py:59`, `cashflow.py:116` фильтруют
 `currency == "KZT"`.
 
@@ -345,7 +345,8 @@ flowchart LR
   лишняя настройка — ещё одно место, где числа могут разойтись.
 - **Последствия.** Балл индекса не изменился (шкала КДН и раньше обнулялась на 50 %); изменились статус и совет
   компонента КДН: 20–30 % теперь «в норме» вместо «внимания», 35–50 % — «внимание» вместо «риска». Карточка R081 по
-  умолчанию срабатывает раньше: с 30 % вместо 40 %.
+  умолчанию срабатывает раньше: с 30 % вместо 40 %, вместе со статусом «внимание»; владелец подтвердил этот порог
+  карточки отдельно (2026-12-10), вариант 50 % отклонён.
 
 ## 7. План миграции (от низкого риска к высокому)
 
@@ -370,7 +371,7 @@ flowchart LR
    | ~~`test_salary_split_proposals_see_a_dollar_salary` — `_income_ops` не видит долларовую зарплату~~ | 2 ✅ |
    | ~~`test_one_list_of_income_types` — `RECEIVED_KINDS` ≠ `INCOME_KINDS` (нет `income_interest`)~~ | 2 ✅ |
    | ~~`test_debt_ratio_thresholds_agree_between_the_index_and_the_screen` — 20/35 % против 30/50 %~~ | 3 ✅ |
-   | `test_month_result_card_r041_equals_the_overview` — R041 не видит доход в валюте | 4 |
+   | ~~`test_month_result_card_r041_equals_the_overview` — R041 не видит доход в валюте~~ | 4 ✅ |
    | `test_no_conversion_turns_a_missing_rate_into_zero` — `fx.kzt`, `ledger._tenge` дают 0 без курса | 5 |
    | `test_engine_month_totals_equal_the_overview` — `ledger.monthly_totals` не видит тип «Зарплата» | 6 |
    | фронтенд `it.fails`: возврат с типом «Расход» считается доходом в `monthTotals` | 8 |
@@ -393,8 +394,16 @@ flowchart LR
    значения 0 / 25 / 29,9 / 30 / 40 / 49,9 / 50 / 60 % для `dti.level`, индекса и копии фронтенда,
    `test_the_debt_card_starts_from_the_same_threshold`; `tests/test_signals.py::test_debts_r081_r082_r089`
    обновлён (40 % теперь выше порога, добавлен случай 25 %).
-4. **Убрать `currency="KZT"` по умолчанию из `Snapshot.cashflow`** (средний). Перевести A001, R041, R043, R082 на
-   суммы в тенге; R041 — на `analytics.months`. Карточки могут начать срабатывать иначе у валютных пользователей.
+4. ✅ **Убрать `currency="KZT"` по умолчанию из `Snapshot.cashflow`** (средний; сделано 2026-12-10).
+   `Snapshot.cashflow` удалён: остался `cashflow_any` (все валюты). Новый `Snapshot.spent(t)` — вклад операции в траты
+   в тенге по курсу её дня по правилу итогов месяца (`analytics.spending`: расход — плюс, возврат с типом «Расход» —
+   минус, доход — 0; `analytics.months` считает траты той же функцией). R041 читает `analytics.month` и совпадает с
+   обзором; A001 (темп трат за 7 дней), R043 (переменные траты месяца против плана) и R082 (платежи по кредитам без
+   связи с кредитом) считают операции во всех валютах через `Snapshot.spent`; готовность A004 проверяется по
+   операциям во всех валютах. Тесты: `test_month_result_card_r041_equals_the_overview` (снят xfail),
+   `tests/test_signals.py`: `test_r041_is_the_overview_month_in_every_currency`,
+   `test_a001_counts_spending_in_another_currency`, `test_r043_counts_spending_in_another_currency`,
+   `test_r082_counts_a_debt_payment_in_another_currency` (на коде до шага все четыре падают).
 5. **Сжать `fx.py` до двух правил** (средний). Ввести `event_kzt` / `now_kzt`, сделать алиасы, заменить
    `ledger._tenge` и `Snapshot.kzt_minor`; `fx.kzt` перестаёт возвращать 0 (вызывающие обрабатывают `None`).
 6. **`tx_kind.classify` и `kind` в `ledger.Tx`** (средний). `monthly_totals` и `spend_models.series` переходят на тип;

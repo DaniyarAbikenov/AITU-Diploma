@@ -125,8 +125,6 @@ def test_a_move_between_own_accounts_changes_no_number(client, person):
         assert ledger.monthly_totals(ledger.build_context(db, u, as_of()), 2)["2026-09"] == engine_before
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 4: R041 reads tenge operations only and income by the sign, "
-                                       "not services/analytics.months")
 def test_month_result_card_r041_equals_the_overview(client, person):
     h, email = person
     got = _september(client, h)
