@@ -3,6 +3,7 @@ import uuid
 from datetime import date
 
 import numpy as np
+import pytest
 
 from app.engine import income_model as im
 from app.engine import montecarlo as mc
@@ -81,7 +82,31 @@ def setup(client, income_confirmed):
     return h
 
 
-def test_stress_counts_unconfirmed_income_and_explains_it(client):
+@pytest.fixture()
+def defaults_only():
+    """The built-in stress scenarios (job_loss among them): an admin's scenario reference or stress variables that other
+    test modules left in the shared test database replace them, and job_loss would answer 404 depending on the order."""
+    from app.core.db import SessionLocal
+    from app.models import ScenarioEntry, SystemVariable
+
+    with SessionLocal() as db:
+        was = {r.id: r.active for r in db.query(ScenarioEntry)}
+        vars_ = {r.id: r.value for r in db.query(SystemVariable).filter(SystemVariable.key.like("liquidity.%") | SystemVariable.key.like("stress.%"))}
+        db.query(ScenarioEntry).update({"active": False})
+        for r in db.query(SystemVariable).filter(SystemVariable.id.in_(vars_)):
+            r.value = None
+        db.commit()
+    yield
+    with SessionLocal() as db:
+        for r in db.query(ScenarioEntry):
+            if r.id in was:
+                r.active = was[r.id]
+        for r in db.query(SystemVariable).filter(SystemVariable.id.in_(vars_)):
+            r.value = vars_[r.id]
+        db.commit()
+
+
+def test_stress_counts_unconfirmed_income_and_explains_it(client, defaults_only):
     h = setup(client, income_confirmed=False)
     r = get(client, h, "/stress/scenarios/job_loss")
     assert not r["missing"], r["missing"]
