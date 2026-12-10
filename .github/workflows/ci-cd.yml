@@ -111,7 +111,8 @@ jobs:
           TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
         run: |
           # the scanner gets a copy of the image, not the Docker socket of the runner
-          for service in backend frontend; do
+          docker build -t "$COMPOSE_PROJECT_NAME-backup" backup
+          for service in backend frontend backup; do
             docker save -o "$RUNNER_TEMP/$service.tar" "$COMPOSE_PROJECT_NAME-$service"
             chmod 644 "$RUNNER_TEMP/$service.tar"
             docker run --rm -v "$RUNNER_TEMP/$service.tar:/image.tar:ro" "$TRIVY" image --input /image.tar \
@@ -132,7 +133,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       matrix:
-        service: [backend, frontend]
+        service: [backend, frontend, backup]
     permissions:
       contents: read
       packages: write

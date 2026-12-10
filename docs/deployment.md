@@ -140,6 +140,8 @@ POSTGRES_PASSWORD=$(openssl rand -hex 32)
 EOF_ENV
 ```
 
+Туда же добавьте публичный ключ бэкапов `BACKUP_AGE_RECIPIENT` (см. «Бэкапы»). Без него деплой останавливается.
+
 `CORS_ORIGINS` (`https://PUBLIC_HOST`), `APP_ENV=production` и `TRUSTED_PROXY=1` задаёт `docker-compose.prod.yml`, а `VITE_APP_ENV=production` — сборка образа в workflow. Пароль БД применяется при первом создании тома, потом менять его только внутри PostgreSQL.
 
 ## 5. Настройки GitHub
@@ -174,34 +176,109 @@ docker compose -p aitu-diploma exec backend python -m app.make_admin you@example
 
 ## Схема БД (миграции)
 
-Отдельного шага нет: бэкенд при старте создаёт недостающие таблицы и колонки. Поэтому изменения схемы должны быть только добавляющими. Перед каждым обновлением деплой делает дамп `diploma-<дата>-before-<sha>.dump`.
+Отдельного шага нет: бэкенд при старте создаёт недостающие таблицы и колонки. Поэтому изменения схемы должны быть только добавляющими. Перед каждым обновлением деплой делает дамп `diploma-<дата>-before-<sha>.dump.age`.
 
 ## Бэкапы
 
-Сервис `backup` раз в сутки (дата по UTC) пишет дамп в `/var/backups/aitu-diploma` и хранит 14 дней (`BACKUP_KEEP_DAYS`, `BACKUP_DIR` в `.env`). Старые файлы удаляются только после удачного нового дампа.
+Сервис `backup` раз в сутки (дата по UTC) и перед каждым деплоем пишет дамп в `/var/backups/aitu-diploma` и хранит 14 дней (`BACKUP_KEEP_DAYS`, `BACKUP_DIR` в `.env`). Дамп сразу шифруется [age](https://github.com/FiloSottile/age): открытый текст на диск не попадает. На сервере лежит только публичный ключ, расшифровать дампы там нечем. Каталог получает права 750 (root и группа бэкенда, чтобы страница состояния видела дату), файлы 600.
+
+### Ключ (один раз, на Mac, ДО выкатки)
 
 ```bash
-sudo ls -lh /var/backups/aitu-diploma
-docker logs aitu-diploma-backup-1
+brew install age
 ```
 
-Копии лежат на том же сервере и пропадут вместе с ним. Время от времени забирайте свежую на Mac (в файле персональные данные, в репозиторий не кладите):
-
 ```bash
-ssh admin@SERVER_IP 'sudo -S cat /var/backups/aitu-diploma/ИМЯ.dump' > ~/ИМЯ.dump
+umask 077 && age-keygen -o ~/aitu-backup.key
 ```
 
-Команда ждёт пароль `sudo` строкой ввода.
+Команда напечатает `Public key: age1...`. Содержимое `~/aitu-backup.key` (приватный ключ) сохраните в менеджере паролей. На сервер, в репозиторий и в чаты его не копируйте. **Без него дампы не восстановить.**
 
-Восстановление (заменяет текущие данные):
+Публичный ключ впишите на сервере (`ssh -i ~/.ssh/aitu_deploy deploy@SERVER_IP`):
 
 ```bash
-cd ~/aitu-diploma
-dc() { IMAGE_REPOSITORY=ghcr.io/daniyarabikenov/aitu-diploma IMAGE_TAG="$(basename "$(readlink current)" | cut -d- -f1)" \
-  docker compose -p aitu-diploma --env-file .env -f current/docker-compose.yml -f current/docker-compose.prod.yml "$@"; }
-dc stop backend
-dc exec -T backup pg_restore --clean --if-exists --no-owner --dbname=diploma /backups/ИМЯ.dump
-dc start backend
+nano ~/aitu-diploma/.env   # строка BACKUP_AGE_RECIPIENT=age1...
+```
+
+### Проверка на сервере
+
+```bash
+docker exec aitu-diploma-backup-1 ls -l /backups
+```
+
+```bash
+docker logs --tail 5 aitu-diploma-backup-1
+```
+
+### Копия вне сервера (на Mac)
+
+Скрипт забирает новые зашифрованные дампы в `~/Backups/aitu-diploma` и хранит их 60 дней (`BACKUP_LOCAL_KEEP_DAYS`). Если дампа за сегодня или вчера нет, он завершается с ошибкой и ничего не удаляет. Из корня репозитория:
+
+```bash
+BACKUP_HOST=deploy@SERVER_IP deploy/pull-backups.sh
+```
+
+Чтобы копия делалась сама каждый день в 12:00 (пропущенный из-за сна запуск выполнится после пробуждения), скопируйте скрипт из `Documents` (туда фоновым задачам macOS доступ не даёт) и создайте задание, заменив `SERVER_IP`:
+
+```bash
+mkdir -p ~/.local/bin ~/Library/LaunchAgents && install -m 700 deploy/pull-backups.sh ~/.local/bin/aitu-pull-backups
+```
+
+```bash
+cat > ~/Library/LaunchAgents/kz.aitu.backups.plist <<EOF_PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>kz.aitu.backups</string>
+  <key>ProgramArguments</key><array><string>$HOME/.local/bin/aitu-pull-backups</string></array>
+  <key>EnvironmentVariables</key><dict><key>BACKUP_HOST</key><string>deploy@SERVER_IP</string></dict>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>$HOME/Library/Logs/aitu-backups.log</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/aitu-backups.log</string>
+</dict></plist>
+EOF_PLIST
+```
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/kz.aitu.backups.plist
+```
+
+### Проверка восстановления (на Mac, нужен Docker)
+
+Делайте после первой выкатки и дальше раз в месяц. Скрипт восстанавливает дамп во временный контейнер без сети (данные только в памяти), печатает число строк по таблицам и удаляет контейнер. Боевую базу он не трогает.
+
+```bash
+deploy/restore-check.sh ~/Backups/aitu-diploma/ИМЯ.dump.age ~/aitu-backup.key
+```
+
+Сравните с боевой базой (небольшая разница возможна: записи, появившиеся после дампа):
+
+```bash
+ssh -i ~/.ssh/aitu_deploy deploy@SERVER_IP 'docker exec -i aitu-diploma-db-1 psql -X -At -F " " -U diploma -d diploma' < deploy/row-counts.sql
+```
+
+### Старые незашифрованные дампы
+
+Сами удалятся через 14 дней. Чтобы не ждать, после успешной проверки восстановления зашифруйте их (на сервере под `deploy`):
+
+```bash
+docker exec aitu-diploma-backup-1 sh /backup.sh encrypt-old
+```
+
+### Восстановление боевой базы (заменяет текущие данные)
+
+Расшифровка идёт на Mac, на сервер по SSH уходит поток, приватный ключ туда не попадает:
+
+```bash
+ssh -i ~/.ssh/aitu_deploy deploy@SERVER_IP 'docker stop aitu-diploma-backend-1'
+```
+
+```bash
+age -d -i ~/aitu-backup.key ~/Backups/aitu-diploma/ИМЯ.dump.age | ssh -i ~/.ssh/aitu_deploy deploy@SERVER_IP 'docker exec -i aitu-diploma-db-1 pg_restore --clean --if-exists --no-owner --exit-on-error -U diploma --dbname=diploma'
+```
+
+```bash
+ssh -i ~/.ssh/aitu_deploy deploy@SERVER_IP 'docker start aitu-diploma-backend-1'
 ```
 
 ## Сбор ошибок и мониторинг
