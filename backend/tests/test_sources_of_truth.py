@@ -10,6 +10,7 @@ import re
 import uuid
 from datetime import date
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
@@ -21,6 +22,7 @@ from app.insights.snapshot import Snapshot
 from app.models import FxRateHistory, User
 from app.parsers.base import ParsedRow, ParsedStatement
 from app.routers import money_plan as money_plan_router
+from app.schemas import TxKind
 from app.services import analytics, fx, ledger
 from app.services import money_plan as money_plan_svc
 from app.services.imports import import_statement
@@ -144,7 +146,6 @@ def test_engine_month_totals_equal_the_overview(client, person):
     assert round(month["expense"] * 100) == got["expense"]
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 2: routers/money_plan._income_ops reads tenge operations only")
 def test_salary_split_proposals_see_a_dollar_salary(client, person):
     h, email = person
     with SessionLocal() as db:
@@ -158,10 +159,59 @@ def test_salary_split_proposals_see_a_dollar_salary(client, person):
     assert int(new["id"]) in {t.id for t in ops}
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 2: services/money_plan.RECEIVED_KINDS is its own copy of the income "
-                                       "types (without income_interest); one list in services/analytics")
 def test_one_list_of_income_types():
-    assert money_plan_svc.RECEIVED_KINDS == analytics.INCOME_KINDS
+    """services/analytics.INCOME_KINDS is the one list: every income type of the API is in it, and no other module
+    keeps its own set of income types (a copy once left the interest out of "the payout came")."""
+    api_income = {k for k in get_args(TxKind) if k.startswith("income")}
+    assert analytics.INCOME_KINDS == api_income
+    app_dir = Path(analytics.__file__).resolve().parents[1]
+    copies = [str(p.relative_to(app_dir)) for p in app_dir.rglob("*.py")
+              if p.name not in ("analytics.py", "schemas.py")
+              and re.search(r"[\[({][^\])}]*\"income_salary\"", p.read_text(encoding="utf-8"))]
+    assert copies == []
+
+
+@pytest.mark.parametrize("kind, category, amount, received", [
+    ("income_salary", "transfers", 100, True), ("income_other", "other", 100, True),
+    ("income_interest", "other", 100, True), ("income", "other", 100, True),
+    (None, "income", 100, True), (None, "transfers", 100, False), ("transfer_third_party", "income", 100, False),
+    ("expense", "income", 100, False), ("income_salary", "income", -100, False)])
+def test_what_counts_as_received_income(kind, category, amount, received):
+    assert analytics.is_received_income(kind, category, amount) is received
+
+
+def test_deposit_interest_is_received_income(client, person):
+    """The owner's decision (2026-12-10): interest on a deposit is received income, in the totals and in the debt ratio."""
+    h, email = person
+    with SessionLocal() as db:
+        import_statement(db, _user(db, email), ParsedStatement(
+            bank="Kaspi Bank", account_name="Kaspi Депозит", currency="KZT",
+            rows=[ParsedRow(date(2026, 9, 30), 12_345_00, "Вознаграждение по депозиту")]))
+    t = next(t for t in client.get(f"{API}/transactions", headers=h).json() if t["date"] == "2026-09-30")
+    assert client.patch(f"{API}/transactions/{t['id']}/kind", headers=h, json={"kind": "income_interest"}).status_code == 200
+    got = _september(client, h)
+    assert got["dti_income"] == got["income"] == SALARY_KZT + 12_345_00
+    with SessionLocal() as db:
+        assert analytics.received_income(db, _user(db, email), *SEPT) == SALARY_KZT + 12_345_00
+
+
+def test_a_payout_counts_as_arrived_by_an_interest_operation(client, person):
+    """"The payout came" (services/money_plan.awaited_payouts) reads the same income types: an interest payout the
+    user confirmed is not awaited once an operation of the interest type arrived."""
+    h, email = person
+    day = as_of().day
+    r = client.post(f"{API}/income-sources", headers=h, json={"name": "Проценты по депозиту", "amount": 10_000,
+                                                              "dayOfMonth": day, "kind": "other"})
+    assert r.status_code == 201, r.text
+    with SessionLocal() as db:
+        assert [i.name for i, _ in money_plan_svc.awaited_payouts(Snapshot(db, _user(db, email)))] == ["Проценты по депозиту"]
+        import_statement(db, _user(db, email), ParsedStatement(
+            bank="Kaspi Bank", account_name="Kaspi Депозит", currency="KZT",
+            rows=[ParsedRow(as_of(), 10_000_00, "Проценты по депозиту")]))
+    t = next(t for t in client.get(f"{API}/transactions", headers=h).json() if t["merchant"] == "Проценты по депозиту")
+    assert client.patch(f"{API}/transactions/{t['id']}/kind", headers=h, json={"kind": "income_interest"}).status_code == 200
+    with SessionLocal() as db:
+        assert money_plan_svc.awaited_payouts(Snapshot(db, _user(db, email))) == []
 
 
 # ---- currency: services/fx.py is the owner

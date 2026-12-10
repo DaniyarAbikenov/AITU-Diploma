@@ -128,8 +128,8 @@ flowchart LR
 |---|---|---|
 | `services/analytics.py:35` `is_income` | тип дохода → да; тип «расход» → нет; иначе по знаку | эталон для итогов месяца |
 | `services/analytics.py:45` `is_received_income` | вход + тип дохода, без типа — категория «Доход» | эталон для КДН и «выплата пришла» |
-| `services/money_plan.py:18` `RECEIVED_KINDS` и `:141` | `{"income","income_salary","income_other"}` | **без `income_interest`**: свой набор типов, третья копия списка |
-| `routers/money_plan.py:191` `_income_ops` | только `income_salary` или категория «Доход», **только тенге** (`s.cashflow`) | долларовая зарплата не получит предложение «что делать с зарплатой»; тот же класс ошибки, что в КДН |
+| ~~`services/money_plan.py:18` `RECEIVED_KINDS` и `:141`~~ (убрано, шаг 2) | `{"income","income_salary","income_other"}` | **без `income_interest`**: свой набор типов, третья копия списка |
+| ~~`routers/money_plan.py:191` `_income_ops`~~ (убрано, шаг 2) | только `income_salary` или категория «Доход», **только тенге** (`s.cashflow`) | долларовая зарплата не получит предложение «что делать с зарплатой»; тот же класс ошибки, что в КДН |
 | `services/ledger.py:330` `monthly_totals` | `amount > 0 and category == "income"` | **тип пользователя игнорируется**: индекс устойчивости (компоненты «доход» и запасной доход) не видит зарплату с типом, заданным вручную |
 | `engine/spend_models.py:75` `series` | `amount > 0 and category == "income"` | то же: даты выплат для модели трат |
 | `insights/evaluators/plan.py:80` R041 | `amount > 0` → доход, только тенге | третье определение («всё входящее»), валюта отброшена; карточка «за месяц минус» спорит с обзором |
@@ -159,8 +159,8 @@ flowchart LR
 `monthTotals` и `:190` `convert` (**последний** курс для операций прошлых месяцев, тогда как бэкенд берёт курс дня).
 
 Кроме разнобоя функций есть места, которые валюту просто **отбрасывают**: `Snapshot.cashflow`
-(`insights/snapshot.py:199`, по умолчанию `currency="KZT"`) — его до сих пор вызывают A001, R082, R041, R043 и
-`_income_ops`; `ledger._fill_variable_spend` (`ledger.py:285`) кладёт валютные траты не в категории, а в общий
+(`insights/snapshot.py:199`, по умолчанию `currency="KZT"`) — его до сих пор вызывают A001, R082, R041, R043
+(`_income_ops` переведён в шаге 2); `ledger._fill_variable_spend` (`ledger.py:285`) кладёт валютные траты не в категории, а в общий
 `var_foreign`; `insights/evaluators/transactions.py:36`, `data_quality.py:59`, `cashflow.py:116` фильтруют
 `currency == "KZT"`.
 
@@ -320,6 +320,18 @@ flowchart LR
   нельзя посчитать без выписок.
 - **Последствия.** Подписи и FAQ надо привести к одним порогам.
 
+### SoT-006. Проценты по вкладу — полученный доход
+
+- **Контекст.** Тип операции `income_interest` («Доход · проценты») входил в доход месяца (`analytics.INCOME_KINDS`),
+  но не в копию `money_plan.RECEIVED_KINDS`: подтверждённая выплата процентов никогда не считалась «пришедшей».
+- **Решение** (владелец продукта, 2026-12-10). Проценты по вкладу — полученный доход везде: в итогах месяца, в
+  доходе КДН, в «выплата пришла» и в предложениях «что делать с выплатой». Один список типов — `INCOME_KINDS`.
+- **Альтернативы.** Считать проценты отдельно от заработанного дохода (например, не включать в знаменатель КДН):
+  точнее для банковского КДН, но это второе определение дохода, ровно то, от чего уходим.
+- **Последствия.** Доход КДН и итогов у людей с вкладами немного вырастет. Капитализация процентов на вкладе,
+  помеченная этим типом, тоже попадёт в предложения деления выплаты: если это станет шумом, порог суммы решается
+  в правилах деления, а не новым списком типов.
+
 ## 7. План миграции (от низкого риска к высокому)
 
 Каждый шаг — отдельная ветка и worktree от `dev`, тесты бэкенда и фронтенда зелёные, слияние fast-forward.
@@ -340,15 +352,22 @@ flowchart LR
 
    | Тест | Чинит шаг |
    |---|---|
-   | `test_salary_split_proposals_see_a_dollar_salary` — `_income_ops` не видит долларовую зарплату | 2 |
-   | `test_one_list_of_income_types` — `RECEIVED_KINDS` ≠ `INCOME_KINDS` (нет `income_interest`) | 2 |
+   | ~~`test_salary_split_proposals_see_a_dollar_salary` — `_income_ops` не видит долларовую зарплату~~ | 2 ✅ |
+   | ~~`test_one_list_of_income_types` — `RECEIVED_KINDS` ≠ `INCOME_KINDS` (нет `income_interest`)~~ | 2 ✅ |
    | `test_debt_ratio_thresholds_agree_between_the_index_and_the_screen` — 20/35 % против 30/50 % | 3 |
    | `test_month_result_card_r041_equals_the_overview` — R041 не видит доход в валюте | 4 |
    | `test_no_conversion_turns_a_missing_rate_into_zero` — `fx.kzt`, `ledger._tenge` дают 0 без курса | 5 |
    | `test_engine_month_totals_equal_the_overview` — `ledger.monthly_totals` не видит тип «Зарплата» | 6 |
    | фронтенд `it.fails`: возврат с типом «Расход» считается доходом в `monthTotals` | 8 |
-2. **Один список типов дохода** (низкий). `money_plan.RECEIVED_KINDS` и `_income_ops` → `analytics.is_received_income`
-   и `Snapshot.cashflow_any` + `Snapshot.tenge`. Решить, считать ли проценты по вкладу (`income_interest`) выплатой.
+2. ✅ **Один список типов дохода** (низкий; сделано 2026-12-10). Владелец — `services/analytics.py`:
+   `INCOME_KINDS` и `is_received_income` (вынос в отдельный `tx_kind.py` отложен до шага 6, где он понадобится
+   движку). Удалены копии `money_plan.RECEIVED_KINDS` и неиспользуемый `accounts.USER_KINDS`;
+   `money_plan.awaited_payouts` («выплата пришла») и `routers/money_plan._income_ops` («что делать с зарплатой»)
+   спрашивают владельца, `_income_ops` читает операции во всех валютах и делит выплату в тенге по курсу её дня.
+   Проценты по вкладу — полученный доход (SoT-006). Тесты: `test_one_list_of_income_types` (список совпадает с
+   типами API, других копий в `backend/app` нет), `test_what_counts_as_received_income`,
+   `test_deposit_interest_is_received_income`, `test_a_payout_counts_as_arrived_by_an_interest_operation`,
+   `test_salary_split_proposals_see_a_dollar_salary`.
 3. **Пороги КДН в одном месте** (низкий). API отдаёт `status`, `finance.dtiStatus` удаляется; текст в `resilience`
    приводится к порогам.
 4. **Убрать `currency="KZT"` по умолчанию из `Snapshot.cashflow`** (средний). Перевести A001, R041, R043, R082 на

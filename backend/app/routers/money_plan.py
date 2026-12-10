@@ -16,7 +16,7 @@ from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction, User
 from app.schemas import InModel, Ok
-from app.services import basis
+from app.services import analytics, basis
 from app.services import money_plan as svc
 from app.services.accounts import is_liquid
 
@@ -189,8 +189,10 @@ def _split(s: Snapshot, rules: list[AllocationRule], amount: int) -> tuple[list[
 
 
 def _income_ops(s: Snapshot) -> list[Transaction]:
-    return [t for t in s.cashflow(s.as_of - timedelta(days=PROPOSAL_DAYS), s.as_of)
-            if s.amount(t) > 0 and (t.user_kind == "income_salary" or (t.user_kind is None and t.category_id == "income"))]
+    """Payouts of the last two weeks: earned income as services/analytics decides it (the type the user set, else the
+    income category), in every currency; a payout in another currency is split in tenge at the rate of its day."""
+    return [t for t in s.cashflow_any(s.as_of - timedelta(days=PROPOSAL_DAYS), s.as_of)
+            if analytics.is_received_income(t.user_kind, t.category_id, s.tenge(t) or 0)]
 
 
 @router.get("/income-allocations")
@@ -201,9 +203,9 @@ def proposals(u: User = Depends(current_user), db: Session = Depends(get_db)):
     new = []
     for t in _income_ops(s) if rules else []:
         if t.id not in known:
-            items, left = _split(s, rules, s.amount(t))
+            items, left = _split(s, rules, s.tenge(t))
             new.append({"transactionId": str(t.id), "date": s.day(t).isoformat(), "name": t.merchant,
-                        "amount": to_major(s.amount(t)), "items": _items(items), "left": to_major(left)})
+                        "amount": to_major(s.tenge(t)), "items": _items(items), "left": to_major(left)})
     return {"proposals": new, "confirmed": [{"transactionId": str(r.transaction_id), "items": _items(r.items)}
                                             for r in known.values() if r.status == "confirmed"]}
 
@@ -228,7 +230,7 @@ def decide(tx_id: PathId, body: DecisionIn, u: User = Depends(current_user), db:
             raise ApiError(404, "Поступление не найдено")
         if row is not None:
             raise ApiError(409, "По этому поступлению решение уже принято")
-        items = _split(s, _rules(db, u), s.amount(t))[0] if body.action == "confirm" else []
+        items = _split(s, _rules(db, u), s.tenge(t))[0] if body.action == "confirm" else []
         db.add(IncomeAllocation(user_id=u.id, transaction_id=tx_id, items=items,
                                 status="confirmed" if body.action == "confirm" else "skipped"))
     db.commit()
