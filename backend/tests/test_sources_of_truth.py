@@ -6,6 +6,7 @@ duplicate: once the step is done the test passes, strict xfail turns that into a
 
 The data: a salary in dollars that came as a transfer ("Перевод от Upwork", category "transfers") and that the user
 marked as a salary by hand, spending and a loan payment in tenge, and later a move between the user's own accounts."""
+import json
 import re
 import uuid
 from datetime import date
@@ -584,3 +585,23 @@ def test_the_engine_starts_from_the_money_available_in_a_gap(client, person):
     expected = sum(round(a["availableKzt"] * 100) for a in accounts.values()
                    if a["confirmed"] and a["kind"] and a.get("availableKzt") is not None and not a.get("forGoals"))
     assert pool == expected  # 200 000 ₸ on the deposit counts, the 300 000 ₸ frozen and the goal account do not
+
+
+def test_the_stress_cushion_and_the_index_cushion_start_from_the_same_money(client, person):
+    """The owner's decision (2026-12-10, SoT-011): «Запас прочности» counts the money of a gap like the forecast and the
+    index; an account for goals is out of both."""
+    h, email = person
+    for body in [{"bank": "K", "name": "Карта 2", "kind": "current", "balance": 600_000},
+                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 400_000, "forGoals": True}]:
+        assert client.post(f"{API}/accounts", headers=h, json=body).status_code == 201
+    assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 200_000}).status_code == 200
+    cushion = client.get(f"{API}/cushion", headers=h).json()
+    idx = client.get(f"{API}/resilience", headers=h).json()
+    trace = client.get(f"{API}/explain/cushion_months", headers=h).json()
+    ctx, (pool, _), _, _ = _ctx(email)
+    assert round(cushion["cash"] * 100) == pool == round(ctx.balance * 100)
+    assert pool == 600_000_00  # the 400 000 ₸ for the holiday is set aside, as in the index
+    assert trace["value"] == cushion["monthsCash"]
+    assert "На отпуск" not in json.dumps(trace, ensure_ascii=False)
+    # the same money over the same monthly expenses: the index's runway and the cushion agree on whole months
+    assert int(cushion["monthsCash"]) == int(idx["runwayMonths"]) == 3

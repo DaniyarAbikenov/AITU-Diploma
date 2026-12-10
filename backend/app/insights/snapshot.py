@@ -299,14 +299,18 @@ class Snapshot:
         return sum(self.frozen_kzt_minor(a) for a in self.usable_accounts)
 
     @cached_property
+    def gap_pool_accounts(self) -> list[Account]:
+        """The accounts of `gap_pool_minor`: usable ones, except those for goals (the forecast, the index and the
+        stress module read the same money)."""
+        return [a for a in self.usable_accounts if not a.for_goals]
+
+    @cached_property
     def gap_pool_minor(self) -> tuple[int, int]:
         """Money available in a cash gap (SoT-011): the available part of every usable account except those for goals
         (current, cash, savings, the open part of deposits; frozen money out), and the part of it on foreign-currency
         accounts. The forecast and the resilience index start from it; the daily limit uses `liquid_minor` only."""
         total = foreign = 0
-        for a in self.usable_accounts:
-            if a.for_goals:  # money for goals is the user's, but not the pool a gap is paid from
-                continue
+        for a in self.gap_pool_accounts:  # money for goals is the user's, but not the pool a gap is paid from
             v = self.available_kzt_minor(a)
             total += v
             if a.currency != "KZT":

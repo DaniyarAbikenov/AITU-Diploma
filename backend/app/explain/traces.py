@@ -250,12 +250,12 @@ def cushion_months(s: Snapshot, _: str | None) -> Trace:
     if b.missing:
         return Trace(None, "months", tuple(b.missing))
     cap = b.cfg["model"]["cushionCapMonths"]
-    accounts = [a for a in s.usable_accounts if a.kind in ("current", "cash", "savings", "deposit")]
+    accounts = s.gap_pool_accounts
     e = s.essential
     inputs = [
         line("cash", "Деньги на счетах и наличные", "plus", b.cash_minor,
              [item(f"{a.bank} · {a.name}", s.available_kzt_minor(a), to=ref("account", a.id)) for a in accounts],
-             note="только доступные деньги, замороженное не входит"),
+             note="только доступные деньги; замороженное и счета для целей не входят"),
         line("expenses", "Обязательные расходы в месяц", "info", b.expense_minor, [item(x["name"], x["amountMinor"], note=x.get("note")) for x in e.items]),
     ]
     items = b.plan().assets
