@@ -116,3 +116,30 @@ def a004(s: Snapshot) -> Signal:
                            + f", а платежи по кредитам {tenge(m.debt)}. Часть поступлений может быть помечена как переводы "
                              f"между своими счетами или не загружена.") if bad else None,
                   entity="debts", period=s.month, root_cause="debt_income_check", effort=0.3, urgency=0.4)
+
+
+TOPUP_AHEAD_DAYS = 5  # the reminder shows this many days before the day of the top-up
+
+
+@signal("A005")
+def a005(s: Snapshot) -> Signal:
+    """Monthly top-up of a savings deposit (housing savings): confirmed «savings» payments of this month whose day is
+    within TOPUP_AHEAD_DAYS or past and that the deposit's top-ups or the user's mark have not covered yet."""
+    from app.services.safe_to_spend import monthly_date
+
+    items = [o for o in s.obligations if o.kind == "savings" and o.confirmed and o.active_in(s.month)]
+    if not items:
+        return not_ready("A005", "нет подтверждённых пополнений накоплений")
+    due = []
+    for o in items:
+        day = monthly_date(s.as_of.year, s.as_of.month, o.day_of_month)
+        if day - timedelta(days=TOPUP_AHEAD_DAYS) <= s.as_of and not s.obligation_settled(o, s.month):
+            left = s.obligation_left_minor(o, s.month)
+            if left > 0:
+                due.append((o, day, left))
+    total = sum(left for *_, left in due)
+    return Signal("A005", ready=True, triggered=bool(due), evidence_valid=True, values={"amount": money(total)},
+                  evidence_ids=[f"obligation:{o.id}" for o, *_ in due],
+                  summary="Пора пополнить: " + "; ".join(f"«{o.name}» на {tenge(left)} до {d.strftime('%d.%m.%Y')}"
+                                                         for o, d, left in due) + "." if due else None,
+                  entity="topup", period=s.month, root_cause="topup_due", impact_minor=total, effort=0.1, urgency=0.7)

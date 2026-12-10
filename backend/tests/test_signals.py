@@ -394,6 +394,20 @@ def test_a004_debt_income_guard(we):
     assert we.sig("A004").triggered is False
 
 
+def test_a005_monthly_top_up_of_a_savings_deposit(w):
+    assert w.sig("A005").ready is False  # no top-up in the plan
+    deposit = w.account(name="Отбасы Депозит", kind="deposit")
+    o = w.obligation(T.day + 3, 20_000, kind="savings", name="Пополнение: Отбасы")
+    o.account_id = deposit.id
+    s = w.sig("A005")  # three days before the top-up day: remind
+    assert s.triggered and "20 000 ₸" in s.summary and s.evidence_ids == [f"obligation:{o.id}"]
+    w.tx(deposit, T, 20_000, cat="transfers", internal=True)  # the deposit's statement shows the top-up
+    assert w.sig("A005").triggered is False
+    later = w.obligation(28, 5_000, kind="savings", name="Ещё рано")
+    later.account_id = deposit.id
+    assert w.sig("A005").triggered is False  # eight days ahead: not yet
+
+
 # ---- cards read operations in every currency through the owners (docs/architecture/sources-of-truth.md, step 4)
 
 @pytest.fixture()

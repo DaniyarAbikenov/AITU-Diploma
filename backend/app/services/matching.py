@@ -12,7 +12,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import delete, false, select
+from sqlalchemy import and_, delete, false, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -241,7 +241,21 @@ def paid_by_month(db: Session, user: User) -> dict[int, dict[str, int]]:
     out: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for p in paid_links(db, user):
         out[p.obligation.id][p.month] += kzt_minor(db, p.transaction) or 0
+    for o, t in topups(db, user):
+        out[o.id][period_of(o.day_of_month, tx_date(t))] += fx.event_kzt(db, tx_amount(t), t.currency, tx_date(t)) or 0
     return out
+
+
+def topups(db: Session, user: User) -> list[tuple[Obligation, Transaction]]:
+    """Money put into the account a savings payment tops up: it pays that payment. It arrives as a move between own
+    accounts (the deposit statement shows the top-up, the card statement its twin), so it is never a link to an
+    expense; interest and the state premium on the deposit are income, not top-ups."""
+    stmt = (select(Obligation, Transaction).join(Transaction, Transaction.account_id == Obligation.account_id)
+            .where(Obligation.user_id == user.id, Obligation.kind == "savings", Obligation.rejected.is_(False),
+                   Transaction.user_id == user.id, Transaction.voided.is_(False), eff_amount > 0,
+                   or_(Transaction.user_kind == "transfer_own",
+                       and_(Transaction.user_kind.is_(None), Transaction.internal.is_(True)))))
+    return [(o, t) for o, t in db.execute(stmt)]
 
 
 def marked_months(db: Session, user: User) -> dict[int, set[str]]:

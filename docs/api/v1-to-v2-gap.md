@@ -46,6 +46,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /coverage` | остаётся в v1 | — | покрытие выписками по счетам: пропуски между периодами импортов, «тихие» отрезки, короткая история (2026-12-10); там же добавлены поля v1: `reviewReason`/`reviewCandidates` у операции, `skipped`/`duplicates` в отчёте импорта, `prevIncome` в `/dashboard/summary` | вместе с импортом | S |
 | `GET /forecast/month-end` (поля) | остаётся в v1 | — | 2026-12-10: `basis` (`history` — траты из истории операций с полосой 10–90 %; `stated` — по ежедневным потребностям, пока истории меньше 14 дней, полосы нет), `creditSoFar`/`prevCredit` — сколько из трат месяца ушло на кредиты и рассрочки (с досрочными погашениями) | — | — |
 | `PUT /categories/order` | остаётся в v1 | — | личный порядок категорий в списках (профиль → «Категории») | — | — |
+| `POST /imports` (отчёт), `GET /obligations` | остаются в v1 | — | депозит, который нужно пополнять каждый месяц (Отбасы банк, 2026-12-10): в отчёте импорта `notes` (начисленное за год вознаграждение), `goalProposal` (цель для депозита), `topupPayment` (предложенный платёж-пополнение); у платежа вид `savings`, поля `accountId` и `amountEstimated` («уточните сумму»), см. SoT-012 | вместе с импортом | S |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
 | `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |

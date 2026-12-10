@@ -449,6 +449,13 @@
    "onTrack": "boolean",
    "requiredMonthly": "integer | number"
   },
+  "GoalProposalOut": {
+   "accountId": "string",
+   "accountName": "string",
+   "goalId": "null | string?",
+   "goalName": "null | string?",
+   "name": "string"
+  },
   "HealthItemOut": {
    "at": "null | string",
    "key": "string",
@@ -483,12 +490,15 @@
    "accountName": "null | string?",
    "bank": "string",
    "duplicates": "integer?",
+   "goalProposal": "GoalProposalOut | null?",
    "id": "string",
    "needsReview": "integer",
+   "notes": "[string]?",
    "parsed": "integer",
    "period": "map<string>",
    "skipped": "integer?",
    "status": "enum(done,failed,processing)",
+   "topupPayment": "TopupPaymentOut | null?",
    "warnings": "[string]?"
   },
   "ImportsOut": {
@@ -585,7 +595,9 @@
    "from": "string"
   },
   "ObligationOut": {
+   "accountId": "null | string?",
    "amount": "integer | number",
+   "amountEstimated": "boolean?",
    "amountHistory": "[ObligationAmountOut]?",
    "baseAmount": "integer | number?",
    "categoryId": "null | string?",
@@ -597,7 +609,7 @@
    "endsAt": "null | string?",
    "id": "string",
    "interestRate": "null | number?",
-   "kind": "enum(credit,education,installment,rent,subscription,tax,utility)",
+   "kind": "enum(credit,education,installment,rent,savings,subscription,tax,utility)",
    "leftByMonth": "map<integer | number>?",
    "linkedOperations": "integer?",
    "markedPaid": "[string]?",
@@ -893,6 +905,14 @@
    "amount": "integer | number",
    "categoryId": "string",
    "prev": "integer | number"
+  },
+  "TopupPaymentOut": {
+   "amount": "integer | number",
+   "currency": "string?",
+   "dayOfMonth": "integer",
+   "estimated": "boolean?",
+   "id": "string",
+   "name": "string"
   },
   "TransactionEditOut": {
    "action": "string",

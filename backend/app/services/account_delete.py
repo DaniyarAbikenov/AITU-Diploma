@@ -22,6 +22,7 @@ from app.models import (
     GoalContribution,
     ImportBatch,
     IncomeLink,
+    Obligation,
     ObligationLink,
     PlannedPayment,
     PlannedSettlement,
@@ -81,6 +82,9 @@ def remove(db: Session, u: User, a: Account, mode: str | None, move_to: Account 
 
     # a goal that read this account's balance keeps the last known one and becomes an ordinary goal
     goals_svc.release_account(db, a, app_today(u))
+    # a savings payment that topped up this account goes on as an ordinary payment (moved: to the new account)
+    db.execute(update(Obligation).where(Obligation.user_id == u.id, Obligation.account_id == a.id).values(
+        account_id=move_to.id if mode == "move" else None))
     ids = [t.id for t in ops]
     if mode in ("detach", "move"):
         for t in ops:

@@ -9,10 +9,13 @@ import { demoEnabled } from "@/lib/env";
 import { uploadSizeError } from "@/lib/http-errors";
 import { batchTarget, MAX_FILES, sameNewAccount, type ImportItem } from "@/lib/import-batch";
 import { formatDay } from "@/lib/navigator-live";
+import { batchProposals } from "@/lib/regular-topup";
 import { moneyIn } from "../model";
 import { Panel, Progress } from "../shared";
 import { accountTypeLabel } from "./account-label";
 import { confirmed } from "./hooks";
+import { TopupProposal } from "./TopupProposal";
+import type { LiveProps } from "./types";
 
 const t = ru.imp;
 /** The bank is detected on the server from each file; no hint is sent. */
@@ -26,8 +29,11 @@ export function ImportPanel({
   onDone,
   initialFile,
   initialError,
+  go,
 }: {
   onDone?: (r: ImportReport) => void;
+  /** Opens another screen: the payments, from the proposal of a deposit's monthly top-up. */
+  go?: LiveProps["go"];
   /** A PDF sent from another app: read at once, imported only after the usual confirmation. */
   initialFile?: File | null;
   /** Why a file sent from another app was not taken (not a PDF, too big). */
@@ -126,6 +132,8 @@ export function ImportPanel({
       duplicates: reports.reduce((s, r) => s + (r.duplicates ?? 0), 0),
       status: reports.length < ready.length ? "failed" : last.status,
       warnings: reports.flatMap((r) => r.warnings ?? []),
+      notes: reports.flatMap((r) => r.notes ?? []),
+      ...batchProposals(reports),
     });
   };
   const demo = useMutation({
@@ -183,6 +191,7 @@ export function ImportPanel({
                   )}
                 </p>
                 <ItemBody
+                  go={go}
                   item={item}
                   items={items}
                   locked={importing}
@@ -307,7 +316,9 @@ function ItemBody({
   locked,
   typeOf,
   setTarget,
+  go,
 }: {
+  go?: LiveProps["go"];
   item: ImportItem;
   items: ImportItem[];
   locked: boolean;
@@ -349,6 +360,12 @@ function ItemBody({
             {w}
           </p>
         ))}
+        {r.notes?.map((n) => (
+          <p key={n} className="nav-small">
+            {n}
+          </p>
+        ))}
+        <TopupProposal report={r} go={go} />
       </div>
     );
   }

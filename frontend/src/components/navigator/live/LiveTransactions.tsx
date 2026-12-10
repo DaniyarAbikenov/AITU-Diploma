@@ -15,6 +15,7 @@ import { accountLabel } from "./account-label";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
 import { ImportPanel } from "./ImportPanel";
+import { needsDecision } from "@/lib/regular-topup";
 import { shareProblemOf } from "@/lib/shared-file";
 import {
   CompareMonths,
@@ -35,6 +36,7 @@ export function LiveTransactions({
   accounts,
   today,
   notify,
+  go,
   sharedFile,
   onSharedTaken,
 }: LiveProps & {
@@ -181,10 +183,13 @@ export function LiveTransactions({
             </div>
             {(importing || (!query.isPending && month === months[0] && !query.data?.length)) && (
               <ImportPanel
+                go={go}
                 onDone={(r) => {
                   // started elsewhere: back to that screen with a short summary; a report with warnings or a file
                   // that did not go in stays open so it is read, and the way back is the button above
-                  if (!way.back || r.status === "failed" || r.warnings?.length) return;
+                  // a deposit that needs a monthly top-up leaves a goal and a payment to decide: stay on them
+                  if (!way.back || r.status === "failed" || r.warnings?.length || needsDecision(r))
+                    return;
                   notify(ru.accountWays.imported(r.parsed));
                   way.goBack();
                 }}

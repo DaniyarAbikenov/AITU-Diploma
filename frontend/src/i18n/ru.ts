@@ -357,6 +357,7 @@ export const ru = {
     ForteBank: "ForteBank",
     "Eurasian Bank": "Евразийский банк",
     "Bank CenterCredit": "Банк ЦентрКредит",
+    "Otbasy Bank": "Отбасы банк",
     Наличные: "Наличные",
   } as Record<string, string>,
   accountKind: {
@@ -389,6 +390,7 @@ export const ru = {
     utility: "Коммунальные услуги",
     tax: "Налоги",
     education: "Образование и садик",
+    savings: "Пополнение накоплений",
   } satisfies Record<Obligation["kind"], string>,
   pub: {
     brandTagline: "ВАШ ФИНАНСОВЫЙ МАРШРУТ",
@@ -487,6 +489,20 @@ export const ru = {
     sameNew: "Ещё одна выписка этого счёта есть в этой загрузке: обе попадут в один новый счёт.",
     cancel: "Отмена",
     linkedTo: (name: string) => `Привязано к счёту: ${name}`,
+    /** A deposit that expects a top-up every month (Otbasy): what the import proposes. */
+    topup: {
+      title: "Этот депозит нужно пополнять каждый месяц",
+      forGoals: "Счёт отмечен как депозит для целей: его деньги не входят в «можно тратить».",
+      newGoal: (name: string) => `Создать цель «${name}» на этом депозите`,
+      linkGoal: (name: string) => `Связать цель «${name}» с этим депозитом`,
+      goalLinked: "Цель связана с депозитом",
+      payment: (amount: string, day: number) =>
+        `Предлагаем обязательный платёж: пополнение ${amount} около ${day} числа каждого месяца. Подтвердите его в «Платежах и доходах» — тогда придёт напоминание.`,
+      estimated: "Пополнения были разными: сумма примерная, уточните её перед подтверждением.",
+      openPayments: "Уточнить и подтвердить платёж",
+      estimatedRow:
+        "Сумма примерная: пополнения в выписке были разными. Уточните её (карандаш) и подтвердите.",
+    },
     moveTitle: "Перенести операции на другой счёт",
     moveTo: "На счёт",
     move: "Перенести",

@@ -52,8 +52,10 @@ from app.schemas import (
     CoverageSpan,
     ImportAccountOption,
     ImportJsonIn,
+    GoalProposalOut,
     ImportPreviewOut,
     ImportReportOut,
+    TopupPaymentOut,
     MerchantRuleOut,
     MoveOperationsIn,
     Ok,
@@ -64,7 +66,7 @@ from app.schemas import (
     TxGoalIn,
     TxKindIn,
 )
-from app.services import account_delete, analytics, coverage, imports, matching
+from app.services import account_delete, analytics, coverage, imports, matching, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -616,10 +618,18 @@ def delete_rule(rule_id: PathId, u: User = Depends(current_user), db: Session = 
     return Ok()
 
 
-def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None = None) -> ImportReportOut:
+def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None = None,
+           notes: list[str] | None = None) -> ImportReportOut:
     owner = db.get(User, b.user_id) if db is not None else None
     acc = db.get(Account, b.account_id) if db is not None and b.account_id else None
-    return ImportReportOut(id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
+    goal = topup = None
+    if owner is not None and regular_topup.expects_topup(acc):
+        if (g := regular_topup.goal_proposal(db, owner, acc)) is not None:
+            goal = GoalProposalOut(**g)
+        if (o := regular_topup.pending_payment(db, owner, acc)) is not None:
+            topup = TopupPaymentOut(id=str(o.id), name=o.name, amount=to_major(o.amount_minor), dayOfMonth=o.day_of_month,
+                                    currency=o.currency or "KZT", estimated=bool(o.amount_estimated))
+    return ImportReportOut(notes=notes or [], goalProposal=goal, topupPayment=topup,id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
                            period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
                            warnings=warnings or b.warnings or [], skipped=b.skipped or 0, duplicates=b.duplicates or 0,
                            accountId=str(acc.id) if acc else None,
@@ -721,7 +731,7 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
     """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
     `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the
     PDF (Kaspi Gold and deposit, Kaspi Pay, Halyk, Freedom Bank, ForteBank card and deposit, Eurasian Bank, Bank CenterCredit
-    deposit); the account is the one the user confirmed in the preview."""
+    and Otbasy Bank deposits); the account is the one the user confirmed in the preview."""
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request, db, u)
@@ -729,7 +739,7 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
             batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
         except LookupError as e:
             raise ApiError(404, str(e)) from None
-        return report(batch, parsed.warnings, db)
+        return report(batch, parsed.warnings, db, parsed.notes)
     if not demo_allowed():  # the JSON form generates made-up operations: never in production
         raise ApiError(404, "Не найдено")
     try:

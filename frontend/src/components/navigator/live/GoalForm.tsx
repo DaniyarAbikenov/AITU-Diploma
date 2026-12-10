@@ -14,15 +14,20 @@ export function GoalForm({
   notify,
   onDone,
   onCancel,
+  initialName = "",
+  initialAccountId = "",
 }: {
   today: string;
   notify: (m: string) => void;
   onDone: () => void;
   onCancel?: () => void;
+  /** Prefilled from a proposal (a goal for a deposit found in a statement); the user can change everything. */
+  initialName?: string;
+  initialAccountId?: string;
 }) {
   const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [accountId, setAccountId] = useState("");
+  const [name, setName] = useState(initialName);
+  const [accountId, setAccountId] = useState(initialAccountId);
   const add = useMutation({
     mutationFn: api.addGoal,
     onSuccess: () => {
