@@ -229,7 +229,7 @@ PARAM = {"category_id": "cat", "contribution_id": "contribution", "mask_id": "ma
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /categories/{category_id}": {"hidden": True},
-        "PATCH /transactions/{tx_id}/kind": {"kind": "income"}, "PATCH /obligations/{ob_id}": {"amount": 1},
+        "PATCH /transactions/{tx_id}/kind": {"kind": "income"}, "POST /transactions/{tx_id}/hint": {"accept": False}, "PATCH /obligations/{ob_id}": {"amount": 1},
         "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
         "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},
         "PUT /obligations/{ob_id}/paid-months/{month}": {}, "PUT /obligations/{ob_id}/amounts/{month}": {"amount": 5},

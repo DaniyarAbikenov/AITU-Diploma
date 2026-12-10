@@ -42,6 +42,7 @@ from app.schemas import (
     AttachOperationsIn,
     AttachOperationsOut,
     BulkCategorizeIn,
+    CategoryHintOut,
     CategoryIn,
     CategoryOrderIn,
     CategoryOut,
@@ -64,9 +65,10 @@ from app.schemas import (
     TransactionIn,
     TransactionOut,
     TxGoalIn,
+    TxHintIn,
     TxKindIn,
 )
-from app.services import account_delete, analytics, coverage, imports, matching, regular_topup
+from app.services import account_delete, analytics, coverage, imports, matching, merchant_hints, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -131,7 +133,7 @@ def review_of(t: Transaction) -> tuple[str | None, list[str]]:
 
 
 def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None,
-           pairs: dict | None = None) -> TransactionOut:
+           pairs: dict | None = None, hints: dict | None = None) -> TransactionOut:
     if goals is None:
         db = object_session(t)
         goals = _goals(db, t.user_id) if db is not None else {}
@@ -152,7 +154,9 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
                           voided=t.voided, original=original, transferGroup=t.transfer_group,
                           counterAccountId=str(other) if other else None,
                           obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
-                          goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None)
+                          goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None,
+                          hint=CategoryHintOut(categoryId=h.category_id, share=h.share)
+                          if (h := (hints or {}).get(t.id)) else None)
 
 
 def _snapshot(t: Transaction) -> dict:
@@ -406,11 +410,12 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
         key = matching.search_key(q)
         rows = [t for t in db.scalars(stmt) if matching.matches(key, matching.normalize(t.merchant))][offset:offset + limit]
     else:
-        rows = db.scalars(stmt.limit(limit).offset(offset))
+        rows = list(db.scalars(stmt.limit(limit).offset(offset)))
     links = _linked(db, u.id)
     goals = _goals(db, u.id)
     pairs = _pairs(db, u.id)
-    return [tx_out(t, links, goals, pairs) for t in rows]
+    hints = merchant_hints.for_transactions(db, u, rows)
+    return [tx_out(t, links, goals, pairs, hints) for t in rows]
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=201)
@@ -446,6 +451,7 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     if body.category is not None:
         categories_svc.check(db, u.id, body.category)
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
+        merchant_hints.record(db, u, t)  # the person's choice is their vote for the merchant
     if body.amount is not None:
         if body.amount == 0:
             raise ApiError(422, "Сумма операции не может быть нулевой")
@@ -477,6 +483,26 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     matching.sync(db, u)
     db.commit()
     return tx_out(t)
+
+
+@router.post("/transactions/{tx_id}/hint", response_model=TransactionOut)
+def answer_hint(tx_id: PathId, body: TxHintIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Accept the category most people choose for this merchant, or hide the hint («Не то»). Until accepted, the hint
+    changes nothing: the category and every total stay. Accepted, it is the person's own choice (and their vote)."""
+    t = _own_tx(db, u, tx_id)
+    hint = merchant_hints.for_transactions(db, u, [t]).get(t.id)
+    if hint is None:
+        raise ApiError(409, "Подсказки для этой операции уже нет")
+    if body.accept:
+        before = _snapshot(t)
+        t.category_id, t.category_source, t.needs_review, t.review_reason = hint.category_id, "user", False, None
+        _audit(db, t, "update", before)
+        merchant_hints.record(db, u, t)
+        matching.sync(db, u)
+    else:
+        merchant_hints.dismiss(db, u, t)
+    db.commit()
+    return tx_out(t, hints=merchant_hints.for_transactions(db, u, [t]))
 
 
 @router.delete("/transactions/{tx_id}", response_model=Ok)
@@ -595,6 +621,7 @@ def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db:
     categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
+        merchant_hints.record(db, u, t)  # one vote per merchant: a repeated choice changes nothing
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))
     if rule:
         rule.category_id = body.category
@@ -631,7 +658,11 @@ def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None
         if (o := regular_topup.pending_payment(db, owner, acc)) is not None:
             topup = TopupPaymentOut(id=str(o.id), name=o.name, amount=to_major(o.amount_minor), dayOfMonth=o.day_of_month,
                                     currency=o.currency or "KZT", estimated=bool(o.amount_estimated))
-    return ImportReportOut(notes=notes or [], goalProposal=goal, topupPayment=topup,id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
+    hinted = 0
+    if owner is not None and b.needs_review:
+        waiting = db.scalars(select(Transaction).where(Transaction.batch_id == b.id, Transaction.needs_review.is_(True)))
+        hinted = len(merchant_hints.for_transactions(db, owner, list(waiting)))
+    return ImportReportOut(notes=notes or [], goalProposal=goal, topupPayment=topup, hinted=hinted, id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
                            period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
                            warnings=warnings or b.warnings or [], skipped=b.skipped or 0, duplicates=b.duplicates or 0,
                            accountId=str(acc.id) if acc else None,

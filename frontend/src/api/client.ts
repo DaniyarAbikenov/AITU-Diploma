@@ -127,6 +127,13 @@ export const api = {
     m.db.transactions.filter((t) => t.merchant === merchant).forEach((t) => { t.categoryId = categoryId; t.needsReview = false; });
     m.db.rules.push({ id: "r" + Date.now(), merchant, categoryId }); return { ok: true };
   }, body("POST", { merchant, category: categoryId })),
+  /** Accept the shared registry's hint (the category becomes the person's choice) or hide it («Не то»). */
+  answerHint: (id: string, accept: boolean) => call<T.Transaction>("/transactions/" + id + "/hint", () => {
+    const t = m.db.transactions.find((x) => x.id === id);
+    if (t && accept && t.hint) { t.categoryId = t.hint.categoryId; t.needsReview = false; }
+    if (t) t.hint = null;
+    return t as T.Transaction;
+  }, body("POST", { accept })),
   rules: () => call<T.MerchantRule[]>("/merchant-rules", () => m.db.rules),
   deleteRule: (id: string) => call("/merchant-rules/" + id, () => { m.db.rules = m.db.rules.filter((r) => r.id !== id); return { ok: true }; }, { method: "DELETE" }),
   previewStatement: (bank: string, file: File) => {

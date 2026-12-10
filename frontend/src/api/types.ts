@@ -13,8 +13,9 @@ export interface User {
   mustChangePassword?: boolean;
   /** Contact phone, interface language and a small avatar (data URL; null = initials). */
   phone?: string | null; language?: "ru" | "kk" | "en"; avatar?: string | null;
+  /** the person's category choices help others as anonymous hints */ shareCategoryVotes?: boolean;
 }
-export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours" | "phone" | "language" | "avatar" | "tourDone">>;
+export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours" | "phone" | "language" | "avatar" | "tourDone" | "shareCategoryVotes">>;
 /** One place where the person is signed in; `current` is this browser. */
 export interface AuthSessionInfo { id: string; device: string | null; createdAt: string; expiresAt: string; current: boolean }
 export type AccountKind = "current" | "savings" | "deposit" | "cash";
@@ -63,7 +64,10 @@ export interface CategoryPatch {
   hidden?: boolean;
   essential?: boolean | null;
 }
+/** What most people choose for this merchant (shared registry, SoT-016). A suggestion: it changes nothing until accepted. */
+export interface CategoryHint { categoryId: string; /** of the people who marked the merchant, rounded to 10 % */ share: number }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
+  /** review queue only: the hint of the shared registry; the server decides when there is one */ hint?: CategoryHint | null;
   id: string; date: string; amount: number; currency: string;
   merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; /** why it is in the review queue */ reviewReason?: "unknown" | "ambiguous" | null; /** ambiguous: the categories that fit, the suggested one first */ reviewCandidates?: string[]; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
@@ -96,7 +100,8 @@ export interface AccountDeleteResult { operations: number; mode: "none" | "detac
 export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; /** rows that could not be imported (named in warnings) */ skipped?: number; /** rows loaded before */ duplicates?: number; accountId?: string | null; accountName?: string | null;
   /** information from the statement that is not a problem (interest accrued for the year) */ notes?: string[];
   /** a deposit that expects a top-up every month: a goal to tie to it and the top-up as a payment of the plan */
-  goalProposal?: GoalProposal | null; topupPayment?: TopupPayment | null }
+  goalProposal?: GoalProposal | null; topupPayment?: TopupPayment | null;
+  /** operations waiting for review that have a hint from other people */ hinted?: number }
 /** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
 export interface GoalProposal { accountId: string; accountName: string; name: string; goalId?: string | null; goalName?: string | null }
 /** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */

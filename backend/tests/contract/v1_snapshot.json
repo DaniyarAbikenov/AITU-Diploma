@@ -167,6 +167,7 @@
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/attach": "200 AttachOperationsOut",
   "POST /transactions/bulk-categorize": "200 Ok",
+  "POST /transactions/{tx_id}/hint": "200 TransactionOut",
   "POST /transactions/{tx_id}/restore": "200 TransactionOut",
   "POST /transactions/{tx_id}/void": "200 TransactionOut",
   "POST /transfers": "201 [TransactionOut]",
@@ -321,6 +322,10 @@
    "assets": "integer | number",
    "liens": "integer | number",
    "total": "integer | null | number"
+  },
+  "CategoryHintOut": {
+   "categoryId": "string",
+   "share": "number"
   },
   "CategoryOut": {
    "builtinName": "null | string?",
@@ -506,6 +511,7 @@
    "bank": "string",
    "duplicates": "integer?",
    "goalProposal": "GoalProposalOut | null?",
+   "hinted": "integer?",
    "id": "string",
    "needsReview": "integer",
    "notes": "[string]?",
@@ -984,6 +990,7 @@
    "date": "string",
    "goalId": "null | string?",
    "goalName": "null | string?",
+   "hint": "CategoryHintOut | null?",
    "id": "string",
    "internal": "boolean?",
    "kind": "enum(expense,income,income_interest,income_other,income_salary,transfer_own,transfer_third_party)?",
@@ -1041,6 +1048,7 @@
    "pinnedToday": "null | string?",
    "plannedIncome": "integer | null | number?",
    "role": "string?",
+   "shareCategoryVotes": "boolean?",
    "timezone": "string?",
    "tourDone": "boolean?",
    "workHours": "integer | null?"

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Trash2 } from "lucide-react";
-import { api } from "@/api/client";
+import { api, q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { allowed, gaId, setChoice } from "@/lib/analytics";
 import { signOut, useSession } from "@/lib/auth";
@@ -22,9 +22,17 @@ export function PrivacyPanel({ email }: { email: string }) {
         type: "application/json",
       });
       const url = URL.createObjectURL(blob);
-      Object.assign(document.createElement("a"), { href: url, download: "zapas-export.json" }).click();
+      Object.assign(document.createElement("a"), {
+        href: url,
+        download: "zapas-export.json",
+      }).click();
       URL.revokeObjectURL(url);
     },
+  });
+  const me = useQuery(q.me);
+  const share = useMutation({
+    mutationFn: (on: boolean) => api.updateMe({ shareCategoryVotes: on }),
+    onSuccess: (u) => qc.setQueryData(q.me.queryKey, u),
   });
   const wipe = useMutation({
     mutationFn: api.deleteAllData,
@@ -51,6 +59,20 @@ export function PrivacyPanel({ email }: { email: string }) {
           {ru.analytics.toggle}
         </label>
       )}
+      {me.data && !session?.back && (
+        <>
+          <label className="nav-checkbox">
+            <input
+              type="checkbox"
+              checked={me.data.shareCategoryVotes !== false}
+              disabled={share.isPending}
+              onChange={(e) => share.mutate(e.target.checked)}
+            />{" "}
+            {t.shareVotes}
+          </label>
+          <p className="nav-small">{t.shareVotesText}</p>
+        </>
+      )}
       <div className="nav-actions">
         <button
           className="nav-secondary"
@@ -67,7 +89,7 @@ export function PrivacyPanel({ email }: { email: string }) {
           <Trash2 size={16} /> {t.wipe}
         </button>
       </div>
-      <FormError error={exportJson.error || wipe.error} />
+      <FormError error={exportJson.error || wipe.error || share.error} />
     </Panel>
   );
 }

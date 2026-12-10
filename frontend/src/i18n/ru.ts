@@ -459,6 +459,9 @@ export const ru = {
     /** Rows of the statement that could not be read: the rest went in, the reasons follow. */
     skipped: (n: number) => `Не загружено строк: ${n}. Остальные операции загружены, причины ниже.`,
     duplicates: (n: number) => `Уже были загружены раньше: ${n}`,
+    /** Operations of the statement with a hint of the shared registry. */
+    hinted: (n: number) =>
+      `Для ${n} из них есть подсказка, как их обычно отмечают другие люди: смотрите «Проверьте категории».`,
     period: (a: string, b: string) => `Период выписки: ${a} — ${b}`,
     again: "Загрузить ещё",
     howTo: "Как скачать выписку в Kaspi",
@@ -767,6 +770,10 @@ export const ru = {
     text: "Выписки не хранятся после разбора. Хранятся только операции, нужные для расчётов; данные не передаются третьим лицам.",
     export: "Экспорт данных (JSON)",
     wipe: "Удалить все мои данные",
+    /** Sharing category choices with the shared registry (SoT-016). */
+    shareVotes: "Помогать другим с категориями",
+    shareVotesText:
+      "Когда вы меняете категорию покупки из выписки, в общий реестр уходит только название продавца и выбранная категория: без сумм, дат и без связи с вами. Подсказка появляется другим людям, когда продавца одинаково отметили хотя бы пятеро. Выключите, и ваши отметки сразу уберутся из реестра.",
     wipeConfirm:
       "Удалить безвозвратно все операции, счета, цели, платежи, планы и сценарии? Имя и город тоже удаляются, все сеансы завершаются. Вход (email и пароль) останется, восстановить данные будет нельзя.",
     wiped: "Все данные удалены",
@@ -1095,6 +1102,14 @@ export const ru = {
     reasonUnknown: "Ни правило, ни слово в описании не подсказали категорию: стоит «Другое».",
     reasonAmbiguous: (names: string) =>
       `Подходят несколько категорий: ${names}. Предложена первая, выберите верную.`,
+    /** The shared registry's hint (SoT-016): what most people choose for this merchant. */
+    hint: (name: string) => `Чаще всего: ${name}`,
+    hintTip: (percent: number) =>
+      `Так отметили около ${percent} % людей, у которых встречался этот получатель. Это подсказка: категория не изменится, пока вы её не примете.`,
+    hintAccept: "Принять",
+    hintAcceptLabel: (name: string, merchant: string) => `Принять категорию «${name}» для «${merchant}»`,
+    hintDismiss: "Не то",
+    hintDismissTip: "Скрыть подсказку для этого получателя",
     reviewConfirm: "Верно",
     reviewConfirmTip: "Категория верная: убрать операцию из проверки",
     toastClose: "Закрыть уведомление",

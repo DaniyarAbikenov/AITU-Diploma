@@ -67,6 +67,8 @@ class User(Base):
     companion_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # the guided tour of the interface: when it was finished or skipped (NULL = not shown yet)
     tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # the person's category choices help others as anonymous hints (services/merchant_hints.py); off takes them back
+    share_category_votes: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
 class Account(Base):
@@ -266,6 +268,38 @@ class MerchantRule(Base):
     merchant: Mapped[str] = mapped_column(String(200))
     category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
     kind: Mapped[str | None] = mapped_column(String(30), nullable=True)  # operation type for future imports
+
+
+class MerchantVote(Base):
+    """A person's vote for the category of a merchant: their own data, like a rule (services/merchant_hints.py).
+    One row per person and merchant; the shared registry is rebuilt from these rows."""
+    __tablename__ = "merchant_votes"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_merchant_vote"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120), index=True)  # merchant_hints.key: normalized, never the raw text
+    category_id: Mapped[str] = mapped_column(String(40))
+    weight_milli: Mapped[int] = mapped_column(Integer, default=1000)  # 0 = over the daily limit
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class MerchantRegistry(Base):
+    """The shared registry: merchant -> category -> how many people (weighted) chose it. No user, amount or date:
+    tests/test_merchant_hints.py checks the columns. Written only by merchant_hints.rebuild."""
+    __tablename__ = "merchant_registry"
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    category_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    weight_milli: Mapped[int] = mapped_column(Integer)
+    voters: Mapped[int] = mapped_column(Integer)
+
+
+class MerchantHintDismissal(Base):
+    """«Не то»: the person does not want the registry hint for this merchant."""
+    __tablename__ = "merchant_hint_dismissals"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_hint_dismissal"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120))
 
 
 class Obligation(Base):

@@ -8,7 +8,7 @@ import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { coverageNotes } from "@/lib/coverage";
 import { compareMonths } from "@/lib/month-compare";
-import { reviewReasonText } from "@/lib/review";
+import { hintText, reviewReasonText } from "@/lib/review";
 import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
@@ -28,6 +28,11 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
   const [offer, setOffer] = useState<{ merchant: string; c: string } | null>(null);
   const one = useWrite(
     ({ id, c }: { id: string; c: string }) => api.recategorize(id, c),
+    () => undefined,
+  );
+  // the shared registry's hint: accepting is the person's own choice, «Не то» hides it for this merchant
+  const hint = useWrite(
+    ({ id, accept }: { id: string; accept: boolean }) => api.answerHint(id, accept),
     () => undefined,
   );
   const bulk = useWrite(
@@ -50,7 +55,18 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
                 key={x.id}
                 tx={x}
                 cats={cats.data ?? []}
-                busy={one.isPending || bulk.isPending}
+                busy={one.isPending || bulk.isPending || hint.isPending}
+                onHint={(accept) =>
+                  hint.mutate(
+                    { id: x.id, accept },
+                    {
+                      onSuccess: () =>
+                        accept &&
+                        x.hint &&
+                        setOffer({ merchant: x.merchant, c: x.hint.categoryId }),
+                    },
+                  )
+                }
                 onOne={(c) =>
                   one.mutate(
                     { id: x.id, c },
@@ -73,7 +89,7 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
           )}
         </>
       )}
-      <FormError error={one.error || bulk.error} />
+      <FormError error={one.error || bulk.error || hint.error} />
       {offer && (
         <ApplyAllToast
           key={`${offer.merchant}|${offer.c}`}
@@ -136,15 +152,19 @@ function ReviewRow({
   busy,
   onOne,
   onConfirm,
+  onHint,
 }: {
   tx: Transaction;
   cats: { id: string; name: string; hidden?: boolean }[];
   busy: boolean;
   onOne: (c: string) => void;
   onConfirm: () => void;
+  onHint: (accept: boolean) => void;
 }) {
   const [cat, setCat] = useState(tx.categoryId);
-  const why = reviewReasonText(tx, (id) => cats.find((c) => c.id === id)?.name ?? id);
+  const nameOf = (id: string) => cats.find((c) => c.id === id)?.name ?? id;
+  const why = reviewReasonText(tx, nameOf);
+  const hint = hintText(tx, nameOf);
   return (
     <div className="nav-live-row">
       <div>
@@ -153,6 +173,29 @@ function ReviewRow({
           <DayButton date={tx.date} /> · {moneyIn(tx.amount, tx.currency)}
         </p>
         {why && <p className="nav-small">{why}</p>}
+        {hint && (
+          <p className="nav-hint-chip">
+            <span className="nav-pill" title={hint.tip}>
+              {hint.label}
+            </span>
+            <button
+              className="nav-text-button"
+              disabled={busy}
+              aria-label={t.hintAcceptLabel(hint.name, tx.merchant)}
+              onClick={() => onHint(true)}
+            >
+              <Check size={14} /> {t.hintAccept}
+            </button>
+            <button
+              className="nav-text-button"
+              disabled={busy}
+              title={t.hintDismissTip}
+              onClick={() => onHint(false)}
+            >
+              <X size={14} /> {t.hintDismiss}
+            </button>
+          </p>
+        )}
       </div>
       <label className="nav-field">
         {ru.crud.tx.category}

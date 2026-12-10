@@ -649,7 +649,7 @@ paths:
       tags: [transactions]
       summary: Категория и вид операции
       x-v1-status: implemented
-      x-v1-routes: ['PATCH /transactions/{tx_id}', 'PATCH /transactions/{tx_id}/kind']
+      x-v1-routes: ['PATCH /transactions/{tx_id}', 'PATCH /transactions/{tx_id}/kind', 'POST /transactions/{tx_id}/hint']
       parameters:
       - name: id
         in: path

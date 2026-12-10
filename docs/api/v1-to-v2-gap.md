@@ -145,6 +145,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /transactions/bulk-categorize` | `POST /transactions/bulk-categorize` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `DELETE /transactions/{tx_id}` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |
 | `PATCH /transactions/{tx_id}` | `POST /transactions/{id}/corrections`<br>`PATCH /transactions/{id}/classification` | partial<br>implemented | нет причины, автора и expectedVersion | 2 | M |
+| `POST /transactions/{tx_id}/hint` | `PATCH /transactions/{id}/classification` | partial | подсказка общего реестра (SoT-016): принять = категория, выбранная человеком; «Не то» скрывает подсказку продавца. В v2 нет поля `hint` у операции и отдельного ответа «Не то» | 2 | S |
 | `GET /transactions/{tx_id}/history` | `GET /transactions/{id}/history` | partial | нет автора и причины | 2 | M |
 | `PATCH /transactions/{tx_id}/kind` | `PATCH /transactions/{id}/classification` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `POST /transactions/{tx_id}/restore` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |

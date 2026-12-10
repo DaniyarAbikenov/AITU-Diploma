@@ -48,6 +48,8 @@ from app.models import (
     Goal,
     GoalContribution,
     ImportBatch,
+    MerchantHintDismissal,
+    MerchantVote,
     IncomeAllocation,
     IncomeLink,
     IncomeSource,
@@ -71,7 +73,7 @@ from app.models import (
     User,
 )
 from app.schemas import AuthOut, CsrfOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, SessionOut, UserOut
-from app.services import basis
+from app.services import basis, merchant_hints
 
 router = APIRouter(tags=["auth"])
 CONSENT_VERSION = "2026-12-08-ga"  # version of the consent text shown at sign-up (frontend/src/i18n/legal.ts)
@@ -89,7 +91,7 @@ def user_out(db: Session, u: User) -> UserOut:
                    plannedIncome=_major(basis.income(snap)["valueMinor"]), essentialExpenses=_major(snap.essential_minor),
                    workHours=u.work_hours_month, role=u.role, mustChangePassword=bool(u.must_change_password),
                    consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version,
-                   tourDone=u.tour_seen_at is not None,
+                   tourDone=u.tour_seen_at is not None, shareCategoryVotes=bool(u.share_category_votes),
                    phone=u.phone, language=u.language or "ru", avatar=u.avatar)
 
 
@@ -286,16 +288,21 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
         if body.avatar and not re.fullmatch(r"data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+", body.avatar):
             raise ApiError(422, "Аватар: PNG, JPEG или WebP")
         u.avatar = body.avatar or None
+    if body.shareCategoryVotes is not None and body.shareCategoryVotes != u.share_category_votes:
+        u.share_category_votes = body.shareCategoryVotes
+        if not body.shareCategoryVotes:
+            merchant_hints.forget(db, u)  # switched off: the votes leave the shared registry at once
     db.commit()
     return user_out(db, u)
 
 
 def _erase(db: Session, u: User) -> None:
+    merchant_hints.forget(db, u)  # before the votes are deleted below: the shared registry is rebuilt without them
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   Goal, AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
-                  InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref,
+                  InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   Category):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten

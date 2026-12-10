@@ -61,6 +61,8 @@ class UserOut(BaseModel):
     phone: str | None = None
     language: str = "ru"
     avatar: str | None = None  # data URL of a small image, null = initials
+    # category choices help other people as anonymous hints (services/merchant_hints.py)
+    shareCategoryVotes: bool = True
 
 
 class SessionOut(BaseModel):
@@ -96,6 +98,7 @@ class ProfilePatch(InModel):
     phone: str | None = Field(default=None, max_length=32)
     language: Literal["ru", "kk", "en"] | None = None
     avatar: str | None = Field(default=None, max_length=200_000)  # "" or null removes it
+    shareCategoryVotes: bool | None = None
 
 
 class Ok(BaseModel):
@@ -247,6 +250,11 @@ class CategoryPatch(InModel):
     essential: bool | None = None  # null: back to the default
 
 
+class CategoryHintOut(BaseModel):
+    categoryId: str
+    share: float  # of the people who marked this merchant, rounded to 10 %
+
+
 class TransactionOut(BaseModel):
     id: str
     date: str
@@ -274,6 +282,13 @@ class TransactionOut(BaseModel):
     goalName: str | None = None
     # imported values when the user corrected them (null = no correction)
     original: dict | None = None
+    # review queue only: what most people choose for this merchant (services/merchant_hints.py). A suggestion:
+    # categoryId above and every total stay as they are until the person accepts it
+    hint: CategoryHintOut | None = None
+
+
+class TxHintIn(InModel):
+    accept: bool  # true: take the hinted category; false: «Не то», hide the hint for this merchant
 
 
 class TransactionEditOut(BaseModel):
@@ -379,6 +394,7 @@ class ImportReportOut(BaseModel):
     # a deposit that expects a top-up every month (services/regular_topup.py): what the user is asked to decide
     goalProposal: GoalProposalOut | None = None
     topupPayment: TopupPaymentOut | None = None
+    hinted: int = 0  # operations of this statement waiting for review that have a hint from other people
 
 
 class CoverageSpan(BaseModel):
