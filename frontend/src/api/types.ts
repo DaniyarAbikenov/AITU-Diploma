@@ -517,3 +517,30 @@ export interface AccountCoverage {
   /** a current account with no operation for 30+ days inside its statements */ quiet: CoverageSpan[];
 }
 export interface Coverage { accounts: AccountCoverage[]; historyDays: number; needDays: number; enough: boolean }
+
+/** «Проверить идею» (services/decisions, SoT-018): one decision of the user's set. */
+export interface IdeaDecision {
+  type: "purchase" | "once" | "monthly" | "prepay";
+  enabled: boolean;
+  name: string;
+  /** Tenge; null while the field is empty (unknown, never 0). */
+  amount: number | null;
+  date: string;
+  direction?: "expense" | "income";
+  /** purchase: instalment months (empty or 1 = at once); monthly: how many months (empty = open-ended). */
+  months?: number | null;
+  loanId?: string | null;
+  mode?: "term" | "payment";
+}
+export interface IdeaMetrics {
+  firstNegative: string | null; minBalance: number; minDate: string; endBalance: number; pShortfall: number;
+  score: number; runwayMonths: number; dti: number;
+}
+export interface IdeaShare { index: number; without: IdeaMetrics; endDelta: number; minDelta: number; pDelta: number }
+export interface IdeaLoan {
+  index: number; loanId: string; name: string; paid: number; leftAt: number; paymentBefore: number; paymentAfter: number;
+  monthsBefore: number | null; monthsAfter: number | null; interestSaved: number;
+}
+export interface Ideas extends Forecasted {
+  base: IdeaMetrics; result: IdeaMetrics; each: IdeaShare[]; loans: IdeaLoan[]; basePoints: BalancePoint[]; points: BalancePoint[];
+}

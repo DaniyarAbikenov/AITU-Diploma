@@ -30,6 +30,7 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /coverage",  # statement coverage by account (DP-23)
                "GET /imports", "GET /imports/{import_id}/undo", "DELETE /imports/{import_id}",  # undo an import (SoT-017)
                "PUT /money-plan/strategy",  # the picked spending strategy (SoT-015): no v2 place yet
+               "POST /plan/ideas",  # «Проверить идею», a set of decisions on the forecast (SoT-018): no v2 place yet
                "GET /me/export", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
                # admin tools: one user, imports, alerts, health, the journal
                "GET /admin/users/{user_id}", "POST /admin/users/{user_id}/password", "POST /admin/users/{user_id}/logout", "POST /admin/users/{user_id}/impersonate", "POST /admin/users/{user_id}/erase", "GET /admin/imports", "GET /admin/alerts", "GET /admin/health", "GET /admin/audit/actions", "GET /admin/audit/export",

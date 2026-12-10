@@ -20,6 +20,8 @@ from app.models import ForecastRun, InsightDismissal, ResilienceSnapshot, SavedS
 from app.schemas import (
     BalanceForecastOut,
     DashboardSummaryOut,
+    IdeasIn,
+    IdeasOut,
     InsightOut,
     MonthEndForecastOut,
     Ok,
@@ -32,7 +34,7 @@ from app.schemas import (
     ScenarioRunIn,
     TopCategory,
 )
-from app.services import analytics, plan_summary
+from app.services import analytics, decisions, plan_summary
 from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
@@ -96,6 +98,20 @@ def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(curre
                               if out["spend_basis"] == "history" and ctx.calibrate and not out["short_history"] else None,
                               historyDays=out["history_days"], shortHistory=out["short_history"],
                               historyRiskDays=out["history_risk_days"], summary=summary)
+
+
+@router.post("/plan/ideas", response_model=IdeasOut)
+def check_ideas(body: IdeasIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """«Проверить идею»: the user's decisions together, by the forecast engine (services/decisions, SoT-018)."""
+    ctx = ctx_for(db, u)
+    items = [d.model_dump() for d in body.decisions]
+    try:
+        out = decisions.run(ctx, fc.seed_for(u.id, ctx), body.days, settings.mc_paths, items, decisions.loan_table(db, u))
+    except decisions.DecisionError as e:
+        raise ApiError(e.status, str(e)) from e
+    log_run(db, u, "ideas", ctx, {"days": body.days, "decisions": items},
+            {"pBase": out["base"]["pShortfall"], "pResult": out["result"]["pShortfall"]})
+    return IdeasOut(as_of=ctx.as_of.isoformat(), model_version=MODEL, **out)
 
 
 @router.get("/resilience", response_model=ResilienceOut)

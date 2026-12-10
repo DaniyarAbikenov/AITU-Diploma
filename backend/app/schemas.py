@@ -1348,3 +1348,64 @@ class PathOut(BaseModel):
 class PathSyncOut(PathOut):
     new: list[PathAwardOut]  # stations paid by this very request
     levelUp: bool
+
+
+# ---- «Проверить идею» (services/decisions, SoT-018)
+class DecisionIn(InModel):
+    type: Literal["purchase", "once", "monthly", "prepay"]
+    enabled: bool = True
+    name: str = Field(default="", max_length=80)
+    amount: float = Field(gt=0, le=MAX_MONEY)  # tenge
+    date: IsoDate
+    direction: Literal["expense", "income"] = "expense"  # once / monthly
+    months: int | None = Field(default=None, ge=1, le=360)  # purchase: instalment months; monthly: how long (None: open)
+    loanId: str | None = Field(default=None, pattern=r"^[0-9]{1,15}$")  # prepay
+    mode: Literal["term", "payment"] = "term"  # prepay: shorten the loan or lower the payment
+
+
+class IdeasIn(InModel):
+    days: int = Field(default=90, ge=7, le=180)
+    decisions: list[DecisionIn] = Field(default_factory=list, max_length=20)
+
+
+class IdeaMetricsOut(BaseModel):
+    firstNegative: str | None = None
+    minBalance: int
+    minDate: str
+    endBalance: int
+    pShortfall: float
+    score: int
+    runwayMonths: float
+    dti: float
+
+
+class IdeaShareOut(BaseModel):
+    index: int  # the decision's place in the request
+    without: IdeaMetricsOut  # the set without this decision (the base when it is the only one)
+    endDelta: int  # what this decision changes in the set: the median at the end
+    minDelta: int  # the lowest median
+    pDelta: float  # the chance to go below zero
+
+
+class IdeaLoanOut(BaseModel):
+    index: int
+    loanId: str
+    name: str
+    paid: float
+    leftAt: float
+    paymentBefore: float
+    paymentAfter: float
+    monthsBefore: int | None = None
+    monthsAfter: int | None = None
+    interestSaved: float
+
+
+class IdeasOut(BaseModel):
+    as_of: str
+    model_version: str
+    base: IdeaMetricsOut
+    result: IdeaMetricsOut
+    each: list[IdeaShareOut] = []
+    loans: list[IdeaLoanOut] = []
+    basePoints: list[BalancePointOut]
+    points: list[BalancePointOut]

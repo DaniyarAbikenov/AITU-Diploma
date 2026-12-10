@@ -141,6 +141,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /scenarios` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
 | `GET /scenarios/presets` | `GET /scenarios/presets` | implemented | единицы, обёртка meta | 5 | S |
 | `POST /scenarios/run` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
+| `POST /plan/ideas` | остаётся в v1 | — | «Проверить идею»: набор решений (покупка, рассрочка, разовый и ежемесячный платёж или доход, досрочное погашение) на том же прогнозе; итог набора, доля каждого решения, новый график кредита (SoT-018, 2026-12-10) | позже | M |
 | `DELETE /scenarios/{scenario_id}` | `DELETE /scenarios/{id}` | implemented | единицы, обёртка meta, expectedVersion | 5 | S |
 | `GET /transactions` | `GET /transactions` | partial | offset вместо cursor, limit до 10 000, нет итогов по всей выборке | 2 | M |
 | `GET /transactions/totals` | `GET /transactions` (итоги выборки) | partial | доход, траты и переводы между своими счетами для тех же фильтров (дни, счёт, банк) по правилам `services/analytics`; экраны больше не складывают строки сами (точки истины, шаг 8, 2026-12-10). В v1 тот же ответ добавил `/money-plan` → `accounts`, `plan.payments`, `/obligations/dti-history` → `level`, `okBelow`, `riskFrom` | 2 | S |

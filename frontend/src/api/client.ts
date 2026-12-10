@@ -241,6 +241,8 @@ export const api = {
   resilience: () => call<T.Resilience>("/resilience", m.resilience),
   resilienceHistory: () => call<{ month: string; score: number }[]>("/resilience/history", m.resilienceHistory),
   presets: () => call<T.ScenarioPreset[]>("/scenarios/presets", () => m.presets),
+  ideas: (days: number, decisions: T.IdeaDecision[]) =>
+    call<T.Ideas>("/plan/ideas", () => m.ideas(days), body("POST", { days, decisions })),
   runScenario: (shocks: T.Shock[]) => call<T.ScenarioResult>("/scenarios/run", () => m.runScenario(shocks), body("POST", { shocks })),
   savedScenarios: () => call<T.SavedScenario[]>("/scenarios", () => m.db.scenarios),
   saveScenario: (name: string, shocks: T.Shock[]) => call("/scenarios", () => { m.db.scenarios.unshift({ id: "s" + Date.now(), name, shocks, createdAt: m.AS_OF }); return { ok: true }; }, body("POST", { name, shocks })),

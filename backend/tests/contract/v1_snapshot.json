@@ -157,6 +157,7 @@
   "POST /obligations/{ob_id}/payments/{tx_id}/reject": "200 Ok",
   "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
   "POST /path/sync": "200 PathSyncOut",
+  "POST /plan/ideas": "200 IdeasOut",
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /rules/preview": "200 RulePreviewOut",
@@ -486,6 +487,45 @@
    "key": "string",
    "ok": "boolean | null",
    "value": "null | string"
+  },
+  "IdeaLoanOut": {
+   "index": "integer",
+   "interestSaved": "number",
+   "leftAt": "number",
+   "loanId": "string",
+   "monthsAfter": "integer | null?",
+   "monthsBefore": "integer | null?",
+   "name": "string",
+   "paid": "number",
+   "paymentAfter": "number",
+   "paymentBefore": "number"
+  },
+  "IdeaMetricsOut": {
+   "dti": "number",
+   "endBalance": "integer",
+   "firstNegative": "null | string?",
+   "minBalance": "integer",
+   "minDate": "string",
+   "pShortfall": "number",
+   "runwayMonths": "number",
+   "score": "integer"
+  },
+  "IdeaShareOut": {
+   "endDelta": "integer",
+   "index": "integer",
+   "minDelta": "integer",
+   "pDelta": "number",
+   "without": "IdeaMetricsOut"
+  },
+  "IdeasOut": {
+   "as_of": "string",
+   "base": "IdeaMetricsOut",
+   "basePoints": "[BalancePointOut]",
+   "each": "[IdeaShareOut]?",
+   "loans": "[IdeaLoanOut]?",
+   "model_version": "string",
+   "points": "[BalancePointOut]",
+   "result": "IdeaMetricsOut"
   },
   "ImportAccountOption": {
    "bank": "string",
