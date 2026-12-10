@@ -14,9 +14,11 @@ from app.models import (
     Account,
     AccountCheckpoint,
     ImportBatch,
+    IncomeLink,
     IncomeSource,
     MerchantRule,
     Obligation,
+    ObligationLink,
     Transaction,
     User,
 )
@@ -350,8 +352,14 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
     groups: dict[tuple[str, bool], list[Transaction]] = defaultdict(list)
     for t in txs:
         groups[(t.merchant, t.amount_minor > 0)].append(t)
-    existing_ob = {o.name for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id))}
-    existing_in = {i.name for i in db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id))}
+    obligations = db.scalars(select(Obligation).where(Obligation.user_id == user.id)).all()
+    incomes = db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id)).all()
+    existing_ob = {o.name for o in obligations}  # rejected ones too: a "not mine" is never proposed again
+    existing_in = {i.name for i in incomes}
+    # operations the user already tied to a payment or an income: their merchant is in the plan under another name
+    tied = set(db.scalars(select(ObligationLink.transaction_id).join(Obligation, Obligation.id == ObligationLink.obligation_id)
+                          .where(Obligation.user_id == user.id, ObligationLink.rejected.is_(False))))
+    tied |= set(db.scalars(select(IncomeLink.transaction_id).where(IncomeLink.user_id == user.id)))
     masks = [r.pattern_key for r in matching.active_rules(db, user)]
     new_ob = new_in = 0
     newest = max((t.booked_on for t in txs), default=None)
@@ -375,6 +383,8 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
             continue
         day = days[len(days) // 2]
         category = items[0].category_id
+        if any(t.id in tied for t in items) or _same_as_planned(obligations if not is_income else incomes, median, day):
+            continue
         if is_income:
             if category == "income" and merchant not in existing_in:
                 db.add(IncomeSource(user_id=user.id, name=merchant, amount_minor=median, day_of_month=day, detected=True))
@@ -390,6 +400,13 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
                                   amount_minor=median, day_of_month=day, ends_at=ends, detected=True))
                 new_ob += 1
     return new_ob, new_in
+
+
+def _same_as_planned(items, amount_minor: int, day: int) -> bool:
+    """A payment or an income the plan already has under another name: about the same amount (5 %) about the same
+    day (3 days). Rejected items do not count: they say what the user does not pay, not what the plan holds."""
+    return any(not getattr(x, "rejected", False) and abs(x.amount_minor - amount_minor) <= 0.05 * max(x.amount_minor, 1)
+               and abs(x.day_of_month - day) <= 3 for x in items)
 
 
 def _best_cluster(items: list[Transaction]) -> list[Transaction]:
