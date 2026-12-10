@@ -29,7 +29,8 @@ class MonthEnd:
 
 
 def _month_expense(ctx: Context, key: str, category: str | None = None) -> float:
-    return sum(-t.amount for t in ctx.txs if t.amount < 0 and month_key(t.on) == key and (category is None or t.category == category))
+    """Spending of the month as the overview counts it (services/analytics: a refund lowers it, income is not spending)."""
+    return sum(t.spent for t in ctx.txs if month_key(t.on) == key and (category is None or t.category == category))
 
 
 def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:

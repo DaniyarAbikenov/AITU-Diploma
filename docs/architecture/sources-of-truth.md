@@ -248,7 +248,7 @@ flowchart LR
 
 | Величина | Владелец (один) | Перевести к владельцу | Инварианты-тесты |
 |---|---|---|---|
-| **Классификация операции** (доход / заработанный доход / расход / перевод себе) | новый модуль `services/tx_kind.py` (вынести из `analytics.py`): `classify(user_kind, category, amount, internal, savings_topup) → Kind`; один список `INCOME_KINDS` | `money_plan.RECEIVED_KINDS`, `routers/money_plan._income_ops`, `ledger.monthly_totals`, `spend_models.series`, R041, `Snapshot.is_own_transfer`, `goals.own_move` (как отдельный флаг), фронт `txKind` (через поле `kind` из API) | для каждой комбинации (тип × категория × знак) таблица ожидаемых ответов; `classify` и SQL `is_cashflow` дают одно и то же на случайных операциях |
+| **Классификация операции** (доход / заработанный доход / расход / перевод себе) | `services/analytics.py`: `INCOME_KINDS`, `is_income`, `is_received_income`, `spending` (план предполагал отдельный `tx_kind.py`, не понадобился) | `money_plan.RECEIVED_KINDS`, `routers/money_plan._income_ops`, `ledger.monthly_totals`, `spend_models.series`, R041, `Snapshot.is_own_transfer`, `goals.own_move` (как отдельный флаг), фронт `txKind` (через поле `kind` из API) | для каждой комбинации (тип × категория × знак) таблица ожидаемых ответов; `classify` и SQL `is_cashflow` дают одно и то же на случайных операциях |
 | **Курс и перевод в тенге** | `services/fx.py`: `event_kzt(minor, cur, day)` (курс дня, иначе последний) и `now_kzt(minor, cur)` (последний); оба возвращают `None` без курса | `analytics.in_tenge` → алиас, `ledger._tenge`, `Snapshot.kzt_minor`, `Snapshot.tenge`, `fx.kzt` (0 → `None` + явная обработка), `goals.linked` (курс дня), фронт `monthTotals` (суммы — с сервера) | нет функции перевода вне `fx.py` (проверка `grep` в тесте); операция без курса никогда не даёт 0, только `unpriced`; итог в тенге не зависит от того, каким путём шёл расчёт |
 | **Доход и расход периода** | `services/analytics.py` (`months`, `received_income`) | R041, A001/R043 (траты), `ledger.monthly_totals`, `forecast._month_expense`, фронт `monthTotals` → поле API | доход КДН == `analytics.received_income` за тот же месяц; R041 == `/dashboard/summary`; `resilience` «доход за 3 месяца» == сумма `analytics.months`; сумма по категориям == итог трат (есть) |
 | **Перевод себе** | `accounts.is_cashflow` (SQL) + `tx_kind.classify` (Python), проверяемые друг против друга | `Snapshot.is_own_transfer`, `Snapshot.cashflow`, фронт `txKind` | перевод себе не меняет доход, расход, КДН, прогноз и индекс (есть для итогов, расширить на КДН и `Context`) |
@@ -269,6 +269,9 @@ flowchart LR
 - **Решение.** Вынести классификацию в одну чистую функцию (`services/tx_kind.py`), список типов дохода — одна
   константа. Все места на Python вызывают её; SQL-условие `is_cashflow` остаётся для фильтрации в базе и проверяется
   тестом на совпадение с функцией. API отдаёт итоговый `kind`, фронтенд его не выводит сам.
+  *Уточнение по ходу миграции (шаги 2 и 6):* функции-владельцы остались в `services/analytics.py`
+  (`INCOME_KINDS`, `is_income`, `is_received_income`, `spending`), отдельный модуль не понадобился; движок читает их
+  через `ledger.Tx.earned` и `Tx.spent`.
 - **Альтернативы.** (а) Оставить копии и покрыть каждую тестом — дешевле сейчас, но каждый новый тип операции снова
   разойдётся. (б) Хранить вычисленный вид операции в базе — быстрее запросы, но нужна пересборка при смене правила и
   миграция (Alembic нет).
@@ -373,11 +376,10 @@ flowchart LR
    | ~~`test_debt_ratio_thresholds_agree_between_the_index_and_the_screen` — 20/35 % против 30/50 %~~ | 3 ✅ |
    | ~~`test_month_result_card_r041_equals_the_overview` — R041 не видит доход в валюте~~ | 4 ✅ |
    | ~~`test_no_conversion_turns_a_missing_rate_into_zero` — `fx.kzt`, `ledger._tenge` дают 0 без курса~~ → разделён: события ✅ (5а), `test_a_plan_item_without_a_rate_is_not_zero` — `fx.kzt` для статей плана | 5б |
-   | `test_engine_month_totals_equal_the_overview` — `ledger.monthly_totals` не видит тип «Зарплата» | 6 |
+   | ~~`test_engine_month_totals_equal_the_overview` — `ledger.monthly_totals` не видит тип «Зарплата»~~ | 6 ✅ |
    | фронтенд `it.fails`: возврат с типом «Расход» считается доходом в `monthTotals` | 8 |
 2. ✅ **Один список типов дохода** (низкий; сделано 2026-12-10). Владелец — `services/analytics.py`:
-   `INCOME_KINDS` и `is_received_income` (вынос в отдельный `tx_kind.py` отложен до шага 6, где он понадобится
-   движку). Удалены копии `money_plan.RECEIVED_KINDS` и неиспользуемый `accounts.USER_KINDS`;
+   `INCOME_KINDS` и `is_received_income` (вынос в отдельный `tx_kind.py` в шаге 6 признан ненужным). Удалены копии `money_plan.RECEIVED_KINDS` и неиспользуемый `accounts.USER_KINDS`;
    `money_plan.awaited_payouts` («выплата пришла») и `routers/money_plan._income_ops` («что делать с зарплатой»)
    спрашивают владельца, `_income_ops` читает операции во всех валютах и делит выплату в тенге по курсу её дня.
    Проценты по вкладу — полученный доход (SoT-006). Тесты: `test_one_list_of_income_types` (список совпадает с
@@ -418,8 +420,16 @@ flowchart LR
      и поле `rate` в ответах API без курса дают 0. Создание статьи без курса запрещено (`require_rate`), курсы не
      удаляются, поэтому путь почти недостижим; как показывать такую статью, если она всё же появится, — продуктовое
      решение. Инвариант `test_a_plan_item_without_a_rate_is_not_zero` остаётся `xfail(strict=True)`.
-6. **`tx_kind.classify` и `kind` в `ledger.Tx`** (средний). `monthly_totals` и `spend_models.series` переходят на тип;
-   backtest прогноза до и после (`evaluation/`, см. память «Forecast evaluation»).
+6. ✅ **Тип операции в `ledger.Tx`** (средний; сделано 2026-12-10). `Tx` получил `kind` (тип, заданный человеком) и
+   `topup`, а свойства `Tx.earned` и `Tx.spent` спрашивают владельца (`analytics.is_received_income`,
+   `analytics.spending`). На них перешли `ledger.monthly_totals` (доход — заработанный, как в КДН; траты — как в
+   обзоре; долг — траты категории «Кредит»), `spend_models.series` (дни выплат) и `forecast._month_expense` (траты
+   месяца). Отдельный модуль `tx_kind.py` не понадобился: владелец классификации так и остался один —
+   `services/analytics.py`, и выносить его было бы лишней перестановкой (SoT-001 выполнен в этом виде).
+   Backtest прогноза на синтетике (3 профиля × 2 года, все методы) до и после — таблицы совпадают полностью:
+   в синтетике типов нет, правила по категории и знаку дают то же. Тесты:
+   `test_engine_month_totals_equal_the_overview` (снят xfail; добавлены перевод от человека и возврат),
+   `test_resilience_falls_back_on_earned_income`.
 7. **`services/dti.py`** (средний). Перенести `_dti_rows`, R081, A004; плановый КДН индекса переименовать.
 8. **Фронтенд читает итоги с сервера** (средний). `monthTotals` → поле API (итоги по фильтру операций), `cautiousIncome`
    → `basis.lowMinor`, `liveSnapshot.liquid/total` → поля API; TS-зеркало лимита — только демо.

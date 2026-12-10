@@ -72,7 +72,7 @@ def series(txs, as_of: date, max_days: int = MAX_DAYS, macro=None) -> Series:
     events = []
     incomes = []
     for t in txs:
-        if t.amount > 0 and t.category == "income" and t.on <= as_of:
+        if t.earned and t.on <= as_of:
             incomes.append((t.on, t.amount))
         if start <= t.on < as_of and is_everyday(t):
             i = (t.on - start).days

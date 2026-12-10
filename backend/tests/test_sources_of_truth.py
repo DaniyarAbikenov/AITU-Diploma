@@ -16,7 +16,7 @@ import pytest
 
 from app.core.config import as_of
 from app.core.db import SessionLocal
-from app.engine import income_model, resilience
+from app.engine import forecast, income_model, resilience, spend_models
 from app.insights import settings as insight_settings
 from app.insights.evaluators.plan import r041
 from app.insights.snapshot import Snapshot
@@ -134,15 +134,45 @@ def test_month_result_card_r041_equals_the_overview(client, person):
     assert sig.values["expense"]["value_minor"] == got["expense"]
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 6: ledger.monthly_totals (resilience index, forecast) decides "
-                                       "income by the category and ignores the type set by the user")
 def test_engine_month_totals_equal_the_overview(client, person):
+    """ledger.monthly_totals (resilience index) and the forecast read income and spending by the owner's rules: earned
+    income as for debt-to-income, spending as on the overview (a refund lowers it, money from a person is not spending)."""
     h, email = person
+    card = next(a for a in client.get(f"{API}/accounts", headers=h).json() if a["name"] == "Карта")
+    for day, amount, merchant, category, kind in [("2026-09-14", 10_000, "Перевод от Аси", "transfers", None),
+                                                  ("2026-09-15", 5_000, "Возврат Магнум", "food", "expense")]:
+        r = client.post(f"{API}/transactions", headers=h, json={"accountId": card["id"], "date": day, "amount": amount,
+                                                                "merchant": merchant, "category": category})
+        assert r.status_code in (200, 201), r.text
+        if kind:
+            assert client.patch(f"{API}/transactions/{r.json()['id']}/kind", headers=h, json={"kind": kind}).status_code == 200
     got = _september(client, h)
+    assert got["expense"] == (119_836 + 45_000 - 5_000) * 100
     with SessionLocal() as db:
-        month = ledger.monthly_totals(ledger.build_context(db, _user(db, email), as_of()), 2)["2026-09"]
-    assert round(month["income"] * 100) == got["income"]
+        u = _user(db, email)
+        ctx = ledger.build_context(db, u, as_of())
+        earned = analytics.received_income(db, u, *SEPT)
+    month = ledger.monthly_totals(ctx, 2)["2026-09"]
+    assert earned == SALARY_KZT  # the money from a person is income on the overview, not earned income
+    assert round(month["income"] * 100) == earned
     assert round(month["expense"] * 100) == got["expense"]
+    assert round(month["debt"] * 100) == got["dti_debt"]
+    assert round(forecast._month_expense(ctx, "2026-09") * 100) == got["expense"]
+    # the paydays the spending model sees are the salary days, typed by hand in dollars
+    paydays = [d for d, _ in spend_models.series(ctx.txs, ctx.as_of).incomes]
+    assert paydays == [date(2026, 9, 3), date(2026, 9, 19)]
+
+
+def test_resilience_falls_back_on_earned_income(client, person):
+    """Without confirmed payouts the resilience index takes the income of the last months from the operations: a salary
+    typed by hand in dollars counts (it was read as no income at all)."""
+    _, email = person
+    with SessionLocal() as db:
+        ctx = ledger.build_context(db, _user(db, email), as_of())
+    assert ctx.income_payouts == []
+    assert resilience._monthly_income(ctx) == pytest.approx(SALARY_KZT / 100)  # September only: one month with income
+    income = next(c for c in resilience.compute(ctx, 0.0).components if c["key"] == "income")
+    assert income["value"] == "1 из 3 мес."
 
 
 def test_salary_split_proposals_see_a_dollar_salary(client, person):
