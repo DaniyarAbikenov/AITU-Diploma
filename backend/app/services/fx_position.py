@@ -55,7 +55,7 @@ def compute(s: Snapshot, expected: list | None = None) -> dict[str, Row]:
         if a.currency == "KZT":
             continue
         v = s.account_views[a.id]
-        if acc_svc.is_liquid(a) or acc_svc.is_saving(a):
+        if not a.for_goals:  # the money of a gap (Snapshot.gap_pool_minor): accounts for goals are out
             row(a.currency).cash += s.available_kzt_minor(a)
         if acc_svc.is_liquid(a):
             row(a.currency).liquid += s.available_kzt_minor(a)

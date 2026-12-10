@@ -12,6 +12,7 @@ CATEGORIES: list[tuple[str, str, str, str | None, float]] = [
     ("shopping", "Покупки", "chart-2", "cpi_nonfood", 0.60),
     ("subscriptions", "Подписки и сервисы", "chart-1", "cpi_services", 0.90),
     ("leisure", "Досуг и путешествия", "chart-4", "cpi_services", 0.30),
+    ("taxes", "Налоги и взносы", "chart-1", None, 0.0),
     ("transfers", "Переводы", "chart-5", None, 0.0),
     ("savings", "Накопления", "chart-2", None, 0.0),
     ("income", "Доход", "chart-3", None, 0.0),
@@ -21,6 +22,10 @@ CATEGORIES: list[tuple[str, str, str, str | None, float]] = [
 # Categories whose payments are modelled explicitly as obligations (not as variable spending).
 FIXED_CATEGORIES = {"housing", "credit"}
 NON_SPENDING = {"income"}
+
+# The category of an obligation that has none of its own, by its kind: its linked payments take it (services/matching).
+OBLIGATION_CATEGORY = {"credit": "credit", "installment": "credit", "rent": "housing", "utility": "housing",
+                       "subscription": "subscriptions", "tax": "taxes", "education": "education"}
 
 # Keyword -> category. Lower-case substring match on the merchant string; first match wins.
 KEYWORDS: list[tuple[str, str]] = [

@@ -201,6 +201,9 @@ export function ObligationsPanel({
           {o.debtLeft != null ? ` · остаток долга ${moneyIn(o.debtLeft, o.currency)}` : ""}
         </p>
         <FoundNote r={o} c={ru.paymentIcons.obligation} />
+        {o.amountEstimated && !o.confirmed && !o.rejected && (
+          <p className="nav-warning">{ru.imp.topup.estimatedRow}</p>
+        )}
         <AmountChangeLine o={o} />
         <RuleLine rule={o.rule} />
         {o.rule && <MonthOverride id={o.id} currency={o.currency} notify={notify} />}

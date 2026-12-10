@@ -4,14 +4,7 @@ import { ArrowLeft, Upload } from "lucide-react";
 import { q } from "@/api/client";
 import type { Transaction, TxKind } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
-import {
-  formatMonth,
-  monthRange,
-  monthTotals,
-  rateMap,
-  recentMonths,
-  txKind,
-} from "@/lib/navigator-live";
+import { formatMonth, monthRange, recentMonths, txKind } from "@/lib/navigator-live";
 import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen } from "../screens/OperationsScreen";
@@ -22,6 +15,7 @@ import { accountLabel } from "./account-label";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
 import { ImportPanel } from "./ImportPanel";
+import { needsDecision } from "@/lib/regular-topup";
 import { shareProblemOf } from "@/lib/shared-file";
 import {
   CompareMonths,
@@ -42,6 +36,7 @@ export function LiveTransactions({
   accounts,
   today,
   notify,
+  go,
   sharedFile,
   onSharedTaken,
 }: LiveProps & {
@@ -83,6 +78,15 @@ export function LiveTransactions({
   const compareMonth = (everything ? months[0] : month) ?? "";
   const monthly = useQuery({
     ...q.transactionsFor({
+      ...monthRange(everything ? months[0] : month),
+      bank: bank || undefined,
+      account: account || undefined,
+    }),
+    enabled: !everything,
+  });
+  // income, spending and own moves of the month and filter: the server's (services/analytics.totals)
+  const totalsQ = useQuery({
+    ...q.transactionTotals({
       ...monthRange(everything ? months[0] : month),
       bank: bank || undefined,
       account: account || undefined,
@@ -131,8 +135,8 @@ export function LiveTransactions({
     const found = (allQ.data ?? []).find((x) => x.id === opId);
     if (found) setPicked(found);
   }, [opId, allQ.data, picked?.id]);
-  const rates = useQuery(q.rates);
-  const totals = monthTotals(query.data ?? [], rateMap(rates.data?.rates));
+  const totals = totalsQ.data;
+  const figure = (n: number | undefined) => (n === undefined ? "…" : money(n));
   const chosenRows = liveOpRows(rows, accounts, (x) => {
     setPicked(x);
     setOpId(x.id);
@@ -179,10 +183,13 @@ export function LiveTransactions({
             </div>
             {(importing || (!query.isPending && month === months[0] && !query.data?.length)) && (
               <ImportPanel
+                go={go}
                 onDone={(r) => {
                   // started elsewhere: back to that screen with a short summary; a report with warnings or a file
                   // that did not go in stays open so it is read, and the way back is the button above
-                  if (!way.back || r.status === "failed" || r.warnings?.length) return;
+                  // a deposit that needs a monthly top-up leaves a goal and a payment to decide: stay on them
+                  if (!way.back || r.status === "failed" || r.warnings?.length || needsDecision(r))
+                    return;
                   notify(ru.accountWays.imported(r.parsed));
                   way.goBack();
                 }}
@@ -196,15 +203,15 @@ export function LiveTransactions({
           everything
             ? []
             : [
-                { label: t.income, value: money(totals.income) },
-                { label: t.expense, value: money(totals.expense) },
-                { label: t.own, value: money(totals.own) },
+                { label: t.income, value: figure(totals?.income) },
+                { label: t.expense, value: figure(totals?.expense) },
+                { label: t.own, value: figure(totals?.own) },
               ]
         }
         figuresNote={
           <p className="nv-hint">
             {t.own}: {t.ownHint.charAt(0).toLowerCase() + t.ownHint.slice(1)}
-            {totals.unconverted > 0 && ` ${ru.fx.unconverted(totals.unconverted)}`}
+            {!!totals?.unconverted && ` ${ru.fx.unconverted(totals.unconverted)}`}
           </p>
         }
         listTitle={`История операций · ${everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}

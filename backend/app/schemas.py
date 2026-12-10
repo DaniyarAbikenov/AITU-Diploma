@@ -341,6 +341,25 @@ class RatesOut(BaseModel):
     rates: list[RateOut]
 
 
+class GoalProposalOut(BaseModel):
+    """Tie a goal to the deposit: link `goalId` when the user has such a goal without an account, else create `name`."""
+    accountId: str
+    accountName: str
+    name: str
+    goalId: str | None = None
+    goalName: str | None = None
+
+
+class TopupPaymentOut(BaseModel):
+    """The monthly top-up proposed as a payment of the plan; `estimated`: the top-ups vary, «уточните сумму»."""
+    id: str
+    name: str
+    amount: int | float
+    dayOfMonth: int
+    currency: str = "KZT"
+    estimated: bool = False
+
+
 class ImportReportOut(BaseModel):
     id: str
     status: Literal["processing", "done", "failed"]
@@ -353,6 +372,10 @@ class ImportReportOut(BaseModel):
     duplicates: int = 0  # rows loaded before: not added twice
     accountId: str | None = None
     accountName: str | None = None
+    notes: list[str] = []  # information from the statement that is not a problem (interest accrued for the year)
+    # a deposit that expects a top-up every month (services/regular_topup.py): what the user is asked to decide
+    goalProposal: GoalProposalOut | None = None
+    topupPayment: TopupPaymentOut | None = None
 
 
 class CoverageSpan(BaseModel):
@@ -476,6 +499,10 @@ class MonthEndForecastOut(BaseModel):
     prevMonth: int | float
     pacePerDay: int | float
     drivers: list[Driver]
+    # "stated": everyday spending from the user's daily needs, no band (low == high); "history": from operations
+    basis: Literal["history", "stated"] = "history"
+    creditSoFar: int | float = 0  # of spentSoFar: loan and instalment payments, early repayments included
+    prevCredit: int | float = 0  # the same in prevMonth
 
 
 class BalancePointOut(BaseModel):
@@ -497,6 +524,7 @@ class PaymentOut(BaseModel):
     date: str
     name: str
     amount: int | float
+    confirmed: bool = True  # false: found in the statements and not confirmed yet, the forecast still counts it
 
 
 class ForecastQualityOut(BaseModel):
@@ -681,6 +709,10 @@ class SubItemIn(InModel):
     amount: float = Field(gt=0, le=1e12)
 
 
+# savings: a monthly top-up of the user's own savings account (a housing savings deposit), not a debt
+ObligationKind = Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education", "savings"]
+
+
 class SubItemOut(BaseModel):
     name: str
     amount: int | float
@@ -689,7 +721,7 @@ class SubItemOut(BaseModel):
 class ObligationOut(BaseModel):
     id: str
     name: str
-    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education"]
+    kind: ObligationKind
     amount: int | float
     dayOfMonth: int
     endsAt: str | None = None
@@ -712,11 +744,13 @@ class ObligationOut(BaseModel):
     markedPaid: list[str] = []  # months the user marked as paid by hand
     paidByMonth: dict[str, int | float] = {}
     leftByMonth: dict[str, int | float] = {}
+    accountId: str | None = None  # savings: the own account it tops up; top-ups of that account pay the month
+    amountEstimated: bool = False  # guessed from irregular top-ups: «уточните сумму»
 
 
 class ObligationIn(InModel):
     name: str = Field(min_length=1, max_length=200)
-    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education"]
+    kind: ObligationKind
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
     endsAt: Month | None = None
@@ -731,7 +765,7 @@ class ObligationIn(InModel):
 class ObligationPatch(InModel):
     """Edit a regular payment and/or decide on it. endsAt: null clears the end month."""
     name: str | None = Field(default=None, min_length=1, max_length=200)
-    kind: Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education"] | None = None
+    kind: ObligationKind | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
@@ -844,6 +878,17 @@ class DtiPointOut(BaseModel):
     incomeSource: Literal["operations"] = "operations"
     status: Literal["ok", "no_income", "incomplete_income", "check"] = "ok"
     payments: int = 0
+    level: Literal["ok", "warn", "risk"] | None = None  # services/dti.level of `dti`; null without a ratio
+    okBelow: float = 0.30  # the thresholds of `level` (services/dti), for the chart and the simulation
+    riskFrom: float = 0.50
+
+
+class TxTotalsOut(BaseModel):
+    """Income, spending and own moves of the operations a list shows, in tenge (services/analytics.totals)."""
+    income: int | float = 0
+    expense: int | float = 0
+    own: int | float = 0
+    unconverted: int = 0  # operations in a currency without any rate: not in the sums
 
 
 class DtiPaymentOut(BaseModel):

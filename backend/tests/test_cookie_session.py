@@ -62,6 +62,21 @@ def test_a_change_needs_the_csrf_token_of_this_session(browser):
     assert change(browser, register(other).json()["csrf"]).status_code == 403  # another session's token
 
 
+def test_a_tab_whose_session_was_replaced_is_told_by_code_and_can_take_the_new_token(browser):
+    """Two tabs (or a tab and the installed app) share one cookie jar. The second signs in again: the cookie now names a
+    new session, the first tab's token is stale. The answer says so by `code`, and /auth/session hands out the new one."""
+    first = register(browser).json()
+    email = first["user"]["email"]
+    second = browser.post(f"{API}/auth/login", json={"email": email, "password": PW})
+    assert second.status_code == 200, second.text
+    stale = change(browser, first["csrf"])
+    assert stale.status_code == 403
+    assert stale.json()["code"] == "csrf" and stale.json()["detail"].startswith("Страница устарела")
+    fresh = browser.get(f"{API}/auth/session").json()
+    assert fresh["csrf"] == second.json()["csrf"] != first["csrf"] and fresh["user"]["id"] == first["user"]["id"]
+    assert change(browser, fresh["csrf"]).status_code == 200
+
+
 def test_a_page_of_another_site_is_refused(browser):
     csrf = register(browser).json()["csrf"]
     assert change(browser, csrf, Origin="https://evil.example").status_code == 403

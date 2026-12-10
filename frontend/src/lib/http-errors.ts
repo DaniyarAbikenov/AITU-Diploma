@@ -23,6 +23,9 @@ export function networkMessage(err: unknown, upload: boolean): string {
     : "Нет связи с сервером. Проверьте интернет и повторите; если сервер только просыпается, это займёт до минуты.";
 }
 
+/** Another tab or the installed app signed in as someone else: this page must not save into that account. */
+export const OTHER_ACCOUNT_MESSAGE = "В этом браузере вошли под другим аккаунтом. Обновите страницу.";
+
 export function retryAfterText(seconds: number): string {
   if (!(seconds > 0)) return "позже";
   const min = Math.ceil(seconds / 60);

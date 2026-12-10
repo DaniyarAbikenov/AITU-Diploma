@@ -35,7 +35,7 @@ def test_one_off_in_dollars_then_partly_paid(client, new_user):
     pid = _add(client, h, 5, amount=100, currency="USD")
     f = _forecast(client, h)
     assert [f["days"][i]["p50"] for i in (4, 5, 30)] == [1_000_000, 953_000, 953_000]
-    assert f["payments"] == [{"date": (as_of() + timedelta(days=5)).isoformat(), "name": "Курс", "amount": 47_000}]
+    assert f["payments"] == [{"date": (as_of() + timedelta(days=5)).isoformat(), "name": "Курс", "amount": 47_000, "confirmed": True}]
 
     # only the unpaid part is still ahead (the balance entered today already holds today's payment)
     assert client.post(f"{API}/planned-payments/{pid}/settle", headers=h,

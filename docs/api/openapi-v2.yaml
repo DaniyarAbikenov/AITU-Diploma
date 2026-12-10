@@ -499,7 +499,7 @@ paths:
       tags: [transactions]
       summary: Журнал операций
       x-v1-status: partial
-      x-v1-routes: [GET /transactions]
+      x-v1-routes: [GET /transactions, GET /transactions/totals]
       x-v1-gap: offset вместо cursor, limit до 10 000, нет итогов по всей выборке
       parameters:
       - name: from

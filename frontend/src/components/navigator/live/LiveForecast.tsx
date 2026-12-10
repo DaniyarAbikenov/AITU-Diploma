@@ -139,6 +139,7 @@ function Balance() {
               <div className="nav-account" key={i}>
                 <span>
                   <DayButton date={p.date}>{formatDay(p.date)}</DayButton> · {p.name}
+                  {p.confirmed === false && <span className="nav-small"> · {t.unconfirmed}</span>}
                 </span>
                 <strong>{money(-p.amount)}</strong>
               </div>

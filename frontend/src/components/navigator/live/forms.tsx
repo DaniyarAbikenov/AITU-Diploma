@@ -813,7 +813,8 @@ function ObligationDialogBody({
                 value={kind}
                 onChange={(e) => setKind(e.target.value as Obligation["kind"])}
               >
-                {OB_KINDS.map((k) => (
+                {/* a top-up of savings comes only from a deposit's statement: it is tied to that account */}
+                {OB_KINDS.filter((k) => k !== "savings" || kind === "savings").map((k) => (
                   <option key={k} value={k}>
                     {ru.obligationKind[k]}
                   </option>

@@ -84,7 +84,14 @@ export interface AccountUsage { operations: number; transferLegs: number; import
 export type AccountDeleteChoice = { operations: "detach" } | { operations: "move"; moveTo: string } | { operations: "delete"; confirmCount: number };
 export interface AccountDeleteResult { operations: number; mode: "none" | "detach" | "move" | "delete"; dissolvedTransfers: number }
 
-export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; /** rows that could not be imported (named in warnings) */ skipped?: number; /** rows loaded before */ duplicates?: number; accountId?: string | null; accountName?: string | null }
+export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; /** rows that could not be imported (named in warnings) */ skipped?: number; /** rows loaded before */ duplicates?: number; accountId?: string | null; accountName?: string | null;
+  /** information from the statement that is not a problem (interest accrued for the year) */ notes?: string[];
+  /** a deposit that expects a top-up every month: a goal to tie to it and the top-up as a payment of the plan */
+  goalProposal?: GoalProposal | null; topupPayment?: TopupPayment | null }
+/** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
+export interface GoalProposal { accountId: string; accountName: string; name: string; goalId?: string | null; goalName?: string | null }
+/** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */
+export interface TopupPayment { id: string; name: string; amount: number; dayOfMonth: number; currency?: string; estimated?: boolean }
 export interface ImportPreview {
   bank: string; accountName: string; numberMask?: string | null; currency: string; periodFrom?: string | null; periodTo?: string | null;
   operations: number; openingBalance?: number | null; closingBalance?: number | null; suggestedAccountId?: string | null; matchedBy?: "number" | "name" | null;
@@ -98,11 +105,16 @@ export interface Forecasted { as_of: string; model_version: string }
 export interface MonthEndForecast extends Forecasted {
   month: string; spentSoFar: number; median: number; low: number; high: number;
   prevMonth: number; pacePerDay: number; drivers: { label: string; delta: number }[];
+  /** "stated": spending from the daily needs, no band (history too short); "history": drawn from operations. */
+  basis?: "history" | "stated";
+  /** Of spentSoFar / prevMonth: loan and instalment payments, early repayments included. */
+  creditSoFar?: number; prevCredit?: number;
 }
 export interface BalancePoint { date: string; p10: number; p25: number; p50: number; p75: number; p90: number }
 export interface BalanceForecast extends Forecasted {
   days: BalancePoint[]; riskDays: { date: string; reason: string; pBelowZero: number }[];
-  payments: { date: string; name: string; amount: number }[];
+  /** `confirmed: false`: found in the statements, not confirmed yet; the forecast still counts it. */
+  payments: { date: string; name: string; amount: number; confirmed?: boolean }[];
   /** "stated": `days` spends the user's everyday needs, and `history` is the same forecast at the recent pace. */
   spendBasis?: "stated" | "history"; dailySpend?: number; history?: BalancePoint[] | null; historyDaily?: number | null;
   /** Loan and housing payments a month that the statement shows but the obligations do not; `days` counts them. */
@@ -143,7 +155,9 @@ export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown"
 export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax" | "education"; currency?: Currency; rate?: number; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null }
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax" | "education" | "savings"; currency?: Currency; rate?: number; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null;
+  /** savings: the own account it tops up (its top-ups pay the month) */ accountId?: string | null;
+  /** the amount was guessed from irregular top-ups: «уточните сумму» */ amountEstimated?: boolean }
 export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { currency?: Currency; endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }
@@ -151,7 +165,11 @@ export interface ObligationsCalendar { months: { month: string; credit: number; 
 export interface DtiPoint {
   month: string; dti: number | null; debt?: number; income?: number; expectedIncome?: number | null;
   incomeSource?: "operations"; status?: "ok" | "no_income" | "incomplete_income" | "check"; payments?: number;
+  /** The server's level of `dti` (services/dti), null without a ratio; the thresholds it uses. */
+  level?: "ok" | "warn" | "risk" | null; okBelow?: number; riskFrom?: number;
 }
+/** Income, spending and own moves of the operations a list shows (GET /transactions/totals, same filters). */
+export interface TxTotals { income: number; expense: number; own: number; unconverted: number }
 export interface DtiPayment { id: string; date: string; merchant: string; amount: number }
 
 export interface IncomeSource {
@@ -240,7 +258,11 @@ export type DailyNeedIn = Pick<DailyNeed, "name" | "amount" | "period"> & { cove
 /** One server calculation for the overview; null = not computed because an input is unknown. */
 export interface MoneyPlan {
   asOf: string; liquid: number | null; liquidForeign: number; protected: number;
-  plan: { days: number; until: string; horizon: "income" | "month-end"; committed: number; needs: number; safeDaily: number; deficit: number } | null;
+  plan: { days: number; until: string; horizon: "income" | "month-end"; committed: number; needs: number; safeDaily: number; deficit: number;
+    /** The confirmed payments inside the horizon, by date: they add up to `committed`. */
+    payments?: { date: string; name: string; amount: number }[] } | null;
+  /** Money of the accounts as the overview shows it (the server counts it; null = nothing to count). */
+  accounts: { savings: number | null; total: number | null; onGoalAccounts: number; frozen: number; reserveDays: number | null; reserveDaysWithEarly: number | null };
   /** Forecast money inside the limit's horizon that is not confirmed; `deficit` is the shortage if it arrived.
    * Used for wording only: `plan` never counts it. "due" is a confirmed payout of today or the last days with no
    * income operation yet. */

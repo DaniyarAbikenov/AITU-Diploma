@@ -6,6 +6,7 @@ duplicate: once the step is done the test passes, strict xfail turns that into a
 
 The data: a salary in dollars that came as a transfer ("Перевод от Upwork", category "transfers") and that the user
 marked as a salary by hand, spending and a loan payment in tenge, and later a move between the user's own accounts."""
+import json
 import re
 import uuid
 from datetime import date
@@ -34,7 +35,7 @@ SEPT = (date(2026, 9, 1), date(2026, 9, 30))
 SEPT_RATE = 460.0
 SALARY_USD = (480_00, 587_50)  # minor units
 SALARY_KZT = round(sum(SALARY_USD) * SEPT_RATE)  # 491 050 ₸ in minor units
-FRONT_FINANCE = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "finance.ts"
+FRONT_SRC = Path(__file__).resolve().parents[2] / "frontend" / "src"
 
 
 @pytest.fixture()
@@ -396,15 +397,6 @@ def test_an_incomplete_month_is_measured_against_the_cautious_income(client, per
 
 # ---- debt-to-income: one set of thresholds
 
-def _front_dti_status(v: float) -> str:
-    """frontend/src/lib/finance.ts dtiStatus, read from the source: `v < A ? "ok" : v < B ? "warn" : "risk"`."""
-    m = re.search(r"dtiStatus\s*=\s*\(v: number\)\s*=>\s*\(v < ([\d.]+) \? \"ok\" : v < ([\d.]+) \? \"warn\"",
-                  FRONT_FINANCE.read_text(encoding="utf-8"))
-    assert m, "dtiStatus in frontend/src/lib/finance.ts changed its shape: update this reader"
-    ok, warn = float(m[1]), float(m[2])
-    return "ok" if v < ok else "warn" if v < warn else "risk"
-
-
 def _resilience_dti_status(dti: float) -> str:
     income = 100_000.0
     ctx = ledger.Context(as_of=as_of(), balance=1_000_000.0, obligations=[ledger.Ob("Кредит", "credit", dti * income, 10)],
@@ -432,10 +424,184 @@ def test_debt_ratio_thresholds_are_30_and_50_percent(ratio, expected):
 @pytest.mark.parametrize("ratio, expected", BOUNDS)
 def test_debt_ratio_thresholds_agree_between_the_index_and_the_screen(ratio, expected):
     assert _resilience_dti_status(ratio) == expected
-    assert _front_dti_status(ratio) == expected  # the copy in finance.ts until plan step 8
 
 
 def test_the_debt_card_starts_from_the_same_threshold():
     """R081 warns above the user's own cap; by default it is the service-wide comfortable bound."""
     assert insight_settings.DEFAULTS["debtCap"]["value"] == dti.OK_BELOW
     assert insight_settings.for_user(None).debtCap == dti.OK_BELOW
+
+
+# ---- step 8: the screens read the totals from the API instead of adding up rows
+
+def _totals(client, h, **params) -> dict:
+    r = client.get(f"{API}/transactions/totals", headers=h, params=params)
+    assert r.status_code == 200, r.text
+    return {k: round(v * 100) if k != "unconverted" else v for k, v in r.json().items()}
+
+
+def test_the_list_totals_are_the_overviews_month(client, person):
+    h, _ = person
+    got = _september(client, h)
+    t = _totals(client, h, date_from="2026-09-01", date_to="2026-09-30")
+    assert (t["income"], t["expense"], t["own"], t["unconverted"]) == (got["income"], got["expense"], 0, 0)
+
+
+def test_the_list_totals_follow_the_owners_rules(client, person):
+    """A refund typed "expense" lowers spending; an own move counts once and is neither; a filter by account sums only
+    its operations."""
+    h, _ = person
+    card = next(a for a in client.get(f"{API}/accounts", headers=h).json() if a["name"] == "Карта")
+    r = client.post(f"{API}/transactions", headers=h, json={"accountId": card["id"], "date": "2026-09-14",
+                                                            "amount": 5_000, "merchant": "Магнум возврат",
+                                                            "category": "food"})
+    assert r.status_code in (200, 201), r.text
+    assert client.patch(f"{API}/transactions/{r.json()['id']}/kind", headers=h,
+                        json={"kind": "expense"}).status_code == 200
+    with SessionLocal() as db:
+        u = db.get(User, int(client.get(f"{API}/me", headers=h).json()["id"]))
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Gold", currency="KZT", rows=[
+            ParsedRow(date(2026, 9, 20), -100_000_00, "Перевод между своими счетами", internal=True)]))
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Депозит", currency="KZT", rows=[
+            ParsedRow(date(2026, 9, 20), 100_000_00, "Перевод между своими счетами", internal=True)]))
+    t = _totals(client, h, date_from="2026-09-01", date_to="2026-09-30")
+    assert (t["income"], t["expense"], t["own"]) == (SALARY_KZT, 119_836_00 + 45_000_00 - 5_000_00, 100_000_00)
+    assert _september(client, h)["expense"] == t["expense"]
+    t = _totals(client, h, account=card["id"])
+    assert (t["income"], t["expense"], t["own"]) == (0, 119_836_00 + 45_000_00 - 5_000_00, 0)
+
+
+def test_the_overview_money_is_the_servers(client, person):
+    """/money-plan gives the money of the overview: savings, total, reserve days, by the explain trace."""
+    h, _ = person
+    client.post(f"{API}/accounts", headers=h, json={"bank": "K", "name": "Депозит", "kind": "deposit",
+                                                    "balance": 300_000})
+    assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 90_000}).status_code == 200
+    mp = client.get(f"{API}/money-plan", headers=h).json()
+    acc = mp["accounts"]
+    assert acc["savings"] == 300_000 and acc["frozen"] == 0 and acc["reserveDaysWithEarly"] is None
+    usable = [a for a in client.get(f"{API}/accounts", headers=h).json()
+              if a["confirmed"] and a["kind"] and a.get("currentBalanceKzt") is not None]
+    assert acc["total"] == sum(a["currentBalanceKzt"] for a in usable)
+    trace = client.get(f"{API}/explain/reserve_days", headers=h).json()
+    assert acc["reserveDays"] == trace["value"] is not None
+    if mp["plan"]:
+        assert round(sum(p["amount"] for p in mp["plan"]["payments"]) * 100) == round(mp["plan"]["committed"] * 100)
+
+
+def test_the_debt_points_carry_the_level(client, person):
+    h, _ = person
+    point = next(p for p in client.get(f"{API}/obligations/dti-history", headers=h).json() if p["month"] == "2026-09")
+    assert point["level"] == dti.level(point["dti"]) == "ok"
+    assert (point["okBelow"], point["riskFrom"]) == (dti.OK_BELOW, dti.RISK_FROM)
+
+
+# the working-mode screens keep no copy of the server's formulas (step 8); the mock server and the demo mode may
+# (api/mock*.ts, the demo store and its tabs have no server to ask)
+COPIES = [
+    (r"(?<![.\w])dtiStatus\s*\(|0\.3\s*\?\s*\"ok\"|<\s*0\.5\s*\?\s*\"warn\"|yAxis:\s*0\.[35]\b",
+     "debt-to-income thresholds: read `level` of /obligations/dti-history"),
+    (r"(?<![.\w])(monthTotals|cautiousIncome|safeToSpend|reserveDays)\s*\(",
+     "a total the server gives (/transactions/totals, /money-plan, /profile/basis)"),
+]
+
+
+def test_the_working_screens_keep_no_copy_of_the_servers_figures():
+    found = []
+    for f in [*(FRONT_SRC / "components" / "navigator" / "live").rglob("*.ts*"), FRONT_SRC / "lib" / "navigator-live.ts",
+              FRONT_SRC / "lib" / "finance.ts"]:
+        if ".test." in f.name:
+            continue
+        text = f.read_text(encoding="utf-8")
+        found += [f"{f.relative_to(FRONT_SRC)}: {why}" for rx, why in COPIES if re.search(rx, text)]
+    assert not found, found
+
+
+
+# ---- step 9: the engine reads the payments and the money of the screens (SoT-011)
+
+def _ctx(email: str):
+    with SessionLocal() as db:
+        u = _user(db, email)
+        ctx = ledger.build_context(db, u, as_of())
+        s = Snapshot(db, u, as_of())
+        obs = {o.name: o for o in s.obligations}
+        due = {name: {m: s.obligation_due_minor(o, m) for m in ctx_months()} for name, o in obs.items()}
+        return ctx, s.gap_pool_minor, due, {o.name: bool(o.confirmed) for o in s.obligations}
+
+
+def ctx_months() -> list[str]:
+    return [ledger.month_key(ledger.add_months(as_of().replace(day=1), k)) for k in range(4)]
+
+
+def test_the_engine_owes_what_the_limit_owes_month_by_month(client, person):
+    """An override of a future month, a payment already partly paid this month: the engine and the daily limit read
+    one owner (Snapshot.obligation_due_minor)."""
+    h, email = person
+    r = client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 150_000,
+                                                           "dayOfMonth": 28})
+    assert r.status_code == 201, r.text
+    ob = r.json()
+    nxt = ctx_months()[1]
+    assert client.put(f"{API}/overrides/obligation/{ob['id']}/{nxt}", headers=h,
+                      json={"amount": 90_000}).status_code == 200
+    ctx, _, due, _ = _ctx(email)
+    eng = next(o for o in ctx.obligations if o.name == "Аренда")
+    for m in ctx_months():
+        assert round(eng.due(m) * 100) == due["Аренда"][m], m
+    assert round(eng.due(nxt) * 100) == 90_000_00  # before step 9 the engine took the entered 150 000 ₸
+
+
+def test_a_found_payment_counts_in_the_forecast_and_is_marked(client, person):
+    """The owner's decision (2026-12-10, SoT-011): a payment found in the statements and not confirmed stays in the
+    forecast, marked."""
+    h, email = person
+    ob = client.post(f"{API}/obligations", headers=h, json={"name": "Найденный", "kind": "subscription", "amount": 5_000,
+                                                            "dayOfMonth": 2}).json()
+    with SessionLocal() as db:
+        db.get(Obligation, int(ob["id"])).confirmed = False
+        db.commit()
+    ctx, _, due, confirmed = _ctx(email)
+    eng = next(o for o in ctx.obligations if o.name == "Найденный")
+    assert confirmed["Найденный"] is False and eng.confirmed is False
+    assert [round(eng.due(m) * 100) for m in ctx_months()] == [due["Найденный"][m] for m in ctx_months()]
+    pays = client.get(f"{API}/forecast/balance", headers=h, params={"days": 40}).json()["payments"]
+    assert any(p["name"] == "Найденный" and p["confirmed"] is False for p in pays)
+
+
+def test_the_engine_starts_from_the_money_available_in_a_gap(client, person):
+    """Frozen money, a goal account and a dollar account: the engine's balance is Snapshot.gap_pool_minor."""
+    h, email = person
+    for body in [{"bank": "K", "name": "Депозит", "kind": "deposit", "balance": 500_000, "frozenUntil": "2027-03-01",
+                  "frozenAmount": 300_000},
+                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 200_000, "forGoals": True},
+                 {"bank": "K", "name": "Доллары", "kind": "current", "currency": "USD", "balance": 1_000}]:
+        r = client.post(f"{API}/accounts", headers=h, json=body)
+        assert r.status_code == 201, r.text
+    ctx, (pool, foreign), _, _ = _ctx(email)
+    accounts = {a["name"]: a for a in client.get(f"{API}/accounts", headers=h).json()}
+    assert round(ctx.balance * 100) == pool and round(ctx.fx_cash * 100) == foreign
+    assert foreign == round(accounts["Доллары"]["availableKzt"] * 100) > 0
+    expected = sum(round(a["availableKzt"] * 100) for a in accounts.values()
+                   if a["confirmed"] and a["kind"] and a.get("availableKzt") is not None and not a.get("forGoals"))
+    assert pool == expected  # 200 000 ₸ on the deposit counts, the 300 000 ₸ frozen and the goal account do not
+
+
+def test_the_stress_cushion_and_the_index_cushion_start_from_the_same_money(client, person):
+    """The owner's decision (2026-12-10, SoT-011): «Запас прочности» counts the money of a gap like the forecast and the
+    index; an account for goals is out of both."""
+    h, email = person
+    for body in [{"bank": "K", "name": "Карта 2", "kind": "current", "balance": 600_000},
+                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 400_000, "forGoals": True}]:
+        assert client.post(f"{API}/accounts", headers=h, json=body).status_code == 201
+    assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 200_000}).status_code == 200
+    cushion = client.get(f"{API}/cushion", headers=h).json()
+    idx = client.get(f"{API}/resilience", headers=h).json()
+    trace = client.get(f"{API}/explain/cushion_months", headers=h).json()
+    ctx, (pool, _), _, _ = _ctx(email)
+    assert round(cushion["cash"] * 100) == pool == round(ctx.balance * 100)
+    assert pool == 600_000_00  # the 400 000 ₸ for the holiday is set aside, as in the index
+    assert trace["value"] == cushion["monthsCash"]
+    assert "На отпуск" not in json.dumps(trace, ensure_ascii=False)
+    # the same money over the same monthly expenses: the index's runway and the cushion agree on whole months
+    assert int(cushion["monthsCash"]) == int(idx["runwayMonths"]) == 3

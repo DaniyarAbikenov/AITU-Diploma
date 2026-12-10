@@ -143,3 +143,49 @@ def test_nbk_refresh_replaces_demo_points(client):
         asked.clear()
         nbk.refresh(db, get)
         assert asked == [nbk.LATEST_URL]  # past months are fetched once
+
+
+def test_month_end_band_is_not_zero_when_daily_needs_are_stated():
+    """Regression: with stated daily needs every path drew the same number a day, so low == median == high. The card
+    forecasts what will be spent; with enough history it draws from it, the stated needs lead only without one."""
+    ctx = make_ctx(jitter=4000.0)
+    ctx.planned_daily = 6_000.0
+    me = fc.month_end(ctx, user_id=1, n=2000)
+    assert me.basis == "history"
+    assert me.low < me.median < me.high
+    from dataclasses import replace
+
+    plain = fc.month_end(replace(ctx, planned_daily=None), user_id=1, n=2000)
+    assert (me.low, me.median, me.high) == (plain.low, plain.median, plain.high)
+
+
+def test_month_end_with_short_history_uses_the_stated_needs_and_says_so():
+    from app.services.ledger import Tx
+
+    ctx = make_ctx()
+    ctx.txs = [Tx(AS_OF - timedelta(days=i), -5_000.0, "food") for i in range(1, 6)]  # 5 days: too short
+    _fill_variable_spend(ctx)
+    ctx.planned_daily = 6_000.0
+    me = fc.month_end(ctx, user_id=1, n=500)
+    assert me.basis == "stated" and me.low == me.median == me.high
+
+
+def test_month_end_names_the_loan_payments_inside_the_spending():
+    from app.services.ledger import Tx
+
+    ctx = make_ctx()
+    ctx.txs += [Tx(AS_OF - timedelta(days=2), -30_000.0, "credit", True), Tx(AS_OF - timedelta(days=1), -50_000.0, "credit"),
+                Tx(date(2026, 9, 10), -40_000.0, "credit")]
+    me = fc.month_end(ctx, user_id=1, n=200)
+    assert me.credit_so_far == 80_000.0 and me.prev_credit == 40_000.0
+    assert me.spent_so_far >= me.credit_so_far
+
+
+def test_month_end_drivers_leave_out_linked_payments():
+    from app.services.ledger import Tx
+
+    ctx = make_ctx()
+    ctx.cat_names["taxes"] = "Налоги и взносы"
+    ctx.txs.append(Tx(AS_OF - timedelta(days=1), -50_000.0, "taxes", True))  # a linked payment: known, not a habit
+    me = fc.month_end(ctx, user_id=1, n=100)
+    assert "Налоги и взносы" not in [n for n, _ in me.drivers]

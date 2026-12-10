@@ -11,9 +11,8 @@ from sqlalchemy.orm import Session
 from app.catalog import FIXED_CATEGORIES
 from app.engine import spend_models
 from app.engine.income_model import Payout, monthly_payout
-from app.models import Account, MacroSeries, Obligation, PlannedSettlement, Transaction, User
+from app.models import MacroSeries, Obligation, PlannedSettlement, Transaction, User
 from app.services import categories, fx
-from app.services import plan_money as pm
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 WINDOW_DAYS = 90
@@ -34,6 +33,7 @@ class Ob:
     ends_at: str | None = None
     left: dict[str, float] = field(default_factory=dict)  # months with linked payments: what is still to be paid
     currency: str = "KZT"  # the amounts are already in tenge at today's rate; the currency tells what a rate move changes
+    confirmed: bool = True  # a payment found in the statements and not confirmed yet still counts (SoT-011)
 
     def due(self, month: str) -> float:
         return self.left.get(month, self.amount)
@@ -161,37 +161,23 @@ def clamp_day(year: int, month: int, day: int) -> int:
 
 
 def build_context(db: Session, user: User, as_of: date, history_days: int = 400) -> Context:
+    from app.insights.snapshot import Snapshot
     from app.services import matching
 
-    accounts = db.scalars(select(Account).where(Account.user_id == user.id)).all()
-    paid = matching.paid_by_month(db, user)
-    marked = matching.marked_months(db, user)
+    snap = Snapshot(db, user, as_of)
     linked = {p.transaction.id for p in matching.paid_links(db, user)}
     linked |= set(db.scalars(select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == user.id)))
-
-    from app.services import rules
+    month = month_key(as_of)
+    ahead = [month_key(add_months(as_of.replace(day=1), k)) for k in range(24)]
 
     def ob(o: Obligation) -> Ob:
-        month = month_key(as_of)
-        rate = fx.factor(db, o.currency or "KZT") or 0.0
-        amount = _rule_amount(db, user, o, as_of) if o.active_in(month) else 0.0
-        by_rule = rules.rule_for(db, user, "obligation", o.id, month) is not None
+        # the owner of a payment's months is the Snapshot (SoT-011): a rule or an override of the month, else the
+        # entered amount in tenge; less what linked operations paid; 0 when marked paid. The same as the daily limit.
+        amount = snap.obligation_month_minor(o, month) / 100 if o.active_in(month) else 0.0
+        left = {m: v for m in ahead if (v := snap.obligation_due_minor(o, m) / 100) != amount}
+        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left, o.currency or "KZT", bool(o.confirmed))
 
-        def in_month(m: str) -> float:
-            if not o.active_in(m):
-                return 0.0
-            return amount if by_rule and o.active_in(month) else o.amount_minor_in(m) / 100 * rate
-
-        # months ahead whose amount differs: a change from a month, a payment that has not started yet
-        left = {m: v for m in (month_key(add_months(as_of.replace(day=1), k)) for k in range(24))
-                if (v := in_month(m)) != amount}
-        left |= {m: matching.left_minor(round(in_month(m) * 100), v) / 100 for m, v in paid.get(o.id, {}).items()}
-        left.update(dict.fromkeys(marked.get(o.id, ()), 0.0))
-        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left, o.currency or "KZT")
-
-    obligations = [
-        ob(o) for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False)))
-    ]
+    obligations = [ob(o) for o in snap.obligations]  # confirmed and found ones; rejected are out
     from app.services import expected_income
 
     payouts = expected_income.load(db, user, as_of, WINDOW_DAYS)
@@ -212,7 +198,7 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
             txs.append(Tx(on, v / 100, cat, tx_id in linked, currency, merchant or "", kind, bool(topup)))
     cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
-    balance, fx_cash = _balance_kzt(db, user, as_of, accounts)
+    balance, fx_cash = snap.gap_pool_minor
     ctx = Context(
         as_of=as_of, balance=balance / 100, fx_cash=fx_cash / 100, obligations=obligations, incomes=incomes,
         txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
@@ -224,9 +210,6 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
         from app.engine import recurring
 
         ctx.recurring = recurring.outside_plan(ctx.txs, as_of, ctx.obligations, ctx.uncovered_fixed)
-    from app.insights.snapshot import Snapshot
-
-    snap = Snapshot(db, user, as_of)
     ctx.planned = _planned_dues(snap)
     if snap.needs:
         stated = float(sum(snap.need_on(as_of + timedelta(days=i)) for i in range(1, 31)) / 30) / 100
@@ -257,33 +240,6 @@ def _planned_dues(snap) -> list[Due]:
                     out.append(Due(p.name, on, amount, p.currency))
                 on = _next_year(on)
     return out
-
-
-def _rule_amount(db: Session, user: User, o: Obligation, as_of: date) -> float:
-    """Monthly amount for the engines: the rule's value this month when it can be computed, else the entered one."""
-    from app.services import rules
-
-    c = rules.compute(db, user, "obligation", o.id, month_key(as_of), as_of)
-    if c is not None and c.amount is not None:
-        return float(c.amount)
-    return pm.ob_minor(db, o, month_key(as_of)) / 100
-
-
-def _balance_kzt(db: Session, user: User, as_of: date, accounts: list[Account]) -> tuple[int, int]:
-    """(all spendable money, the part of it on foreign-currency accounts) in tenge, by the same rule as the overview:
-    confirmed accounts with a type and a known balance, today's balance (with manual operations after the statement),
-    frozen money out, money for goals out, foreign currency at the latest official rate (never summed unconverted)."""
-    from app.insights.snapshot import Snapshot
-    snap = Snapshot(db, user, as_of)
-    total = foreign = 0
-    for a in snap.usable_accounts:
-        if a.for_goals:  # money for goals is the user's, but not the pool the forecast spends from
-            continue
-        v = snap.available_kzt_minor(a)
-        total += v
-        if a.currency != "KZT":
-            foreign += v
-    return total, foreign
 
 
 def _fill_variable_spend(ctx: Context) -> None:

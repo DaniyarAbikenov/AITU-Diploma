@@ -10,9 +10,11 @@ from app.parsers.freedom import FreedomParser
 from app.parsers.halyk import HalykParser
 from app.parsers.kaspi import KaspiParser
 from app.parsers.kaspi_business import KaspiBusinessParser
+from app.parsers.otbasy import OtbasyParser
 
 PARSERS = {"kaspi": KaspiParser, "freedom": FreedomParser, "halyk": HalykParser, "kaspi_business": KaspiBusinessParser,
-           "forte": ForteParser, "fortebank": ForteParser, "eurasian": EurasianParser, "bcc": BccParser}
+           "forte": ForteParser, "fortebank": ForteParser, "eurasian": EurasianParser, "bcc": BccParser,
+           "otbasy": OtbasyParser}
 
 
 def first_page_text(data: bytes) -> str:
@@ -28,6 +30,8 @@ def first_page_text(data: bytes) -> str:
 def pick_parser(data: bytes, bank_hint: str = ""):
     """Parser class for this PDF. Raises ValueError for unreadable files, LookupError for unsupported banks."""
     text = first_page_text(data)
+    if OtbasyParser.detects(text):  # first: its top-ups name Kaspi and Halyk as the source of the money
+        return OtbasyParser
     if KaspiBusinessParser.detects(text):  # first: other banks may be named among its counterparties
         return KaspiBusinessParser
     # before the others: the operations of these name other banks
@@ -49,4 +53,4 @@ def pick_parser(data: bytes, bank_hint: str = ""):
     if key in PARSERS:
         return PARSERS[key]
     raise LookupError("Не удалось определить банк: сейчас поддерживаются выписки Kaspi Gold, Kaspi Депозит, Kaspi Pay, "
-                      "Halyk, Freedom Bank, ForteBank (карта и депозит), Евразийского банка и депозиты Банка ЦентрКредит в PDF")
+                      "Halyk, Freedom Bank, ForteBank (карта и депозит), Евразийского банка, депозиты Банка ЦентрКредит и Отбасы банка в PDF")

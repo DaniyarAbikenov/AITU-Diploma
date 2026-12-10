@@ -35,11 +35,8 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       what: t.protected,
       amount: minus(data.protected),
     });
-  // The server gives only the total. Dated stops are shown when the dated list on this
-  // device covers the same period and adds up to it; otherwise the total stands alone.
-  const sts = snap.sts;
-  if (sts && sts.until === p.until && sts.committed === p.committed && p.committed > 0)
-    stops.push(...paymentStops(sts.payments, asOf));
+  // the server's dated payments of the horizon (they add up to `committed`)
+  if (p.committed > 0 && p.payments?.length) stops.push(...paymentStops(p.payments, asOf));
   else
     stops.push({
       key: "committed",

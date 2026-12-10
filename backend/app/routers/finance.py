@@ -71,11 +71,12 @@ def summary(month: Month, u: User = Depends(current_user), db: Session = Depends
 def month_end(u: User = Depends(current_user), db: Session = Depends(get_db)):
     ctx = ctx_for(db, u)
     me = fc.month_end(ctx, u.id, settings.mc_paths)
-    log_run(db, u, "month-end", ctx, {"paths": settings.mc_paths}, {"median": me.median, "low": me.low, "high": me.high, "naive": me.naive})
+    log_run(db, u, "month-end", ctx, {"paths": settings.mc_paths}, {"median": me.median, "low": me.low, "high": me.high, "naive": me.naive, "basis": me.basis})
     return MonthEndForecastOut(
         as_of=ctx.as_of.isoformat(), model_version=MODEL, month=me.month, spentSoFar=round(me.spent_so_far), median=me.median,
         low=me.low, high=me.high, prevMonth=round(me.prev_month), pacePerDay=round(me.pace_per_day),
-        drivers=[{"label": n, "delta": d} for n, d in me.drivers])
+        drivers=[{"label": n, "delta": d} for n, d in me.drivers], basis=me.basis,
+        creditSoFar=round(me.credit_so_far), prevCredit=round(me.prev_credit))
 
 
 @router.get("/forecast/balance", response_model=BalanceForecastOut)

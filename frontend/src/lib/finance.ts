@@ -1,7 +1,5 @@
 import type { Status } from "@/api/types";
 
-/** Debt-to-income: <30% comfortable, 30–50% attention, ≥50% risk. */
-export const dtiStatus = (v: number) => (v < 0.3 ? "ok" : v < 0.5 ? "warn" : "risk") as Status;
 
 /** Monthly payment for a 0%-installment or annuity credit. */
 export function monthlyPayment(price: number, months: number, annualRate: number) {

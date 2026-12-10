@@ -44,7 +44,9 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /auth/session`<br>`POST /auth/cookie`<br>`POST /auth/back` | остаются в v1 | — | сессия в httpOnly-cookie (ADR-0005): CSRF-токен сессии, перенос старого Bearer-входа в cookie, возврат администратора после входа от имени | — | — |
 | `GET /auth/sessions`<br>`POST /auth/sessions/others`<br>`POST /auth/sessions/all`<br>`DELETE /auth/sessions/{session_id}` | остаются в v1 | — | список своих сессий и их завершение (профиль → «Безопасность»); второй фактор не реализован | — | — |
 | `GET /coverage` | остаётся в v1 | — | покрытие выписками по счетам: пропуски между периодами импортов, «тихие» отрезки, короткая история (2026-12-10); там же добавлены поля v1: `reviewReason`/`reviewCandidates` у операции, `skipped`/`duplicates` в отчёте импорта, `prevIncome` в `/dashboard/summary` | вместе с импортом | S |
+| `GET /forecast/month-end` (поля) | остаётся в v1 | — | 2026-12-10: `basis` (`history` — траты из истории операций с полосой 10–90 %; `stated` — по ежедневным потребностям, пока истории меньше 14 дней, полосы нет), `creditSoFar`/`prevCredit` — сколько из трат месяца ушло на кредиты и рассрочки (с досрочными погашениями) | — | — |
 | `PUT /categories/order` | остаётся в v1 | — | личный порядок категорий в списках (профиль → «Категории») | — | — |
+| `POST /imports` (отчёт), `GET /obligations` | остаются в v1 | — | депозит, который нужно пополнять каждый месяц (Отбасы банк, 2026-12-10): в отчёте импорта `notes` (начисленное за год вознаграждение), `goalProposal` (цель для депозита), `topupPayment` (предложенный платёж-пополнение); у платежа вид `savings`, поля `accountId` и `amountEstimated` («уточните сумму»), см. SoT-012 | вместе с импортом | S |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
 | `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |
@@ -135,6 +137,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /scenarios/run` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
 | `DELETE /scenarios/{scenario_id}` | `DELETE /scenarios/{id}` | implemented | единицы, обёртка meta, expectedVersion | 5 | S |
 | `GET /transactions` | `GET /transactions` | partial | offset вместо cursor, limit до 10 000, нет итогов по всей выборке | 2 | M |
+| `GET /transactions/totals` | `GET /transactions` (итоги выборки) | partial | доход, траты и переводы между своими счетами для тех же фильтров (дни, счёт, банк) по правилам `services/analytics`; экраны больше не складывают строки сами (точки истины, шаг 8, 2026-12-10). В v1 тот же ответ добавил `/money-plan` → `accounts`, `plan.payments`, `/obligations/dti-history` → `level`, `okBelow`, `riskFrom` | 2 | S |
 | `POST /transactions` | `POST /transactions` | partial | нет идемпотентности и версии счёта | 2 | M |
 | `POST /transactions/bulk-categorize` | `POST /transactions/bulk-categorize` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `DELETE /transactions/{tx_id}` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |

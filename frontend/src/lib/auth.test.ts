@@ -103,3 +103,73 @@ describe("sign-in by cookie", () => {
     expect(patch.headers).toHaveProperty("X-CSRF-Token", "c7");
   });
 });
+
+describe("a tab whose session another tab replaced", () => {
+  const stale = () => answer(403, { status: 403, detail: "Страница устарела: обновите её и повторите", code: "csrf" });
+  const start = async () => {
+    sessionStorage.setItem("fs_session", JSON.stringify({ csrf: "old", user: me, onboarded: true }));
+    vi.resetModules();
+    const { http } = await import("@/api/client");
+    return { http, auth: await import("./auth") };
+  };
+  const token = (i: number) => (calls()[i][1].headers as Record<string, string>)["X-CSRF-Token"];
+
+  it("takes the new token of the same person and repeats the request once", async () => {
+    vi.mocked(fetch)
+      .mockReturnValueOnce(stale())
+      .mockReturnValueOnce(answer(200, { csrf: "new", user: me, onboarded: true }))
+      .mockReturnValueOnce(answer(200, { ok: true }));
+    const { http, auth } = await start();
+    expect(await http("/me", { method: "PATCH", body: '{"name":"X"}' })).toEqual({ ok: true });
+    expect(calls().map(([u]) => u)).toEqual(["/api/v1/me", "/api/v1/auth/session", "/api/v1/me"]);
+    expect(token(0)).toBe("old");
+    expect(token(2)).toBe("new");
+    expect(calls()[2][1].body).toBe('{"name":"X"}');
+    expect(auth.getSession()?.csrf).toBe("new");
+  });
+
+  it("someone else signed in: nothing is repeated and the tab keeps its own session", async () => {
+    vi.mocked(fetch)
+      .mockReturnValueOnce(stale())
+      .mockReturnValueOnce(answer(200, { csrf: "theirs", user: { ...me, id: "8" }, onboarded: true }));
+    const { http, auth } = await start();
+    await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({
+      status: 403,
+      detail: expect.stringContaining("другим аккаунтом"),
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(auth.getSession()).toMatchObject({ csrf: "old", user: { id: "7" } });
+  });
+
+  it("a second refusal after the new token is not repeated again", async () => {
+    vi.mocked(fetch)
+      .mockReturnValueOnce(stale())
+      .mockReturnValueOnce(answer(200, { csrf: "new", user: me, onboarded: true }))
+      .mockReturnValueOnce(stale());
+    const { http } = await start();
+    await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({ status: 403 });
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("another 403 does not ask for the session", async () => {
+    vi.mocked(fetch).mockReturnValueOnce(answer(403, { detail: "Нет доступа" }));
+    const { http, auth } = await start();
+    await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({ status: 403 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(auth.getSession()?.csrf).toBe("old");
+  });
+
+  it("an upload is repeated with the same file and a fresh timeout", async () => {
+    vi.mocked(fetch)
+      .mockReturnValueOnce(stale())
+      .mockReturnValueOnce(answer(200, { csrf: "new", user: me, onboarded: true }))
+      .mockReturnValueOnce(answer(200, { ok: true }));
+    const { http } = await start();
+    const body = new FormData();
+    body.append("file", new Blob(["%PDF"]), "a.pdf");
+    await http("/imports/preview", { method: "POST", body });
+    expect(calls()[2][1].body).toBe(body);
+    expect(calls()[2][1].signal).not.toBe(calls()[0][1].signal);
+    expect(token(2)).toBe("new");
+  });
+});

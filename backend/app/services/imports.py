@@ -76,7 +76,8 @@ def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, targ
         acc, _ = match_account(db, user, parsed)
     if acc is None:
         acc = Account(user_id=user.id, bank=parsed.bank, name=fit(parsed.account_name, Account.name), currency=statement_currency(parsed),
-                      balance_minor=parsed.closing_balance_minor or 0, kind=guess_kind(parsed.account_name),
+                      balance_minor=parsed.closing_balance_minor or 0,
+                      kind=parsed.account_kind or guess_kind(parsed.account_name), for_goals=parsed.for_goals,
                       confirmed=False)
         db.add(acc)
         db.flush()
@@ -296,6 +297,10 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     mark_internal_transfers(db, user)
     matching.sync(db, user)
     detect_recurring(db, user)
+    if parsed.regular_topup:
+        from app.services import regular_topup
+
+        regular_topup.propose_payment(db, user, acc)
     db.commit()
     return batch
 
@@ -303,11 +308,13 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
 def transfer_candidates(db: Session, user: User) -> list[tuple[Transaction, list[Transaction]]]:
     """For every outgoing operation not yet a transfer: incoming operations on another own account with the same
     amount and currency within +-1 day."""
-    txs = db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.internal.is_(False),
+    txs = db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.transfer_group.is_(None),
                                                Transaction.user_kind.is_(None), Transaction.voided.is_(False),
                                                Transaction.account_id.is_not(None),
                                                Transaction.category_id.in_(("transfers", "savings")))).all()
-    outs = [t for t in txs if t.amount_minor < 0]
+    outs = [t for t in txs if t.amount_minor < 0 and not t.internal]
+    # a deposit statement marks its top-ups as own money already (Otbasy, Forte, BCC): such a top-up is still the twin
+    # of the card's outgoing transfer, which is not spending either
     ins = [t for t in txs if t.amount_minor > 0]
     out = []
     for o in outs:

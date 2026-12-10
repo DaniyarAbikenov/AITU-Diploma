@@ -3,10 +3,10 @@ import * as m from "./mock";
 import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
 import type { NavigatorAction } from "@/lib/navigator";
 import type * as T from "./types";
-import { csrfHeader, dropSession, getSession } from "@/lib/auth";
+import { csrfHeader, dropSession, getSession, refreshCsrf } from "@/lib/auth";
 import { isProduction } from "@/lib/env";
 import { setConnectionLost } from "@/lib/connection";
-import { networkMessage, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
+import { networkMessage, OTHER_ACCOUNT_MESSAGE, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
 
 /** VITE_API_MODE=real switches every call to the backend at VITE_API_URL (default /api/v1). */
 export const API_MODE = isProduction() || (import.meta.env.VITE_API_MODE as string | undefined) === "real" ? "real" : "mock"; // production never serves mock data
@@ -14,7 +14,9 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export class ApiError extends Error { constructor(public status: number, public detail: string, public unreachable = status === 0) { super(detail); } }
 
-export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
+export const http = <R>(path: string, init: RequestInit = {}): Promise<R> => send<R>(path, init, false);
+
+async function send<R>(path: string, init: RequestInit, retried: boolean): Promise<R> {
   const upload = init.body instanceof FormData;
   const changes = !!init.method && !["GET", "HEAD"].includes(init.method.toUpperCase());
   let res: Response;
@@ -27,6 +29,13 @@ export async function http<R>(path: string, init: RequestInit = {}): Promise<R> 
   if (res.status === 401 && getSession()) dropSession(); // the sign-in cookie expired or was ended elsewhere
   if (!res.ok) {
     const p = await res.json().catch(() => ({}));
+    // another tab or the installed app signed in again: the cookie names a new session, this tab's CSRF token is stale
+    if (res.status === 403 && p.code === "csrf" && changes && !retried) {
+      const now = await refreshCsrf();
+      if (now === "same") return send<R>(path, init, true); // the header is read again; an upload gets a new timeout
+      if (now === "other") throw new ApiError(403, OTHER_ACCOUNT_MESSAGE); // never save into someone else's account
+      if (getSession()) dropSession();
+    }
     // a gateway page instead of our own answer: the server was not reached
     const unreachable = [502, 503, 504].includes(res.status) && !p.detail;
     setConnectionLost(unreachable);
@@ -77,6 +86,14 @@ export const api = {
     if (f.unassigned) p.set("unassigned", "true");
     if (f.q) p.set("q", f.q);
     return call<T.Transaction[]>("/transactions?" + p, () => m.filterTransactions(f));
+  },
+  transactionTotals: (f: T.TxQuery) => {
+    const p = new URLSearchParams();
+    if (f.from) p.set("date_from", f.from);
+    if (f.to) p.set("date_to", f.to);
+    if (f.account) p.set("account", f.account);
+    if (f.bank) p.set("bank", f.bank);
+    return call<T.TxTotals>("/transactions/totals?" + p, () => m.transactionTotals(f));
   },
   createTx: (t: T.TransactionIn) => call<T.Transaction>("/transactions", () => m.createTx(t), body("POST", t)),
   updateTx: (id: string, patch: T.TransactionPatch) => call<T.Transaction>("/transactions/" + id, () => m.updateTx(id, patch), body("PATCH", patch)),
@@ -246,6 +263,8 @@ export const q = {
   transactionsFor: (f: T.TxQuery) => queryOptions({ queryKey: ["transactions", f], queryFn: () => api.transactionsFor(f) }),
   categories: queryOptions({ queryKey: ["categories"], queryFn: api.categories, staleTime: Infinity }),
   transactions: queryOptions({ queryKey: ["transactions"], queryFn: api.transactions }),
+  /** Under "transactions": every write that changes operations refreshes the totals too. */
+  transactionTotals: (f: T.TxQuery) => queryOptions({ queryKey: ["transactions", "totals", f], queryFn: () => api.transactionTotals(f) }),
   rules: queryOptions({ queryKey: ["rules"], queryFn: api.rules }),
   summary: (month: string) => queryOptions({ queryKey: ["summary", month], queryFn: () => api.summary(month) }),
   coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),

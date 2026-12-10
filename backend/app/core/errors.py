@@ -6,15 +6,20 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, detail: str, title: str | None = None, headers: dict[str, str] | None = None):
-        self.status, self.detail, self.title, self.headers = status, detail, title or detail, headers
+    def __init__(self, status: int, detail: str, title: str | None = None, headers: dict[str, str] | None = None,
+                 code: str | None = None):
+        self.status, self.detail, self.title, self.headers, self.code = status, detail, title or detail, headers, code
 
 
-def problem(status: int, title: str, detail: str) -> JSONResponse:
-    """RFC 7807 problem details. The frontend reads `detail` and falls back to `title`."""
+def problem(status: int, title: str, detail: str, code: str | None = None) -> JSONResponse:
+    """RFC 7807 problem details. The frontend reads `detail` and falls back to `title`; `code`, when set, lets it
+    tell a case it can handle by itself (``csrf``: the tab holds the token of a replaced session)."""
+    content = {"type": "about:blank", "title": title, "status": status, "detail": detail}
+    if code:
+        content["code"] = code
     return JSONResponse(
         status_code=status,
-        content={"type": "about:blank", "title": title, "status": status, "detail": detail},
+        content=content,
         media_type="application/problem+json",
     )
 
@@ -22,7 +27,7 @@ def problem(status: int, title: str, detail: str) -> JSONResponse:
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api(_: Request, exc: ApiError):
-        r = problem(exc.status, exc.title, exc.detail)
+        r = problem(exc.status, exc.title, exc.detail, exc.code)
         r.headers.update(exc.headers or {})
         return r
 

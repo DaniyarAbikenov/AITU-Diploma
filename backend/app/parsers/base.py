@@ -27,6 +27,12 @@ class ParsedStatement:
     opening_balance_minor: int | None = None
     currency: str | None = None  # account currency from the header; None -> taken from the operations
     account_mask: str | None = None  # "*1234": last 4 digits of the card/account number in the header, if printed
+    # what the bank's product is, when the statement says it: the type of a new account (None -> by its name), money
+    # for goals (housing savings), and whether the product expects a top-up every month (services/regular_topup.py)
+    account_kind: str | None = None
+    for_goals: bool = False
+    regular_topup: bool = False
+    notes: list[str] = field(default_factory=list)  # information for the report that is not a problem of the file
 
     @property
     def statement_key(self) -> str:

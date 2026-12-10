@@ -15,7 +15,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Transaction, User
+from app.models import Account, Transaction, User
 from app.services import fx
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 from app.services.ledger import month_key
@@ -97,3 +97,41 @@ def months(db: Session, user: User, keys: set[str]) -> dict[str, MonthTotals]:
 
 def month(db: Session, user: User, key: str) -> MonthTotals:
     return months(db, user, {key})[key]
+
+
+@dataclass
+class Totals:
+    income: int = 0  # minor units of tenge, by the rules of `months`
+    expense: int = 0
+    own: int = 0  # money moved between the user's own accounts, counted once (the leg that left an account)
+    unpriced: int = 0  # operations in a currency without any rate: left out
+
+
+def totals(db: Session, user: User, first: date | None = None, last: date | None = None,
+           account_id: int | None = None, bank: str | None = None) -> Totals:
+    """Income, spending and own moves of the operations a list shows (days, account, bank): the screens read these
+    figures instead of adding up the rows themselves (docs/architecture/sources-of-truth.md, step 8)."""
+    stmt = select(eff_date, eff_amount, Transaction.user_kind, Transaction.savings_topup, Transaction.currency,
+                  is_cashflow()).where(Transaction.user_id == user.id, Transaction.voided.is_(False))
+    if bank:
+        stmt = stmt.join(Account, Account.id == Transaction.account_id).where(Account.bank == bank)
+    if account_id is not None:
+        stmt = stmt.where(Transaction.account_id == account_id)
+    if first:
+        stmt = stmt.where(eff_date >= first)
+    if last:
+        stmt = stmt.where(eff_date <= last)
+    out = Totals()
+    for on, amount, kind, topup, currency, cashflow in db.execute(stmt).all():
+        v = in_tenge(db, amount, currency, on)
+        if not cashflow:  # an own move: one transfer has two legs, the money that left an account is counted once
+            if v is not None and v < 0:
+                out.own -= v
+            continue
+        if v is None:
+            out.unpriced += 1
+        elif is_income(kind, v, topup):
+            out.income += v
+        else:
+            out.expense += spending(kind, v, topup)
+    return out

@@ -4,10 +4,10 @@ import { api, q } from "@/api/client";
 import { Chart, baseAxis } from "@/components/charts";
 import { owedIn, todayIn } from "@/lib/safe-to-spend";
 import { ru } from "@/i18n/ru";
-import { dtiStatus, monthlyPayment } from "@/lib/finance";
+import { monthlyPayment } from "@/lib/finance";
 import { formatPercent } from "@/lib/format";
 import { inTenge } from "@/lib/plan-currency";
-import { cautiousIncome, formatDay, formatMonth } from "@/lib/navigator-live";
+import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { compact, money } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
@@ -63,14 +63,18 @@ function DtiPayments({
 }
 
 /** Debts: 12 months of payments, debt-to-income and the installment simulator. */
-export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
+export function LiveDebts({ obligations, notify, go, today }: LiveProps) {
   const cal = useQuery(q.calendar);
   const dti = useQuery(q.dti);
+  const basis = useQuery(q.planBasis(today.slice(0, 7)));
   const [sim, setSim] = useState<{ pay: number; months: number; price: number } | null>(null);
-  const income = cautiousIncome(incomes);
+  // cautious monthly income (FR-29): the server's lower bound of the confirmed payouts
+  const income = basis.data?.income?.low ?? 0;
   const last = dti.data?.at(-1);
   const current = last?.dti ?? null;
-  const newDti = current !== null && sim && income > 0 ? current + sim.pay / income : current;
+  // the new installment on top of the last month the server measured: (its payments + the new one) ÷ its income
+  const newDti =
+    current !== null && sim && last?.income ? ((last.debt ?? 0) + sim.pay) / last.income : current;
   const credits = obligations.filter(
     (o) => !o.rejected && (o.kind === "credit" || o.kind === "installment"),
   );
@@ -150,9 +154,9 @@ export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
               {last.dti != null ? (
                 <p className="nav-large">
                   {formatPercent(last.dti)}{" "}
-                  <span className={`nav-pill ${pill(dtiStatus(last.dti))}`}>
-                    {t.dtiStatus[dtiStatus(last.dti)]}
-                  </span>{" "}
+                  {last.level && (
+                    <span className={`nav-pill ${pill(last.level)}`}>{t.dtiStatus[last.level]}</span>
+                  )}{" "}
                   {last.status === "check" && <span className="nav-pill warn">{t.dtiCheck}</span>}
                 </p>
               ) : (
@@ -199,7 +203,9 @@ export function LiveDebts({ obligations, incomes, notify, go }: LiveProps) {
                       markLine: {
                         silent: true,
                         symbol: "none",
-                        data: [{ yAxis: 0.3 }, { yAxis: 0.5 }],
+                        data: [{ yAxis: last.okBelow }, { yAxis: last.riskFrom }].filter(
+                          (x) => x.yAxis != null,
+                        ),
                         lineStyle: { color: p.risk, type: "dashed" },
                         label: { formatter: (x: { value: number }) => formatPercent(x.value) },
                       },

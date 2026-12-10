@@ -5,6 +5,7 @@ import { api } from "@/api/client";
 import type { Account } from "@/api/types";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ru } from "@/i18n/ru";
+import { needsDecision } from "@/lib/regular-topup";
 import { ImportPanel } from "./ImportPanel";
 import { NewAccount } from "./LiveProfile";
 
@@ -51,7 +52,7 @@ export function AccountWays({
           <ImportPanel
             onDone={(r) => {
               notify(t.imported(r.parsed));
-              back();
+              if (!needsDecision(r)) back(); // a goal and a monthly top-up to decide stay on screen
             }}
           />
           <button type="button" className="nav-secondary" onClick={back}>

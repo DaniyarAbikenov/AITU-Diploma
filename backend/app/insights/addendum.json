@@ -303,6 +303,79 @@
    "rollout": "P0",
    "validation_status": "draft_knowledge_entry_not_empirically_validated",
    "source": "addendum 1.1.0 (review notes)"
+  },
+  {
+   "id": "K205",
+   "version": "1.1.0",
+   "title": "Пора пополнить сберегательный депозит",
+   "topic": "Регулярное пополнение накоплений",
+   "module": "calendar",
+   "entry_type": "financial_insight",
+   "situation": "Подтверждён ежемесячный платёж-пополнение сберегательного депозита (жилстройсбережения), срок через 5 дней или прошёл, а пополнения в выписке депозита нет",
+   "interpretation_goal": "Напомнить о ежемесячном пополнении сберегательного депозита, которое человек сам подтвердил как обязательный платёж плана.",
+   "required_data_description": "см. calculation_reference",
+   "minimum_evidence": "Готовый сигнал с подтверждёнными суммами и датами",
+   "activation": {
+    "all": [
+     {
+      "fact": "signals.A005.ready",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A005.triggered",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A005.evidenceValid",
+      "op": "eq",
+      "value": true
+     }
+    ]
+   },
+   "calculation_reference": {
+    "id": "A005",
+    "formula": "due = confirmed savings payments of this month with dueDay - 5 <= asOf AND NOT settled (top-ups of the tied deposit, user mark); amount = left this month",
+    "status": "implemented_evaluator",
+    "language": "mathematical_pseudocode"
+   },
+   "message": {
+    "base_text": "Пора пополнить сберегательный депозит.",
+    "evidence_slot": "evidence_summary",
+    "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
+   },
+   "action": {
+    "label": "Открыть платежи",
+    "intent": "review_scenario",
+    "target_module": "calendar",
+    "requires_user_choice": true,
+    "automatic_execution": false
+   },
+   "missing_data": {
+    "behavior": "suppress_this_insight",
+    "fallback_intent": "request_smallest_missing_input",
+    "do_not_substitute_zero": true
+   },
+   "guards": [
+    "Respect scope, currency, asOf and horizon from the evaluated signal.",
+    "Do not judge the user's character or choices; offer a view, not a verdict."
+   ],
+   "delivery": {
+    "audience": "end_user",
+    "surface": "insight_card",
+    "dedup_key_fields": [
+     "rootCauseId",
+     "entityId",
+     "period"
+    ],
+    "criticality": "assigned_by_evaluator_not_llm",
+    "cooldown_policy": "noncritical_7_days_unless_material_change",
+    "rank_policy": "critical_events_then_dependencies_then_user_priorities"
+   },
+   "rollout": "P0",
+   "validation_status": "draft_knowledge_entry_not_empirically_validated",
+   "source": "addendum 1.1.0 (regular top-up)"
   }
  ]
 }

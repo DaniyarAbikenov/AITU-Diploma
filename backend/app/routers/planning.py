@@ -87,7 +87,9 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                          interestRate=o.interest_rate, currency=o.currency or "KZT",
                          rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
-                                                                for i in o.sub_items])
+                                                                for i in o.sub_items],
+                         accountId=None if o.account_id is None else str(o.account_id),
+                         amountEstimated=bool(o.amount_estimated))
     if db is not None and u is not None:
         out.rule = rule_info(db, u, "obligation", o.id)
         out.matchRules = _match_rules(db, o)
@@ -254,6 +256,8 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
     if body.amount is not None and to_minor(body.amount) != o.amount_minor_in(month_key(as_of(u))):
         o.amount_minor = to_minor(body.amount)
         o.amounts.clear()
+    if "amount" in sent:
+        o.amount_estimated = False  # the user has looked at the amount
     if body.dayOfMonth is not None:
         o.day_of_month = body.dayOfMonth
     if "endsAt" in sent:
@@ -503,7 +507,7 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
             return to_major(sum(fx.kzt(db, o.amount_minor_in(key), o.currency) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
-                                 regular=by(("rent", "utility", "subscription", "tax", "education"))))
+                                 regular=by(("rent", "utility", "subscription", "tax", "education", "savings"))))
     return ObligationsCalendarOut(months=out, income=_monthly_income(db, u))
 
 
@@ -519,7 +523,9 @@ def dti_history(months: int = 12, u: User = Depends(current_user), db: Session =
             continue  # no data at all: a gap, not a 0 %
         out.append(DtiPointOut(month=m.key, dti=m.ratio, debt=to_major(m.debt), income=to_major(m.income),
                                expectedIncome=None if m.expected is None else to_major(m.expected),
-                               payments=len(m.payments), status=m.status))
+                               payments=len(m.payments), status=m.status,
+                               level=None if m.ratio is None else dti_svc.level(m.ratio),
+                               okBelow=dti_svc.OK_BELOW, riskFrom=dti_svc.RISK_FROM))
     return out
 
 
