@@ -597,7 +597,10 @@ def test_the_stress_cushion_and_the_index_cushion_start_from_the_same_money(clie
                  {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 400_000, "forGoals": True}]:
         assert client.post(f"{API}/accounts", headers=h, json=body).status_code == 201
     assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 200_000}).status_code == 200
-    cushion = client.get(f"{API}/cushion", headers=h).json()
+    from app.stress import service as stress_svc
+
+    with SessionLocal() as db:
+        cushion = json.loads(json.dumps(stress_svc.cushion(Snapshot(db, db.query(User).filter_by(email=email).one()))))
     idx = client.get(f"{API}/resilience", headers=h).json()
     trace = client.get(f"{API}/explain/cushion_months", headers=h).json()
     ctx, (pool, _), _, _ = _ctx(email)

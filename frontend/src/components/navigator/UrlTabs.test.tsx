@@ -20,9 +20,6 @@ async function show(url = "/navigator?mode=demo") {
 const params = () => new URLSearchParams(window.location.search);
 const plan = (name: string) => {
   const bar = within(screen.getByRole("navigation", { name: "Разделы плана" }));
-  // the less used views sit behind "Ещё"
-  if (!bar.queryByRole("button", { name }))
-    fireEvent.click(bar.getByRole("button", { name: "Ещё" }));
   fireEvent.click(bar.getByRole("button", { name }));
 };
 const side = (name: string) =>
@@ -71,8 +68,8 @@ describe("the open view is kept in the address", () => {
     await show();
     side("План");
     plan("Даты");
-    plan("Долги");
-    expect(open()).toEqual(["Долги"]);
+    plan("Прогноз и решения");
+    expect(open()).toEqual(["Прогноз и решения"]);
     act(() => window.history.back());
     await waitFor(() => expect(open()).toEqual(["Даты"]));
     act(() => window.history.back());
@@ -90,7 +87,7 @@ describe("the open view is kept in the address", () => {
     fireEvent.click(layout.getByRole("button", { name: "Сетка" }));
     expect(params().get("view")).toBe("grid");
     expect(window.history.length).toBe(length);
-    plan("Долги");
+    plan("Прогноз и решения");
     expect(params().has("view")).toBe(false);
   });
   it("opens the dates layout named in ?view=", async () => {

@@ -9,9 +9,9 @@ from datetime import date
 import pytest
 
 from app.core.db import SessionLocal
+from app.engine import forecast
 from app.insights.snapshot import Snapshot
 from app.models import Transaction, User
-from app.engine import forecast
 from app.services import analytics, dti, ledger, loans
 from tests.conftest import API
 
@@ -171,17 +171,14 @@ def test_a_credit_with_a_rate_pays_interest_first(client, new_user):
 
 
 def test_the_debt_left_has_one_owner(client, kaspi):
-    """Stress, the currency position and assets read plan_money.debt_left_minor: the same debt as GET /loans."""
+    """The currency position and assets read plan_money.debt_left_minor: the same debt as GET /loans."""
     h, phone, _laptop, pay = kaspi
     pay("2026-09-15", PHONE)
     with SessionLocal() as db:
         u = user_of(db, h, client)
         from app.services import plan_money as pm
-        from app.stress import service as stress_svc
         o = next(x for x in Snapshot(db, u).obligations if str(x.id) == phone)
         assert pm.debt_left_minor(db, o) == loan(client, h, phone)["debtLeft"] * 100
-        items, _ = stress_svc.debt_list(Snapshot(db, u))
-        assert next(d for d in items if d.id == phone).balance_minor == pm.debt_left_minor(db, o)
 
 
 def test_other_obligations_keep_the_most_specific_mask(client, new_user):

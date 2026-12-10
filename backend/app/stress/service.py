@@ -6,7 +6,6 @@ the numbers agree with the screens and with the «Откуда это число
 import random
 from dataclasses import dataclass, field
 from datetime import date
-from fractions import Fraction
 
 from sqlalchemy import select
 
@@ -16,10 +15,8 @@ from app.insights.snapshot import Snapshot
 from app.models import Asset
 from app.services import basis as basis_svc
 from app.services import expected_income, fx_position
-from app.services import plan_money as pm
-from app.services import safe_to_spend as sts_svc
 from app.services.ledger import add_months, month_key
-from app.stress import config, debts, engine
+from app.stress import config, engine
 
 MODEL = "stress-1"
 LOAN_KINDS = ("credit", "installment")
@@ -105,12 +102,6 @@ class Base:
                            {c: r.payments for c, r in self.fx_rows.items() if r.payments},
                            {c: r.loan_payments for c, r in self.fx_rows.items() if r.loan_payments},
                            {c: r.cash for c, r in self.fx_rows.items() if r.cash}, self.s.living_minor or 0)
-
-
-def expected_of(s: Snapshot) -> list[Payout]:
-    """Income that is not confirmed, as the stress module counts it."""
-    cfg = config.load(s.db)
-    return [p for p in expected_income.load(s.db, s.user, s.as_of, cfg["model"]["horizonMonths"] * 31) if p.status != CONFIRMED]
 
 
 def base_of(s: Snapshot) -> Base:
@@ -208,273 +199,9 @@ def cushion_of(b: Base, cap: int, assets: bool = False, effects: list | None = N
 
 # ---- scenarios
 
-def describe(e: dict) -> str:
-    lo, hi = float(e["amount_min"]), float(e["amount_max"])
-
-    def rng(f, unit=""):
-        return f"{f(lo)}{unit}" if lo == hi else f"{f(lo)}–{f(hi)}{unit}"
-
-    pct = lambda v: f"{round(abs(v) * 100)}"  # noqa: E731
-    kzt = lambda v: f"{round(v):,}".replace(",", " ")  # noqa: E731
-    when = "разово" if e.get("period") == "once" else f"{e.get('duration_months')} мес." if e.get("duration_months") else "на весь срок"
-    delay = f", через {e['start_delay_months']} мес." if e.get("start_delay_months") else ""
-    ch = e["change"]
-    if ch == "add":
-        amount = rng(kzt, " ₸") + ("" if e.get("period") == "once" else " в месяц")
-    elif ch == "remove":
-        amount = "−" + rng(pct, "%") + (" имущества" if e["target"] == "asset" else "")
-    else:
-        sign = "+" if lo >= 0 else "−"
-        amount = sign + rng(pct, "%")
-    label = e.get("label") or {"income": "Доход", "expense": "Расходы", "asset": "Имущество", "debt": "Долги", "fx": "Курс"}[e["target"]]
-    return f"{label}: {amount}, {when}{delay}"
-
-
-def _mid_effects(effects: list[dict]) -> list[engine.Effect]:
-    return engine.draw(effects, None)
-
-
-def _limit_under(b: Base, effects: list[engine.Effect]) -> int | None:
-    """Daily limit by the same rules as the overview, with what the scenario changes in its first month."""
-    s = b.s
-    if s.sts is None:
-        return None
-    plan = b.plan()
-    inc0, exp0, _ = engine.month_flows(plan, [], 1)
-    inc1, exp1, one = engine.month_flows(plan, effects, 1)
-    lose_income = inc0 > 0 and inc1 <= inc0 * 0.001
-    f = engine.rate_factors(effects, 1)
-    reval = sum(r.liquid * (f.get(c, 1.0) - 1) for c, r in b.fx_rows.items())  # foreign money on current accounts
-    extra_per_day = Fraction(round(exp1 - exp0), 30)
-
-    def needs(day: date) -> Fraction:
-        return (s.need_on(day) if s.needs else Fraction(0)) + extra_per_day
-
-    income_days = [] if lose_income else [i.day_of_month for i in s.confirmed_incomes]
-    free = (s.liquid_minor or 0) - s.protected_minor - round(one) + round(reval)
-    return sts_svc.compute(s.as_of, free, income_days, s.sts_monthly(), s.sts_one_off(), needs).safe_daily_minor
-
-
-def scenarios_public(db) -> dict:
-    cfg = config.load(db)
-    return {"source": cfg["source"], "status": cfg["status"], "note": cfg["note"], "version": cfg["version"],
-            "defaultsUsed": cfg["defaultsUsed"], "skipped": cfg["skipped"],
-            "scenarios": [{"id": sc["id"], "title": sc["title"], "description": sc["description"],
-                           "needsVerification": sc.get("needsVerification", ""), "effects": [describe(e) for e in sc["effects"]]}
-                          for sc in cfg["scenarios"]]}
-
-
-def with_pass_through(b: Base, effects: list[dict]) -> list[dict]:
-    """An `fx` effect that does not say how much of everyday spending follows the rate takes the person's own share by
-    spending category (the expert estimate per category, weighted by what they spend)."""
-    share = None
-    out = []
-    for e in effects:
-        if e["target"] == "fx" and "pass_through" not in e:
-            share = fx_position.pass_through(b.s) if share is None else share
-            e = {**e, "pass_through": share}
-        out.append(e)
-    return out
-
-
-def run_scenario(s: Snapshot, sc: dict) -> dict:
-    b = base_of(s)
-    m = b.cfg["model"]
-    out = {"id": sc["id"], "title": sc["title"], "description": sc["description"], "asOf": s.as_of.isoformat(),
-           "source": b.cfg["source"], "status": b.cfg["status"], "version": b.cfg["version"], "modelVersion": MODEL,
-           "needsVerification": sc.get("needsVerification", ""),
-           "effects": [describe(e) for e in sc["effects"]], "missing": b.missing, "horizonMonths": m["horizonMonths"],
-           "draws": m["draws"], "notes": [], "incomeBasis": income_basis(b)}
-    if b.missing:
-        return out
-    sc = {**sc, "effects": with_pass_through(b, sc["effects"])}
-    out["effects"] = [describe(e) for e in sc["effects"]]
-    mid = _mid_effects(sc["effects"])
-    cap = m["cushionCapMonths"]
-    # months without any income: shocks to income do not move it, one-off items, extra payments and asset hits do
-    seed = gap_seed(s)
-    base_gap = base_gap_of(b)
-    fx_gap = engine.gap_stats(lambda r: b.plan(r), sc["effects"], m["horizonMonths"], m["draws"], seed)
-    out["cushionMonths"] = {"base": round(_cushion_with(b, [], cap), 1), "stress": round(_cushion_with(b, mid, cap), 1)}
-    out["runwayMonths"] = {"base": None if base_gap["medianMonth"] is None else round(base_gap["medianMonth"], 1),
-                           "stress": None if fx_gap["medianMonth"] is None else round(fx_gap["medianMonth"], 1)}
-    out["gapProbability"] = {"base": round(base_gap["probability"], 2), "stress": round(fx_gap["probability"], 2)}
-    lb, ls = _limit_under(b, []), _limit_under(b, mid)
-    out["limit"] = {"base": major(lb), "stress": major(ls)}
-    out["level"] = ("risk" if fx_gap["probability"] >= 0.5 else "warn" if fx_gap["probability"] >= 0.1 else "ok")
-    notes = out["notes"]
-    if b.income_low is None and not b.expected:
-        notes.append("Дохода нет ни подтверждённого, ни ожидаемого: считаем, что его нет и в обычном месяце, поэтому потеря дохода ничего не меняет.")
-    elif b.income_low is None:
-        notes.append("Подтверждённого дохода нет: считаем только ожидаемый, с поправкой на вероятность. Подтвердите выплату в «План», и расчёт станет точнее.")
-    if any(e["target"] == "asset" for e in sc["effects"]) and not b.assets:
-        notes.append("Имущество не добавлено: удар по его стоимости не учтён.")
-    if b.expected:
-        notes.append(f"Неподтверждённый и плановый доход учтён с дисконтом (по вероятности, в среднем {major(income_basis(b)['expectedMonthly'] * 100)} ₸ в месяц): "
-                     "подтвердите выплаты в «План», и они войдут в полном размере.")
-    notes.append("Вероятность — доля случайных розыгрышей (разброс дохода, сумм сценария, сроков и скидок при продаже), "
-                 f"в которых деньги на счетах кончаются за {m['horizonMonths']} мес.; это не прогноз событий.")
-    return out
-
-
-def gap_seed(s: Snapshot) -> int:
-    """One seed for every scenario of a user: the «base» column is then the same number everywhere and in its card."""
-    return engine.seed_for(s.user.id, "stress")
-
-
-def base_gap_of(b: Base) -> dict:
-    """Gap statistics of the plain plan (no scenario effects): the «base» column and its «Откуда это число» card."""
-    m = b.cfg["model"]
-    return engine.gap_stats(lambda r: b.plan(r), [], m["horizonMonths"], m["draws"], gap_seed(b.s))
-
-
-def income_basis(b: Base) -> dict:
-    """What income the probability counts on: confirmed in full, the rest discounted (engine/income_model.py)."""
-    exp = [{"name": p.name, "status": p.status, "probability": p.prob, "low": round(p.lo), "high": round(p.hi),
-            "expectedValue": round(p.expected), "monthly": p.monthly, "date": p.on.isoformat() if p.on else None}
-           for p in b.expected]
-    return {"confirmedLow": major(b.income_low), "confirmedHigh": major(b.income_high), "expected": exp,
-            "expectedMonthly": round(sum(p.expected for p in b.expected if p.monthly))}
-
-
-def _cushion_with(b: Base, effects: list[engine.Effect], cap: int) -> float:
-    return cushion_of(b, cap, assets=True, effects=effects)
-
 
 # ---- debts
-
-def debt_list(s: Snapshot) -> tuple[list[debts.Debt], list[dict]]:
-    items, skipped = [], []
-    for o in s.obligations:
-        if not o.confirmed or o.kind not in LOAN_KINDS or not o.active_in(s.month):
-            continue
-        pay = s.obligation_month_minor(o, s.month)
-        if o.debt_left_minor is not None:
-            items.append(debts.Debt(str(o.id), o.name, pm.debt_left_minor(s.db, o), pay, o.interest_rate))
-        elif o.ends_at:
-            y, mo = (int(x) for x in o.ends_at.split("-"))
-            left = (y - s.as_of.year) * 12 + mo - s.as_of.month + 1
-            items.append(debts.Debt(str(o.id), o.name, pay * max(left, 0), pay, o.interest_rate, estimated=True))
-        else:
-            skipped.append({"id": str(o.id), "name": o.name, "reason": "нет остатка долга и месяца окончания"})
-    return items, skipped
-
-
-def _month_of(s: Snapshot, months: int | None) -> str | None:
-    return None if months is None else month_key(add_months(s.as_of.replace(day=1), months))
-
-
-def debt_plan(s: Snapshot, extra_minor: int = 0) -> dict:
-    b = base_of(s)
-    items, skipped = debt_list(s)
-    names = {d.id: d for d in items}
-    out = {"asOf": s.as_of.isoformat(), "modelVersion": MODEL, "extra": major(extra_minor), "skipped": skipped,
-           "debts": [{"id": d.id, "name": d.name, "balance": major(d.balance_minor), "payment": major(d.payment_minor),
-                      "rate": d.rate_pct, "rateKnown": d.rate_pct is not None, "estimated": d.estimated} for d in items],
-           "plans": {}, "notes": []}
-    if not items:
-        return out
-    cap = b.cfg["model"]["cushionCapMonths"]
-    base_c = None if b.missing else cushion_of(b, cap)
-
-    def build(strategy: str) -> dict:
-        p = debts.simulate(items, strategy, extra_minor if strategy != "minimum" else 0)
-        closed = sorted((r for r in p.debts if r.closed_month is not None), key=lambda r: (r.closed_month, r.id))
-        freed, rows = 0, []
-        for r in closed:
-            d = names[r.id]
-            freed += d.payment_minor
-            after = None
-            if b.expense_minor and b.cash_minor is not None and b.expense_minor - freed > 0:
-                after = round(cushion_of(b, cap, expense_minor=b.expense_minor - freed), 1)
-            rows.append((r, freed, after))
-        info = {r.id: (f, a) for r, f, a in rows}
-        per = []
-        for r in p.debts:
-            d = names[r.id]
-            f, a = info.get(r.id, (None, None))
-            per.append({"id": r.id, "name": d.name, "closedMonth": r.closed_month, "closedDate": _month_of(s, r.closed_month),
-                        "interest": major(r.interest_minor), "paid": major(r.paid_minor), "freedMonthly": major(f),
-                        "limitGainDaily": None if f is None else major(f // 30 // 100 * 100), "cushionMonthsAfter": a})
-        per.sort(key=lambda x: (x["closedMonth"] is None, x["closedMonth"] or 0, x["id"]))
-        return {"strategy": strategy, "months": p.months, "debtFreeDate": _month_of(s, p.months),
-                "interest": major(p.interest_minor), "paid": major(p.paid_minor), "debts": per, "never": p.never}
-
-    plans = {k: build(k) for k in ("minimum", "avalanche", "snowball")}
-    mn = plans["minimum"]
-    for k in ("avalanche", "snowball"):
-        p = plans[k]
-        p["monthsSaved"] = None if p["months"] is None or mn["months"] is None else mn["months"] - p["months"]
-        p["interestSaved"] = round(mn["interest"] - p["interest"], 2)
-    out["plans"] = plans
-    out["cushionMonthsNow"] = None if base_c is None else round(base_c, 1)
-    out["limitNow"] = major(s.sts.safe_daily_minor) if s.sts else None
-    out["limitChangeNow"] = major(-(extra_minor // 30 // 100 * 100)) if extra_minor else 0
-    if any(not d.rate_pct for d in items):
-        out["notes"].append("У части долгов не указана ставка: проценты по ним не учтены, реальный срок может быть дольше. "
-                            "Ставка вводится в карточке платежа.")
-    if any(d.estimated for d in items):
-        out["notes"].append("Для долгов без введённого остатка остаток оценён как платёж × месяцы до конца: это оценка.")
-    out["notes"].append("«Лимит +» — оценка: освободившийся платёж ÷ 30 дней, при том же остатке денег. Он вырастет, только "
-                        "если эти деньги не направить на другой долг.")
-    return out
 
 
 # ---- assets: what to do with them (variants, not advice)
 
-def asset_options(s: Snapshot) -> dict:
-    b = base_of(s)
-    cfg, cap = b.cfg, b.cfg["model"]["cushionCapMonths"]
-    opt = cfg["options"]
-    rows = []
-    for a in b.assets:
-        row = asset_row(cfg, a, s.as_of)
-        variants = [{"id": "sell", "title": "Продать",
-                     "assumptions": [f"срок продажи {row['daysMin']}–{row['daysMax']} дн., цена на {row['discountPctMin']}–{row['discountPctMax']}% ниже оценки",
-                                     f"комиссия {row['commissionPct']}%", "из выручки вычтено обременение"],
-                     "check": ["Проверить цену по свежим объявлениям рядом.", "Проверить налоги и сборы при продаже: ставки здесь не заложены."],
-                     "oneOff": {"low": row["netLow"], "high": row["netHigh"]}, "monthly": None}]
-        if a.kind == "property":
-            typed = a.monthly_income_minor if a.produces_income else None
-            lo = typed if typed else round(a.value_minor * opt["rent"]["yieldPctYearMin"] / 1200)
-            hi = typed if typed else round(a.value_minor * opt["rent"]["yieldPctYearMax"] / 1200)
-            keep = 1 - opt["rent"]["vacancyPct"] / 100
-            lo, hi = round(lo * keep), round(hi * keep)
-            variants.append({"id": "rent", "title": "Сдать в аренду",
-                             "assumptions": ([f"аренда {major(typed)} ₸ в месяц — ваша цифра"] if typed else
-                                             [f"доходность {opt['rent']['yieldPctYearMin']}–{opt['rent']['yieldPctYearMax']}% в год от оценки — временное допущение"]) +
-                                            [f"простой {opt['rent']['vacancyPct']}% времени", f"деньги пойдут через {opt['rent']['startDelayMonths']} мес."],
-                             "check": ["Проверить реальные ставки аренды рядом.", "Проверить налог с аренды: ставки придут из справочника, сейчас не учтены.",
-                                       "Проверить условия ипотеки или залога: сдача может быть ограничена."],
-                             "oneOff": None, "monthly": {"low": major(lo), "high": major(hi)},
-                             "_amount": _mid(lo, hi), "_delay": opt["rent"]["startDelayMonths"]})
-        if a.kind == "vehicle":
-            g = opt["carGig"]
-            keep = 1 - g["costsPctOfIncome"] / 100
-            lo, hi = round(g["incomeMonthMin"] * keep * 100), round(g["incomeMonthMax"] * keep * 100)
-            variants.append({"id": "gig", "title": "Подработка на авто",
-                             "assumptions": [f"выручка {g['incomeMonthMin']:,}–{g['incomeMonthMax']:,} ₸ в месяц — временное допущение".replace(",", " "),
-                                             f"расходы на авто {g['costsPctOfIncome']}% выручки (топливо, износ)"],
-                             "check": ["Проверить требования сервиса и к авто.", "Проверить страховку для коммерческого использования.",
-                                       "Проверить налоги и регистрацию: ставки придут из справочника, сейчас не учтены."],
-                             "oneOff": None, "monthly": {"low": major(lo), "high": major(hi)},
-                             "_amount": _mid(lo, hi), "_delay": g["startDelayMonths"]})
-        for v in variants:
-            amount, delay = v.pop("_amount", None), v.pop("_delay", 0)
-            v["cushionMonthsAfter"] = None
-            if b.missing:
-                continue
-            if v["id"] == "sell":
-                item = sale_item(cfg, a)
-                v["cushionMonthsAfter"] = round(cushion_of(b, cap, items=[item]), 1)
-            else:
-                eff = [engine.Effect("income", "add", amount, "month", None, delay)]
-                r = engine.run(b.plan(income=False), eff, cap)
-                v["cushionMonthsAfter"] = float(cap) if r.gap_month is None else round(r.gap_month, 1)
-        row["variants"] = variants
-        rows.append(row)
-    base_c = None if b.missing else round(cushion_of(b, cap), 1)
-    return {"asOf": s.as_of.isoformat(), "source": cfg["source"], "status": cfg["status"], "missing": b.missing,
-            "cushionMonthsNow": base_c, "capMonths": cap, "assets": rows,
-            "notes": ["Это варианты с допущениями, а не рекомендации: решение и проверка условий остаются за вами.",
-                      "Налоги и ставки не заложены — они придут из справочника системных переменных."]}

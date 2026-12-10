@@ -15,12 +15,15 @@ import { amountLabel } from "@/lib/plan-currency";
 import { PlanBasisPanel } from "./PlanBasis";
 import { NeedsPanel, PayoutRulesPanel } from "./MoneyPlan";
 import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
+import { DebtLoad } from "./DebtLoad";
+import { LiveLoans } from "./LiveLoans";
 import type { LiveProps } from "./types";
 import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.calendar;
 
-/** "Payments and incomes": the one place where what the plan is made of is added and changed. */
+/** "Payments and incomes": the one place where what the plan is made of is added and changed; loans and instalments
+ * with their debt and the debt load live here too (they were a view of their own, «Долги»). */
 export function LivePlanPayments({
   obligations,
   incomes,
@@ -35,6 +38,14 @@ export function LivePlanPayments({
     <>
       <IncomesPanel incomes={incomes} onEdit={setEditing} notify={notify} />
       <ObligationsPanel obligations={obligations} notify={notify} />
+      {obligations.some(
+        (o) => !o.rejected && (o.kind === "credit" || o.kind === "installment"),
+      ) && (
+        <>
+          <LiveLoans notify={notify} />
+          <DebtLoad notify={notify} />
+        </>
+      )}
       <PlanBasisPanel today={today} notify={notify} go={go} />
       <NeedsPanel obligations={obligations} notify={notify} />
       <PayoutRulesPanel notify={notify} />
@@ -131,9 +142,7 @@ export function IncomeDialog({
             <select
               name="currency"
               value={currency}
-              onChange={(e) =>
-                setPicked({ id: current?.id, currency: e.target.value as Currency })
-              }
+              onChange={(e) => setPicked({ id: current?.id, currency: e.target.value as Currency })}
             >
               {(["KZT", "USD", "EUR", "RUB"] as const).map((c) => (
                 <option key={c} value={c}>

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Compass, Database, ChevronDown, Ellipsis, FlaskConical, LogOut } from "lucide-react";
+import { Compass, Database, Ellipsis, FlaskConical, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -16,8 +16,7 @@ import { useFocusTarget } from "./url-state";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
-  PLAN_MAIN,
-  PLAN_MORE,
+  PLAN_VIEWS,
   SECTIONS,
   sectionOf,
   tabs,
@@ -168,8 +167,6 @@ export function NavigatorFrame({
 }) {
   useFocusTarget(); // ?focus=<anchor>: an exact address scrolls to its block once it is on the screen
   const section = sectionOf(tab);
-  const [planMore, setPlanMore] = useState(false);
-  const inPlanMore = (PLAN_MORE as readonly Tab[]).includes(tab);
   const planButton = (view: Tab) => (
     <button
       key={view}
@@ -234,19 +231,7 @@ export function NavigatorFrame({
           </div>
           {section === "plan" && (
             <nav className="nav-subnav" aria-label={ru.nav.planLabel}>
-              {PLAN_MAIN.map(planButton)}
-              <button
-                type="button"
-                className={inPlanMore ? "within" : ""}
-                aria-expanded={planMore || inPlanMore}
-                onClick={() => setPlanMore(!planMore)}
-              >
-                {ru.nav.more}
-                <ChevronDown size={15} aria-hidden="true" />
-              </button>
-              {(planMore || inPlanMore) && (
-                <div className="nav-subnav-more" data-tour="plan-more">{PLAN_MORE.map(planButton)}</div>
-              )}
+              {PLAN_VIEWS.map(planButton)}
             </nav>
           )}
           {error}

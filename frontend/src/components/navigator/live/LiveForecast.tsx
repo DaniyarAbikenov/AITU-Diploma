@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
 import type { PlanSummary } from "@/api/types";
 import { initialPace, summaryText, type Pace } from "@/lib/plan-summary";
-import { FanChart } from "@/components/charts";
+import { Chart, FanChart } from "@/components/charts";
 import { EstimateNote } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { formatPercent } from "@/lib/format";
-import { formatDay } from "@/lib/navigator-live";
+import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { money } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { useOpenDay } from "../screens/day-context";
@@ -17,6 +17,7 @@ import { Ideas } from "./Ideas";
 import type { LiveProps } from "./types";
 
 const t = ru.live.forecast;
+const pill = (s: string) => (s === "ok" ? "ok" : s === "warn" ? "warn" : "off");
 /** Forecast and decisions: the summary in words, the balance fan with the day it goes below zero, risk days, and «Проверить идею». */
 export function LiveForecast({ snap, go, today }: LiveProps) {
   const ready = snap.usable.length > 0;
@@ -35,6 +36,7 @@ export function LiveForecast({ snap, go, today }: LiveProps) {
     <>
       <Balance />
       <Ideas today={today} />
+      <Resilience />
     </>
   );
 }
@@ -180,5 +182,80 @@ function Summary({ s }: { s: PlanSummary }) {
       )}
       {!!text.footer.length && <p className="nav-small">{text.footer.join(" ")}</p>}
     </div>
+  );
+}
+
+/** The resilience index and what it is made of (engine/resilience on the same forecast). */
+function Resilience() {
+  const r = useQuery(q.resilience);
+  const h = useQuery(q.resilienceHistory);
+  const d = r.data;
+  return (
+    <Panel title={t.resilienceTitle} action={<Preliminary />}>
+      {r.isPending ? (
+        <p className="nav-small">{ru.common.loading}</p>
+      ) : r.isError || !d ? (
+        <p className="nav-error" role="alert">
+          {r.error?.message}
+        </p>
+      ) : (
+        <>
+          <div className="nav-formula">
+            <div>
+              <span>{t.score}</span>
+              <strong>{d.score} / 100</strong>
+            </div>
+            <div>
+              <span>{t.pShortfall}</span>
+              <strong>{formatPercent(d.pShortfall)}</strong>
+            </div>
+            <div>
+              <span>{t.runway}</span>
+              <strong>{t.runwayValue(d.runwayMonths)}</strong>
+            </div>
+          </div>
+          <div className="nav-live-list">
+            {d.components.map((c) => (
+              <div className="nav-live-row" key={c.key}>
+                <div>
+                  <strong>{c.name}</strong>{" "}
+                  <span className={`nav-pill ${pill(c.status)}`}>{c.value}</span>
+                  <p className="nav-small">{c.explain}</p>
+                </div>
+                <p className="nav-small">→ {c.action}</p>
+              </div>
+            ))}
+          </div>
+          {h.data && h.data.length > 1 && (
+            <>
+              <h3>{t.historyTitle}</h3>
+              <Chart
+                height={200}
+                label={`${t.historyTitle}: ${h.data.map((x) => x.score).join(", ")}`}
+                option={(p) => ({
+                  grid: { left: 30, right: 10, top: 10, bottom: 24 },
+                  tooltip: { trigger: "axis" },
+                  xAxis: {
+                    type: "category",
+                    data: h.data!.map((x) => formatMonth(x.month).slice(0, 3)),
+                  },
+                  yAxis: { type: "value", min: 0, max: 100 },
+                  series: [
+                    {
+                      type: "line",
+                      data: h.data!.map((x) => x.score),
+                      smooth: true,
+                      lineStyle: { color: p.primary, width: 2.5 },
+                      itemStyle: { color: p.primary },
+                    },
+                  ],
+                })}
+              />
+            </>
+          )}
+          <EstimateNote asOf={d.as_of} model={d.model_version} />
+        </>
+      )}
+    </Panel>
   );
 }

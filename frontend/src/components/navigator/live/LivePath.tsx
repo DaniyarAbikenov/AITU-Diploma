@@ -12,7 +12,7 @@ const WHERE: Record<string, { tab: Tab; action: string }> = {
   accounts: { tab: "profile", action: "Открыть счета" },
   plan: { tab: "payments", action: "Открыть платежи и доходы" },
   week: { tab: "profile", action: "Обновить остатки" },
-  reserve: { tab: "reserve", action: "Открыть резерв" },
+  reserve: { tab: "forecast", action: "Открыть прогноз и решения" },
   month: { tab: "transactions", action: "Открыть операции" },
 };
 

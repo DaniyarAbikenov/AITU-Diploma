@@ -71,27 +71,14 @@ describe("Navigator shell", () => {
       "active",
     );
   });
-  it("keeps forecast, debts and prices inside Plan", async () => {
+  it("keeps the forecast and decisions inside Plan, without a «More» menu", async () => {
     await show();
     fireEvent.click(nav("Разделы навигатора").getByRole("button", { name: "План" }));
     expect(screen.getByRole("heading", { level: 1, name: "План" })).toBeInTheDocument();
-    expect(names("Разделы плана")).toEqual(["Месяц", "Даты", "Платежи и доходы", "Ещё"]);
+    expect(names("Разделы плана")).toEqual(["Месяц", "Даты", "Платежи и доходы", "Прогноз и решения"]);
     expect(current("Разделы плана")).toEqual(["Месяц"]);
-    fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Ещё" }));
-    expect(names("Разделы плана")).toEqual([
-      "Месяц",
-      "Даты",
-      "Платежи и доходы",
-      "Ещё",
-      "Прогноз",
-      "Долги",
-      "Запас прочности",
-      "Сценарии",
-      "Дерево решений",
-      "Цены и курс",
-    ]);
-    fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Долги" }));
-    expect(current("Разделы плана")).toEqual(["Долги"]);
+    fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Прогноз и решения" }));
+    expect(current("Разделы плана")).toEqual(["Прогноз и решения"]);
     expect(current("Разделы навигатора")).toEqual(["План"]);
     expect(current("Мобильная навигация")).toEqual(["План"]);
   });
@@ -101,12 +88,13 @@ describe("Navigator shell", () => {
     ["dates", "План", "Даты"],
     ["payments", "План", "Платежи и доходы"],
     ["calendar", "План", "Даты"],
-    ["forecast", "План", "Прогноз"],
-    ["debts", "План", "Долги"],
-    ["reserve", "План", "Запас прочности"],
-    ["scenarios", "План", "Сценарии"],
-    ["tree", "План", "Дерево решений"],
-    ["macro", "План", "Цены и курс"],
+    ["forecast", "План", "Прогноз и решения"],
+    // views folded into others (SoT-018): the old address opens their new place
+    ["debts", "План", "Платежи и доходы"],
+    ["reserve", "План", "Прогноз и решения"],
+    ["scenarios", "План", "Прогноз и решения"],
+    ["tree", "План", "Прогноз и решения"],
+    ["macro", "План", "Прогноз и решения"],
   ])("opens the old address ?tab=%s inside Plan", async (tab, section, view) => {
     await show(`/navigator?mode=demo&tab=${tab}`);
     expect(current("Разделы навигатора")).toEqual([section]);

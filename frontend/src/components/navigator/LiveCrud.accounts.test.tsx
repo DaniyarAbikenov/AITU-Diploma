@@ -34,12 +34,6 @@ describe("foreign-currency accounts", () => {
     );
     expect(await screen.findByText(/≈ 452 590 ₸ по курсу НБ РК/)).toBeInTheDocument();
   });
-  it("converts in the Macro tab", async () => {
-    await open("План");
-    fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
-    fireEvent.click(planNav().getByRole("button", { name: "Цены и курс" }));
-    expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
-  });
 });
 
 describe("account cards", () => {

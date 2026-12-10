@@ -31,8 +31,23 @@ const MOVED_FROM_PROFILE: Record<string, { tab: Tab; focus: string }> = {
   categories: { tab: "transactions", focus: "categories" },
 };
 
+/**
+ * Views of the plan that were folded into others (SoT-018, 2026-12-10): debts live in «Платежи и доходы», the cushion,
+ * the scenarios and the decision tree became «Прогноз и решения» with «Проверить идею», the rate is a widget.
+ */
+const FOLDED: Record<string, { tab: Tab; focus: string | null }> = {
+  debts: { tab: "payments", focus: "loans" },
+  reserve: { tab: "forecast", focus: null },
+  scenarios: { tab: "forecast", focus: "ideas" },
+  tree: { tab: "forecast", focus: "ideas" },
+  macro: { tab: "forecast", focus: null },
+};
+
 function movedEntry() {
-  if (typeof window === "undefined" || params().get("tab") !== "profile") return null;
+  if (typeof window === "undefined") return null;
+  const tab = params().get("tab");
+  if (tab && FOLDED[tab]) return FOLDED[tab];
+  if (tab !== "profile") return null;
   const key = params().get("section") ?? window.location.hash.replace("#", "");
   return MOVED_FROM_PROFILE[key] ?? null;
 }
