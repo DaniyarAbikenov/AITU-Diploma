@@ -257,7 +257,11 @@ def test_debts_r081_r082_r089(we):
     assert we.sig("R081").ready is False  # payments > income: check the data first
     we.tx(a, date(2026, 9, 6), 97_000, cat="income")
     s = we.sig("R081")
-    assert s.ready and s.values["debtRatio"] == 0.4 and s.triggered is False  # cap 0.4: not above
+    # the default cap is the service-wide comfortable bound, 30 % (services/dti.py, SoT-007): 40 % is above it
+    assert s.ready and s.values["debtRatio"] == 0.4 and s.triggered is True
+    we.tx(a, date(2026, 9, 7), 60_000, cat="income")
+    s = we.sig("R081")
+    assert s.ready and s.values["debtRatio"] == 0.25 and s.triggered is False  # below 30 %
     we.tx(a, date(2026, 10, 2), -15_000, cat="credit", merchant="Halyk Кредит наличными")
     assert we.sig("R082").triggered
     assert we.sig("R089").triggered  # due 10 Oct, no payment found

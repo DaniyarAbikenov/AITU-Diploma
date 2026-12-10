@@ -17,13 +17,14 @@ import pytest
 from app.core.config import as_of
 from app.core.db import SessionLocal
 from app.engine import income_model, resilience
+from app.insights import settings as insight_settings
 from app.insights.evaluators.plan import r041
 from app.insights.snapshot import Snapshot
 from app.models import FxRateHistory, User
 from app.parsers.base import ParsedRow, ParsedStatement
 from app.routers import money_plan as money_plan_router
 from app.schemas import TxKind
-from app.services import analytics, fx, ledger
+from app.services import analytics, dti, fx, ledger
 from app.services import money_plan as money_plan_svc
 from app.services.imports import import_statement
 from tests.conftest import API
@@ -264,8 +265,24 @@ def test_resilience_reads_the_debt_ratio_it_is_given():
     assert _resilience_dti_status(0.1) == "ok" and _resilience_dti_status(0.6) == "risk"
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 3: the resilience index rates debt-to-income at 20 % / 35 %, the "
-                                       "debts screen (finance.ts dtiStatus) and the index's own text at 30 % / 50 %")
-def test_debt_ratio_thresholds_agree_between_the_index_and_the_screen():
-    for dti in (0.1, 0.25, 0.4, 0.6):
-        assert _resilience_dti_status(dti) == _front_dti_status(dti), dti
+BOUNDS = [(0.0, "ok"), (0.25, "ok"), (0.299, "ok"), (0.30, "warn"), (0.40, "warn"), (0.499, "warn"),
+          (0.50, "risk"), (0.60, "risk")]
+
+
+@pytest.mark.parametrize("ratio, expected", BOUNDS)
+def test_debt_ratio_thresholds_are_30_and_50_percent(ratio, expected):
+    """The owner's decision (2026-12-10, SoT-007): comfortable below 30 % of income, a risk from 50 %."""
+    assert (dti.OK_BELOW, dti.RISK_FROM) == (0.30, 0.50)
+    assert dti.level(ratio) == expected
+
+
+@pytest.mark.parametrize("ratio, expected", BOUNDS)
+def test_debt_ratio_thresholds_agree_between_the_index_and_the_screen(ratio, expected):
+    assert _resilience_dti_status(ratio) == expected
+    assert _front_dti_status(ratio) == expected  # the copy in finance.ts until plan step 8
+
+
+def test_the_debt_card_starts_from_the_same_threshold():
+    """R081 warns above the user's own cap; by default it is the service-wide comfortable bound."""
+    assert insight_settings.DEFAULTS["debtCap"]["value"] == dti.OK_BELOW
+    assert insight_settings.for_user(None).debtCap == dti.OK_BELOW
