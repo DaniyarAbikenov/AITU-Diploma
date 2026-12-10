@@ -1068,6 +1068,11 @@ export const ru = {
     compareEmpty: "За этот и прошлый месяц расходов нет.",
     thisMonth: "Этот месяц",
     prevMonth: "Прошлый месяц",
+    compareTotal: (now: string, prev: string, change: string) =>
+      `Всего расходов: ${now} против ${prev} (${change})`,
+    compareChanges: "Что изменилось сильнее всего",
+    compareNew: "новая статья",
+    compareSame: "без изменений",
     more: (n: number) => `Показать ещё (${n})`,
   },
   /** Which days the statements cover (Operations). */

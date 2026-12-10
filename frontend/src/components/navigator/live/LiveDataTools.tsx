@@ -7,6 +7,7 @@ import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { coverageNotes } from "@/lib/coverage";
+import { compareMonths } from "@/lib/month-compare";
 import { reviewReasonText } from "@/lib/review";
 import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
@@ -257,6 +258,14 @@ export function CompareMonths({ month }: { month: string }) {
   const cats = useQuery(q.categories);
   const name = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? id;
   const rows = (s.data?.topCategories ?? []).filter((r) => r.amount > 0 || r.prev > 0);
+  const cmp = compareMonths(rows);
+  const signed = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v));
+  const change = (delta: number, pct: number | null) =>
+    delta === 0
+      ? t.compareSame
+      : pct == null
+        ? `${signed(delta)}, ${t.compareNew}`
+        : `${signed(delta)}, ${pct > 0 ? "+" : ""}${pct} %`;
   if (!valid) return <Missing>{t.compareNoData}</Missing>;
   return (
     <>
@@ -301,6 +310,27 @@ export function CompareMonths({ month }: { month: string }) {
             ],
           })}
         />
+      )}
+      {!s.isPending && !s.isError && rows.length > 0 && (
+        <>
+          <p className="nav-small">
+            {t.compareTotal(money(cmp.total), money(cmp.prevTotal), change(cmp.delta, cmp.pct))}
+          </p>
+          {cmp.changes.length > 0 && (
+            <div className="nav-live-list" aria-label={t.compareChanges}>
+              <p className="nav-small">{t.compareChanges}</p>
+              {cmp.changes.slice(0, 5).map((r) => (
+                <div className="nav-live-row" key={r.categoryId}>
+                  <span>{name(r.categoryId)}</span>
+                  <span className="nav-small">
+                    {money(r.prev)} → {money(r.amount)}
+                  </span>
+                  <strong>{change(r.delta, r.pct)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </>
   );

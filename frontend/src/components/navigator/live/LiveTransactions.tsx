@@ -145,7 +145,9 @@ export function LiveTransactions({
       pair: other
         ? {
             label: ru.live.transactions.pairOpen(
-              other.accountId && byAccount.has(other.accountId) ? accountLabel(byAccount.get(other.accountId)!) : "—",
+              other.accountId && byAccount.has(other.accountId)
+                ? accountLabel(byAccount.get(other.accountId)!)
+                : "—",
             ),
             onClick: () => openPair(tx),
           }
@@ -277,7 +279,9 @@ export function LiveTransactions({
         }
         empty={{ title: t.empty, text: t.emptyHint }}
         main={{
-          title: compareMonth ? ru.tools.compareTitle(formatMonth(compareMonth)) : ru.tools.compareTitleNoMonth,
+          title: compareMonth
+            ? ru.tools.compareTitle(formatMonth(compareMonth))
+            : ru.tools.compareTitleNoMonth,
           content: <CompareMonths month={compareMonth} />,
         }}
         below={

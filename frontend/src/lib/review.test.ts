@@ -14,7 +14,9 @@ describe("reviewReasonText", () => {
   });
 
   it("says nothing fitted when the reason is unknown or missing (old operations)", () => {
-    expect(reviewReasonText({ needsReview: true, reviewReason: "unknown" }, nameOf)).toMatch(/Другое/);
+    expect(reviewReasonText({ needsReview: true, reviewReason: "unknown" }, nameOf)).toMatch(
+      /Другое/,
+    );
     expect(reviewReasonText({ needsReview: true }, nameOf)).toMatch(/Другое/);
   });
 

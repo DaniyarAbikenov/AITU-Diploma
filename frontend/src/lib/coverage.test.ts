@@ -25,7 +25,10 @@ const cov = (accounts: AccountCoverage[], enough = true): Coverage => ({
 describe("coverageNotes", () => {
   it("names each gap with its dates and length, warnings before the whole accounts", () => {
     const notes = coverageNotes(
-      cov([acc({ accountId: "2", name: "Депозит" }), acc({ gaps: [{ start: "2026-07-01", end: "2026-08-31", days: 62 }] })]),
+      cov([
+        acc({ accountId: "2", name: "Депозит" }),
+        acc({ gaps: [{ start: "2026-07-01", end: "2026-08-31", days: 62 }] }),
+      ]),
       day,
     );
     expect(notes.map((n) => n.warn)).toEqual([true, false]);

@@ -14,11 +14,23 @@ export function coverageNotes(c: Coverage, day: (iso: string) => string): Covera
   for (const a of c.accounts) {
     const name = `${a.bank} · ${a.name}`;
     for (const g of a.gaps)
-      warn.push({ accountId: a.accountId, text: t.gap(name, day(g.start), day(g.end), g.days), warn: true });
+      warn.push({
+        accountId: a.accountId,
+        text: t.gap(name, day(g.start), day(g.end), g.days),
+        warn: true,
+      });
     for (const q of a.quiet)
-      warn.push({ accountId: a.accountId, text: t.quiet(name, day(q.start), day(q.end), q.days), warn: true });
+      warn.push({
+        accountId: a.accountId,
+        text: t.quiet(name, day(q.start), day(q.end), q.days),
+        warn: true,
+      });
     if (!a.gaps.length && !a.quiet.length)
-      ok.push({ accountId: a.accountId, text: t.whole(name, day(a.coveredFrom), day(a.coveredTo)), warn: false });
+      ok.push({
+        accountId: a.accountId,
+        text: t.whole(name, day(a.coveredFrom), day(a.coveredTo)),
+        warn: false,
+      });
   }
   if (c.accounts.length && !c.enough)
     warn.push({ accountId: null, text: t.short(c.historyDays, c.needDays), warn: true });
