@@ -88,3 +88,22 @@ def test_statement_currency_comes_from_the_operations():
     assert statement_currency(ParsedStatement("Freedom Bank", "USD", rows)) == "USD"
     assert statement_currency(ParsedStatement("Kaspi Bank", "Gold", [])) == "KZT"
     assert statement_currency(ParsedStatement("x", "y", [ParsedRow(date(2026, 10, 1), -1, "a", "GBP")])) == "KZT"
+
+
+def test_a_rate_stored_again_for_the_same_day_replaces_the_history_of_that_day():
+    """The rate "now" and the rate of an event of the same day never disagree: an operation of the day a rate was
+    published is worth the same tenge as a plan item counted at that rate (tests/test_plan_currency.py)."""
+    day = date(2019, 3, 4)
+    with SessionLocal() as db:
+        before = db.get(FxRate, "RUB")
+        kept = None if before is None else (before.rate, before.rate_date, before.fetched_at, before.source)
+        try:
+            fx.store(db, day, {"RUB": 5.0})
+            fx.store(db, day, {"RUB": 5.5})
+            assert fx.factor(db, "RUB") == fx.rate_on(db, "RUB", day) == 5.5
+            assert fx.event_kzt(db, 100, "RUB", day) == fx.now_kzt(db, 100, "RUB") == 550
+        finally:
+            db.rollback()
+    with SessionLocal() as db:
+        after = db.get(FxRate, "RUB")
+        assert (None if after is None else (after.rate, after.rate_date, after.fetched_at, after.source)) == kept

@@ -46,8 +46,13 @@ def store(db: Session, published: date, rates: dict[str, float]) -> None:
             db.add(FxRate(currency=cur, rate=value, rate_date=published, fetched_at=now, source="nbk"))
         else:
             row.rate, row.rate_date, row.fetched_at, row.source = value, published, now, "nbk"
-        if not db.scalar(select(FxRateHistory.id).where(FxRateHistory.currency == cur, FxRateHistory.rate_date == published)):
+        # the history row of the same day holds the same value: the rate "now" and the rate of an event of that day
+        # must never disagree (a re-published or corrected rate replaces the old one in both places)
+        hist = db.scalar(select(FxRateHistory).where(FxRateHistory.currency == cur, FxRateHistory.rate_date == published))
+        if hist is None:
             db.add(FxRateHistory(currency=cur, rate_date=published, rate=value))
+        else:
+            hist.rate = value
     db.flush()
 
 
