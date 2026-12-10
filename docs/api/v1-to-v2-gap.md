@@ -98,6 +98,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /obligations/calendar` | `GET /cashflow` | partial | дневной прогноз без плана; календарь — месячный агрегат | 3 | L |
 | `GET /obligations/dti-history` | `GET /debts/dti-history` | implemented | единицы, обёртка meta | позже | S |
 | `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
+| `GET /loans` | `GET /debts/loans` | partial | кредиты и рассрочки (SoT-014): остаток долга, плановая и досрочная части платежей, платежи, ждущие выбора кредита; суммы в тенге, без обёртки meta | позже | M |
 | `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
 | `POST /obligations/match-preview` | `POST /recurring-rules/match-preview` | implemented | единицы, обёртка meta | 3 | S |
 | `GET /savings-masks` | `GET /savings-masks` | implemented | обёртка meta | 3 | S |

@@ -278,6 +278,9 @@ class Obligation(Base):
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     debt_left_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # remaining loan, if known
+    # loans (services/loans.py): the day the debt above was true; payments after it lower the debt left
+    debt_left_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    principal_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # the amount borrowed, if known
     interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # yearly percent, typed by the user
     starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
     # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.

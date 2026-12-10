@@ -64,7 +64,7 @@ def summary(month: Month, u: User = Depends(current_user), db: Session = Depends
            for c in cats]
     return DashboardSummaryOut(month=month, income=to_major(cur.income), expense=to_major(cur.expense),
                                net=to_major(cur.income - cur.expense), prevExpense=to_major(old.expense),
-                               prevIncome=to_major(old.income), topCategories=top)
+                               prevIncome=to_major(old.income), debtExtra=to_major(cur.debt_extra), topCategories=top)
 
 
 @router.get("/forecast/month-end", response_model=MonthEndForecastOut)

@@ -25,5 +25,16 @@ def ob_minor(db: Session, o: Obligation, month: str) -> int:
     return fx.kzt(db, o.amount_minor_in(month), o.currency)
 
 
-def debt_left_minor(db: Session, o: Obligation) -> int | None:
+def debt_typed_minor(db: Session, o: Obligation) -> int | None:
+    """The debt the user typed (on `debt_left_on`) in tenge; the debt left now is `debt_left_minor`."""
     return None if o.debt_left_minor is None else fx.kzt(db, o.debt_left_minor, o.currency)
+
+
+def debt_left_minor(db: Session, o: Obligation) -> int | None:
+    """The debt left now in tenge: the owner is services/loans.balance (the typed debt less the payments after it)."""
+    from app.models import User
+    from app.services import loans
+
+    if o.debt_left_minor is None:
+        return None
+    return loans.balance(db, db.get(User, o.user_id), o).value

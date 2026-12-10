@@ -56,6 +56,7 @@
   "GET /insights/knowledge-base": "200 any",
   "GET /insights/settings": "200 any",
   "GET /insights/smart": "200 [SmartCardOut]",
+  "GET /loans": "200 LoansOut",
   "GET /macro/city-prices": "200 [CityPriceOut]",
   "GET /macro/overview": "200 [MacroIndicatorOut]",
   "GET /macro/personal-inflation": "200 PersonalInflationOut",
@@ -364,6 +365,7 @@
    "csrf": "string"
   },
   "DashboardSummaryOut": {
+   "debtExtra": "integer | number?",
    "expense": "integer | number",
    "income": "integer | number",
    "month": "string",
@@ -392,6 +394,7 @@
    "debt": "integer | number?",
    "dti": "null | number",
    "expectedIncome": "integer | null | number?",
+   "extra": "integer | number?",
    "income": "integer | number?",
    "incomeSource": "enum(operations)?",
    "level": "enum(ok,risk,warn) | null?",
@@ -549,6 +552,44 @@
    "items": "[MatchPreviewItem]?",
    "total": "integer"
   },
+  "LoanOut": {
+   "closesAt": "null | string?",
+   "confirmed": "boolean",
+   "dayOfMonth": "integer",
+   "debtEstimated": "boolean?",
+   "debtLeft": "integer | null | number?",
+   "debtTyped": "integer | null | number?",
+   "debtTypedOn": "null | string?",
+   "endsAt": "null | string?",
+   "extraPaid": "integer | number?",
+   "extraThisMonth": "integer | number?",
+   "extraTotal": "integer | number?",
+   "id": "string",
+   "interest": "integer | number?",
+   "interestRate": "null | number?",
+   "kind": "enum(credit,installment)",
+   "name": "string",
+   "payment": "integer | number",
+   "payments": "[LoanPaymentOut]?",
+   "plannedPaid": "integer | number?",
+   "principal": "integer | null | number?"
+  },
+  "LoanPaymentOut": {
+   "date": "string",
+   "extra": "integer | number",
+   "merchant": "string",
+   "month": "string",
+   "paid": "integer | number",
+   "planned": "integer | number",
+   "transactionId": "string"
+  },
+  "LoansOut": {
+   "debtLeft": "integer | null | number?",
+   "extraThisMonth": "integer | number?",
+   "items": "[LoanOut]",
+   "known": "integer?",
+   "unassigned": "[UnassignedLoanPaymentOut]?"
+  },
   "MacroIndicatorOut": {
    "change": "string",
    "code": "string",
@@ -614,6 +655,7 @@
    "currency": "enum(EUR,KZT,RUB,USD)?",
    "dayOfMonth": "integer",
    "debtLeft": "integer | null | number?",
+   "debtLeftOn": "null | string?",
    "detected": "boolean?",
    "endsAt": "null | string?",
    "id": "string",
@@ -625,6 +667,7 @@
    "matchRules": "[MatchRuleOut]?",
    "name": "string",
    "paidByMonth": "map<integer | number>?",
+   "principal": "integer | null | number?",
    "rate": "number?",
    "rejected": "boolean?",
    "rule": "RuleInfoOut | null?",
@@ -959,10 +1002,18 @@
    "outId": "string"
   },
   "TxTotalsOut": {
+   "debtExtra": "integer | number?",
    "expense": "integer | number?",
    "income": "integer | number?",
    "own": "integer | number?",
    "unconverted": "integer?"
+  },
+  "UnassignedLoanPaymentOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "loans": "[string]",
+   "merchant": "string",
+   "transactionId": "string"
   },
   "UserCardOut": {
    "accounts": "[StaffAccountOut]",

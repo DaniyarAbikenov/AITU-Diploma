@@ -480,6 +480,7 @@ class DashboardSummaryOut(BaseModel):
     net: int | float
     prevExpense: int | float
     prevIncome: int | float = 0
+    debtExtra: int | float = 0  # early loan repayments of the month: not in expense (services/loans, SoT-014)
     topCategories: list[TopCategory]
 
 
@@ -732,7 +733,9 @@ class ObligationOut(BaseModel):
     rejected: bool = False
     detected: bool = False  # found in a statement (a proposal to confirm); false = the user entered it
     categoryId: str | None = None
-    debtLeft: int | float | None = None
+    debtLeft: int | float | None = None  # the debt as typed on `debtLeftOn`; the debt left now is GET /loans
+    debtLeftOn: str | None = None
+    principal: int | float | None = None  # loans: the amount borrowed
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
     currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
@@ -757,6 +760,8 @@ class ObligationIn(InModel):
     startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    debtLeftOn: IsoDate | None = None  # the day the debt was true; today when not sent
+    principal: float | None = Field(default=None, gt=0, le=1e12)  # loans: the amount borrowed
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
     currency: Currency = "KZT"
@@ -772,6 +777,8 @@ class ObligationPatch(InModel):
     startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    debtLeftOn: IsoDate | None = None  # the day the debt was true; a changed debt without it is true today
+    principal: float | None = Field(default=None, gt=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     currency: Currency | None = None
@@ -873,6 +880,7 @@ class DtiPointOut(BaseModel):
     month: str
     dti: float | None
     debt: int | float = 0
+    extra: int | float = 0  # early loan repayments of the month: not in `debt` (services/loans, SoT-014)
     income: int | float = 0
     expectedIncome: int | float | None = None
     incomeSource: Literal["operations"] = "operations"
@@ -889,6 +897,57 @@ class TxTotalsOut(BaseModel):
     expense: int | float = 0
     own: int | float = 0
     unconverted: int = 0  # operations in a currency without any rate: not in the sums
+    debtExtra: int | float = 0  # early loan repayments: not in expense (SoT-014)
+
+
+class LoanPaymentOut(BaseModel):
+    transactionId: str
+    date: str
+    merchant: str
+    month: str  # the loan month it belongs to
+    paid: int | float  # tenge
+    planned: int | float  # of it: the planned payment
+    extra: int | float  # of it: early repayment
+
+
+class LoanOut(BaseModel):
+    """A loan or an instalment (services/loans): every figure in tenge, computed by the server."""
+    id: str
+    name: str
+    kind: Literal["credit", "installment"]
+    confirmed: bool
+    payment: int | float  # the planned payment of the current month
+    dayOfMonth: int
+    principal: int | float | None = None
+    interestRate: float | None = None
+    debtTyped: int | float | None = None  # the checkpoint
+    debtTypedOn: str | None = None
+    debtLeft: int | float | None = None  # now; None without a checkpoint
+    debtEstimated: bool = False  # interest estimated from the rate
+    plannedPaid: int | float = 0  # since the checkpoint
+    extraPaid: int | float = 0  # since the checkpoint
+    interest: int | float = 0  # estimated interest since the checkpoint
+    extraThisMonth: int | float = 0
+    extraTotal: int | float = 0  # all linked history
+    endsAt: str | None = None
+    closesAt: str | None = None  # projected month of the last planned payment at the current debt
+    payments: list[LoanPaymentOut] = []  # newest first, at most 24
+
+
+class UnassignedLoanPaymentOut(BaseModel):
+    transactionId: str
+    date: str
+    merchant: str
+    amount: int | float  # tenge
+    loans: list[str]  # ids of the loans whose masks it fits
+
+
+class LoansOut(BaseModel):
+    items: list[LoanOut]
+    debtLeft: int | float | None = None  # sum of the known debts
+    known: int = 0  # loans with a known debt
+    extraThisMonth: int | float = 0
+    unassigned: list[UnassignedLoanPaymentOut] = []
 
 
 class DtiPaymentOut(BaseModel):

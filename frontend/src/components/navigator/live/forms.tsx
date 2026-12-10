@@ -696,6 +696,11 @@ function ObligationDialogBody({
         endsAt: str(f.get("endsAt")) || null,
         category,
         debtLeft: kind === "credit" || kind === "installment" ? num(f.get("debtLeft")) : null,
+        // the day the debt was true: sent only when typed, a changed debt without it is true today (services/loans)
+        ...((kind === "credit" || kind === "installment") && str(f.get("debtLeftOn"))
+          ? { debtLeftOn: str(f.get("debtLeftOn")) }
+          : {}),
+        principal: kind === "credit" || kind === "installment" ? num(f.get("principal")) : null,
         interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
       };
       // the amount of a saved payment is changed from a month ("Изменить сумму"); here only a rule sets its fallback
@@ -853,6 +858,26 @@ function ObligationDialogBody({
                   min={0}
                   step={step}
                   defaultValue={current?.debtLeft ?? ""}
+                />
+              </label>
+            )}
+            {(kind === "credit" || kind === "installment") && (
+              <label className="nav-field">
+                {p.debtLeftOn}
+                <input name="debtLeftOn" type="date" max={todayIn()} />
+                {current?.debtLeftOn && (
+                  <span className="nav-small">{p.debtLeftOnNow(current.debtLeftOn)}</span>
+                )}
+              </label>
+            )}
+            {(kind === "credit" || kind === "installment") && (
+              <label className="nav-field">
+                {amountLabel(p.principal, currency)}
+                <MoneyInput
+                  name="principal"
+                  min={0}
+                  step={step}
+                  defaultValue={current?.principal ?? ""}
                 />
               </label>
             )}

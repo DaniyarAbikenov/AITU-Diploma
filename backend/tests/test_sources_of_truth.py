@@ -503,6 +503,8 @@ COPIES = [
      "debt-to-income thresholds: read `level` of /obligations/dti-history"),
     (r"(?<![.\w])(monthTotals|cautiousIncome|safeToSpend|reserveDays)\s*\(",
      "a total the server gives (/transactions/totals, /money-plan, /profile/basis)"),
+    (r"\.debtLeft\s*\?\?\s*0|\+\s*inTenge\([^)]*debtLeft",
+     "the debt left of loans: read GET /loans (services/loans, SoT-014)"),
 ]
 
 

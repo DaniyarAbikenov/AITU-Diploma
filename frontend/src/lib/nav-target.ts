@@ -32,6 +32,8 @@ export const ANCHORS = [
   "home-goals",
   // Goals
   "goal-accounts",
+  // Plan → More → Debts
+  "loans",
 ] as const;
 export type Anchor = (typeof ANCHORS)[number];
 

@@ -204,7 +204,14 @@ class Snapshot:
         from app.services import analytics
 
         v = self.tenge(t)
-        return None if v is None else analytics.spending(t.user_kind, v, t.savings_topup)
+        return None if v is None else analytics.spending(t.user_kind, v, t.savings_topup, self.debt_extra.get(t.id, 0))
+
+    @cached_property
+    def debt_extra(self) -> dict[int, int]:
+        """Transaction id -> its early loan repayment part in tenge minor (services/analytics.debt_extra)."""
+        from app.services import analytics
+
+        return analytics.debt_extra(self.db, self.user)
 
     @cached_property
     def essential(self) -> basis_svc.Essential:

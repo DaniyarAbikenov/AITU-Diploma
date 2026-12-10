@@ -6,7 +6,9 @@ Rules (the financial invariants, tests/test_invariants.py):
   spending of its category, an outgoing amount marked as income lowers the income;
 - an operation in another currency counts in tenge at the official rate of its day (the latest rate when history
   does not reach back); without any rate it is left out and counted in `unpriced`;
-- spending by category always adds up to the total spending."""
+- spending by category always adds up to the total spending;
+- an early repayment of a loan (the part of a payment above the planned one, services/loans) is neither spending nor
+  income: it lowers the debt and is counted apart in `debt_extra` (SoT-014, the owner's choice of 2026-12-10)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -30,6 +32,7 @@ class MonthTotals:
     expense: int = 0
     by_category: dict[str, int] = field(default_factory=dict)  # spending only; adds up to `expense`
     unpriced: int = 0  # operations in a currency without any rate: left out
+    debt_extra: int = 0  # early loan repayments: not spending
 
 
 def is_income(user_kind: str | None, amount: int, savings_topup: bool = False) -> bool:
@@ -42,10 +45,18 @@ def is_income(user_kind: str | None, amount: int, savings_topup: bool = False) -
     return amount > 0  # no type set, or a transfer to/from a person: by the sign
 
 
-def spending(user_kind: str | None, amount: int, savings_topup: bool = False) -> int:
+def spending(user_kind: str | None, amount: int, savings_topup: bool = False, extra: int = 0) -> int:
     """What the operation adds to spending, by the rule of `months`: its amount as a positive number for an expense, a
-    negative one for a refund (an incoming amount marked "expense"), 0 for income. Amounts in tenge."""
-    return 0 if is_income(user_kind, amount, savings_topup) else -amount
+    negative one for a refund (an incoming amount marked "expense"), 0 for income; less its early loan repayment part
+    (`extra`, from `debt_extra`). Amounts in tenge."""
+    return 0 if is_income(user_kind, amount, savings_topup) else -amount - extra
+
+
+def debt_extra(db: Session, user: User) -> dict[int, int]:
+    """Transaction id -> its early loan repayment part in tenge minor (the owner is services/loans)."""
+    from app.services import loans
+
+    return loans.extra_by_tx(db, user)
 
 
 def is_received_income(user_kind: str | None, category: str, amount: int) -> bool:
@@ -75,9 +86,10 @@ def in_tenge(db: Session, amount: int, currency: str | None, on: date) -> int | 
 def months(db: Session, user: User, keys: set[str]) -> dict[str, MonthTotals]:
     out = {k: MonthTotals(k) for k in keys}
     rows = db.execute(select(eff_date, eff_amount, Transaction.category_id, Transaction.user_kind,
-                             Transaction.savings_topup, Transaction.currency)
+                             Transaction.savings_topup, Transaction.currency, Transaction.id)
                       .where(Transaction.user_id == user.id, is_cashflow())).all()
-    for on, amount, cat, kind, topup, currency in rows:
+    extras = debt_extra(db, user)
+    for on, amount, cat, kind, topup, currency, tx_id in rows:
         k = month_key(on)
         if k not in out:
             continue
@@ -89,7 +101,9 @@ def months(db: Session, user: User, keys: set[str]) -> dict[str, MonthTotals]:
         if is_income(kind, v, topup):
             m.income += v
         else:
-            spent = spending(kind, v, topup)
+            extra = extras.get(tx_id, 0)
+            m.debt_extra += extra
+            spent = spending(kind, v, topup, extra)
             m.expense += spent
             m.by_category[cat] = m.by_category.get(cat, 0) + spent
     return out
@@ -105,6 +119,7 @@ class Totals:
     expense: int = 0
     own: int = 0  # money moved between the user's own accounts, counted once (the leg that left an account)
     unpriced: int = 0  # operations in a currency without any rate: left out
+    debt_extra: int = 0  # early loan repayments: not spending
 
 
 def totals(db: Session, user: User, first: date | None = None, last: date | None = None,
@@ -112,7 +127,7 @@ def totals(db: Session, user: User, first: date | None = None, last: date | None
     """Income, spending and own moves of the operations a list shows (days, account, bank): the screens read these
     figures instead of adding up the rows themselves (docs/architecture/sources-of-truth.md, step 8)."""
     stmt = select(eff_date, eff_amount, Transaction.user_kind, Transaction.savings_topup, Transaction.currency,
-                  is_cashflow()).where(Transaction.user_id == user.id, Transaction.voided.is_(False))
+                  is_cashflow(), Transaction.id).where(Transaction.user_id == user.id, Transaction.voided.is_(False))
     if bank:
         stmt = stmt.join(Account, Account.id == Transaction.account_id).where(Account.bank == bank)
     if account_id is not None:
@@ -122,7 +137,8 @@ def totals(db: Session, user: User, first: date | None = None, last: date | None
     if last:
         stmt = stmt.where(eff_date <= last)
     out = Totals()
-    for on, amount, kind, topup, currency, cashflow in db.execute(stmt).all():
+    extras = debt_extra(db, user)
+    for on, amount, kind, topup, currency, cashflow, tx_id in db.execute(stmt).all():
         v = in_tenge(db, amount, currency, on)
         if not cashflow:  # an own move: one transfer has two legs, the money that left an account is counted once
             if v is not None and v < 0:
@@ -133,5 +149,7 @@ def totals(db: Session, user: User, first: date | None = None, last: date | None
         elif is_income(kind, v, topup):
             out.income += v
         else:
-            out.expense += spending(kind, v, topup)
+            extra = extras.get(tx_id, 0)
+            out.debt_extra += extra
+            out.expense += spending(kind, v, topup, extra)
     return out

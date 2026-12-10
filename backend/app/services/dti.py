@@ -2,7 +2,8 @@
 (docs/architecture/sources-of-truth.md, SoT-005, SoT-007, SoT-009).
 
 The debt-to-income of a completed month is fact from the operations: loan and installment payments of the month
-(the credit category, in tenge at the rate of each day) over the income earned in that month
+(the credit category, in tenge at the rate of each day; of a payment linked to a loan only its planned part,
+services/loans, SoT-014) over the income earned in that month
 (services/analytics.is_received_income). The debts screen (/obligations/dti-history, /obligations/dti-payments) and
 the smart cards R081 and A004 read `months` / `month`, so a month shows one figure everywhere. A month is
 "incomplete" when its income is below half of the cautious expected income (the lower bound of each confirmed payout,
@@ -43,7 +44,8 @@ class Payment:
 class Month:
     key: str
     income: int = 0  # earned income of the month, minor units of tenge
-    debt: int = 0  # loan and installment payments of the month, minor units of tenge
+    debt: int = 0  # loan and installment payments of the month, minor units of tenge (planned parts only)
+    extra: int = 0  # early repayments of the month: they lower the debt, not the ability to pay (SoT-014)
     expected: int | None = None  # cautious expected monthly income; None when no payout is confirmed
     payments: list[Payment] = field(default_factory=list)
 
@@ -80,13 +82,14 @@ def expected_minor(db: Session, user) -> int | None:
 def months(db: Session, user, keys: list[str]) -> dict[str, Month]:
     """Debt-to-income of the months (keys "YYYY-MM"), from the operations of each month."""
     from app.models import Transaction
-    from app.services import analytics, fx
+    from app.services import analytics, fx, loans
     from app.services.accounts import eff_amount, eff_date, is_cashflow
     from app.services.ledger import add_months, month_key
 
     out = {k: Month(k) for k in keys}
     if not keys:
         return out
+    split = {p.transaction_id: p for p in loans.allocate(db, user)}
     expected = expected_minor(db, user)
     for m in out.values():
         m.expected = expected
@@ -104,8 +107,12 @@ def months(db: Session, user, keys: list[str]) -> dict[str, Month]:
         if analytics.is_received_income(kind, cat, v):
             m.income += v
         elif cat == "credit" and v < 0:
-            m.debt += -v
-            m.payments.append(Payment(tx_id, on, -v, merchant or ""))
+            part = split.get(tx_id)
+            planned = -v if part is None else min(-v, part.planned)  # a payment of a loan: its planned part
+            m.extra += -v - planned
+            if planned:
+                m.debt += planned
+                m.payments.append(Payment(tx_id, on, planned, merchant or ""))
     return out
 
 

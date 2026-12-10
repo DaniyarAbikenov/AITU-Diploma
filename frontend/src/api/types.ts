@@ -132,7 +132,7 @@ export interface ForecastQuality {
   intervalCoverage: Record<string, number>;
 }
 
-export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; prevIncome?: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
+export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; prevIncome?: number; debtExtra?: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
 
 export interface Insight { id: string; status: Status; title: string; why: string; action: string; to: string }
 
@@ -155,21 +155,32 @@ export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown"
 export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax" | "education" | "savings"; currency?: Currency; rate?: number; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null;
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax" | "education" | "savings"; currency?: Currency; rate?: number; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; /** the day `debtLeft` was typed for; GET /loans has the debt left now */ debtLeftOn?: string | null; principal?: number | null; interestRate?: number | null;
   /** savings: the own account it tops up (its top-ups pay the month) */ accountId?: string | null;
   /** the amount was guessed from irregular top-ups: «уточните сумму» */ amountEstimated?: boolean }
-export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { currency?: Currency; endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
+export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { currency?: Currency; endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; debtLeftOn?: string; principal?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }
 /** dti is null when the month has no usable income (no income, or far below the confirmed expected one). */
 export interface DtiPoint {
   month: string; dti: number | null; debt?: number; income?: number; expectedIncome?: number | null;
+  /** early loan repayments of the month: not in `debt` */ extra?: number;
   incomeSource?: "operations"; status?: "ok" | "no_income" | "incomplete_income" | "check"; payments?: number;
   /** The server's level of `dti` (services/dti), null without a ratio; the thresholds it uses. */
   level?: "ok" | "warn" | "risk" | null; okBelow?: number; riskFrom?: number;
 }
 /** Income, spending and own moves of the operations a list shows (GET /transactions/totals, same filters). */
-export interface TxTotals { income: number; expense: number; own: number; unconverted: number }
+export interface TxTotals { income: number; expense: number; own: number; unconverted: number; /** early loan repayments: not in expense */ debtExtra?: number }
+/** Loans and instalments (GET /loans, services/loans): every figure is the server's, in tenge. */
+export interface LoanPayment { transactionId: string; date: string; merchant: string; month: string; paid: number; planned: number; extra: number }
+export interface Loan {
+  id: string; name: string; kind: "credit" | "installment"; confirmed: boolean; payment: number; dayOfMonth: number;
+  principal?: number | null; interestRate?: number | null; debtTyped?: number | null; debtTypedOn?: string | null;
+  debtLeft?: number | null; debtEstimated?: boolean; plannedPaid: number; extraPaid: number; interest: number;
+  extraThisMonth: number; extraTotal: number; endsAt?: string | null; closesAt?: string | null; payments: LoanPayment[];
+}
+export interface UnassignedLoanPayment { transactionId: string; date: string; merchant: string; amount: number; loans: string[] }
+export interface Loans { items: Loan[]; debtLeft?: number | null; known: number; extraThisMonth: number; unassigned: UnassignedLoanPayment[] }
 export interface DtiPayment { id: string; date: string; merchant: string; amount: number }
 
 export interface IncomeSource {

@@ -378,7 +378,7 @@ def transaction_totals(date_from: date | None = None, date_to: date | None = Non
     """Income, spending and own moves of the operations GET /transactions lists with the same filters."""
     t = analytics.totals(db, u, date_from, date_to, account, bank)
     return TxTotalsOut(income=to_major(t.income), expense=to_major(t.expense), own=to_major(t.own),
-                       unconverted=t.unpriced)
+                       unconverted=t.unpriced, debtExtra=to_major(t.debt_extra))
 
 
 @router.get("/transactions", response_model=list[TransactionOut])

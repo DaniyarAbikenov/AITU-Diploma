@@ -41,6 +41,9 @@ from app.schemas import (
     IncomeSourceOut,
     IncomeSourcePatch,
     LinkCandidatesOut,
+    LoanOut,
+    LoanPaymentOut,
+    LoansOut,
     MatchPreviewIn,
     MatchPreviewItem,
     MatchPreviewOut,
@@ -59,8 +62,10 @@ from app.schemas import (
     PickReceiptIn,
     SavingsMaskIn,
     SavingsMaskOut,
+    UnassignedLoanPaymentOut,
 )
 from app.services import dti as dti_svc
+from app.services import loans as loans_svc
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
 from app.services import fx, income_links, matching
@@ -84,6 +89,8 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, detected=o.detected, categoryId=o.category_id,
                          debtLeft=None if o.debt_left_minor is None else to_major(o.debt_left_minor),
+                         debtLeftOn=None if o.debt_left_on is None else o.debt_left_on.isoformat(),
+                         principal=None if o.principal_minor is None else to_major(o.principal_minor),
                          interestRate=o.interest_rate, currency=o.currency or "KZT",
                          rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
@@ -134,7 +141,17 @@ def _tidy_debt(o: Obligation) -> None:
     if o.kind != "credit":
         o.interest_rate = None
     if o.kind not in ("credit", "installment"):
-        o.debt_left_minor = None
+        o.debt_left_minor = o.debt_left_on = o.principal_minor = None
+    elif o.debt_left_minor is None:
+        o.debt_left_on = None
+
+
+def _debt_day(u: User, value: str | None) -> date:
+    """The day a typed debt was true: today when not given; not in the future."""
+    day = as_of(u) if value is None else date.fromisoformat(value)
+    if day > as_of(u):
+        raise ApiError(422, "Остаток долга можно указать на сегодня или на прошедший день")
+    return day
 
 
 def _check_months(starts: str | None, ends: str | None) -> None:
@@ -224,6 +241,8 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
     o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount), currency=body.currency,
                    day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
                    debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
+                   debt_left_on=None if body.debtLeft is None else _debt_day(u, body.debtLeftOn),
+                   principal_minor=None if body.principal is None else to_minor(body.principal),
                    interest_rate=body.interestRate, sub_items=parts)
     if parts:
         o.amount_minor = sum(i["amount_minor"] for i in parts)
@@ -269,11 +288,17 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
     if "category" in sent:
         categories_svc.check(db, u.id, body.category)
         o.category_id = body.category
+    typed = o.debt_left_minor
     if "debtLeft" in sent:
         o.debt_left_minor = None if body.debtLeft is None else to_minor(body.debtLeft)
+    if body.debtLeftOn is not None or ("debtLeft" in sent and o.debt_left_minor != typed):  # the same debt keeps its day
+        # a new debt is true today unless the day is given; payments after that day lower it (services/loans)
+        o.debt_left_on = None if o.debt_left_minor is None else _debt_day(u, body.debtLeftOn)
+    if "principal" in sent:
+        o.principal_minor = None if body.principal is None else to_minor(body.principal)
     if "interestRate" in sent:
         o.interest_rate = body.interestRate
-    if sent & {"kind", "debtLeft", "interestRate"}:
+    if sent & {"kind", "debtLeft", "debtLeftOn", "principal", "interestRate"}:
         _tidy_debt(o)
     _apply_decision(o, body)
     matching.sync(db, u)
@@ -521,7 +546,8 @@ def dti_history(months: int = 12, u: User = Depends(current_user), db: Session =
     for m in dti_svc.months(db, u, keys).values():
         if not m.has_data:
             continue  # no data at all: a gap, not a 0 %
-        out.append(DtiPointOut(month=m.key, dti=m.ratio, debt=to_major(m.debt), income=to_major(m.income),
+        out.append(DtiPointOut(month=m.key, dti=m.ratio, debt=to_major(m.debt), extra=to_major(m.extra),
+                               income=to_major(m.income),
                                expectedIncome=None if m.expected is None else to_major(m.expected),
                                payments=len(m.payments), status=m.status,
                                level=None if m.ratio is None else dti_svc.level(m.ratio),
@@ -535,6 +561,55 @@ def dti_payments(month: Month, u: User = Depends(current_user), db: Session = De
     m = dti_svc.month(db, u, month)
     return [DtiPaymentOut(id=str(p.id), date=p.on.isoformat(), merchant=p.merchant, amount=to_major(p.amount))
             for p in m.payments]
+
+
+# ---- loans and instalments (services/loans)
+@router.get("/loans", response_model=LoansOut)
+def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Loans and instalments with the debt left, the planned and early parts of their payments, and the payments that
+    fit several loans and wait for the user's pick (POST /obligations/{id}/payments links one)."""
+    from app.services import plan_money as pm
+
+    month = month_key(as_of(u))
+    parts = loans_svc.allocate(db, u)
+    tx = {t.id: t for t in db.scalars(select(Transaction).where(
+        Transaction.id.in_([p.transaction_id for p in parts]))).all()} if parts else {}
+    obs = db.scalars(select(Obligation).where(Obligation.user_id == u.id, Obligation.rejected.is_(False),
+                                              Obligation.kind.in_(loans_svc.LOAN_KINDS)).order_by(Obligation.id)).all()
+    items, total, known, extra_month = [], 0, 0, 0
+    for o in obs:
+        b = loans_svc.balance(db, u, o, parts)
+        mine = sorted((p for p in parts if p.obligation_id == o.id), key=lambda p: (p.on, p.transaction_id), reverse=True)
+        pay = loans_svc.due_minor(db, u, o, month) or pm.ob_minor(db, o, month)
+        closes = None
+        if b.value is not None and (n := loans_svc.months_to_close(b.value, pay, o.interest_rate if o.kind == "credit" else 0)) is not None:
+            # this month's payment still to come counts as the first of them
+            start = as_of(u).replace(day=1) if not any(p.month == month and p.planned for p in mine) else add_months(as_of(u).replace(day=1), 1)
+            closes = None if n == 0 else month_key(add_months(start, n - 1))
+        this_month = sum(p.extra for p in mine if month_key(p.on) == month)
+        extra_month += this_month
+        if b.value is not None:
+            total, known = total + b.value, known + 1
+        items.append(LoanOut(
+            id=str(o.id), name=o.name, kind=o.kind, confirmed=o.confirmed, payment=to_major(pay), dayOfMonth=o.day_of_month,
+            principal=None if o.principal_minor is None else to_major(fx.kzt(db, o.principal_minor, o.currency)),
+            interestRate=o.interest_rate, debtTyped=None if b.checkpoint is None else to_major(b.checkpoint),
+            debtTypedOn=None if b.checkpoint_on is None else b.checkpoint_on.isoformat(),
+            debtLeft=None if b.value is None else to_major(b.value), debtEstimated=b.estimated,
+            plannedPaid=to_major(b.planned_paid), extraPaid=to_major(b.extra_paid), interest=to_major(b.interest),
+            extraThisMonth=to_major(this_month), extraTotal=to_major(sum(p.extra for p in mine)), endsAt=o.ends_at,
+            closesAt=closes,
+            payments=[LoanPaymentOut(transactionId=str(p.transaction_id), date=p.on.isoformat(),
+                                     merchant=(tx[p.transaction_id].merchant or "") if p.transaction_id in tx else "",
+                                     month=p.month, paid=to_major(p.paid), planned=to_major(p.planned),
+                                     extra=to_major(p.extra)) for p in mine[:24]]))
+    waiting = [UnassignedLoanPaymentOut(transactionId=str(x.transaction.id), date=tx_date(x.transaction).isoformat(),
+                                        merchant=x.transaction.merchant or "",
+                                        amount=to_major(matching.kzt_minor(db, x.transaction) or 0),
+                                        loans=[str(o.id) for o in x.loans])
+               for x in sorted(loans_svc.unassigned(db, u), key=lambda x: (tx_date(x.transaction), x.transaction.id), reverse=True)]
+    return LoansOut(items=items, debtLeft=to_major(total) if known else None, known=known,
+                    extraThisMonth=to_major(extra_month), unassigned=waiting)
 
 
 # ---- savings top-ups counted as spending
