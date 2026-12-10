@@ -382,7 +382,7 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
     txs = db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.internal.is_(False))).all()
     groups: dict[tuple[str, bool], list[Transaction]] = defaultdict(list)
     for t in txs:
-        groups[(t.merchant, t.amount_minor > 0)].append(t)
+        groups[(t.merchant, t.amount_minor > 0, t.currency or "KZT")].append(t)
     obligations = db.scalars(select(Obligation).where(Obligation.user_id == user.id)).all()
     incomes = db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id)).all()
     existing_ob = {o.name for o in obligations}  # rejected ones too: a "not mine" is never proposed again
@@ -394,7 +394,9 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
     masks = [r.pattern_key for r in matching.active_rules(db, user)]
     new_ob = new_in = 0
     newest = max((t.booked_on for t in txs), default=None)
-    for (merchant, is_income), items in groups.items():
+    for (merchant, is_income, currency), items in groups.items():
+        if currency != "KZT" and fx.factor(db, currency) is None:
+            continue  # a plan item in a currency without a rate is never created (SoT-008)
         min_months = 3
         if not is_income and items[0].category_id == "credit":
             # Loan payments change when a loan is replaced or topped up: take the amount cluster (+-3%) that repeats
@@ -414,11 +416,13 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
             continue
         day = days[len(days) // 2]
         category = items[0].category_id
-        if any(t.id in tied for t in items) or _same_as_planned(obligations if not is_income else incomes, median, day):
+        if any(t.id in tied for t in items) or _same_as_planned(obligations if not is_income else incomes, median, day,
+                                                                 currency):
             continue
         if is_income:
             if category == "income" and merchant not in existing_in:
-                db.add(IncomeSource(user_id=user.id, name=merchant, amount_minor=median, day_of_month=day, detected=True))
+                db.add(IncomeSource(user_id=user.id, name=merchant, amount_minor=median, day_of_month=day, detected=True,
+                                    currency=currency))
                 new_in += 1
             continue
         is_sub = any(h in merchant.lower() for h in SUBSCRIPTION_HINTS)
@@ -428,15 +432,17 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
             if merchant not in existing_ob and not covered:
                 ends = _installment_end(merchant)
                 db.add(Obligation(user_id=user.id, name=merchant, kind=_kind(merchant, "other" if is_sub else category),
-                                  amount_minor=median, day_of_month=day, ends_at=ends, detected=True))
+                                  amount_minor=median, day_of_month=day, ends_at=ends, detected=True, currency=currency))
                 new_ob += 1
     return new_ob, new_in
 
 
-def _same_as_planned(items, amount_minor: int, day: int) -> bool:
-    """A payment or an income the plan already has under another name: about the same amount (5 %) about the same
-    day (3 days). Rejected items do not count: they say what the user does not pay, not what the plan holds."""
-    return any(not getattr(x, "rejected", False) and abs(x.amount_minor - amount_minor) <= 0.05 * max(x.amount_minor, 1)
+def _same_as_planned(items, amount_minor: int, day: int, currency: str = "KZT") -> bool:
+    """A payment or an income the plan already has under another name: the same currency, about the same amount (5 %)
+    about the same day (3 days). Rejected items do not count: they say what the user does not pay, not what the plan
+    holds."""
+    return any(not getattr(x, "rejected", False) and (x.currency or "KZT") == currency
+               and abs(x.amount_minor - amount_minor) <= 0.05 * max(x.amount_minor, 1)
                and abs(x.day_of_month - day) <= 3 for x in items)
 
 

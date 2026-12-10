@@ -7,6 +7,7 @@ Two rules, one owner (docs/architecture/sources-of-truth.md, SoT-002):
 - an event (an operation, a payment made, a payout received) is worth tenge at the rate of its day: `event_kzt`;
 - a state now (a balance, a plan item still ahead) is worth tenge at the latest rate: `now_kzt`.
 Both answer None when the currency has no rate at all: the caller decides what "unknown" means for it, never 0."""
+import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
@@ -17,6 +18,7 @@ from app.core.config import as_of, settings
 from app.models import FxRate, FxRateHistory, MacroSeries
 
 SUPPORTED = ("KZT", "USD", "EUR", "RUB")
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -115,12 +117,17 @@ def factor(db: Session, currency: str) -> float | None:
 
 
 def kzt(db: Session, minor: int, currency: str | None) -> int:
-    """Minor units of a plan item in tenge. Without a rate the amount is not known in tenge and counts as 0: creating an
-    item in a currency without a rate is refused (`require_rate`), so this is only a safety net."""
-    if not currency or currency == "KZT":
-        return minor
-    f = factor(db, currency)
-    return 0 if f is None else round(minor * f)
+    """Minor units of a plan item (a payment, an income, a planned item) in tenge at the latest rate.
+
+    A plan item in a currency without a rate does not exist: every way to create one or to change its currency asks
+    for the rate (`require_rate`; the detected payments skip such a currency), and rates are never deleted
+    (SoT-008, tests/test_sources_of_truth.py). Should one appear anyway, it is a data error: it is written to the error
+    log and the amount counts as 0, the screens do not change."""
+    v = now_kzt(db, minor, currency)
+    if v is None:
+        log.error("plan item in %s without an official rate: its amount counts as 0 ₸", currency)
+        return 0
+    return v
 
 
 def require_rate(db: Session, currency: str) -> None:

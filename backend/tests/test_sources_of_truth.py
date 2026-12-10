@@ -20,7 +20,7 @@ from app.engine import forecast, income_model, resilience, spend_models
 from app.insights import settings as insight_settings
 from app.insights.evaluators.plan import r041
 from app.insights.snapshot import Snapshot
-from app.models import FxRateHistory, User
+from app.models import FxRateHistory, Obligation, User
 from app.parsers.base import ParsedRow, ParsedStatement
 from app.routers import money_plan as money_plan_router
 from app.schemas import TxKind
@@ -307,12 +307,45 @@ def test_only_the_owners_read_raw_rates():
     assert copies == []
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 5b: fx.kzt (amounts of payments, incomes and planned items) still "
-                                       "turns a currency without any rate into 0 ₸; how the plan shows such an item "
-                                       "is the owner's decision")
-def test_a_plan_item_without_a_rate_is_not_zero():
+# ---- a plan item in a currency without a rate does not exist (the owner's decision, SoT-008)
+
+PLAN_ITEMS = [("/obligations", {"name": "Netflix", "kind": "subscription", "amount": 10, "dayOfMonth": 5}),
+              ("/income-sources", {"name": "Фриланс", "amount": 500, "dayOfMonth": 10}),
+              ("/planned-payments", {"name": "Отпуск", "amount": 300, "dueOn": "2026-12-01"})]
+
+
+@pytest.mark.parametrize("path, body", PLAN_ITEMS)
+def test_a_plan_item_cannot_be_created_or_moved_into_a_currency_without_a_rate(client, new_user, path, body):
     with SessionLocal() as db:
-        assert fx.kzt(db, 1_000_00, "JPY") is None
+        assert fx.factor(db, "RUB") is None  # the tests publish USD and EUR only
+    assert client.post(f"{API}{path}", headers=new_user, json={**body, "currency": "RUB"}).status_code == 422
+    item = client.post(f"{API}{path}", headers=new_user, json=body)
+    assert item.status_code == 201, item.text
+    r = client.patch(f"{API}{path}/{item.json()['id']}", headers=new_user, json={"currency": "RUB"})
+    assert r.status_code == 422
+    got = next(x for x in client.get(f"{API}{path}", headers=new_user).json() if x["id"] == item.json()["id"])
+    assert got["currency"] == "KZT"
+
+
+def test_detected_payments_keep_their_currency_and_skip_one_without_a_rate(client, person):
+    """A payment found in the statements is proposed in the currency it is paid in (it was stored as tenge with the
+    dollar amount), and never in a currency without a rate."""
+    _, email = person
+    rows = {"USD": [ParsedRow(date(2026, m, 7), -15_99, "Netflix.com", currency="USD") for m in (7, 8, 9)],
+            "RUB": [ParsedRow(date(2026, m, 9), -299_00, "Yandex Plus", currency="RUB") for m in (7, 8, 9)]}
+    with SessionLocal() as db:
+        u = _user(db, email)
+        for cur, ops in rows.items():
+            import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name=f"Kaspi {cur}", currency=cur, rows=ops))
+        found = {o.name: (o.currency, o.amount_minor) for o in db.query(Obligation).filter_by(user_id=u.id, detected=True)}
+    assert found.get("Netflix.com") == ("USD", 15_99)
+    assert "Yandex Plus" not in found
+
+
+def test_a_plan_item_without_a_rate_is_a_logged_error_not_a_silent_zero(caplog):
+    with SessionLocal() as db, caplog.at_level("ERROR", logger="app.services.fx"):
+        assert fx.kzt(db, 1_000_00, "JPY") == 0
+    assert any("JPY" in r.getMessage() and r.levelname == "ERROR" for r in caplog.records)
 
 
 # ---- debt-to-income: one set of thresholds
