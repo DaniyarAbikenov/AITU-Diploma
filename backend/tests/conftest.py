@@ -49,3 +49,44 @@ def new_user(client):
     r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Тест"})
     assert r.status_code == 201, r.text
     return {"Authorization": f"Bearer {r.cookies['session']}"}
+
+
+# Exchange rates are global (not per user) and the database is shared by every test of a worker, so a rate one test
+# stores would change the tenge of another test's operations depending on the order the tests run in (pytest -n
+# spreads them over workers differently from run to run). Every test starts from the rates the session started with.
+def _rate_tables():
+    from app.models import FxRate, FxRateHistory, MacroSeries
+
+    return ((FxRate.__table__, None), (FxRateHistory.__table__, None),
+            (MacroSeries.__table__, MacroSeries.__table__.c.code == "usdkzt"))
+
+
+def _rates_snapshot(db):
+    from sqlalchemy import select
+
+    out = []
+    for table, where in _rate_tables():
+        q = select(table) if where is None else select(table).where(where)
+        out.append(sorted((tuple(r) for r in db.execute(q)), key=repr))
+    return out
+
+
+@pytest.fixture(autouse=True)
+def _rates_as_the_session_started():
+    from sqlalchemy import inspect
+
+    from app.core.db import SessionLocal
+
+    with SessionLocal() as db:
+        before = _rates_snapshot(db) if inspect(db.get_bind()).has_table("fx_rates") else None
+    yield
+    if before is None:  # the app has not created its tables yet (no client in this worker so far)
+        return
+    with SessionLocal() as db:
+        if _rates_snapshot(db) == before:
+            return
+        for (table, where), rows in zip(_rate_tables(), before, strict=True):
+            db.execute(table.delete() if where is None else table.delete().where(where))
+            if rows:
+                db.execute(table.insert(), [dict(zip(table.c.keys(), r, strict=True)) for r in rows])
+        db.commit()

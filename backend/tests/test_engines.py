@@ -118,11 +118,14 @@ NBK_ARCHIVE = """<?xml version="1.0" encoding="utf-8"?><rates><date>{day}</date>
 <item><title>USD</title><description>{rate}</description><quant>1</quant></item></rates>"""
 
 
-def test_nbk_refresh_replaces_demo_points(client):
+def test_nbk_refresh_replaces_demo_points(client, monkeypatch):
     from app.core.db import SessionLocal
     from app.models import MacroSeries
     from app.services import nbk
 
+    # the archive requests for the days of foreign operations depend on what other tests of this worker imported;
+    # they have their own test (tests/test_fx_date_tz.py), here only the monthly points are counted
+    monkeypatch.setattr(nbk, "backfill", lambda db, get: 0)
     asked = []
 
     def get(url):
