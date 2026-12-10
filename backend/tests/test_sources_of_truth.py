@@ -610,3 +610,19 @@ def test_the_stress_cushion_and_the_index_cushion_start_from_the_same_money(clie
     assert "На отпуск" not in json.dumps(trace, ensure_ascii=False)
     # the same money over the same monthly expenses: the index's runway and the cushion agree on whole months
     assert int(cushion["monthsCash"]) == int(idx["runwayMonths"]) == 3
+
+
+def test_one_model_of_the_cash_gap():
+    """SoT-018: the chance of a cash gap and every "what if" come from engine/montecarlo alone. The month model of
+    stress/ is left only for the cushion with property; it has no gap statistics and no router reads it."""
+    app = Path(__file__).resolve().parents[1] / "app"
+    engine_src = (app / "stress" / "engine.py").read_text(encoding="utf-8")
+    assert "def gap_stats" not in engine_src and "def draw" not in engine_src
+    month_model = {p.relative_to(app).as_posix() for p in app.rglob("*.py")
+                   if re.search(r"from app\.stress import .*\bengine\b|stress\.engine", p.read_text(encoding="utf-8"))}
+    assert month_model <= {"stress/service.py"}
+    routers = "".join(p.read_text(encoding="utf-8") for p in (app / "routers").glob("*.py"))
+    assert "app.stress" not in routers and "scenario_catalog import calc" not in routers
+    for owner in ("services/plan_summary.py", "services/decisions.py"):
+        src = (app / owner).read_text(encoding="utf-8")
+        assert "mc.simulate(" in src and "app.stress" not in src
