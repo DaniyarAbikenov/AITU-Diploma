@@ -89,6 +89,7 @@ class Context:
     spend_model: str = spend_models.DEFAULT  # the everyday-spending method (engine/spend_models.py)
     recurring: list = field(default_factory=list)  # regular payments outside the plan with their days (engine/recurring.py)
     macro: object | None = None  # published inflation and dollar rate for the spending methods (engine/external.py)
+    unpriced: int = 0  # operations in a currency without any rate: not in `txs` (unknown in tenge, not 0)
     calibrate: bool = True  # widen and centre the bands by the backtest's factors (engine/calibration.py)
 
     @property
@@ -183,14 +184,21 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
         select(eff_date, eff_amount, Transaction.category_id, Transaction.id, Transaction.currency, Transaction.merchant).where(
             Transaction.user_id == user.id, is_cashflow(), eff_date >= horizon_start, eff_date <= as_of)
     ).all()
-    txs = [Tx(r[0], _tenge(db, r[1], r[4], r[0]) / 100, r[2], r[3] in linked, r[4], r[5] or "") for r in rows]
+    # an operation in a currency without any rate is not known in tenge: left out and counted, never read as 0 ₸
+    txs, unpriced = [], 0
+    for on, amount, cat, tx_id, currency, merchant in rows:
+        v = fx.event_kzt(db, amount, currency, on)
+        if v is None:
+            unpriced += 1
+        else:
+            txs.append(Tx(on, v / 100, cat, tx_id in linked, currency, merchant or ""))
     cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
     balance, fx_cash = _balance_kzt(db, user, as_of, accounts)
     ctx = Context(
         as_of=as_of, balance=balance / 100, fx_cash=fx_cash / 100, obligations=obligations, incomes=incomes,
         txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
-        cpi_now=cpi.value if cpi else 9.0, payouts=payouts,
+        cpi_now=cpi.value if cpi else 9.0, payouts=payouts, unpriced=unpriced,
     )
     _fill_variable_spend(ctx)
     ctx.uncovered_fixed = uncovered_fixed(ctx)
@@ -241,17 +249,6 @@ def _rule_amount(db: Session, user: User, o: Obligation, as_of: date) -> float:
     if c is not None and c.amount is not None:
         return float(c.amount)
     return pm.ob_minor(db, o, month_key(as_of)) / 100
-
-
-def _tenge(db: Session, minor: int, currency: str, day: date) -> int:
-    """An operation in tenge: foreign money by the official rate of its day, else by the current one (never dropped)."""
-    if currency == "KZT":
-        return minor
-    rate = fx.rate_on(db, currency, day)
-    if rate is None:
-        now = fx.latest(db, currency)
-        rate = now.rate if now else 0.0
-    return round(minor * rate)
 
 
 def _balance_kzt(db: Session, user: User, as_of: date, accounts: list[Account]) -> tuple[int, int]:

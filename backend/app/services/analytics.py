@@ -68,10 +68,8 @@ def received_income(db: Session, user: User, first: date, last: date) -> int:
 
 
 def in_tenge(db: Session, amount: int, currency: str | None, on: date) -> int | None:
-    if not currency or currency == "KZT":
-        return amount
-    f = fx.factor_on(db, currency, on)
-    return None if f is None else round(amount * f)
+    """An operation in tenge: the owner's rule for events (services/fx.event_kzt)."""
+    return fx.event_kzt(db, amount, currency, on)
 
 
 def months(db: Session, user: User, keys: set[str]) -> dict[str, MonthTotals]:

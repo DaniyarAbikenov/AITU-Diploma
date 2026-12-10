@@ -43,14 +43,7 @@ def everyday_ops(s: Snapshot, start: date, end: date) -> list[tuple[date, int | 
             continue
         if m and any(n in m or m in n for n in names):
             continue
-        v: int | None = -s.amount(t)
-        if t.currency != "KZT":
-            rate = fx.rate_on(s.db, t.currency, d)
-            if rate is None:
-                now = fx.latest(s.db, t.currency)
-                rate = now.rate if now else None
-            v = None if rate is None else round(v * rate)
-        out.append((d, v, t.currency))
+        out.append((d, fx.event_kzt(s.db, -s.amount(t), t.currency, d), t.currency))
     return out
 
 

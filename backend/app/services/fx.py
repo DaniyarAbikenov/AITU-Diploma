@@ -1,7 +1,12 @@
 """Official exchange rates (nationalbank.kz) and conversion of foreign-currency money to tenge.
 
 Money of every account stays in its own currency (integer minor units of that currency). Tenge equivalents are
-derived at read time from the latest official rate and are never stored back; see docs/decisions.md."""
+derived at read time and are never stored back; see docs/decisions.md.
+
+Two rules, one owner (docs/architecture/sources-of-truth.md, SoT-002):
+- an event (an operation, a payment made, a payout received) is worth tenge at the rate of its day: `event_kzt`;
+- a state now (a balance, a plan item still ahead) is worth tenge at the latest rate: `now_kzt`.
+Both answer None when the currency has no rate at all: the caller decides what "unknown" means for it, never 0."""
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
@@ -80,6 +85,23 @@ def convert_on(db: Session, minor: int, source: str, target: str, day: date) -> 
     """Minor units of one currency in another at the official rates of `day` (through tenge)."""
     a, b = factor_on(db, source, day), factor_on(db, target, day)
     return None if a is None or not b else round(minor * a / b)
+
+
+def event_kzt(db: Session, minor: int, currency: str | None, day: date) -> int | None:
+    """Minor units of an event of `day` in tenge at the rate of that day (the latest one when the history does not
+    reach back); None when the currency has no rate at all."""
+    if not currency or currency == "KZT":
+        return minor
+    f = factor_on(db, currency, day)
+    return None if f is None else round(minor * f)
+
+
+def now_kzt(db: Session, minor: int, currency: str | None) -> int | None:
+    """Minor units of something held or due now in tenge at the latest rate; None when the currency has no rate."""
+    if not currency or currency == "KZT":
+        return minor
+    f = factor(db, currency)
+    return None if f is None else round(minor * f)
 
 
 def to_kzt_minor(amount_minor: int, rate: Rate | None) -> int | None:

@@ -24,7 +24,7 @@ from app.models import FxRateHistory, User
 from app.parsers.base import ParsedRow, ParsedStatement
 from app.routers import money_plan as money_plan_router
 from app.schemas import TxKind
-from app.services import analytics, dti, fx, ledger
+from app.services import analytics, dti, fx, ledger, matching
 from app.services import money_plan as money_plan_svc
 from app.services.imports import import_statement
 from tests.conftest import API
@@ -221,22 +221,68 @@ def test_an_operation_converts_alike_in_every_consumer(client, person):
     with SessionLocal() as db:
         u = _user(db, email)
         s = Snapshot(db, u)
-        for t in [t for t in s.transactions if t.currency == "USD"]:
+        ctx = ledger.build_context(db, u, as_of())
+        usd = [t for t in s.transactions if t.currency == "USD"]
+        assert usd
+        for t in usd:
             day, amount = s.day(t), s.amount(t)
             owner = round(amount * fx.factor_on(db, "USD", day))
+            assert fx.event_kzt(db, amount, "USD", day) == owner
             assert analytics.in_tenge(db, amount, "USD", day) == owner
             assert s.tenge(t) == owner
-            assert ledger._tenge(db, amount, "USD", day) == owner
+            assert matching.kzt_minor(db, t) == -owner
+            assert [x.amount for x in ctx.txs if x.on == day and x.currency == "USD"] == [owner / 100]
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 5: fx.kzt and ledger._tenge turn a currency without any rate into "
-                                       "0 tenge; the owner answers None (unknown, counted as unpriced)")
-def test_no_conversion_turns_a_missing_rate_into_zero():
+def test_a_state_now_converts_at_the_latest_rate(september_rate):
+    with SessionLocal() as db:
+        assert fx.now_kzt(db, 100_00, "USD") == round(100_00 * fx.factor(db, "USD")) == 470_00 * 100
+        assert fx.now_kzt(db, 100_00, "KZT") == 100_00
+
+
+def test_no_event_conversion_turns_a_missing_rate_into_zero():
     with SessionLocal() as db:
         assert fx.factor(db, "JPY") is None  # no rate was ever published in the tests
+        assert fx.event_kzt(db, 1_000_00, "JPY", SEPT[0]) is None
+        assert fx.now_kzt(db, 1_000_00, "JPY") is None
         assert analytics.in_tenge(db, 1_000_00, "JPY", SEPT[0]) is None
+
+
+def test_the_engine_leaves_out_an_operation_without_a_rate(client):
+    """The forecast and the resilience index do not read an operation without any rate as 0 ₸: it is left out and
+    counted, as the month totals count it in `unpriced`."""
+    email = f"sot-{uuid.uuid4().hex[:8]}@example.com"
+    r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Т"})
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
+    try:
+        with SessionLocal() as db:
+            assert fx.factor(db, "RUB") is None  # the tests publish USD and EUR only
+            u = _user(db, email)
+            import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi RUB", currency="RUB", rows=[
+                ParsedRow(date(2026, 9, 10), -5_000_00, "Магазин", currency="RUB")]))
+            ctx = ledger.build_context(db, u, as_of())
+            assert ctx.unpriced == 1 and [t for t in ctx.txs if t.currency == "RUB"] == []
+            assert analytics.month(db, u, "2026-09").unpriced == 1
+    finally:
+        assert client.post(f"{API}/me/delete-account", headers=h, json={"password": "secret-test-12"}).status_code == 200
+
+
+def test_only_the_owners_read_raw_rates():
+    """Conversions go through services/fx (events and states) or services/accounts (the balance of an account with its
+    rate and revaluation); a copy of the "rate of the day, else the latest" rule elsewhere is a new source of truth."""
+    app_dir = Path(analytics.__file__).resolve().parents[1]
+    allowed = {"services/fx.py", "services/nbk.py", "services/accounts.py"}
+    copies = [str(p.relative_to(app_dir)) for p in app_dir.rglob("*.py") if str(p.relative_to(app_dir)) not in allowed
+              and re.search(r"\brate_on\(|fx\.latest\(", p.read_text(encoding="utf-8"))]
+    assert copies == []
+
+
+@pytest.mark.xfail(strict=True, reason="plan step 5b: fx.kzt (amounts of payments, incomes and planned items) still "
+                                       "turns a currency without any rate into 0 ₸; how the plan shows such an item "
+                                       "is the owner's decision")
+def test_a_plan_item_without_a_rate_is_not_zero():
+    with SessionLocal() as db:
         assert fx.kzt(db, 1_000_00, "JPY") is None
-        assert ledger._tenge(db, 1_000_00, "JPY", SEPT[0]) is None
 
 
 # ---- debt-to-income: one set of thresholds

@@ -372,7 +372,7 @@ flowchart LR
    | ~~`test_one_list_of_income_types` — `RECEIVED_KINDS` ≠ `INCOME_KINDS` (нет `income_interest`)~~ | 2 ✅ |
    | ~~`test_debt_ratio_thresholds_agree_between_the_index_and_the_screen` — 20/35 % против 30/50 %~~ | 3 ✅ |
    | ~~`test_month_result_card_r041_equals_the_overview` — R041 не видит доход в валюте~~ | 4 ✅ |
-   | `test_no_conversion_turns_a_missing_rate_into_zero` — `fx.kzt`, `ledger._tenge` дают 0 без курса | 5 |
+   | ~~`test_no_conversion_turns_a_missing_rate_into_zero` — `fx.kzt`, `ledger._tenge` дают 0 без курса~~ → разделён: события ✅ (5а), `test_a_plan_item_without_a_rate_is_not_zero` — `fx.kzt` для статей плана | 5б |
    | `test_engine_month_totals_equal_the_overview` — `ledger.monthly_totals` не видит тип «Зарплата» | 6 |
    | фронтенд `it.fails`: возврат с типом «Расход» считается доходом в `monthTotals` | 8 |
 2. ✅ **Один список типов дохода** (низкий; сделано 2026-12-10). Владелец — `services/analytics.py`:
@@ -404,8 +404,20 @@ flowchart LR
    `tests/test_signals.py`: `test_r041_is_the_overview_month_in_every_currency`,
    `test_a001_counts_spending_in_another_currency`, `test_r043_counts_spending_in_another_currency`,
    `test_r082_counts_a_debt_payment_in_another_currency` (на коде до шага все четыре падают).
-5. **Сжать `fx.py` до двух правил** (средний). Ввести `event_kzt` / `now_kzt`, сделать алиасы, заменить
-   `ledger._tenge` и `Snapshot.kzt_minor`; `fx.kzt` перестаёт возвращать 0 (вызывающие обрабатывают `None`).
+5. **Сжать `fx.py` до двух правил** (средний).
+   - ✅ **5а — события и состояния** (сделано 2026-12-10). В `services/fx.py` два правила владельца: `event_kzt`
+     (курс дня события, иначе последний) и `now_kzt` (последний курс); оба без курса отвечают `None`.
+     `analytics.in_tenge` стал обёрткой над `event_kzt`; копии правила «курс дня, иначе последний» удалены из
+     `ledger._tenge` (функция удалена), `matching.kzt_minor`, `money_plan` (повседневные траты по дням);
+     `Snapshot.kzt_minor` читает `now_kzt`; приток месяца связанной цели (`goals.linked`) — по курсу дня каждой
+     операции, а не по последнему. Движок: операция без курса больше не превращается в 0 ₸ — она не попадает в
+     `Context.txs` и считается в `Context.unpriced` (как `unpriced` итогов месяца). Сырые курсы (`rate_on`,
+     `fx.latest`) читают только `fx.py`, `nbk.py` и `accounts.py` (остаток счёта с переоценкой) — это сторожит
+     `test_only_the_owners_read_raw_rates`.
+   - **5б — статьи плана без курса** (ждёт решения владельца). `fx.kzt` (суммы платежей, доходов, разовых статей)
+     и поле `rate` в ответах API без курса дают 0. Создание статьи без курса запрещено (`require_rate`), курсы не
+     удаляются, поэтому путь почти недостижим; как показывать такую статью, если она всё же появится, — продуктовое
+     решение. Инвариант `test_a_plan_item_without_a_rate_is_not_zero` остаётся `xfail(strict=True)`.
 6. **`tx_kind.classify` и `kind` в `ledger.Tx`** (средний). `monthly_totals` и `spend_models.series` переходят на тип;
    backtest прогноза до и после (`evaluation/`, см. память «Forecast evaluation»).
 7. **`services/dti.py`** (средний). Перенести `_dti_rows`, R081, A004; плановый КДН индекса переименовать.

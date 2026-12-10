@@ -94,7 +94,7 @@ class Snapshot:
         return out
 
     def kzt_minor(self, amount_minor: int, currency: str) -> int | None:
-        return fx.to_kzt_minor(amount_minor, fx.latest(self.db, currency))
+        return fx.now_kzt(self.db, amount_minor, currency)
 
     def available_kzt_minor(self, a: Account) -> int:
         v = self.account_views[a.id]

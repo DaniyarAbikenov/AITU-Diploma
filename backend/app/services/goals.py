@@ -132,9 +132,10 @@ def linked(db: Session, g, today: date) -> Linked | None:
     first = today.replace(day=1)
     rows = db.scalars(select(Transaction).where(Transaction.user_id == g.user_id, Transaction.account_id == a.id,
                                                 Transaction.voided.is_(False)))
-    native = sum(tx_amount(t) for t in rows if first <= tx_date(t) <= today and not _interest(t))
-    r = fx.latest(db, a.currency)
-    month = round(native * r.rate) if r is not None else 0
+    # every inflow is an event: in tenge at the rate of its day (services/fx.event_kzt); without any rate the month is
+    # not known in tenge and stays 0, as the account's balance then shows "unknown" too
+    month = sum(fx.event_kzt(db, tx_amount(t), t.currency, tx_date(t)) or 0
+                for t in rows if first <= tx_date(t) <= today and not _interest(t))
     return Linked(a, balance, info.balanceAsOf, month)
 
 
