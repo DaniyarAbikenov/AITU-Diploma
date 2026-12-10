@@ -454,6 +454,9 @@ export const ru = {
     added: (n: number) => `Добавлено операций: ${n}`,
     none: "Новых операций нет: все операции этой выписки уже были загружены раньше.",
     review: (n: number) => `Требуют проверки категории: ${n}`,
+    /** Rows of the statement that could not be read: the rest went in, the reasons follow. */
+    skipped: (n: number) => `Не загружено строк: ${n}. Остальные операции загружены, причины ниже.`,
+    duplicates: (n: number) => `Уже были загружены раньше: ${n}`,
     period: (a: string, b: string) => `Период выписки: ${a} — ${b}`,
     again: "Загрузить ещё",
     howTo: "Как скачать выписку в Kaspi",

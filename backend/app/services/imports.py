@@ -9,6 +9,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.catalog import SUBSCRIPTION_HINTS
+from app.core.config import as_of as app_today
 from app.engine.categorization import Categorized, categorize
 from app.models import (
     Account,
@@ -215,6 +216,25 @@ def backfill_deposit_moves(db: Session) -> int:
     return fixed
 
 
+MAX_AMOUNT_MINOR = 10**14  # 1 trillion: the bound of every amount the user can type
+MAX_WARNINGS = 50
+
+
+def row_problem(row, today: date) -> str | None:
+    """Why a parsed row cannot be imported, or None when it can."""
+    if not isinstance(row.booked_on, date) or row.booked_on.year < 2000 or (row.booked_on - today).days > 31:
+        return "дата не распознана или вне допустимого периода"
+    if not isinstance(row.amount_minor, int) or isinstance(row.amount_minor, bool):
+        return "сумма не распознана"
+    if row.amount_minor == 0:
+        return "нулевая сумма"
+    if abs(row.amount_minor) > MAX_AMOUNT_MINOR:
+        return "сумма вне допустимых границ"
+    if not (isinstance(row.currency, str) and len(row.currency) == 3 and row.currency.isalpha()):
+        return "не распознана валюта"
+    return None
+
+
 def review_reason(cat: Categorized) -> str | None:
     if not cat.needs_review:
         return None
@@ -232,17 +252,26 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     rules = user_rules(db, user)
     kind_rules = user_kind_rules(db, user)
     seen: Counter = Counter()
-    added = review = 0
+    added = review = skipped = duplicates = 0
     dates = []
-    for row in parsed.rows:
+    today = app_today(user)
+    for n, row in enumerate(parsed.rows, 1):
+        problem = row_problem(row, today)
+        if problem:
+            # one bad row does not stop the statement: it is left out and named in the report
+            skipped += 1
+            when = row.booked_on.isoformat() if isinstance(row.booked_on, date) else "без даты"
+            parsed.warnings.append(f"Строка {n} ({when}): {problem}, строка пропущена")
+            continue
         base = (row.booked_on, row.amount_minor, row.ref or row.merchant)
         seq = seen[base]
         seen[base] += 1
         key = dedup_key(user.id, acc.id, row, seq)
         dates.append(row.booked_on)
         if db.scalar(select(Transaction.id).where(Transaction.user_id == user.id, Transaction.dedup_key == key)):
+            duplicates += 1
             continue
-        merchant = fit(row.merchant, Transaction.merchant)
+        merchant = fit(row.merchant or "Без описания", Transaction.merchant)
         cat = categorize(merchant, rules)
         if row.category and cat.source != "user":
             cat = Categorized(row.category, "model", False)
@@ -254,7 +283,8 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
                            deal_ref=fit(row.deal, Transaction.deal_ref), dedup_key=key))
         added += 1
         review += cat.needs_review
-    batch.parsed, batch.needs_review = added, review
+    batch.parsed, batch.needs_review, batch.skipped, batch.duplicates = added, review, skipped, duplicates
+    batch.warnings = parsed.warnings[:MAX_WARNINGS] or None
     if parsed.period_from and parsed.period_to:
         batch.period_from, batch.period_to = parsed.period_from, parsed.period_to
     elif dates:

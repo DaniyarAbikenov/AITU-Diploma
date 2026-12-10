@@ -197,6 +197,10 @@ class ImportBatch(Base):
     needs_review: Mapped[int] = mapped_column(Integer, default=0)
     period_from: Mapped[date | None] = mapped_column(Date, nullable=True)
     period_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # rows of the statement that could not be imported (a bad date or amount) and rows already loaded before
+    skipped: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    duplicates: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    warnings: Mapped[list | None] = mapped_column(JSON, nullable=True)  # the import report, at most 50 lines
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

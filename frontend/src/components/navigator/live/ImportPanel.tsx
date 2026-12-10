@@ -122,6 +122,8 @@ export function ImportPanel({
     onDone?.({
       ...last,
       parsed: reports.reduce((s, r) => s + r.parsed, 0),
+      skipped: reports.reduce((s, r) => s + (r.skipped ?? 0), 0),
+      duplicates: reports.reduce((s, r) => s + (r.duplicates ?? 0), 0),
       status: reports.length < ready.length ? "failed" : last.status,
       warnings: reports.flatMap((r) => r.warnings ?? []),
     });
@@ -340,6 +342,8 @@ function ItemBody({
         <p className="nav-small">
           {t.review(r.needsReview)} · {t.period(formatDay(r.period.from), formatDay(r.period.to))}
         </p>
+        {!!r.parsed && !!r.duplicates && <p className="nav-small">{t.duplicates(r.duplicates)}</p>}
+        {!!r.skipped && <p className="nav-small nav-danger">{t.skipped(r.skipped)}</p>}
         {r.warnings?.map((w) => (
           <p key={w} className="nav-small nav-danger">
             {w}

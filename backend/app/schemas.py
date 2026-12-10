@@ -349,6 +349,8 @@ class ImportReportOut(BaseModel):
     period: dict[str, str]
     bank: str
     warnings: list[str] = []
+    skipped: int = 0  # rows that could not be imported (named in warnings); the rest went in
+    duplicates: int = 0  # rows loaded before: not added twice
     accountId: str | None = None
     accountName: str | None = None
 

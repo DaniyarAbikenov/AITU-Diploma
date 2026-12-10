@@ -607,7 +607,8 @@ def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None
     acc = db.get(Account, b.account_id) if db is not None and b.account_id else None
     return ImportReportOut(id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
                            period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
-                           warnings=warnings or [], accountId=str(acc.id) if acc else None,
+                           warnings=warnings or b.warnings or [], skipped=b.skipped or 0, duplicates=b.duplicates or 0,
+                           accountId=str(acc.id) if acc else None,
                            accountName=acc.name if acc else None)
 
 
