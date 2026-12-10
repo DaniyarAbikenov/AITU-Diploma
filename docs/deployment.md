@@ -140,7 +140,7 @@ POSTGRES_PASSWORD=$(openssl rand -hex 32)
 EOF_ENV
 ```
 
-Туда же добавьте публичный ключ бэкапов `BACKUP_AGE_RECIPIENT` (см. «Бэкапы»). Без него деплой останавливается.
+Туда же можно добавить публичный ключ бэкапов `BACKUP_AGE_RECIPIENT` (см. «Бэкапы»). Без него бэкапы пишутся незашифрованными (`*.dump`), как раньше.
 
 `CORS_ORIGINS` (`https://PUBLIC_HOST`), `APP_ENV=production` и `TRUSTED_PROXY=1` задаёт `docker-compose.prod.yml`, а `VITE_APP_ENV=production` — сборка образа в workflow. Пароль БД применяется при первом создании тома, потом менять его только внутри PostgreSQL.
 
