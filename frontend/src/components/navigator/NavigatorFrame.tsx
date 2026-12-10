@@ -13,6 +13,7 @@ import { demoEnabled } from "@/lib/env";
 import { signOut, useSession } from "@/lib/auth";
 import { InstallButton } from "./InstallPrompt";
 import { useFocusTarget } from "./url-state";
+import { RateWidget } from "./RateWidget";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
@@ -217,6 +218,7 @@ export function NavigatorFrame({
       </aside>
       <div className="nav-workspace">
         <header className="nav-modebar">
+          <RateWidget />
           {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
           {demoEnabled() && (
             <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">

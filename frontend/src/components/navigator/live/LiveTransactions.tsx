@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PersonalInflation } from "./PersonalInflation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Upload } from "lucide-react";
 import { q } from "@/api/client";
@@ -306,6 +307,7 @@ export function LiveTransactions({
             <ReviewPanel notify={notify} />
             <RulesPanel notify={notify} />
             <CategoriesPanel notify={notify} />
+            <PersonalInflation />
           </>
         }
       />
