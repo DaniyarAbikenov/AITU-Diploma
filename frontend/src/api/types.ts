@@ -106,6 +106,7 @@ export interface ImportUndo {
   operations: number; /** the person changed them */ edited: number; /** tied to a payment, an income or a goal */ linked: number;
   /** sides of a transfer pair: the other side stays */ transfers: number; /** the balance from the statement leaves */ checkpoint: boolean;
   /** the import created the account and nothing else is in it */ removesAccount: boolean;
+  /** made before 2026-12-10: the balance and the account link are put back by a rule, worth checking */ legacy?: boolean;
 }
 export interface AccountDeleteResult { operations: number; mode: "none" | "detach" | "move" | "delete"; dissolvedTransfers: number }
 

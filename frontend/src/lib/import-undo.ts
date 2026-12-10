@@ -12,6 +12,7 @@ export function undoLines(u: ImportUndo): string[] {
     ...(u.transfers ? [t.transfers(u.transfers)] : []),
     ...(u.checkpoint ? [t.checkpoint] : []),
     ...(u.removesAccount ? [t.removesAccount] : []),
+    ...(u.legacy ? [t.legacy] : []),
     t.keeps,
   ];
 }

@@ -14,6 +14,11 @@ const u = (p: Partial<ImportUndo> = {}): ImportUndo => ({
 });
 
 describe("undoLines", () => {
+  it("asks to check the balance after undoing an import made before imports recorded their changes", () => {
+    expect(undoLines(u({ legacy: true }))).toContain(ru.imports.legacy);
+    expect(undoLines(u({ legacy: false }))).not.toContain(ru.imports.legacy);
+  });
+
   it("names only what the undo touches", () => {
     expect(undoLines(u())).toEqual([ru.imports.removes(12), ru.imports.keeps]);
   });

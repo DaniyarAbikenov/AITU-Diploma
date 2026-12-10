@@ -489,6 +489,7 @@ class ImportUndoOut(BaseModel):
     transfers: int  # sides of a transfer pair: the other side stays, without a pair
     checkpoint: bool  # the balance from the statement header leaves the account
     removesAccount: bool  # the import created the account and nothing else is in it
+    legacy: bool = False  # made before 2026-12-10: check the account's balance and link after undoing
 
 
 class ImportItemOut(BaseModel):

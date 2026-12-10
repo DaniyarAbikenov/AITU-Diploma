@@ -540,6 +540,7 @@
   "ImportUndoOut": {
    "checkpoint": "boolean",
    "edited": "integer",
+   "legacy": "boolean?",
    "linked": "integer",
    "operations": "integer",
    "removesAccount": "boolean",

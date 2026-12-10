@@ -211,8 +211,8 @@ class ImportBatch(Base):
     duplicates: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     warnings: Mapped[list | None] = mapped_column(JSON, nullable=True)  # the import report, at most 50 lines
     # what this import did to its account, so that undoing it puts the account back (services/import_undo.py):
-    # {"created": true} or {"key": <statement key before>, "mask": <number mask before>}; NULL = nothing changed
-    # (or an import made before this was recorded)
+    # {"created": true}, {"key": <statement key before>, "mask": <number mask before>} or {} (nothing changed);
+    # NULL = an import made before this was recorded (import_undo.legacy)
     account_before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 

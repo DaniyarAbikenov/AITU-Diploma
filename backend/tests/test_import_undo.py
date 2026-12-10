@@ -62,7 +62,7 @@ def test_undo_from_a_wrong_existing_account_then_upload_to_the_right_one(client)
     assert [(i["id"], i["accountId"], i["parsed"]) for i in items] == [(str(batch_id), own["id"], 3)]
     preview = client.get(f"{API}/imports/{batch_id}/undo", headers=h).json()
     assert preview == {"operations": 3, "edited": 0, "linked": 0, "transfers": 0, "checkpoint": True,
-                       "removesAccount": False}
+                       "removesAccount": False, "legacy": False}
     assert _undo(client, h, batch_id, count=2).status_code == 409  # the number must be confirmed
     r = _undo(client, h, batch_id)
     assert r.status_code == 200, r.text
@@ -146,18 +146,62 @@ def test_links_and_transfer_pairs_go_the_persons_rules_stay(client):
     assert [o["name"] for o in obs if o["id"] == ob["id"]] == ["Рассрочка iPhone"]  # the plan stays
 
 
-def test_an_import_made_before_checkpoints_knew_their_import(client):
+def _as_old(*batch_ids):
+    """As imports made before 2026-12-10: nothing recorded on their checkpoints or batches."""
+    with SessionLocal() as db:
+        for batch_id in batch_ids:
+            db.query(AccountCheckpoint).filter(AccountCheckpoint.batch_id == batch_id).update({"batch_id": None})
+            db.get(ImportBatch, batch_id).account_before = None
+        db.commit()
+
+
+def test_an_old_import_in_a_wrong_account_gives_back_balance_and_link(client):
     h, email = _user(client)
     own = client.post(f"{API}/accounts", headers=h, json={"bank": "Halyk Bank", "name": "Карта", "kind": "current",
                                                           "balance": 10_000}).json()
-    batch_id, acc_id, _, _ = _load(email, _card(), target=own["id"])
-    with SessionLocal() as db:  # as an old import: nothing recorded on the checkpoint or the batch
-        db.query(AccountCheckpoint).filter(AccountCheckpoint.batch_id == batch_id).update({"batch_id": None})
-        db.get(ImportBatch, batch_id).account_before = None
-        db.commit()
-    assert client.get(f"{API}/imports/{batch_id}/undo", headers=h).json()["checkpoint"] is True
+    before = _state(client, h)
+    batch_id, _, _, _ = _load(email, _card(), target=own["id"])
+    _as_old(batch_id)
+    preview = client.get(f"{API}/imports/{batch_id}/undo", headers=h).json()
+    assert preview["checkpoint"] is True and preview["legacy"] is True and preview["removesAccount"] is False
     assert _undo(client, h, batch_id).status_code == 200
-    assert client.get(f"{API}/accounts", headers=h).json()[0]["balance"] == 10_000
+    assert _state(client, h) == before  # balance 10 000 and no number link: the next statement asks again
+
+
+def test_an_old_repeated_upload_does_not_take_the_balance_of_the_first(client):
+    h, email = _user(client)
+    first, acc_id, _, _ = _load(email, _card())
+    repeat, _, added, _ = _load(email, _card())
+    assert added == 0
+    _as_old(first, repeat)
+    assert client.get(f"{API}/imports/{repeat}/undo", headers=h).json()["checkpoint"] is False
+    assert client.get(f"{API}/imports/{first}/undo", headers=h).json()["checkpoint"] is True
+    assert _undo(client, h, repeat).status_code == 200
+    accs = client.get(f"{API}/accounts", headers=h).json()
+    assert [(a["balance"], a["numberMask"]) for a in accs] == [(50_000, "*1111")]  # the first upload is whole
+
+
+def test_an_old_import_that_created_the_account_takes_it_away(client):
+    h, email = _user(client)
+    batch_id, _, _, _ = _load(email, _card())
+    _as_old(batch_id)
+    assert client.get(f"{API}/imports/{batch_id}/undo", headers=h).json()["removesAccount"] is True
+    assert _undo(client, h, batch_id).status_code == 200
+    assert client.get(f"{API}/accounts", headers=h).json() == []
+
+
+def test_old_imports_of_one_card_keep_the_link_while_one_of_them_stays(client):
+    h, email = _user(client)
+    first, acc_id, _, _ = _load(email, _card())
+    st = _card(balance=40_000, rows=[ParsedRow(date(2026, 10, 4), -700_00, "Аптека")])
+    st.period_from, st.period_to = date(2026, 10, 1), date(2026, 10, 15)
+    second, _, _, _ = _load(email, st)
+    _as_old(first, second)
+    assert _undo(client, h, second).status_code == 200
+    accs = client.get(f"{API}/accounts", headers=h).json()
+    assert [(a["id"], a["balance"], a["numberMask"]) for a in accs] == [(str(acc_id), 50_000, "*1111")]
+    _, again, _, _ = _load(email, st)
+    assert again == acc_id  # the card still finds its account
 
 
 def test_someone_elses_import_is_not_found(client):

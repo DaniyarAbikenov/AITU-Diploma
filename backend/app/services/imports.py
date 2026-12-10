@@ -257,9 +257,9 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     trace: dict = {}
     acc = get_or_create_account(db, user, parsed, target, trace)
     if not trace.get("created") and (trace.get("key"), trace.get("mask")) == (acc.statement_key, acc.number_mask):
-        trace = {}  # the account is as it was
+        trace = {}  # the account is as it was ({} and not NULL: NULL marks an import made before this was recorded)
     batch = ImportBatch(user_id=user.id, bank=parsed.bank, source=source, status="done", account_id=acc.id,
-                        account_before=trace or None)
+                        account_before=trace)
     db.add(batch)
     db.flush()
     rules = user_rules(db, user)

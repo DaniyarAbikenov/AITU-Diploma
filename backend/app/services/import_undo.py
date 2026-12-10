@@ -20,7 +20,7 @@ After `undo` the person is where they were before the upload:
 Undoing needs the number of operations it removes (`confirm`), as deleting an account with its operations does."""
 from dataclasses import dataclass
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
@@ -51,6 +51,7 @@ class Impact:
     transfers: int  # of them, sides of a transfer pair: the other side stays, without a pair
     checkpoint: bool  # the balance from the statement header leaves the account
     removes_account: bool  # the import created the account and nothing else is in it
+    legacy: bool  # an import made before 2026-12-10: its statement link is put back by a rule, not by a record
 
 
 def _ops(db: Session, b: ImportBatch) -> list[Transaction]:
@@ -60,20 +61,35 @@ def _ops(db: Session, b: ImportBatch) -> list[Transaction]:
 
 def checkpoint_of(db: Session, b: ImportBatch) -> AccountCheckpoint | None:
     """The balance the statement header of this import brought. Imports made before checkpoints carried their
-    import are recognised by account, end date and source, unless another import of the account ends that day."""
+    import (2026-12-10) are paired by account, end date and source: the imports of the account ending that day and
+    the unclaimed statement balances of that day, both in the order they were made. A repeated upload of the same
+    statement added no balance (`imports.record_statement_checkpoint`), so it gets none."""
     if b.account_id is None:
         return None
     cp = db.scalar(select(AccountCheckpoint).where(AccountCheckpoint.batch_id == b.id))
     if cp is not None or b.period_to is None:
         return cp
-    twins = db.scalar(select(func.count()).select_from(ImportBatch).where(
-        ImportBatch.account_id == b.account_id, ImportBatch.period_to == b.period_to, ImportBatch.id != b.id)) or 0
-    if twins:
-        return None
-    return db.scalar(select(AccountCheckpoint).where(
+    batches = list(db.scalars(select(ImportBatch.id).where(
+        ImportBatch.account_id == b.account_id, ImportBatch.period_to == b.period_to).order_by(ImportBatch.id)))
+    if db.scalar(select(AccountCheckpoint.id).where(AccountCheckpoint.batch_id.in_(batches)).limit(1)) is not None:
+        return None  # a newer import of that day recorded its own balance: the pairing by order no longer holds
+    cps = list(db.scalars(select(AccountCheckpoint).where(
         AccountCheckpoint.account_id == b.account_id, AccountCheckpoint.source == "statement",
-        AccountCheckpoint.as_of == b.period_to, AccountCheckpoint.batch_id.is_(None))
-        .order_by(AccountCheckpoint.id).limit(1))
+        AccountCheckpoint.as_of == b.period_to, AccountCheckpoint.batch_id.is_(None)).order_by(AccountCheckpoint.id)))
+    n = batches.index(b.id)
+    return cps[n] if n < len(cps) else None
+
+
+def legacy(b: ImportBatch) -> bool:
+    """Made before imports recorded what they did to their account (2026-12-10): `account_before` is NULL, while a
+    newer import stores at least {}."""
+    return b.account_before is None
+
+
+def _created(db: Session, b: ImportBatch, acc: Account) -> bool:
+    """The import created the account. An old import did not say so: an account an import creates stays unconfirmed
+    until the person confirms it (accounts the person adds are confirmed at once), so an unconfirmed one counts."""
+    return bool(b.account_before.get("created")) if not legacy(b) else not acc.confirmed
 
 
 def _edited(t: Transaction) -> bool:
@@ -105,10 +121,11 @@ def impact(db: Session, b: ImportBatch) -> Impact:
             linked |= set(db.scalars(select(col).where(col.in_(chunk))))
     cp = checkpoint_of(db, b)
     acc = db.get(Account, b.account_id) if b.account_id else None
-    created = bool((b.account_before or {}).get("created"))
+    created = acc is not None and _created(db, b, acc)
     return Impact(operations=len(ops), edited=sum(_edited(t) for t in ops), linked=len(linked),
                   transfers=sum(1 for t in ops if t.transfer_group), checkpoint=cp is not None,
-                  removes_account=acc is not None and created and not _keeps_something(db, acc, b, cp))
+                  removes_account=acc is not None and created and not _keeps_something(db, acc, b, cp),
+                  legacy=legacy(b))
 
 
 def _snap(t: Transaction) -> dict:
@@ -151,15 +168,22 @@ def undo(db: Session, u: User, b: ImportBatch, confirm: int | None) -> Impact:
     if cp is not None:
         db.delete(cp)
         db.flush()
-    before = b.account_before or {}
+    old = legacy(b)
+    created = acc is not None and _created(db, b, acc)
+    before = dict(b.account_before or {})
+    if created:
+        before["created"] = True
     later = acc is not None and db.scalar(select(ImportBatch.id).where(
         ImportBatch.account_id == acc.id, ImportBatch.id > b.id).limit(1)) is not None
+    bank = b.bank
     db.delete(b)
     db.flush()
     if acc is not None:
-        if before.get("created") and not _keeps_something_after(db, acc):
+        if created and not _keeps_something_after(db, acc):
             account_delete.remove(db, u, acc, None, None, None)  # nothing is left in it: no operations to decide on
         else:
+            if old:
+                before = _legacy_before(db, acc, bank)
             _put_back(db, acc, {} if later else before, cp is not None)
     goals_svc.sync(db, u)  # money that went to a goal through these operations leaves the goal
     savings.sync(db, u)
@@ -176,6 +200,18 @@ def _keeps_something_after(db: Session, acc: Account) -> bool:
             or any_of(select(AccountCheckpoint.id).where(AccountCheckpoint.account_id == acc.id))
             or any_of(select(AccountShare.id).where(AccountShare.account_id == acc.id))
             or any_of(select(PlannedPayment.id).where(PlannedPayment.account_id == acc.id)))
+
+
+def _legacy_before(db: Session, acc: Account, bank: str) -> dict:
+    """An old import did not record the account's statement link before it. A link of this bank on an account that
+    keeps no other import of this bank can only have come from imports of this bank: it is taken back, and the next
+    statement of the card asks which account it goes to. Otherwise the link is left as it is."""
+    if not (acc.statement_key or "").startswith(f"{bank}|"):
+        return {}
+    if db.scalar(select(ImportBatch.id).where(ImportBatch.account_id == acc.id, ImportBatch.bank == bank).limit(1)):
+        return {}
+    by_number = acc.number_mask is not None and acc.statement_key == f"{bank}|{acc.number_mask}"
+    return {"key": None, "mask": None if by_number else acc.number_mask}
 
 
 def _put_back(db: Session, acc: Account, before: dict, lost_checkpoint: bool) -> None:

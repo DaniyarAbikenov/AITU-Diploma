@@ -772,7 +772,7 @@ def _own_import(db: Session, u: User, import_id: int) -> ImportBatch:
 
 def _undo_out(i: import_undo.Impact) -> ImportUndoOut:
     return ImportUndoOut(operations=i.operations, edited=i.edited, linked=i.linked, transfers=i.transfers,
-                         checkpoint=i.checkpoint, removesAccount=i.removes_account)
+                         checkpoint=i.checkpoint, removesAccount=i.removes_account, legacy=i.legacy)
 
 
 @router.get("/imports", response_model=list[ImportItemOut])
