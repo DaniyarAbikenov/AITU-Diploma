@@ -170,6 +170,8 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  setSpendStrategy: (strategy: T.SpendStrategyId | null) =>
+    call("/money-plan/strategy", () => m.setSpendStrategy(strategy), body("PUT", { strategy })),
   explain: (id: string, ref?: string | null) => call<T.Explain>(`/explain/${id}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`, () => m.explain(id)),
   cushion: () => call<T.Cushion>("/cushion", () => m.cushion()),
   path: () => call<T.PathState>("/path", () => m.pathState()),

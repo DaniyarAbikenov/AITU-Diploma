@@ -316,13 +316,15 @@ def add_checkpoint(account_id: PathId, body: CheckpointIn, u: User = Depends(cur
 
 def _categories_out(db: Session, u: User) -> list[CategoryOut]:
     mine, counts = categories_svc.prefs(db, u.id), categories_svc.used(db, u.id)
+    essential = categories_svc.essential_ids(db, u.id)
     out = []
     for c in categories_svc.rows(db, u.id):
         p = mine.get(c.id)
         renamed = p.name if p else None
         out.append(CategoryOut(id=c.id, name=renamed or c.name, color=c.color, custom=c.user_id is not None,
                                hidden=bool(p and p.hidden), system=c.id in categories_svc.SYSTEM,
-                               builtinName=c.name if renamed else None, used=counts.get(c.id, 0)))
+                               builtinName=c.name if renamed else None, used=counts.get(c.id, 0),
+                               essential=c.id in essential, essentialDefault=categories_svc.essential_default(c.id)))
     return out
 
 
@@ -355,9 +357,9 @@ def reorder_categories(body: CategoryOrderIn, u: User = Depends(current_user), d
 
 @router.patch("/categories/{category_id}", response_model=CategoryOut)
 def update_category(category_id: str, body: CategoryPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Rename or hide a category. Operations are not touched: they show the new name."""
+    """Rename, hide or mark necessary / by choice. Operations are not touched: they show the new name."""
     c = _own_category(db, u, category_id)
-    categories_svc.change(db, u.id, c, body.model_fields_set, body.name, body.hidden)
+    categories_svc.change(db, u.id, c, body.model_fields_set, body.name, body.hidden, body.essential)
     db.commit()
     return next(x for x in _categories_out(db, u) if x.id == c.id)
 

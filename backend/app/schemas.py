@@ -229,6 +229,8 @@ class CategoryOut(BaseModel):
     system: bool = False  # the app fills it itself: it cannot be hidden
     builtinName: str | None = None  # the usual name of a built-in category the user renamed
     used: int = 0  # operations, rules and payments of this user that name it
+    essential: bool = False  # necessary for the spending strategies ("hard saving" still pays for it), SoT-015
+    essentialDefault: bool = False  # the value before the user switched it
 
 
 class CategoryIn(InModel):
@@ -242,6 +244,7 @@ class CategoryOrderIn(InModel):
 class CategoryPatch(InModel):
     name: str | None = Field(default=None, max_length=80)  # null: the usual name of a built-in category
     hidden: bool | None = None
+    essential: bool | None = None  # null: back to the default
 
 
 class TransactionOut(BaseModel):

@@ -12,6 +12,7 @@ import { incomeStatus } from "./income-status";
 import { Missing, Preliminary } from "./common";
 import { useFreshness } from "./freshness";
 import { NumberRef } from "../explain/NumberRef";
+import { SpendStrategy } from "./SpendStrategy";
 import type { LiveProps } from "./types";
 
 const t = ru.plan,
@@ -134,6 +135,7 @@ export function LiveHero(props: LiveProps) {
   return (
     <>
       {hero}
+      <SpendStrategy data={data} go={go} notify={props.notify} />
       {confirming && status.action === "receive" && (
         <ReceiveIncomeDialog
           items={data.expected!.items.filter((x) => x.type === "due")}

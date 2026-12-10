@@ -30,6 +30,7 @@ export const ANCHORS = [
   // Overview
   "home-operations",
   "home-goals",
+  "strategy",
   // Goals
   "goal-accounts",
   // Plan → More → Debts

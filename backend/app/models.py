@@ -47,6 +47,8 @@ class User(Base):
     work_hours_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
+    spend_strategy: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
     role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
@@ -183,6 +185,8 @@ class CategoryPref(Base):
     name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     position: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the user's own order in lists; NULL = catalogue order
+    # necessary (True) or by choice (False) for the spending strategies; NULL = the default (catalog.ESSENTIAL)
+    essential: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class ImportBatch(Base):

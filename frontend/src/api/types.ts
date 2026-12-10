@@ -52,8 +52,17 @@ export interface TransferCandidate { outId: string; inIds: string[] }
 export interface Checkpoint { id: string; accountId: string; balance: number; asOf: string; source: "manual" | "statement" }
 export type TxKind = "expense" | "income" | "income_salary" | "income_other" | "income_interest" | "transfer_own" | "transfer_third_party";
 
-export interface Category { id: string; name: string; color: string; custom?: boolean; hidden?: boolean; system?: boolean; builtinName?: string | null; used?: number }
-export interface CategoryPatch { name?: string | null; hidden?: boolean }
+export interface Category { id: string; name: string; color: string; custom?: boolean; hidden?: boolean; system?: boolean; builtinName?: string | null; used?: number;
+  /** Necessary for the spending strategies ("hard saving" still pays for it); `essentialDefault` is the value before the user switched it (SoT-015). */
+  essential?: boolean;
+  essentialDefault?: boolean;
+}
+/** `essential: null` brings the default back. */
+export interface CategoryPatch {
+  name?: string | null;
+  hidden?: boolean;
+  essential?: boolean | null;
+}
 export interface Transaction { goalId?: string | null; goalName?: string | null;
   id: string; date: string; amount: number; currency: string;
   merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; /** why it is in the review queue */ reviewReason?: "unknown" | "ambiguous" | null; /** ambiguous: the categories that fit, the suggested one first */ reviewCandidates?: string[]; internal?: boolean;
@@ -304,6 +313,41 @@ export interface MoneyPlan {
   everyday: { perDay: number; total: number; days: number; calendarDays: number; from: string; to: string; lastOperation: string | null; foreign: number; unconverted: number } | null;
   everydayKnown: boolean;
   setAside: { amount: number | null; free: number | null; missing: ("accounts" | "needs" | "income")[]; items: SplitItem[]; days: number; hasTargets: boolean };
+  /** The three spending paces on top of the limit (server: services/spend_strategy.py, SoT-015); null = no limit. */
+  strategies: SpendStrategies | null;
+}
+export type SpendStrategyId = "save" | "normal" | "max";
+/** Everyday spending per day, needs included, over the limit's horizon. max >= normal >= save always. */
+export interface SpendStrategies {
+  chosen: SpendStrategyId | null;
+  days: number;
+  until: string;
+  /** Days of the last `windowDays` the statements and operations cover; `lowData` below 60. */
+  historyDays: number;
+  windowDays: number;
+  lowData: boolean;
+  needsPerDay: number | null;
+  /** Set aside over the horizon for the planned goal contributions: `max` keeps it. */
+  goalReserve: number;
+  items: SpendPreset[];
+}
+export interface SpendPreset {
+  id: SpendStrategyId;
+  /** null = no history and no stated needs. */
+  daily: number | null;
+  /** limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by. */
+  source: "limit" | "history" | "stated" | "none";
+  /** The habit is above what the next pace up allows: cut to it. */
+  capped: boolean;
+  /** The nearest open goal: dates with the planned contribution (`baseEta`) and with `extraMonthly` on top. null = never. */
+  goal: {
+    id: string;
+    name: string;
+    baseEta: string | null;
+    eta: string | null;
+    monthsEarlier: number | null;
+    extraMonthly: number;
+  } | null;
 }
 export interface AllocationRule { name: string; kind: "tax" | "reserve" | "goals"; mode: "percent" | "fixed"; value: number }
 export interface IncomeAllocations {
