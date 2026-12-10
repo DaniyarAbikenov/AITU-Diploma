@@ -18,17 +18,25 @@ export interface ImportItem {
  * as "auto": the first file of an account creates it, and the next statements of the same account in this batch
  * (another month) find it by the number instead of creating a second copy. A user who chose "new" although an account
  * was suggested gets a new one. */
-export function batchTarget(target: string, preview: Pick<ImportPreview, "suggestedAccountId">): string {
+export function batchTarget(
+  target: string,
+  preview: Pick<ImportPreview, "suggestedAccountId">,
+): string {
   return target === "new" && !preview.suggestedAccountId ? "auto" : target;
 }
 
-const accountKey = (p: ImportPreview) => `${p.bank}|${p.numberMask ?? `name:${p.accountName}`}|${p.currency}`;
+const accountKey = (p: ImportPreview) =>
+  `${p.bank}|${p.numberMask ?? `name:${p.accountName}`}|${p.currency}`;
 
 /** True when another file of the batch is a statement of the same not yet existing account: both go to one new account. */
 export function sameNewAccount(item: ImportItem, items: ImportItem[]): boolean {
   const p = item.preview;
   if (!p || batchTarget(item.target, p) !== "auto") return false;
   return items.some(
-    (o) => o.key !== item.key && o.preview && batchTarget(o.target, o.preview) === "auto" && accountKey(o.preview) === accountKey(p),
+    (o) =>
+      o.key !== item.key &&
+      o.preview &&
+      batchTarget(o.target, o.preview) === "auto" &&
+      accountKey(o.preview) === accountKey(p),
   );
 }

@@ -3,11 +3,23 @@ import type { ImportPreview } from "@/api/types";
 import { batchTarget, sameNewAccount, type ImportItem } from "./import-batch";
 
 const preview = (p: Partial<ImportPreview> = {}): ImportPreview => ({
-  bank: "ForteBank", accountName: "Forte Депозит *1234", numberMask: "*1234", currency: "KZT", operations: 3,
-  suggestedAccountId: null, matchedBy: null, needsChoice: true, accounts: [], ...p,
+  bank: "ForteBank",
+  accountName: "Forte Депозит *1234",
+  numberMask: "*1234",
+  currency: "KZT",
+  operations: 3,
+  suggestedAccountId: null,
+  matchedBy: null,
+  needsChoice: true,
+  accounts: [],
+  ...p,
 });
 const item = (key: string, p: ImportPreview, target = "new"): ImportItem => ({
-  key, file: new File([], `${key}.pdf`), state: "ready", preview: p, target,
+  key,
+  file: new File([], `${key}.pdf`),
+  state: "ready",
+  preview: p,
+  target,
 });
 
 describe("batchTarget", () => {
@@ -22,7 +34,11 @@ describe("batchTarget", () => {
 
 describe("sameNewAccount", () => {
   it("finds two statements of one new account", () => {
-    const items = [item("a", preview()), item("b", preview({ periodFrom: "2026-11-01" })), item("c", preview({ numberMask: "*9999" }))];
+    const items = [
+      item("a", preview()),
+      item("b", preview({ periodFrom: "2026-11-01" })),
+      item("c", preview({ numberMask: "*9999" })),
+    ];
     expect(sameNewAccount(items[0], items)).toBe(true);
     expect(sameNewAccount(items[2], items)).toBe(false);
   });

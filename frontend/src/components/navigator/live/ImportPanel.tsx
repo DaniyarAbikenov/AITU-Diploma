@@ -76,7 +76,13 @@ export function ImportPanel({
     setNotice(files.length > room ? t.tooMany(MAX_FILES) : null);
     const fresh: ImportItem[] = files.slice(0, room).map((file) => {
       const big = uploadSizeError(file); // checked here: the server would only refuse it after the whole file was sent
-      return { key: `f${++seq.current}`, file, state: big ? "failed" : "queued", error: big ?? undefined, target: "new" };
+      return {
+        key: `f${++seq.current}`,
+        file,
+        state: big ? "failed" : "queued",
+        error: big ?? undefined,
+        target: "new",
+      };
     });
     // a finished batch is cleared when new files come: its reports were already shown
     setItems((list) => [...list.filter((i) => i.state !== "done"), ...fresh]);
@@ -118,7 +124,13 @@ export function ImportPanel({
     onSuccess: (r) => {
       qc.invalidateQueries();
       setItems([
-        { key: `f${++seq.current}`, file: new File([], t.syntheticName), state: "done", report: r, target: "auto" },
+        {
+          key: `f${++seq.current}`,
+          file: new File([], t.syntheticName),
+          state: "done",
+          report: r,
+          target: "auto",
+        },
       ]);
       onDone?.(r);
     },
@@ -222,7 +234,11 @@ export function ImportPanel({
           ) : (
             <>
               <p>{t.drop}</p>
-              <button className="nav-secondary" type="button" onClick={() => input.current?.click()}>
+              <button
+                className="nav-secondary"
+                type="button"
+                onClick={() => input.current?.click()}
+              >
                 {t.choose}
               </button>
               {demoEnabled() && (
@@ -294,7 +310,11 @@ function ItemBody({
       <>
         <Progress value={item.state === "importing" ? 80 : 40} label="Прогресс разбора" />
         <p className="nav-small">
-          {item.state === "queued" ? t.queued : item.state === "reading" ? t.reading2 : t.categorizing}
+          {item.state === "queued"
+            ? t.queued
+            : item.state === "reading"
+              ? t.reading2
+              : t.categorizing}
         </p>
       </>
     );
@@ -325,7 +345,9 @@ function ItemBody({
   if (!p) return null;
   return (
     <>
-      <p className="nav-small">{t.inStatement(bankName(p.bank), p.accountName, p.numberMask ?? "")}</p>
+      <p className="nav-small">
+        {t.inStatement(bankName(p.bank), p.accountName, p.numberMask ?? "")}
+      </p>
       <p className="nav-small">
         {t.summary(
           p.operations,
@@ -333,8 +355,12 @@ function ItemBody({
           p.periodTo ? formatDay(p.periodTo) : "—",
         )}
       </p>
-      {p.openingBalance != null && <p className="nav-small">{t.opening(moneyIn(p.openingBalance, p.currency))}</p>}
-      {p.closingBalance != null && <p className="nav-small">{t.closing(moneyIn(p.closingBalance, p.currency))}</p>}
+      {p.openingBalance != null && (
+        <p className="nav-small">{t.opening(moneyIn(p.openingBalance, p.currency))}</p>
+      )}
+      {p.closingBalance != null && (
+        <p className="nav-small">{t.closing(moneyIn(p.closingBalance, p.currency))}</p>
+      )}
       <label className="nav-field">
         {t.target}
         <select value={item.target} disabled={locked} onChange={(e) => setTarget(e.target.value)}>
