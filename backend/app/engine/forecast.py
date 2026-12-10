@@ -88,7 +88,8 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
         for ob in ctx.obligations:
             if (not (ob.ends_at and month_key(d) > ob.ends_at)) and d.day == clamp_day(d.year, d.month, ob.day) \
                     and ob.due(month_key(d)) > 0:
-                payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.due(month_key(d))})
+                payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.due(month_key(d)),
+                                 "confirmed": ob.confirmed})
         payments += [{"date": d.isoformat(), "name": p.name, "amount": round(p.amount, 2)} for p in mc.planned_on(ctx, d)]
     risk_days = []
     for i in range(1, days + 1):

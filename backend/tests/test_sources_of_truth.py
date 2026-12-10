@@ -515,3 +515,72 @@ def test_the_working_screens_keep_no_copy_of_the_servers_figures():
         found += [f"{f.relative_to(FRONT_SRC)}: {why}" for rx, why in COPIES if re.search(rx, text)]
     assert not found, found
 
+
+
+# ---- step 9: the engine reads the payments and the money of the screens (SoT-011)
+
+def _ctx(email: str):
+    with SessionLocal() as db:
+        u = _user(db, email)
+        ctx = ledger.build_context(db, u, as_of())
+        s = Snapshot(db, u, as_of())
+        obs = {o.name: o for o in s.obligations}
+        due = {name: {m: s.obligation_due_minor(o, m) for m in ctx_months()} for name, o in obs.items()}
+        return ctx, s.gap_pool_minor, due, {o.name: bool(o.confirmed) for o in s.obligations}
+
+
+def ctx_months() -> list[str]:
+    return [ledger.month_key(ledger.add_months(as_of().replace(day=1), k)) for k in range(4)]
+
+
+def test_the_engine_owes_what_the_limit_owes_month_by_month(client, person):
+    """An override of a future month, a payment already partly paid this month: the engine and the daily limit read
+    one owner (Snapshot.obligation_due_minor)."""
+    h, email = person
+    r = client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 150_000,
+                                                           "dayOfMonth": 28})
+    assert r.status_code == 201, r.text
+    ob = r.json()
+    nxt = ctx_months()[1]
+    assert client.put(f"{API}/overrides/obligation/{ob['id']}/{nxt}", headers=h,
+                      json={"amount": 90_000}).status_code == 200
+    ctx, _, due, _ = _ctx(email)
+    eng = next(o for o in ctx.obligations if o.name == "Аренда")
+    for m in ctx_months():
+        assert round(eng.due(m) * 100) == due["Аренда"][m], m
+    assert round(eng.due(nxt) * 100) == 90_000_00  # before step 9 the engine took the entered 150 000 ₸
+
+
+def test_a_found_payment_counts_in_the_forecast_and_is_marked(client, person):
+    """The owner's decision (2026-12-10, SoT-011): a payment found in the statements and not confirmed stays in the
+    forecast, marked."""
+    h, email = person
+    ob = client.post(f"{API}/obligations", headers=h, json={"name": "Найденный", "kind": "subscription", "amount": 5_000,
+                                                            "dayOfMonth": 2}).json()
+    with SessionLocal() as db:
+        db.get(Obligation, int(ob["id"])).confirmed = False
+        db.commit()
+    ctx, _, due, confirmed = _ctx(email)
+    eng = next(o for o in ctx.obligations if o.name == "Найденный")
+    assert confirmed["Найденный"] is False and eng.confirmed is False
+    assert [round(eng.due(m) * 100) for m in ctx_months()] == [due["Найденный"][m] for m in ctx_months()]
+    pays = client.get(f"{API}/forecast/balance", headers=h, params={"days": 40}).json()["payments"]
+    assert any(p["name"] == "Найденный" and p["confirmed"] is False for p in pays)
+
+
+def test_the_engine_starts_from_the_money_available_in_a_gap(client, person):
+    """Frozen money, a goal account and a dollar account: the engine's balance is Snapshot.gap_pool_minor."""
+    h, email = person
+    for body in [{"bank": "K", "name": "Депозит", "kind": "deposit", "balance": 500_000, "frozenUntil": "2027-03-01",
+                  "frozenAmount": 300_000},
+                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 200_000, "forGoals": True},
+                 {"bank": "K", "name": "Доллары", "kind": "current", "currency": "USD", "balance": 1_000}]:
+        r = client.post(f"{API}/accounts", headers=h, json=body)
+        assert r.status_code == 201, r.text
+    ctx, (pool, foreign), _, _ = _ctx(email)
+    accounts = {a["name"]: a for a in client.get(f"{API}/accounts", headers=h).json()}
+    assert round(ctx.balance * 100) == pool and round(ctx.fx_cash * 100) == foreign
+    assert foreign == round(accounts["Доллары"]["availableKzt"] * 100) > 0
+    expected = sum(round(a["availableKzt"] * 100) for a in accounts.values()
+                   if a["confirmed"] and a["kind"] and a.get("availableKzt") is not None and not a.get("forGoals"))
+    assert pool == expected  # 200 000 ₸ on the deposit counts, the 300 000 ₸ frozen and the goal account do not

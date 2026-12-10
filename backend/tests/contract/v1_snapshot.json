@@ -680,6 +680,7 @@
   },
   "PaymentOut": {
    "amount": "integer | number",
+   "confirmed": "boolean?",
    "date": "string",
    "name": "string"
   },

@@ -102,7 +102,8 @@ export interface MonthEndForecast extends Forecasted {
 export interface BalancePoint { date: string; p10: number; p25: number; p50: number; p75: number; p90: number }
 export interface BalanceForecast extends Forecasted {
   days: BalancePoint[]; riskDays: { date: string; reason: string; pBelowZero: number }[];
-  payments: { date: string; name: string; amount: number }[];
+  /** `confirmed: false`: found in the statements, not confirmed yet; the forecast still counts it. */
+  payments: { date: string; name: string; amount: number; confirmed?: boolean }[];
   /** "stated": `days` spends the user's everyday needs, and `history` is the same forecast at the recent pace. */
   spendBasis?: "stated" | "history"; dailySpend?: number; history?: BalancePoint[] | null; historyDaily?: number | null;
   /** Loan and housing payments a month that the statement shows but the obligations do not; `days` counts them. */

@@ -497,6 +497,7 @@ class PaymentOut(BaseModel):
     date: str
     name: str
     amount: int | float
+    confirmed: bool = True  # false: found in the statements and not confirmed yet, the forecast still counts it
 
 
 class ForecastQualityOut(BaseModel):

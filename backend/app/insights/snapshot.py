@@ -298,6 +298,21 @@ class Snapshot:
     def frozen_total_minor(self) -> int:
         return sum(self.frozen_kzt_minor(a) for a in self.usable_accounts)
 
+    @cached_property
+    def gap_pool_minor(self) -> tuple[int, int]:
+        """Money available in a cash gap (SoT-011): the available part of every usable account except those for goals
+        (current, cash, savings, the open part of deposits; frozen money out), and the part of it on foreign-currency
+        accounts. The forecast and the resilience index start from it; the daily limit uses `liquid_minor` only."""
+        total = foreign = 0
+        for a in self.usable_accounts:
+            if a.for_goals:  # money for goals is the user's, but not the pool a gap is paid from
+                continue
+            v = self.available_kzt_minor(a)
+            total += v
+            if a.currency != "KZT":
+                foreign += v
+        return total, foreign
+
     def reserve_days(self, early: bool = False) -> int | None:
         """How many days the available savings cover the essential expenses (BR-14): savings × 30 ÷ essential
         expenses of the month, rounded down; None when there are no savings accounts or the expenses are unknown.
@@ -340,18 +355,20 @@ class Snapshot:
                                                               IncomeAllocation.status == "confirmed"))
         return int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
 
+    def obligation_due_minor(self, o: Obligation, month: str) -> int:
+        """What a payment still asks for in a month (SoT-011): 0 outside its active months; the month's amount (a rule
+        or an override of the month, else the entered amount in tenge) less what linked operations paid; 0 when the
+        user marked it paid. The daily limit and the forecast read it."""
+        if not o.active_in(month):
+            return 0
+        if self.obligation_paid_minor(o, month) or self.obligation_marked(o, month):
+            return self.obligation_left_minor(o, month)
+        return self.obligation_month_minor(o, month)
+
     def sts_monthly(self) -> list[tuple]:
         months = rule_svc.months_ahead(self.as_of, 4)
-
-        def still_due(o: Obligation, month: str) -> int:
-            if not o.active_in(month):
-                return 0
-            if self.obligation_paid_minor(o, month) or self.obligation_marked(o, month):
-                return self.obligation_left_minor(o, month)
-            return self.obligation_month_minor(o, month)
-
         return [(o.day_of_month, pm.ob_minor(self.db, o, self.month), o.name, f"ob_{o.id}", o.ends_at,
-                 {m: still_due(o, m) for m in months}) for o in self.obligations if o.confirmed]
+                 {m: self.obligation_due_minor(o, m) for m in months}) for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:
         return [sts_svc.Payment(p.due_on, self.planned_left_minor(p), p.name, f"pl_{p.id}")
