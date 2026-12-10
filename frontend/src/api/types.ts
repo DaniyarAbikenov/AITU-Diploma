@@ -95,6 +95,18 @@ export interface TxQuery { from?: string; to?: string; account?: string; bank?: 
 export interface AccountUsage { operations: number; transferLegs: number; imports: number; plannedPayments: number; shares: number; checkpoints: number; goalMoves: number }
 /** What to do with the operations of a deleted account: keep them without an account, move them, or delete them (the number is confirmed). */
 export type AccountDeleteChoice = { operations: "detach" } | { operations: "move"; moveTo: string } | { operations: "delete"; confirmCount: number };
+/** One uploaded statement (GET /imports): «Загруженные выписки» in Operations. */
+export interface ImportItem {
+  id: string; bank: string; source: string; accountId: string | null; accountName: string | null;
+  periodFrom: string | null; periodTo: string | null; /** operations it added */ parsed: number; duplicates: number;
+  createdAt: string;
+}
+/** What undoing an import removes (GET /imports/{id}/undo, DELETE /imports/{id}). */
+export interface ImportUndo {
+  operations: number; /** the person changed them */ edited: number; /** tied to a payment, an income or a goal */ linked: number;
+  /** sides of a transfer pair: the other side stays */ transfers: number; /** the balance from the statement leaves */ checkpoint: boolean;
+  /** the import created the account and nothing else is in it */ removesAccount: boolean;
+}
 export interface AccountDeleteResult { operations: number; mode: "none" | "detach" | "move" | "delete"; dissolvedTransfers: number }
 
 export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; /** rows that could not be imported (named in warnings) */ skipped?: number; /** rows loaded before */ duplicates?: number; accountId?: string | null; accountName?: string | null;

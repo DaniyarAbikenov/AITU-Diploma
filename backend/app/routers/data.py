@@ -55,7 +55,9 @@ from app.schemas import (
     ImportJsonIn,
     GoalProposalOut,
     ImportPreviewOut,
+    ImportItemOut,
     ImportReportOut,
+    ImportUndoOut,
     TopupPaymentOut,
     MerchantRuleOut,
     MoveOperationsIn,
@@ -68,7 +70,7 @@ from app.schemas import (
     TxHintIn,
     TxKindIn,
 )
-from app.services import account_delete, analytics, coverage, imports, matching, merchant_hints, regular_topup
+from app.services import account_delete, analytics, coverage, import_undo, imports, matching, merchant_hints, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -745,6 +747,8 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
         raise ApiError(404, "Счёт не найден")
     if dst.id == src.id:
         raise ApiError(422, "Выберите другой счёт")
+    if dst.currency != src.currency:  # as deleting an account with a move: a tenge account holds no dollar operations
+        raise ApiError(422, "Операции можно перенести только на счёт в той же валюте")
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.account_id == src.id)):
         before = _snapshot(t)
         t.account_id = dst.id
@@ -757,6 +761,48 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
         src.statement_key, src.number_mask = None, None
     db.commit()
     return Ok()
+
+
+def _own_import(db: Session, u: User, import_id: int) -> ImportBatch:
+    b = db.get(ImportBatch, import_id)
+    if not b or b.user_id != u.id:
+        raise ApiError(404, "Загрузка не найдена")
+    return b
+
+
+def _undo_out(i: import_undo.Impact) -> ImportUndoOut:
+    return ImportUndoOut(operations=i.operations, edited=i.edited, linked=i.linked, transfers=i.transfers,
+                         checkpoint=i.checkpoint, removesAccount=i.removes_account)
+
+
+@router.get("/imports", response_model=list[ImportItemOut])
+def list_imports(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The person's uploaded statements, newest first: one of them can be undone (a statement in the wrong account)."""
+    names = {a.id: a.name for a in db.scalars(select(Account).where(Account.user_id == u.id))}
+    rows = db.scalars(select(ImportBatch).where(ImportBatch.user_id == u.id)
+                      .order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc()).limit(200))
+    return [ImportItemOut(id=str(b.id), bank=b.bank, source=b.source,
+                          accountId=str(b.account_id) if b.account_id else None, accountName=names.get(b.account_id),
+                          periodFrom=b.period_from.isoformat() if b.period_from else None,
+                          periodTo=b.period_to.isoformat() if b.period_to else None,
+                          parsed=b.parsed or 0, duplicates=b.duplicates or 0,
+                          createdAt=b.created_at.isoformat()) for b in rows]
+
+
+@router.get("/imports/{import_id}/undo", response_model=ImportUndoOut)
+def import_undo_preview(import_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What undoing this import would remove: shown before the person confirms."""
+    return _undo_out(import_undo.impact(db, _own_import(db, u, import_id)))
+
+
+@router.delete("/imports/{import_id}", response_model=ImportUndoOut)
+def undo_import(import_id: PathId, confirmCount: int | None = Query(default=None, ge=0, le=10**7),
+                u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Undo an import as if the statement was never uploaded (services/import_undo.py, SoT-017). `confirmCount` must
+    equal the number of its operations. Then the statement can be uploaded again to the right account."""
+    out = import_undo.undo(db, u, _own_import(db, u, import_id), confirmCount)
+    db.commit()
+    return _undo_out(out)
 
 
 @router.post("/imports", response_model=ImportReportOut, status_code=201)

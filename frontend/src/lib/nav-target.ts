@@ -23,6 +23,7 @@ export const ANCHORS = [
   // Operations
   "import",
   "coverage",
+  "imports",
   "operations",
   "review",
   "rules",

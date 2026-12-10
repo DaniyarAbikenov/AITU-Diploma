@@ -140,6 +140,9 @@ class AccountCheckpoint(Base):
     balance_minor: Mapped[int] = mapped_column(BigInteger)
     as_of: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(20), default="manual")  # manual | statement
+    # the import that brought this balance (statement only): undoing the import takes it away (services/import_undo.py).
+    # A plain integer, not a foreign key: deleting an account deletes its checkpoints and imports in any order.
+    batch_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -207,6 +210,10 @@ class ImportBatch(Base):
     skipped: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     duplicates: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     warnings: Mapped[list | None] = mapped_column(JSON, nullable=True)  # the import report, at most 50 lines
+    # what this import did to its account, so that undoing it puts the account back (services/import_undo.py):
+    # {"created": true} or {"key": <statement key before>, "mask": <number mask before>}; NULL = nothing changed
+    # (or an import made before this was recorded)
+    account_before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

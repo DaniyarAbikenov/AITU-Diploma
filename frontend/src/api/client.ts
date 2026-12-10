@@ -146,6 +146,11 @@ export const api = {
     if (file) { const form = new FormData(); form.append("bank", bank); form.append("file", file); form.append("accountId", accountId); init = { method: "POST", body: form }; }
     return call<T.ImportReport>("/imports", () => m.fakeImport(bank), init);
   },
+  /** Uploaded statements, newest first (the mock has none: demo data is not imported). */
+  imports: () => call<T.ImportItem[]>("/imports", () => []),
+  importUndoPreview: (id: string) => call<T.ImportUndo>(`/imports/${id}/undo`, () => ({ operations: 0, edited: 0, linked: 0, transfers: 0, checkpoint: false, removesAccount: false })),
+  /** Undo an import as if the statement was never uploaded; `count` is the number of its operations from the preview. */
+  undoImport: (id: string, count: number) => call<T.ImportUndo>(`/imports/${id}?confirmCount=${count}`, () => ({ operations: 0, edited: 0, linked: 0, transfers: 0, checkpoint: false, removesAccount: false }), { method: "DELETE" }),
   summary: (month: string) => call<T.DashboardSummary>(`/dashboard/summary?month=${month}`, () => m.summary(month)),
   /** Periods of the imported statements by account: the holes between them (the mock has no statements). */
   coverage: () => call<T.Coverage>("/coverage", () => ({ accounts: [], historyDays: 0, needDays: 90, enough: false })),
@@ -278,6 +283,8 @@ export const q = {
   rules: queryOptions({ queryKey: ["rules"], queryFn: api.rules }),
   summary: (month: string) => queryOptions({ queryKey: ["summary", month], queryFn: () => api.summary(month) }),
   coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),
+  /** Under "transactions": an import or its undo refreshes the list. */
+  imports: queryOptions({ queryKey: ["transactions", "imports"], queryFn: api.imports }),
   monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd }),
   balance: (days: number) => queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days) }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights }),

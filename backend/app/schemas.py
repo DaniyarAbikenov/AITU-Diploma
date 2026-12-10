@@ -481,6 +481,30 @@ class AccountDeleteOut(BaseModel):
     dissolvedTransfers: int = 0  # moves whose two sides ended on one account: they are plain history now
 
 
+class ImportUndoOut(BaseModel):
+    """What undoing an import removes (services/import_undo.py): shown before, returned after."""
+    operations: int
+    edited: int  # operations the person changed: their changes go too
+    linked: int  # operations tied to a payment, an income, a one-off item or a goal
+    transfers: int  # sides of a transfer pair: the other side stays, without a pair
+    checkpoint: bool  # the balance from the statement header leaves the account
+    removesAccount: bool  # the import created the account and nothing else is in it
+
+
+class ImportItemOut(BaseModel):
+    """One uploaded statement, for «Загруженные выписки»."""
+    id: str
+    bank: str
+    source: str
+    accountId: str | None = None
+    accountName: str | None = None
+    periodFrom: str | None = None
+    periodTo: str | None = None
+    parsed: int  # operations it added
+    duplicates: int = 0
+    createdAt: str
+
+
 class ImportJsonIn(InModel):
     bank: str
 

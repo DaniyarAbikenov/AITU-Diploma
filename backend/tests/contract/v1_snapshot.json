@@ -7,6 +7,7 @@
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
   "DELETE /goals/{goal_id}/contributions/{contribution_id}": "200 GoalOut",
+  "DELETE /imports/{import_id}": "200 ImportUndoOut",
   "DELETE /income-sources/{inc_id}": "200 Ok",
   "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
@@ -49,6 +50,8 @@
   "GET /forecast/month-end": "200 MonthEndForecastOut",
   "GET /fx-position": "200 any",
   "GET /goals": "200 [GoalOut]",
+  "GET /imports": "200 [ImportItemOut]",
+  "GET /imports/{import_id}/undo": "200 ImportUndoOut",
   "GET /income-allocations": "200 any",
   "GET /income-sources": "200 [IncomeSourceOut]",
   "GET /income-sources/{inc_id}/receipt-candidates": "200 LinkCandidatesOut",
@@ -489,6 +492,18 @@
    "name": "string",
    "numberMask": "null | string?"
   },
+  "ImportItemOut": {
+   "accountId": "null | string?",
+   "accountName": "null | string?",
+   "bank": "string",
+   "createdAt": "string",
+   "duplicates": "integer?",
+   "id": "string",
+   "parsed": "integer",
+   "periodFrom": "null | string?",
+   "periodTo": "null | string?",
+   "source": "string"
+  },
   "ImportPreviewOut": {
    "accountName": "string",
    "accounts": "[ImportAccountOption]",
@@ -521,6 +536,14 @@
    "status": "enum(done,failed,processing)",
    "topupPayment": "TopupPaymentOut | null?",
    "warnings": "[string]?"
+  },
+  "ImportUndoOut": {
+   "checkpoint": "boolean",
+   "edited": "integer",
+   "linked": "integer",
+   "operations": "integer",
+   "removesAccount": "boolean",
+   "transfers": "integer"
   },
   "ImportsOut": {
    "banks": "[BankImportsOut]",
