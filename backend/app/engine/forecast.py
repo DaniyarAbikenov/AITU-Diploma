@@ -26,11 +26,18 @@ class MonthEnd:
     pace_per_day: float
     drivers: list[tuple[str, float]]
     naive: float  # baseline: spent_so_far / elapsed days * days in month
+    # "history": everyday spending drawn from the user's operations (a real band); "stated": from their daily needs,
+    # taken as given, because the history is too short to say how far the month may differ (low == high then)
+    basis: str = "history"
+    credit_so_far: float = 0.0  # of spent_so_far: loan and instalment payments, early repayments included
+    prev_credit: float = 0.0  # the same in prev_month
 
 
-def _month_expense(ctx: Context, key: str, category: str | None = None) -> float:
-    """Spending of the month as the overview counts it (services/analytics: a refund lowers it, income is not spending)."""
-    return sum(t.spent for t in ctx.txs if month_key(t.on) == key and (category is None or t.category == category))
+def _month_expense(ctx: Context, key: str, category: str | None = None, variable: bool = False) -> float:
+    """Spending of the month as the overview counts it (services/analytics: a refund lowers it, income is not spending);
+    `variable`: without the payments linked to an obligation or a planned item."""
+    return sum(t.spent for t in ctx.txs if month_key(t.on) == key and (category is None or t.category == category)
+               and not (variable and t.obligation))
 
 
 def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
@@ -44,7 +51,8 @@ def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
         if clamp_day(today.year, today.month, ob.day) > today.day and not (ob.ends_at and key > ob.ends_at)
     )
     left = dim - today.day
-    draws = mc.draw_spend(ctx, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
+    src = _spend_basis(ctx)
+    draws = mc.draw_spend(src, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
     last = today.replace(day=dim)
     remaining_planned = sum(p.amount for p in ctx.planned if p.on <= last)
     totals = spent + remaining_obl + remaining_planned + sum(mc.uncovered_on(ctx, today + timedelta(days=i)) for i in range(1, left + 1)) + draws.sum(axis=1)
@@ -56,7 +64,18 @@ def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
         month=key, spent_so_far=spent, median=rnd(np.percentile(totals, 50)), low=rnd(np.percentile(totals, 10)),
         high=rnd(np.percentile(totals, 90)), prev_month=prev_total, pace_per_day=spent / max(today.day, 1),
         drivers=drivers, naive=spent / max(today.day, 1) * dim,
+        basis="stated" if src.planned_daily is not None else "history",
+        credit_so_far=_month_expense(ctx, key, "credit"), prev_credit=_month_expense(ctx, prev_key, "credit"),
     )
+
+
+def _spend_basis(ctx: Context) -> Context:
+    """The context the month-end spending is drawn from. The card forecasts what will really be spent, so the
+    user's stated daily needs (a plan, one number a day) lead only while the history is too short to draw from;
+    with it, the stated figure would give 2000 identical paths and a band of zero width."""
+    if ctx.planned_daily is not None and np.count_nonzero(ctx.var_all) >= MIN_SPEND_DAYS:
+        return replace(ctx, planned_daily=None)
+    return ctx
 
 
 def _drivers(ctx: Context, key: str, prev_key: str, day: int, dim: int) -> list[tuple[str, float]]:
@@ -65,8 +84,9 @@ def _drivers(ctx: Context, key: str, prev_key: str, day: int, dim: int) -> list[
     for cat, name in ctx.cat_names.items():
         if cat in FIXED_CATEGORIES or cat in ("income", "transfers", "savings"):
             continue
-        now = _month_expense(ctx, key, cat) / max(day, 1) * dim
-        prev = _month_expense(ctx, prev_key, cat)
+        # payments of obligations and planned items are known, not a change of habits: left out
+        now = _month_expense(ctx, key, cat, variable=True) / max(day, 1) * dim
+        prev = _month_expense(ctx, prev_key, cat, variable=True)
         if now or prev:
             out.append((name, round((now - prev) / 1000) * 1000.0))
     out.sort(key=lambda x: -abs(x[1]))

@@ -567,6 +567,8 @@
   },
   "MonthEndForecastOut": {
    "as_of": "string",
+   "basis": "enum(history,stated)?",
+   "creditSoFar": "integer | number?",
    "drivers": "[Driver]",
    "high": "integer | number",
    "low": "integer | number",
@@ -574,6 +576,7 @@
    "model_version": "string",
    "month": "string",
    "pacePerDay": "integer | number",
+   "prevCredit": "integer | number?",
    "prevMonth": "integer | number",
    "spentSoFar": "integer | number"
   },

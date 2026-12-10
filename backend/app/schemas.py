@@ -476,6 +476,10 @@ class MonthEndForecastOut(BaseModel):
     prevMonth: int | float
     pacePerDay: int | float
     drivers: list[Driver]
+    # "stated": everyday spending from the user's daily needs, no band (low == high); "history": from operations
+    basis: Literal["history", "stated"] = "history"
+    creditSoFar: int | float = 0  # of spentSoFar: loan and instalment payments, early repayments included
+    prevCredit: int | float = 0  # the same in prevMonth
 
 
 class BalancePointOut(BaseModel):

@@ -98,6 +98,10 @@ export interface Forecasted { as_of: string; model_version: string }
 export interface MonthEndForecast extends Forecasted {
   month: string; spentSoFar: number; median: number; low: number; high: number;
   prevMonth: number; pacePerDay: number; drivers: { label: string; delta: number }[];
+  /** "stated": spending from the daily needs, no band (history too short); "history": drawn from operations. */
+  basis?: "history" | "stated";
+  /** Of spentSoFar / prevMonth: loan and instalment payments, early repayments included. */
+  creditSoFar?: number; prevCredit?: number;
 }
 export interface BalancePoint { date: string; p10: number; p25: number; p50: number; p75: number; p90: number }
 export interface BalanceForecast extends Forecasted {

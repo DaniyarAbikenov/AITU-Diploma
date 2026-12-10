@@ -24,6 +24,16 @@ const TAB: Record<string, Tab> = {
   "/settings": "profile",
 };
 
+/** "of which loans and instalments" under a month's spending: early repayments make the month look larger. */
+function CreditPart({ value }: { value?: number }) {
+  if (!value) return null;
+  return (
+    <span className="nav-small" style={{ display: "block" }}>
+      {t.ofWhichCredit} {money(value)}
+    </span>
+  );
+}
+
 export function MonthEndPanel() {
   const me = useQuery(q.monthEnd);
   const f = me.data;
@@ -36,15 +46,23 @@ export function MonthEndPanel() {
       ) : (
         <>
           <p className="nav-large">
-            {t.monthLine(money(f.median), `${money(f.low)} – ${money(f.high)}`)}
+            {f.basis === "stated" || f.low === f.high
+              ? t.monthStated(money(f.median))
+              : t.monthLine(money(f.median), `${money(f.low)} – ${money(f.high)}`)}
           </p>
           <div className="nav-formula">
             <div>
-              <span>{t.spent}</span>
+              <span>
+                {t.spent}
+                <CreditPart value={f.creditSoFar} />
+              </span>
               <strong>{money(f.spentSoFar)}</strong>
             </div>
             <div>
-              <span>{t.prev}</span>
+              <span>
+                {t.prev}
+                <CreditPart value={f.prevCredit} />
+              </span>
               <strong>{money(f.prevMonth)}</strong>
             </div>
           </div>

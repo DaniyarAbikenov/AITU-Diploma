@@ -688,7 +688,9 @@ export const ru = {
     hide: "Скрыть вывод",
     monthTitle: "Расходы до конца месяца",
     monthLine: (m: string, r: string) => `Скорее всего ${m} (диапазон ${r})`,
+    monthStated: (m: string) => `Около ${m} по вашим ежедневным потребностям`,
     spent: "Уже потрачено",
+    ofWhichCredit: "из них кредиты и рассрочки",
     everyday: {
       title: "Повседневные траты в день",
       value: (v: string) => `${v} в день в среднем`,

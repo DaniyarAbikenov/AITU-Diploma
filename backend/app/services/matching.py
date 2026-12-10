@@ -3,13 +3,16 @@
 A mask is searched anywhere in the description, case-insensitively; `*` stands for any text in between. Links made by
 masks are derived data: `sync` rebuilds them from the rules, so it is safe to call after any change. One operation pays
 at most one obligation; the user can reject a link, and a rejected pair is never linked again by a rule. A link the user
-made by picking an operation (`manual`) wins over the masks and is never removed by them."""
+made by picking an operation (`manual`) wins over the masks and is never removed by them.
+
+A linked payment takes the category of its obligation (`inherit_categories`), unless the user chose the category of
+the operation themselves (`category_source == "user"`: by hand or by their own rule of the merchant)."""
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, false, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -84,6 +87,7 @@ def sync(db: Session, user: User) -> int:
     rules = active_rules(db, user)
     links = list(db.scalars(select(ObligationLink).where(ObligationLink.user_id == user.id)))
     if not rules and not links:
+        inherit_categories(db, user)
         return 0
     rejected = {(x.obligation_id, x.transaction_id) for x in links if x.rejected}
     current = {x.transaction_id: x for x in links if not x.rejected and not x.manual}
@@ -110,7 +114,67 @@ def sync(db: Session, user: User) -> int:
             db.add(ObligationLink(user_id=user.id, obligation_id=r.obligation_id, transaction_id=tid, rule_id=r.id))
             added += 1
     db.flush()
+    inherit_categories(db, user)
     return added
+
+
+INHERITED = "obligation"  # category_source of a category taken from the linked obligation
+
+
+def obligation_category(o: Obligation) -> str | None:
+    """The category its payments take. Loans, instalments, rent and utilities always give the category of their kind
+    (catalog.OBLIGATION_CATEGORY: "credit", "housing"): the engines read those as fixed payments, and repaying an
+    instalment is not a purchase even when the obligation was filed under "Покупки". Others give the obligation's own
+    category, else the one of their kind."""
+    from app.catalog import FIXED_CATEGORIES, OBLIGATION_CATEGORY
+
+    by_kind = OBLIGATION_CATEGORY.get(o.kind)
+    if by_kind in FIXED_CATEGORIES:
+        return by_kind
+    return o.category_id or by_kind
+
+
+def inherit_categories(db: Session, user: User) -> int:
+    """The one place where a payment takes the category of its obligation. An obligation without a category gets the
+    one of its kind; a live link gives it to the operation unless the user chose the operation's category; an operation
+    that took it and is no longer linked goes back to what the dictionary and the user's rules say. Returns how many
+    operations changed. Does not commit."""
+    from app.catalog import OBLIGATION_CATEGORY
+    from app.engine.categorization import categorize
+    from app.services.imports import review_reason, user_rules
+
+    obligations = {o.id: o for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id))}
+    for o in obligations.values():
+        if not o.category_id and (cat := OBLIGATION_CATEGORY.get(o.kind)):
+            o.category_id = cat
+    live = dict(db.execute(select(ObligationLink.transaction_id, ObligationLink.obligation_id).where(
+        ObligationLink.user_id == user.id, ObligationLink.rejected.is_(False))).all())
+    rows = db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.category_source != "user",
+                                                (Transaction.id.in_(live) if live else false()) |
+                                                (Transaction.category_source == INHERITED)))
+    changed, rules = 0, None
+    for t in rows:
+        o = obligations.get(live.get(t.id))
+        if o is not None and not o.rejected and (cat := obligation_category(o)):
+            if (t.category_id, t.category_source, t.needs_review) != (cat, INHERITED, False):
+                t.category_id, t.category_source, t.needs_review, t.review_reason = cat, INHERITED, False, None
+                changed += 1
+        elif t.category_source == INHERITED:
+            rules = user_rules(db, user) if rules is None else rules
+            c = categorize(t.merchant or "", rules)
+            t.category_id, t.category_source, t.needs_review, t.review_reason = (
+                c.category_id, c.source, c.needs_review, review_reason(c))
+            changed += 1
+    db.flush()
+    return changed
+
+
+def backfill_inherited_categories(db: Session) -> int:
+    """Payments linked before the rule existed: give them their obligation's category. Idempotent; commits."""
+    users = db.scalars(select(User).where(User.id.in_(select(ObligationLink.user_id).distinct()))).all()
+    changed = sum(inherit_categories(db, u) for u in users)
+    db.commit()
+    return changed
 
 
 def pick(db: Session, user: User, o: Obligation, t: Transaction) -> None:
