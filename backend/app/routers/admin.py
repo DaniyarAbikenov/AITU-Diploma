@@ -371,7 +371,9 @@ def health(_: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
                                value=cpi and cpi.isoformat(), at=None))
 
     folder = os.getenv("BACKUP_STATUS_DIR")
-    dumps = sorted(Path(folder).glob("diploma-*.dump"), key=lambda f: f.stat().st_mtime) if folder else []
+    # .dump: made before the dumps were encrypted
+    found = [f for mask in ("diploma-*.dump.age", "diploma-*.dump") for f in Path(folder).glob(mask)] if folder else []
+    dumps = sorted(found, key=lambda f: f.stat().st_mtime)
     made = datetime.fromtimestamp(dumps[-1].stat().st_mtime, timezone.utc) if dumps else None
     items.append(HealthItemOut(key="backup", ok=None if not folder else bool(made and now - made < timedelta(hours=26)),
                                value=dumps[-1].name if dumps else None, at=_iso(made)))

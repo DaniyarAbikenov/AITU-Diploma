@@ -169,14 +169,7 @@ def paid_links(db: Session, user: User, include_rejected: bool = False) -> list[
 
 def kzt_minor(db: Session, t: Transaction) -> int | None:
     """Money paid in tenge; a foreign operation by the rate of its day, else the latest one, None without a rate."""
-    amount = -tx_amount(t)
-    if t.currency == "KZT":
-        return amount
-    rate = fx.rate_on(db, t.currency, tx_date(t))
-    if rate is None:
-        latest = fx.latest(db, t.currency)
-        rate = latest.rate if latest else None
-    return None if rate is None else round(amount * rate)
+    return fx.event_kzt(db, -tx_amount(t), t.currency, tx_date(t))
 
 
 def paid_by_month(db: Session, user: User) -> dict[int, dict[str, int]]:

@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
+import { anchorId, backTab, isAnchor, returnAddress, safeBack } from "@/lib/nav-target";
 import { PLAN_VIEWS, tabs, type DatesView, type Tab } from "./model";
+
+export { parseTarget } from "@/lib/nav-target";
 
 /**
  * The open view lives in the address: /navigator?tab=dates&view=grid. A reload, the back button and a pasted link
  * all land on the same screen. Old addresses keep working: ?tab=plan opens the first plan view, ?tab=calendar the
  * grid of "Dates".
+ *
+ * Exact addresses: ?focus=<anchor> scrolls to one block of the view (lib/nav-target.ts lists them) and
+ * ?back=<address> brings a flow (the statement import) back to the screen it was started from.
  */
 const isTab = (v: string | null): v is Tab => tabs.some((t) => t.id === v);
 
@@ -13,22 +19,27 @@ const params = () =>
 
 /**
  * Blocks that used to live in the profile and now belong to other views. An old address names one of them by
- * ?section= or by the anchor (#needs); it opens the new place. Currency and accounts stayed in the profile.
+ * ?section= or by the anchor (#needs); it opens the new place, scrolled to that block. Currency and accounts stayed
+ * in the profile.
  */
-const MOVED_FROM_PROFILE: Record<string, Tab> = {
-  basis: "payments",
-  needs: "payments",
-  rules: "payments",
-  payout: "payments",
-  history: "transactions",
-  categories: "transactions",
+const MOVED_FROM_PROFILE: Record<string, { tab: Tab; focus: string }> = {
+  basis: { tab: "payments", focus: "basis" },
+  needs: { tab: "payments", focus: "needs" },
+  rules: { tab: "payments", focus: "payout" },
+  payout: { tab: "payments", focus: "payout" },
+  history: { tab: "transactions", focus: "operations" },
+  categories: { tab: "transactions", focus: "categories" },
 };
 
-/** The new view for an old profile address, or null when the address still points at the profile. */
-export function movedFromProfile(): Tab | null {
+function movedEntry() {
   if (typeof window === "undefined" || params().get("tab") !== "profile") return null;
   const key = params().get("section") ?? window.location.hash.replace("#", "");
   return MOVED_FROM_PROFILE[key] ?? null;
+}
+
+/** The new view for an old profile address, or null when the address still points at the profile. */
+export function movedFromProfile(): Tab | null {
+  return movedEntry()?.tab ?? null;
 }
 
 /** The view named by ?tab= (old values included), otherwise the overview. */
@@ -89,12 +100,6 @@ export function useOnceParam(key: string): string | null {
   return asked;
 }
 
-/** "transactions?kind=transfers" (what the server names as the target of a card) -> view and parameters. */
-export function parseTarget(target: string): { tab: string; extra: Record<string, string> } {
-  const [tab, query = ""] = target.split("?");
-  return { tab, extra: Object.fromEntries(new URLSearchParams(query)) };
-}
-
 /** Changes the query without touching the other parameters (mode, ...); a null value removes it. */
 export function writeUrl(patch: Record<string, string | null>, how: "push" | "replace") {
   if (typeof window === "undefined") return;
@@ -123,6 +128,8 @@ export function explainFromUrl(): { id: string; ref: string | null } | null {
 export function explainHref(id: string, ref?: string | null) {
   const p = params(); // keeps ?mode=
   p.delete("view");
+  p.delete("focus");
+  p.delete("back");
   p.set("tab", "explain");
   p.set("n", id);
   if (ref) p.set("ref", ref);
@@ -131,8 +138,27 @@ export function explainHref(id: string, ref?: string | null) {
 }
 
 /**
+ * The address of the screen that is open now, for ?back=: a flow started here comes back here, to the block the
+ * button stands in.
+ */
+export function hereAddress(focus?: string | null): string {
+  if (typeof window === "undefined") return "/navigator";
+  return returnAddress(window.location.pathname, window.location.search, focus);
+}
+
+/** Opens an address of the navigator as a new history entry; the open view follows it like after «Назад». */
+export function openAddress(address: string) {
+  if (typeof window === "undefined") return;
+  window.history.pushState(window.history.state, "", address);
+  window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+  // without a block to land on, the screen opens from its top, as after a click in the menu
+  if (!new URLSearchParams(address.split("?")[1] ?? "").has("focus")) window.scrollTo?.({ top: 0 });
+}
+
+/**
  * The open view, kept in step with ?tab= in both directions (links, reload, back and forward). `extra` adds other
- * parameters of that view (n and ref of the explain page); they are dropped when another view opens.
+ * parameters of that view (n and ref of the explain page, section of the profile, filters of operations, focus,
+ * back); they are dropped when another view opens.
  */
 export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null>) => void] {
   const [tab, setTab] = useState<Tab>(tabFromUrl);
@@ -140,10 +166,14 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
   useEffect(() => {
     // an old address is rewritten to the current one without adding a history entry
     const raw = params().get("tab");
-    const moved = movedFromProfile();
+    const moved = movedEntry();
     if (moved) {
-      writeUrl({ tab: moved, section: null }, "replace");
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      writeUrl({ tab: moved.tab, section: null, focus: moved.focus }, "replace");
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
     } else if (raw === "plan" || raw === "calendar")
       writeUrl(
         { tab: tabFromUrl(), view: raw === "calendar" ? "grid" : params().get("view") },
@@ -166,6 +196,8 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
         n: null,
         ref: null,
         section: null, // the open section of the profile belongs to the profile
+        focus: null,
+        back: null,
         ...noOperationParams,
         ...extra,
       },
@@ -189,4 +221,77 @@ export function useUrlDatesView(fallback: () => DatesView): [DatesView, (v: Date
     writeUrl({ view: v }, "replace");
   }, []);
   return [view, set];
+}
+
+/** How long a block named by ?focus= may take to appear (the data of the view is still loading). */
+const FOCUS_WAIT_MS = 5000;
+
+/**
+ * Scrolls to the block named by ?focus= once it is on the screen: opens the folded <details> around it, marks it
+ * for a moment and moves the keyboard focus there. Then ?focus= is dropped (replace), so scrolling by hand and a
+ * reload are not pulled back. Runs on arrival and on every change of the address.
+ */
+export function useFocusTarget() {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener("popstate", bump);
+    return () => window.removeEventListener("popstate", bump);
+  }, []);
+  const focus = params().get("focus");
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  useEffect(() => {
+    if (!isAnchor(focus)) {
+      if (focus !== null) writeUrl({ focus: null }, "replace");
+      return;
+    }
+    let done = false;
+    const land = () => {
+      const el = document.getElementById(anchorId(focus));
+      if (!el || done) return !!el;
+      done = true;
+      for (let d = el.parentElement?.closest("details"); d; d = d.parentElement?.closest("details"))
+        d.open = true;
+      if (el instanceof HTMLDetailsElement) el.open = true;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+      el.classList.add("nv-focused");
+      setTimeout(() => el.classList.remove("nv-focused"), 2200);
+      writeUrl({ focus: null }, "replace");
+      return true;
+    };
+    if (land()) return;
+    const watch = new MutationObserver(() => {
+      if (land()) watch.disconnect();
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    const timer = setTimeout(() => {
+      watch.disconnect();
+      if (!done) writeUrl({ focus: null }, "replace");
+    }, FOCUS_WAIT_MS);
+    return () => {
+      watch.disconnect();
+      clearTimeout(timer);
+    };
+  }, [focus, search]);
+}
+
+/**
+ * The way back of a flow started elsewhere (?back=): where it returns, which view that is, and the return itself.
+ * Without ?back= (the menu, a shortcut of the installed app) there is nowhere to return and the flow stays put.
+ */
+export function useReturn(): { back: string | null; backTab: Tab | null; goBack: () => void } {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener("popstate", bump);
+    return () => window.removeEventListener("popstate", bump);
+  }, []);
+  const back = safeBack(params().get("back"));
+  const goBack = useCallback(() => {
+    const to = safeBack(params().get("back"));
+    if (to) openAddress(to);
+  }, []);
+  const tab = back ? backTab(back) : null;
+  return { back, backTab: back ? (isTab(tab) ? tab : "home") : null, goBack };
 }

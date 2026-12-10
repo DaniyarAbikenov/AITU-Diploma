@@ -9,14 +9,17 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.catalog import SUBSCRIPTION_HINTS
+from app.core.config import as_of as app_today
 from app.engine.categorization import Categorized, categorize
 from app.models import (
     Account,
     AccountCheckpoint,
     ImportBatch,
+    IncomeLink,
     IncomeSource,
     MerchantRule,
     Obligation,
+    ObligationLink,
     Transaction,
     User,
 )
@@ -213,6 +216,31 @@ def backfill_deposit_moves(db: Session) -> int:
     return fixed
 
 
+MAX_AMOUNT_MINOR = 10**14  # 1 trillion: the bound of every amount the user can type
+MAX_WARNINGS = 50
+
+
+def row_problem(row, today: date) -> str | None:
+    """Why a parsed row cannot be imported, or None when it can."""
+    if not isinstance(row.booked_on, date) or row.booked_on.year < 2000 or (row.booked_on - today).days > 31:
+        return "дата не распознана или вне допустимого периода"
+    if not isinstance(row.amount_minor, int) or isinstance(row.amount_minor, bool):
+        return "сумма не распознана"
+    if row.amount_minor == 0:
+        return "нулевая сумма"
+    if abs(row.amount_minor) > MAX_AMOUNT_MINOR:
+        return "сумма вне допустимых границ"
+    if not (isinstance(row.currency, str) and len(row.currency) == 3 and row.currency.isalpha()):
+        return "не распознана валюта"
+    return None
+
+
+def review_reason(cat: Categorized) -> str | None:
+    if not cat.needs_review:
+        return None
+    return f"ambiguous:{','.join(cat.candidates)}" if cat.reason == "ambiguous" else (cat.reason or "unknown")
+
+
 def import_statement(db: Session, user: User, parsed: ParsedStatement, source: str = "synthetic",
                      target: str = "auto") -> ImportBatch:
     """Idempotent: re-importing the same statement adds no rows (dedup on date, amount, document number or
@@ -224,28 +252,40 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     rules = user_rules(db, user)
     kind_rules = user_kind_rules(db, user)
     seen: Counter = Counter()
-    added = review = 0
+    added = review = skipped = duplicates = 0
     dates = []
-    for row in parsed.rows:
+    # a fixed demo date (APP_AS_OF) must not turn the real days of a statement into "future"
+    today = max(app_today(user), date.today())
+    for n, row in enumerate(parsed.rows, 1):
+        problem = row_problem(row, today)
+        if problem:
+            # one bad row does not stop the statement: it is left out and named in the report
+            skipped += 1
+            when = row.booked_on.isoformat() if isinstance(row.booked_on, date) else "без даты"
+            parsed.warnings.append(f"Строка {n} ({when}): {problem}, строка пропущена")
+            continue
         base = (row.booked_on, row.amount_minor, row.ref or row.merchant)
         seq = seen[base]
         seen[base] += 1
         key = dedup_key(user.id, acc.id, row, seq)
         dates.append(row.booked_on)
         if db.scalar(select(Transaction.id).where(Transaction.user_id == user.id, Transaction.dedup_key == key)):
+            duplicates += 1
             continue
-        merchant = fit(row.merchant, Transaction.merchant)
+        merchant = fit(row.merchant or "Без описания", Transaction.merchant)
         cat = categorize(merchant, rules)
         if row.category and cat.source != "user":
             cat = Categorized(row.category, "model", False)
         db.add(Transaction(user_id=user.id, account_id=acc.id, batch_id=batch.id, booked_on=row.booked_on,
                            amount_minor=row.amount_minor, currency=row.currency, merchant=merchant,
                            category_id=cat.category_id, category_source=cat.source, needs_review=cat.needs_review,
+                           review_reason=review_reason(cat),
                            internal=row.internal, user_kind=kind_rules.get(merchant),
                            deal_ref=fit(row.deal, Transaction.deal_ref), dedup_key=key))
         added += 1
         review += cat.needs_review
-    batch.parsed, batch.needs_review = added, review
+    batch.parsed, batch.needs_review, batch.skipped, batch.duplicates = added, review, skipped, duplicates
+    batch.warnings = parsed.warnings[:MAX_WARNINGS] or None
     if parsed.period_from and parsed.period_to:
         batch.period_from, batch.period_to = parsed.period_from, parsed.period_to
     elif dates:
@@ -342,13 +382,21 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
     txs = db.scalars(select(Transaction).where(Transaction.user_id == user.id, Transaction.internal.is_(False))).all()
     groups: dict[tuple[str, bool], list[Transaction]] = defaultdict(list)
     for t in txs:
-        groups[(t.merchant, t.amount_minor > 0)].append(t)
-    existing_ob = {o.name for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id))}
-    existing_in = {i.name for i in db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id))}
+        groups[(t.merchant, t.amount_minor > 0, t.currency or "KZT")].append(t)
+    obligations = db.scalars(select(Obligation).where(Obligation.user_id == user.id)).all()
+    incomes = db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id)).all()
+    existing_ob = {o.name for o in obligations}  # rejected ones too: a "not mine" is never proposed again
+    existing_in = {i.name for i in incomes}
+    # operations the user already tied to a payment or an income: their merchant is in the plan under another name
+    tied = set(db.scalars(select(ObligationLink.transaction_id).join(Obligation, Obligation.id == ObligationLink.obligation_id)
+                          .where(Obligation.user_id == user.id, ObligationLink.rejected.is_(False))))
+    tied |= set(db.scalars(select(IncomeLink.transaction_id).where(IncomeLink.user_id == user.id)))
     masks = [r.pattern_key for r in matching.active_rules(db, user)]
     new_ob = new_in = 0
     newest = max((t.booked_on for t in txs), default=None)
-    for (merchant, is_income), items in groups.items():
+    for (merchant, is_income, currency), items in groups.items():
+        if currency != "KZT" and fx.factor(db, currency) is None:
+            continue  # a plan item in a currency without a rate is never created (SoT-008)
         min_months = 3
         if not is_income and items[0].category_id == "credit":
             # Loan payments change when a loan is replaced or topped up: take the amount cluster (+-3%) that repeats
@@ -368,9 +416,13 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
             continue
         day = days[len(days) // 2]
         category = items[0].category_id
+        if any(t.id in tied for t in items) or _same_as_planned(obligations if not is_income else incomes, median, day,
+                                                                 currency):
+            continue
         if is_income:
             if category == "income" and merchant not in existing_in:
-                db.add(IncomeSource(user_id=user.id, name=merchant, amount_minor=median, day_of_month=day, detected=True))
+                db.add(IncomeSource(user_id=user.id, name=merchant, amount_minor=median, day_of_month=day, detected=True,
+                                    currency=currency))
                 new_in += 1
             continue
         is_sub = any(h in merchant.lower() for h in SUBSCRIPTION_HINTS)
@@ -380,9 +432,18 @@ def detect_recurring(db: Session, user: User) -> tuple[int, int]:
             if merchant not in existing_ob and not covered:
                 ends = _installment_end(merchant)
                 db.add(Obligation(user_id=user.id, name=merchant, kind=_kind(merchant, "other" if is_sub else category),
-                                  amount_minor=median, day_of_month=day, ends_at=ends, detected=True))
+                                  amount_minor=median, day_of_month=day, ends_at=ends, detected=True, currency=currency))
                 new_ob += 1
     return new_ob, new_in
+
+
+def _same_as_planned(items, amount_minor: int, day: int, currency: str = "KZT") -> bool:
+    """A payment or an income the plan already has under another name: the same currency, about the same amount (5 %)
+    about the same day (3 days). Rejected items do not count: they say what the user does not pay, not what the plan
+    holds."""
+    return any(not getattr(x, "rejected", False) and (x.currency or "KZT") == currency
+               and abs(x.amount_minor - amount_minor) <= 0.05 * max(x.amount_minor, 1)
+               and abs(x.day_of_month - day) <= 3 for x in items)
 
 
 def _best_cluster(items: list[Transaction]) -> list[Transaction]:

@@ -3,10 +3,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { MoneyInput } from "@/components/ui/money-input";
+import { GoalAccountSelect } from "./GoalAccountPicker";
 
 const t = ru.live.goals;
 
-/** New goal: name (with suggestions), target, what is already saved, monthly top-up and the deadline month. */
+/** New goal: name (with suggestions), target, where the money lies, what is already saved (not asked when the goal
+ * reads an account balance), monthly top-up and the deadline month. */
 export function GoalForm({
   today,
   notify,
@@ -20,11 +22,13 @@ export function GoalForm({
 }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
+  const [accountId, setAccountId] = useState("");
   const add = useMutation({
     mutationFn: api.addGoal,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["goals"] });
       setName("");
+      setAccountId("");
       notify(ru.live.profile.saved);
       onDone();
     },
@@ -46,9 +50,10 @@ export function GoalForm({
           add.mutate({
             name: String(f.get("name")).trim(),
             target: Number(f.get("target")),
-            saved: Number(f.get("saved") || 0),
+            saved: accountId ? 0 : Number(f.get("saved") || 0),
             monthly: Number(f.get("monthly") || 0),
             deadline: String(f.get("deadline")),
+            ...(accountId ? { accountId } : {}),
           });
         }}
       >
@@ -66,10 +71,13 @@ export function GoalForm({
           {t.target}
           <MoneyInput name="target" min={1} step={1} required />
         </label>
-        <label className="nav-field">
-          {t.saved}
-          <MoneyInput name="saved" min={0} step={1} placeholder="0" />
-        </label>
+        <GoalAccountSelect value={accountId} onChange={setAccountId} />
+        {!accountId && (
+          <label className="nav-field">
+            {t.saved}
+            <MoneyInput name="saved" min={0} step={1} placeholder="0" />
+          </label>
+        )}
         <label className="nav-field">
           {t.monthly}
           <MoneyInput name="monthly" min={0} step={1} />

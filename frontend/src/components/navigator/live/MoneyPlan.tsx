@@ -32,7 +32,7 @@ function Split({ items }: { items: SplitItem[] }) {
 }
 
 /** «Предлагаем отложить»: a view of what could go to the reserve and goals. Nothing is transferred. */
-export function SetAsidePanel({ go }: { go: (tab: Tab) => void }) {
+export function SetAsidePanel({ go }: { go: LiveProps["go"] }) {
   const { data } = useQuery(q.moneyPlan);
   const [open, setOpen] = useState(false);
   if (!data) return null;
@@ -164,7 +164,7 @@ export function NeedsPanel({
   const typed = Number(draft.amount);
   const payments = obligations.filter((o) => o.confirmed && !o.rejected);
   return (
-    <Panel title={t.needsTitle}>
+    <Panel anchor="needs" title={t.needsTitle}>
       {data.needs.map((n) => (
         <div className="nav-live-row" key={n.id}>
           <div>
@@ -314,7 +314,7 @@ export function PayoutRulesPanel({ notify }: { notify: (m: string) => void }) {
   );
   if (!data) return null;
   return (
-    <Panel title={t.rulesTitle}>
+    <Panel anchor="payout" title={t.rulesTitle}>
       {!data.length && <p className="nav-small">{t.noRules}</p>}
       {data.map((r, i) => (
         <div className="nav-live-row" key={i}>
@@ -397,7 +397,7 @@ export function PayoutRulesPanel({ notify }: { notify: (m: string) => void }) {
 }
 
 /** Fact (statements) next to the plan (needs); the spending limit is a third, separate number. */
-export function EverydayPanel({ go }: { go: (tab: Tab) => void }) {
+export function EverydayPanel({ go }: { go: LiveProps["go"] }) {
   const { data } = useQuery(q.moneyPlan);
   const e = ru.insights.everyday;
   if (!data) return null;
@@ -414,7 +414,7 @@ export function EverydayPanel({ go }: { go: (tab: Tab) => void }) {
       {data.needToday !== null ? (
         <p>{e.compare(money(f.perDay), money(data.needToday))}</p>
       ) : (
-        <Missing action={e.toNeeds} onAction={() => go("payments")}>
+        <Missing action={e.toNeeds} onAction={() => go("payments", { focus: "needs" })}>
           {e.noNeed}
         </Missing>
       )}

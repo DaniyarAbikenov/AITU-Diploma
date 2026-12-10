@@ -20,15 +20,20 @@ from app.models import InsightState, User
 TIER_NAMES = ("Ошибки данных", "Просрочки и разрывы", "План месяца и резерв", "Цели", "Оптимизация")
 PLAN_MODULES = {"cashflow", "monthly_plan", "reserve", "calendar", "debts", "income", "planned_events", "forecast",
                 "deposits", "currencies"}
+ACCOUNTS = "profile?section=finance#accounts"  # Profile → Financial parameters, the list of accounts
 TAB = {"onboarding": "profile", "transactions": "transactions", "cashflow": "home", "income": "calendar",
        "monthly_plan": "calendar", "categories": "transactions", "subscriptions": "calendar", "debts": "debts",
        "reserve": "home", "goals": "goals", "planned_events": "calendar", "business": "profile",
-       "spending_habits": "transactions", "forecast": "forecast", "currencies": "macro", "deposits": "profile",
+       "spending_habits": "transactions", "forecast": "forecast", "currencies": "macro", "deposits": ACCOUNTS,
        "decisions": "forecast", "calendar": "calendar"}
 # where a card opens when its entry needs a view of its own: `tab?filter` (the filters of the operations screen live
 # in the address: review = operations whose category is not confirmed, kind=transfers = transfers between own
 # accounts and to people not named as recipients)
-ENTRY_TAB = {"K004": "transactions?review=1&month=all", "K005": "transactions?review=1&month=all",
+# `#anchor` names the block of that view the card is about (frontend lib/nav-target.ts, ?focus=); `import=1` opens
+# the statement import, which returns to the card's screen when it is done
+ENTRY_TAB = {"K001": "payments#incomes", "K002": ACCOUNTS, "K003": "transactions?import=1#import",
+             "K004": "transactions?review=1&month=all", "K005": "transactions?review=1&month=all",
+             "K006": "forecast", "K007": ACCOUNTS, "K008": "payments#incomes", "K009": "payments#obligations",
              "K199": "transactions?review=1&month=all",
              "K012": "transactions?kind=transfers&month=all"}
 # sensitive wording: off until the user turns them on in the profile (addendum, review notes)

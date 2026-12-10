@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import FIXED_CATEGORIES
+from app.engine import spend_models
 from app.engine.income_model import Payout, monthly_payout
 from app.models import Account, MacroSeries, Obligation, PlannedSettlement, Transaction, User
 from app.services import categories, fx
@@ -20,6 +21,8 @@ MIN_SPEND_DAYS = 14  # fewer days with everyday spending say too little to compa
 # categories left out of everyday spending -> the kinds of obligation that stand for them in the forecast
 FIXED_KINDS = {"credit": ("credit", "installment"), "housing": ("rent", "utility")}
 FIXED_MONTHS = 3  # full calendar months the usual payment is read from
+# payments outside the plan leave on the day the history shows instead of evenly (backtest: evaluation/results, task 6)
+DATED_EXTRAS = True
 
 
 @dataclass
@@ -59,6 +62,24 @@ class Tx:
     category: str
     obligation: bool = False  # pays an obligation or a planned item, so it is not variable spending
     currency: str = "KZT"  # the amount is already in tenge (at the rate of its day); the currency tells what follows the rate
+    merchant: str = ""  # the statement's description: recurring payments and one-off purchases are told by it
+    kind: str | None = None  # the type the user set (Transaction.user_kind); None = decided by the sign and category
+    topup: bool = False  # a savings top-up counted as spending by the user's rule
+
+    # what the operation is, by the one owner of the rules (services/analytics): the engines never decide it themselves
+    @property
+    def earned(self) -> bool:
+        """Income the user earned (as for debt-to-income): an income type set by hand, else the income category."""
+        from app.services import analytics
+
+        return analytics.is_received_income(self.kind, self.category, self.amount)
+
+    @property
+    def spent(self) -> float:
+        """What it adds to spending (tenge): positive for an expense, negative for a refund, 0 for income."""
+        from app.services import analytics
+
+        return analytics.spending(self.kind, self.amount, self.topup)
 
 
 @dataclass
@@ -82,6 +103,11 @@ class Context:
     living: float | None = None  # the everyday part of them
     planned: list[Due] = field(default_factory=list)  # one-off and yearly expenses (incomes are in `payouts`)
     payouts: list[Payout] | None = None  # income the engines count on (confirmed in full, the rest discounted)
+    spend_model: str = spend_models.DEFAULT  # the everyday-spending method (engine/spend_models.py)
+    recurring: list = field(default_factory=list)  # regular payments outside the plan with their days (engine/recurring.py)
+    macro: object | None = None  # published inflation and dollar rate for the spending methods (engine/external.py)
+    unpriced: int = 0  # operations in a currency without any rate: not in `txs` (unknown in tenge, not 0)
+    calibrate: bool = True  # widen and centre the bands by the backtest's factors (engine/calibration.py)
 
     @property
     def income_payouts(self) -> list[Payout]:
@@ -134,7 +160,7 @@ def clamp_day(year: int, month: int, day: int) -> int:
     return min(day, calendar.monthrange(year, month)[1])
 
 
-def build_context(db: Session, user: User, as_of: date) -> Context:
+def build_context(db: Session, user: User, as_of: date, history_days: int = 400) -> Context:
     from app.services import matching
 
     accounts = db.scalars(select(Account).where(Account.user_id == user.id)).all()
@@ -170,22 +196,34 @@ def build_context(db: Session, user: User, as_of: date) -> Context:
 
     payouts = expected_income.load(db, user, as_of, WINDOW_DAYS)
     incomes = [Inc(p.name, p.mid, p.day) for p in payouts if p.monthly]
-    horizon_start = as_of - timedelta(days=400)
+    horizon_start = as_of - timedelta(days=history_days)
     rows = db.execute(
-        select(eff_date, eff_amount, Transaction.category_id, Transaction.id, Transaction.currency).where(
+        select(eff_date, eff_amount, Transaction.category_id, Transaction.id, Transaction.currency, Transaction.merchant,
+               Transaction.user_kind, Transaction.savings_topup).where(
             Transaction.user_id == user.id, is_cashflow(), eff_date >= horizon_start, eff_date <= as_of)
     ).all()
-    txs = [Tx(r[0], _tenge(db, r[1], r[4], r[0]) / 100, r[2], r[3] in linked, r[4]) for r in rows]
+    # an operation in a currency without any rate is not known in tenge: left out and counted, never read as 0 ₸
+    txs, unpriced = [], 0
+    for on, amount, cat, tx_id, currency, merchant, kind, topup in rows:
+        v = fx.event_kzt(db, amount, currency, on)
+        if v is None:
+            unpriced += 1
+        else:
+            txs.append(Tx(on, v / 100, cat, tx_id in linked, currency, merchant or "", kind, bool(topup)))
     cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
     balance, fx_cash = _balance_kzt(db, user, as_of, accounts)
     ctx = Context(
         as_of=as_of, balance=balance / 100, fx_cash=fx_cash / 100, obligations=obligations, incomes=incomes,
         txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
-        cpi_now=cpi.value if cpi else 9.0, payouts=payouts,
+        cpi_now=cpi.value if cpi else 9.0, payouts=payouts, unpriced=unpriced,
     )
     _fill_variable_spend(ctx)
     ctx.uncovered_fixed = uncovered_fixed(ctx)
+    if DATED_EXTRAS:
+        from app.engine import recurring
+
+        ctx.recurring = recurring.outside_plan(ctx.txs, as_of, ctx.obligations, ctx.uncovered_fixed)
     from app.insights.snapshot import Snapshot
 
     snap = Snapshot(db, user, as_of)
@@ -229,17 +267,6 @@ def _rule_amount(db: Session, user: User, o: Obligation, as_of: date) -> float:
     if c is not None and c.amount is not None:
         return float(c.amount)
     return pm.ob_minor(db, o, month_key(as_of)) / 100
-
-
-def _tenge(db: Session, minor: int, currency: str, day: date) -> int:
-    """An operation in tenge: foreign money by the official rate of its day, else by the current one (never dropped)."""
-    if currency == "KZT":
-        return minor
-    rate = fx.rate_on(db, currency, day)
-    if rate is None:
-        now = fx.latest(db, currency)
-        rate = now.rate if now else 0.0
-    return round(minor * rate)
 
 
 def _balance_kzt(db: Session, user: User, as_of: date, accounts: list[Account]) -> tuple[int, int]:
@@ -306,7 +333,9 @@ def uncovered_fixed(ctx: Context) -> float:
 
 
 def monthly_totals(ctx: Context, months: int) -> dict[str, dict[str, float]]:
-    """Per completed month before as_of: {'2026-09': {'income': x, 'expense': y, 'debt': z}}."""
+    """Per completed month before as_of: {'2026-09': {'income': x, 'expense': y, 'debt': z}}. Income is earned income
+    (services/analytics.received_income, as for debt-to-income), spending is the overview's (analytics.months: a refund
+    lowers it), debt is the spending of the credit category."""
     cur = date(ctx.as_of.year, ctx.as_of.month, 1)
     out: dict[str, dict[str, float]] = {}
     for k in range(1, months + 1):
@@ -315,12 +344,12 @@ def monthly_totals(ctx: Context, months: int) -> dict[str, dict[str, float]]:
         key = month_key(t.on)
         if key not in out:
             continue
-        if t.amount > 0 and t.category == "income":
+        if t.earned:
             out[key]["income"] += t.amount
-        elif t.amount < 0:
-            out[key]["expense"] += -t.amount
+        elif spent := t.spent:
+            out[key]["expense"] += spent
             if t.category == "credit":
-                out[key]["debt"] += -t.amount
+                out[key]["debt"] += spent
     return out
 
 

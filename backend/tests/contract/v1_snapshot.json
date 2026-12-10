@@ -39,6 +39,7 @@
   "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
+  "GET /coverage": "200 CoverageOut",
   "GET /cushion": "200 any",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
   "GET /debts/plan": "200 any",
@@ -101,6 +102,7 @@
   "PATCH /admin/users/{user_id}": "200 StaffUserOut",
   "PATCH /assets/{asset_id}": "200 AssetOut",
   "PATCH /categories/{category_id}": "200 CategoryOut",
+  "PATCH /goals/{goal_id}": "200 GoalOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 any",
   "PATCH /me": "200 UserOut",
@@ -179,6 +181,17 @@
   "PUT /transactions/{tx_id}/goal": "200 TransactionOut"
  },
  "schemas": {
+  "AccountCoverageOut": {
+   "accountId": "string",
+   "bank": "string",
+   "coveredDays": "integer",
+   "coveredFrom": "string",
+   "coveredTo": "string",
+   "daysSinceLast": "integer",
+   "gaps": "[CoverageSpan]?",
+   "name": "string",
+   "quiet": "[CoverageSpan]?"
+  },
   "AccountDeleteOut": {
    "dissolvedTransfers": "integer?",
    "mode": "enum(delete,detach,move,none)",
@@ -270,9 +283,12 @@
    "days": "[BalancePointOut]",
    "history": "[BalancePointOut] | null?",
    "historyDaily": "integer | null | number?",
+   "historyDays": "integer?",
    "model_version": "string",
    "payments": "[PaymentOut]",
+   "quality": "ForecastQualityOut | null?",
    "riskDays": "[RiskDay]",
+   "shortHistory": "boolean?",
    "spendBasis": "enum(history,stated)?",
    "uncoveredMonthly": "integer | number?"
   },
@@ -332,6 +348,17 @@
    "category": "string",
    "pp": "number"
   },
+  "CoverageOut": {
+   "accounts": "[AccountCoverageOut]",
+   "enough": "boolean",
+   "historyDays": "integer",
+   "needDays": "integer"
+  },
+  "CoverageSpan": {
+   "days": "integer",
+   "end": "string",
+   "start": "string"
+  },
   "CsrfOut": {
    "csrf": "string"
   },
@@ -341,6 +368,7 @@
    "month": "string",
    "net": "integer | number",
    "prevExpense": "integer | number",
+   "prevIncome": "integer | number?",
    "topCategories": "[TopCategory]"
   },
   "Delta": {
@@ -375,6 +403,16 @@
    "email": "null | string",
    "userId": "integer | null"
   },
+  "ForecastQualityOut": {
+   "baseline": "null | string?",
+   "baselineWape30": "number",
+   "intervalCoverage": "map<number>",
+   "method": "string",
+   "origins": "integer",
+   "source": "string",
+   "version": "string",
+   "wape30": "number"
+  },
   "GoalContributionOut": {
    "amount": "integer | number",
    "date": "string",
@@ -385,9 +423,15 @@
    "transactionId": "null | string?"
   },
   "GoalOut": {
+   "accountBalanceAsOf": "null | string?",
+   "accountCurrency": "null | string?",
+   "accountId": "null | string?",
+   "accountKind": "null | string?",
+   "accountName": "null | string?",
    "contributions": "[GoalContributionOut]?",
    "deadline": "string",
    "id": "string",
+   "linked": "boolean?",
    "monthly": "integer | number",
    "name": "string",
    "projection": "GoalProjectionOut",
@@ -434,10 +478,12 @@
    "accountId": "null | string?",
    "accountName": "null | string?",
    "bank": "string",
+   "duplicates": "integer?",
    "id": "string",
    "needsReview": "integer",
    "parsed": "integer",
    "period": "map<string>",
+   "skipped": "integer?",
    "status": "enum(done,failed,processing)",
    "warnings": "[string]?"
   },
@@ -865,6 +911,8 @@
    "obligationId": "null | string?",
    "obligationName": "null | string?",
    "original": "null | object?",
+   "reviewCandidates": "[string]?",
+   "reviewReason": "enum(ambiguous,unknown) | null?",
    "source": "enum(import,manual)?",
    "transferGroup": "null | string?",
    "voided": "boolean?"

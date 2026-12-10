@@ -43,6 +43,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
 | `GET /auth/session`<br>`POST /auth/cookie`<br>`POST /auth/back` | остаются в v1 | — | сессия в httpOnly-cookie (ADR-0005): CSRF-токен сессии, перенос старого Bearer-входа в cookie, возврат администратора после входа от имени | — | — |
 | `GET /auth/sessions`<br>`POST /auth/sessions/others`<br>`POST /auth/sessions/all`<br>`DELETE /auth/sessions/{session_id}` | остаются в v1 | — | список своих сессий и их завершение (профиль → «Безопасность»); второй фактор не реализован | — | — |
+| `GET /coverage` | остаётся в v1 | — | покрытие выписками по счетам: пропуски между периодами импортов, «тихие» отрезки, короткая история (2026-12-10); там же добавлены поля v1: `reviewReason`/`reviewCandidates` у операции, `skipped`/`duplicates` в отчёте импорта, `prevIncome` в `/dashboard/summary` | вместе с импортом | S |
 | `PUT /categories/order` | остаётся в v1 | — | личный порядок категорий в списках (профиль → «Категории») | — | — |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
@@ -62,6 +63,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /goals` | `GET /goals` | partial | saved — введённое число, не allocations | 2 | M |
 | `POST /goals` | `POST /goals` | partial | ответ без id; saved принимается от клиента | 2 | M |
 | `DELETE /goals/{goal_id}` | `PATCH /goals/{id}` | partial | изменения нет, только удаление | 2 | M |
+| `PATCH /goals/{goal_id}` | `PATCH /goals/{id}` | partial | параметры и связь со счётом (`accountId`: накоплено = остаток счёта); нет приоритета, паузы, архива | 2 | S |
 | `POST /imports` | `POST /imports/{id}/confirm` | partial | файл загружается повторно, выбора строк нет | 5 | L |
 | `POST /imports/preview` | `POST /imports` | partial | синхронно, без строк и статусов; PDF, без CSV | 5 | L |
 | `GET /income-allocations` | `GET /income-allocations` | implemented | единицы, обёртка meta | 2 | S |

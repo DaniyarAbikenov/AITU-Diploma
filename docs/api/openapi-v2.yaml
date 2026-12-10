@@ -1145,8 +1145,8 @@ paths:
       tags: [goals]
       summary: Параметры, приоритет, пауза, архив
       x-v1-status: partial
-      x-v1-routes: ['DELETE /goals/{goal_id}']
-      x-v1-gap: изменения нет, только удаление
+      x-v1-routes: ['DELETE /goals/{goal_id}', 'PATCH /goals/{goal_id}']
+      x-v1-gap: в v1 PATCH меняет параметры и связь со счётом (accountId), без приоритета, паузы и архива
       parameters:
       - name: id
         in: path

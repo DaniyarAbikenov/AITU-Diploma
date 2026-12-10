@@ -10,8 +10,6 @@ from app.models import Account, AccountCheckpoint, ImportBatch, Transaction, Use
 from app.schemas import AccountOut
 from app.services import fx
 
-USER_KINDS = ("expense", "income", "income_salary", "income_other", "transfer_own", "transfer_third_party")
-
 
 def guess_kind(name: str) -> str:
     low = name.lower()

@@ -56,7 +56,7 @@ export interface Category { id: string; name: string; color: string; custom?: bo
 export interface CategoryPatch { name?: string | null; hidden?: boolean }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
   id: string; date: string; amount: number; currency: string;
-  merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; internal?: boolean;
+  merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; /** why it is in the review queue */ reviewReason?: "unknown" | "ambiguous" | null; /** ambiguous: the categories that fit, the suggested one first */ reviewCandidates?: string[]; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
   kind?: TxKind; kindSource?: "user" | "auto";
   source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null; counterAccountId?: string | null; obligationId?: string | null; obligationName?: string | null;
@@ -84,7 +84,7 @@ export interface AccountUsage { operations: number; transferLegs: number; import
 export type AccountDeleteChoice = { operations: "detach" } | { operations: "move"; moveTo: string } | { operations: "delete"; confirmCount: number };
 export interface AccountDeleteResult { operations: number; mode: "none" | "detach" | "move" | "delete"; dissolvedTransfers: number }
 
-export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; accountId?: string | null; accountName?: string | null }
+export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; /** rows that could not be imported (named in warnings) */ skipped?: number; /** rows loaded before */ duplicates?: number; accountId?: string | null; accountName?: string | null }
 export interface ImportPreview {
   bank: string; accountName: string; numberMask?: string | null; currency: string; periodFrom?: string | null; periodTo?: string | null;
   operations: number; openingBalance?: number | null; closingBalance?: number | null; suggestedAccountId?: string | null; matchedBy?: "number" | "name" | null;
@@ -107,9 +107,20 @@ export interface BalanceForecast extends Forecasted {
   spendBasis?: "stated" | "history"; dailySpend?: number; history?: BalancePoint[] | null; historyDaily?: number | null;
   /** Loan and housing payments a month that the statement shows but the obligations do not; `days` counts them. */
   uncoveredMonthly?: number;
+  /** How the spending method did on the backtest (held-out synthetic lives, not this user's data); null for "stated". */
+  quality?: ForecastQuality | null;
+  /** Days of operations the everyday spending comes from; shortHistory: under 30 of them, a rough forecast. */
+  historyDays?: number; shortHistory?: boolean;
+}
+export interface ForecastQuality {
+  method: string; version: string; source: string; origins: number; baseline: string | null;
+  /** Error of the 30-day spending sum as a share of what was spent: this method and the old one. */
+  wape30: number; baselineWape30: number;
+  /** Horizon in days ("30", "60", "90") -> share of cases the 80% band of the balance held the truth. */
+  intervalCoverage: Record<string, number>;
 }
 
-export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
+export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; prevIncome?: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
 
 export interface Insight { id: string; status: Status; title: string; why: string; action: string; to: string }
 
@@ -192,7 +203,15 @@ export interface PersonalInflation extends Forecasted { personal: number; offici
 export interface CityPrice { item: string; unit: string; price: number; change: number | null; asOf?: string; source?: string }
 
 export interface GoalContribution { id: string; date: string; amount: number; transactionId?: string | null; fromAccountId?: string | null; toAccountId?: string | null; note?: string | null }
-export interface Goal { id: string; name: string; target: number; saved: number; monthly: number; deadline: string; contributions?: GoalContribution[]; savedThisMonth?: number }
+export interface Goal {
+  id: string; name: string; target: number; saved: number; monthly: number; deadline: string; contributions?: GoalContribution[]; savedThisMonth?: number;
+  /** Where the money lies: a linked goal has saved = the account balance in tenge, contributions are not added. */
+  accountId?: string | null; linked?: boolean; accountName?: string | null; accountKind?: AccountKind | null;
+  accountCurrency?: AccountCurrency | null;
+  /** Date of the balance behind `saved`; null on a linked goal means the balance is unknown. */
+  accountBalanceAsOf?: string | null;
+}
+export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & { accountId?: string | null };
 export interface ContributionIn { amount: number; date: string; note?: string | null }
 export interface GoalProjection { goalId: string; etaMonth: string; requiredMonthly: number; onTrack: boolean }
 
@@ -356,3 +375,13 @@ export interface AssetOptions { asOf: string; source: string; status: string; mi
 export interface PathStation { id: string; label: string; skill: string; xp: number; hint: string; status: "done" | "current" | "ahead"; doneOn: string | null }
 export interface PathState { xp: number; level: number; levelXp: number; levelSize: number; current: string | null; stations: PathStation[]; companionHidden: boolean; model: string }
 export interface PathSync extends PathState { new: { id: string; label: string; xp: number }[]; levelUp: boolean }
+
+/** Which days the imported statements cover (GET /coverage). Accounts kept by hand are not listed. */
+export interface CoverageSpan { start: string; end: string; days: number }
+export interface AccountCoverage {
+  accountId: string; bank: string; name: string; coveredFrom: string; coveredTo: string; coveredDays: number;
+  /** days from the end of the newest statement to today */ daysSinceLast: number;
+  /** days between statements: their operations are missing */ gaps: CoverageSpan[];
+  /** a current account with no operation for 30+ days inside its statements */ quiet: CoverageSpan[];
+}
+export interface Coverage { accounts: AccountCoverage[]; historyDays: number; needDays: number; enough: boolean }

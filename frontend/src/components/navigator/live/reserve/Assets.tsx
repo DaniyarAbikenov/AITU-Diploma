@@ -28,7 +28,7 @@ export function Assets({ go }: Pick<LiveProps, "go">) {
       {opt.data && rows.length === 0 && (
         <p className="nav-small">
           {t.empty}{" "}
-          <button className="nav-text-button" onClick={() => go("profile")}>
+          <button className="nav-text-button" onClick={() => go("profile", { section: "finance", focus: "assets" })}>
             {t.add}
           </button>
         </p>

@@ -1,7 +1,13 @@
 """Official exchange rates (nationalbank.kz) and conversion of foreign-currency money to tenge.
 
 Money of every account stays in its own currency (integer minor units of that currency). Tenge equivalents are
-derived at read time from the latest official rate and are never stored back; see docs/decisions.md."""
+derived at read time and are never stored back; see docs/decisions.md.
+
+Two rules, one owner (docs/architecture/sources-of-truth.md, SoT-002):
+- an event (an operation, a payment made, a payout received) is worth tenge at the rate of its day: `event_kzt`;
+- a state now (a balance, a plan item still ahead) is worth tenge at the latest rate: `now_kzt`.
+Both answer None when the currency has no rate at all: the caller decides what "unknown" means for it, never 0."""
+import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
@@ -12,6 +18,7 @@ from app.core.config import as_of, settings
 from app.models import FxRate, FxRateHistory, MacroSeries
 
 SUPPORTED = ("KZT", "USD", "EUR", "RUB")
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -82,6 +89,23 @@ def convert_on(db: Session, minor: int, source: str, target: str, day: date) -> 
     return None if a is None or not b else round(minor * a / b)
 
 
+def event_kzt(db: Session, minor: int, currency: str | None, day: date) -> int | None:
+    """Minor units of an event of `day` in tenge at the rate of that day (the latest one when the history does not
+    reach back); None when the currency has no rate at all."""
+    if not currency or currency == "KZT":
+        return minor
+    f = factor_on(db, currency, day)
+    return None if f is None else round(minor * f)
+
+
+def now_kzt(db: Session, minor: int, currency: str | None) -> int | None:
+    """Minor units of something held or due now in tenge at the latest rate; None when the currency has no rate."""
+    if not currency or currency == "KZT":
+        return minor
+    f = factor(db, currency)
+    return None if f is None else round(minor * f)
+
+
 def to_kzt_minor(amount_minor: int, rate: Rate | None) -> int | None:
     return None if rate is None else round(amount_minor * rate.rate)
 
@@ -93,12 +117,17 @@ def factor(db: Session, currency: str) -> float | None:
 
 
 def kzt(db: Session, minor: int, currency: str | None) -> int:
-    """Minor units of a plan item in tenge. Without a rate the amount is not known in tenge and counts as 0: creating an
-    item in a currency without a rate is refused (`require_rate`), so this is only a safety net."""
-    if not currency or currency == "KZT":
-        return minor
-    f = factor(db, currency)
-    return 0 if f is None else round(minor * f)
+    """Minor units of a plan item (a payment, an income, a planned item) in tenge at the latest rate.
+
+    A plan item in a currency without a rate does not exist: every way to create one or to change its currency asks
+    for the rate (`require_rate`; the detected payments skip such a currency), and rates are never deleted
+    (SoT-008, tests/test_sources_of_truth.py). Should one appear anyway, it is a data error: it is written to the error
+    log and the amount counts as 0, the screens do not change."""
+    v = now_kzt(db, minor, currency)
+    if v is None:
+        log.error("plan item in %s without an official rate: its amount counts as 0 ₸", currency)
+        return 0
+    return v
 
 
 def require_rate(db: Session, currency: str) -> None:

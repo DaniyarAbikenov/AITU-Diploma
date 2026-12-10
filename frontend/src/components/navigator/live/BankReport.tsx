@@ -27,7 +27,7 @@ export function BankReportPanel() {
     setHtml(null);
   };
   return (
-    <Panel title={t.title}>
+    <Panel anchor="bank-report" title={t.title}>
       <button className="nav-secondary" onClick={() => setOpen(true)}>
         <FileText size={16} /> {t.open}
       </button>

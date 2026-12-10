@@ -507,8 +507,8 @@ export function TxDialog({
               <select name="goal" key={tx?.goalId ?? "none"} defaultValue={tx?.goalId ?? ""}>
                 <option value="">{ru.dep.noGoal}</option>
                 {goals.data.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
+                  <option key={g.id} value={g.id} disabled={!!g.linked && g.id !== tx?.goalId}>
+                    {g.linked ? ru.live.goals.optionLinked(g.name, g.accountName ?? "") : g.name}
                   </option>
                 ))}
               </select>

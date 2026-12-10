@@ -3,13 +3,16 @@ userUrgencyHorizon, userAbsoluteMin/RelativeMin, userTargetMonths, userDebtCap, 
 are product defaults, shown as «настроено по умолчанию» and editable in the profile. They are not norms."""
 from dataclasses import dataclass
 
+from app.services import dti
+
 DEFAULTS: dict[str, dict] = {
     "materialityMinor": {"value": 5_000_00, "label": "Минимальная заметная сумма, ₸", "unit": "money"},
     "relativeMin": {"value": 0.02, "label": "Минимальная доля бюджета", "unit": "share"},
     "urgencyHorizonDays": {"value": 14, "label": "Горизонт срочности, дней", "unit": "days"},
     "targetReserveMonths": {"value": 3, "label": "Целевой резерв, месяцев расходов", "unit": "months"},
     "targetRunwayDays": {"value": 30, "label": "Желаемый запас без дохода, дней", "unit": "days"},
-    "debtCap": {"value": 0.4, "label": "Порог долговой нагрузки, доля дохода", "unit": "share"},
+    # the default is the service-wide "comfortable" bound of services/dti.py; the user may set their own
+    "debtCap": {"value": dti.OK_BELOW, "label": "Порог долговой нагрузки, доля дохода", "unit": "share"},
     "bufferMinor": {"value": 0, "label": "Неприкосновенный остаток на текущих счетах, ₸", "unit": "money"},
     "toleranceMinor": {"value": 100_00, "label": "Допуск сверки остатков, ₸", "unit": "money"},
     "staleBalanceDays": {"value": 7, "label": "Остаток считается устаревшим через, дней", "unit": "days"},

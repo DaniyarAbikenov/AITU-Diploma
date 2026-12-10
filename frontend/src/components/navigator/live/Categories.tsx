@@ -56,7 +56,7 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
     reorder.mutate(ids);
   };
   return (
-    <Panel title={t.title}>
+    <Panel anchor="categories" title={t.title}>
       <form
         className="nav-form"
         onSubmit={(e) => {

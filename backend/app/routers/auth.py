@@ -294,7 +294,7 @@ def _erase(db: Session, u: User) -> None:
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
-                  AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, Goal, SavedScenario,
+                  Goal, AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref,
                   Category):
         db.execute(delete(model).where(model.user_id == u.id))

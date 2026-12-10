@@ -7,6 +7,7 @@ import numpy as np
 
 from app.catalog import FIXED_CATEGORIES
 from app.engine import montecarlo as mc
+from app.engine import spend_models
 from app.services.ledger import MIN_SPEND_DAYS, Context, add_months, clamp_day, month_key
 
 
@@ -28,7 +29,8 @@ class MonthEnd:
 
 
 def _month_expense(ctx: Context, key: str, category: str | None = None) -> float:
-    return sum(-t.amount for t in ctx.txs if t.amount < 0 and month_key(t.on) == key and (category is None or t.category == category))
+    """Spending of the month as the overview counts it (services/analytics: a refund lowers it, income is not spending)."""
+    return sum(t.spent for t in ctx.txs if month_key(t.on) == key and (category is None or t.category == category))
 
 
 def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
@@ -45,7 +47,7 @@ def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
     draws = mc.draw_spend(ctx, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
     last = today.replace(day=dim)
     remaining_planned = sum(p.amount for p in ctx.planned if p.on <= last)
-    totals = spent + remaining_obl + remaining_planned + mc.uncovered_per_day(ctx) * left + draws.sum(axis=1)
+    totals = spent + remaining_obl + remaining_planned + sum(mc.uncovered_on(ctx, today + timedelta(days=i)) for i in range(1, left + 1)) + draws.sum(axis=1)
     rnd = lambda v: float(round(v / 1000.0) * 1000)  # noqa: E731
     prev_key = month_key(add_months(today.replace(day=1), -1))
     prev_total = _month_expense(ctx, prev_key)
@@ -69,6 +71,11 @@ def _drivers(ctx: Context, key: str, prev_key: str, day: int, dim: int) -> list[
             out.append((name, round((now - prev) / 1000) * 1000.0))
     out.sort(key=lambda x: -abs(x[1]))
     return [d for d in out if d[1] != 0][:3]
+
+
+# Below this many days of operations the everyday spending is guessed from a few weeks: on the backtest the error of
+# the 30-day sum is 34-39% and the 80% band holds the truth about half the time (evaluation/results/README.md, task 9).
+SHORT_HISTORY_DAYS = 30
 
 
 def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
@@ -96,6 +103,8 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
         history = mc.percentile_points(ctx, mc.simulate(replace(ctx, planned_daily=None), days, n, seed_for(user_id, ctx)))
     stated = ctx.planned_daily is not None
     daily = ctx.planned_daily if stated else float(ctx.var_all.mean()) if len(ctx.var_all) else 0.0
+    seen = spend_models.series(ctx.txs, ctx.as_of).n
     return {"points": points, "risk_days": risk_days, "payments": payments, "paths": paths, "history": history,
+            "history_days": seen, "short_history": not stated and seen < SHORT_HISTORY_DAYS,
             "uncovered_monthly": round(ctx.uncovered_fixed), "spend_basis": "stated" if stated else "history", "daily_spend": round(daily),
             "history_daily": round(float(ctx.var_all.mean())) if history else None}

@@ -22,7 +22,7 @@ export type LiveProps = {
   planned: PlannedPayment[];
   today: string;
   snap: LiveSnapshot;
-  go: (t: Tab) => void;
+  go: (t: Tab, extra?: Record<string, string | null>) => void;
   /** Replays the guided tour (the profile offers it). */
   startTour?: () => void;
   notify: (message: string) => void;

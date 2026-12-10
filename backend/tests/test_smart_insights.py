@@ -60,7 +60,7 @@ def test_cards_with_facts_hide_snooze_and_ownership(client):
     h = _user(client)
     cards = client.get(f"{API}/insights/smart?surface=all", headers=h).json()
     k001 = next(c for c in cards if c["entryId"] == "K001")
-    assert "не хватает" in k001["fact"] and k001["tab"] == "profile" and k001["tierName"] == "Ошибки данных"
+    assert "не хватает" in k001["fact"] and k001["tab"] == "payments#incomes" and k001["tierName"] == "Ошибки данных"
     assert k001["why"]["formula"].startswith("q =") and k001["why"]["kbVersion"] == "1.0.0"
     dash = client.get(f"{API}/insights/smart", headers=h).json()
     assert len(dash) <= 3

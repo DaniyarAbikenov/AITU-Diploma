@@ -1,3 +1,4 @@
+import { accountAnchor, anchorId } from "@/lib/nav-target";
 import { useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, Check, Pencil, Plus, Snowflake, Trash2 } from "lucide-react";
@@ -117,7 +118,7 @@ function FinanceSection({ accounts, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
   return (
     <>
-      <Panel title={t.accountsTitle}>
+      <Panel anchor="accounts" title={t.accountsTitle}>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (
@@ -168,7 +169,7 @@ function AccountRow({
   });
   const error = patch.error;
   return (
-    <div className="nav-live-row nav-row-split">
+    <div className="nav-live-row nav-row-split" id={anchorId(accountAnchor(a.id))}>
       <div>
         <strong>
           {bankName(a.bank)} · {a.name}

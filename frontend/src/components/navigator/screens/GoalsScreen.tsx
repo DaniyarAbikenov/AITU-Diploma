@@ -8,6 +8,8 @@ export type GoalItem = {
   saved: number;
   target: number;
   note?: string;
+  /** The saved amount as a link to "Откуда это число" (working mode); plain money otherwise. */
+  savedNode?: ReactNode;
   /** Monthly payment, term and whatever else is known about the pace. */
   lines: ReactNode[];
   actions?: ReactNode;
@@ -48,7 +50,7 @@ export function GoalsScreen({
                       <small>{g.note ?? `${Math.round(percent)}% накоплено`}</small>
                     </div>
                     <p className="nv-end">
-                      <strong>{money(g.saved)}</strong>
+                      <strong>{g.savedNode ?? money(g.saved)}</strong>
                       <small>из {money(g.target)}</small>
                     </p>
                   </div>

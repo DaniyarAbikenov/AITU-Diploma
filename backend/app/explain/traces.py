@@ -203,6 +203,8 @@ def goal_saved(s: Snapshot, ref_id: str | None) -> Trace:
     g = next((x for x in s.goals if str(x.id) == ref_id), None)
     if g is None:
         raise ApiError(404, "Цель не найдена")
+    if g.account is not None:
+        return _goal_from_account(s, g)
     rows = list(s.db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)
                              .order_by(GoalContribution.on, GoalContribution.id)))
     initial = g.saved_minor - sum(c.applied_minor for c in rows)
@@ -216,6 +218,26 @@ def goal_saved(s: Snapshot, ref_id: str | None) -> Trace:
     pct = round(100 * g.saved_minor / g.target_minor) if g.target_minor else 0
     steps = [step("Цель", g.target_minor), step("Осталось накопить", left, expr=f"выполнено {pct}%")]
     notes = [f"Срок цели — {month_name(g.deadline)}, плановый взнос в месяц — {num(g.monthly_minor)} ₸."]
+    return Trace(money(g.saved_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
+
+
+def _goal_from_account(s: Snapshot, g) -> Trace:
+    """A goal linked to an account: the saved amount is that account's balance, read as the account screen reads it."""
+    a = g.account
+    label = f"Остаток счёта {a.bank} · {a.name}"
+    if g.balance_as_of is None:
+        return Trace(None, missing=("balance",), subject=g.name,
+                     inputs=[line("account", label, "plus", None, to=ref("account", a.id),
+                                  note="остаток счёта неизвестен: укажите его в профиле или загрузите выписку")])
+    on = date.fromisoformat(g.balance_as_of)
+    note = None if a.currency == "KZT" else f"в тенге по курсу НБ РК, счёт в {a.currency}"
+    inputs = [line("account", f"{label} на {on.strftime('%d.%m.%Y')}", "plus", g.saved_minor, note=note, date=on,
+                   to=ref("account", a.id, g.balance_as_of))]
+    left = max(0, g.target_minor - g.saved_minor)
+    pct = round(100 * g.saved_minor / g.target_minor) if g.target_minor else 0
+    steps = [step("Цель", g.target_minor), step("Осталось накопить", left, expr=f"выполнено {pct}%")]
+    notes = [f"Цель связана со счётом «{a.name}»: накоплено — это его остаток, взносы вручную не прибавляются.",
+             f"Срок цели — {month_name(g.deadline)}, плановый взнос в месяц — {num(g.monthly_minor)} ₸."]
     return Trace(money(g.saved_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
 
 

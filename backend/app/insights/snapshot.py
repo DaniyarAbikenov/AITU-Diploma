@@ -34,6 +34,23 @@ from app.services import plan_money as pm
 HISTORY_DAYS = 120
 
 
+@dataclass(frozen=True)
+class GoalView:
+    """A goal read for signals and explanations. `saved_minor` is what the goal has now (the account balance for a
+    linked goal), `recorded_minor` is the stored amount (initial + contributions, or the snapshot)."""
+    id: int
+    user_id: int
+    name: str
+    target_minor: int
+    saved_minor: int
+    monthly_minor: int
+    deadline: str
+    recorded_minor: int
+    account_id: int | None = None
+    account: object | None = None
+    balance_as_of: str | None = None
+
+
 @dataclass
 class Snapshot:
     db: Session
@@ -77,7 +94,7 @@ class Snapshot:
         return out
 
     def kzt_minor(self, amount_minor: int, currency: str) -> int | None:
-        return fx.to_kzt_minor(amount_minor, fx.latest(self.db, currency))
+        return fx.now_kzt(self.db, amount_minor, currency)
 
     def available_kzt_minor(self, a: Account) -> int:
         v = self.account_views[a.id]
@@ -119,8 +136,21 @@ class Snapshot:
                                                                  PlannedPayment.cancelled.is_(False))))
 
     @cached_property
-    def goals(self) -> list[Goal]:
-        return list(self.db.scalars(select(Goal).where(Goal.user_id == self.user.id)))
+    def goals(self) -> list["GoalView"]:
+        """Goals as the screen shows them: a goal linked to an account has saved = that account's balance."""
+        from app.services import goals as goal_svc
+
+        out = []
+        for g in self.db.scalars(select(Goal).where(Goal.user_id == self.user.id).order_by(Goal.id)):
+            lk = goal_svc.linked(self.db, g, self.as_of)
+            known = lk is not None and lk.balance_minor is not None
+            out.append(GoalView(id=g.id, user_id=g.user_id, name=g.name, target_minor=g.target_minor,
+                                saved_minor=lk.balance_minor if known else g.saved_minor, monthly_minor=g.monthly_minor,
+                                deadline=g.deadline, recorded_minor=g.saved_minor,
+                                account_id=lk.account.id if lk is not None else None,
+                                account=lk.account if lk is not None else None,
+                                balance_as_of=lk.as_of if known else None))
+        return out
 
     def rule_amount_minor(self, target_type: str, target_id: int, month: str) -> int | None:
         c = rule_svc.compute(self.db, self.user, target_type, target_id, month, self.as_of)
@@ -145,10 +175,34 @@ class Snapshot:
     def is_own_transfer(self, t: Transaction) -> bool:
         return not t.savings_topup and (t.user_kind == "transfer_own" or (t.user_kind is None and t.internal))
 
-    def cashflow(self, start, end, currency: str = "KZT") -> list[Transaction]:
-        """Income and spending operations in [start, end] (own transfers excluded)."""
-        return [t for t in self.transactions if start <= self.day(t) <= end and t.currency == currency
-                and not self.is_own_transfer(t)]
+    def tenge(self, t: Transaction) -> int | None:
+        """The operation's amount in tenge at the rate of its day; None when its currency has no rate at all."""
+        from app.services import analytics
+
+        return analytics.in_tenge(self.db, self.amount(t), t.currency, self.day(t))
+
+    def cashflow_any(self, start, end) -> list[Transaction]:
+        """Income and spending operations in [start, end] in every currency (read amounts with `tenge`)."""
+        return [t for t in self.transactions if start <= self.day(t) <= end and not self.is_own_transfer(t)]
+
+    def income_minor(self, start, end) -> int:
+        """Earned income of the days in tenge, every currency at the rate of its day (services/analytics)."""
+        from app.services import analytics
+
+        total = 0
+        for t in self.transactions:
+            if start <= self.day(t) <= end and not self.is_own_transfer(t) and not t.voided \
+                    and analytics.is_received_income(t.user_kind, t.category_id, self.amount(t)):
+                total += analytics.in_tenge(self.db, self.amount(t), t.currency, self.day(t)) or 0
+        return total
+
+    def spent(self, t: Transaction) -> int | None:
+        """What the operation adds to spending in tenge, by the rule of the month totals (services/analytics): positive
+        for an expense, negative for a refund, 0 for income; None when its currency has no rate at all."""
+        from app.services import analytics
+
+        v = self.tenge(t)
+        return None if v is None else analytics.spending(t.user_kind, v, t.savings_topup)
 
     @cached_property
     def essential(self) -> basis_svc.Essential:

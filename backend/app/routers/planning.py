@@ -12,6 +12,7 @@ from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import (
+    Account,
     Goal,
     GoalContribution,
     IncomeLink,
@@ -32,6 +33,7 @@ from app.schemas import (
     GoalContributionIn,
     GoalContributionOut,
     GoalIn,
+    GoalPatch,
     GoalOut,
     GoalProjectionOut,
     IncomeReceiptOut,
@@ -58,6 +60,7 @@ from app.schemas import (
     SavingsMaskIn,
     SavingsMaskOut,
 )
+from app.services import analytics
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
 from app.services import fx, income_links, matching
@@ -509,10 +512,21 @@ INCOMPLETE_SHARE = 0.5  # income in statements below half of the confirmed expec
 
 
 def _dti_rows(db: Session, u: User, first: date, last: date):
-    """Cash-flow operations in tenge (own transfers, deposits and cancelled operations are excluded by is_cashflow)."""
-    return db.execute(select(Transaction.id, eff_date, eff_amount, Transaction.category_id, Transaction.merchant).where(
-        Transaction.user_id == u.id, is_cashflow(), Transaction.currency == "KZT", eff_date >= first,
-        eff_date <= last)).all()
+    """Cash-flow operations of the days in tenge at the rate of each one's day (own transfers, deposits and cancelled
+    operations are excluded by is_cashflow): (id, day, amount in tenge, earned income?, debt payment?, merchant).
+    An operation in a currency without any rate is left out."""
+    rows = db.execute(select(Transaction.id, eff_date, eff_amount, Transaction.category_id, Transaction.merchant,
+                             Transaction.user_kind, Transaction.currency).where(
+        Transaction.user_id == u.id, is_cashflow(), eff_date >= first, eff_date <= last)).all()
+    out = []
+    for i, on, amount, cat, merchant, kind, currency in rows:
+        v = analytics.in_tenge(db, amount, currency, on)
+        if v is None:
+            continue
+        income = analytics.is_received_income(kind, cat, v)
+        debt = cat == "credit" and v < 0 and not income
+        out.append((i, on, v, income, debt, merchant))
+    return out
 
 
 @router.get("/obligations/dti-history", response_model=list[DtiPointOut])
@@ -525,12 +539,12 @@ def dti_history(months: int = 12, u: User = Depends(current_user), db: Session =
     income = dict.fromkeys(keys, 0)
     debt = dict.fromkeys(keys, 0)
     count = dict.fromkeys(keys, 0)
-    for _, on, amount, cat, _m in _dti_rows(db, u, add_months(cur, -len(keys)), cur):
+    for _, on, amount, is_income, is_debt, _m in _dti_rows(db, u, add_months(cur, -len(keys)), cur):
         k = month_key(on)
         if k in income:
-            if cat == "income" and amount > 0:
+            if is_income:
                 income[k] += amount
-            elif cat == "credit" and amount < 0:
+            elif is_debt:
                 debt[k] += -amount
                 count[k] += 1
     expected = _monthly_income(db, u, confirmed_only=True) * 100 or None
@@ -558,7 +572,7 @@ def dti_payments(month: Month, u: User = Depends(current_user), db: Session = De
     first = date(y, m, 1)
     rows = _dti_rows(db, u, first, add_months(first, 1) - timedelta(days=1))
     return [DtiPaymentOut(id=str(i), date=on.isoformat(), merchant=merchant, amount=to_major(-amount))
-            for i, on, amount, cat, merchant in rows if cat == "credit" and amount < 0]
+            for i, on, amount, _, is_debt, merchant in rows if is_debt]
 
 
 # ---- savings top-ups counted as spending
@@ -740,15 +754,33 @@ def _contribution(db: Session, c: GoalContribution) -> GoalContributionOut:
 
 
 def goal_out(db: Session, g: Goal, u: User) -> GoalOut:
-    proj = goal_svc.projection(g.target_minor / 100, g.saved_minor / 100, g.monthly_minor / 100, g.deadline, as_of(u))
+    today = as_of(u)
+    lk = goal_svc.linked(db, g, today)
+    saved = lk.balance_minor if lk is not None and lk.balance_minor is not None else g.saved_minor
+    proj = goal_svc.projection(g.target_minor / 100, saved / 100, g.monthly_minor / 100, g.deadline, today)
     rows = list(db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)
                            .order_by(GoalContribution.on.desc(), GoalContribution.id.desc())))
-    month = month_key(as_of(u))
-    return GoalOut(id=str(g.id), name=g.name, target=to_major(g.target_minor), saved=to_major(g.saved_minor),
-                   monthly=to_major(g.monthly_minor), deadline=g.deadline,
-                   projection=GoalProjectionOut(goalId=str(g.id), **proj),
-                   contributions=[_contribution(db, c) for c in rows],
-                   savedThisMonth=to_major(sum(c.applied_minor for c in rows if month_key(c.on) == month)))
+    month = month_key(today)
+    this_month = lk.month_minor if lk is not None else sum(c.applied_minor for c in rows if month_key(c.on) == month)
+    out = GoalOut(id=str(g.id), name=g.name, target=to_major(g.target_minor), saved=to_major(saved),
+                  monthly=to_major(g.monthly_minor), deadline=g.deadline,
+                  projection=GoalProjectionOut(goalId=str(g.id), **proj),
+                  contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month))
+    if lk is not None:
+        a = lk.account
+        out.linked, out.accountId, out.accountName, out.accountKind = True, str(a.id), a.name, a.kind
+        out.accountCurrency = a.currency
+        out.accountBalanceAsOf = lk.as_of if lk.balance_minor is not None else None
+    return out
+
+
+def _goal_account(db: Session, u: User, value: str | None):
+    if value is None:
+        return None
+    a = db.get(Account, n) if (n := parse_id(value)) else None
+    if a is None or a.user_id != u.id:
+        raise ApiError(404, "Счёт не найден")
+    return a
 
 
 @router.get("/goals", response_model=list[GoalOut])
@@ -758,10 +790,35 @@ def goals(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.post("/goals", response_model=Ok, status_code=201)
 def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    db.add(Goal(user_id=u.id, name=body.name, target_minor=to_minor(body.target), saved_minor=to_minor(body.saved),
-                monthly_minor=to_minor(body.monthly), deadline=body.deadline))
+    acc = _goal_account(db, u, body.accountId)
+    g = Goal(user_id=u.id, name=body.name, target_minor=to_minor(body.target), saved_minor=to_minor(body.saved),
+             monthly_minor=to_minor(body.monthly), deadline=body.deadline)
+    db.add(g)
+    db.flush()
+    if acc is not None:
+        goal_svc.link(db, g, acc, as_of(u))
     db.commit()
     return Ok()
+
+
+@router.patch("/goals/{goal_id}", response_model=GoalOut)
+def update_goal(goal_id: PathId, body: GoalPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Change a goal. `accountId` links it to an account (its balance becomes the saved amount); null unlinks it and
+    keeps the last known balance as the saved amount."""
+    g = _own(db, Goal, goal_id, u, "Цель")
+    sent = body.model_fields_set
+    if "accountId" in sent:
+        goal_svc.link(db, g, _goal_account(db, u, body.accountId), as_of(u))
+    if body.name is not None:
+        g.name = body.name.strip() or g.name
+    if body.target is not None:
+        g.target_minor = to_minor(body.target)
+    if body.monthly is not None:
+        g.monthly_minor = to_minor(body.monthly)
+    if body.deadline is not None:
+        g.deadline = body.deadline
+    db.commit()
+    return goal_out(db, g, u)
 
 
 @router.delete("/goals/{goal_id}", response_model=Ok)
@@ -778,6 +835,7 @@ def add_contribution(goal_id: PathId, body: GoalContributionIn, u: User = Depend
                      db: Session = Depends(get_db)):
     """Money already set aside. A move between accounts is POST /transfers with goalId."""
     g = _own(db, Goal, goal_id, u, "Цель")
+    goal_svc.not_linked(db, g)
     on = date.fromisoformat(body.date)
     if on > as_of(u):
         raise ApiError(422, "Вложение не может быть в будущем")

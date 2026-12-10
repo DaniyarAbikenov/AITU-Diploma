@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { ArrowLeft, Upload } from "lucide-react";
 import { q } from "@/api/client";
 import type { Transaction, TxKind } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
@@ -16,13 +16,20 @@ import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen } from "../screens/OperationsScreen";
 import { CategoriesPanel } from "./Categories";
-import { useOnceParam, useUrlParam } from "../url-state";
+import { useOnceParam, useReturn, useUrlParam } from "../url-state";
+import { anchorId } from "@/lib/nav-target";
 import { accountLabel } from "./account-label";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
 import { ImportPanel } from "./ImportPanel";
 import { shareProblemOf } from "@/lib/shared-file";
-import { CompareMonths, ReviewPanel, RulesPanel, TransferPairsPanel } from "./LiveDataTools";
+import {
+  CompareMonths,
+  CoveragePanel,
+  ReviewPanel,
+  RulesPanel,
+  TransferPairsPanel,
+} from "./LiveDataTools";
 import type { LiveProps } from "./types";
 
 const t = ru.live.transactions;
@@ -58,6 +65,8 @@ export function LiveTransactions({
   const importAsked = useOnceParam("import") === "1",
     shareError = shareProblemOf(useOnceParam("share_error"));
   useOnceParam("shared"); // the worker's mark that a file came; the file itself is in IndexedDB
+  // ?back=<address>: the import was opened from another screen (a button on the overview); it returns there
+  const way = useReturn();
   const [picked, setPicked] = useState<Transaction | null>(null),
     [importing, setImporting] = useState(importAsked || !!sharedFile),
     [handed, setHanded] = useState<File | null>(sharedFile ?? null);
@@ -136,7 +145,9 @@ export function LiveTransactions({
       pair: other
         ? {
             label: ru.live.transactions.pairOpen(
-              other.accountId && byAccount.has(other.accountId) ? accountLabel(byAccount.get(other.accountId)!) : "—",
+              other.accountId && byAccount.has(other.accountId)
+                ? accountLabel(byAccount.get(other.accountId)!)
+                : "—",
             ),
             onClick: () => openPair(tx),
           }
@@ -152,7 +163,12 @@ export function LiveTransactions({
         }
         top={
           <>
-            <div className="nav-actions nv-import">
+            <div className="nav-actions nv-import" id={anchorId("import")}>
+              {way.back && way.backTab && (
+                <button className="nav-text-button" onClick={way.goBack}>
+                  <ArrowLeft size={16} /> {ru.tools.backTo(ru.tabs[way.backTab])}
+                </button>
+              )}
               <button
                 className="nav-secondary"
                 onClick={() => setImporting(!importing)}
@@ -163,6 +179,13 @@ export function LiveTransactions({
             </div>
             {(importing || (!query.isPending && month === months[0] && !query.data?.length)) && (
               <ImportPanel
+                onDone={(r) => {
+                  // started elsewhere: back to that screen with a short summary; a report with warnings or a file
+                  // that did not go in stays open so it is read, and the way back is the button above
+                  if (!way.back || r.status === "failed" || r.warnings?.length) return;
+                  notify(ru.accountWays.imported(r.parsed));
+                  way.goBack();
+                }}
                 initialFile={handed}
                 initialError={shareError ? ru.pwa.shareError[shareError] : null}
               />
@@ -256,11 +279,14 @@ export function LiveTransactions({
         }
         empty={{ title: t.empty, text: t.emptyHint }}
         main={{
-          title: compareMonth ? ru.tools.compareTitle(formatMonth(compareMonth)) : ru.tools.compareTitleNoMonth,
+          title: compareMonth
+            ? ru.tools.compareTitle(formatMonth(compareMonth))
+            : ru.tools.compareTitleNoMonth,
           content: <CompareMonths month={compareMonth} />,
         }}
         below={
           <>
+            <CoveragePanel />
             <TransferPairsPanel notify={notify} />
             <ReviewPanel notify={notify} />
             <RulesPanel notify={notify} />

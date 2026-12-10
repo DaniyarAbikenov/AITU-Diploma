@@ -197,6 +197,10 @@ class ImportBatch(Base):
     needs_review: Mapped[int] = mapped_column(Integer, default=0)
     period_from: Mapped[date | None] = mapped_column(Date, nullable=True)
     period_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # rows of the statement that could not be imported (a bad date or amount) and rows already loaded before
+    skipped: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    duplicates: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    warnings: Mapped[list | None] = mapped_column(JSON, nullable=True)  # the import report, at most 50 lines
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -216,6 +220,8 @@ class Transaction(Base):
     category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
     category_source: Mapped[str] = mapped_column(String(10), default="rule")  # rule | model | user
     needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
+    # why the operation is in the review queue: "unknown" | "ambiguous:<category>,<category>..." (engine/categorization)
+    review_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
     internal: Mapped[bool] = mapped_column(Boolean, default=False)
     # The user's own decision about the operation type. It overrides the imported `internal` flag and the
     # amount sign; the imported original is kept untouched (FR-10, FR-17).
@@ -516,6 +522,9 @@ class Goal(Base):
     saved_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     monthly_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     deadline: Mapped[str] = mapped_column(String(7))  # YYYY-MM
+    # The account where the money of the goal lies (usually a deposit): then the saved amount is that account's
+    # balance and `saved_minor` is only the snapshot kept for when the link goes (app/services/goals.py).
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
 
 
 class GoalContribution(Base):

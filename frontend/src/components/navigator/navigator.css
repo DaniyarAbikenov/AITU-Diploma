@@ -1260,3 +1260,22 @@
     font-size: 16px !important;
   }
 }
+
+/* Exact addresses (?focus=<anchor>, lib/nav-target.ts): the block a button leads to stops below the top edge and is
+   marked for a moment, so the eye finds it after the scroll. */
+.navigator [id^="nv-"] {
+  scroll-margin-top: 16px;
+}
+.navigator .nv-focused {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 4px;
+  transition: outline-color 0.6s ease;
+}
+.navigator [id^="nv-"]:focus:not(.nv-focused) {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigator .nv-focused {
+    transition: none;
+  }
+}

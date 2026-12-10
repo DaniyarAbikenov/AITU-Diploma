@@ -1,3 +1,4 @@
+import { anchorId } from "@/lib/nav-target";
 import { useEffect, useState, type ReactNode } from "react";
 import { History, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -48,7 +49,7 @@ export function OperationsScreen({
       {top}
       <Figures figures={figures} />
       {figuresNote}
-      <section className="nv-block nv-ops-main">
+      <section className="nv-block nv-ops-main" id={anchorId("operations")}>
         <div className="nv-block-head">
           <h2>{main.title}</h2>
           <button

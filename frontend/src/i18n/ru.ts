@@ -356,6 +356,7 @@ export const ru = {
     "Freedom Finance Bank": "Фридом Банк",
     ForteBank: "ForteBank",
     "Eurasian Bank": "Евразийский банк",
+    "Bank CenterCredit": "Банк ЦентрКредит",
     Наличные: "Наличные",
   } as Record<string, string>,
   accountKind: {
@@ -435,10 +436,16 @@ export const ru = {
   },
   imp: {
     title: "Импорт выписки",
-    text: "PDF-выписка Kaspi Gold, Kaspi Pay (счёт ИП), Halyk, Freedom, ForteBank или Евразийского банка за последние 3–6 месяцев. Банк определяется по файлу; повторная загрузка не задваивает операции.",
+    text: "PDF-выписки Kaspi Gold, Kaspi Депозита, Kaspi Pay (счёт ИП), Halyk, Freedom, ForteBank (карта и депозит), Евразийского банка и депозитов Банка ЦентрКредит за последние 3–6 месяцев. Можно выбрать несколько файлов сразу: банк и счёт определяются по каждому файлу отдельно; повторная загрузка не задваивает операции.",
     bank: "Банк",
-    drop: "Перетащите PDF сюда или",
-    choose: "Выбрать файл",
+    drop: "Перетащите сюда один или несколько PDF или",
+    choose: "Выбрать файлы",
+    addMore: "Добавить ещё файлы",
+    files: (n: number) => `Файлы выписок: ${n}`,
+    remove: (name: string) => `Убрать файл ${name}`,
+    queued: "Ждёт очереди…",
+    tooMany: (n: number) => `За один раз можно загрузить до ${n} файлов: остальные добавьте после загрузки.`,
+    syntheticName: "Синтетическая выписка",
     reading: "Читаем операции…",
     categorizing: "Определяем категории…",
     synthetic: "Нет выписки под рукой? Загрузить синтетическую",
@@ -447,6 +454,9 @@ export const ru = {
     added: (n: number) => `Добавлено операций: ${n}`,
     none: "Новых операций нет: все операции этой выписки уже были загружены раньше.",
     review: (n: number) => `Требуют проверки категории: ${n}`,
+    /** Rows of the statement that could not be read: the rest went in, the reasons follow. */
+    skipped: (n: number) => `Не загружено строк: ${n}. Остальные операции загружены, причины ниже.`,
+    duplicates: (n: number) => `Уже были загружены раньше: ${n}`,
     period: (a: string, b: string) => `Период выписки: ${a} — ${b}`,
     again: "Загрузить ещё",
     howTo: "Как скачать выписку в Kaspi",
@@ -473,6 +483,8 @@ export const ru = {
     byName: "Номер счёта в выписке не найден — счёт подобран по названию. Проверьте, что это он.",
     noMatch: "Похожего счёта нет — будет создан новый, либо выберите свой счёт.",
     confirm: "Загрузить в выбранный счёт",
+    confirmAll: (n: number) => `Загрузить все (${n})`,
+    sameNew: "Ещё одна выписка этого счёта есть в этой загрузке: обе попадут в один новый счёт.",
     cancel: "Отмена",
     linkedTo: (name: string) => `Привязано к счёту: ${name}`,
     moveTitle: "Перенести операции на другой счёт",
@@ -1032,9 +1044,17 @@ export const ru = {
   },
   tools: {
     importButton: "Импорт выписки",
+    /** The import was opened from another screen: the way back to it. */
+    backTo: (place: string) => `Вернуться: ${place}`,
     reviewTitle: (n: number) => `Проверьте категории (${n})`,
     reviewEmpty: "Всё проверено. Новые сомнительные операции появятся после следующей выписки.",
     applyAll: "Применить ко всем операциям получателя",
+    /** Why an operation is in the review queue. */
+    reasonUnknown: "Ни правило, ни слово в описании не подсказали категорию: стоит «Другое».",
+    reasonAmbiguous: (names: string) =>
+      `Подходят несколько категорий: ${names}. Предложена первая, выберите верную.`,
+    reviewConfirm: "Верно",
+    reviewConfirmTip: "Категория верная: убрать операцию из проверки",
     toastClose: "Закрыть уведомление",
     rulesTitle: "Правила категорий",
     rulesEmpty:
@@ -1048,7 +1068,24 @@ export const ru = {
     compareEmpty: "За этот и прошлый месяц расходов нет.",
     thisMonth: "Этот месяц",
     prevMonth: "Прошлый месяц",
+    compareTotal: (now: string, prev: string, change: string) =>
+      `Всего расходов: ${now} против ${prev} (${change})`,
+    compareChanges: "Что изменилось сильнее всего",
+    compareNew: "новая статья",
+    compareSame: "без изменений",
     more: (n: number) => `Показать ещё (${n})`,
+  },
+  /** Which days the statements cover (Operations). */
+  coverage: {
+    title: "Покрытие выписками",
+    gap: (account: string, from: string, to: string, days: number) =>
+      `${account}: нет выписки с ${from} по ${to} (${days} дн.). Операции этих дней не видны в итогах и прогнозе.`,
+    quiet: (account: string, from: string, to: string, days: number) =>
+      `${account}: с ${from} по ${to} ни одной операции (${days} дн.). Если счётом пользовались, загрузите выписку другой карты этого счёта.`,
+    short: (have: number, need: number) =>
+      `История по выпискам — ${have} дн. Для вероятностей прогноза нужно не меньше ${need} дн.: загрузите выписки за более ранние месяцы.`,
+    whole: (account: string, from: string, to: string) => `${account}: выписки без пропусков с ${from} по ${to}.`,
+    hint: "Загрузите недостающие выписки кнопкой «Импорт выписки» выше: повторы не задвоятся.",
   },
   prof: {
     nav: "Разделы профиля",
@@ -1578,6 +1615,27 @@ export const ru = {
       removeConfirm: "Убрать это вложение из цели? Перевод, если он был, останется в операциях.",
       thisMonth: (a: string) => `В этом месяце вложено ${a}`,
       thisMonthOf: (a: string, plan: string) => `В этом месяце вложено ${a} из ${plan}`,
+      where: "Где лежат деньги",
+      noAccount: "Не привязывать",
+      whereHint:
+        "Если деньги на цель лежат на отдельном счёте, например на депозите, накоплено будет равно его остатку, а вкладывать вручную не понадобится.",
+      takenBy: (name: string) => `уже связан с целью «${name}»`,
+      fromAccount: (name: string) => `Остаток счёта ${name}`,
+      balanceAsOf: (date: string) => `остаток на ${date}`,
+      balanceUnknown: "Остаток счёта неизвестен: укажите его в профиле или загрузите выписку.",
+      inflowThisMonth: (a: string) => `За этот месяц на счёт пришло ${a}`,
+      inflowThisMonthOf: (a: string, plan: string) => `За этот месяц на счёт пришло ${a} из ${plan}`,
+      openAccount: "Открыть счёт",
+      link: "Привязать к счёту",
+      linkTitle: (name: string) => `Где лежат деньги цели «${name}»`,
+      linkSave: "Привязать",
+      linked: "Цель привязана к счёту",
+      unlink: "Отвязать от счёта",
+      unlinkConfirm: (name: string) =>
+        `Отвязать цель от счёта «${name}»? Накопленное останется равным последнему остатку, дальше взносы ведутся вручную.`,
+      unlinked: "Цель отвязана от счёта",
+      optionLinked: (goal: string, account: string) => `${goal} — считается по остатку счёта «${account}»`,
+      noAccounts: "Счетов пока нет: добавьте депозит или накопительный счёт в профиле.",
     },
     forecast: {
       balanceTitle: (d: number) => `Остаток на всех счетах: ${d} дней`,
@@ -1594,6 +1652,11 @@ export const ru = {
       statedSpend: (a: string) => `Повседневные траты взяты из ваших ежедневных потребностей: ${a} в день.`,
       historySpend: (a: string) => `Пунктир — если тратить как за последние 3 месяца: ${a} в день.`,
       uncovered: (a: string) => `Учтено ещё ${a} в месяц: платежи по кредитам и жилью из выписки, которых нет в обязательствах.`,
+      shortHistoryPill: "Мало данных",
+      shortHistory: (days: number) =>
+        `Траты известны только за ${days} ${plural(days, "день", "дня", "дней")}. Прогноз грубый: на проверке при такой истории он ошибался на 35–40%, а полоса держала факт примерно в половине случаев. Через месяц операций станет точнее.`,
+      quality: (err: string, before: string, cover: string) =>
+        `Как модель справлялась на проверке (модельные данные, не ваши): трату за 30 дней она ошибалась в среднем на ${err} (прежний способ — на ${before}), а полоса вокруг линии держала факт в ${cover} случаев. Это оценка, а не обещание.`,
       resilienceTitle: "Финансовая устойчивость",
       score: "Индекс",
       pShortfall: "Вероятность разрыва",

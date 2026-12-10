@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.parsers import sandbox, synthetic
 from app.schemas import (
+    AccountCoverageOut,
     AccountDeleteOut,
     AccountIn,
     AccountOut,
@@ -46,6 +47,8 @@ from app.schemas import (
     CategoryPatch,
     CheckpointIn,
     CheckpointOut,
+    CoverageOut,
+    CoverageSpan,
     ImportAccountOption,
     ImportJsonIn,
     ImportPreviewOut,
@@ -60,7 +63,7 @@ from app.schemas import (
     TxGoalIn,
     TxKindIn,
 )
-from app.services import account_delete, imports, matching
+from app.services import account_delete, coverage, imports, matching
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -116,6 +119,14 @@ def _counter(t: Transaction, pairs: dict | None) -> int | None:
     return next((a for i, a in pairs.get(t.transfer_group, []) if i != t.id and a is not None and a != t.account_id), None)
 
 
+def review_of(t: Transaction) -> tuple[str | None, list[str]]:
+    """The stored reason of a review; operations queued before reasons were kept count as unknown."""
+    if not t.needs_review:
+        return None, []
+    kind, _, rest = (t.review_reason or "unknown").partition(":")
+    return ("ambiguous", rest.split(",")) if kind == "ambiguous" and rest else ("unknown", [])
+
+
 def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None,
            pairs: dict | None = None) -> TransactionOut:
     if goals is None:
@@ -129,9 +140,11 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
     other = _counter(t, pairs)
     corrected = t.source == "import" and (t.user_amount_minor is not None or t.user_booked_on is not None)
     original = {"amount": to_major(t.amount_minor), "date": t.booked_on.isoformat()} if corrected else None
+    reason, candidates = review_of(t)
     return TransactionOut(id=str(t.id), date=acc_svc.tx_date(t).isoformat(), amount=to_major(acc_svc.tx_amount(t)),
                           currency=t.currency, merchant=t.merchant, categoryId=t.category_id, accountId=str(t.account_id) if t.account_id else None,
-                          needsReview=t.needs_review, internal=t.internal, kind=acc_svc.effective_kind(t),
+                          needsReview=t.needs_review, reviewReason=reason, reviewCandidates=candidates,
+                          internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
                           voided=t.voided, original=original, transferGroup=t.transfer_group,
                           counterAccountId=str(other) if other else None,
@@ -417,7 +430,7 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     sent = body.model_fields_set
     if body.category is not None:
         categories_svc.check(db, u.id, body.category)
-        t.category_id, t.category_source, t.needs_review = body.category, "user", False
+        t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
     if body.amount is not None:
         if body.amount == 0:
             raise ApiError(422, "Сумма операции не может быть нулевой")
@@ -519,6 +532,7 @@ def set_goal(tx_id: PathId, body: TxGoalIn, u: User = Depends(current_user), db:
         goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
         if goal is None or goal.user_id != u.id:
             raise ApiError(404, "Цель не найдена")
+        goals_svc.not_linked(db, goal)
         if t.voided or not goals_svc.own_move(t):
             raise ApiError(422, "В цель можно записать только действующий перевод между своими счетами")
     have = goals_svc.of_transaction(db, t)
@@ -565,7 +579,7 @@ def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db:
     """Apply a category to every operation of a merchant and remember it as a rule for future imports."""
     categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
-        t.category_id, t.category_source, t.needs_review = body.category, "user", False
+        t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))
     if rule:
         rule.category_id = body.category
@@ -596,7 +610,8 @@ def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None
     acc = db.get(Account, b.account_id) if db is not None and b.account_id else None
     return ImportReportOut(id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
                            period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
-                           warnings=warnings or [], accountId=str(acc.id) if acc else None,
+                           warnings=warnings or b.warnings or [], skipped=b.skipped or 0, duplicates=b.duplicates or 0,
+                           accountId=str(acc.id) if acc else None,
                            accountName=acc.name if acc else None)
 
 
@@ -623,6 +638,25 @@ async def _parse_upload(request: Request, db: Session, u: User):
         raise ApiError(501, "Разбор PDF-выписок этого банка ещё не реализован. Используйте демо-импорт (JSON).") from None
     except ValueError as e:
         raise ApiError(422, f"Не удалось прочитать выписку: {e}") from None
+
+
+@router.get("/coverage", response_model=CoverageOut)
+def statement_coverage(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Periods of the imported statements by account: gaps between them, quiet stretches, and whether the history
+    is long enough for the forecast's probabilities."""
+    items = coverage.for_user(db, u)
+    today = as_of(u)
+
+    def spans(xs):
+        return [CoverageSpan(start=x.start.isoformat(), end=x.end.isoformat(), days=x.days) for x in xs]
+
+    days = coverage.history_days(items)
+    return CoverageOut(
+        accounts=[AccountCoverageOut(accountId=str(c.account.id), bank=c.account.bank, name=c.account.name,
+                                     coveredFrom=c.first.isoformat(), coveredTo=c.last.isoformat(),
+                                     coveredDays=c.covered_days, daysSinceLast=max(0, (today - c.last).days),
+                                     gaps=spans(c.gaps), quiet=spans(c.quiet)) for c in items],
+        historyDays=days, needDays=coverage.HISTORY_DAYS, enough=days >= coverage.HISTORY_DAYS)
 
 
 @router.post("/imports/preview", response_model=ImportPreviewOut)
@@ -675,7 +709,8 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
 async def import_statement(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
     `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the
-    PDF (Kaspi Gold, Kaspi Pay, Halyk, Freedom Bank, ForteBank, Eurasian Bank); the account is the one the user confirmed in the preview."""
+    PDF (Kaspi Gold and deposit, Kaspi Pay, Halyk, Freedom Bank, ForteBank card and deposit, Eurasian Bank, Bank CenterCredit
+    deposit); the account is the one the user confirmed in the preview."""
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request, db, u)

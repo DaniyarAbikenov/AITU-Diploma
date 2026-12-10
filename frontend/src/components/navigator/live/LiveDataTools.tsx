@@ -5,7 +5,10 @@ import { api, q } from "@/api/client";
 import type { Transaction } from "@/api/types";
 import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
-import { formatMonth } from "@/lib/navigator-live";
+import { formatDay, formatMonth } from "@/lib/navigator-live";
+import { coverageNotes } from "@/lib/coverage";
+import { compareMonths } from "@/lib/month-compare";
+import { reviewReasonText } from "@/lib/review";
 import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
@@ -36,7 +39,7 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
   );
   if (all.isPending) return null;
   return (
-    <Panel title={t.reviewTitle(rows.length)}>
+    <Panel anchor="review" title={t.reviewTitle(rows.length)}>
       {rows.length === 0 ? (
         <p className="nav-small">{t.reviewEmpty}</p>
       ) : (
@@ -52,6 +55,12 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
                   one.mutate(
                     { id: x.id, c },
                     { onSuccess: () => setOffer({ merchant: x.merchant, c }) },
+                  )
+                }
+                onConfirm={() =>
+                  one.mutate(
+                    { id: x.id, c: x.categoryId },
+                    { onSuccess: () => setOffer({ merchant: x.merchant, c: x.categoryId }) },
                   )
                 }
               />
@@ -126,13 +135,16 @@ function ReviewRow({
   cats,
   busy,
   onOne,
+  onConfirm,
 }: {
   tx: Transaction;
   cats: { id: string; name: string; hidden?: boolean }[];
   busy: boolean;
   onOne: (c: string) => void;
+  onConfirm: () => void;
 }) {
   const [cat, setCat] = useState(tx.categoryId);
+  const why = reviewReasonText(tx, (id) => cats.find((c) => c.id === id)?.name ?? id);
   return (
     <div className="nav-live-row">
       <div>
@@ -140,6 +152,7 @@ function ReviewRow({
         <p className="nav-small">
           <DayButton date={tx.date} /> · {moneyIn(tx.amount, tx.currency)}
         </p>
+        {why && <p className="nav-small">{why}</p>}
       </div>
       <label className="nav-field">
         {ru.crud.tx.category}
@@ -161,7 +174,35 @@ function ReviewRow({
             ))}
         </select>
       </label>
+      <button
+        className="nav-secondary"
+        title={t.reviewConfirmTip}
+        disabled={busy}
+        onClick={onConfirm}
+      >
+        <Check size={16} /> {t.reviewConfirm}
+      </button>
     </div>
+  );
+}
+
+/** Which days the statements cover: holes between statements, quiet stretches, a short history (DP-23). */
+export function CoveragePanel() {
+  const c = useQuery(q.coverage);
+  if (!c.data?.accounts.length) return null;
+  const notes = coverageNotes(c.data, formatDay);
+  const warned = notes.some((n) => n.warn);
+  return (
+    <Panel anchor="coverage" title={ru.coverage.title}>
+      <div className="nav-live-list">
+        {notes.map((n) => (
+          <p key={n.text} className={`nav-small${n.warn ? " nav-danger" : ""}`}>
+            {n.text}
+          </p>
+        ))}
+      </div>
+      {warned && <p className="nav-small">{ru.coverage.hint}</p>}
+    </Panel>
   );
 }
 
@@ -174,7 +215,7 @@ export function RulesPanel({ notify }: { notify: (m: string) => void }) {
   );
   const name = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? id;
   return (
-    <Panel title={t.rulesTitle}>
+    <Panel anchor="rules" title={t.rulesTitle}>
       {rules.isPending ? (
         <p className="nav-small">{ru.common.loading}</p>
       ) : !rules.data?.length ? (
@@ -217,6 +258,14 @@ export function CompareMonths({ month }: { month: string }) {
   const cats = useQuery(q.categories);
   const name = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? id;
   const rows = (s.data?.topCategories ?? []).filter((r) => r.amount > 0 || r.prev > 0);
+  const cmp = compareMonths(rows);
+  const signed = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v));
+  const change = (delta: number, pct: number | null) =>
+    delta === 0
+      ? t.compareSame
+      : pct == null
+        ? `${signed(delta)}, ${t.compareNew}`
+        : `${signed(delta)}, ${pct > 0 ? "+" : ""}${pct} %`;
   if (!valid) return <Missing>{t.compareNoData}</Missing>;
   return (
     <>
@@ -261,6 +310,27 @@ export function CompareMonths({ month }: { month: string }) {
             ],
           })}
         />
+      )}
+      {!s.isPending && !s.isError && rows.length > 0 && (
+        <>
+          <p className="nav-small">
+            {t.compareTotal(money(cmp.total), money(cmp.prevTotal), change(cmp.delta, cmp.pct))}
+          </p>
+          {cmp.changes.length > 0 && (
+            <div className="nav-live-list" aria-label={t.compareChanges}>
+              <p className="nav-small">{t.compareChanges}</p>
+              {cmp.changes.slice(0, 5).map((r) => (
+                <div className="nav-live-row" key={r.categoryId}>
+                  <span>{name(r.categoryId)}</span>
+                  <span className="nav-small">
+                    {money(r.prev)} → {money(r.amount)}
+                  </span>
+                  <strong>{change(r.delta, r.pct)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </>
   );

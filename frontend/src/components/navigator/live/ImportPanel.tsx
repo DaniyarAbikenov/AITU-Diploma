@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp, Lock } from "lucide-react";
+import { FileUp, Lock, X } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { ImportPreview, ImportReport } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
 import { track } from "@/lib/analytics";
 import { demoEnabled } from "@/lib/env";
 import { uploadSizeError } from "@/lib/http-errors";
+import { batchTarget, MAX_FILES, sameNewAccount, type ImportItem } from "@/lib/import-batch";
 import { formatDay } from "@/lib/navigator-live";
 import { moneyIn } from "../model";
 import { Panel, Progress } from "../shared";
@@ -14,10 +15,13 @@ import { accountTypeLabel } from "./account-label";
 import { confirmed } from "./hooks";
 
 const t = ru.imp;
-const BANKS = ["Kaspi Bank", "Halyk Bank", "Freedom Bank", "ForteBank", "Eurasian Bank"];
+/** The bank is detected on the server from each file; no hint is sent. */
+const NO_HINT = "";
 
-/** PDF statement import: read → preview with the target account (number from the header or the user's choice) →
- * confirm → report. Nothing is written before the confirmation. */
+/** PDF statement import, one or several files at once: each file is read on its own → preview with the bank and the
+ * target account (number from the header or the user's choice) → one confirmation for all → a report per file.
+ * Nothing is written before the confirmation. Files are sent one after another: the server parses one PDF per
+ * request in a separate process and limits how many a person may send. */
 export function ImportPanel({
   onDone,
   initialFile,
@@ -31,20 +35,20 @@ export function ImportPanel({
 }) {
   const qc = useQueryClient();
   const own = useQuery(q.accounts); // the type of an account («депозит» or «обычный счёт») is not in the preview
-  const [bank, setBank] = useState(BANKS[0]),
-    [file, setFile] = useState<File | null>(null),
+  const [items, setItems] = useState<ImportItem[]>([]),
     [drag, setDrag] = useState(false),
-    [preview, setPreview] = useState<ImportPreview | null>(null),
-    [target, setTarget] = useState("new"),
-    [report, setReport] = useState<ImportReport | null>(null),
-    [tooBig, setTooBig] = useState<string | null>(initialError ?? null),
+    [notice, setNotice] = useState<string | null>(initialError ?? null),
+    [importing, setImporting] = useState(false),
     [slow, setSlow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  /** Only the bank chosen from our list, the outcome and how long it took: nothing from the file. */
+  const seq = useRef(0);
+  const patch = (key: string, p: Partial<ImportItem>) =>
+    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...p } : i)));
+  /** Only the outcome and how long it took: nothing from the file. */
   const timed = async <R,>(stage: "preview" | "import", request: Promise<R>) => {
     const from = Date.now();
     const sent = (result: "ok" | "error") =>
-      track("statement_import", { bank, stage, result, duration_ms: Date.now() - from });
+      track("statement_import", { bank: "auto", stage, result, duration_ms: Date.now() - from });
     try {
       const answer = await request;
       sent("ok");
@@ -54,153 +58,169 @@ export function ImportPanel({
       throw e;
     }
   };
-  const read = useMutation({
-    mutationFn: (f: File) => timed("preview", api.previewStatement(bank, f)),
-    onSuccess: (p) => {
-      setPreview(p);
-      setTarget(p.suggestedAccountId ?? "new");
-    },
-  });
-  const run = useMutation({
-    mutationFn: (v: { f: File | null; target: string }) => {
-      const request = api.importStatement(bank, v.f ?? undefined, v.target);
-      return v.f ? timed("import", request) : request; // the synthetic demo statement is not counted
-    },
-    onSuccess: (r) => {
-      setReport(r);
-      setPreview(null);
-      qc.invalidateQueries();
-      onDone?.(r);
-    },
-  });
-  const start = (f: File) => {
-    run.reset();
-    read.reset();
-    setReport(null);
-    const big = uploadSizeError(f);
-    setTooBig(big); // checked here: the server would only refuse it after the whole file was sent
-    if (big) return;
-    setFile(f);
-    read.mutate(f);
+  const readAll = async (list: ImportItem[]) => {
+    for (const item of list) {
+      if (item.state !== "queued") continue;
+      patch(item.key, { state: "reading" });
+      try {
+        const p: ImportPreview = await timed("preview", api.previewStatement(NO_HINT, item.file));
+        patch(item.key, { state: "ready", preview: p, target: p.suggestedAccountId ?? "new" });
+      } catch (e) {
+        patch(item.key, { state: "failed", error: (e as Error).message });
+      }
+    }
+  };
+  const add = (files: File[]) => {
+    if (!files.length) return;
+    const room = Math.max(0, MAX_FILES - items.filter((i) => i.state !== "done").length);
+    setNotice(files.length > room ? t.tooMany(MAX_FILES) : null);
+    const fresh: ImportItem[] = files.slice(0, room).map((file) => {
+      const big = uploadSizeError(file); // checked here: the server would only refuse it after the whole file was sent
+      return {
+        key: `f${++seq.current}`,
+        file,
+        state: big ? "failed" : "queued",
+        error: big ?? undefined,
+        target: "new",
+      };
+    });
+    // a finished batch is cleared when new files come: its reports were already shown
+    setItems((list) => [...list.filter((i) => i.state !== "done"), ...fresh]);
+    void readAll(fresh);
   };
   const taken = useRef<File | null>(null);
   useEffect(() => {
     if (!initialFile || taken.current === initialFile) return;
     taken.current = initialFile;
-    start(initialFile);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per file; start() is a fresh closure every render
+    add([initialFile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per file; add() is a fresh closure every render
   }, [initialFile]);
-  const busy = read.isPending || run.isPending;
+
+  const ready = items.filter((i) => i.state === "ready");
+  const importAll = async () => {
+    setImporting(true);
+    const reports: ImportReport[] = [];
+    for (const item of ready) {
+      patch(item.key, { state: "importing" });
+      try {
+        const r = await timed(
+          "import",
+          api.importStatement(NO_HINT, item.file, batchTarget(item.target, item.preview!)),
+        );
+        reports.push(r);
+        patch(item.key, { state: "done", report: r });
+      } catch (e) {
+        patch(item.key, { state: "failed", error: (e as Error).message });
+      }
+    }
+    setImporting(false);
+    if (!reports.length) return;
+    await qc.invalidateQueries();
+    const last = reports[reports.length - 1];
+    // one report for the whole batch: the warnings of every file, and "failed" when a file did not go in, so the
+    // screen that opened the import keeps it open instead of returning
+    onDone?.({
+      ...last,
+      parsed: reports.reduce((s, r) => s + r.parsed, 0),
+      skipped: reports.reduce((s, r) => s + (r.skipped ?? 0), 0),
+      duplicates: reports.reduce((s, r) => s + (r.duplicates ?? 0), 0),
+      status: reports.length < ready.length ? "failed" : last.status,
+      warnings: reports.flatMap((r) => r.warnings ?? []),
+    });
+  };
+  const demo = useMutation({
+    mutationFn: () => api.importStatement("Kaspi Bank", undefined, "auto"), // the synthetic demo statement
+    onSuccess: (r) => {
+      qc.invalidateQueries();
+      setItems([
+        {
+          key: `f${++seq.current}`,
+          file: new File([], t.syntheticName),
+          state: "done",
+          report: r,
+          target: "auto",
+        },
+      ]);
+      onDone?.(r);
+    },
+  });
+
+  const reading = items.some((i) => i.state === "queued" || i.state === "reading");
+  const busy = reading || importing || demo.isPending;
   useEffect(() => {
     setSlow(false);
     if (!busy) return;
     const id = setTimeout(() => setSlow(true), 8000);
     return () => clearTimeout(id);
   }, [busy]);
+  const finished = items.length > 0 && !busy && !ready.length;
+  const pick = (files: FileList | null | undefined) => add(Array.from(files ?? []));
+
   return (
     <Panel title={t.title}>
       <p className="nav-small">{t.text}</p>
-      <label className="nav-field">
-        {t.bank}
-        <select value={bank} onChange={(e) => setBank(e.target.value)}>
-          {BANKS.map((b) => (
-            <option key={b} value={b}>
-              {bankName(b)}
-            </option>
+      {ready.length > 0 && (
+        <p>
+          <strong>{t.previewTitle}</strong>
+        </p>
+      )}
+      {items.length > 0 && (
+        <ul className="nav-import-list" aria-label={t.files(items.length)}>
+          {items.map((item) => (
+            <li key={item.key} className="nav-note">
+              <div>
+                <p className="nav-import-head">
+                  <strong>{item.file.name}</strong>
+                  {(item.state === "ready" || item.state === "failed") && !importing && (
+                    <button
+                      type="button"
+                      className="nav-text-button"
+                      aria-label={t.remove(item.file.name)}
+                      onClick={() => setItems((list) => list.filter((i) => i.key !== item.key))}
+                    >
+                      <X size={14} aria-hidden />
+                    </button>
+                  )}
+                </p>
+                <ItemBody
+                  item={item}
+                  items={items}
+                  locked={importing}
+                  typeOf={(id) => {
+                    const a = own.data?.find((x) => x.id === id);
+                    return a ? accountTypeLabel(a) : null;
+                  }}
+                  setTarget={(target) => patch(item.key, { target })}
+                />
+              </div>
+            </li>
           ))}
-        </select>
-      </label>
-      {report ? (
-        <div className="nav-note" role="status">
-          <div>
-            <p>
-              <strong>{report.parsed ? t.added(report.parsed) : t.none}</strong>
-            </p>
-            {report.accountName && <p className="nav-small">{t.linkedTo(report.accountName)}</p>}
-            <p className="nav-small">
-              {t.review(report.needsReview)} ·{" "}
-              {t.period(formatDay(report.period.from), formatDay(report.period.to))}
-            </p>
-            {report.warnings?.map((w) => (
-              <p key={w} className="nav-small nav-danger">
-                {w}
-              </p>
-            ))}
-            <p className="nav-small">{t.nextStep}</p>
-            <button className="nav-secondary" onClick={() => setReport(null)}>
-              {t.again}
-            </button>
-          </div>
+        </ul>
+      )}
+      {busy && slow && <p className="nav-small">{t.slow}</p>}
+      {ready.length > 0 && (
+        <div className="nav-actions">
+          <button className="nav-primary" disabled={busy} onClick={() => void importAll()}>
+            {ready.length > 1 ? t.confirmAll(ready.length) : t.confirm}
+          </button>
+          <button
+            className="nav-secondary"
+            disabled={busy}
+            onClick={() => setItems((list) => list.filter((i) => i.state === "done"))}
+          >
+            {t.cancel}
+          </button>
         </div>
-      ) : preview ? (
-        <div className="nav-note">
-          <div>
-            <p>
-              <strong>{t.previewTitle}</strong>
-            </p>
-            <p className="nav-small">
-              {t.inStatement(bankName(preview.bank), preview.accountName, preview.numberMask ?? "")}
-            </p>
-            <p className="nav-small">
-              {t.summary(
-                preview.operations,
-                preview.periodFrom ? formatDay(preview.periodFrom) : "—",
-                preview.periodTo ? formatDay(preview.periodTo) : "—",
-              )}
-            </p>
-            {preview.openingBalance != null && (
-              <p className="nav-small">
-                {t.opening(moneyIn(preview.openingBalance, preview.currency))}
-              </p>
-            )}
-            {preview.closingBalance != null && (
-              <p className="nav-small">
-                {t.closing(moneyIn(preview.closingBalance, preview.currency))}
-              </p>
-            )}
-            <label className="nav-field">
-              {t.target}
-              <select value={target} onChange={(e) => setTarget(e.target.value)}>
-                {preview.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {bankName(a.bank)} · {a.name}
-                    {a.numberMask ? ` ${a.numberMask}` : ""}
-                    {own.data?.find((x) => x.id === a.id)
-                      ? ` · ${accountTypeLabel(own.data.find((x) => x.id === a.id)!)}`
-                      : ""}{" "}
-                    ({a.currency})
-                  </option>
-                ))}
-                <option value="new">{t.newAccount}</option>
-              </select>
-            </label>
-            <p className={preview.matchedBy === "number" ? "nav-small" : "nav-warning"}>
-              {preview.matchedBy === "number"
-                ? t.byNumber
-                : preview.matchedBy === "name"
-                  ? t.byName
-                  : t.noMatch}
-            </p>
-            {preview.warnings?.map((w) => (
-              <p key={w} className="nav-small nav-danger">
-                {w}
-              </p>
-            ))}
-            <div className="nav-actions">
-              <button
-                className="nav-primary"
-                disabled={busy}
-                onClick={() => run.mutate({ f: file, target })}
-              >
-                {t.confirm}
-              </button>
-              <button className="nav-secondary" disabled={busy} onClick={() => setPreview(null)}>
-                {t.cancel}
-              </button>
-            </div>
-          </div>
+      )}
+      {finished && (
+        <div className="nav-actions">
+          {items.some((i) => i.state === "done") && <p className="nav-small">{t.nextStep}</p>}
+          <button className="nav-secondary" onClick={() => setItems([])}>
+            {t.again}
+          </button>
         </div>
-      ) : (
+      )}
+      {items.length === 0 ? (
         <div
           className={`nav-dropzone ${drag ? "drag" : ""}`}
           onDragOver={(e) => {
@@ -211,17 +231,14 @@ export function ImportPanel({
           onDrop={(e) => {
             e.preventDefault();
             setDrag(false);
-            const f = e.dataTransfer.files[0];
-            if (f) start(f);
+            pick(e.dataTransfer.files);
           }}
         >
           <FileUp size={30} aria-hidden />
-          {busy ? (
+          {demo.isPending ? (
             <>
-              <p>{file?.name}</p>
               <Progress value={60} label="Прогресс разбора" />
-              <p className="nav-small">{read.isPending ? t.reading2 : t.categorizing}</p>
-              {slow && <p className="nav-small">{t.slow}</p>}
+              <p className="nav-small">{t.categorizing}</p>
             </>
           ) : (
             <>
@@ -233,25 +250,11 @@ export function ImportPanel({
               >
                 {t.choose}
               </button>
-              <input
-                ref={input}
-                type="file"
-                accept="application/pdf"
-                aria-label={t.choose}
-                style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) start(f);
-                  e.target.value = "";
-                }}
-              />
               {demoEnabled() && (
                 <button
                   className="nav-text-button"
                   type="button"
-                  onClick={() =>
-                    confirmed(t.syntheticConfirm) && run.mutate({ f: null, target: "auto" })
-                  }
+                  onClick={() => confirmed(t.syntheticConfirm) && demo.mutate()}
                 >
                   {t.synthetic}
                 </button>
@@ -259,10 +262,28 @@ export function ImportPanel({
             </>
           )}
         </div>
+      ) : (
+        !busy && (
+          <button className="nav-text-button" type="button" onClick={() => input.current?.click()}>
+            {t.addMore}
+          </button>
+        )
       )}
-      {(tooBig || read.isError || run.isError) && (
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf"
+        multiple
+        aria-label={t.choose}
+        style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
+        onChange={(e) => {
+          pick(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      {(notice || demo.isError) && (
         <p className="nav-error" role="alert">
-          {tooBig ?? (read.error ?? run.error)?.message}
+          {notice ?? demo.error?.message}
         </p>
       )}
       <details className="nav-small">
@@ -277,5 +298,105 @@ export function ImportPanel({
         <Lock size={13} /> {t.privacy}
       </p>
     </Panel>
+  );
+}
+
+function ItemBody({
+  item,
+  items,
+  locked,
+  typeOf,
+  setTarget,
+}: {
+  item: ImportItem;
+  items: ImportItem[];
+  locked: boolean;
+  typeOf: (accountId: string) => string | null;
+  setTarget: (target: string) => void;
+}) {
+  if (item.state === "queued" || item.state === "reading" || item.state === "importing")
+    return (
+      <>
+        <Progress value={item.state === "importing" ? 80 : 40} label="Прогресс разбора" />
+        <p className="nav-small">
+          {item.state === "queued"
+            ? t.queued
+            : item.state === "reading"
+              ? t.reading2
+              : t.categorizing}
+        </p>
+      </>
+    );
+  if (item.state === "failed")
+    return (
+      <p className="nav-small nav-danger" role="alert">
+        {item.error}
+      </p>
+    );
+  if (item.state === "done" && item.report) {
+    const r = item.report;
+    return (
+      <div role="status">
+        <p>{r.parsed ? t.added(r.parsed) : t.none}</p>
+        {r.accountName && <p className="nav-small">{t.linkedTo(r.accountName)}</p>}
+        <p className="nav-small">
+          {t.review(r.needsReview)} · {t.period(formatDay(r.period.from), formatDay(r.period.to))}
+        </p>
+        {!!r.parsed && !!r.duplicates && <p className="nav-small">{t.duplicates(r.duplicates)}</p>}
+        {!!r.skipped && <p className="nav-small nav-danger">{t.skipped(r.skipped)}</p>}
+        {r.warnings?.map((w) => (
+          <p key={w} className="nav-small nav-danger">
+            {w}
+          </p>
+        ))}
+      </div>
+    );
+  }
+  const p = item.preview;
+  if (!p) return null;
+  return (
+    <>
+      <p className="nav-small">
+        {t.inStatement(bankName(p.bank), p.accountName, p.numberMask ?? "")}
+      </p>
+      <p className="nav-small">
+        {t.summary(
+          p.operations,
+          p.periodFrom ? formatDay(p.periodFrom) : "—",
+          p.periodTo ? formatDay(p.periodTo) : "—",
+        )}
+      </p>
+      {p.openingBalance != null && (
+        <p className="nav-small">{t.opening(moneyIn(p.openingBalance, p.currency))}</p>
+      )}
+      {p.closingBalance != null && (
+        <p className="nav-small">{t.closing(moneyIn(p.closingBalance, p.currency))}</p>
+      )}
+      <label className="nav-field">
+        {t.target}
+        <select value={item.target} disabled={locked} onChange={(e) => setTarget(e.target.value)}>
+          {p.accounts.map((a) => {
+            const type = typeOf(a.id);
+            return (
+              <option key={a.id} value={a.id}>
+                {bankName(a.bank)} · {a.name}
+                {a.numberMask ? ` ${a.numberMask}` : ""}
+                {type ? ` · ${type}` : ""} ({a.currency})
+              </option>
+            );
+          })}
+          <option value="new">{t.newAccount}</option>
+        </select>
+      </label>
+      <p className={p.matchedBy === "number" ? "nav-small" : "nav-warning"}>
+        {p.matchedBy === "number" ? t.byNumber : p.matchedBy === "name" ? t.byName : t.noMatch}
+      </p>
+      {sameNewAccount(item, items) && <p className="nav-small">{t.sameNew}</p>}
+      {p.warnings?.map((w) => (
+        <p key={w} className="nav-small nav-danger">
+          {w}
+        </p>
+      ))}
+    </>
   );
 }

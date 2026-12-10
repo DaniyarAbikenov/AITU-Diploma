@@ -1,3 +1,4 @@
+import { hereAddress } from "../url-state";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
 import { EstimateNote } from "@/components/kit";
@@ -137,7 +138,7 @@ export function LiveHome(props: LiveProps) {
             </p>
           )}
           {!snap.usable.length && (
-            <Missing action={t.noAccountsAction} onAction={() => go("profile")}>
+            <Missing action={t.noAccountsAction} onAction={() => go("profile", { section: "finance", focus: "accounts" })}>
               {t.noAccounts}
             </Missing>
           )}
@@ -211,7 +212,12 @@ export function LiveHome(props: LiveProps) {
       recent={{
         rows: recent.isPending ? undefined : liveOpRows((recent.data ?? []).slice(0, 4), accounts),
         empty: (
-          <Missing action={t.importAction} onAction={() => go("transactions")}>
+          <Missing
+            action={t.importAction}
+            onAction={() =>
+              go("transactions", { import: "1", focus: "import", back: hereAddress("home-operations") })
+            }
+          >
             {t.noOperations}
           </Missing>
         ),

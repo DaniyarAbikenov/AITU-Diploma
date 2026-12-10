@@ -140,12 +140,14 @@ def test_owner_data_deletion_removes_the_shares(client):
 
 
 # ---- admin: users and roles
-def test_only_admin_changes_roles(client):
-    admin, op, u = person(client, "admin"), person(client, "operator"), person(client)
+def test_only_admin_changes_roles_and_every_change_is_logged(client):
+    admin, op, u, other = person(client, "admin"), person(client, "operator"), person(client), person(client)
     assert client.get(f"{API}/admin/users", headers=u["h"]).status_code == 403
     assert client.get(f"{API}/admin/users", headers=op["h"]).status_code == 200  # an operator sees everyone
     for who in (u, op):
-        assert client.patch(f"{API}/admin/users/{u['id']}", headers=who["h"], json={"role": "admin"}).status_code == 403
+        for target in (u, other):  # neither one's own role nor someone else's
+            r = client.patch(f"{API}/admin/users/{target['id']}", headers=who["h"], json={"role": "admin"})
+            assert r.status_code == 403
     assert client.get(f"{API}/admin/audit", headers=op["h"]).status_code == 403
     r = client.patch(f"{API}/admin/users/{u['id']}", headers=admin["h"], json={"role": "operator"})
     assert r.status_code == 200 and r.json()["role"] == "operator"
@@ -272,9 +274,8 @@ def test_every_table_with_a_user_is_erased_with_the_person(client):
     u = person(client)
     acct(client, u)
     client.post(f"{API}/goals", headers=u["h"], json={"name": "Цель", "target": 1000, "deadline": "2027-01-01"})
-    assert client.delete(f"{API}/me", headers=u["h"]).status_code == 401 or True  # sessions end with it
-    h = {"Authorization": f"Bearer {client.post(f'{API}/auth/login', json={'email': u['email'], 'password': PW}).cookies['session']}"}
-    assert client.delete(f"{API}/me", headers=h).status_code == 200
+    assert client.delete(f"{API}/me", headers=u["h"]).status_code == 200
+    assert client.get(f"{API}/me", headers=u["h"]).status_code == 401  # sessions end with it
     with SessionLocal() as db:
         for t in Base.metadata.sorted_tables:
             if "user_id" in t.c and t.name != "auth_sessions":
@@ -295,15 +296,6 @@ def test_signup_cannot_choose_a_role(client):
     for role in ("observer", "operator", "admin"):
         body = {"email": f"s-{uuid.uuid4().hex[:6]}@example.com", "password": PW, "name": "x", "consent": True, "role": role}
         assert client.post(f"{API}/auth/register", json=body).status_code == 422
-
-
-def test_only_admin_changes_roles(client):
-    op, u, other = person(client, "operator"), person(client), person(client)
-    for who in (u, op):
-        r = client.patch(f"{API}/admin/users/{other['id']}", headers=who["h"], json={"role": "admin"})
-        assert r.status_code == 403
-    adm = person(client, "admin")
-    assert client.patch(f"{API}/admin/users/{other['id']}", headers=adm["h"], json={"role": "operator"}).status_code == 200
 
 
 def _db_user(email):

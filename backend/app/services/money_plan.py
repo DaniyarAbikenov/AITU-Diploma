@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.insights.snapshot import Snapshot
 from app.models import PlannedSettlement
-from app.services import fx, income_links
+from app.services import analytics, fx, income_links
 from app.services.basis import is_everyday_payment
 from app.services.safe_to_spend import monthly_date, next_monthly
 from app.services import plan_money as pm
@@ -15,7 +15,6 @@ from app.services import plan_money as pm
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
 NOT_DAILY = {"housing", "credit", "savings"}
 AWAITED_DAYS = 3  # a payout of today or of the last days may still be on its way; also how early it may come
-RECEIVED_KINDS = {"income", "income_salary", "income_other"}
 
 
 def covered_days(s: Snapshot, start: date, end: date) -> set[date]:
@@ -44,14 +43,7 @@ def everyday_ops(s: Snapshot, start: date, end: date) -> list[tuple[date, int | 
             continue
         if m and any(n in m or m in n for n in names):
             continue
-        v: int | None = -s.amount(t)
-        if t.currency != "KZT":
-            rate = fx.rate_on(s.db, t.currency, d)
-            if rate is None:
-                now = fx.latest(s.db, t.currency)
-                rate = now.rate if now else None
-            v = None if rate is None else round(v * rate)
-        out.append((d, v, t.currency))
+        out.append((d, fx.event_kzt(s.db, -s.amount(t), t.currency, d), t.currency))
     return out
 
 
@@ -135,10 +127,10 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
         if picked.get((i.id, d)):
             continue
         low = pm.inc_low(s.db, i)
-        got = next((t for t in s.cashflow(d - timedelta(days=AWAITED_DAYS), s.as_of)
-                    if t.id not in used and s.amount(t) > 0
-                    and (t.user_kind in RECEIVED_KINDS or (t.user_kind is None and t.category_id == "income"))
-                    and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * s.amount(t) >= low)), None)
+        # a payout in another currency arrives in tenge at the rate of its day
+        got = next((t for t in s.cashflow_any(d - timedelta(days=AWAITED_DAYS), s.as_of)
+                    if t.id not in used and analytics.is_received_income(t.user_kind, t.category_id, s.tenge(t) or 0)
+                    and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * (s.tenge(t) or 0) >= low)), None)
         if got is None:
             out.append((i, d))
         else:

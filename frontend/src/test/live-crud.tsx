@@ -1,0 +1,54 @@
+// Shared setup of the LiveCrud.*.test.tsx files: the navigator in «Мои данные» on the in-memory mock API.
+import { beforeEach, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Navigator } from "@/components/navigator/Navigator";
+import { accounts } from "@/api/mock";
+import { signIn, signOut } from "@/lib/auth";
+
+function storage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => void values.set(k, v),
+    removeItem: (k: string) => void values.delete(k),
+    clear: () => values.clear(),
+  };
+}
+export async function open(tab?: string) {
+  await signIn("mock@example.com");
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <Navigator />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
+  if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
+  // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
+  if (tab === "Профиль")
+    fireEvent.click(await screen.findByRole("tab", { name: "Финансовые параметры" }));
+}
+export const dialog = () => screen.getByRole("dialog");
+export const planNav = () => within(screen.getByRole("navigation", { name: "Разделы плана" }));
+/** "Plan → Payments and incomes", where the lists are edited. */
+export async function openPayments() {
+  await open("План");
+  fireEvent.click(planNav().getByRole("button", { name: "Платежи и доходы" }));
+}
+
+/** Registers the per-test reset; call once at the top of each LiveCrud.*.test.tsx. */
+export function resetLiveCrudBeforeEach() {
+  beforeEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.stubGlobal("localStorage", storage());
+    vi.stubGlobal("sessionStorage", storage());
+    vi.stubGlobal("confirm", () => true);
+    signOut();
+    accounts.forEach((a) =>
+      Object.assign(a, { kind: "current", confirmed: true, balanceKnown: true }),
+    );
+  });
+}

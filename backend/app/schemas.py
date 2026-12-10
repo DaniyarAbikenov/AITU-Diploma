@@ -253,6 +253,9 @@ class TransactionOut(BaseModel):
     categoryId: str
     accountId: str | None = None  # null = an operation without an account (its account was deleted)
     needsReview: bool
+    # why it is in the review queue: no rule or word fits (unknown), or several categories fit (ambiguous)
+    reviewReason: Literal["unknown", "ambiguous"] | None = None
+    reviewCandidates: list[str] = []  # ambiguous: the categories that fit, the suggested one first
     internal: bool = False
     # effective operation type: the user's decision if any, otherwise derived from the import
     kind: TxKind = "expense"
@@ -346,8 +349,36 @@ class ImportReportOut(BaseModel):
     period: dict[str, str]
     bank: str
     warnings: list[str] = []
+    skipped: int = 0  # rows that could not be imported (named in warnings); the rest went in
+    duplicates: int = 0  # rows loaded before: not added twice
     accountId: str | None = None
     accountName: str | None = None
+
+
+class CoverageSpan(BaseModel):
+    start: str
+    end: str
+    days: int
+
+
+class AccountCoverageOut(BaseModel):
+    accountId: str
+    bank: str
+    name: str
+    coveredFrom: str
+    coveredTo: str
+    coveredDays: int
+    daysSinceLast: int  # days from the end of the newest statement to today
+    gaps: list[CoverageSpan] = []  # days between statements: their operations are missing
+    quiet: list[CoverageSpan] = []  # a current account with no operation for 30+ days inside its statements
+
+
+class CoverageOut(BaseModel):
+    """Which days the statements cover (DP-23). Accounts kept by hand are not listed."""
+    accounts: list[AccountCoverageOut]
+    historyDays: int  # days covered by at least one statement
+    needDays: int  # the history the probabilities of the forecast need
+    enough: bool
 
 
 class ImportAccountOption(BaseModel):
@@ -425,6 +456,7 @@ class DashboardSummaryOut(BaseModel):
     expense: int | float
     net: int | float
     prevExpense: int | float
+    prevIncome: int | float = 0
     topCategories: list[TopCategory]
 
 
@@ -467,6 +499,18 @@ class PaymentOut(BaseModel):
     amount: int | float
 
 
+class ForecastQualityOut(BaseModel):
+    """How well the method of the everyday spending did on the backtest (ADR-0008), not on this user's data."""
+    method: str
+    version: str
+    source: str  # synthetic-backtest: held-out synthetic lives with known truth
+    origins: int
+    baseline: str | None = None
+    baselineWape30: float  # error of the 30-day spending sum of the old method, share of what was spent
+    wape30: float  # the same for this method
+    intervalCoverage: dict[str, float]  # horizon in days -> share of cases the 80% band of the balance held the truth
+
+
 class BalanceForecastOut(BaseModel):
     as_of: str
     model_version: str
@@ -478,6 +522,9 @@ class BalanceForecastOut(BaseModel):
     history: list[BalancePointOut] | None = None  # the same forecast at the pace of the last months, next to `stated`
     historyDaily: int | float | None = None
     uncoveredMonthly: int | float = 0  # loan and housing payments seen in the statement, not entered as obligations
+    quality: ForecastQualityOut | None = None  # only for spending from history with calibrated bands, not a short one
+    historyDays: int = 0  # days of operations the everyday spending is taken from
+    shortHistory: bool = False  # spending from history shorter than 30 days: a rough forecast, bands hold less often
 
 
 class InsightOut(BaseModel):
@@ -1018,6 +1065,16 @@ class GoalIn(InModel):
     saved: float = Field(ge=0, le=MAX_MONEY, default=0)
     monthly: float = Field(ge=0, le=MAX_MONEY, default=0)
     deadline: Month
+    accountId: str | None = Field(default=None, max_length=20)  # where the money lies: saved = its balance
+
+
+class GoalPatch(InModel):
+    """Only the fields sent change. `accountId: null` unlinks the goal from its account."""
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    target: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+    monthly: float | None = Field(default=None, ge=0, le=MAX_MONEY)
+    deadline: Month | None = None
+    accountId: str | None = Field(default=None, max_length=20)
 
 
 class GoalProjectionOut(BaseModel):
@@ -1057,7 +1114,13 @@ class GoalOut(BaseModel):
     deadline: str
     projection: GoalProjectionOut
     contributions: list[GoalContributionOut] = []  # newest first
-    savedThisMonth: int | float = 0  # by contributions dated in the current month
+    savedThisMonth: int | float = 0  # by contributions dated in the current month; a linked goal: net inflow to its account
+    linked: bool = False  # saved is the balance of the account below, contributions are not added
+    accountId: str | None = None
+    accountName: str | None = None
+    accountKind: str | None = None
+    accountCurrency: str | None = None
+    accountBalanceAsOf: str | None = None  # date of the balance; null for a linked goal: the balance is unknown
 
 
 class PathSettingsIn(InModel):

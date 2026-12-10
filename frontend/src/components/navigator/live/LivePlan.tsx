@@ -103,7 +103,7 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
         tone: "warn",
         title: "Лимит пока не посчитан",
         text: ru.live.home.noAccounts,
-        action: { label: ru.live.home.noAccountsAction, onClick: () => go("profile") },
+        action: { label: ru.live.home.noAccountsAction, onClick: () => go("profile", { section: "finance", focus: "accounts" }) },
       }
     : {
         tone: p.deficit > 0 && !waiting ? "warn" : "ok",
