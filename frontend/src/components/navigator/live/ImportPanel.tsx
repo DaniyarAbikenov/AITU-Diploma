@@ -117,7 +117,14 @@ export function ImportPanel({
     if (!reports.length) return;
     await qc.invalidateQueries();
     const last = reports[reports.length - 1];
-    onDone?.({ ...last, parsed: reports.reduce((s, r) => s + r.parsed, 0) });
+    // one report for the whole batch: the warnings of every file, and "failed" when a file did not go in, so the
+    // screen that opened the import keeps it open instead of returning
+    onDone?.({
+      ...last,
+      parsed: reports.reduce((s, r) => s + r.parsed, 0),
+      status: reports.length < ready.length ? "failed" : last.status,
+      warnings: reports.flatMap((r) => r.warnings ?? []),
+    });
   };
   const demo = useMutation({
     mutationFn: () => api.importStatement("Kaspi Bank", undefined, "auto"), // the synthetic demo statement

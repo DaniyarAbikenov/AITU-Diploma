@@ -172,9 +172,9 @@ export function LiveTransactions({
             {(importing || (!query.isPending && month === months[0] && !query.data?.length)) && (
               <ImportPanel
                 onDone={(r) => {
-                  // started elsewhere: back to that screen with a short summary; a report with warnings stays
-                  // open so they are read, and the way back is the button above
-                  if (!way.back || r.warnings?.length) return;
+                  // started elsewhere: back to that screen with a short summary; a report with warnings or a file
+                  // that did not go in stays open so it is read, and the way back is the button above
+                  if (!way.back || r.status === "failed" || r.warnings?.length) return;
                   notify(ru.accountWays.imported(r.parsed));
                   way.goBack();
                 }}
