@@ -1,0 +1,75 @@
+"""Income and spending of a month: the one place the dashboard, the month comparison and the invariant tests read.
+
+Rules (the financial invariants, tests/test_invariants.py):
+- a move between the user's own accounts and a cancelled operation are neither income nor spending;
+- the type the user set wins over the amount sign: an incoming amount marked "expense" is a refund and lowers the
+  spending of its category, an outgoing amount marked as income lowers the income;
+- an operation in another currency counts in tenge at the official rate of its day (the latest rate when history
+  does not reach back); without any rate it is left out and counted in `unpriced`;
+- spending by category always adds up to the total spending."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Transaction, User
+from app.services import fx
+from app.services.accounts import eff_amount, eff_date, is_cashflow
+from app.services.ledger import month_key
+
+INCOME_KINDS = {"income", "income_salary", "income_other", "income_interest"}
+
+
+@dataclass
+class MonthTotals:
+    month: str
+    income: int = 0  # minor units of tenge
+    expense: int = 0
+    by_category: dict[str, int] = field(default_factory=dict)  # spending only; adds up to `expense`
+    unpriced: int = 0  # operations in a currency without any rate: left out
+
+
+def is_income(user_kind: str | None, amount: int, savings_topup: bool = False) -> bool:
+    if savings_topup:
+        return False
+    if user_kind in INCOME_KINDS:
+        return True
+    if user_kind in ("expense",):
+        return False
+    return amount > 0  # no type set, or a transfer to/from a person: by the sign
+
+
+def in_tenge(db: Session, amount: int, currency: str | None, on: date) -> int | None:
+    if not currency or currency == "KZT":
+        return amount
+    f = fx.factor_on(db, currency, on)
+    return None if f is None else round(amount * f)
+
+
+def months(db: Session, user: User, keys: set[str]) -> dict[str, MonthTotals]:
+    out = {k: MonthTotals(k) for k in keys}
+    rows = db.execute(select(eff_date, eff_amount, Transaction.category_id, Transaction.user_kind,
+                             Transaction.savings_topup, Transaction.currency)
+                      .where(Transaction.user_id == user.id, is_cashflow())).all()
+    for on, amount, cat, kind, topup, currency in rows:
+        k = month_key(on)
+        if k not in out:
+            continue
+        m = out[k]
+        v = in_tenge(db, amount, currency, on)
+        if v is None:
+            m.unpriced += 1
+            continue
+        if is_income(kind, v, topup):
+            m.income += v
+        else:
+            m.expense -= v
+            m.by_category[cat] = m.by_category.get(cat, 0) - v
+    return out
+
+
+def month(db: Session, user: User, key: str) -> MonthTotals:
+    return months(db, user, {key})[key]

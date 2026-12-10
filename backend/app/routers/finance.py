@@ -16,7 +16,7 @@ from app.engine import calibration
 from app.engine import forecast as fc
 from app.engine import montecarlo as mc
 from app.engine import resilience as res
-from app.models import ForecastRun, InsightDismissal, ResilienceSnapshot, SavedScenario, Transaction, User
+from app.models import ForecastRun, InsightDismissal, ResilienceSnapshot, SavedScenario, User
 from app.schemas import (
     BalanceForecastOut,
     DashboardSummaryOut,
@@ -32,10 +32,10 @@ from app.schemas import (
     ScenarioRunIn,
     TopCategory,
 )
+from app.services import analytics
 from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
-from app.services.accounts import eff_amount, eff_date, is_cashflow
 from app.services.ledger import Context, add_months, build_context, month_key
 
 router = APIRouter(tags=["finance"])
@@ -57,26 +57,14 @@ def summary(month: Month, u: User = Depends(current_user), db: Session = Depends
     if not 1 <= m <= 12:
         raise ApiError(422, "month: некорректный месяц")
     prev = month_key(add_months(date(y, m, 1), -1))
-    rows = db.execute(select(eff_date, eff_amount, Transaction.category_id).where(
-        Transaction.user_id == u.id, is_cashflow())).all()
-    income = expense = prev_expense = 0
-    cur_cat: dict[str, int] = {}
-    prev_cat: dict[str, int] = {}
-    for on, amount, cat in rows:
-        k = month_key(on)
-        if k == month:
-            if amount > 0:
-                income += amount
-            else:
-                expense += -amount
-                cur_cat[cat] = cur_cat.get(cat, 0) - amount
-        elif k == prev and amount < 0:
-            prev_expense += -amount
-            prev_cat[cat] = prev_cat.get(cat, 0) - amount
-    cats = sorted(set(cur_cat) | set(prev_cat), key=lambda c: -cur_cat.get(c, 0))
-    top = [TopCategory(categoryId=c, amount=to_major(cur_cat.get(c, 0)), prev=to_major(prev_cat.get(c, 0))) for c in cats if c != "income"]
-    return DashboardSummaryOut(month=month, income=to_major(income), expense=to_major(expense), net=to_major(income - expense),
-                               prevExpense=to_major(prev_expense), topCategories=top)
+    got = analytics.months(db, u, {month, prev})
+    cur, old = got[month], got[prev]
+    cats = sorted(set(cur.by_category) | set(old.by_category), key=lambda c: -cur.by_category.get(c, 0))
+    top = [TopCategory(categoryId=c, amount=to_major(cur.by_category.get(c, 0)), prev=to_major(old.by_category.get(c, 0)))
+           for c in cats]
+    return DashboardSummaryOut(month=month, income=to_major(cur.income), expense=to_major(cur.expense),
+                               net=to_major(cur.income - cur.expense), prevExpense=to_major(old.expense),
+                               prevIncome=to_major(old.income), topCategories=top)
 
 
 @router.get("/forecast/month-end", response_model=MonthEndForecastOut)

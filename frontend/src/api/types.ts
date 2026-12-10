@@ -120,7 +120,7 @@ export interface ForecastQuality {
   intervalCoverage: Record<string, number>;
 }
 
-export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
+export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; prevIncome?: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
 
 export interface Insight { id: string; status: Status; title: string; why: string; action: string; to: string }
 

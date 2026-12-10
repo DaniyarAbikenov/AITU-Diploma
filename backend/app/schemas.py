@@ -425,6 +425,7 @@ class DashboardSummaryOut(BaseModel):
     expense: int | float
     net: int | float
     prevExpense: int | float
+    prevIncome: int | float = 0
     topCategories: list[TopCategory]
 
 
