@@ -6,11 +6,6 @@ from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
 
 
-def _months_to(s: Snapshot, ym: str) -> int:
-    y, m = (int(x) for x in ym.split("-"))
-    return (y - s.as_of.year) * 12 + (m - s.as_of.month)
-
-
 def _open_goals(s: Snapshot):
     return [g for g in s.goals if g.saved_minor < g.target_minor]
 
@@ -31,50 +26,68 @@ def r101(s: Snapshot) -> Signal:
                   urgency=0.2)
 
 
+def month_text(ym: str | None) -> str:
+    """«март 2027» for YYYY-MM; «не определена» without a date."""
+    from app.explain.traces import month_name
+
+    return "не определена" if ym is None else month_name(ym)
+
+
+def pace_text(o) -> str:
+    """The pace the outlook took, in words: the real average or the planned amount."""
+    if o.pace == "actual":
+        return f"в среднем {tenge(o.pace_minor)} в месяц за {o.actual_months} мес."
+    return f"по плану {tenge(o.pace_minor)} в месяц"
+
+
+def outlook_text(g) -> str:
+    """One supportive sentence from the goal's outlook (services/goals.outlook): what is left, when at the current pace,
+    what a month reaches the deadline. No judgement, no comparison with anyone."""
+    o = g.outlook
+    when = (f"при нынешнем темпе ({pace_text(o)}) цель будет набрана: {month_text(o.eta_month)}" if o.eta_month
+            else "при нынешнем темпе дата пока не определена")
+    return (f"До цели «{g.name}» осталось {tenge(o.left_minor)}; {when}; чтобы успеть к сроку ({month_text(g.deadline)}) — "
+            f"{tenge(o.required_minor)} в месяц.")
+
+
 @signal("R102")
 def r102(s: Snapshot) -> Signal:
-    """requiredContribution = goalGap / remainingContributionDates (months until the deadline)."""
+    """requiredContribution = goals.outlook.required (one owner, SoT-013); triggered when it is above the pace."""
     goals = _open_goals(s)
     if not goals:
         return not_ready("R102", "нет незавершённых целей")
     worst = None
     for g in goals:
-        months = _months_to(s, g.deadline)
-        if months <= 0:
+        o = g.outlook
+        if o.months_left <= 0:
             continue
-        need = math.ceil((g.target_minor - g.saved_minor) / months)
-        if need > g.monthly_minor and (worst is None or need - g.monthly_minor > worst[1] - worst[0].monthly_minor):
-            worst = (g, need, months)
+        gap = o.required_minor - o.pace_minor
+        if gap > 0 and (worst is None or gap > worst[1]):
+            worst = (g, gap)
     if worst is None:
         return Signal("R102", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="goal_pace")
-    g, need, months = worst
+    g, gap = worst
+    o = g.outlook
     return Signal("R102", ready=True, triggered=True, evidence_valid=True,
-                  values={"required": money(need), "current": money(g.monthly_minor)}, evidence_ids=[f"goal:{g.id}"],
-                  summary=f"Чтобы успеть к цели «{g.name}» к {g.deadline} ({months} мес.), нужно {tenge(need)} в месяц, "
-                          f"сейчас в плане {tenge(g.monthly_minor)}.",
-                  entity=f"goal:{g.id}", period=s.month, root_cause="goal_pace", impact_minor=need - g.monthly_minor)
+                  values={"required": money(o.required_minor), "current": money(o.pace_minor), "pace": o.pace,
+                          "eta": o.eta_month, "deadline": g.deadline},
+                  evidence_ids=[f"goal:{g.id}"], summary=outlook_text(g),
+                  entity=f"goal:{g.id}", period=s.month, root_cause="goal_pace", impact_minor=gap)
 
 
 @signal("R103")
 def r103(s: Snapshot) -> Signal:
-    """contributionsNeeded = ceil(goalGap / currentContribution); triggered when the date is after the deadline."""
-    goals = [g for g in _open_goals(s) if g.monthly_minor > 0]
+    """eta = goals.outlook.eta (one owner, SoT-013); triggered when the month at the pace is after the deadline."""
+    goals = [g for g in _open_goals(s) if g.outlook.pace_minor > 0]
     if not goals:
-        return not_ready("R103", "у целей не указан ежемесячный взнос")
-    late = []
-    for g in goals:
-        n = math.ceil((g.target_minor - g.saved_minor) / g.monthly_minor)
-        y, m = divmod(s.as_of.year * 12 + s.as_of.month - 1 + n, 12)
-        eta = f"{y}-{m + 1:02d}"
-        if eta > g.deadline:
-            late.append((g, eta))
+        return not_ready("R103", "нет темпа накоплений: ни взносов, ни планового взноса")
+    late = [g for g in goals if g.outlook.eta_month is not None and g.outlook.eta_month > g.deadline]
     if not late:
         return Signal("R103", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="goal_pace")
-    g, eta = late[0]
-    return Signal("R103", ready=True, triggered=True, evidence_valid=True, values={"eta": eta, "deadline": g.deadline},
-                  evidence_ids=[f"goal:{g.id}"],
-                  summary=f"При взносе {tenge(g.monthly_minor)} в месяц цель «{g.name}» будет достигнута к {eta}, "
-                          f"а желаемый срок — {g.deadline}. Расчёт без доходности.",
+    g = late[0]
+    return Signal("R103", ready=True, triggered=True, evidence_valid=True,
+                  values={"eta": g.outlook.eta_month, "deadline": g.deadline, "pace": g.outlook.pace},
+                  evidence_ids=[f"goal:{g.id}"], summary=outlook_text(g) + " Расчёт без доходности.",
                   entity=f"goal:{g.id}", period=s.month, root_cause="goal_pace")
 
 
@@ -91,10 +104,7 @@ def r104(s: Snapshot) -> Signal:
     aff = _affordable(s)
     if not goals or aff is None:
         return not_ready("R104", "нужны цели, подтверждённый доход и обязательные расходы")
-    req = 0
-    for g in goals:
-        months = max(1, _months_to(s, g.deadline))
-        req += math.ceil((g.target_minor - g.saved_minor) / months)
+    req = sum(g.outlook.required_minor for g in goals)  # goals.outlook (SoT-013)
     load = req / aff if aff > 0 else math.inf
     return Signal("R104", ready=True, triggered=load > 1, evidence_valid=True,
                   values={"required": money(req), "affordable": money(aff)},

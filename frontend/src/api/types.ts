@@ -228,10 +228,29 @@ export interface Goal {
   accountCurrency?: AccountCurrency | null;
   /** Date of the balance behind `saved`; null on a linked goal means the balance is unknown. */
   accountBalanceAsOf?: string | null;
+  /** «Зачем эта цель» in the user's words: personal, only the owner gets it (staff get null). */
+  why?: string | null;
 }
-export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & { accountId?: string | null };
+export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & { accountId?: string | null; why?: string | null };
 export interface ContributionIn { amount: number; date: string; note?: string | null }
-export interface GoalProjection { goalId: string; etaMonth: string; requiredMonthly: number; onTrack: boolean }
+/** From the server's one owner (services/goals.outlook, SoT-013): the screen shows these fields, it does not compute them. */
+export interface GoalProjection {
+  goalId: string;
+  /** Month the target is reached at the pace; null: the pace is 0, no date. */
+  etaMonth: string | null;
+  /** A month to reach the target by the deadline, rounded up to 1 000 ₸. */
+  requiredMonthly: number;
+  onTrack: boolean;
+  /** actual: average real inflow of the last full months; planned: the monthly amount the user planned. */
+  pace?: "actual" | "planned";
+  paceMonthly?: number;
+  actualMonthly?: number | null;
+  actualMonths?: number;
+  plannedMonthly?: number;
+  monthsLeft?: number;
+  left?: number;
+  reached?: boolean;
+}
 
 export interface MerchantRule { id: string; merchant: string; categoryId: string; kind?: TxKind | null }
 
@@ -246,6 +265,8 @@ export interface SmartCard {
 export interface InsightSettings {
   thresholds: { key: string; label: string; unit: "money" | "share" | "days" | "months"; value: number; default: number; isDefault: boolean }[];
   sensitive: { id: string; title: string; enabled: boolean }[];
+  /** Reminders: on by default, the user can turn them off. */
+  reminders?: { id: string; title: string; enabled: boolean }[];
 }
 
 export interface SplitItem { type: "tax" | "reserve" | "goal"; id: string | null; name: string; amount: number;

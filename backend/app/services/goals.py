@@ -1,6 +1,5 @@
-import math
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -88,17 +87,6 @@ def drop_goal(db: Session, goal_id: int) -> None:
     db.execute(delete(GoalContribution).where(GoalContribution.goal_id == goal_id))
 
 
-def projection(target: float, saved: float, monthly: float, deadline: str, as_of: date) -> dict:
-    left = max(0.0, target - saved)
-    # 999 months stands for "never": a tiny contribution must not push the date past year 9999
-    months = min(999, math.ceil(left / monthly)) if monthly > 0 else 999
-    eta = month_key(add_months(as_of.replace(day=1), months))
-    dy, dm = (int(x) for x in deadline.split("-"))
-    months_to_deadline = (dy - as_of.year) * 12 + (dm - as_of.month)
-    required = math.ceil(left / max(1, months_to_deadline) / 1000) * 1000
-    return {"etaMonth": eta, "requiredMonthly": required, "onTrack": eta <= deadline}
-
-
 # ---- a goal linked to an account (usually a deposit): its saved amount is the balance of that account
 @dataclass
 class Linked:
@@ -123,26 +111,38 @@ def _interest(t: Transaction) -> bool:
     return tx_amount(t) > 0 and any(w in text for w in INTEREST_WORDS)
 
 
+def _inflows(db: Session, user_id: int, a: Account, since: date, until: date) -> dict[str, int]:
+    """Net inflow to the account by month (YYYY-MM), tenge, interest left out. Every operation is an event: in tenge
+    at the rate of its day (services/fx.event_kzt); without any rate it counts 0, as the account's balance then shows
+    "unknown" too."""
+    out: dict[str, int] = {}
+    rows = db.scalars(select(Transaction).where(Transaction.user_id == user_id, Transaction.account_id == a.id,
+                                                Transaction.voided.is_(False)))
+    for t in rows:
+        d = tx_date(t)
+        if since <= d <= until and not _interest(t):
+            k = month_key(d)
+            out[k] = out.get(k, 0) + (fx.event_kzt(db, tx_amount(t), t.currency, d) or 0)
+    return out
+
+
 def linked(db: Session, g, today: date) -> Linked | None:
     a = account_of(db, g)
     if a is None:
         return None
     info = account_out(db, a)
     balance = to_minor(info.currentBalanceKzt) if info.currentBalanceKzt is not None else None
-    first = today.replace(day=1)
-    rows = db.scalars(select(Transaction).where(Transaction.user_id == g.user_id, Transaction.account_id == a.id,
-                                                Transaction.voided.is_(False)))
-    # every inflow is an event: in tenge at the rate of its day (services/fx.event_kzt); without any rate the month is
-    # not known in tenge and stays 0, as the account's balance then shows "unknown" too
-    month = sum(fx.event_kzt(db, tx_amount(t), t.currency, tx_date(t)) or 0
-                for t in rows if first <= tx_date(t) <= today and not _interest(t))
+    month = _inflows(db, g.user_id, a, today.replace(day=1), today).get(month_key(today), 0)
     return Linked(a, balance, info.balanceAsOf, month)
 
 
-def current_minor(db: Session, g, today: date) -> int:
+def saved_of(g, lk: Linked | None) -> int:
     """Saved on the goal now: the balance of its account when linked and known, else the recorded amount."""
-    lk = linked(db, g, today)
     return lk.balance_minor if lk is not None and lk.balance_minor is not None else g.saved_minor
+
+
+def current_minor(db: Session, g, today: date) -> int:
+    return saved_of(g, linked(db, g, today))
 
 
 def not_linked(db: Session, g: Goal) -> None:
@@ -174,3 +174,104 @@ def release_account(db: Session, account: Account, today: date) -> None:
     for g in db.scalars(select(Goal).where(Goal.user_id == account.user_id, Goal.account_id == account.id)):
         link(db, g, None, today)
     db.flush()
+
+
+# ---- the outlook of a goal: when it is reached and what it takes to reach it by the deadline. The ONE place of these
+# formulas (SoT-013): the API (/goals), the smart cards R102/R103/R104/A006 and «Откуда это число» read `outlook`.
+PACE_MONTHS = 3  # the pace is the average of the last full months, at most this many
+ROUND_MINOR = 1000_00  # the monthly amount to the deadline is rounded up to 1 000 ₸
+NEVER_MONTHS = 600  # further than 50 years is not a date: «не определена»
+
+
+@dataclass(frozen=True)
+class Outlook:
+    target_minor: int
+    saved_minor: int  # goals.current_minor: the linked account's balance or the recorded amount
+    left_minor: int
+    planned_minor: int  # the monthly amount the user planned (Goal.monthly_minor)
+    actual_minor: int | None  # average real inflow of the last full months; None with less than one full month
+    actual_months: int  # how many full months that average covers (0..3)
+    pace: str  # "actual" | "planned": which of the two is the pace
+    pace_minor: int
+    months_left: int  # months from this month to the deadline month, 0 when it is this month or past
+    required_minor: int  # a month, to reach the target by the deadline; rounded up to 1 000 ₸
+    eta_month: str | None  # YYYY-MM at the pace; None when the pace is 0 (no date is made up)
+    on_track: bool
+    reached: bool
+
+
+def _months_between(a: date, b: date) -> int:
+    return (b.year - a.year) * 12 + (b.month - a.month)
+
+
+def _history(db: Session, g, a: Account | None, since: date, until: date) -> tuple[date | None, dict[str, int]]:
+    """First dated event and inflow by month: the account's operations for a linked goal, contributions otherwise."""
+    if a is not None:
+        first = min((tx_date(t) for t in db.scalars(select(Transaction).where(
+            Transaction.user_id == g.user_id, Transaction.account_id == a.id, Transaction.voided.is_(False)))),
+            default=None)
+        return first, _inflows(db, g.user_id, a, since, until)
+    rows = list(db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)))
+    by: dict[str, int] = {}
+    for c in rows:
+        if since <= c.on <= until:
+            by[month_key(c.on)] = by.get(month_key(c.on), 0) + c.applied_minor
+    return (min((c.on for c in rows), default=None)), by
+
+
+def actual_pace(db: Session, g, today: date, lk: "Linked | None" = None) -> tuple[int | None, int]:
+    """(average inflow a month over the last full months, how many months). The month of the first event counts only
+    when it starts on the 1st; the current month never counts. An outflow does not make the pace negative."""
+    this = today.replace(day=1)
+    a = lk.account if lk is not None else account_of(db, g)
+    since = add_months(this, -PACE_MONTHS)
+    first, by = _history(db, g, a, since, this - timedelta(days=1))
+    if first is None:
+        return None, 0
+    start = first.replace(day=1) if first.day == 1 else add_months(first.replace(day=1), 1)
+    full = min(PACE_MONTHS, _months_between(start, this))
+    if full < 1:
+        return None, 0
+    window = [month_key(add_months(this, -i)) for i in range(1, full + 1)]
+    return max(0, sum(by.get(m, 0) for m in window) // full), full
+
+
+def outlook(db: Session, g, today: date, lk: "Linked | None" = None) -> Outlook:
+    """Saved is `saved_of` (= `current_minor`); pass `lk` when the caller has already read the link."""
+    if lk is None:
+        lk = linked(db, g, today)
+    saved_minor = saved_of(g, lk)
+    actual, n = actual_pace(db, g, today, lk)
+    pace, pace_minor = ("actual", actual) if actual is not None else ("planned", max(0, g.monthly_minor))
+    d = reach(g.target_minor, saved_minor, pace_minor, g.deadline, today)
+    return Outlook(target_minor=g.target_minor, saved_minor=saved_minor, planned_minor=g.monthly_minor,
+                   actual_minor=actual, actual_months=n, pace=pace, pace_minor=pace_minor, **d)
+
+
+def reach(target_minor: int, saved_minor: int, pace_minor: int, deadline: str, today: date) -> dict:
+    """The arithmetic of the outlook, without the database: what is left, the month it is reached at `pace_minor` a
+    month, and what a month reaches it by the deadline month (YYYY-MM)."""
+    left = max(0, target_minor - saved_minor)
+    dy, dm = (int(x) for x in deadline.split("-"))
+    months_left = max(0, (dy - today.year) * 12 + (dm - today.month))
+    per = -(-left // max(1, months_left))
+    required = -(-per // ROUND_MINOR) * ROUND_MINOR
+    this = today.replace(day=1)
+    if left == 0:
+        eta = month_key(this)
+    elif pace_minor <= 0 or -(-left // pace_minor) > NEVER_MONTHS:
+        eta = None
+    else:
+        eta = month_key(add_months(this, -(-left // pace_minor)))
+    return {"left_minor": left, "months_left": months_left, "required_minor": required, "eta_month": eta,
+            "on_track": eta is not None and eta <= deadline, "reached": left == 0}
+
+
+def step_since(db: Session, g, since: date, today: date, lk: "Linked | None" = None) -> int:
+    """Money that came to the goal from `since` to `today`: the account's net inflow without interest, or
+    contributions. The same inflow the pace reads."""
+    a = lk.account if lk is not None else account_of(db, g)
+    if a is not None:
+        return sum(_inflows(db, g.user_id, a, since, today).values())
+    return sum(c.applied_minor for c in db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id))
+               if since <= c.on <= today)

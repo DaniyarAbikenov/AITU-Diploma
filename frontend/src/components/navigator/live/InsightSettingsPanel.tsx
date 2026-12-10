@@ -33,7 +33,9 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
           }
           const sensitive: Record<string, boolean> = {};
           for (const x of st.data.sensitive) sensitive[x.id] = f.get(`s_${x.id}`) === "on";
-          save.mutate({ thresholds, sensitive });
+          const reminders: Record<string, boolean> = {};
+          for (const x of st.data.reminders ?? []) reminders[x.id] = f.get(`r_${x.id}`) === "on";
+          save.mutate({ thresholds, sensitive, reminders });
         }}
       >
         {st.data.thresholds.map((x) => (
@@ -52,7 +54,9 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
                 type="number"
                 min={0}
                 step={1}
-                defaultValue={x.isDefault ? "" : x.unit === "share" ? Math.round(x.value * 100) : x.value}
+                defaultValue={
+                  x.isDefault ? "" : x.unit === "share" ? Math.round(x.value * 100) : x.value
+                }
                 placeholder={t.default(fmt(x.default, x.unit))}
               />
             )}
@@ -67,6 +71,18 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
             {x.title}
           </label>
         ))}
+        {!!st.data.reminders?.length && (
+          <>
+            <h3>{t.remindersTitle}</h3>
+            <p className="nav-small">{t.remindersText}</p>
+            {st.data.reminders.map((x) => (
+              <label key={x.id} className="nav-checkbox">
+                <input type="checkbox" name={`r_${x.id}`} defaultChecked={x.enabled} />
+                {x.title}
+              </label>
+            ))}
+          </>
+        )}
         <button className="nav-primary" disabled={save.isPending}>
           {t.save}
         </button>

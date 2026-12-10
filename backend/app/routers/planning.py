@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -715,19 +715,40 @@ def _contribution(db: Session, c: GoalContribution) -> GoalContributionOut:
     return out
 
 
-def goal_out(db: Session, g: Goal, u: User) -> GoalOut:
+def projection_out(g: Goal, o: "goal_svc.Outlook") -> GoalProjectionOut:
+    return GoalProjectionOut(goalId=str(g.id), etaMonth=o.eta_month, requiredMonthly=to_major(o.required_minor),
+                             onTrack=o.on_track, pace=o.pace, paceMonthly=to_major(o.pace_minor),
+                             actualMonthly=to_major(o.actual_minor) if o.actual_minor is not None else None,
+                             actualMonths=o.actual_months, plannedMonthly=to_major(o.planned_minor),
+                             monthsLeft=o.months_left, left=to_major(o.left_minor), reached=o.reached)
+
+
+def _why(value: str | None) -> str | None:
+    return (value or "").strip() or None
+
+
+def own_reader(request: Request, u: User) -> bool:
+    """The person reads their own data: not staff with X-View-As and not an admin signed in as them."""
+    who = getattr(request.state, "principal", None)
+    actor = getattr(request.state, "actor", None) or {}
+    return who is not None and who.id == u.id and not actor.get("imp")
+
+
+def goal_out(db: Session, g: Goal, u: User, personal: bool = False) -> GoalOut:
+    """`personal`: the goal's «зачем» is shown only to its owner (own_reader), never to staff."""
     today = as_of(u)
     lk = goal_svc.linked(db, g, today)
-    saved = lk.balance_minor if lk is not None and lk.balance_minor is not None else g.saved_minor
-    proj = goal_svc.projection(g.target_minor / 100, saved / 100, g.monthly_minor / 100, g.deadline, today)
+    o = goal_svc.outlook(db, g, today, lk=lk)  # the one owner of saved, pace, date and monthly amount (SoT-013)
+    saved = o.saved_minor
     rows = list(db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)
                            .order_by(GoalContribution.on.desc(), GoalContribution.id.desc())))
     month = month_key(today)
     this_month = lk.month_minor if lk is not None else sum(c.applied_minor for c in rows if month_key(c.on) == month)
     out = GoalOut(id=str(g.id), name=g.name, target=to_major(g.target_minor), saved=to_major(saved),
                   monthly=to_major(g.monthly_minor), deadline=g.deadline,
-                  projection=GoalProjectionOut(goalId=str(g.id), **proj),
-                  contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month))
+                  projection=projection_out(g, o),
+                  contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month),
+                  why=g.why if personal else None)
     if lk is not None:
         a = lk.account
         out.linked, out.accountId, out.accountName, out.accountKind = True, str(a.id), a.name, a.kind
@@ -746,15 +767,16 @@ def _goal_account(db: Session, u: User, value: str | None):
 
 
 @router.get("/goals", response_model=list[GoalOut])
-def goals(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [goal_out(db, g, u) for g in db.scalars(select(Goal).where(Goal.user_id == u.id).order_by(Goal.id))]
+def goals(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    mine = own_reader(request, u)
+    return [goal_out(db, g, u, mine) for g in db.scalars(select(Goal).where(Goal.user_id == u.id).order_by(Goal.id))]
 
 
 @router.post("/goals", response_model=Ok, status_code=201)
 def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     acc = _goal_account(db, u, body.accountId)
     g = Goal(user_id=u.id, name=body.name, target_minor=to_minor(body.target), saved_minor=to_minor(body.saved),
-             monthly_minor=to_minor(body.monthly), deadline=body.deadline)
+             monthly_minor=to_minor(body.monthly), deadline=body.deadline, why=_why(body.why))
     db.add(g)
     db.flush()
     if acc is not None:
@@ -764,7 +786,7 @@ def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depend
 
 
 @router.patch("/goals/{goal_id}", response_model=GoalOut)
-def update_goal(goal_id: PathId, body: GoalPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Change a goal. `accountId` links it to an account (its balance becomes the saved amount); null unlinks it and
     keeps the last known balance as the saved amount."""
     g = _own(db, Goal, goal_id, u, "Цель")
@@ -779,8 +801,10 @@ def update_goal(goal_id: PathId, body: GoalPatch, u: User = Depends(current_user
         g.monthly_minor = to_minor(body.monthly)
     if body.deadline is not None:
         g.deadline = body.deadline
+    if "why" in sent:
+        g.why = _why(body.why)
     db.commit()
-    return goal_out(db, g, u)
+    return goal_out(db, g, u, own_reader(request, u))
 
 
 @router.delete("/goals/{goal_id}", response_model=Ok)
@@ -793,7 +817,7 @@ def delete_goal(goal_id: PathId, u: User = Depends(current_user), db: Session = 
 
 
 @router.post("/goals/{goal_id}/contributions", response_model=GoalOut, status_code=201)
-def add_contribution(goal_id: PathId, body: GoalContributionIn, u: User = Depends(current_user),
+def add_contribution(request: Request, goal_id: PathId, body: GoalContributionIn, u: User = Depends(current_user),
                      db: Session = Depends(get_db)):
     """Money already set aside. A move between accounts is POST /transfers with goalId."""
     g = _own(db, Goal, goal_id, u, "Цель")
@@ -803,11 +827,11 @@ def add_contribution(goal_id: PathId, body: GoalContributionIn, u: User = Depend
         raise ApiError(422, "Вложение не может быть в будущем")
     goal_svc.contribute(db, g, to_minor(body.amount), on, note=(body.note or "").strip() or None)
     db.commit()
-    return goal_out(db, g, u)
+    return goal_out(db, g, u, own_reader(request, u))
 
 
 @router.delete("/goals/{goal_id}/contributions/{contribution_id}", response_model=GoalOut)
-def delete_contribution(goal_id: PathId, contribution_id: PathId, u: User = Depends(current_user),
+def delete_contribution(request: Request, goal_id: PathId, contribution_id: PathId, u: User = Depends(current_user),
                         db: Session = Depends(get_db)):
     """Take the money out of the goal. A transfer behind it stays among the operations."""
     g = _own(db, Goal, goal_id, u, "Цель")
@@ -816,7 +840,7 @@ def delete_contribution(goal_id: PathId, contribution_id: PathId, u: User = Depe
         raise ApiError(404, "Вложение не найдено")
     goal_svc.withdraw(db, c)
     db.commit()
-    return goal_out(db, g, u)
+    return goal_out(db, g, u, own_reader(request, u))
 
 
 _ = date  # (date kept for type-checkers on query params)

@@ -293,7 +293,8 @@ def test_goals_r101_to_r104_r109(we):
     we.goal(1_200_000, 200_000, 50_000, "2027-10")  # 12 months, gap 1 000 000
     assert we.sig("R101").values["goalGap"]["value_minor"] == 1_000_000 * K
     s = we.sig("R102")
-    assert s.triggered and s.values["required"]["value_minor"] == 8_333_334  # ceil to tiyn: 83 333,34 ₸
+    # the same number as /goals: 1 000 000 / 12 = 83 333,34, up to 1 000 ₸ (goals.outlook, SoT-013)
+    assert s.triggered and s.values["required"]["value_minor"] == 84_000 * K
     assert we.sig("R103").triggered  # 20 months at 50 000
     we.income(5, 450_000)
     we.obligation(1, 100_000)  # affordable 50 000
@@ -406,6 +407,26 @@ def test_a005_monthly_top_up_of_a_savings_deposit(w):
     later = w.obligation(28, 5_000, kind="savings", name="Ещё рано")
     later.account_id = deposit.id
     assert w.sig("A005").triggered is False  # eight days ahead: not yet
+
+
+def test_a010_a_step_towards_a_goal_only_on_a_real_event(w):
+    from sqlalchemy import select
+
+    from app.models import Goal, GoalContribution
+    from app.services import goals as goal_svc
+
+    assert w.sig("A010").ready is False  # no goals
+    w.goal(1_000_000, 200_000, 50_000, "2027-10")
+    g = w.db.scalars(select(Goal).where(Goal.user_id == w.u.id)).one()
+    assert w.sig("A010").triggered is False  # nothing came in this week: no reminder
+    goal_svc.contribute(w.db, g, 60_000 * K, T - timedelta(days=2))
+    w.db.flush()
+    s = w.sig("A010")  # 200 000 → 260 000 of 1 000 000: the 25 % milestone is passed
+    assert s.triggered and s.values == {"goal": f"goal:{g.id}", "milestone": 25} and "рубеж 25 %" in s.summary
+    old = w.db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)).one()
+    old.on = T - timedelta(days=9)  # a week ago and more: not an event any more
+    w.db.flush()
+    assert w.sig("A010").triggered is False
 
 
 # ---- cards read operations in every currency through the owners (docs/architecture/sources-of-truth.md, step 4)

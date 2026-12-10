@@ -683,6 +683,9 @@ export const ru = {
     sensitiveTitle: "Темы, которые включаются только вами",
     sensitiveText:
       "Подсказки о выходных, тратах после зарплаты, ночных покупках, стоимости в рабочих часах и подписках выключены, пока вы их не включите.",
+    remindersTitle: "Напоминания",
+    remindersText:
+      "Напоминание о цели приходит только после реального шага — взноса или пополнения счёта цели, не чаще раза в неделю. Его можно выключить.",
     save: "Сохранить настройки",
   },
   smart: {
@@ -1654,6 +1657,23 @@ export const ru = {
       unlinked: "Цель отвязана от счёта",
       optionLinked: (goal: string, account: string) => `${goal} — считается по остатку счёта «${account}»`,
       noAccounts: "Счетов пока нет: добавьте депозит или накопительный счёт в профиле.",
+      // planning the future (SoT-013): every number below comes from the goal's projection in the API
+      why: "Зачем эта цель (необязательно)",
+      whyPlaceholder: "Например: чтобы родители не платили проценты",
+      whyHint: "Видите только вы: фраза не попадает в отчёт для банка, наблюдателям и в подсказки.",
+      whyEdit: "Зачем эта цель",
+      whyAdd: "Написать, зачем эта цель",
+      whyTitle: (name: string) => `Зачем цель «${name}»`,
+      whySaved: "Сохранено",
+      leftTo: (a: string) => `До цели ${a}`,
+      paceActual: (a: string, n: number) => `в среднем ${a} в месяц за ${n} мес.`,
+      pacePlanned: (a: string) => `по плану ${a} в месяц`,
+      atPace: (pace: string, month: string) => `при нынешнем темпе (${pace}) цель будет набрана: ${month}`,
+      noDate: "при нынешнем темпе дата пока не определена",
+      toDeadline: (month: string) => `чтобы успеть к сроку (${month}) — `,
+      perMonth: " в месяц",
+      reachedLine: "Цель набрана.",
+      noPace: "Пока нет ни взносов, ни планового взноса: укажите взнос в месяц, и появится дата.",
     },
     forecast: {
       balanceTitle: (d: number) => `Остаток на всех счетах: ${d} дней`,

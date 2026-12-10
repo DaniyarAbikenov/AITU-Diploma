@@ -241,6 +241,35 @@ def _goal_from_account(s: Snapshot, g) -> Trace:
     return Trace(money(g.saved_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
 
 
+def goal_required(s: Snapshot, ref_id: str | None) -> Trace:
+    """Reads the goal's outlook from Snapshot.goals (services/goals.outlook, SoT-013): nothing is computed here."""
+    g = next((x for x in s.goals if str(x.id) == ref_id), None)
+    if g is None:
+        raise ApiError(404, "Цель не найдена")
+    o = g.outlook
+    if o.pace == "actual":
+        pace = line("pace", f"Нынешний темп: средний приток за {o.actual_months} мес.", "info", o.pace_minor,
+                    note="пополнения связанного счёта без процентов" if g.account is not None else "взносы в цель",
+                    to=ref("goal", g.id))
+    else:
+        pace = line("pace", "Нынешний темп: плановый взнос", "info", o.pace_minor,
+                    note="полного месяца истории пока нет", to=ref("goal", g.id))
+    inputs = [line("target", "Цель", "plus", o.target_minor, to=ref("goal", g.id)),
+              line("saved", "Накоплено", "minus", o.saved_minor, to=ref("goal", g.id),
+                   note="как в «Накоплено на цель»"),
+              line("deadline", "Срок", "info", unit="text", text=month_name(g.deadline)), pace]
+    steps = [step("Осталось накопить", o.left_minor),
+             step("Месяцев до срока", unit="months", text=str(o.months_left)),
+             step("Нужно в месяц к сроку", o.required_minor,
+                  expr=f"{num(o.left_minor)} ÷ {max(1, o.months_left)}, вверх до 1 000 ₸"),
+             step("При нынешнем темпе — к", unit="text",
+                  text=month_name(o.eta_month) if o.eta_month else "дата не определена: темп 0")]
+    notes = ["Расчёт без доходности и без инфляции."]
+    if o.pace == "actual" and o.planned_minor:
+        notes.append(f"Ваш плановый взнос — {num(o.planned_minor)} ₸ в месяц; темп берётся из фактических пополнений.")
+    return Trace(money(o.required_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
+
+
 def _months(x: float) -> str:
     return f"{x:.1f}".replace(".", ",").replace(",0", "")
 
@@ -349,5 +378,5 @@ def gap_probability(s: Snapshot, _: str | None) -> Trace:
 
 
 BUILDERS = {"safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
-            "cushion_months": cushion_months, "asset_net": asset_net, "debt_months": debt_months,
+            "goal_required": goal_required, "cushion_months": cushion_months, "asset_net": asset_net, "debt_months": debt_months,
             "gap_probability": gap_probability}

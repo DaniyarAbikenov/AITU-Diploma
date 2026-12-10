@@ -200,7 +200,7 @@ export const api = {
   decideIncomeAllocation: (id: string, action: "confirm" | "skip" | "done") =>
     call("/income-allocations/" + id, () => { m.db.incomeAllocations.proposals = m.db.incomeAllocations.proposals.filter((p) => p.transactionId !== id); return { ok: true }; }, body("POST", { action })),
   insightSettings: () => call<T.InsightSettings>("/insights/settings", () => m.insightSettings),
-  updateInsightSettings: (patch: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean> }) =>
+  updateInsightSettings: (patch: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean>; reminders?: Record<string, boolean> }) =>
     call<T.InsightSettings>("/insights/settings", () => m.patchInsightSettings(patch), body("PATCH", patch)),
   smartInsights: (surface: "dashboard" | "calendar" | "all" = "dashboard") => call<T.SmartCard[]>(`/insights/smart?surface=${surface}`, () => m.db.smart),
   hideSmart: (key: string) => call("/insights/smart/hide", () => { m.db.smart = m.db.smart.filter((c) => c.key !== key); return { ok: true }; }, body("POST", { key })),

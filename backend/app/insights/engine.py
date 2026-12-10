@@ -35,9 +35,11 @@ ENTRY_TAB = {"K001": "payments#incomes", "K002": ACCOUNTS, "K003": "transactions
              "K004": "transactions?review=1&month=all", "K005": "transactions?review=1&month=all",
              "K006": "forecast", "K007": ACCOUNTS, "K008": "payments#incomes", "K009": "payments#obligations",
              "K199": "transactions?review=1&month=all",
-             "K012": "transactions?kind=transfers&month=all", "K205": "payments#obligations"}
+             "K012": "transactions?kind=transfers&month=all", "K205": "payments#obligations", "K210": "goals"}
 # sensitive wording: off until the user turns them on in the profile (addendum, review notes)
 OPT_IN = {"K064", "K065", "K066", "K070", "K075", "K076"}
+# reminders: on by default, the user turns them off in the insight settings (settings["reminders"][id] = False)
+REMINDERS = {"K210"}
 BUSINESS_REASON = "вне области продукта (физлица)"
 
 
@@ -66,6 +68,8 @@ def disabled_reason(entry: dict, settings: dict | None = None) -> str | None:
     settings = settings or {}
     if entry["id"] in OPT_IN and not settings.get("sensitive_insights", {}).get(entry["id"]):
         return "выключено по умолчанию: включается в профиле (чувствительная тема)"
+    if entry["id"] in REMINDERS and settings.get("reminders", {}).get(entry["id"]) is False:
+        return "выключено вами в настройках подсказок"
     if entry["module"] == "business":
         return BUSINESS_REASON
     if entry["rollout"] == "P1":

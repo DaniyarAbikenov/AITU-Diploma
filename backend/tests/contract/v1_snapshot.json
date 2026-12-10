@@ -441,12 +441,21 @@
    "projection": "GoalProjectionOut",
    "saved": "integer | number",
    "savedThisMonth": "integer | number?",
-   "target": "integer | number"
+   "target": "integer | number",
+   "why": "null | string?"
   },
   "GoalProjectionOut": {
-   "etaMonth": "string",
+   "actualMonthly": "integer | null | number?",
+   "actualMonths": "integer?",
+   "etaMonth": "null | string",
    "goalId": "string",
+   "left": "integer | number?",
+   "monthsLeft": "integer?",
    "onTrack": "boolean",
+   "pace": "enum(actual,planned)?",
+   "paceMonthly": "integer | number?",
+   "plannedMonthly": "integer | number?",
+   "reached": "boolean?",
    "requiredMonthly": "integer | number"
   },
   "GoalProposalOut": {

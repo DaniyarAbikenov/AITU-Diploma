@@ -1111,6 +1111,7 @@ class GoalIn(InModel):
     monthly: float = Field(ge=0, le=MAX_MONEY, default=0)
     deadline: Month
     accountId: str | None = Field(default=None, max_length=20)  # where the money lies: saved = its balance
+    why: str | None = Field(default=None, max_length=140)  # «зачем эта цель», personal, empty = not given
 
 
 class GoalPatch(InModel):
@@ -1120,13 +1121,23 @@ class GoalPatch(InModel):
     monthly: float | None = Field(default=None, ge=0, le=MAX_MONEY)
     deadline: Month | None = None
     accountId: str | None = Field(default=None, max_length=20)
+    why: str | None = Field(default=None, max_length=140)  # null or "" clears it
 
 
 class GoalProjectionOut(BaseModel):
+    """From services/goals.outlook only (SoT-013): nothing here is computed in the router or on the screen."""
     goalId: str
-    etaMonth: str
-    requiredMonthly: int | float
+    etaMonth: str | None  # month the target is reached at the pace; null: the pace is 0, no date is made up
+    requiredMonthly: int | float  # a month to reach the target by the deadline, rounded up to 1 000 ₸
     onTrack: bool
+    pace: Literal["actual", "planned"] = "planned"  # actual: average of the last full months; planned: monthly plan
+    paceMonthly: int | float = 0
+    actualMonthly: int | float | None = None  # null: less than one full month of history
+    actualMonths: int = 0
+    plannedMonthly: int | float = 0
+    monthsLeft: int = 0
+    left: int | float = 0
+    reached: bool = False
 
 
 class GoalContributionIn(InModel):
@@ -1166,6 +1177,7 @@ class GoalOut(BaseModel):
     accountKind: str | None = None
     accountCurrency: str | None = None
     accountBalanceAsOf: str | None = None  # date of the balance; null for a linked goal: the balance is unknown
+    why: str | None = None  # the user's own words, personal
 
 
 class PathSettingsIn(InModel):

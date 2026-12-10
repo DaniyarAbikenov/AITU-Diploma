@@ -424,13 +424,18 @@ export function cityPrices(city: string): CityPrice[] {
   ].map(([item, unit, p, c]) => ({ item: item as string, unit: unit as string, price: Math.round((p as number) * k), change: c as number }));
 }
 
+/** Demo only (the working mode reads the server's projection): the demo has no history, so the pace is the plan. */
 export function goalProjection(g: Goal): GoalProjection {
   const left = Math.max(0, g.target - g.saved);
-  const months = g.monthly > 0 ? Math.ceil(left / g.monthly) : 999;
-  const eta = new Date(Date.UTC(2026, 9 + months, 1));
+  const months = g.monthly > 0 ? Math.ceil(left / g.monthly) : null;
+  const etaMonth = left === 0 ? "2026-10" : months == null || months > 600 ? null : iso(new Date(Date.UTC(2026, 9 + months, 1))).slice(0, 7);
   const [dy, dm] = g.deadline.split("-").map(Number);
-  const monthsToDeadline = (dy - 2026) * 12 + (dm - 10);
-  return { goalId: g.id, etaMonth: iso(eta).slice(0, 7), requiredMonthly: Math.ceil(left / Math.max(1, monthsToDeadline) / 1000) * 1000, onTrack: iso(eta).slice(0, 7) <= g.deadline };
+  const monthsLeft = Math.max(0, (dy - 2026) * 12 + (dm - 10));
+  return {
+    goalId: g.id, etaMonth, requiredMonthly: Math.ceil(left / Math.max(1, monthsLeft) / 1000) * 1000,
+    onTrack: etaMonth != null && etaMonth <= g.deadline, pace: "planned", paceMonthly: g.monthly, actualMonthly: null,
+    actualMonths: 0, plannedMonthly: g.monthly, monthsLeft, left, reached: left === 0,
+  };
 }
 
 export function fakeImport(bank: string): ImportReport {
@@ -622,8 +627,13 @@ export function deleteAmountRule(type: string, id: string) {
 export const insightSettings: InsightSettings = {
   thresholds: [{ key: "materialityMinor", label: "Минимальная заметная сумма, ₸", unit: "money", value: 5000, default: 5000, isDefault: true }],
   sensitive: [{ id: "K070", title: "Стоимость покупки в рабочих часах", enabled: false }],
+  reminders: [{ id: "K210", title: "Шаг к цели", enabled: true }],
 };
-export function patchInsightSettings(p: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean> }): InsightSettings {
+export function patchInsightSettings(p: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean>; reminders?: Record<string, boolean> }): InsightSettings {
+  for (const [k, v] of Object.entries(p.reminders ?? {})) {
+    const x = insightSettings.reminders?.find((y) => y.id === k);
+    if (x) x.enabled = v;
+  }
   for (const [k, v] of Object.entries(p.thresholds ?? {})) {
     const t = insightSettings.thresholds.find((x) => x.key === k);
     if (t) Object.assign(t, v == null ? { value: t.default, isDefault: true } : { value: v, isDefault: false });
@@ -738,6 +748,7 @@ export function updateGoal(id: string, p: GoalPatch) {
   const g = db.goals.find((x) => x.id === id)!;
   if ("accountId" in p) linkGoal(g, p.accountId ?? null);
   Object.assign(g, { name: p.name ?? g.name, target: p.target ?? g.target, monthly: p.monthly ?? g.monthly, deadline: p.deadline ?? g.deadline });
+  if ("why" in p) g.why = p.why?.trim() || null;
   return goalView(g);
 }
 function notLinked(g: Goal) {

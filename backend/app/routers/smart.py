@@ -82,9 +82,11 @@ def snooze(body: StateIn, u: User = Depends(current_user), db: Session = Depends
 
 
 class SettingsIn(InModel):
-    """thresholds: {key: value | null} (null = back to the default); sensitive: {entry id: on/off}."""
+    """thresholds: {key: value | null} (null = back to the default); sensitive: {entry id: on/off} (off by default);
+    reminders: {entry id: on/off} (on by default)."""
     thresholds: dict[str, float | None] = {}
     sensitive: dict[str, bool] = {}
+    reminders: dict[str, bool] = {}
 
 
 def _settings_out(u: User) -> dict:
@@ -93,9 +95,12 @@ def _settings_out(u: User) -> dict:
 
     base = kb_mod.load()
     on = (u.insight_settings or {}).get("sensitive_insights", {})
+    rem = (u.insight_settings or {}).get("reminders", {})
     return {"thresholds": th.describe(u.insight_settings),
             "sensitive": [{"id": i, "title": base.entry(i)["title"], "enabled": bool(on.get(i))}
-                          for i in sorted(engine.OPT_IN)]}
+                          for i in sorted(engine.OPT_IN)],
+            "reminders": [{"id": i, "title": base.entry(i)["title"], "enabled": rem.get(i) is not False}
+                          for i in sorted(engine.REMINDERS)]}
 
 
 @router.get("/settings")
@@ -124,6 +129,11 @@ def patch_settings(body: SettingsIn, u: User = Depends(current_user), db: Sessio
         if k not in engine.OPT_IN:
             raise ApiError(422, f"Запись {k} не относится к чувствительным")
         sensitive[k] = v
-    u.insight_settings = {**cur, "thresholds": thresholds, "sensitive_insights": sensitive}
+    reminders = dict(cur.get("reminders", {}))
+    for k, v in body.reminders.items():
+        if k not in engine.REMINDERS:
+            raise ApiError(422, f"Запись {k} не относится к напоминаниям")
+        reminders[k] = v
+    u.insight_settings = {**cur, "thresholds": thresholds, "sensitive_insights": sensitive, "reminders": reminders}
     db.commit()
     return _settings_out(u)

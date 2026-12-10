@@ -13,7 +13,7 @@ import { Panel } from "../shared";
 import { Missing, Preliminary } from "./common";
 import { ContributeDialog, ContributionHistory } from "./GoalContribute";
 import { GoalLinkForm } from "./GoalAccountPicker";
-import { GoalForm } from "./GoalForm";
+import { GoalForm, GoalWhyForm } from "./GoalForm";
 import type { LiveGoal, LiveProps } from "./types";
 
 const t = ru.live.goals;
@@ -24,7 +24,8 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
   const qc = useQueryClient();
   const [formOpen, setFormOpen] = useState(false),
     [investing, setInvesting] = useState<string | null>(null),
-    [linking, setLinking] = useState<string | null>(null);
+    [linking, setLinking] = useState<string | null>(null),
+    [whyOf, setWhyOf] = useState<string | null>(null);
   const remove = useMutation({
     mutationFn: api.deleteGoal,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["goals"] }),
@@ -47,6 +48,34 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       <Trash2 size={14} /> {ru.common.delete}
     </button>
   );
+  /** «До цели N; при нынешнем темпе — к X; чтобы успеть к Y — Z в месяц»: every number is a field of the server's
+   * projection (services/goals.outlook, SoT-013); the screen computes none of them. */
+  const outlookLine = (g: LiveGoal) => {
+    const p = g.projection;
+    if (p.reached) return <>{t.reachedLine}</>;
+    if (p.etaMonth == null && p.pace !== "actual" && !(p.paceMonthly ?? 0))
+      return <Missing>{t.noPace}</Missing>;
+    const pace =
+      p.pace === "actual"
+        ? t.paceActual(money(p.paceMonthly ?? 0), p.actualMonths ?? 0)
+        : t.pacePlanned(money(p.paceMonthly ?? 0));
+    return (
+      <>
+        {t.leftTo(money(p.left ?? 0))};{" "}
+        {p.etaMonth ? t.atPace(pace, formatMonth(p.etaMonth)) : t.noDate};{" "}
+        {t.toDeadline(formatMonth(g.deadline))}
+        <NumberRef id="goal_required" refId={g.id}>
+          {money(p.requiredMonthly)}
+        </NumberRef>
+        {t.perMonth} <Preliminary />
+      </>
+    );
+  };
+  const whyButton = (g: LiveGoal) => (
+    <button className="nav-text-button" onClick={() => setWhyOf(g.id)}>
+      {g.why ? t.whyEdit : t.whyAdd}
+    </button>
+  );
   /** A goal linked to an account: saved is that account's balance, so no "Вложить" and no contribution history. */
   const linkedLines = (g: LiveGoal) => [
     <>
@@ -54,15 +83,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       {g.accountBalanceAsOf ? ` · ${t.balanceAsOf(formatDate(g.accountBalanceAsOf, true))}` : ""}
     </>,
     ...(g.accountBalanceAsOf ? [] : [<Missing>{t.balanceUnknown}</Missing>]),
-    g.monthly > 0 ? (
-      <>
-        {t.eta(formatMonth(g.projection.etaMonth))} ·{" "}
-        {g.projection.onTrack ? t.onTrack : t.offTrack} <Preliminary />
-      </>
-    ) : (
-      <Missing>{t.noMonthly}</Missing>
-    ),
-    t.required(money(g.projection.requiredMonthly)),
+    outlookLine(g),
     g.monthly > 0
       ? t.inflowThisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
       : t.inflowThisMonth(money(g.savedThisMonth ?? 0)),
@@ -77,6 +98,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         {money(g.saved)}
       </NumberRef>
     ),
+    why: g.why ? `«${g.why}»` : undefined,
     ...(g.linked ? linkedItem(g) : ordinaryItem(g)),
   });
   const linkedItem = (g: LiveGoal) => ({
@@ -103,6 +125,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         >
           {t.unlink}
         </button>
+        {whyButton(g)}
         {deleteButton(g)}
       </div>
     ),
@@ -113,15 +136,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         {g.monthly > 0 ? `${money(g.monthly)} / мес.` : "Ежемесячный взнос не указан"} · срок{" "}
         {formatMonth(g.deadline)}
       </>,
-      g.monthly > 0 ? (
-        <>
-          {t.eta(formatMonth(g.projection.etaMonth))} ·{" "}
-          {g.projection.onTrack ? t.onTrack : t.offTrack} <Preliminary />
-        </>
-      ) : (
-        <Missing>{t.noMonthly}</Missing>
-      ),
-      t.required(money(g.projection.requiredMonthly)),
+      outlookLine(g),
       g.monthly > 0
         ? t.thisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
         : t.thisMonth(money(g.savedThisMonth ?? 0)),
@@ -135,6 +150,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         <button className="nav-text-button" onClick={() => setLinking(g.id)}>
           {t.link}
         </button>
+        {whyButton(g)}
         {deleteButton(g)}
       </div>
     ),
@@ -179,6 +195,16 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
                 goalId={linking}
                 notify={notify}
                 onDone={() => setLinking(null)}
+              />
+            </Panel>
+          )}
+          {whyOf && goals.some((g) => g.id === whyOf) && (
+            <Panel title={t.whyTitle(goals.find((g) => g.id === whyOf)!.name)}>
+              <GoalWhyForm
+                key={whyOf}
+                goal={goals.find((g) => g.id === whyOf)!}
+                notify={notify}
+                onDone={() => setWhyOf(null)}
               />
             </Panel>
           )}
