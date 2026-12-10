@@ -123,6 +123,8 @@ export const api = {
     return call<T.ImportReport>("/imports", () => m.fakeImport(bank), init);
   },
   summary: (month: string) => call<T.DashboardSummary>(`/dashboard/summary?month=${month}`, () => m.summary(month)),
+  /** Periods of the imported statements by account: the holes between them (the mock has no statements). */
+  coverage: () => call<T.Coverage>("/coverage", () => ({ accounts: [], historyDays: 0, needDays: 90, enough: false })),
   monthEnd: () => call<T.MonthEndForecast>("/forecast/month-end", m.monthEnd),
   balance: (days: number) => call<T.BalanceForecast>(`/forecast/balance?days=${days}`, () => m.balance(days)),
   insights: () => call<T.Insight[]>("/insights", m.insights),
@@ -246,6 +248,7 @@ export const q = {
   transactions: queryOptions({ queryKey: ["transactions"], queryFn: api.transactions }),
   rules: queryOptions({ queryKey: ["rules"], queryFn: api.rules }),
   summary: (month: string) => queryOptions({ queryKey: ["summary", month], queryFn: () => api.summary(month) }),
+  coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),
   monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd }),
   balance: (days: number) => queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days) }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights }),

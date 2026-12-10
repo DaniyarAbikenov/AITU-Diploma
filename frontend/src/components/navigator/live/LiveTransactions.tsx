@@ -23,7 +23,13 @@ import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
 import { ImportPanel } from "./ImportPanel";
 import { shareProblemOf } from "@/lib/shared-file";
-import { CompareMonths, ReviewPanel, RulesPanel, TransferPairsPanel } from "./LiveDataTools";
+import {
+  CompareMonths,
+  CoveragePanel,
+  ReviewPanel,
+  RulesPanel,
+  TransferPairsPanel,
+} from "./LiveDataTools";
 import type { LiveProps } from "./types";
 
 const t = ru.live.transactions;
@@ -276,6 +282,7 @@ export function LiveTransactions({
         }}
         below={
           <>
+            <CoveragePanel />
             <TransferPairsPanel notify={notify} />
             <ReviewPanel notify={notify} />
             <RulesPanel notify={notify} />

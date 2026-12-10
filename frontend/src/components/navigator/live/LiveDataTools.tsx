@@ -5,7 +5,8 @@ import { api, q } from "@/api/client";
 import type { Transaction } from "@/api/types";
 import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
-import { formatMonth } from "@/lib/navigator-live";
+import { formatDay, formatMonth } from "@/lib/navigator-live";
+import { coverageNotes } from "@/lib/coverage";
 import { reviewReasonText } from "@/lib/review";
 import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
@@ -181,6 +182,26 @@ function ReviewRow({
         <Check size={16} /> {t.reviewConfirm}
       </button>
     </div>
+  );
+}
+
+/** Which days the statements cover: holes between statements, quiet stretches, a short history (DP-23). */
+export function CoveragePanel() {
+  const c = useQuery(q.coverage);
+  if (!c.data?.accounts.length) return null;
+  const notes = coverageNotes(c.data, formatDay);
+  const warned = notes.some((n) => n.warn);
+  return (
+    <Panel anchor="coverage" title={ru.coverage.title}>
+      <div className="nav-live-list">
+        {notes.map((n) => (
+          <p key={n.text} className={`nav-small${n.warn ? " nav-danger" : ""}`}>
+            {n.text}
+          </p>
+        ))}
+      </div>
+      {warned && <p className="nav-small">{ru.coverage.hint}</p>}
+    </Panel>
   );
 }
 

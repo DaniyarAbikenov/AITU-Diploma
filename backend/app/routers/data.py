@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.parsers import sandbox, synthetic
 from app.schemas import (
+    AccountCoverageOut,
     AccountDeleteOut,
     AccountIn,
     AccountOut,
@@ -46,6 +47,8 @@ from app.schemas import (
     CategoryPatch,
     CheckpointIn,
     CheckpointOut,
+    CoverageOut,
+    CoverageSpan,
     ImportAccountOption,
     ImportJsonIn,
     ImportPreviewOut,
@@ -60,7 +63,7 @@ from app.schemas import (
     TxGoalIn,
     TxKindIn,
 )
-from app.services import account_delete, imports, matching
+from app.services import account_delete, coverage, imports, matching
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -635,6 +638,25 @@ async def _parse_upload(request: Request, db: Session, u: User):
         raise ApiError(501, "Разбор PDF-выписок этого банка ещё не реализован. Используйте демо-импорт (JSON).") from None
     except ValueError as e:
         raise ApiError(422, f"Не удалось прочитать выписку: {e}") from None
+
+
+@router.get("/coverage", response_model=CoverageOut)
+def statement_coverage(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Periods of the imported statements by account: gaps between them, quiet stretches, and whether the history
+    is long enough for the forecast's probabilities."""
+    items = coverage.for_user(db, u)
+    today = as_of(u)
+
+    def spans(xs):
+        return [CoverageSpan(start=x.start.isoformat(), end=x.end.isoformat(), days=x.days) for x in xs]
+
+    days = coverage.history_days(items)
+    return CoverageOut(
+        accounts=[AccountCoverageOut(accountId=str(c.account.id), bank=c.account.bank, name=c.account.name,
+                                     coveredFrom=c.first.isoformat(), coveredTo=c.last.isoformat(),
+                                     coveredDays=c.covered_days, daysSinceLast=max(0, (today - c.last).days),
+                                     gaps=spans(c.gaps), quiet=spans(c.quiet)) for c in items],
+        historyDays=days, needDays=coverage.HISTORY_DAYS, enough=days >= coverage.HISTORY_DAYS)
 
 
 @router.post("/imports/preview", response_model=ImportPreviewOut)

@@ -22,6 +22,7 @@ export const ANCHORS = [
   "insight-settings",
   // Operations
   "import",
+  "coverage",
   "operations",
   "review",
   "rules",

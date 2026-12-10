@@ -375,3 +375,13 @@ export interface AssetOptions { asOf: string; source: string; status: string; mi
 export interface PathStation { id: string; label: string; skill: string; xp: number; hint: string; status: "done" | "current" | "ahead"; doneOn: string | null }
 export interface PathState { xp: number; level: number; levelXp: number; levelSize: number; current: string | null; stations: PathStation[]; companionHidden: boolean; model: string }
 export interface PathSync extends PathState { new: { id: string; label: string; xp: number }[]; levelUp: boolean }
+
+/** Which days the imported statements cover (GET /coverage). Accounts kept by hand are not listed. */
+export interface CoverageSpan { start: string; end: string; days: number }
+export interface AccountCoverage {
+  accountId: string; bank: string; name: string; coveredFrom: string; coveredTo: string; coveredDays: number;
+  /** days from the end of the newest statement to today */ daysSinceLast: number;
+  /** days between statements: their operations are missing */ gaps: CoverageSpan[];
+  /** a current account with no operation for 30+ days inside its statements */ quiet: CoverageSpan[];
+}
+export interface Coverage { accounts: AccountCoverage[]; historyDays: number; needDays: number; enough: boolean }

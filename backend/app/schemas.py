@@ -355,6 +355,32 @@ class ImportReportOut(BaseModel):
     accountName: str | None = None
 
 
+class CoverageSpan(BaseModel):
+    start: str
+    end: str
+    days: int
+
+
+class AccountCoverageOut(BaseModel):
+    accountId: str
+    bank: str
+    name: str
+    coveredFrom: str
+    coveredTo: str
+    coveredDays: int
+    daysSinceLast: int  # days from the end of the newest statement to today
+    gaps: list[CoverageSpan] = []  # days between statements: their operations are missing
+    quiet: list[CoverageSpan] = []  # a current account with no operation for 30+ days inside its statements
+
+
+class CoverageOut(BaseModel):
+    """Which days the statements cover (DP-23). Accounts kept by hand are not listed."""
+    accounts: list[AccountCoverageOut]
+    historyDays: int  # days covered by at least one statement
+    needDays: int  # the history the probabilities of the forecast need
+    enough: bool
+
+
 class ImportAccountOption(BaseModel):
     id: str
     bank: str

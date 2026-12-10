@@ -1070,6 +1070,18 @@ export const ru = {
     prevMonth: "Прошлый месяц",
     more: (n: number) => `Показать ещё (${n})`,
   },
+  /** Which days the statements cover (Operations). */
+  coverage: {
+    title: "Покрытие выписками",
+    gap: (account: string, from: string, to: string, days: number) =>
+      `${account}: нет выписки с ${from} по ${to} (${days} дн.). Операции этих дней не видны в итогах и прогнозе.`,
+    quiet: (account: string, from: string, to: string, days: number) =>
+      `${account}: с ${from} по ${to} ни одной операции (${days} дн.). Если счётом пользовались, загрузите выписку другой карты этого счёта.`,
+    short: (have: number, need: number) =>
+      `История по выпискам — ${have} дн. Для вероятностей прогноза нужно не меньше ${need} дн.: загрузите выписки за более ранние месяцы.`,
+    whole: (account: string, from: string, to: string) => `${account}: выписки без пропусков с ${from} по ${to}.`,
+    hint: "Загрузите недостающие выписки кнопкой «Импорт выписки» выше: повторы не задвоятся.",
+  },
   prof: {
     nav: "Разделы профиля",
     tabs: { general: "Общие", security: "Безопасность", finance: "Финансовые параметры" },
