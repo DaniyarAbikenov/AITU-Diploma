@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import delete, func, select
@@ -60,7 +60,7 @@ from app.schemas import (
     SavingsMaskIn,
     SavingsMaskOut,
 )
-from app.services import analytics
+from app.services import dti as dti_svc
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
 from app.services import fx, income_links, matching
@@ -507,72 +507,28 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
     return ObligationsCalendarOut(months=out, income=_monthly_income(db, u))
 
 
-DTI_CHECK = 1.0  # above 100 % of income the month is shown with "check the data"
-INCOMPLETE_SHARE = 0.5  # income in statements below half of the confirmed expected income = incomplete month
-
-
-def _dti_rows(db: Session, u: User, first: date, last: date):
-    """Cash-flow operations of the days in tenge at the rate of each one's day (own transfers, deposits and cancelled
-    operations are excluded by is_cashflow): (id, day, amount in tenge, earned income?, debt payment?, merchant).
-    An operation in a currency without any rate is left out."""
-    rows = db.execute(select(Transaction.id, eff_date, eff_amount, Transaction.category_id, Transaction.merchant,
-                             Transaction.user_kind, Transaction.currency).where(
-        Transaction.user_id == u.id, is_cashflow(), eff_date >= first, eff_date <= last)).all()
-    out = []
-    for i, on, amount, cat, merchant, kind, currency in rows:
-        v = analytics.in_tenge(db, amount, currency, on)
-        if v is None:
-            continue
-        income = analytics.is_received_income(kind, cat, v)
-        debt = cat == "credit" and v < 0 and not income
-        out.append((i, on, v, income, debt, merchant))
-    return out
-
-
 @router.get("/obligations/dti-history", response_model=list[DtiPointOut])
 def dti_history(months: int = 12, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Debt-to-income per completed month: loan and installment payments (operations, not balances) over the income
-    received in that month. Months without usable income get dti=null with the reason; above 100 % → "check"."""
-    today = as_of(u)
-    cur = today.replace(day=1)
+    """Debt-to-income per completed month (services/dti: payments from the operations over the income earned in the
+    month). Months without usable income get dti=null with the reason; above 100 % → "check"."""
+    cur = as_of(u).replace(day=1)
     keys = [month_key(add_months(cur, -k)) for k in range(max(1, min(months, 36)), 0, -1)]
-    income = dict.fromkeys(keys, 0)
-    debt = dict.fromkeys(keys, 0)
-    count = dict.fromkeys(keys, 0)
-    for _, on, amount, is_income, is_debt, _m in _dti_rows(db, u, add_months(cur, -len(keys)), cur):
-        k = month_key(on)
-        if k in income:
-            if is_income:
-                income[k] += amount
-            elif is_debt:
-                debt[k] += -amount
-                count[k] += 1
-    expected = _monthly_income(db, u, confirmed_only=True) * 100 or None
     out = []
-    for k in keys:
-        if income[k] == 0 and debt[k] == 0:
+    for m in dti_svc.months(db, u, keys).values():
+        if not m.has_data:
             continue  # no data at all: a gap, not a 0 %
-        point = DtiPointOut(month=k, dti=None, debt=to_major(debt[k]), income=to_major(income[k]),
-                            expectedIncome=None if expected is None else to_major(int(expected)), payments=count[k])
-        if income[k] == 0:
-            point.status = "no_income"
-        elif expected and income[k] < INCOMPLETE_SHARE * expected:
-            point.status = "incomplete_income"
-        else:
-            point.dti = round(debt[k] / income[k], 3)
-            point.status = "check" if point.dti > DTI_CHECK else "ok"
-        out.append(point)
+        out.append(DtiPointOut(month=m.key, dti=m.ratio, debt=to_major(m.debt), income=to_major(m.income),
+                               expectedIncome=None if m.expected is None else to_major(m.expected),
+                               payments=len(m.payments), status=m.status))
     return out
 
 
 @router.get("/obligations/dti-payments", response_model=list[DtiPaymentOut])
 def dti_payments(month: Month, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Operations counted as debt payments in a month, so the user can spot and re-type a wrong one."""
-    y, m = (int(x) for x in month.split("-"))
-    first = date(y, m, 1)
-    rows = _dti_rows(db, u, first, add_months(first, 1) - timedelta(days=1))
-    return [DtiPaymentOut(id=str(i), date=on.isoformat(), merchant=merchant, amount=to_major(-amount))
-            for i, on, amount, _, is_debt, merchant in rows if is_debt]
+    m = dti_svc.month(db, u, month)
+    return [DtiPaymentOut(id=str(p.id), date=p.on.isoformat(), merchant=p.merchant, amount=to_major(p.amount))
+            for p in m.payments]
 
 
 # ---- savings top-ups counted as spending

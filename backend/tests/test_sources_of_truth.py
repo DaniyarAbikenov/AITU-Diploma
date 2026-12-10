@@ -348,6 +348,52 @@ def test_a_plan_item_without_a_rate_is_a_logged_error_not_a_silent_zero(caplog):
     assert any("JPY" in r.getMessage() and r.levelname == "ERROR" for r in caplog.records)
 
 
+# ---- debt-to-income: one calculation (services/dti, SoT-009)
+
+def _cards(email: str) -> tuple:
+    from app.insights.signals import REGISTRY
+
+    with SessionLocal() as db:
+        s = Snapshot(db, _user(db, email))
+        return REGISTRY["R081"](s), REGISTRY["A004"](s), dti.expected_minor(db, s.user), s.income_floor_minor
+
+
+def test_the_debt_cards_show_the_screens_point_of_last_month(client, person):
+    h, email = person
+    point = next(p for p in client.get(f"{API}/obligations/dti-history", headers=h).json() if p["month"] == "2026-09")
+    assert (point["status"], point["dti"]) == ("ok", round(119_836_00 / SALARY_KZT, 3))
+    r081, a004, _, _ = _cards(email)
+    assert r081.ready and r081.values["debtRatio"] == point["dti"]
+    assert r081.values["payments"]["value_minor"] == round(point["debt"] * 100)
+    assert r081.values["income"]["value_minor"] == round(point["income"] * 100)
+    assert r081.triggered is False  # 24 % is below 30 %
+    assert a004.ready and a004.triggered is False
+    assert a004.values["payments"]["value_minor"] == round(point["debt"] * 100)
+    pays = client.get(f"{API}/obligations/dti-payments", headers=h, params={"month": "2026-09"}).json()
+    assert [f"transaction:{p['id']}" for p in pays] == r081.evidence_ids
+
+
+def test_an_incomplete_month_is_measured_against_the_cautious_income(client, person):
+    """The owner's decision (2026-12-10): "the month's income is incomplete" below half of the lower bound of the
+    confirmed payouts. 491 050 ₸ against 900 000 ₸ cautious is complete; against 1 200 000 ₸ in full it was not."""
+    h, email = person
+    r = client.post(f"{API}/income-sources", headers=h, json={"name": "Upwork", "amount": 1_200_000, "amountMin": 900_000,
+                                                              "dayOfMonth": 3})
+    assert r.status_code == 201, r.text
+    point = next(p for p in client.get(f"{API}/obligations/dti-history", headers=h).json() if p["month"] == "2026-09")
+    assert (point["status"], point["expectedIncome"]) == ("ok", 900_000)
+    r081, a004, expected, floor = _cards(email)
+    assert expected == floor == 900_000_00
+    assert r081.ready and a004.triggered is False
+    r = client.patch(f"{API}/income-sources/{r.json()['id']}", headers=h, json={"amountMin": 1_000_000,
+                                                                                 "amount": 1_200_000})
+    assert r.status_code == 200, r.text
+    point = next(p for p in client.get(f"{API}/obligations/dti-history", headers=h).json() if p["month"] == "2026-09")
+    assert (point["status"], point["dti"]) == ("incomplete_income", None)  # 491 050 < 500 000
+    r081, a004, _, _ = _cards(email)
+    assert r081.ready is False and a004.triggered
+
+
 # ---- debt-to-income: one set of thresholds
 
 def _front_dti_status(v: float) -> str:
