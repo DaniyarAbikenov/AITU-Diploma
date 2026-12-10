@@ -1293,3 +1293,17 @@
     transition: none;
   }
 }
+
+/* Plan summary: the forecast in a few sentences above the chart (SoT-018). */
+.nav-plan-summary {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--nv-inset);
+  line-height: 1.5;
+}
+.nav-plan-summary p {
+  margin: 0;
+}

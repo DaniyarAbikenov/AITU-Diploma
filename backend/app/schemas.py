@@ -584,6 +584,35 @@ class ForecastQualityOut(BaseModel):
     intervalCoverage: dict[str, float]  # horizon in days -> share of cases the 80% band of the balance held the truth
 
 
+class PaceOutcomeOut(BaseModel):
+    """What one pace of everyday spending leads to in the horizon (services/plan_summary.py)."""
+    daily: int
+    firstNegative: str | None = None  # the first day the median balance is below zero
+    shortfall: int = 0  # the deepest median below zero from that day until it is back at zero (or the horizon's end)
+    recovers: bool = True  # the median is back at zero or above later in the horizon
+    minBalance: int
+    minDate: str
+    nextIncome: str | None = None
+    cause: list[PaymentOut] = []  # the largest payments between the last income and that day
+    pShortfall: float
+
+
+class SummaryFixesOut(BaseModel):
+    dailyCap: int | None = None  # everyday spending a day that keeps the median at zero or above; None: the pace is not the cause
+    setAside: int = 0  # tenge to keep aside so that the median never goes below zero in the horizon
+    paymentsExceed: bool = False  # even with no everyday spending the payments are more than the money and the income
+
+
+class PlanSummaryOut(BaseModel):
+    basis: Literal["stated", "history"]
+    plan: PaceOutcomeOut  # the pace `days` is drawn at
+    fact: PaceOutcomeOut | None = None  # the pace of the last months, when the forecast leads with stated needs
+    focus: Literal["plan", "fact"]  # the pace the summary speaks of first: the one that goes below zero earlier
+    fixes: SummaryFixesOut | None = None
+    runwayMonths: float | None = None
+    dti: float | None = None
+
+
 class BalanceForecastOut(BaseModel):
     as_of: str
     model_version: str
@@ -598,6 +627,8 @@ class BalanceForecastOut(BaseModel):
     quality: ForecastQualityOut | None = None  # only for spending from history with calibrated bands, not a short one
     historyDays: int = 0  # days of operations the everyday spending is taken from
     shortHistory: bool = False  # spending from history shorter than 30 days: a rough forecast, bands hold less often
+    historyRiskDays: list[RiskDay] | None = None  # risk days at the pace of the last months
+    summary: PlanSummaryOut | None = None
 
 
 class InsightOut(BaseModel):

@@ -150,6 +150,20 @@ export interface BalanceForecast extends Forecasted {
   quality?: ForecastQuality | null;
   /** Days of operations the everyday spending comes from; shortHistory: under 30 of them, a rough forecast. */
   historyDays?: number; shortHistory?: boolean;
+  /** Risk days at the pace of the last months (when `history` is there). */
+  historyRiskDays?: { date: string; reason: string; pBelowZero: number }[] | null;
+  summary?: PlanSummary | null;
+}
+/** What one pace of everyday spending leads to (services/plan_summary.py): read from the forecast's own runs. */
+export interface PaceOutcome {
+  daily: number; firstNegative: string | null; shortfall: number; recovers: boolean; minBalance: number; minDate: string;
+  nextIncome: string | null; cause: { date: string; name: string; amount: number; confirmed?: boolean }[]; pShortfall: number;
+}
+/** The summary of the balance forecast; the screen only puts it into words (SoT-018). */
+export interface PlanSummary {
+  basis: "stated" | "history"; plan: PaceOutcome; fact: PaceOutcome | null; focus: "plan" | "fact";
+  fixes: { dailyCap: number | null; setAside: number; paymentsExceed: boolean } | null;
+  runwayMonths: number | null; dti: number | null;
 }
 export interface ForecastQuality {
   method: string; version: string; source: string; origins: number; baseline: string | null;

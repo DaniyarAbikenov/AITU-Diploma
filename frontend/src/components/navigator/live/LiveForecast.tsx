@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
-import type { Shock } from "@/api/types";
+import type { PlanSummary, Shock } from "@/api/types";
+import { initialPace, summaryText, type Pace } from "@/lib/plan-summary";
 import { Chart, FanChart } from "@/components/charts";
 import { EstimateNote } from "@/components/kit";
 import { ru } from "@/i18n/ru";
@@ -31,7 +32,10 @@ export function LiveForecast({ snap, go, notify }: LiveProps) {
   if (!ready)
     return (
       <Panel title={t.title}>
-        <Missing action={ru.live.home.noAccountsAction} onAction={() => go("profile", { section: "finance", focus: "accounts" })}>
+        <Missing
+          action={ru.live.home.noAccountsAction}
+          onAction={() => go("profile", { section: "finance", focus: "accounts" })}
+        >
           {t.empty}
         </Missing>
       </Panel>
@@ -46,10 +50,15 @@ export function LiveForecast({ snap, go, notify }: LiveProps) {
 }
 
 function Balance() {
-  const [days, setDays] = useState(60);
+  const [days, setDays] = useState(90);
   const openDay = useOpenDay();
   const fc = useQuery(q.balance(days));
   const d = fc.data;
+  const [pace, setPace] = useState<Pace | null>(null);
+  const shown: Pace = d?.history ? (pace ?? initialPace(d.summary)) : "plan";
+  const points = shown === "fact" && d?.history ? d.history : (d?.days ?? []);
+  const risk = (shown === "fact" ? d?.historyRiskDays : d?.riskDays) ?? [];
+  const outcome = shown === "fact" ? d?.summary?.fact : d?.summary?.plan;
   return (
     <>
       <Panel
@@ -81,27 +90,42 @@ function Balance() {
         ) : (
           <>
             <Preliminary />
+            {d.summary && <Summary s={d.summary} />}
             {d.shortHistory && (
               <p className="nav-small">
-                <span className="nav-pill warn">{t.shortHistoryPill}</span> {t.shortHistory(d.historyDays ?? 0)}
+                <span className="nav-pill warn">{t.shortHistoryPill}</span>{" "}
+                {t.shortHistory(d.historyDays ?? 0)}
               </p>
             )}
+            {d.history && (
+              <div className="nav-mode-switch" role="group" aria-label={t.paceLabel}>
+                {(["fact", "plan"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={shown === p ? "active" : ""}
+                    aria-pressed={shown === p}
+                    onClick={() => setPace(p)}
+                  >
+                    {p === "fact"
+                      ? t.paceFact(money(d.historyDaily ?? 0))
+                      : t.pacePlan(money(d.dailySpend ?? 0))}
+                  </button>
+                ))}
+              </div>
+            )}
             <FanChart
-              points={d.days}
-              riskDates={d.riskDays.map((r) => r.date)}
+              points={points}
+              riskDates={risk.map((r) => r.date)}
               payments={d.payments}
               onDay={openDay}
               height={300}
-              alt={d.history ? { name: t.historyLine, points: d.history } : undefined}
+              dip={outcome?.firstNegative}
             />
             <p className="nav-small">{t.legend}</p>
-            {d.spendBasis === "stated" && (
-              <p className="nav-small">
-                {t.statedSpend(money(d.dailySpend ?? 0))}
-                {d.historyDaily != null && ` ${t.historySpend(money(d.historyDaily))}`}
-              </p>
+            {!!d.uncoveredMonthly && (
+              <p className="nav-small">{t.uncovered(money(d.uncoveredMonthly))}</p>
             )}
-            {!!d.uncoveredMonthly && <p className="nav-small">{t.uncovered(money(d.uncoveredMonthly))}</p>}
             {d.quality && !d.shortHistory && d.quality.intervalCoverage["30"] != null && (
               <p className="nav-small">
                 {t.quality(
@@ -118,11 +142,11 @@ function Balance() {
       {d && (
         <div className="nav-profile-grid">
           <Panel title={t.riskTitle}>
-            {!d.riskDays.length ? (
+            {!risk.length ? (
               <p className="nav-small">{t.riskEmpty}</p>
             ) : (
               <div className="nav-live-list">
-                {d.riskDays.map((r) => (
+                {risk.map((r) => (
                   <div key={r.date}>
                     <span className={`nav-pill ${r.pBelowZero > 0.2 ? "off" : "warn"}`}>
                       <DayButton date={r.date}>{formatDay(r.date)}</DayButton>
@@ -148,6 +172,24 @@ function Balance() {
         </div>
       )}
     </>
+  );
+}
+
+const fmt = { money, day: formatDay, percent: (v: number) => formatPercent(v) };
+
+/** The forecast in a few connected sentences: when the money runs out, why, and what would help. */
+function Summary({ s }: { s: PlanSummary }) {
+  const text = summaryText(s, fmt);
+  return (
+    <div className="nav-plan-summary" aria-label={t.summaryTitle}>
+      <p>{text.lead.join(" ")}</p>
+      {text.fixes && (
+        <p>
+          <strong>{text.fixes}</strong>
+        </p>
+      )}
+      {!!text.footer.length && <p className="nav-small">{text.footer.join(" ")}</p>}
+    </div>
   );
 }
 

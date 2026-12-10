@@ -32,7 +32,7 @@ from app.schemas import (
     ScenarioRunIn,
     TopCategory,
 )
-from app.services import analytics
+from app.services import analytics, plan_summary
 from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
@@ -85,13 +85,17 @@ def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(curre
     out = fc.balance_forecast(ctx, u.id, days, settings.mc_paths)
     log_run(db, u, "balance", ctx, {"days": days, "paths": settings.mc_paths},
             {"pShortfall": mc.p_shortfall(out["paths"]), "riskDays": len(out["risk_days"])})
+    r = res.compute(ctx, mc.p_shortfall(out["paths"]))
+    summary = plan_summary.build(ctx, fc.seed_for(u.id, ctx), days, settings.mc_paths, out["paths"], out["history_paths"],
+                                 out["payments"], r.runway_months, r.dti)
     return BalanceForecastOut(as_of=ctx.as_of.isoformat(), model_version=MODEL, days=out["points"], riskDays=out["risk_days"],
                               payments=out["payments"], spendBasis=out["spend_basis"], dailySpend=out["daily_spend"],
                               history=out["history"], historyDaily=out["history_daily"],
                               uncoveredMonthly=out["uncovered_monthly"],
                               quality=calibration.quality_of(ctx.spend_model)
                               if out["spend_basis"] == "history" and ctx.calibrate and not out["short_history"] else None,
-                              historyDays=out["history_days"], shortHistory=out["short_history"])
+                              historyDays=out["history_days"], shortHistory=out["short_history"],
+                              historyRiskDays=out["history_risk_days"], summary=summary)
 
 
 @router.get("/resilience", response_model=ResilienceOut)

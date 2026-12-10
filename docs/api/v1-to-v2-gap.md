@@ -64,7 +64,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /daily-needs/{need_id}` | `DELETE /daily-needs/{id}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `PUT /daily-needs/{need_id}` | `PUT /daily-needs/{id}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `GET /dashboard/summary` | `GET /dashboard` | partial | чистый капитал и резерв считает клиент; долг неизвестен | 4 | M |
-| `GET /forecast/balance` | `GET /cashflow`<br>`POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | дневной прогноз без плана; календарь — месячный агрегат; синхронно; нет порога 90 дней; запуск сохраняется, но не читается по id; качества нет | 3 | L |
+| `GET /forecast/balance` | `GET /cashflow`<br>`POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | дневной прогноз без плана; календарь — месячный агрегат; синхронно; нет порога 90 дней; запуск сохраняется, но не читается по id; качества нет. С 2026-12-10 в v1 есть `summary` (когда остаток уходит в минус, на сколько, какие платежи перед этим, ближайший доход, дневной потолок и сколько отложить, подушка и КДН; SoT-018) и `historyRiskDays` (дни риска в темпе последних месяцев), в v2 места пока нет | 3 | L |
 | `GET /forecast/month-end` | `POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | синхронно; нет порога 90 дней; запуск сохраняется, но не читается по id; качества нет | 5 | L |
 | `GET /goals` | `GET /goals` | partial | saved — введённое число, не allocations | 2 | M |
 | `POST /goals` | `POST /goals` | partial | ответ без id; saved принимается от клиента | 2 | M |

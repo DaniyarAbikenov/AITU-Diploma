@@ -291,12 +291,14 @@
    "history": "[BalancePointOut] | null?",
    "historyDaily": "integer | null | number?",
    "historyDays": "integer?",
+   "historyRiskDays": "[RiskDay] | null?",
    "model_version": "string",
    "payments": "[PaymentOut]",
    "quality": "ForecastQualityOut | null?",
    "riskDays": "[RiskDay]",
    "shortHistory": "boolean?",
    "spendBasis": "enum(history,stated)?",
+   "summary": "PlanSummaryOut | null?",
    "uncoveredMonthly": "integer | number?"
   },
   "BalancePointOut": {
@@ -725,6 +727,17 @@
   "Ok": {
    "ok": "boolean?"
   },
+  "PaceOutcomeOut": {
+   "cause": "[PaymentOut]?",
+   "daily": "integer",
+   "firstNegative": "null | string?",
+   "minBalance": "integer",
+   "minDate": "string",
+   "nextIncome": "null | string?",
+   "pShortfall": "number",
+   "recovers": "boolean?",
+   "shortfall": "integer?"
+  },
   "PasswordSetOut": {
    "temporary": "null | string"
   },
@@ -790,6 +803,15 @@
    "model_version": "string",
    "official": "number",
    "personal": "number"
+  },
+  "PlanSummaryOut": {
+   "basis": "enum(history,stated)",
+   "dti": "null | number?",
+   "fact": "PaceOutcomeOut | null?",
+   "fixes": "SummaryFixesOut | null?",
+   "focus": "enum(fact,plan)",
+   "plan": "PaceOutcomeOut",
+   "runwayMonths": "null | number?"
   },
   "PlannedPaymentOut": {
    "accountId": "null | string?",
@@ -985,6 +1007,11 @@
   "SubItemOut": {
    "amount": "integer | number",
    "name": "string"
+  },
+  "SummaryFixesOut": {
+   "dailyCap": "integer | null?",
+   "paymentsExceed": "boolean?",
+   "setAside": "integer?"
   },
   "TopCategory": {
    "amount": "integer | number",

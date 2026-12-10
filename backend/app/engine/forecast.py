@@ -101,7 +101,6 @@ SHORT_HISTORY_DAYS = 30
 def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
     paths = mc.simulate(ctx, days, n, seed_for(user_id, ctx))
     points = mc.percentile_points(ctx, paths)
-    below = mc.p_below_zero_by_day(paths)
     payments = []
     for i in range(1, days + 1):
         d = ctx.as_of + timedelta(days=i)
@@ -111,21 +110,31 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
                 payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.due(month_key(d)),
                                  "confirmed": ob.confirmed})
         payments += [{"date": d.isoformat(), "name": p.name, "amount": round(p.amount, 2)} for p in mc.planned_on(ctx, d)]
-    risk_days = []
-    for i in range(1, days + 1):
-        if below[i] >= 0.05 and len(risk_days) < 6:
-            d = ctx.as_of + timedelta(days=i)
-            due = [p["name"] for p in payments if p["date"] == d.isoformat()]
-            reason = f"Платёж «{due[0]}» до поступления дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
-            risk_days.append({"date": d.isoformat(), "reason": reason, "pBelowZero": round(float(below[i]), 2)})
+    risk_days = _risk_days(ctx, paths, payments, days)
     # the stated needs lead; the same days at the pace of the last months are shown next to them
-    history = None
+    history, history_paths, history_risk = None, None, None
     if ctx.planned_daily is not None and np.count_nonzero(ctx.var_all) >= MIN_SPEND_DAYS:
-        history = mc.percentile_points(ctx, mc.simulate(replace(ctx, planned_daily=None), days, n, seed_for(user_id, ctx)))
+        history_paths = mc.simulate(replace(ctx, planned_daily=None), days, n, seed_for(user_id, ctx))
+        history = mc.percentile_points(ctx, history_paths)
+        history_risk = _risk_days(ctx, history_paths, payments, days)
     stated = ctx.planned_daily is not None
     daily = ctx.planned_daily if stated else float(ctx.var_all.mean()) if len(ctx.var_all) else 0.0
     seen = spend_models.series(ctx.txs, ctx.as_of).n
     return {"points": points, "risk_days": risk_days, "payments": payments, "paths": paths, "history": history,
             "history_days": seen, "short_history": not stated and seen < SHORT_HISTORY_DAYS,
             "uncovered_monthly": round(ctx.uncovered_fixed), "spend_basis": "stated" if stated else "history", "daily_spend": round(daily),
-            "history_daily": round(float(ctx.var_all.mean())) if history else None}
+            "history_daily": round(float(ctx.var_all.mean())) if history else None,
+            "history_paths": history_paths, "history_risk_days": history_risk}
+
+
+def _risk_days(ctx: Context, paths, payments: list[dict], days: int) -> list[dict]:
+    """Days when the balance may go below zero (5 % of draws or more), at most six, with the payment due that day."""
+    below = mc.p_below_zero_by_day(paths)
+    out = []
+    for i in range(1, days + 1):
+        if below[i] >= 0.05 and len(out) < 6:
+            d = ctx.as_of + timedelta(days=i)
+            due = [p["name"] for p in payments if p["date"] == d.isoformat()]
+            reason = f"Платёж «{due[0]}» до поступления дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
+            out.append({"date": d.isoformat(), "reason": reason, "pBelowZero": round(float(below[i]), 2)})
+    return out
