@@ -1,0 +1,221 @@
+"""Sources of truth (docs/architecture/sources-of-truth.md): a number shown in several places has one owner, and every
+consumer reads the owner's answer. Step 1 of the migration plan: the invariants are written down before any code moves.
+
+Invariants that the known duplicates still break are marked xfail(strict=True) with the plan step that removes the
+duplicate: once the step is done the test passes, strict xfail turns that into a failure, and the marker is dropped.
+
+The data: a salary in dollars that came as a transfer ("Перевод от Upwork", category "transfers") and that the user
+marked as a salary by hand, spending and a loan payment in tenge, and later a move between the user's own accounts."""
+import re
+import uuid
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from app.core.config import as_of
+from app.core.db import SessionLocal
+from app.engine import income_model, resilience
+from app.insights.evaluators.plan import r041
+from app.insights.snapshot import Snapshot
+from app.models import FxRateHistory, User
+from app.parsers.base import ParsedRow, ParsedStatement
+from app.routers import money_plan as money_plan_router
+from app.services import analytics, fx, ledger
+from app.services import money_plan as money_plan_svc
+from app.services.imports import import_statement
+from tests.conftest import API
+from tests.test_fx import rates  # noqa: F401 (USD 450 on 2026-10-01, 470 today)
+
+SEPT = (date(2026, 9, 1), date(2026, 9, 30))
+SEPT_RATE = 460.0
+SALARY_USD = (480_00, 587_50)  # minor units
+SALARY_KZT = round(sum(SALARY_USD) * SEPT_RATE)  # 491 050 ₸ in minor units
+FRONT_FINANCE = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "finance.ts"
+
+
+@pytest.fixture()
+def september_rate(rates):  # noqa: F811
+    with SessionLocal() as db:
+        db.add(FxRateHistory(currency="USD", rate_date=SEPT[0], rate=SEPT_RATE))
+        db.commit()
+    yield
+    with SessionLocal() as db:  # later tests expect no rate history on these days
+        db.query(FxRateHistory).filter(FxRateHistory.rate_date.in_([SEPT[0], date(2026, 10, 1), as_of()])).delete()
+        db.commit()
+
+
+@pytest.fixture()
+def person(client, september_rate):
+    """A fresh user with the September data, deleted afterwards (dollar operations left behind would make the rate
+    backfill of other tests ask for more days)."""
+    email = f"sot-{uuid.uuid4().hex[:8]}@example.com"
+    r = client.post(f"{API}/auth/register", json={"email": email, "password": "secret-test-12", "name": "Т"})
+    h = {"Authorization": f"Bearer {r.cookies['session']}"}
+    with SessionLocal() as db:
+        u = db.query(User).filter_by(email=email).one()
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi USD", currency="USD", rows=[
+            ParsedRow(date(2026, 9, 3), SALARY_USD[0], "Перевод от Upwork", currency="USD"),
+            ParsedRow(date(2026, 9, 19), SALARY_USD[1], "Перевод от Upwork", currency="USD")]))
+    for t in client.get(f"{API}/transactions", headers=h).json():
+        assert client.patch(f"{API}/transactions/{t['id']}", headers=h, json={"category": "transfers"}).status_code == 200
+        assert client.patch(f"{API}/transactions/{t['id']}/kind", headers=h,
+                            json={"kind": "income_salary"}).status_code == 200
+    card = client.post(f"{API}/accounts", headers=h, json={"bank": "K", "name": "Карта", "kind": "current",
+                                                           "balance": 0}).json()
+    for day, amount, merchant, category in [("2026-09-10", -119_836, "Кредит", "credit"),
+                                            ("2026-09-12", -45_000, "Магнум", "food")]:
+        r = client.post(f"{API}/transactions", headers=h, json={"accountId": card["id"], "date": day, "amount": amount,
+                                                                "merchant": merchant, "category": category})
+        assert r.status_code in (200, 201), r.text
+    yield h, email
+    assert client.post(f"{API}/me/delete-account", headers=h, json={"password": "secret-test-12"}).status_code == 200
+
+
+def _user(db, email: str) -> User:
+    return db.query(User).filter_by(email=email).one()
+
+
+def _september(client, h) -> dict:
+    """Every number of September that the screens and engines show, in minor units of tenge."""
+    summary = client.get(f"{API}/dashboard/summary", headers=h, params={"month": "2026-09"}).json()
+    dti = next(p for p in client.get(f"{API}/obligations/dti-history", headers=h).json() if p["month"] == "2026-09")
+    return {"income": round(summary["income"] * 100), "expense": round(summary["expense"] * 100),
+            "dti_income": round(dti["income"] * 100), "dti_debt": round(dti["debt"] * 100), "dti": dti["dti"]}
+
+
+# ---- income of a period: services/analytics.py is the owner
+
+def test_dti_income_is_the_owners_received_income(client, person):
+    h, email = person
+    got = _september(client, h)
+    with SessionLocal() as db:
+        u = _user(db, email)
+        owner = analytics.received_income(db, u, *SEPT)
+        assert owner == SALARY_KZT  # the dollar salary at the rate of its day, the type set by hand counts
+        assert got["dti_income"] == owner
+        assert Snapshot(db, u).income_minor(*SEPT) == owner  # the smart cards R081, A003, A004
+
+
+def test_dashboard_income_equals_dti_income_when_all_income_is_earned(client, person):
+    h, _ = person
+    got = _september(client, h)
+    assert got["income"] == got["dti_income"] == SALARY_KZT
+    assert got["expense"] == 119_836_00 + 45_000_00
+
+
+def test_a_move_between_own_accounts_changes_no_number(client, person):
+    h, email = person
+    before = _september(client, h)
+    with SessionLocal() as db:
+        u = _user(db, email)
+        engine_before = ledger.monthly_totals(ledger.build_context(db, u, as_of()), 2)["2026-09"]
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Gold", currency="KZT", rows=[
+            ParsedRow(date(2026, 9, 20), -100_000_00, "Перевод между своими счетами", internal=True)]))
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Депозит", currency="KZT", rows=[
+            ParsedRow(date(2026, 9, 20), 100_000_00, "Перевод между своими счетами", internal=True)]))
+    assert _september(client, h) == before
+    with SessionLocal() as db:
+        u = _user(db, email)
+        assert analytics.received_income(db, u, *SEPT) == SALARY_KZT
+        assert Snapshot(db, u).income_minor(*SEPT) == SALARY_KZT
+        assert ledger.monthly_totals(ledger.build_context(db, u, as_of()), 2)["2026-09"] == engine_before
+
+
+@pytest.mark.xfail(strict=True, reason="plan step 4: R041 reads tenge operations only and income by the sign, "
+                                       "not services/analytics.months")
+def test_month_result_card_r041_equals_the_overview(client, person):
+    h, email = person
+    got = _september(client, h)
+    with SessionLocal() as db:
+        sig = r041(Snapshot(db, _user(db, email)))
+    assert sig.values["income"]["value_minor"] == got["income"]
+    assert sig.values["expense"]["value_minor"] == got["expense"]
+
+
+@pytest.mark.xfail(strict=True, reason="plan step 6: ledger.monthly_totals (resilience index, forecast) decides "
+                                       "income by the category and ignores the type set by the user")
+def test_engine_month_totals_equal_the_overview(client, person):
+    h, email = person
+    got = _september(client, h)
+    with SessionLocal() as db:
+        month = ledger.monthly_totals(ledger.build_context(db, _user(db, email), as_of()), 2)["2026-09"]
+    assert round(month["income"] * 100) == got["income"]
+    assert round(month["expense"] * 100) == got["expense"]
+
+
+@pytest.mark.xfail(strict=True, reason="plan step 2: routers/money_plan._income_ops reads tenge operations only")
+def test_salary_split_proposals_see_a_dollar_salary(client, person):
+    h, email = person
+    with SessionLocal() as db:
+        u = _user(db, email)
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi USD", currency="USD", rows=[
+            ParsedRow(date(2026, 10, 15), 500_00, "Перевод от Upwork", currency="USD")]))
+    new = next(t for t in client.get(f"{API}/transactions", headers=h).json() if t["date"] == "2026-10-15")
+    assert client.patch(f"{API}/transactions/{new['id']}/kind", headers=h, json={"kind": "income_salary"}).status_code == 200
+    with SessionLocal() as db:
+        ops = money_plan_router._income_ops(Snapshot(db, _user(db, email)))
+    assert int(new["id"]) in {t.id for t in ops}
+
+
+@pytest.mark.xfail(strict=True, reason="plan step 2: services/money_plan.RECEIVED_KINDS is its own copy of the income "
+                                       "types (without income_interest); one list in services/analytics")
+def test_one_list_of_income_types():
+    assert money_plan_svc.RECEIVED_KINDS == analytics.INCOME_KINDS
+
+
+# ---- currency: services/fx.py is the owner
+
+def test_an_operation_converts_alike_in_every_consumer(client, person):
+    """An event in another currency is worth tenge at the rate of its day, whoever reads it."""
+    _, email = person
+    with SessionLocal() as db:
+        u = _user(db, email)
+        s = Snapshot(db, u)
+        for t in [t for t in s.transactions if t.currency == "USD"]:
+            day, amount = s.day(t), s.amount(t)
+            owner = round(amount * fx.factor_on(db, "USD", day))
+            assert analytics.in_tenge(db, amount, "USD", day) == owner
+            assert s.tenge(t) == owner
+            assert ledger._tenge(db, amount, "USD", day) == owner
+
+
+@pytest.mark.xfail(strict=True, reason="plan step 5: fx.kzt and ledger._tenge turn a currency without any rate into "
+                                       "0 tenge; the owner answers None (unknown, counted as unpriced)")
+def test_no_conversion_turns_a_missing_rate_into_zero():
+    with SessionLocal() as db:
+        assert fx.factor(db, "JPY") is None  # no rate was ever published in the tests
+        assert analytics.in_tenge(db, 1_000_00, "JPY", SEPT[0]) is None
+        assert fx.kzt(db, 1_000_00, "JPY") is None
+        assert ledger._tenge(db, 1_000_00, "JPY", SEPT[0]) is None
+
+
+# ---- debt-to-income: one set of thresholds
+
+def _front_dti_status(v: float) -> str:
+    """frontend/src/lib/finance.ts dtiStatus, read from the source: `v < A ? "ok" : v < B ? "warn" : "risk"`."""
+    m = re.search(r"dtiStatus\s*=\s*\(v: number\)\s*=>\s*\(v < ([\d.]+) \? \"ok\" : v < ([\d.]+) \? \"warn\"",
+                  FRONT_FINANCE.read_text(encoding="utf-8"))
+    assert m, "dtiStatus in frontend/src/lib/finance.ts changed its shape: update this reader"
+    ok, warn = float(m[1]), float(m[2])
+    return "ok" if v < ok else "warn" if v < warn else "risk"
+
+
+def _resilience_dti_status(dti: float) -> str:
+    income = 100_000.0
+    ctx = ledger.Context(as_of=as_of(), balance=1_000_000.0, obligations=[ledger.Ob("Кредит", "credit", dti * income, 10)],
+                         incomes=[], txs=[], cat_names={}, cat_fx={},
+                         payouts=[income_model.monthly_payout("Зарплата", income, 5, confirmed=True, detected=False)])
+    comp = next(c for c in resilience.compute(ctx, 0.0).components if c["key"] == "dti")
+    return comp["status"]
+
+
+def test_resilience_reads_the_debt_ratio_it_is_given():
+    assert _resilience_dti_status(0.1) == "ok" and _resilience_dti_status(0.6) == "risk"
+
+
+@pytest.mark.xfail(strict=True, reason="plan step 3: the resilience index rates debt-to-income at 20 % / 35 %, the "
+                                       "debts screen (finance.ts dtiStatus) and the index's own text at 30 % / 50 %")
+def test_debt_ratio_thresholds_agree_between_the_index_and_the_screen():
+    for dti in (0.1, 0.25, 0.4, 0.6):
+        assert _resilience_dti_status(dti) == _front_dti_status(dti), dti

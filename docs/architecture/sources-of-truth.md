@@ -324,9 +324,29 @@ flowchart LR
 
 Каждый шаг — отдельная ветка и worktree от `dev`, тесты бэкенда и фронтенда зелёные, слияние fast-forward.
 
-1. **Тесты-инварианты без изменения поведения** (риск: нулевой). Добавить в `tests/test_invariants.py`: доход
-   `/dti-history` == `analytics.received_income`; R041 == `/dashboard/summary`; перевод себе не меняет КДН;
-   долларовая зарплата видна в `/income-allocations`. Падающие пометить `xfail` с ссылкой на шаг плана.
+1. ✅ **Тесты-инварианты без изменения поведения** (риск: нулевой; сделано 2026-12-10).
+   `backend/tests/test_sources_of_truth.py` и `frontend/src/lib/sources-of-truth.test.ts`. Данные: долларовая зарплата,
+   пришедшая «переводом» с типом «Зарплата», заданным вручную, траты и платёж по кредиту в тенге, перевод между
+   своими счетами. Выполняются сейчас:
+   - доход `/dti-history` == `analytics.received_income` == `Snapshot.income_minor` (зарплата по курсу дня);
+   - доход обзора == доход КДН, когда весь доход заработанный; расход обзора — сумма трат;
+   - перевод между своими счетами не меняет обзор, КДН, `received_income`, `Snapshot` и `ledger.monthly_totals`;
+   - операция в валюте даёт одну сумму в тенге у `analytics.in_tenge`, `Snapshot.tenge` и `ledger._tenge`;
+   - индекс устойчивости читает переданный КДН (опора для теста порогов);
+   - фронтенд `monthTotals`: перевод себе — не доход и не расход.
+
+   Нарушаются известными дублями, помечены `xfail(strict=True)` (станут красными, когда дубль уберут, и тогда
+   пометка снимается):
+
+   | Тест | Чинит шаг |
+   |---|---|
+   | `test_salary_split_proposals_see_a_dollar_salary` — `_income_ops` не видит долларовую зарплату | 2 |
+   | `test_one_list_of_income_types` — `RECEIVED_KINDS` ≠ `INCOME_KINDS` (нет `income_interest`) | 2 |
+   | `test_debt_ratio_thresholds_agree_between_the_index_and_the_screen` — 20/35 % против 30/50 % | 3 |
+   | `test_month_result_card_r041_equals_the_overview` — R041 не видит доход в валюте | 4 |
+   | `test_no_conversion_turns_a_missing_rate_into_zero` — `fx.kzt`, `ledger._tenge` дают 0 без курса | 5 |
+   | `test_engine_month_totals_equal_the_overview` — `ledger.monthly_totals` не видит тип «Зарплата» | 6 |
+   | фронтенд `it.fails`: возврат с типом «Расход» считается доходом в `monthTotals` | 8 |
 2. **Один список типов дохода** (низкий). `money_plan.RECEIVED_KINDS` и `_income_ops` → `analytics.is_received_income`
    и `Snapshot.cashflow_any` + `Snapshot.tenge`. Решить, считать ли проценты по вкладу (`income_interest`) выплатой.
 3. **Пороги КДН в одном месте** (низкий). API отдаёт `status`, `finance.dtiStatus` удаляется; текст в `resilience`
