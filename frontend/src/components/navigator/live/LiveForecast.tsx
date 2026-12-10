@@ -31,7 +31,7 @@ export function LiveForecast({ snap, go, notify }: LiveProps) {
   if (!ready)
     return (
       <Panel title={t.title}>
-        <Missing action={ru.live.home.noAccountsAction} onAction={() => go("profile")}>
+        <Missing action={ru.live.home.noAccountsAction} onAction={() => go("profile", { section: "finance", focus: "accounts" })}>
           {t.empty}
         </Missing>
       </Panel>

@@ -12,6 +12,7 @@ import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
 import { signOut, useSession } from "@/lib/auth";
 import { InstallButton } from "./InstallPrompt";
+import { useFocusTarget } from "./url-state";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
@@ -165,6 +166,7 @@ export function NavigatorFrame({
   children: ReactNode;
   overlay?: ReactNode;
 }) {
+  useFocusTarget(); // ?focus=<anchor>: an exact address scrolls to its block once it is on the screen
   const section = sectionOf(tab);
   const [planMore, setPlanMore] = useState(false);
   const inPlanMore = (PLAN_MORE as readonly Tab[]).includes(tab);

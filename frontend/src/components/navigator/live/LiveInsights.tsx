@@ -7,7 +7,7 @@ import { ru } from "@/i18n/ru";
 import type { Tab } from "../model";
 import { money } from "../model";
 import { Panel } from "../shared";
-import { parseTarget } from "../url-state";
+import { hereAddress, parseTarget } from "../url-state";
 import { Missing, Preliminary } from "./common";
 import { useWrite } from "./hooks";
 
@@ -163,8 +163,10 @@ export function SmartCardView({
             className="nav-secondary"
             onClick={() => {
               // «transactions?kind=transfers&month=all»: the view and the filters that are set when it opens
+              // «profile?section=finance#accounts»: the block of that view (?focus=); a card that opens the import
+              // gets this screen as the way back
               const { tab, extra } = parseTarget(card.tab);
-              go(cardTab(tab), extra);
+              go(cardTab(tab), extra.import === "1" ? { ...extra, back: hereAddress() } : extra);
             }}
           >
             {card.actionLabel}

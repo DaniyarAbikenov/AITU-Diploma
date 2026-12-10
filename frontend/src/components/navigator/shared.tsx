@@ -1,17 +1,21 @@
+import { anchorId } from "@/lib/nav-target";
 import type { ReactNode } from "react";
 export function Panel({
   title,
   action,
   children,
   className = "",
+  anchor,
 }: {
   title?: string;
+  /** The block an exact address can lead to (?focus=<anchor>, lib/nav-target.ts). */
+  anchor?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section className={`nav-panel ${className}`}>
+    <section className={`nav-panel ${className}`} id={anchor ? anchorId(anchor) : undefined}>
       {title && (
         <div className="nav-panel-heading">
           <h2>{title}</h2>

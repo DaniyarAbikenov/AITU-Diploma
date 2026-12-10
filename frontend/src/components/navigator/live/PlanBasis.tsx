@@ -2,6 +2,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import type { BasisSource, ProfilePatch } from "@/api/types";
+import type { LiveProps } from "./types";
 import { ru } from "@/i18n/ru";
 import { formatDate, formatMonth } from "@/lib/format";
 import { money, type Tab } from "../model";
@@ -29,7 +30,7 @@ export function PlanBasisPanel({
 }: {
   today: string;
   notify: (m: string) => void;
-  go: (tab: Tab) => void;
+  go: LiveProps["go"];
 }) {
   const months = nextMonths(today, 6);
   const [month, setMonth] = useState(months[0]);
@@ -39,7 +40,7 @@ export function PlanBasisPanel({
   });
   if (error)
     return (
-      <Panel title={t.title}>
+      <Panel anchor="basis" title={t.title}>
         <p className="nav-error" role="alert">
           {error.message}
         </p>
@@ -49,7 +50,7 @@ export function PlanBasisPanel({
   const e = data.essential,
     i = data.income;
   return (
-    <Panel title={t.title}>
+    <Panel anchor="basis" title={t.title}>
       <label className="nav-field">
         {t.month}
         <select value={month} onChange={(x) => setMonth(x.target.value)}>
@@ -71,7 +72,7 @@ export function PlanBasisPanel({
         notify={notify}
       >
         {e.source === "none" && (
-          <Missing action={t.toPayments} onAction={() => go("payments")}>
+          <Missing action={t.toPayments} onAction={() => go("payments", { focus: "obligations" })}>
             {t.none}
           </Missing>
         )}
@@ -110,7 +111,7 @@ export function PlanBasisPanel({
         notify={notify}
       >
         {i.source === "none" && (
-          <Missing action={t.toPayments} onAction={() => go("payments")}>
+          <Missing action={t.toPayments} onAction={() => go("payments", { focus: "incomes" })}>
             {t.incomeNone}
           </Missing>
         )}

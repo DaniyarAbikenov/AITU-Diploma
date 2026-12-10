@@ -1,3 +1,4 @@
+import { anchorId } from "@/lib/nav-target";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { money } from "../model";
@@ -26,13 +27,15 @@ function Block({
   title,
   link,
   children,
+  anchor,
 }: {
   title: string;
+  anchor?: string;
   link?: { label: string; onClick: () => void };
   children: ReactNode;
 }) {
   return (
-    <section className="nv-block">
+    <section className="nv-block" id={anchor ? anchorId(anchor) : undefined}>
       <div className="nv-block-head">
         <h2>{title}</h2>
         {link && (
@@ -73,7 +76,7 @@ export function OverviewScreen({
       {attention}
       <div className="nv-columns">
         <div className="nv-stack">
-          <Block title="Цели" link={{ label: "Все цели", onClick: goals.onAll }}>
+          <Block anchor="home-goals" title="Цели" link={{ label: "Все цели", onClick: goals.onAll }}>
             {goals.rows.length ? (
               <ul className="nv-rows">
                 {goals.rows.map((g) => (
@@ -93,7 +96,7 @@ export function OverviewScreen({
               goals.empty
             )}
           </Block>
-          <Block title="Последние операции" link={{ label: "Все", onClick: recent.onAll }}>
+          <Block anchor="home-operations" title="Последние операции" link={{ label: "Все", onClick: recent.onAll }}>
             {!recent.rows ? (
               <p className="nav-small">Загружаем…</p>
             ) : recent.rows.length ? (

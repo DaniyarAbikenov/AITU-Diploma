@@ -1,6 +1,7 @@
 """Preparation for real users: no demo data in production, the hidden admin route, per-user upload limit,
 and a second pass over what one user can reach of another's data (query parameters, bodies, exports, roles)."""
 import logging
+import re
 import uuid
 
 import pytest
@@ -226,7 +227,13 @@ def test_uncertain_categories_and_unpaired_transfers_open_operations_with_a_filt
     assert insights_engine.ENTRY_TAB["K012"].startswith("transactions?") and "kind=transfers" in insights_engine.ENTRY_TAB["K012"]
     ids = {e["id"] for e in insights_engine.kb_mod.load().entries}
     assert set(insights_engine.ENTRY_TAB) <= ids
-    assert all(t.split("?")[0] in set(insights_engine.TAB.values()) for t in insights_engine.ENTRY_TAB.values())
+    # every target opens a view of the navigator (frontend model.ts; "calendar" is the old name of «Платежи и доходы»),
+    # `#anchor` after it names a block of that view
+    views = {"home", "goals", "transactions", "month", "dates", "payments", "forecast", "debts", "reserve", "macro",
+             "scenarios", "tree", "quests", "profile", "faq", "calendar"}
+    targets = [*insights_engine.TAB.values(), *insights_engine.ENTRY_TAB.values()]
+    assert all(re.split(r"[?#]", t)[0] in views for t in targets)
+    assert insights_engine.TAB["deposits"] == "profile?section=finance#accounts"
 
 
 # ---- what the split of a payout says about itself

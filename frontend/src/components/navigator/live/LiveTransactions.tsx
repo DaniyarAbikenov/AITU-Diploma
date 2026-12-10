@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { ArrowLeft, Upload } from "lucide-react";
 import { q } from "@/api/client";
 import type { Transaction, TxKind } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
@@ -16,7 +16,8 @@ import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen } from "../screens/OperationsScreen";
 import { CategoriesPanel } from "./Categories";
-import { useOnceParam, useUrlParam } from "../url-state";
+import { useOnceParam, useReturn, useUrlParam } from "../url-state";
+import { anchorId } from "@/lib/nav-target";
 import { accountLabel } from "./account-label";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
@@ -58,6 +59,8 @@ export function LiveTransactions({
   const importAsked = useOnceParam("import") === "1",
     shareError = shareProblemOf(useOnceParam("share_error"));
   useOnceParam("shared"); // the worker's mark that a file came; the file itself is in IndexedDB
+  // ?back=<address>: the import was opened from another screen (a button on the overview); it returns there
+  const way = useReturn();
   const [picked, setPicked] = useState<Transaction | null>(null),
     [importing, setImporting] = useState(importAsked || !!sharedFile),
     [handed, setHanded] = useState<File | null>(sharedFile ?? null);
@@ -152,7 +155,12 @@ export function LiveTransactions({
         }
         top={
           <>
-            <div className="nav-actions nv-import">
+            <div className="nav-actions nv-import" id={anchorId("import")}>
+              {way.back && way.backTab && (
+                <button className="nav-text-button" onClick={way.goBack}>
+                  <ArrowLeft size={16} /> {ru.tools.backTo(ru.tabs[way.backTab])}
+                </button>
+              )}
               <button
                 className="nav-secondary"
                 onClick={() => setImporting(!importing)}
@@ -163,6 +171,13 @@ export function LiveTransactions({
             </div>
             {(importing || (!query.isPending && month === months[0] && !query.data?.length)) && (
               <ImportPanel
+                onDone={(r) => {
+                  // started elsewhere: back to that screen with a short summary; a report with warnings stays
+                  // open so they are read, and the way back is the button above
+                  if (!way.back || r.warnings?.length) return;
+                  notify(ru.accountWays.imported(r.parsed));
+                  way.goBack();
+                }}
                 initialFile={handed}
                 initialError={shareError ? ru.pwa.shareError[shareError] : null}
               />

@@ -1041,6 +1041,8 @@ export const ru = {
   },
   tools: {
     importButton: "Импорт выписки",
+    /** The import was opened from another screen: the way back to it. */
+    backTo: (place: string) => `Вернуться: ${place}`,
     reviewTitle: (n: number) => `Проверьте категории (${n})`,
     reviewEmpty: "Всё проверено. Новые сомнительные операции появятся после следующей выписки.",
     applyAll: "Применить ко всем операциям получателя",

@@ -36,7 +36,7 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
   );
   if (all.isPending) return null;
   return (
-    <Panel title={t.reviewTitle(rows.length)}>
+    <Panel anchor="review" title={t.reviewTitle(rows.length)}>
       {rows.length === 0 ? (
         <p className="nav-small">{t.reviewEmpty}</p>
       ) : (
@@ -174,7 +174,7 @@ export function RulesPanel({ notify }: { notify: (m: string) => void }) {
   );
   const name = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? id;
   return (
-    <Panel title={t.rulesTitle}>
+    <Panel anchor="rules" title={t.rulesTitle}>
       {rules.isPending ? (
         <p className="nav-small">{ru.common.loading}</p>
       ) : !rules.data?.length ? (

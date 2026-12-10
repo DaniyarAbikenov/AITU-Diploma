@@ -98,7 +98,7 @@ export function DebtPlan({ go }: Pick<LiveProps, "go">) {
         </p>
       )}
       {p && p.debts.length === 0 && (
-        <Missing action={t.fix} onAction={() => go("payments")}>
+        <Missing action={t.fix} onAction={() => go("payments", { focus: "obligations" })}>
           {t.none}
         </Missing>
       )}

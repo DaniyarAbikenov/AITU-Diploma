@@ -16,7 +16,7 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
   const save = useWrite(api.updateInsightSettings, () => notify(ru.crud.saved));
   if (!st.data) return null;
   return (
-    <Panel title={t.title}>
+    <Panel anchor="insight-settings" title={t.title}>
       <form
         className="nav-form"
         onSubmit={(e) => {

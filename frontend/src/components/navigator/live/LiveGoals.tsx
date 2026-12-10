@@ -1,3 +1,4 @@
+import { accountAnchor } from "@/lib/nav-target";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -82,7 +83,15 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
     lines: linkedLines(g),
     actions: (
       <div className="nav-actions">
-        <button className="nav-secondary" onClick={() => go("profile", { section: "finance" })}>
+        <button
+          className="nav-secondary"
+          onClick={() =>
+            go("profile", {
+              section: "finance",
+              focus: g.accountId ? accountAnchor(g.accountId) : "accounts",
+            })
+          }
+        >
           {t.openAccount}
         </button>
         <button
@@ -159,7 +168,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
               accounts={accounts}
               today={today}
               onClose={() => setInvesting(null)}
-              onProfile={() => go("profile")}
+              onProfile={() => go("profile", { section: "finance", focus: "accounts" })}
               notify={notify}
             />
           )}

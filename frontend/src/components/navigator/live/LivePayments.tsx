@@ -261,6 +261,7 @@ export function ObligationsPanel({
   );
   return (
     <Panel
+      anchor="obligations"
       title={p.obligationsTitle}
       action={
         <button className="nav-primary" onClick={() => setEditing("new")}>
@@ -349,6 +350,7 @@ export function IncomesPanel({
   const [receiving, setReceiving] = useState<string | null>(null);
   return (
     <Panel
+      anchor="incomes"
       title="Доходы"
       action={
         <button className="nav-primary" onClick={() => onEdit("new")}>
@@ -466,6 +468,7 @@ export function PlannedPanel({
   );
   return (
     <Panel
+      anchor="planned"
       title={p.plannedTitle}
       action={
         <button className="nav-primary" onClick={() => setEditing("new")}>

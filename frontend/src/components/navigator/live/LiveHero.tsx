@@ -39,7 +39,7 @@ export function LiveHero(props: LiveProps) {
               {error.message}
             </p>
           ) : (
-            <Missing action={h.noAccountsAction} onAction={() => go("profile")}>
+            <Missing action={h.noAccountsAction} onAction={() => go("profile", { section: "finance", focus: "accounts" })}>
               {h.noAccounts}
             </Missing>
           )
@@ -97,12 +97,12 @@ export function LiveHero(props: LiveProps) {
       note={
         <>
           {!data.everydayKnown && (
-            <Missing action={t.addNeeds} onAction={() => go("payments")}>
+            <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
               {t.needsMissing}
             </Missing>
           )}
           {snap.confirmedPayments.length === 0 && (
-            <Missing action="Открыть платежи и доходы" onAction={() => go("payments")}>
+            <Missing action="Открыть платежи и доходы" onAction={() => go("payments", { focus: "obligations" })}>
               {h.noPayments}
             </Missing>
           )}

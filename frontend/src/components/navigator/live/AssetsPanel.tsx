@@ -217,7 +217,7 @@ export function AssetsPanel({
 }) {
   const [adding, setAdding] = useState(false);
   return (
-    <Panel title={t.title}>
+    <Panel anchor="assets" title={t.title}>
       {assets.length ? (
         <AssetRows assets={assets} today={today} notify={notify} />
       ) : (
