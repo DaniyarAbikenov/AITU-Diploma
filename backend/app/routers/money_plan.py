@@ -17,6 +17,7 @@ from app.insights.snapshot import Snapshot
 from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction, User
 from app.schemas import InModel, Ok
 from app.services import analytics, basis
+from app.services import spend_strategy
 from app.services import money_plan as svc
 from app.services.accounts import is_liquid
 
@@ -29,6 +30,10 @@ class NeedIn(InModel):
     amount: float = Field(gt=0, le=1e9)
     period: Literal["day", "month"] = "day"
     coveredBy: str | None = Field(default=None, pattern=r"^(ob|pl)_[0-9]{1,15}$")
+
+
+class StrategyIn(InModel):
+    strategy: Literal["save", "normal", "max"] | None
 
 
 class RuleIn(InModel):
@@ -92,7 +97,38 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
         "setAside": {"amount": None if aside["amountMinor"] is None else to_major(aside["amountMinor"]),
                      "free": None if aside["freeMinor"] is None else to_major(aside["freeMinor"]),
                      "missing": aside["missing"], "items": _items(aside["items"]), "days": svc.SET_ASIDE_DAYS,
-                     "hasTargets": bool(svc.targets(s))}}
+                     "hasTargets": bool(svc.targets(s))},
+        "strategies": _strategies(s)}
+
+
+def _strategies(s: Snapshot) -> dict | None:
+    """The three spending paces on top of the limit (services/spend_strategy, SoT-015): the screen only shows them."""
+    out = spend_strategy.compute(s)
+    if out is None:
+        return None
+
+    def goal(p: spend_strategy.Preset) -> dict | None:
+        if p.goal is None:
+            return None
+        g = p.goal
+        return {"id": str(g.goal.id), "name": g.goal.name, "baseEta": None if g.base_eta == spend_strategy.NEVER else g.base_eta,
+                "eta": None if g.eta == spend_strategy.NEVER else g.eta, "monthsEarlier": g.months_earlier,
+                "extraMonthly": to_major(g.extra_monthly_minor)}
+
+    return {"chosen": s.user.spend_strategy, "days": out.days, "until": out.until.isoformat(),
+            "historyDays": out.history_days, "lowData": out.low_data, "windowDays": out.window_days,
+            "enoughDays": out.enough_days,
+            "needsPerDay": _money(out.needs_per_day_minor), "goalReserve": to_major(out.goal_reserve_minor),
+            "items": [{"id": p.id, "daily": _money(p.daily_minor), "source": p.source, "capped": p.capped,
+                       "goal": goal(p)} for p in out.presets]}
+
+
+@router.put("/money-plan/strategy", response_model=Ok)
+def put_strategy(body: StrategyIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The strategy the user picked; null = none. It changes no figure: the paces are computed the same either way."""
+    u.spend_strategy = body.strategy
+    db.commit()
+    return Ok()
 
 
 def _money(minor: int | None):

@@ -750,6 +750,20 @@
   background: var(--nv-inset);
   color: var(--nv-muted);
 }
+/* the shared registry's hint in the review queue: «Чаще всего: …» + accept / «Не то» */
+.nav-hint-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+}
+.nav-hint-chip .nav-pill {
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: help;
+}
 .nav-pill.warn {
   background: var(--nv-warn-soft);
   color: var(--nv-warn-ink);

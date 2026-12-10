@@ -42,6 +42,7 @@ from app.schemas import (
     AttachOperationsIn,
     AttachOperationsOut,
     BulkCategorizeIn,
+    CategoryHintOut,
     CategoryIn,
     CategoryOrderIn,
     CategoryOut,
@@ -54,7 +55,9 @@ from app.schemas import (
     ImportJsonIn,
     GoalProposalOut,
     ImportPreviewOut,
+    ImportItemOut,
     ImportReportOut,
+    ImportUndoOut,
     TopupPaymentOut,
     MerchantRuleOut,
     MoveOperationsIn,
@@ -64,9 +67,10 @@ from app.schemas import (
     TransactionIn,
     TransactionOut,
     TxGoalIn,
+    TxHintIn,
     TxKindIn,
 )
-from app.services import account_delete, analytics, coverage, imports, matching, regular_topup
+from app.services import account_delete, analytics, coverage, import_undo, imports, matching, merchant_hints, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -131,7 +135,7 @@ def review_of(t: Transaction) -> tuple[str | None, list[str]]:
 
 
 def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None,
-           pairs: dict | None = None) -> TransactionOut:
+           pairs: dict | None = None, hints: dict | None = None) -> TransactionOut:
     if goals is None:
         db = object_session(t)
         goals = _goals(db, t.user_id) if db is not None else {}
@@ -152,7 +156,9 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
                           voided=t.voided, original=original, transferGroup=t.transfer_group,
                           counterAccountId=str(other) if other else None,
                           obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
-                          goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None)
+                          goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None,
+                          hint=CategoryHintOut(categoryId=h.category_id, share=h.share)
+                          if (h := (hints or {}).get(t.id)) else None)
 
 
 def _snapshot(t: Transaction) -> dict:
@@ -316,13 +322,15 @@ def add_checkpoint(account_id: PathId, body: CheckpointIn, u: User = Depends(cur
 
 def _categories_out(db: Session, u: User) -> list[CategoryOut]:
     mine, counts = categories_svc.prefs(db, u.id), categories_svc.used(db, u.id)
+    essential = categories_svc.essential_ids(db, u.id)
     out = []
     for c in categories_svc.rows(db, u.id):
         p = mine.get(c.id)
         renamed = p.name if p else None
         out.append(CategoryOut(id=c.id, name=renamed or c.name, color=c.color, custom=c.user_id is not None,
                                hidden=bool(p and p.hidden), system=c.id in categories_svc.SYSTEM,
-                               builtinName=c.name if renamed else None, used=counts.get(c.id, 0)))
+                               builtinName=c.name if renamed else None, used=counts.get(c.id, 0),
+                               essential=c.id in essential, essentialDefault=categories_svc.essential_default(c.id)))
     return out
 
 
@@ -355,9 +363,9 @@ def reorder_categories(body: CategoryOrderIn, u: User = Depends(current_user), d
 
 @router.patch("/categories/{category_id}", response_model=CategoryOut)
 def update_category(category_id: str, body: CategoryPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Rename or hide a category. Operations are not touched: they show the new name."""
+    """Rename, hide or mark necessary / by choice. Operations are not touched: they show the new name."""
     c = _own_category(db, u, category_id)
-    categories_svc.change(db, u.id, c, body.model_fields_set, body.name, body.hidden)
+    categories_svc.change(db, u.id, c, body.model_fields_set, body.name, body.hidden, body.essential)
     db.commit()
     return next(x for x in _categories_out(db, u) if x.id == c.id)
 
@@ -378,7 +386,7 @@ def transaction_totals(date_from: date | None = None, date_to: date | None = Non
     """Income, spending and own moves of the operations GET /transactions lists with the same filters."""
     t = analytics.totals(db, u, date_from, date_to, account, bank)
     return TxTotalsOut(income=to_major(t.income), expense=to_major(t.expense), own=to_major(t.own),
-                       unconverted=t.unpriced)
+                       unconverted=t.unpriced, debtExtra=to_major(t.debt_extra))
 
 
 @router.get("/transactions", response_model=list[TransactionOut])
@@ -404,11 +412,12 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
         key = matching.search_key(q)
         rows = [t for t in db.scalars(stmt) if matching.matches(key, matching.normalize(t.merchant))][offset:offset + limit]
     else:
-        rows = db.scalars(stmt.limit(limit).offset(offset))
+        rows = list(db.scalars(stmt.limit(limit).offset(offset)))
     links = _linked(db, u.id)
     goals = _goals(db, u.id)
     pairs = _pairs(db, u.id)
-    return [tx_out(t, links, goals, pairs) for t in rows]
+    hints = merchant_hints.for_transactions(db, u, rows)
+    return [tx_out(t, links, goals, pairs, hints) for t in rows]
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=201)
@@ -444,6 +453,7 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     if body.category is not None:
         categories_svc.check(db, u.id, body.category)
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
+        merchant_hints.record(db, u, t)  # the person's choice is their vote for the merchant
     if body.amount is not None:
         if body.amount == 0:
             raise ApiError(422, "Сумма операции не может быть нулевой")
@@ -475,6 +485,26 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     matching.sync(db, u)
     db.commit()
     return tx_out(t)
+
+
+@router.post("/transactions/{tx_id}/hint", response_model=TransactionOut)
+def answer_hint(tx_id: PathId, body: TxHintIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Accept the category most people choose for this merchant, or hide the hint («Не то»). Until accepted, the hint
+    changes nothing: the category and every total stay. Accepted, it is the person's own choice (and their vote)."""
+    t = _own_tx(db, u, tx_id)
+    hint = merchant_hints.for_transactions(db, u, [t]).get(t.id)
+    if hint is None:
+        raise ApiError(409, "Подсказки для этой операции уже нет")
+    if body.accept:
+        before = _snapshot(t)
+        t.category_id, t.category_source, t.needs_review, t.review_reason = hint.category_id, "user", False, None
+        _audit(db, t, "update", before)
+        merchant_hints.record(db, u, t)
+        matching.sync(db, u)
+    else:
+        merchant_hints.dismiss(db, u, t)
+    db.commit()
+    return tx_out(t, hints=merchant_hints.for_transactions(db, u, [t]))
 
 
 @router.delete("/transactions/{tx_id}", response_model=Ok)
@@ -593,6 +623,7 @@ def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db:
     categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
+        merchant_hints.record(db, u, t)  # one vote per merchant: a repeated choice changes nothing
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))
     if rule:
         rule.category_id = body.category
@@ -629,7 +660,11 @@ def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None
         if (o := regular_topup.pending_payment(db, owner, acc)) is not None:
             topup = TopupPaymentOut(id=str(o.id), name=o.name, amount=to_major(o.amount_minor), dayOfMonth=o.day_of_month,
                                     currency=o.currency or "KZT", estimated=bool(o.amount_estimated))
-    return ImportReportOut(notes=notes or [], goalProposal=goal, topupPayment=topup,id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
+    hinted = 0
+    if owner is not None and b.needs_review:
+        waiting = db.scalars(select(Transaction).where(Transaction.batch_id == b.id, Transaction.needs_review.is_(True)))
+        hinted = len(merchant_hints.for_transactions(db, owner, list(waiting)))
+    return ImportReportOut(notes=notes or [], goalProposal=goal, topupPayment=topup, hinted=hinted, id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
                            period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
                            warnings=warnings or b.warnings or [], skipped=b.skipped or 0, duplicates=b.duplicates or 0,
                            accountId=str(acc.id) if acc else None,
@@ -712,6 +747,8 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
         raise ApiError(404, "Счёт не найден")
     if dst.id == src.id:
         raise ApiError(422, "Выберите другой счёт")
+    if dst.currency != src.currency:  # as deleting an account with a move: a tenge account holds no dollar operations
+        raise ApiError(422, "Операции можно перенести только на счёт в той же валюте")
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.account_id == src.id)):
         before = _snapshot(t)
         t.account_id = dst.id
@@ -724,6 +761,48 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
         src.statement_key, src.number_mask = None, None
     db.commit()
     return Ok()
+
+
+def _own_import(db: Session, u: User, import_id: int) -> ImportBatch:
+    b = db.get(ImportBatch, import_id)
+    if not b or b.user_id != u.id:
+        raise ApiError(404, "Загрузка не найдена")
+    return b
+
+
+def _undo_out(i: import_undo.Impact) -> ImportUndoOut:
+    return ImportUndoOut(operations=i.operations, edited=i.edited, linked=i.linked, transfers=i.transfers,
+                         checkpoint=i.checkpoint, removesAccount=i.removes_account, legacy=i.legacy)
+
+
+@router.get("/imports", response_model=list[ImportItemOut])
+def list_imports(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The person's uploaded statements, newest first: one of them can be undone (a statement in the wrong account)."""
+    names = {a.id: a.name for a in db.scalars(select(Account).where(Account.user_id == u.id))}
+    rows = db.scalars(select(ImportBatch).where(ImportBatch.user_id == u.id)
+                      .order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc()).limit(200))
+    return [ImportItemOut(id=str(b.id), bank=b.bank, source=b.source,
+                          accountId=str(b.account_id) if b.account_id else None, accountName=names.get(b.account_id),
+                          periodFrom=b.period_from.isoformat() if b.period_from else None,
+                          periodTo=b.period_to.isoformat() if b.period_to else None,
+                          parsed=b.parsed or 0, duplicates=b.duplicates or 0,
+                          createdAt=b.created_at.isoformat()) for b in rows]
+
+
+@router.get("/imports/{import_id}/undo", response_model=ImportUndoOut)
+def import_undo_preview(import_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What undoing this import would remove: shown before the person confirms."""
+    return _undo_out(import_undo.impact(db, _own_import(db, u, import_id)))
+
+
+@router.delete("/imports/{import_id}", response_model=ImportUndoOut)
+def undo_import(import_id: PathId, confirmCount: int | None = Query(default=None, ge=0, le=10**7),
+                u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Undo an import as if the statement was never uploaded (services/import_undo.py, SoT-017). `confirmCount` must
+    equal the number of its operations. Then the statement can be uploaded again to the right account."""
+    out = import_undo.undo(db, u, _own_import(db, u, import_id), confirmCount)
+    db.commit()
+    return _undo_out(out)
 
 
 @router.post("/imports", response_model=ImportReportOut, status_code=201)

@@ -12,6 +12,7 @@ import { compact, money } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
+import { LiveLoans } from "./LiveLoans";
 import { PaymentsLink } from "./PaymentsLink";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
@@ -78,7 +79,6 @@ export function LiveDebts({ obligations, notify, go, today }: LiveProps) {
   const credits = obligations.filter(
     (o) => !o.rejected && (o.kind === "credit" || o.kind === "installment"),
   );
-  const known = credits.filter((o) => o.debtLeft != null);
   const fixed = obligations
     .filter((o) => o.confirmed && !o.rejected && owedIn(o, todayIn().slice(0, 7)))
     .reduce((a, o) => a + inTenge(o, o.amount), 0);
@@ -131,18 +131,8 @@ export function LiveDebts({ obligations, notify, go, today }: LiveProps) {
             }}
           />
         )}
-        <p className="nav-small">
-          {known.length
-            ? t.debtLeft(
-                money(known.reduce((a, o) => a + inTenge(o, o.debtLeft ?? 0), 0)),
-                known.length,
-                credits.length,
-              )
-            : credits.length
-              ? t.debtUnknown
-              : ""}
-        </p>
       </Panel>
+      {credits.length > 0 && <LiveLoans notify={notify} />}
       <div className="nav-profile-grid">
         <Panel title={t.dtiTitle}>
           {dti.isPending ? (
@@ -177,6 +167,9 @@ export function LiveDebts({ obligations, notify, go, today }: LiveProps) {
                   money(last.income ?? 0),
                 )}
               </p>
+              {(last.extra ?? 0) > 0 && (
+                <p className="nav-small">{t.dtiExtra(money(last.extra ?? 0))}</p>
+              )}
               {last.status === "check" && <p className="nav-warning">{t.dtiCheckHint}</p>}
               <DtiPayments month={last.month} count={last.payments ?? 0} notify={notify} />
               <Chart

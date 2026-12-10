@@ -7,6 +7,7 @@
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
   "DELETE /goals/{goal_id}/contributions/{contribution_id}": "200 GoalOut",
+  "DELETE /imports/{import_id}": "200 ImportUndoOut",
   "DELETE /income-sources/{inc_id}": "200 Ok",
   "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
@@ -49,6 +50,8 @@
   "GET /forecast/month-end": "200 MonthEndForecastOut",
   "GET /fx-position": "200 any",
   "GET /goals": "200 [GoalOut]",
+  "GET /imports": "200 [ImportItemOut]",
+  "GET /imports/{import_id}/undo": "200 ImportUndoOut",
   "GET /income-allocations": "200 any",
   "GET /income-sources": "200 [IncomeSourceOut]",
   "GET /income-sources/{inc_id}/receipt-candidates": "200 LinkCandidatesOut",
@@ -56,6 +59,7 @@
   "GET /insights/knowledge-base": "200 any",
   "GET /insights/settings": "200 any",
   "GET /insights/smart": "200 [SmartCardOut]",
+  "GET /loans": "200 LoansOut",
   "GET /macro/city-prices": "200 [CityPriceOut]",
   "GET /macro/overview": "200 [MacroIndicatorOut]",
   "GET /macro/personal-inflation": "200 PersonalInflationOut",
@@ -166,6 +170,7 @@
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/attach": "200 AttachOperationsOut",
   "POST /transactions/bulk-categorize": "200 Ok",
+  "POST /transactions/{tx_id}/hint": "200 TransactionOut",
   "POST /transactions/{tx_id}/restore": "200 TransactionOut",
   "POST /transactions/{tx_id}/void": "200 TransactionOut",
   "POST /transfers": "201 [TransactionOut]",
@@ -175,6 +180,7 @@
   "PUT /allocation-rules": "200 any",
   "PUT /categories/order": "200 [CategoryOut]",
   "PUT /daily-needs/{need_id}": "200 Ok",
+  "PUT /money-plan/strategy": "200 Ok",
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
@@ -320,10 +326,16 @@
    "liens": "integer | number",
    "total": "integer | null | number"
   },
+  "CategoryHintOut": {
+   "categoryId": "string",
+   "share": "number"
+  },
   "CategoryOut": {
    "builtinName": "null | string?",
    "color": "string",
    "custom": "boolean?",
+   "essential": "boolean?",
+   "essentialDefault": "boolean?",
    "hidden": "boolean?",
    "id": "string",
    "name": "string",
@@ -364,6 +376,7 @@
    "csrf": "string"
   },
   "DashboardSummaryOut": {
+   "debtExtra": "integer | number?",
    "expense": "integer | number",
    "income": "integer | number",
    "month": "string",
@@ -392,6 +405,7 @@
    "debt": "integer | number?",
    "dti": "null | number",
    "expectedIncome": "integer | null | number?",
+   "extra": "integer | number?",
    "income": "integer | number?",
    "incomeSource": "enum(operations)?",
    "level": "enum(ok,risk,warn) | null?",
@@ -441,12 +455,21 @@
    "projection": "GoalProjectionOut",
    "saved": "integer | number",
    "savedThisMonth": "integer | number?",
-   "target": "integer | number"
+   "target": "integer | number",
+   "why": "null | string?"
   },
   "GoalProjectionOut": {
-   "etaMonth": "string",
+   "actualMonthly": "integer | null | number?",
+   "actualMonths": "integer?",
+   "etaMonth": "null | string",
    "goalId": "string",
+   "left": "integer | number?",
+   "monthsLeft": "integer?",
    "onTrack": "boolean",
+   "pace": "enum(actual,planned)?",
+   "paceMonthly": "integer | number?",
+   "plannedMonthly": "integer | number?",
+   "reached": "boolean?",
    "requiredMonthly": "integer | number"
   },
   "GoalProposalOut": {
@@ -468,6 +491,18 @@
    "id": "string",
    "name": "string",
    "numberMask": "null | string?"
+  },
+  "ImportItemOut": {
+   "accountId": "null | string?",
+   "accountName": "null | string?",
+   "bank": "string",
+   "createdAt": "string",
+   "duplicates": "integer?",
+   "id": "string",
+   "parsed": "integer",
+   "periodFrom": "null | string?",
+   "periodTo": "null | string?",
+   "source": "string"
   },
   "ImportPreviewOut": {
    "accountName": "string",
@@ -491,6 +526,7 @@
    "bank": "string",
    "duplicates": "integer?",
    "goalProposal": "GoalProposalOut | null?",
+   "hinted": "integer?",
    "id": "string",
    "needsReview": "integer",
    "notes": "[string]?",
@@ -500,6 +536,15 @@
    "status": "enum(done,failed,processing)",
    "topupPayment": "TopupPaymentOut | null?",
    "warnings": "[string]?"
+  },
+  "ImportUndoOut": {
+   "checkpoint": "boolean",
+   "edited": "integer",
+   "legacy": "boolean?",
+   "linked": "integer",
+   "operations": "integer",
+   "removesAccount": "boolean",
+   "transfers": "integer"
   },
   "ImportsOut": {
    "banks": "[BankImportsOut]",
@@ -539,6 +584,44 @@
   "LinkCandidatesOut": {
    "items": "[MatchPreviewItem]?",
    "total": "integer"
+  },
+  "LoanOut": {
+   "closesAt": "null | string?",
+   "confirmed": "boolean",
+   "dayOfMonth": "integer",
+   "debtEstimated": "boolean?",
+   "debtLeft": "integer | null | number?",
+   "debtTyped": "integer | null | number?",
+   "debtTypedOn": "null | string?",
+   "endsAt": "null | string?",
+   "extraPaid": "integer | number?",
+   "extraThisMonth": "integer | number?",
+   "extraTotal": "integer | number?",
+   "id": "string",
+   "interest": "integer | number?",
+   "interestRate": "null | number?",
+   "kind": "enum(credit,installment)",
+   "name": "string",
+   "payment": "integer | number",
+   "payments": "[LoanPaymentOut]?",
+   "plannedPaid": "integer | number?",
+   "principal": "integer | null | number?"
+  },
+  "LoanPaymentOut": {
+   "date": "string",
+   "extra": "integer | number",
+   "merchant": "string",
+   "month": "string",
+   "paid": "integer | number",
+   "planned": "integer | number",
+   "transactionId": "string"
+  },
+  "LoansOut": {
+   "debtLeft": "integer | null | number?",
+   "extraThisMonth": "integer | number?",
+   "items": "[LoanOut]",
+   "known": "integer?",
+   "unassigned": "[UnassignedLoanPaymentOut]?"
   },
   "MacroIndicatorOut": {
    "change": "string",
@@ -605,6 +688,7 @@
    "currency": "enum(EUR,KZT,RUB,USD)?",
    "dayOfMonth": "integer",
    "debtLeft": "integer | null | number?",
+   "debtLeftOn": "null | string?",
    "detected": "boolean?",
    "endsAt": "null | string?",
    "id": "string",
@@ -616,6 +700,7 @@
    "matchRules": "[MatchRuleOut]?",
    "name": "string",
    "paidByMonth": "map<integer | number>?",
+   "principal": "integer | null | number?",
    "rate": "number?",
    "rejected": "boolean?",
    "rule": "RuleInfoOut | null?",
@@ -929,6 +1014,7 @@
    "date": "string",
    "goalId": "null | string?",
    "goalName": "null | string?",
+   "hint": "CategoryHintOut | null?",
    "id": "string",
    "internal": "boolean?",
    "kind": "enum(expense,income,income_interest,income_other,income_salary,transfer_own,transfer_third_party)?",
@@ -950,10 +1036,18 @@
    "outId": "string"
   },
   "TxTotalsOut": {
+   "debtExtra": "integer | number?",
    "expense": "integer | number?",
    "income": "integer | number?",
    "own": "integer | number?",
    "unconverted": "integer?"
+  },
+  "UnassignedLoanPaymentOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "loans": "[string]",
+   "merchant": "string",
+   "transactionId": "string"
   },
   "UserCardOut": {
    "accounts": "[StaffAccountOut]",
@@ -978,6 +1072,7 @@
    "pinnedToday": "null | string?",
    "plannedIncome": "integer | null | number?",
    "role": "string?",
+   "shareCategoryVotes": "boolean?",
    "timezone": "string?",
    "tourDone": "boolean?",
    "workHours": "integer | null?"

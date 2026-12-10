@@ -64,9 +64,11 @@ def match_account(db: Session, user: User, parsed: ParsedStatement) -> tuple[Acc
     return (acc, "name") if acc is not None else (None, None)
 
 
-def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, target: str = "auto") -> Account:
+def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, target: str = "auto",
+                          trace: dict | None = None) -> Account:
     """target: "auto" (match by number, then by name), "new" (always a new account) or an account id the user chose.
-    The chosen or found account remembers the statement key, so renaming it later does not break the link."""
+    The chosen or found account remembers the statement key, so renaming it later does not break the link.
+    `trace` receives what was done to the account: {"created": True} or its key and mask before they changed."""
     acc = None
     if target not in ("auto", "new"):
         acc = db.get(Account, int(target)) if str(target).isdigit() else None
@@ -81,8 +83,12 @@ def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, targ
                       confirmed=False)
         db.add(acc)
         db.flush()
+        if trace is not None:
+            trace["created"] = True
     else:
         _fix_misread_deposit(acc, parsed.account_name)
+    if trace is not None and not trace.get("created"):
+        trace.update(key=acc.statement_key, mask=acc.number_mask)
     # a number from the header upgrades a name-based key; a key never changes when the account is renamed
     if acc.statement_key is None or (parsed.account_mask and acc.number_mask is None):
         acc.statement_key = fit(parsed.statement_key, Account.statement_key)
@@ -163,7 +169,7 @@ def statement_currency(parsed: ParsedStatement) -> str:
     return top if top in fx.SUPPORTED else "KZT"
 
 
-def record_statement_checkpoint(db: Session, acc: Account, parsed: ParsedStatement) -> None:
+def record_statement_checkpoint(db: Session, acc: Account, parsed: ParsedStatement, batch: ImportBatch | None = None) -> None:
     """The closing balance from the statement header becomes a dated checkpoint (FR-12), once per statement. The account
     balance follows the newest known balance, so an older statement only adds history."""
     end = parsed.period_to or max((r.booked_on for r in parsed.rows), default=None)
@@ -177,7 +183,9 @@ def record_statement_checkpoint(db: Session, acc: Account, parsed: ParsedStateme
     # A balance stored before checkpoints existed came from a newer statement: an older one must not take its place.
     if latest_checkpoint(db, acc) is None and acc.balance_minor and _older_than_known(db, acc, end):
         return
-    add_checkpoint(db, acc, parsed.closing_balance_minor, end, "statement")
+    cp = add_checkpoint(db, acc, parsed.closing_balance_minor, end, "statement")
+    if batch is not None:
+        cp.batch_id = batch.id
 
 
 def user_kind_rules(db: Session, user: User) -> dict[str, str]:
@@ -246,8 +254,12 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
                      target: str = "auto") -> ImportBatch:
     """Idempotent: re-importing the same statement adds no rows (dedup on date, amount, document number or
     merchant, occurrence #)."""
-    acc = get_or_create_account(db, user, parsed, target)
-    batch = ImportBatch(user_id=user.id, bank=parsed.bank, source=source, status="done", account_id=acc.id)
+    trace: dict = {}
+    acc = get_or_create_account(db, user, parsed, target, trace)
+    if not trace.get("created") and (trace.get("key"), trace.get("mask")) == (acc.statement_key, acc.number_mask):
+        trace = {}  # the account is as it was ({} and not NULL: NULL marks an import made before this was recorded)
+    batch = ImportBatch(user_id=user.id, bank=parsed.bank, source=source, status="done", account_id=acc.id,
+                        account_before=trace)
     db.add(batch)
     db.flush()
     rules = user_rules(db, user)
@@ -291,7 +303,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
         batch.period_from, batch.period_to = parsed.period_from, parsed.period_to
     elif dates:
         batch.period_from, batch.period_to = min(dates), max(dates)
-    record_statement_checkpoint(db, acc, parsed)
+    record_statement_checkpoint(db, acc, parsed, batch)
     db.flush()
     link_conversions(db, user)
     mark_internal_transfers(db, user)

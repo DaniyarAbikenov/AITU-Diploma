@@ -127,6 +127,13 @@ export const api = {
     m.db.transactions.filter((t) => t.merchant === merchant).forEach((t) => { t.categoryId = categoryId; t.needsReview = false; });
     m.db.rules.push({ id: "r" + Date.now(), merchant, categoryId }); return { ok: true };
   }, body("POST", { merchant, category: categoryId })),
+  /** Accept the shared registry's hint (the category becomes the person's choice) or hide it («Не то»). */
+  answerHint: (id: string, accept: boolean) => call<T.Transaction>("/transactions/" + id + "/hint", () => {
+    const t = m.db.transactions.find((x) => x.id === id);
+    if (t && accept && t.hint) { t.categoryId = t.hint.categoryId; t.needsReview = false; }
+    if (t) t.hint = null;
+    return t as T.Transaction;
+  }, body("POST", { accept })),
   rules: () => call<T.MerchantRule[]>("/merchant-rules", () => m.db.rules),
   deleteRule: (id: string) => call("/merchant-rules/" + id, () => { m.db.rules = m.db.rules.filter((r) => r.id !== id); return { ok: true }; }, { method: "DELETE" }),
   previewStatement: (bank: string, file: File) => {
@@ -139,6 +146,11 @@ export const api = {
     if (file) { const form = new FormData(); form.append("bank", bank); form.append("file", file); form.append("accountId", accountId); init = { method: "POST", body: form }; }
     return call<T.ImportReport>("/imports", () => m.fakeImport(bank), init);
   },
+  /** Uploaded statements, newest first (the mock has none: demo data is not imported). */
+  imports: () => call<T.ImportItem[]>("/imports", () => []),
+  importUndoPreview: (id: string) => call<T.ImportUndo>(`/imports/${id}/undo`, () => ({ operations: 0, edited: 0, linked: 0, transfers: 0, checkpoint: false, removesAccount: false })),
+  /** Undo an import as if the statement was never uploaded; `count` is the number of its operations from the preview. */
+  undoImport: (id: string, count: number) => call<T.ImportUndo>(`/imports/${id}?confirmCount=${count}`, () => ({ operations: 0, edited: 0, linked: 0, transfers: 0, checkpoint: false, removesAccount: false }), { method: "DELETE" }),
   summary: (month: string) => call<T.DashboardSummary>(`/dashboard/summary?month=${month}`, () => m.summary(month)),
   /** Periods of the imported statements by account: the holes between them (the mock has no statements). */
   coverage: () => call<T.Coverage>("/coverage", () => ({ accounts: [], historyDays: 0, needDays: 90, enough: false })),
@@ -170,6 +182,8 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  setSpendStrategy: (strategy: T.SpendStrategyId | null) =>
+    call("/money-plan/strategy", () => m.setSpendStrategy(strategy), body("PUT", { strategy })),
   explain: (id: string, ref?: string | null) => call<T.Explain>(`/explain/${id}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`, () => m.explain(id)),
   cushion: () => call<T.Cushion>("/cushion", () => m.cushion()),
   path: () => call<T.PathState>("/path", () => m.pathState()),
@@ -200,7 +214,7 @@ export const api = {
   decideIncomeAllocation: (id: string, action: "confirm" | "skip" | "done") =>
     call("/income-allocations/" + id, () => { m.db.incomeAllocations.proposals = m.db.incomeAllocations.proposals.filter((p) => p.transactionId !== id); return { ok: true }; }, body("POST", { action })),
   insightSettings: () => call<T.InsightSettings>("/insights/settings", () => m.insightSettings),
-  updateInsightSettings: (patch: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean> }) =>
+  updateInsightSettings: (patch: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean>; reminders?: Record<string, boolean> }) =>
     call<T.InsightSettings>("/insights/settings", () => m.patchInsightSettings(patch), body("PATCH", patch)),
   smartInsights: (surface: "dashboard" | "calendar" | "all" = "dashboard") => call<T.SmartCard[]>(`/insights/smart?surface=${surface}`, () => m.db.smart),
   hideSmart: (key: string) => call("/insights/smart/hide", () => { m.db.smart = m.db.smart.filter((c) => c.key !== key); return { ok: true }; }, body("POST", { key })),
@@ -214,6 +228,7 @@ export const api = {
   calendar: () => call<T.ObligationsCalendar>("/obligations/calendar?months=12", m.calendar),
   dti: () => call<T.DtiPoint[]>("/obligations/dti-history", m.dtiHistory),
   dtiPayments: (month: string) => call<T.DtiPayment[]>(`/obligations/dti-payments?month=${month}`, () => []),
+  loans: () => call<T.Loans>("/loans", () => ({ items: [], debtLeft: null, known: 0, extraThisMonth: 0, unassigned: [] })),
   income: () => call<T.IncomeSource[]>("/income-sources", () => m.db.income),
   decideIncome: (id: string, d: T.Decision) => call<T.IncomeSource>("/income-sources/" + id, () => m.decide(m.db.income, id, d), body("PATCH", d)),
   addIncome: (i: T.IncomeIn) => call<T.IncomeSource>("/income-sources", () => { const n = { ...i, id: "i" + Date.now(), confirmed: true, rejected: false }; m.db.income.push(n); return n; }, body("POST", i)),
@@ -268,6 +283,8 @@ export const q = {
   rules: queryOptions({ queryKey: ["rules"], queryFn: api.rules }),
   summary: (month: string) => queryOptions({ queryKey: ["summary", month], queryFn: () => api.summary(month) }),
   coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),
+  /** Under "transactions": an import or its undo refreshes the list. */
+  imports: queryOptions({ queryKey: ["transactions", "imports"], queryFn: api.imports }),
   monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd }),
   balance: (days: number) => queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days) }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights }),
@@ -277,6 +294,7 @@ export const q = {
   obligationPayments: (id: string) => queryOptions({ queryKey: ["obligations", id, "payments"], queryFn: () => api.obligationPayments(id) }),
   calendar: queryOptions({ queryKey: ["calendar"], queryFn: api.calendar }),
   dti: queryOptions({ queryKey: ["dti"], queryFn: api.dti }),
+  loans: queryOptions({ queryKey: ["loans"], queryFn: api.loans }),
   income: queryOptions({ queryKey: ["income"], queryFn: api.income }),
   receiptCandidates: (id: string, query: string, limit: number) => queryOptions({ queryKey: ["income", id, "candidates", query, limit], queryFn: () => api.receiptCandidates(id, query, limit), placeholderData: keepPreviousData }),
   resilience: queryOptions({ queryKey: ["resilience"], queryFn: api.resilience }),

@@ -11,6 +11,7 @@ const MONEY_KEYS = [
   "balance",
   "txHistory",
   "dti",
+  "loans",
   "smart",
   "insightSettings",
   "insights",

@@ -89,18 +89,8 @@ def sync(db: Session, user: User) -> int:
     if not rules and not links:
         inherit_categories(db, user)
         return 0
-    rejected = {(x.obligation_id, x.transaction_id) for x in links if x.rejected}
     current = {x.transaction_id: x for x in links if not x.rejected and not x.manual}
-    kept = {x.transaction_id for x in links if x.manual}
-    wanted: dict[int, ObligationMatchRule] = {}
-    for t in candidates(db, user) if rules else []:
-        if t.id in kept:
-            continue  # the user's own choice
-        text = normalize(t.merchant)
-        for r in rules:
-            if (r.obligation_id, t.id) not in rejected and matches(r.pattern_key, text):
-                wanted[t.id] = r
-                break
+    wanted, _ambiguous = resolve(db, user, rules, links)
     for tid, link in current.items():
         if tid not in wanted or wanted[tid].obligation_id != link.obligation_id:
             db.delete(link)
@@ -116,6 +106,39 @@ def sync(db: Session, user: User) -> int:
     db.flush()
     inherit_categories(db, user)
     return added
+
+
+def resolve(db: Session, user: User, rules: list[ObligationMatchRule] | None = None,
+            links: list[ObligationLink] | None = None) -> tuple[dict[int, ObligationMatchRule], list[tuple[Transaction, list[int]]]]:
+    """Which rule links each operation, and the operations left for the user: those that fit the masks of several
+    loans and match none of their planned amounts (services/loans.choose). Elsewhere the most specific rule wins."""
+    from app.services import loans
+
+    rules = active_rules(db, user) if rules is None else rules
+    if links is None:
+        links = list(db.scalars(select(ObligationLink).where(ObligationLink.user_id == user.id)))
+    rejected = {(x.obligation_id, x.transaction_id) for x in links if x.rejected}
+    kept = {x.transaction_id for x in links if x.manual}
+    obligations = {o.id: o for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id))} if rules else {}
+    wanted: dict[int, ObligationMatchRule] = {}
+    ambiguous: list[tuple[Transaction, list[int]]] = []
+    for t in candidates(db, user) if rules else []:
+        if t.id in kept:
+            continue  # the user's own choice
+        text = normalize(t.merchant)
+        fit = [r for r in rules if (r.obligation_id, t.id) not in rejected and matches(r.pattern_key, text)]
+        if not fit:
+            continue
+        ids = list(dict.fromkeys(r.obligation_id for r in fit))
+        if len(ids) > 1 and all(loans.is_loan(obligations[i]) for i in ids):
+            o = loans.choose(db, user, t, [obligations[i] for i in ids])
+            if o is None:
+                ambiguous.append((t, ids))
+                continue
+            wanted[t.id] = next(r for r in fit if r.obligation_id == o.id)
+        else:
+            wanted[t.id] = fit[0]
+    return wanted, ambiguous
 
 
 INHERITED = "obligation"  # category_source of a category taken from the linked obligation
@@ -238,9 +261,17 @@ def kzt_minor(db: Session, t: Transaction) -> int | None:
 
 def paid_by_month(db: Session, user: User) -> dict[int, dict[str, int]]:
     """Obligation id -> month -> tenge minor paid by linked operations."""
+    from app.services import loans
+
     out: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for p in paid_links(db, user):
-        out[p.obligation.id][p.month] += kzt_minor(db, p.transaction) or 0
+    links = paid_links(db, user)
+    for p in links:
+        if not loans.is_loan(p.obligation):
+            out[p.obligation.id][p.month] += kzt_minor(db, p.transaction) or 0
+    # a loan's month is paid by the planned parts only: an early repayment does not pay the next instalment
+    for ob_id, months in loans.planned_by_month(loans.allocate(db, user, links)).items():
+        for m, v in months.items():
+            out[ob_id][m] += v
     for o, t in topups(db, user):
         out[o.id][period_of(o.day_of_month, tx_date(t))] += fx.event_kzt(db, tx_amount(t), t.currency, tx_date(t)) or 0
     return out

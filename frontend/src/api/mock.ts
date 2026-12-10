@@ -4,7 +4,7 @@ import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, AccountDeleteChoice, AccountDeleteResult, AccountUsage, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalPatch, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
-  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
+  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, SpendStrategies, SpendStrategyId, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
 import { mockMoney, mockTotals } from "./mock-money";
 
@@ -34,9 +34,30 @@ export const categories: Category[] = [
 ];
 
 const SYSTEM_CATEGORIES = ["income", "transfers", "savings", "other"];
+// the server's default list of necessary categories (backend/app/catalog.ESSENTIAL); the mock keeps the user's switch
+const ESSENTIAL_CATEGORIES = [
+  "food",
+  "transport",
+  "housing",
+  "health",
+  "credit",
+  "taxes",
+  "education",
+];
+const essentialSet: Record<string, boolean> = {};
 const usedCategory = (id: string) => db.transactions.filter((t) => t.categoryId === id).length + db.rules.filter((r) => r.categoryId === id).length;
 export function listCategories(): Category[] {
-  return categories.map((c) => ({ ...c, system: SYSTEM_CATEGORIES.includes(c.id), used: usedCategory(c.id) }));
+  return categories.map(withFlags);
+}
+function withFlags(c: Category): Category {
+  const essentialDefault = ESSENTIAL_CATEGORIES.includes(c.id);
+  return {
+    ...c,
+    system: SYSTEM_CATEGORIES.includes(c.id),
+    used: usedCategory(c.id),
+    essentialDefault,
+    essential: essentialSet[c.id] ?? essentialDefault,
+  };
 }
 export function addCategory(name: string): Category {
   if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) throw new Error(`Категория «${name}» уже есть`);
@@ -44,7 +65,10 @@ export function addCategory(name: string): Category {
   categories.push(c);
   return c;
 }
-export function updateCategory(id: string, p: { name?: string | null; hidden?: boolean }): Category {
+export function updateCategory(
+  id: string,
+  p: { name?: string | null; hidden?: boolean; essential?: boolean | null },
+): Category {
   const c = categories.find((x) => x.id === id)!;
   if (p.name !== undefined) {
     const usual = c.builtinName ?? c.name;
@@ -52,7 +76,9 @@ export function updateCategory(id: string, p: { name?: string | null; hidden?: b
     c.name = p.name ?? usual;
   }
   if (p.hidden !== undefined) c.hidden = p.hidden;
-  return c;
+  if (p.essential === null) delete essentialSet[id];
+  else if (p.essential !== undefined) essentialSet[id] = p.essential;
+  return withFlags(c);
 }
 export function reorderCategories(ids: string[]): Category[] {
   const rank = (c: Category) => { const i = ids.indexOf(c.id); return i < 0 ? ids.length : i; };
@@ -424,13 +450,18 @@ export function cityPrices(city: string): CityPrice[] {
   ].map(([item, unit, p, c]) => ({ item: item as string, unit: unit as string, price: Math.round((p as number) * k), change: c as number }));
 }
 
+/** Demo only (the working mode reads the server's projection): the demo has no history, so the pace is the plan. */
 export function goalProjection(g: Goal): GoalProjection {
   const left = Math.max(0, g.target - g.saved);
-  const months = g.monthly > 0 ? Math.ceil(left / g.monthly) : 999;
-  const eta = new Date(Date.UTC(2026, 9 + months, 1));
+  const months = g.monthly > 0 ? Math.ceil(left / g.monthly) : null;
+  const etaMonth = left === 0 ? "2026-10" : months == null || months > 600 ? null : iso(new Date(Date.UTC(2026, 9 + months, 1))).slice(0, 7);
   const [dy, dm] = g.deadline.split("-").map(Number);
-  const monthsToDeadline = (dy - 2026) * 12 + (dm - 10);
-  return { goalId: g.id, etaMonth: iso(eta).slice(0, 7), requiredMonthly: Math.ceil(left / Math.max(1, monthsToDeadline) / 1000) * 1000, onTrack: iso(eta).slice(0, 7) <= g.deadline };
+  const monthsLeft = Math.max(0, (dy - 2026) * 12 + (dm - 10));
+  return {
+    goalId: g.id, etaMonth, requiredMonthly: Math.ceil(left / Math.max(1, monthsLeft) / 1000) * 1000,
+    onTrack: etaMonth != null && etaMonth <= g.deadline, pace: "planned", paceMonthly: g.monthly, actualMonthly: null,
+    actualMonths: 0, plannedMonthly: g.monthly, monthsLeft, left, reached: left === 0,
+  };
 }
 
 export function fakeImport(bank: string): ImportReport {
@@ -622,8 +653,13 @@ export function deleteAmountRule(type: string, id: string) {
 export const insightSettings: InsightSettings = {
   thresholds: [{ key: "materialityMinor", label: "Минимальная заметная сумма, ₸", unit: "money", value: 5000, default: 5000, isDefault: true }],
   sensitive: [{ id: "K070", title: "Стоимость покупки в рабочих часах", enabled: false }],
+  reminders: [{ id: "K210", title: "Шаг к цели", enabled: true }],
 };
-export function patchInsightSettings(p: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean> }): InsightSettings {
+export function patchInsightSettings(p: { thresholds?: Record<string, number | null>; sensitive?: Record<string, boolean>; reminders?: Record<string, boolean> }): InsightSettings {
+  for (const [k, v] of Object.entries(p.reminders ?? {})) {
+    const x = insightSettings.reminders?.find((y) => y.id === k);
+    if (x) x.enabled = v;
+  }
   for (const [k, v] of Object.entries(p.thresholds ?? {})) {
     const t = insightSettings.thresholds.find((x) => x.key === k);
     if (t) Object.assign(t, v == null ? { value: t.default, isDefault: true } : { value: v, isDefault: false });
@@ -652,6 +688,55 @@ export function moneyPlan(): MoneyPlan {
     needs: db.needs.map((n) => ({ ...n, perDay: n.period === "day" ? n.amount : Math.round(n.amount / 31), perMonth: n.period === "day" ? n.amount * 31 : n.amount })), needToday: db.needs.length ? perDay : null, suggestedDaily: 8_000,
     everyday: { perDay: 7_200, total: 115_200, days: 16, calendarDays: 19, from: AS_OF.slice(0, 8) + "01", to: AS_OF, lastOperation: "2026-10-16", foreign: 4_500, unconverted: 0 }, everydayKnown: db.needs.length > 0,
     setAside: db.setAside ?? { amount: null, free: null, missing: ["needs", "income"], items: [], days: 35, hasTargets: true },
+    // fixed figures: the server computes the paces (services/spend_strategy.py); the mock only keeps their order
+    strategies:
+      s.sts && mockStrategies(Math.max(0, Math.floor(s.sts.safeDaily)), s.sts.days, s.sts.until, perDay),
+  };
+}
+
+let chosenStrategy: SpendStrategyId | null = null;
+export function setSpendStrategy(id: SpendStrategyId | null) {
+  chosenStrategy = id;
+  return { ok: true as const };
+}
+function mockStrategies(max: number, days: number, until: string, needs: number): SpendStrategies {
+  const normal = Math.min(7_200, max),
+    save = Math.min(4_500, normal);
+  const goal = (daily: number) => ({
+    id: "g1",
+    name: "Ноутбук",
+    baseEta: "2027-06",
+    eta: "2027-06",
+    monthsEarlier: 0,
+    extraMonthly: (max - daily) * 30,
+  });
+  return {
+    chosen: chosenStrategy,
+    days,
+    until,
+    historyDays: 75,
+    windowDays: 90,
+    enoughDays: 60,
+    lowData: false,
+    needsPerDay: needs || null,
+    goalReserve: 0,
+    items: [
+      {
+        id: "save",
+        daily: save,
+        source: "history",
+        capped: save < 4_500,
+        goal: { ...goal(save), eta: "2027-03", monthsEarlier: 3 },
+      },
+      {
+        id: "normal",
+        daily: normal,
+        source: "history",
+        capped: normal < 7_200,
+        goal: { ...goal(normal), eta: "2027-05", monthsEarlier: 1 },
+      },
+      { id: "max", daily: max, source: "limit", capped: false, goal: goal(max) },
+    ],
   };
 }
 
@@ -738,6 +823,7 @@ export function updateGoal(id: string, p: GoalPatch) {
   const g = db.goals.find((x) => x.id === id)!;
   if ("accountId" in p) linkGoal(g, p.accountId ?? null);
   Object.assign(g, { name: p.name ?? g.name, target: p.target ?? g.target, monthly: p.monthly ?? g.monthly, deadline: p.deadline ?? g.deadline });
+  if ("why" in p) g.why = p.why?.trim() || null;
   return goalView(g);
 }
 function notLinked(g: Goal) {

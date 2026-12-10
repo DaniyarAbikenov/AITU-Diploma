@@ -61,6 +61,8 @@ class UserOut(BaseModel):
     phone: str | None = None
     language: str = "ru"
     avatar: str | None = None  # data URL of a small image, null = initials
+    # category choices help other people as anonymous hints (services/merchant_hints.py)
+    shareCategoryVotes: bool = True
 
 
 class SessionOut(BaseModel):
@@ -96,6 +98,7 @@ class ProfilePatch(InModel):
     phone: str | None = Field(default=None, max_length=32)
     language: Literal["ru", "kk", "en"] | None = None
     avatar: str | None = Field(default=None, max_length=200_000)  # "" or null removes it
+    shareCategoryVotes: bool | None = None
 
 
 class Ok(BaseModel):
@@ -229,6 +232,8 @@ class CategoryOut(BaseModel):
     system: bool = False  # the app fills it itself: it cannot be hidden
     builtinName: str | None = None  # the usual name of a built-in category the user renamed
     used: int = 0  # operations, rules and payments of this user that name it
+    essential: bool = False  # necessary for the spending strategies ("hard saving" still pays for it), SoT-015
+    essentialDefault: bool = False  # the value before the user switched it
 
 
 class CategoryIn(InModel):
@@ -242,6 +247,12 @@ class CategoryOrderIn(InModel):
 class CategoryPatch(InModel):
     name: str | None = Field(default=None, max_length=80)  # null: the usual name of a built-in category
     hidden: bool | None = None
+    essential: bool | None = None  # null: back to the default
+
+
+class CategoryHintOut(BaseModel):
+    categoryId: str
+    share: float  # of the people who marked this merchant, rounded to 10 %
 
 
 class TransactionOut(BaseModel):
@@ -271,6 +282,13 @@ class TransactionOut(BaseModel):
     goalName: str | None = None
     # imported values when the user corrected them (null = no correction)
     original: dict | None = None
+    # review queue only: what most people choose for this merchant (services/merchant_hints.py). A suggestion:
+    # categoryId above and every total stay as they are until the person accepts it
+    hint: CategoryHintOut | None = None
+
+
+class TxHintIn(InModel):
+    accept: bool  # true: take the hinted category; false: «Не то», hide the hint for this merchant
 
 
 class TransactionEditOut(BaseModel):
@@ -376,6 +394,7 @@ class ImportReportOut(BaseModel):
     # a deposit that expects a top-up every month (services/regular_topup.py): what the user is asked to decide
     goalProposal: GoalProposalOut | None = None
     topupPayment: TopupPaymentOut | None = None
+    hinted: int = 0  # operations of this statement waiting for review that have a hint from other people
 
 
 class CoverageSpan(BaseModel):
@@ -462,6 +481,31 @@ class AccountDeleteOut(BaseModel):
     dissolvedTransfers: int = 0  # moves whose two sides ended on one account: they are plain history now
 
 
+class ImportUndoOut(BaseModel):
+    """What undoing an import removes (services/import_undo.py): shown before, returned after."""
+    operations: int
+    edited: int  # operations the person changed: their changes go too
+    linked: int  # operations tied to a payment, an income, a one-off item or a goal
+    transfers: int  # sides of a transfer pair: the other side stays, without a pair
+    checkpoint: bool  # the balance from the statement header leaves the account
+    removesAccount: bool  # the import created the account and nothing else is in it
+    legacy: bool = False  # made before 2026-12-10: check the account's balance and link after undoing
+
+
+class ImportItemOut(BaseModel):
+    """One uploaded statement, for «Загруженные выписки»."""
+    id: str
+    bank: str
+    source: str
+    accountId: str | None = None
+    accountName: str | None = None
+    periodFrom: str | None = None
+    periodTo: str | None = None
+    parsed: int  # operations it added
+    duplicates: int = 0
+    createdAt: str
+
+
 class ImportJsonIn(InModel):
     bank: str
 
@@ -480,6 +524,7 @@ class DashboardSummaryOut(BaseModel):
     net: int | float
     prevExpense: int | float
     prevIncome: int | float = 0
+    debtExtra: int | float = 0  # early loan repayments of the month: not in expense (services/loans, SoT-014)
     topCategories: list[TopCategory]
 
 
@@ -732,7 +777,9 @@ class ObligationOut(BaseModel):
     rejected: bool = False
     detected: bool = False  # found in a statement (a proposal to confirm); false = the user entered it
     categoryId: str | None = None
-    debtLeft: int | float | None = None
+    debtLeft: int | float | None = None  # the debt as typed on `debtLeftOn`; the debt left now is GET /loans
+    debtLeftOn: str | None = None
+    principal: int | float | None = None  # loans: the amount borrowed
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
     currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
@@ -757,6 +804,8 @@ class ObligationIn(InModel):
     startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    debtLeftOn: IsoDate | None = None  # the day the debt was true; today when not sent
+    principal: float | None = Field(default=None, gt=0, le=1e12)  # loans: the amount borrowed
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
     currency: Currency = "KZT"
@@ -772,6 +821,8 @@ class ObligationPatch(InModel):
     startsAt: Month | None = None
     category: str | None = None
     debtLeft: float | None = Field(default=None, ge=0, le=1e12)
+    debtLeftOn: IsoDate | None = None  # the day the debt was true; a changed debt without it is true today
+    principal: float | None = Field(default=None, gt=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     currency: Currency | None = None
@@ -873,6 +924,7 @@ class DtiPointOut(BaseModel):
     month: str
     dti: float | None
     debt: int | float = 0
+    extra: int | float = 0  # early loan repayments of the month: not in `debt` (services/loans, SoT-014)
     income: int | float = 0
     expectedIncome: int | float | None = None
     incomeSource: Literal["operations"] = "operations"
@@ -889,6 +941,57 @@ class TxTotalsOut(BaseModel):
     expense: int | float = 0
     own: int | float = 0
     unconverted: int = 0  # operations in a currency without any rate: not in the sums
+    debtExtra: int | float = 0  # early loan repayments: not in expense (SoT-014)
+
+
+class LoanPaymentOut(BaseModel):
+    transactionId: str
+    date: str
+    merchant: str
+    month: str  # the loan month it belongs to
+    paid: int | float  # tenge
+    planned: int | float  # of it: the planned payment
+    extra: int | float  # of it: early repayment
+
+
+class LoanOut(BaseModel):
+    """A loan or an instalment (services/loans): every figure in tenge, computed by the server."""
+    id: str
+    name: str
+    kind: Literal["credit", "installment"]
+    confirmed: bool
+    payment: int | float  # the planned payment of the current month
+    dayOfMonth: int
+    principal: int | float | None = None
+    interestRate: float | None = None
+    debtTyped: int | float | None = None  # the checkpoint
+    debtTypedOn: str | None = None
+    debtLeft: int | float | None = None  # now; None without a checkpoint
+    debtEstimated: bool = False  # interest estimated from the rate
+    plannedPaid: int | float = 0  # since the checkpoint
+    extraPaid: int | float = 0  # since the checkpoint
+    interest: int | float = 0  # estimated interest since the checkpoint
+    extraThisMonth: int | float = 0
+    extraTotal: int | float = 0  # all linked history
+    endsAt: str | None = None
+    closesAt: str | None = None  # projected month of the last planned payment at the current debt
+    payments: list[LoanPaymentOut] = []  # newest first, at most 24
+
+
+class UnassignedLoanPaymentOut(BaseModel):
+    transactionId: str
+    date: str
+    merchant: str
+    amount: int | float  # tenge
+    loans: list[str]  # ids of the loans whose masks it fits
+
+
+class LoansOut(BaseModel):
+    items: list[LoanOut]
+    debtLeft: int | float | None = None  # sum of the known debts
+    known: int = 0  # loans with a known debt
+    extraThisMonth: int | float = 0
+    unassigned: list[UnassignedLoanPaymentOut] = []
 
 
 class DtiPaymentOut(BaseModel):
@@ -1111,6 +1214,7 @@ class GoalIn(InModel):
     monthly: float = Field(ge=0, le=MAX_MONEY, default=0)
     deadline: Month
     accountId: str | None = Field(default=None, max_length=20)  # where the money lies: saved = its balance
+    why: str | None = Field(default=None, max_length=140)  # «зачем эта цель», personal, empty = not given
 
 
 class GoalPatch(InModel):
@@ -1120,13 +1224,23 @@ class GoalPatch(InModel):
     monthly: float | None = Field(default=None, ge=0, le=MAX_MONEY)
     deadline: Month | None = None
     accountId: str | None = Field(default=None, max_length=20)
+    why: str | None = Field(default=None, max_length=140)  # null or "" clears it
 
 
 class GoalProjectionOut(BaseModel):
+    """From services/goals.outlook only (SoT-013): nothing here is computed in the router or on the screen."""
     goalId: str
-    etaMonth: str
-    requiredMonthly: int | float
+    etaMonth: str | None  # month the target is reached at the pace; null: the pace is 0, no date is made up
+    requiredMonthly: int | float  # a month to reach the target by the deadline, rounded up to 1 000 ₸
     onTrack: bool
+    pace: Literal["actual", "planned"] = "planned"  # actual: average of the last full months; planned: monthly plan
+    paceMonthly: int | float = 0
+    actualMonthly: int | float | None = None  # null: less than one full month of history
+    actualMonths: int = 0
+    plannedMonthly: int | float = 0
+    monthsLeft: int = 0
+    left: int | float = 0
+    reached: bool = False
 
 
 class GoalContributionIn(InModel):
@@ -1166,6 +1280,7 @@ class GoalOut(BaseModel):
     accountKind: str | None = None
     accountCurrency: str | None = None
     accountBalanceAsOf: str | None = None  # date of the balance; null for a linked goal: the balance is unknown
+    why: str | None = None  # the user's own words, personal
 
 
 class PathSettingsIn(InModel):

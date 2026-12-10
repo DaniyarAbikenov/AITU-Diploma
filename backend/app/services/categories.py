@@ -4,7 +4,7 @@ import uuid
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.catalog import CATEGORIES
+from app.catalog import CATEGORIES, ESSENTIAL
 from app.core.errors import ApiError
 from app.models import Category, CategoryPref, MerchantRule, Obligation, PlannedPayment, Transaction
 
@@ -44,6 +44,23 @@ def reorder(db: Session, user_id: int, ids: list[str]) -> None:
 
 def prefs(db: Session, user_id: int) -> dict[str, CategoryPref]:
     return {p.category_id: p for p in db.scalars(select(CategoryPref).where(CategoryPref.user_id == user_id))}
+
+
+def essential_default(category_id: str) -> bool:
+    """Necessary by default: the built-in ones in catalog.ESSENTIAL; own categories start as "by choice"."""
+    return category_id in ESSENTIAL
+
+
+def essential_ids(db: Session, user_id: int) -> set[str]:
+    """The categories this user counts as necessary (SoT-015): the default unless they switched it. The one answer the
+    spending strategies and the category register read."""
+    mine = prefs(db, user_id)
+    out = set()
+    for c in rows(db, user_id):
+        own = mine[c.id].essential if c.id in mine else None
+        if (essential_default(c.id) if own is None else own):
+            out.add(c.id)
+    return out
 
 
 def names(db: Session, user_id: int) -> dict[str, str]:
@@ -94,8 +111,10 @@ def create(db: Session, user_id: int, name: str) -> Category:
     return c
 
 
-def change(db: Session, user_id: int, c: Category, sent: set[str], name: str | None, hidden: bool | None) -> None:
-    """Rename or hide. For a built-in category the change is the user's own and null brings the usual name back."""
+def change(db: Session, user_id: int, c: Category, sent: set[str], name: str | None, hidden: bool | None,
+           essential: bool | None = None) -> None:
+    """Rename, hide, or mark necessary / by choice. For a built-in category the change is the user's own and null brings
+    the usual name back; for the flag, null (or the default value) brings the default back."""
     if hidden and c.id in SYSTEM:
         raise ApiError(422, "Эту категорию приложение заполняет само: её нельзя скрыть")
     pref = prefs(db, user_id).get(c.id)
@@ -110,6 +129,8 @@ def change(db: Session, user_id: int, c: Category, sent: set[str], name: str | N
             c.name = _free_name(db, user_id, name or "", keep=c.id)
     if hidden is not None:
         pref.hidden = hidden
+    if "essential" in sent:
+        pref.essential = None if essential is None or essential == essential_default(c.id) else essential
     db.flush()
 
 

@@ -49,6 +49,7 @@ class GoalView:
     account_id: int | None = None
     account: object | None = None
     balance_as_of: str | None = None
+    outlook: object | None = None  # services/goals.Outlook: pace, date and monthly amount, the same as /goals (SoT-013)
 
 
 @dataclass
@@ -144,8 +145,9 @@ class Snapshot:
         for g in self.db.scalars(select(Goal).where(Goal.user_id == self.user.id).order_by(Goal.id)):
             lk = goal_svc.linked(self.db, g, self.as_of)
             known = lk is not None and lk.balance_minor is not None
+            o = goal_svc.outlook(self.db, g, self.as_of, lk=lk)
             out.append(GoalView(id=g.id, user_id=g.user_id, name=g.name, target_minor=g.target_minor,
-                                saved_minor=lk.balance_minor if known else g.saved_minor, monthly_minor=g.monthly_minor,
+                                saved_minor=o.saved_minor, monthly_minor=g.monthly_minor, outlook=o,
                                 deadline=g.deadline, recorded_minor=g.saved_minor,
                                 account_id=lk.account.id if lk is not None else None,
                                 account=lk.account if lk is not None else None,
@@ -202,7 +204,14 @@ class Snapshot:
         from app.services import analytics
 
         v = self.tenge(t)
-        return None if v is None else analytics.spending(t.user_kind, v, t.savings_topup)
+        return None if v is None else analytics.spending(t.user_kind, v, t.savings_topup, self.debt_extra.get(t.id, 0))
+
+    @cached_property
+    def debt_extra(self) -> dict[int, int]:
+        """Transaction id -> its early loan repayment part in tenge minor (services/analytics.debt_extra)."""
+        from app.services import analytics
+
+        return analytics.debt_extra(self.db, self.user)
 
     @cached_property
     def essential(self) -> basis_svc.Essential:

@@ -12,3 +12,18 @@ export function reviewReasonText(
     return ru.tools.reasonAmbiguous(names.join(", "));
   return ru.tools.reasonUnknown;
 }
+
+/** The chip of the shared registry's hint, in words; null without a hint. The server decides whether there is one
+ * (thresholds, exclusions, the person's own rule): the screen only names it. */
+export function hintText(
+  tx: Pick<Transaction, "needsReview" | "hint">,
+  nameOf: (categoryId: string) => string,
+): { label: string; tip: string; name: string } | null {
+  if (!tx.needsReview || !tx.hint) return null;
+  const name = nameOf(tx.hint.categoryId);
+  return {
+    name,
+    label: ru.tools.hint(name),
+    tip: ru.tools.hintTip(Math.round(tx.hint.share * 100)),
+  };
+}

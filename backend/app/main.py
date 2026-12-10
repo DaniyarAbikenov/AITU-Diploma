@@ -39,7 +39,7 @@ from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
 from app.services import admin_bootstrap
 from app.services import imports as imports_svc
-from app.services import matching, nbk, price_stats
+from app.services import loans, matching, nbk, price_stats, spend_strategy
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)
@@ -90,8 +90,10 @@ async def lifespan(_: FastAPI):
         else:
             ensure_reference_data(db)
         matching.backfill_inherited_categories(db)  # after the reference data: the "taxes" category must exist
+        loans.backfill_checkpoints(db)  # debts typed before the day was kept: true from the upgrade on
         admin_bootstrap.bootstrap_from_env(db)
         catalog_loader.load_at_startup(db)
+        spend_strategy.ensure_variables(db)  # strategy.* defaults, visible in /admin (SoT-015)
     tasks = [asyncio.create_task(loop()) for enabled, loop in
              ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop)) if enabled]
     yield

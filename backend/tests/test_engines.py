@@ -85,9 +85,9 @@ def test_no_data_does_not_crash():
 
 
 def test_goal_projection():
-    p = goal_svc.projection(target=1_000_000, saved=400_000, monthly=100_000, deadline="2027-03", as_of=AS_OF)
-    assert p["etaMonth"] == "2027-04" and p["onTrack"] is False and p["requiredMonthly"] == 120_000
-    assert goal_svc.projection(1_000_000, 400_000, 100_000, "2027-06", AS_OF)["onTrack"] is True
+    p = goal_svc.reach(1_000_000_00, 400_000_00, 100_000_00, "2027-03", AS_OF)
+    assert p["eta_month"] == "2027-04" and p["on_track"] is False and p["required_minor"] == 120_000_00
+    assert goal_svc.reach(1_000_000_00, 400_000_00, 100_000_00, "2027-06", AS_OF)["on_track"] is True
 
 
 NBK_XML = """<?xml version="1.0" encoding="utf-8"?><rates><item><title>USD</title><pubDate>20.10.2026</pubDate>

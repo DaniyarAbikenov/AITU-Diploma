@@ -44,9 +44,13 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /auth/session`<br>`POST /auth/cookie`<br>`POST /auth/back` | остаются в v1 | — | сессия в httpOnly-cookie (ADR-0005): CSRF-токен сессии, перенос старого Bearer-входа в cookie, возврат администратора после входа от имени | — | — |
 | `GET /auth/sessions`<br>`POST /auth/sessions/others`<br>`POST /auth/sessions/all`<br>`DELETE /auth/sessions/{session_id}` | остаются в v1 | — | список своих сессий и их завершение (профиль → «Безопасность»); второй фактор не реализован | — | — |
 | `GET /coverage` | остаётся в v1 | — | покрытие выписками по счетам: пропуски между периодами импортов, «тихие» отрезки, короткая история (2026-12-10); там же добавлены поля v1: `reviewReason`/`reviewCandidates` у операции, `skipped`/`duplicates` в отчёте импорта, `prevIncome` в `/dashboard/summary` | вместе с импортом | S |
+| `GET /imports` | остаётся в v1 | — | список загруженных выписок для блока «Загруженные выписки» в «Операциях» (2026-12-10, SoT-017) | вместе с импортом | S |
+| `GET /imports/{import_id}/undo` | остаётся в v1 | — | что уйдёт при отмене импорта: операции, правленные, связанные, переводы, остаток из выписки, счёт (SoT-017) | вместе с импортом | S |
+| `DELETE /imports/{import_id}` | остаётся в v1 | — | отмена импорта целиком, `confirmCount` = число его операций; после неё выписку можно загрузить в правильный счёт без дублей (SoT-017) | вместе с импортом | S |
 | `GET /forecast/month-end` (поля) | остаётся в v1 | — | 2026-12-10: `basis` (`history` — траты из истории операций с полосой 10–90 %; `stated` — по ежедневным потребностям, пока истории меньше 14 дней, полосы нет), `creditSoFar`/`prevCredit` — сколько из трат месяца ушло на кредиты и рассрочки (с досрочными погашениями) | — | — |
 | `PUT /categories/order` | остаётся в v1 | — | личный порядок категорий в списках (профиль → «Категории») | — | — |
 | `POST /imports` (отчёт), `GET /obligations` | остаются в v1 | — | депозит, который нужно пополнять каждый месяц (Отбасы банк, 2026-12-10): в отчёте импорта `notes` (начисленное за год вознаграждение), `goalProposal` (цель для депозита), `topupPayment` (предложенный платёж-пополнение); у платежа вид `savings`, поля `accountId` и `amountEstimated` («уточните сумму»), см. SoT-012 | вместе с импортом | S |
+| `GET /goals`, `POST /goals`, `PATCH /goals/{id}` (поля) | остаются в v1 | — | планирование будущего (2026-12-10, SoT-013): `why` у цели (личное «зачем», до 140 символов, `null`/пусто — нет); `projection` из одного владельца `goals.outlook`: `etaMonth` теперь **может быть `null`** (темп 0 — дата не определена), новые `pace` (`actual`/`planned`), `paceMonthly`, `actualMonthly`, `actualMonths`, `plannedMonthly`, `monthsLeft`, `left`, `reached`. `GET/PATCH /insights/settings`: список `reminders` (напоминания, включены по умолчанию) | — | S |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
 | `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |
@@ -91,12 +95,14 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `PATCH /me` | `PATCH /profile` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `GET /merchant-rules` | `GET /merchant-rules` | implemented | единицы, обёртка meta | 2 | S |
 | `DELETE /merchant-rules/{rule_id}` | `DELETE /merchant-rules/{id}` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
-| `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге | 3 | L |
+| `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге. С 2026-12-10 в v1 есть `strategies` — три темпа трат поверх лимита (SoT-015; `windowDays` и `enoughDays` — окно и порог «мало данных» из системных переменных), в v2 места пока нет | 3 | L |
+| `PUT /money-plan/strategy` | остаётся в v1 | — | выбранная стратегия трат («Жёстко экономить», «Нормальный темп», «Шиковать»; null — не выбрана), ни одно число от неё не меняется (SoT-015, 2026-12-10) | позже | S |
 | `GET /obligations` | `GET /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
 | `POST /obligations` | `POST /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
 | `GET /obligations/calendar` | `GET /cashflow` | partial | дневной прогноз без плана; календарь — месячный агрегат | 3 | L |
 | `GET /obligations/dti-history` | `GET /debts/dti-history` | implemented | единицы, обёртка meta | позже | S |
 | `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
+| `GET /loans` | `GET /debts/loans` | partial | кредиты и рассрочки (SoT-014): остаток долга, плановая и досрочная части платежей, платежи, ждущие выбора кредита; суммы в тенге, без обёртки meta | позже | M |
 | `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
 | `POST /obligations/match-preview` | `POST /recurring-rules/match-preview` | implemented | единицы, обёртка meta | 3 | S |
 | `GET /savings-masks` | `GET /savings-masks` | implemented | обёртка meta | 3 | S |
@@ -142,6 +148,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /transactions/bulk-categorize` | `POST /transactions/bulk-categorize` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `DELETE /transactions/{tx_id}` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |
 | `PATCH /transactions/{tx_id}` | `POST /transactions/{id}/corrections`<br>`PATCH /transactions/{id}/classification` | partial<br>implemented | нет причины, автора и expectedVersion | 2 | M |
+| `POST /transactions/{tx_id}/hint` | `PATCH /transactions/{id}/classification` | partial | подсказка общего реестра (SoT-016): принять = категория, выбранная человеком; «Не то» скрывает подсказку продавца. В v2 нет поля `hint` у операции и отдельного ответа «Не то» | 2 | S |
 | `GET /transactions/{tx_id}/history` | `GET /transactions/{id}/history` | partial | нет автора и причины | 2 | M |
 | `PATCH /transactions/{tx_id}/kind` | `PATCH /transactions/{id}/classification` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `POST /transactions/{tx_id}/restore` | `POST /transactions/{id}/reversal` | partial | отметка voided вместо компенсирующей проводки; ручная операция удаляется физически | 2 | L |

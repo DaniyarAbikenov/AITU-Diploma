@@ -353,6 +353,7 @@ function ItemBody({
         <p className="nav-small">
           {t.review(r.needsReview)} · {t.period(formatDay(r.period.from), formatDay(r.period.to))}
         </p>
+        {!!r.hinted && <p className="nav-small">{t.hinted(r.hinted)}</p>}
         {!!r.parsed && !!r.duplicates && <p className="nav-small">{t.duplicates(r.duplicates)}</p>}
         {!!r.skipped && <p className="nav-small nav-danger">{t.skipped(r.skipped)}</p>}
         {r.warnings?.map((w) => (

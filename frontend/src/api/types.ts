@@ -13,8 +13,9 @@ export interface User {
   mustChangePassword?: boolean;
   /** Contact phone, interface language and a small avatar (data URL; null = initials). */
   phone?: string | null; language?: "ru" | "kk" | "en"; avatar?: string | null;
+  /** the person's category choices help others as anonymous hints */ shareCategoryVotes?: boolean;
 }
-export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours" | "phone" | "language" | "avatar" | "tourDone">>;
+export type ProfilePatch = Partial<Pick<User, "name" | "city" | "timezone" | "plannedIncome" | "essentialExpenses" | "workHours" | "phone" | "language" | "avatar" | "tourDone" | "shareCategoryVotes">>;
 /** One place where the person is signed in; `current` is this browser. */
 export interface AuthSessionInfo { id: string; device: string | null; createdAt: string; expiresAt: string; current: boolean }
 export type AccountKind = "current" | "savings" | "deposit" | "cash";
@@ -52,9 +53,21 @@ export interface TransferCandidate { outId: string; inIds: string[] }
 export interface Checkpoint { id: string; accountId: string; balance: number; asOf: string; source: "manual" | "statement" }
 export type TxKind = "expense" | "income" | "income_salary" | "income_other" | "income_interest" | "transfer_own" | "transfer_third_party";
 
-export interface Category { id: string; name: string; color: string; custom?: boolean; hidden?: boolean; system?: boolean; builtinName?: string | null; used?: number }
-export interface CategoryPatch { name?: string | null; hidden?: boolean }
+export interface Category { id: string; name: string; color: string; custom?: boolean; hidden?: boolean; system?: boolean; builtinName?: string | null; used?: number;
+  /** Necessary for the spending strategies ("hard saving" still pays for it); `essentialDefault` is the value before the user switched it (SoT-015). */
+  essential?: boolean;
+  essentialDefault?: boolean;
+}
+/** `essential: null` brings the default back. */
+export interface CategoryPatch {
+  name?: string | null;
+  hidden?: boolean;
+  essential?: boolean | null;
+}
+/** What most people choose for this merchant (shared registry, SoT-016). A suggestion: it changes nothing until accepted. */
+export interface CategoryHint { categoryId: string; /** of the people who marked the merchant, rounded to 10 % */ share: number }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
+  /** review queue only: the hint of the shared registry; the server decides when there is one */ hint?: CategoryHint | null;
   id: string; date: string; amount: number; currency: string;
   merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; /** why it is in the review queue */ reviewReason?: "unknown" | "ambiguous" | null; /** ambiguous: the categories that fit, the suggested one first */ reviewCandidates?: string[]; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
@@ -82,12 +95,26 @@ export interface TxQuery { from?: string; to?: string; account?: string; bank?: 
 export interface AccountUsage { operations: number; transferLegs: number; imports: number; plannedPayments: number; shares: number; checkpoints: number; goalMoves: number }
 /** What to do with the operations of a deleted account: keep them without an account, move them, or delete them (the number is confirmed). */
 export type AccountDeleteChoice = { operations: "detach" } | { operations: "move"; moveTo: string } | { operations: "delete"; confirmCount: number };
+/** One uploaded statement (GET /imports): «Загруженные выписки» in Operations. */
+export interface ImportItem {
+  id: string; bank: string; source: string; accountId: string | null; accountName: string | null;
+  periodFrom: string | null; periodTo: string | null; /** operations it added */ parsed: number; duplicates: number;
+  createdAt: string;
+}
+/** What undoing an import removes (GET /imports/{id}/undo, DELETE /imports/{id}). */
+export interface ImportUndo {
+  operations: number; /** the person changed them */ edited: number; /** tied to a payment, an income or a goal */ linked: number;
+  /** sides of a transfer pair: the other side stays */ transfers: number; /** the balance from the statement leaves */ checkpoint: boolean;
+  /** the import created the account and nothing else is in it */ removesAccount: boolean;
+  /** made before 2026-12-10: the balance and the account link are put back by a rule, worth checking */ legacy?: boolean;
+}
 export interface AccountDeleteResult { operations: number; mode: "none" | "detach" | "move" | "delete"; dissolvedTransfers: number }
 
 export interface ImportReport { id: string; status: "processing" | "done" | "failed"; parsed: number; needsReview: number; period: { from: string; to: string }; bank: string; warnings?: string[]; /** rows that could not be imported (named in warnings) */ skipped?: number; /** rows loaded before */ duplicates?: number; accountId?: string | null; accountName?: string | null;
   /** information from the statement that is not a problem (interest accrued for the year) */ notes?: string[];
   /** a deposit that expects a top-up every month: a goal to tie to it and the top-up as a payment of the plan */
-  goalProposal?: GoalProposal | null; topupPayment?: TopupPayment | null }
+  goalProposal?: GoalProposal | null; topupPayment?: TopupPayment | null;
+  /** operations waiting for review that have a hint from other people */ hinted?: number }
 /** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
 export interface GoalProposal { accountId: string; accountName: string; name: string; goalId?: string | null; goalName?: string | null }
 /** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */
@@ -132,7 +159,7 @@ export interface ForecastQuality {
   intervalCoverage: Record<string, number>;
 }
 
-export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; prevIncome?: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
+export interface DashboardSummary { month: string; income: number; expense: number; net: number; prevExpense: number; prevIncome?: number; debtExtra?: number; topCategories: { categoryId: string; amount: number; prev: number }[] }
 
 export interface Insight { id: string; status: Status; title: string; why: string; action: string; to: string }
 
@@ -155,21 +182,32 @@ export type PaymentStatus = "paid" | "marked" | "partial" | "unpaid" | "unknown"
 export interface PaymentHistoryMonth { month: string; coveredDays: number; items: { obligationId: string; name: string; date: string; amount: number; paid: number; left: number; status: PaymentStatus }[] }
 export interface LinkCandidates { total: number; items: MatchPreview["items"] }
 export interface ObligationPayment { transactionId: string; date: string; amount: number; currency: string; merchant: string; month: string; pattern?: string | null; rejected: boolean; manual?: boolean }
-export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax" | "education" | "savings"; currency?: Currency; rate?: number; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; interestRate?: number | null;
+export interface Obligation { rule?: RuleInfo | null; matchRules?: MatchRule[]; linkedOperations?: number; markedPaid?: string[]; paidByMonth?: Record<string, number>; leftByMonth?: Record<string, number>; startsAt?: string | null; baseAmount?: number; amountHistory?: { from: string; amount: number }[]; id: string; name: string; kind: "credit" | "installment" | "rent" | "subscription" | "utility" | "tax" | "education" | "savings"; currency?: Currency; rate?: number; subItems?: { name: string; amount: number }[] | null; amount: number; dayOfMonth: number; endsAt?: string | null; confirmed: boolean; rejected?: boolean; detected?: boolean; categoryId?: string | null; debtLeft?: number | null; /** the day `debtLeft` was typed for; GET /loans has the debt left now */ debtLeftOn?: string | null; principal?: number | null; interestRate?: number | null;
   /** savings: the own account it tops up (its top-ups pay the month) */ accountId?: string | null;
   /** the amount was guessed from irregular top-ups: «уточните сумму» */ amountEstimated?: boolean }
-export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { currency?: Currency; endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
+export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & { currency?: Currency; endsAt?: string | null; startsAt?: string | null; category?: string | null; debtLeft?: number | null; debtLeftOn?: string; principal?: number | null; interestRate?: number | null; subItems?: { name: string; amount: number }[] | null };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar { months: { month: string; credit: number; installment: number; regular: number }[]; income: number }
 /** dti is null when the month has no usable income (no income, or far below the confirmed expected one). */
 export interface DtiPoint {
   month: string; dti: number | null; debt?: number; income?: number; expectedIncome?: number | null;
+  /** early loan repayments of the month: not in `debt` */ extra?: number;
   incomeSource?: "operations"; status?: "ok" | "no_income" | "incomplete_income" | "check"; payments?: number;
   /** The server's level of `dti` (services/dti), null without a ratio; the thresholds it uses. */
   level?: "ok" | "warn" | "risk" | null; okBelow?: number; riskFrom?: number;
 }
 /** Income, spending and own moves of the operations a list shows (GET /transactions/totals, same filters). */
-export interface TxTotals { income: number; expense: number; own: number; unconverted: number }
+export interface TxTotals { income: number; expense: number; own: number; unconverted: number; /** early loan repayments: not in expense */ debtExtra?: number }
+/** Loans and instalments (GET /loans, services/loans): every figure is the server's, in tenge. */
+export interface LoanPayment { transactionId: string; date: string; merchant: string; month: string; paid: number; planned: number; extra: number }
+export interface Loan {
+  id: string; name: string; kind: "credit" | "installment"; confirmed: boolean; payment: number; dayOfMonth: number;
+  principal?: number | null; interestRate?: number | null; debtTyped?: number | null; debtTypedOn?: string | null;
+  debtLeft?: number | null; debtEstimated?: boolean; plannedPaid: number; extraPaid: number; interest: number;
+  extraThisMonth: number; extraTotal: number; endsAt?: string | null; closesAt?: string | null; payments: LoanPayment[];
+}
+export interface UnassignedLoanPayment { transactionId: string; date: string; merchant: string; amount: number; loans: string[] }
+export interface Loans { items: Loan[]; debtLeft?: number | null; known: number; extraThisMonth: number; unassigned: UnassignedLoanPayment[] }
 export interface DtiPayment { id: string; date: string; merchant: string; amount: number }
 
 export interface IncomeSource {
@@ -228,10 +266,29 @@ export interface Goal {
   accountCurrency?: AccountCurrency | null;
   /** Date of the balance behind `saved`; null on a linked goal means the balance is unknown. */
   accountBalanceAsOf?: string | null;
+  /** «Зачем эта цель» in the user's words: personal, only the owner gets it (staff get null). */
+  why?: string | null;
 }
-export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & { accountId?: string | null };
+export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & { accountId?: string | null; why?: string | null };
 export interface ContributionIn { amount: number; date: string; note?: string | null }
-export interface GoalProjection { goalId: string; etaMonth: string; requiredMonthly: number; onTrack: boolean }
+/** From the server's one owner (services/goals.outlook, SoT-013): the screen shows these fields, it does not compute them. */
+export interface GoalProjection {
+  goalId: string;
+  /** Month the target is reached at the pace; null: the pace is 0, no date. */
+  etaMonth: string | null;
+  /** A month to reach the target by the deadline, rounded up to 1 000 ₸. */
+  requiredMonthly: number;
+  onTrack: boolean;
+  /** actual: average real inflow of the last full months; planned: the monthly amount the user planned. */
+  pace?: "actual" | "planned";
+  paceMonthly?: number;
+  actualMonthly?: number | null;
+  actualMonths?: number;
+  plannedMonthly?: number;
+  monthsLeft?: number;
+  left?: number;
+  reached?: boolean;
+}
 
 export interface MerchantRule { id: string; merchant: string; categoryId: string; kind?: TxKind | null }
 
@@ -246,6 +303,8 @@ export interface SmartCard {
 export interface InsightSettings {
   thresholds: { key: string; label: string; unit: "money" | "share" | "days" | "months"; value: number; default: number; isDefault: boolean }[];
   sensitive: { id: string; title: string; enabled: boolean }[];
+  /** Reminders: on by default, the user can turn them off. */
+  reminders?: { id: string; title: string; enabled: boolean }[];
 }
 
 export interface SplitItem { type: "tax" | "reserve" | "goal"; id: string | null; name: string; amount: number;
@@ -272,6 +331,43 @@ export interface MoneyPlan {
   everyday: { perDay: number; total: number; days: number; calendarDays: number; from: string; to: string; lastOperation: string | null; foreign: number; unconverted: number } | null;
   everydayKnown: boolean;
   setAside: { amount: number | null; free: number | null; missing: ("accounts" | "needs" | "income")[]; items: SplitItem[]; days: number; hasTargets: boolean };
+  /** The three spending paces on top of the limit (server: services/spend_strategy.py, SoT-015); null = no limit. */
+  strategies: SpendStrategies | null;
+}
+export type SpendStrategyId = "save" | "normal" | "max";
+/** Everyday spending per day, needs included, over the limit's horizon. max >= normal >= save always. */
+export interface SpendStrategies {
+  chosen: SpendStrategyId | null;
+  days: number;
+  until: string;
+  /** Days of the last `windowDays` the statements and operations cover; `lowData` below `enoughDays`. */
+  historyDays: number;
+  /** The history window and the "мало данных" threshold: system variables the admin sets (defaults 90 and 60). */
+  windowDays: number;
+  enoughDays: number;
+  lowData: boolean;
+  needsPerDay: number | null;
+  /** Set aside over the horizon for the planned goal contributions: `max` keeps it. */
+  goalReserve: number;
+  items: SpendPreset[];
+}
+export interface SpendPreset {
+  id: SpendStrategyId;
+  /** null = no history and no stated needs. */
+  daily: number | null;
+  /** limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by. */
+  source: "limit" | "history" | "stated" | "none";
+  /** The habit is above what the next pace up allows: cut to it. */
+  capped: boolean;
+  /** The nearest open goal: dates with the planned contribution (`baseEta`) and with `extraMonthly` on top. null = never. */
+  goal: {
+    id: string;
+    name: string;
+    baseEta: string | null;
+    eta: string | null;
+    monthsEarlier: number | null;
+    extraMonthly: number;
+  } | null;
 }
 export interface AllocationRule { name: string; kind: "tax" | "reserve" | "goals"; mode: "percent" | "fixed"; value: number }
 export interface IncomeAllocations {

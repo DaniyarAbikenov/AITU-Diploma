@@ -58,6 +58,7 @@ export function GoalForm({
             saved: accountId ? 0 : Number(f.get("saved") || 0),
             monthly: Number(f.get("monthly") || 0),
             deadline: String(f.get("deadline")),
+            why: String(f.get("why") ?? "").trim() || null,
             ...(accountId ? { accountId } : {}),
           });
         }}
@@ -91,6 +92,7 @@ export function GoalForm({
           {t.deadline}
           <input name="deadline" type="month" required min={today.slice(0, 7)} />
         </label>
+        <WhyField />
         <div className="nav-actions">
           <button className="nav-primary" disabled={add.isPending}>
             {ru.common.save}
@@ -108,5 +110,66 @@ export function GoalForm({
         )}
       </form>
     </>
+  );
+}
+
+/** «Зачем эта цель»: one phrase in the user's own words, optional, seen only by them. */
+function WhyField({ defaultValue = "" }: { defaultValue?: string }) {
+  return (
+    <label className="nav-field">
+      {t.why}
+      <input
+        name="why"
+        maxLength={140}
+        defaultValue={defaultValue}
+        placeholder={t.whyPlaceholder}
+      />
+      <small className="nav-small">{t.whyHint}</small>
+    </label>
+  );
+}
+
+/** Change or clear the «зачем» of an existing goal (an empty field clears it). */
+export function GoalWhyForm({
+  goal,
+  notify,
+  onDone,
+}: {
+  goal: { id: string; why?: string | null };
+  notify: (m: string) => void;
+  onDone: () => void;
+}) {
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: (why: string | null) => api.updateGoal(goal.id, { why }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["goals"] });
+      notify(t.whySaved);
+      onDone();
+    },
+  });
+  return (
+    <form
+      className="nav-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate(String(new FormData(e.currentTarget).get("why") ?? "").trim() || null);
+      }}
+    >
+      <WhyField defaultValue={goal.why ?? ""} />
+      <div className="nav-actions">
+        <button className="nav-primary" disabled={save.isPending}>
+          {ru.common.save}
+        </button>
+        <button type="button" className="nav-secondary" onClick={onDone}>
+          {ru.common.cancel}
+        </button>
+      </div>
+      {save.isError && (
+        <p className="nav-error" role="alert">
+          {save.error.message}
+        </p>
+      )}
+    </form>
   );
 }

@@ -649,7 +649,7 @@ paths:
       tags: [transactions]
       summary: Категория и вид операции
       x-v1-status: implemented
-      x-v1-routes: ['PATCH /transactions/{tx_id}', 'PATCH /transactions/{tx_id}/kind']
+      x-v1-routes: ['PATCH /transactions/{tx_id}', 'PATCH /transactions/{tx_id}/kind', 'POST /transactions/{tx_id}/hint']
       parameters:
       - name: id
         in: path
@@ -3402,6 +3402,33 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /debts/loans:
+    get:
+      operationId: listLoans
+      tags: [debts]
+      summary: Кредиты и рассрочки с остатком долга и досрочными погашениями
+      x-v1-status: partial
+      x-v1-routes: [GET /loans]
+      x-v1-gap: суммы в тенге (major), без обёртки meta и курсора; ставка Float
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: {type: object}
+                  meta: {$ref: '#/components/schemas/ReadMeta'}
+                required: [items, meta]
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /macro/overview:

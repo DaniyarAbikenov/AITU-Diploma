@@ -1,0 +1,143 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Undo2 } from "lucide-react";
+import { api, q } from "@/api/client";
+import type { ImportItem } from "@/api/types";
+import { DialogActions } from "@/components/ui/dialog";
+import { bankName, ru } from "@/i18n/ru";
+import { undoLines } from "@/lib/import-undo";
+import { formatDay } from "@/lib/navigator-live";
+import { Panel } from "../shared";
+import { FormError, Shell } from "./forms";
+import { useWrite } from "./hooks";
+
+const t = ru.imports;
+const PAGE = 10;
+
+/**
+ * Every uploaded statement, newest first, with «Отменить импорт» on each: a statement that went to the wrong account
+ * can be undone a day or a month later and uploaded again to the right one (services/import_undo.py, SoT-017).
+ */
+export function ImportsPanel({
+  notify,
+  onReupload,
+}: {
+  notify: (m: string) => void;
+  onReupload: () => void;
+}) {
+  const list = useQuery(q.imports);
+  const [limit, setLimit] = useState(PAGE);
+  const [picked, setPicked] = useState<ImportItem | null>(null);
+  const rows = list.data ?? [];
+  if (!rows.length) return null;
+  return (
+    <Panel anchor="imports" title={t.title}>
+      <p className="nav-small">{t.hint}</p>
+      <div className="nav-live-list">
+        {rows.slice(0, limit).map((b) => (
+          <div className="nav-live-row" key={b.id}>
+            <div>
+              <strong>
+                {t.row(
+                  bankName(b.bank),
+                  b.accountName ?? t.noAccount,
+                  b.periodFrom ? formatDay(b.periodFrom) : "…",
+                  b.periodTo ? formatDay(b.periodTo) : "…",
+                )}
+              </strong>
+              <p className="nav-small">
+                {t.added(b.parsed, b.duplicates)} ·{" "}
+                {t.loadedOn(formatDay(b.createdAt.slice(0, 10)))}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="nav-secondary"
+              title={t.undoTip}
+              onClick={() => setPicked(b)}
+            >
+              <Undo2 size={16} /> {t.undo}
+            </button>
+          </div>
+        ))}
+      </div>
+      {rows.length > limit && (
+        <button type="button" className="nav-secondary" onClick={() => setLimit(limit + PAGE)}>
+          {t.more(rows.length - limit)}
+        </button>
+      )}
+      {picked && (
+        <UndoDialog
+          item={picked}
+          onClose={() => setPicked(null)}
+          onDone={(n) => {
+            setPicked(null);
+            notify(t.done(n));
+            onReupload();
+          }}
+        />
+      )}
+    </Panel>
+  );
+}
+
+function UndoDialog({
+  item,
+  onClose,
+  onDone,
+}: {
+  item: ImportItem;
+  onClose: () => void;
+  onDone: (operations: number) => void;
+}) {
+  const preview = useQuery({
+    queryKey: ["importUndo", item.id],
+    queryFn: () => api.importUndoPreview(item.id),
+    gcTime: 0,
+  });
+  const undo = useWrite(
+    (count: number) => api.undoImport(item.id, count),
+    (r) => onDone(r.operations),
+  );
+  return (
+    <Shell open title={t.dialogTitle} hint={t.dialogHint} onClose={onClose}>
+      <form
+        className="nav-form"
+        aria-label={t.dialogTitle}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (preview.data) undo.mutate(preview.data.operations);
+        }}
+      >
+        <p className="nav-small">
+          <strong>
+            {t.row(
+              bankName(item.bank),
+              item.accountName ?? t.noAccount,
+              item.periodFrom ? formatDay(item.periodFrom) : "…",
+              item.periodTo ? formatDay(item.periodTo) : "…",
+            )}
+          </strong>
+        </p>
+        {preview.isPending && <p className="nav-small">{t.loading}</p>}
+        <FormError error={preview.error} />
+        {preview.data && (
+          <ul className="nav-small">
+            {undoLines(preview.data).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        )}
+        <FormError error={undo.error} />
+        <DialogActions>
+          <button className="nav-primary" disabled={!preview.data || undo.isPending}>
+            {t.confirm}
+          </button>
+          <button type="button" className="nav-secondary" onClick={onClose}>
+            {t.cancel}
+          </button>
+        </DialogActions>
+      </form>
+    </Shell>
+  );
+}

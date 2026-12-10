@@ -23,6 +23,11 @@ CATEGORIES: list[tuple[str, str, str, str | None, float]] = [
 FIXED_CATEGORIES = {"housing", "credit"}
 NON_SPENDING = {"income"}
 
+# Necessary spending by default (SoT-015): what "hard saving" still pays for. The user may switch any category, built-in or
+# own, in the category register (`CategoryPref.essential`); own categories start as "by choice". The one reader is
+# services/categories.essential_ids. Утверждено владельцем, SoT-015.
+ESSENTIAL = {"food", "transport", "housing", "health", "credit", "taxes", "education"}
+
 # The category of an obligation that has none of its own, by its kind: its linked payments take it (services/matching).
 OBLIGATION_CATEGORY = {"credit": "credit", "installment": "credit", "rent": "housing", "utility": "housing",
                        "subscription": "subscriptions", "tax": "taxes", "education": "education"}

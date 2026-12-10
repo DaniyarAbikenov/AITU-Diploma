@@ -65,6 +65,7 @@ class Tx:
     merchant: str = ""  # the statement's description: recurring payments and one-off purchases are told by it
     kind: str | None = None  # the type the user set (Transaction.user_kind); None = decided by the sign and category
     topup: bool = False  # a savings top-up counted as spending by the user's rule
+    extra: float = 0.0  # tenge: the early loan repayment part, not spending (services/loans)
 
     # what the operation is, by the one owner of the rules (services/analytics): the engines never decide it themselves
     @property
@@ -79,7 +80,7 @@ class Tx:
         """What it adds to spending (tenge): positive for an expense, negative for a refund, 0 for income."""
         from app.services import analytics
 
-        return analytics.spending(self.kind, self.amount, self.topup)
+        return analytics.spending(self.kind, self.amount, self.topup, self.extra)
 
 
 @dataclass
@@ -190,12 +191,16 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
     ).all()
     # an operation in a currency without any rate is not known in tenge: left out and counted, never read as 0 ₸
     txs, unpriced = [], 0
+    from app.services import analytics
+
+    extras = analytics.debt_extra(db, user)
     for on, amount, cat, tx_id, currency, merchant, kind, topup in rows:
         v = fx.event_kzt(db, amount, currency, on)
         if v is None:
             unpriced += 1
         else:
-            txs.append(Tx(on, v / 100, cat, tx_id in linked, currency, merchant or "", kind, bool(topup)))
+            txs.append(Tx(on, v / 100, cat, tx_id in linked, currency, merchant or "", kind, bool(topup),
+                          extras.get(tx_id, 0) / 100))
     cats = categories.rows(db, user.id)
     cpi = db.scalar(select(MacroSeries).where(MacroSeries.code == "cpi").order_by(MacroSeries.as_of.desc()))
     balance, fx_cash = snap.gap_pool_minor

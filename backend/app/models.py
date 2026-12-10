@@ -47,6 +47,8 @@ class User(Base):
     work_hours_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
+    spend_strategy: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
     role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
@@ -65,6 +67,8 @@ class User(Base):
     companion_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # the guided tour of the interface: when it was finished or skipped (NULL = not shown yet)
     tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # the person's category choices help others as anonymous hints (services/merchant_hints.py); off takes them back
+    share_category_votes: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
 class Account(Base):
@@ -136,6 +140,9 @@ class AccountCheckpoint(Base):
     balance_minor: Mapped[int] = mapped_column(BigInteger)
     as_of: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(20), default="manual")  # manual | statement
+    # the import that brought this balance (statement only): undoing the import takes it away (services/import_undo.py).
+    # A plain integer, not a foreign key: deleting an account deletes its checkpoints and imports in any order.
+    batch_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -183,6 +190,8 @@ class CategoryPref(Base):
     name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     position: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the user's own order in lists; NULL = catalogue order
+    # necessary (True) or by choice (False) for the spending strategies; NULL = the default (catalog.ESSENTIAL)
+    essential: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class ImportBatch(Base):
@@ -201,6 +210,10 @@ class ImportBatch(Base):
     skipped: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     duplicates: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     warnings: Mapped[list | None] = mapped_column(JSON, nullable=True)  # the import report, at most 50 lines
+    # what this import did to its account, so that undoing it puts the account back (services/import_undo.py):
+    # {"created": true}, {"key": <statement key before>, "mask": <number mask before>} or {} (nothing changed);
+    # NULL = an import made before this was recorded (import_undo.legacy)
+    account_before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -264,6 +277,38 @@ class MerchantRule(Base):
     kind: Mapped[str | None] = mapped_column(String(30), nullable=True)  # operation type for future imports
 
 
+class MerchantVote(Base):
+    """A person's vote for the category of a merchant: their own data, like a rule (services/merchant_hints.py).
+    One row per person and merchant; the shared registry is rebuilt from these rows."""
+    __tablename__ = "merchant_votes"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_merchant_vote"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120), index=True)  # merchant_hints.key: normalized, never the raw text
+    category_id: Mapped[str] = mapped_column(String(40))
+    weight_milli: Mapped[int] = mapped_column(Integer, default=1000)  # 0 = over the daily limit
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class MerchantRegistry(Base):
+    """The shared registry: merchant -> category -> how many people (weighted) chose it. No user, amount or date:
+    tests/test_merchant_hints.py checks the columns. Written only by merchant_hints.rebuild."""
+    __tablename__ = "merchant_registry"
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    category_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    weight_milli: Mapped[int] = mapped_column(Integer)
+    voters: Mapped[int] = mapped_column(Integer)
+
+
+class MerchantHintDismissal(Base):
+    """«Не то»: the person does not want the registry hint for this merchant."""
+    __tablename__ = "merchant_hint_dismissals"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_hint_dismissal"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120))
+
+
 class Obligation(Base):
     __tablename__ = "obligations"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -278,6 +323,9 @@ class Obligation(Base):
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     debt_left_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # remaining loan, if known
+    # loans (services/loans.py): the day the debt above was true; payments after it lower the debt left
+    debt_left_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    principal_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # the amount borrowed, if known
     interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # yearly percent, typed by the user
     starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
     # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.
@@ -530,6 +578,9 @@ class Goal(Base):
     # The account where the money of the goal lies (usually a deposit): then the saved amount is that account's
     # balance and `saved_minor` is only the snapshot kept for when the link goes (app/services/goals.py).
     account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
+    # «Зачем эта цель» in the user's own words. Personal: shown only to the user on the goals screen, not in the bank
+    # report, to observers, in admin views or the audit log, and not in smart-card texts (docs/design/future-planning.md)
+    why: Mapped[str | None] = mapped_column(String(140), nullable=True)
 
 
 class GoalContribution(Base):

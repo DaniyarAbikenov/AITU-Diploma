@@ -787,6 +787,12 @@
 .navigator .nv-goal-top h2 {
   font-size: 16px;
 }
+.navigator .nv-goal-why {
+  margin: 4px 0 0;
+  color: var(--nv-ink);
+  font-size: 14px;
+  font-style: italic;
+}
 .navigator .nv-goal-top small {
   color: var(--nv-muted);
   font-size: 13px;

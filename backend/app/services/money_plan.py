@@ -27,10 +27,13 @@ def covered_days(s: Snapshot, start: date, end: date) -> set[date]:
     return days
 
 
-def everyday_ops(s: Snapshot, start: date, end: date) -> list[tuple[date, int | None, str]]:
+def everyday_ops(s: Snapshot, start: date, end: date,
+                 only: set[str] | None = None) -> list[tuple[date, int | None, str]]:
     """Everyday spending operations as (day, tenge minor or None without a rate, currency): no housing, loans, confirmed
-    payments, paid planned items and moves between own accounts. Foreign money by the official rate of that day, else
-    by the current one."""
+    payments, paid planned items and moves between own accounts. Spending by the rule of the month totals
+    (services/analytics.spending): the type the user set wins over the sign, so a refund marked "expense" counts
+    negative. Foreign money by the official rate of that day, else by the current one. `only`: these categories only
+    (the spending strategies read the necessary ones, SoT-015)."""
     paid = set(s.db.scalars(select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == s.user.id)))
     # linked by a mask: a payment, not everyday spending (unless the payment itself is everyday, like food)
     paid |= {p.transaction.id for p in s.paid_links
@@ -39,11 +42,14 @@ def everyday_ops(s: Snapshot, start: date, end: date) -> list[tuple[date, int | 
     out = []
     for t in s.transactions:
         d, m = s.day(t), t.merchant.lower()
-        if not (start <= d <= end) or s.amount(t) >= 0 or s.is_own_transfer(t) or t.category_id in NOT_DAILY or t.id in paid:
+        if not (start <= d <= end) or s.is_own_transfer(t) or t.category_id in NOT_DAILY or t.id in paid:
             continue
-        if m and any(n in m or m in n for n in names):
+        if only is not None and t.category_id not in only:
             continue
-        out.append((d, fx.event_kzt(s.db, -s.amount(t), t.currency, d), t.currency))
+        spent = analytics.spending(t.user_kind, s.amount(t), t.savings_topup)
+        if not spent or (m and any(n in m or m in n for n in names)):
+            continue
+        out.append((d, fx.event_kzt(s.db, spent, t.currency, d), t.currency))
     return out
 
 

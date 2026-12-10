@@ -8,6 +8,8 @@ export type GoalItem = {
   saved: number;
   target: number;
   note?: string;
+  /** The user's own «зачем» of the goal (working mode). */
+  why?: ReactNode;
   /** The saved amount as a link to "Откуда это число" (working mode); plain money otherwise. */
   savedNode?: ReactNode;
   /** Monthly payment, term and whatever else is known about the pace. */
@@ -48,6 +50,7 @@ export function GoalsScreen({
                     <div>
                       <h2>{g.name}</h2>
                       <small>{g.note ?? `${Math.round(percent)}% накоплено`}</small>
+                      {g.why && <p className="nv-goal-why">{g.why}</p>}
                     </div>
                     <p className="nv-end">
                       <strong>{g.savedNode ?? money(g.saved)}</strong>

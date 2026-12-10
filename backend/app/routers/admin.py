@@ -46,7 +46,7 @@ from app.models import (
 from app.routers.auth import _erase, onboarded, user_out
 from app.schemas import AuthOut, InModel, Ok
 from app.services import scenario_reference as scn
-from app.services import price_stats, sysvars
+from app.services import price_stats, spend_strategy, sysvars
 
 router = APIRouter(tags=["admin"])
 MAX_SCENARIO_FILE = 2 * 1024 * 1024  # the general limit of a request body is 256 KB; this route has its own (middleware)
@@ -530,6 +530,7 @@ def set_variable(key: str, body: VariableIn, who: User = Depends(require(ADMIN))
         raise ApiError(422, f"Категория: одна из {', '.join(sysvars.CATEGORIES)}")
     if len(json.dumps(body.value, default=str)) > 20000:
         raise ApiError(422, "Значение слишком большое")
+    spend_strategy.check_variable(db, key, body.value)  # strategy.* — range of the window and the threshold (SoT-015)
     v = sysvars.put(db, key, body.value, who.id, category=body.category, title_ru=body.titleRu, unit=body.unit, note=body.note)
     audit(db, who, "set_variable", None, f"{key} v{v.version}")
     db.commit()

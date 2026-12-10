@@ -15,6 +15,7 @@ import { accountLabel } from "./account-label";
 import { liveOpRows } from "./live-rows";
 import { TxDialog } from "./forms";
 import { ImportPanel } from "./ImportPanel";
+import { ImportsPanel } from "./ImportsPanel";
 import { needsDecision } from "@/lib/regular-topup";
 import { shareProblemOf } from "@/lib/shared-file";
 import {
@@ -294,6 +295,13 @@ export function LiveTransactions({
         below={
           <>
             <CoveragePanel />
+            <ImportsPanel
+              notify={notify}
+              onReupload={() => {
+                setImporting(true);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
             <TransferPairsPanel notify={notify} />
             <ReviewPanel notify={notify} />
             <RulesPanel notify={notify} />
