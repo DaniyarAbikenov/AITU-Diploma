@@ -281,6 +281,35 @@ class Snapshot:
         accs = [a for a in self.usable_accounts if acc_svc.is_saving(a)]
         return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in accs) if accs else None
 
+    @cached_property
+    def total_minor(self) -> int | None:
+        """All money on usable accounts in tenge, frozen deposits included; None when there is no usable account."""
+        accs = self.usable_accounts
+        return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in accs) if accs else None
+
+    @cached_property
+    def on_goal_accounts_minor(self) -> int:
+        return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in self.usable_accounts if a.for_goals)
+
+    def frozen_kzt_minor(self, a: Account) -> int:
+        return to_minor(self.account_views[a.id].frozenKzt or 0)
+
+    @cached_property
+    def frozen_total_minor(self) -> int:
+        return sum(self.frozen_kzt_minor(a) for a in self.usable_accounts)
+
+    def reserve_days(self, early: bool = False) -> int | None:
+        """How many days the available savings cover the essential expenses (BR-14): savings × 30 ÷ essential
+        expenses of the month, rounded down; None when there are no savings accounts or the expenses are unknown.
+        `early`: with the frozen deposits that allow an early withdrawal (reference only)."""
+        sav, ess = self.savings_available_minor, self.essential_minor
+        if sav is None or ess is None or ess <= 0:
+            return None
+        if early:
+            sav += sum(self.frozen_kzt_minor(a) for a in self.usable_accounts
+                       if a.early_withdrawal in ("yes", "lose_interest"))
+        return max(0, sav) * 30 // ess
+
     # ---- derived, single source of truth with the overview
     @cached_property
     def liquid_minor(self) -> int | None:

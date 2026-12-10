@@ -844,6 +844,17 @@ class DtiPointOut(BaseModel):
     incomeSource: Literal["operations"] = "operations"
     status: Literal["ok", "no_income", "incomplete_income", "check"] = "ok"
     payments: int = 0
+    level: Literal["ok", "warn", "risk"] | None = None  # services/dti.level of `dti`; null without a ratio
+    okBelow: float = 0.30  # the thresholds of `level` (services/dti), for the chart and the simulation
+    riskFrom: float = 0.50
+
+
+class TxTotalsOut(BaseModel):
+    """Income, spending and own moves of the operations a list shows, in tenge (services/analytics.totals)."""
+    income: int | float = 0
+    expense: int | float = 0
+    own: int | float = 0
+    unconverted: int = 0  # operations in a currency without any rate: not in the sums
 
 
 class DtiPaymentOut(BaseModel):

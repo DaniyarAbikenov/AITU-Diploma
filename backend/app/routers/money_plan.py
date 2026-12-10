@@ -67,7 +67,16 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
         "plan": None if st is None else {
             "days": st.days, "until": st.until.isoformat(), "horizon": st.horizon, "committed": to_major(st.committed_minor),
             "needs": to_major(st.needs_minor), "safeDaily": to_major(st.safe_daily_minor),
-            "deficit": to_major(st.deficit_minor)},
+            "deficit": to_major(st.deficit_minor),
+            "payments": [{"date": p.due.isoformat(), "name": p.name, "amount": to_major(p.amount_minor)}
+                         for p in st.payments]},
+        # money on the accounts as the overview shows it: the screens read these, they do not add up accounts
+        "accounts": {"savings": _money(s.savings_available_minor), "total": _money(s.total_minor),
+                     "onGoalAccounts": to_major(s.on_goal_accounts_minor), "frozen": to_major(s.frozen_total_minor),
+                     "reserveDays": s.reserve_days(),
+                     "reserveDaysWithEarly": s.reserve_days(early=True) if any(
+                         s.frozen_kzt_minor(a) for a in s.usable_accounts
+                         if a.early_withdrawal in ("yes", "lose_interest")) else None},
         "expected": None if st is None else {
             "deficit": to_major(svc.deficit_with_expected(s, expected)),
             "items": [{"type": x["type"], "id": x["id"], "name": x["name"], "date": x["date"].isoformat(),

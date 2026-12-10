@@ -103,9 +103,12 @@ describe("demo: Operations", () => {
 });
 
 describe("working mode uses the same screens", () => {
-  const stops = (committed: number, sts: object | null) =>
+  const stops = (
+    committed: number,
+    dated: { payments: { date: string; amount: number; name: string }[] },
+  ) =>
     liveStops(
-      { today: "2026-10-19", snap: { sts, confirmedIncomes: [] } } as unknown as LiveProps,
+      { today: "2026-10-19", snap: { confirmedIncomes: [] } } as unknown as LiveProps,
       { asOf: "2026-10-19", liquid: 500000, protected: 0 } as unknown as MoneyPlan,
       {
         days: 10,
@@ -115,20 +118,17 @@ describe("working mode uses the same screens", () => {
         needs: 0,
         safeDaily: 1000,
         deficit: 0,
+        payments: dated.payments,
       },
     );
-  const dated = {
-    until: "2026-10-28",
-    committed: 30000,
-    payments: [{ date: "2026-10-21", amount: 30000, name: "Аренда" }],
-  };
-  it("draws dated payments when they cover the same period and total as the server", () => {
+  const dated = { payments: [{ date: "2026-10-21", amount: 30000, name: "Аренда" }] };
+  it("draws the server's dated payments of the horizon", () => {
     expect(stops(30000, dated).map((x) => x.kind)).toEqual(["today", "next", "salary"]);
   });
   it("calls the server date today only when it is the current date", () => {
     expect(stops(30000, dated)[0].when).toBe("Сегодня, 19 октября");
     const stale = liveStops(
-      { today: "2026-11-30", snap: { sts: null, confirmedIncomes: [] } } as unknown as LiveProps,
+      { today: "2026-11-30", snap: { confirmedIncomes: [] } } as unknown as LiveProps,
       { asOf: "2026-10-19", liquid: 1, protected: 0 } as unknown as MoneyPlan,
       {
         days: 1,
@@ -142,12 +142,9 @@ describe("working mode uses the same screens", () => {
     );
     expect(stale[0].when).toBe("На 19 октября");
   });
-  it.each([
-    ["the totals differ", 123456, dated],
-    ["the periods differ", 30000, { ...dated, until: "2026-10-31" }],
-    ["there is no dated list", 30000, null],
-  ])("draws only the server total when %s", (_, committed, sts) => {
-    const result = stops(committed, sts);
+  it("draws only the server total when the server gives no dated list", () => {
+    const committed = 30000;
+    const result = stops(committed, { payments: [] });
     expect(result.some((x) => x.kind === "next")).toBe(false);
     expect(result[1].what).toBe("Подтверждённые платежи за срок. Даты смотрите в «Плане».");
     expect(result[1].amount).toContain(committed.toLocaleString("ru-RU").replace(/\s/g, " "));

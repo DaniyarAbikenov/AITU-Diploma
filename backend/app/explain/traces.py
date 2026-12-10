@@ -192,7 +192,7 @@ def reserve_days(s: Snapshot, _: str | None) -> Trace:
         line("essential", "Обязательные расходы месяца", "info", ess,
              [item(x["name"], x["amountMinor"], note=x.get("note")) for x in e.items]),
     ]
-    days = max(0, sav) * 30 // ess
+    days = s.reserve_days()
     steps = [step("Накопления × 30", unit="text", text=num(max(0, sav) * 30), expr=f"{num(max(0, sav))} × 30"),
              step("Делим на обязательные расходы месяца и округляем вниз", unit="days", text=f"{days}",
                   expr=f"{num(max(0, sav) * 30)} ÷ {num(ess)}")]

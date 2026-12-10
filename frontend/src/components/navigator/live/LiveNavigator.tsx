@@ -208,7 +208,7 @@ export function LiveNavigator({
   // one clock with the server: the demo account lives on a fixed date, everyone else in their time zone
   setProfileZone(me.timezone);
   const today = me.pinnedToday ?? todayIn();
-  const snap = liveSnapshot({ today, me, accounts, obligations, incomes, planned });
+  const snap = liveSnapshot({ accounts, obligations, incomes, money: moneyQ.data });
   fresh.value = dataFreshness(accounts, today);
   const props: LiveProps = {
     me,

@@ -151,7 +151,11 @@ export interface ObligationsCalendar { months: { month: string; credit: number; 
 export interface DtiPoint {
   month: string; dti: number | null; debt?: number; income?: number; expectedIncome?: number | null;
   incomeSource?: "operations"; status?: "ok" | "no_income" | "incomplete_income" | "check"; payments?: number;
+  /** The server's level of `dti` (services/dti), null without a ratio; the thresholds it uses. */
+  level?: "ok" | "warn" | "risk" | null; okBelow?: number; riskFrom?: number;
 }
+/** Income, spending and own moves of the operations a list shows (GET /transactions/totals, same filters). */
+export interface TxTotals { income: number; expense: number; own: number; unconverted: number }
 export interface DtiPayment { id: string; date: string; merchant: string; amount: number }
 
 export interface IncomeSource {
@@ -240,7 +244,11 @@ export type DailyNeedIn = Pick<DailyNeed, "name" | "amount" | "period"> & { cove
 /** One server calculation for the overview; null = not computed because an input is unknown. */
 export interface MoneyPlan {
   asOf: string; liquid: number | null; liquidForeign: number; protected: number;
-  plan: { days: number; until: string; horizon: "income" | "month-end"; committed: number; needs: number; safeDaily: number; deficit: number } | null;
+  plan: { days: number; until: string; horizon: "income" | "month-end"; committed: number; needs: number; safeDaily: number; deficit: number;
+    /** The confirmed payments inside the horizon, by date: they add up to `committed`. */
+    payments?: { date: string; name: string; amount: number }[] } | null;
+  /** Money of the accounts as the overview shows it (the server counts it; null = nothing to count). */
+  accounts: { savings: number | null; total: number | null; onGoalAccounts: number; frozen: number; reserveDays: number | null; reserveDaysWithEarly: number | null };
   /** Forecast money inside the limit's horizon that is not confirmed; `deficit` is the shortage if it arrived.
    * Used for wording only: `plan` never counts it. "due" is a confirmed payout of today or the last days with no
    * income operation yet. */

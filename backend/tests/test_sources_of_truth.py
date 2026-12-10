@@ -34,7 +34,7 @@ SEPT = (date(2026, 9, 1), date(2026, 9, 30))
 SEPT_RATE = 460.0
 SALARY_USD = (480_00, 587_50)  # minor units
 SALARY_KZT = round(sum(SALARY_USD) * SEPT_RATE)  # 491 050 ₸ in minor units
-FRONT_FINANCE = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "finance.ts"
+FRONT_SRC = Path(__file__).resolve().parents[2] / "frontend" / "src"
 
 
 @pytest.fixture()
@@ -396,15 +396,6 @@ def test_an_incomplete_month_is_measured_against_the_cautious_income(client, per
 
 # ---- debt-to-income: one set of thresholds
 
-def _front_dti_status(v: float) -> str:
-    """frontend/src/lib/finance.ts dtiStatus, read from the source: `v < A ? "ok" : v < B ? "warn" : "risk"`."""
-    m = re.search(r"dtiStatus\s*=\s*\(v: number\)\s*=>\s*\(v < ([\d.]+) \? \"ok\" : v < ([\d.]+) \? \"warn\"",
-                  FRONT_FINANCE.read_text(encoding="utf-8"))
-    assert m, "dtiStatus in frontend/src/lib/finance.ts changed its shape: update this reader"
-    ok, warn = float(m[1]), float(m[2])
-    return "ok" if v < ok else "warn" if v < warn else "risk"
-
-
 def _resilience_dti_status(dti: float) -> str:
     income = 100_000.0
     ctx = ledger.Context(as_of=as_of(), balance=1_000_000.0, obligations=[ledger.Ob("Кредит", "credit", dti * income, 10)],
@@ -432,10 +423,95 @@ def test_debt_ratio_thresholds_are_30_and_50_percent(ratio, expected):
 @pytest.mark.parametrize("ratio, expected", BOUNDS)
 def test_debt_ratio_thresholds_agree_between_the_index_and_the_screen(ratio, expected):
     assert _resilience_dti_status(ratio) == expected
-    assert _front_dti_status(ratio) == expected  # the copy in finance.ts until plan step 8
 
 
 def test_the_debt_card_starts_from_the_same_threshold():
     """R081 warns above the user's own cap; by default it is the service-wide comfortable bound."""
     assert insight_settings.DEFAULTS["debtCap"]["value"] == dti.OK_BELOW
     assert insight_settings.for_user(None).debtCap == dti.OK_BELOW
+
+
+# ---- step 8: the screens read the totals from the API instead of adding up rows
+
+def _totals(client, h, **params) -> dict:
+    r = client.get(f"{API}/transactions/totals", headers=h, params=params)
+    assert r.status_code == 200, r.text
+    return {k: round(v * 100) if k != "unconverted" else v for k, v in r.json().items()}
+
+
+def test_the_list_totals_are_the_overviews_month(client, person):
+    h, _ = person
+    got = _september(client, h)
+    t = _totals(client, h, date_from="2026-09-01", date_to="2026-09-30")
+    assert (t["income"], t["expense"], t["own"], t["unconverted"]) == (got["income"], got["expense"], 0, 0)
+
+
+def test_the_list_totals_follow_the_owners_rules(client, person):
+    """A refund typed "expense" lowers spending; an own move counts once and is neither; a filter by account sums only
+    its operations."""
+    h, _ = person
+    card = next(a for a in client.get(f"{API}/accounts", headers=h).json() if a["name"] == "Карта")
+    r = client.post(f"{API}/transactions", headers=h, json={"accountId": card["id"], "date": "2026-09-14",
+                                                            "amount": 5_000, "merchant": "Магнум возврат",
+                                                            "category": "food"})
+    assert r.status_code in (200, 201), r.text
+    assert client.patch(f"{API}/transactions/{r.json()['id']}/kind", headers=h,
+                        json={"kind": "expense"}).status_code == 200
+    with SessionLocal() as db:
+        u = db.get(User, int(client.get(f"{API}/me", headers=h).json()["id"]))
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Gold", currency="KZT", rows=[
+            ParsedRow(date(2026, 9, 20), -100_000_00, "Перевод между своими счетами", internal=True)]))
+        import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Депозит", currency="KZT", rows=[
+            ParsedRow(date(2026, 9, 20), 100_000_00, "Перевод между своими счетами", internal=True)]))
+    t = _totals(client, h, date_from="2026-09-01", date_to="2026-09-30")
+    assert (t["income"], t["expense"], t["own"]) == (SALARY_KZT, 119_836_00 + 45_000_00 - 5_000_00, 100_000_00)
+    assert _september(client, h)["expense"] == t["expense"]
+    t = _totals(client, h, account=card["id"])
+    assert (t["income"], t["expense"], t["own"]) == (0, 119_836_00 + 45_000_00 - 5_000_00, 0)
+
+
+def test_the_overview_money_is_the_servers(client, person):
+    """/money-plan gives the money of the overview: savings, total, reserve days, by the explain trace."""
+    h, _ = person
+    client.post(f"{API}/accounts", headers=h, json={"bank": "K", "name": "Депозит", "kind": "deposit",
+                                                    "balance": 300_000})
+    assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 90_000}).status_code == 200
+    mp = client.get(f"{API}/money-plan", headers=h).json()
+    acc = mp["accounts"]
+    assert acc["savings"] == 300_000 and acc["frozen"] == 0 and acc["reserveDaysWithEarly"] is None
+    usable = [a for a in client.get(f"{API}/accounts", headers=h).json()
+              if a["confirmed"] and a["kind"] and a.get("currentBalanceKzt") is not None]
+    assert acc["total"] == sum(a["currentBalanceKzt"] for a in usable)
+    trace = client.get(f"{API}/explain/reserve_days", headers=h).json()
+    assert acc["reserveDays"] == trace["value"] is not None
+    if mp["plan"]:
+        assert round(sum(p["amount"] for p in mp["plan"]["payments"]) * 100) == round(mp["plan"]["committed"] * 100)
+
+
+def test_the_debt_points_carry_the_level(client, person):
+    h, _ = person
+    point = next(p for p in client.get(f"{API}/obligations/dti-history", headers=h).json() if p["month"] == "2026-09")
+    assert point["level"] == dti.level(point["dti"]) == "ok"
+    assert (point["okBelow"], point["riskFrom"]) == (dti.OK_BELOW, dti.RISK_FROM)
+
+
+# the working-mode screens keep no copy of the server's formulas (step 8); the mock server and the demo mode may
+# (api/mock*.ts, the demo store and its tabs have no server to ask)
+COPIES = [
+    (r"(?<![.\w])dtiStatus\s*\(|0\.3\s*\?\s*\"ok\"|<\s*0\.5\s*\?\s*\"warn\"|yAxis:\s*0\.[35]\b",
+     "debt-to-income thresholds: read `level` of /obligations/dti-history"),
+    (r"(?<![.\w])(monthTotals|cautiousIncome|safeToSpend|reserveDays)\s*\(",
+     "a total the server gives (/transactions/totals, /money-plan, /profile/basis)"),
+]
+
+
+def test_the_working_screens_keep_no_copy_of_the_servers_figures():
+    found = []
+    for f in [*(FRONT_SRC / "components" / "navigator" / "live").rglob("*.ts*"), FRONT_SRC / "lib" / "navigator-live.ts",
+              FRONT_SRC / "lib" / "finance.ts"]:
+        if ".test." in f.name:
+            continue
+        text = f.read_text(encoding="utf-8")
+        found += [f"{f.relative_to(FRONT_SRC)}: {why}" for rx, why in COPIES if re.search(rx, text)]
+    assert not found, found
+

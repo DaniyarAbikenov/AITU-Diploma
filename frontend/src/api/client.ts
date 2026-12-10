@@ -78,6 +78,14 @@ export const api = {
     if (f.q) p.set("q", f.q);
     return call<T.Transaction[]>("/transactions?" + p, () => m.filterTransactions(f));
   },
+  transactionTotals: (f: T.TxQuery) => {
+    const p = new URLSearchParams();
+    if (f.from) p.set("date_from", f.from);
+    if (f.to) p.set("date_to", f.to);
+    if (f.account) p.set("account", f.account);
+    if (f.bank) p.set("bank", f.bank);
+    return call<T.TxTotals>("/transactions/totals?" + p, () => m.transactionTotals(f));
+  },
   createTx: (t: T.TransactionIn) => call<T.Transaction>("/transactions", () => m.createTx(t), body("POST", t)),
   updateTx: (id: string, patch: T.TransactionPatch) => call<T.Transaction>("/transactions/" + id, () => m.updateTx(id, patch), body("PATCH", patch)),
   deleteTx: (id: string) => call("/transactions/" + id, () => { m.db.transactions = m.db.transactions.filter((x) => x.id !== id); return { ok: true }; }, { method: "DELETE" }),
@@ -246,6 +254,8 @@ export const q = {
   transactionsFor: (f: T.TxQuery) => queryOptions({ queryKey: ["transactions", f], queryFn: () => api.transactionsFor(f) }),
   categories: queryOptions({ queryKey: ["categories"], queryFn: api.categories, staleTime: Infinity }),
   transactions: queryOptions({ queryKey: ["transactions"], queryFn: api.transactions }),
+  /** Under "transactions": every write that changes operations refreshes the totals too. */
+  transactionTotals: (f: T.TxQuery) => queryOptions({ queryKey: ["transactions", "totals", f], queryFn: () => api.transactionTotals(f) }),
   rules: queryOptions({ queryKey: ["rules"], queryFn: api.rules }),
   summary: (month: string) => queryOptions({ queryKey: ["summary", month], queryFn: () => api.summary(month) }),
   coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),

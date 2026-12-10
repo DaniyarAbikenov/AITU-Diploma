@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.parsers import sandbox, synthetic
 from app.schemas import (
+    TxTotalsOut,
     AccountCoverageOut,
     AccountDeleteOut,
     AccountIn,
@@ -63,7 +64,7 @@ from app.schemas import (
     TxGoalIn,
     TxKindIn,
 )
-from app.services import account_delete, coverage, imports, matching
+from app.services import account_delete, analytics, coverage, imports, matching
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -366,6 +367,16 @@ def delete_category(category_id: str, moveTo: str | None = Query(default=None, m
     categories_svc.remove(db, u.id, _own_category(db, u, category_id), moveTo)
     db.commit()
     return Ok()
+
+
+@router.get("/transactions/totals", response_model=TxTotalsOut)
+def transaction_totals(date_from: date | None = None, date_to: date | None = None, account: PathId | None = None,
+                       bank: str | None = Query(default=None, max_length=60), u: User = Depends(current_user),
+                       db: Session = Depends(get_db)):
+    """Income, spending and own moves of the operations GET /transactions lists with the same filters."""
+    t = analytics.totals(db, u, date_from, date_to, account, bank)
+    return TxTotalsOut(income=to_major(t.income), expense=to_major(t.expense), own=to_major(t.own),
+                       unconverted=t.unpriced)
 
 
 @router.get("/transactions", response_model=list[TransactionOut])

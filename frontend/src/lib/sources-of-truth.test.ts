@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { monthTotals } from "./navigator-live";
+import { mockTotals } from "@/api/mock-money";
 
 /** Sources of truth (docs/architecture/sources-of-truth.md): the server (services/analytics.py) owns the income and
- * spending of a month. Until the screens read it from the API (plan step 8), the client copy must follow the same
- * rules. `it.fails` marks a rule the copy still breaks: when the copy is removed or fixed the test turns red, and the
- * marker goes. */
+ * spending of a month, and since step 8 the screens read them from GET /transactions/totals. The mock server that
+ * stands in for it in tests and the mock mode follows the same rules; backend/tests/test_sources_of_truth.py checks
+ * that the working screens keep no copy of the formulas. */
 const base = {
   currency: "KZT" as const,
   merchant: "x",
@@ -16,17 +16,16 @@ const base = {
 
 describe("month totals follow the server's rules", () => {
   it("own transfers are neither income nor spending", () => {
-    const t = monthTotals([
+    const t = mockTotals([
       { ...base, id: "1", amount: 200_000, kind: "income_salary" },
       { ...base, id: "2", amount: -50_000, kind: "transfer_own" },
       { ...base, id: "3", amount: 50_000, kind: "transfer_own" },
     ]);
-    expect([t.income, t.expense]).toEqual([200_000, 0]);
+    expect([t.income, t.expense, t.own]).toEqual([200_000, 0, 50_000]);
   });
 
-  // plan step 8: the client decides by the sign; the server lets the type the user set win (a refund lowers spending)
-  it.fails("an incoming amount the user marked as an expense is a refund, not income", () => {
-    const t = monthTotals([
+  it("an incoming amount the user marked as an expense is a refund, not income", () => {
+    const t = mockTotals([
       { ...base, id: "1", amount: -10_000, kind: "expense" },
       { ...base, id: "2", amount: 3_000, kind: "expense" },
     ]);

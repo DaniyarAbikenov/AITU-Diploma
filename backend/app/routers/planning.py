@@ -519,7 +519,9 @@ def dti_history(months: int = 12, u: User = Depends(current_user), db: Session =
             continue  # no data at all: a gap, not a 0 %
         out.append(DtiPointOut(month=m.key, dti=m.ratio, debt=to_major(m.debt), income=to_major(m.income),
                                expectedIncome=None if m.expected is None else to_major(m.expected),
-                               payments=len(m.payments), status=m.status))
+                               payments=len(m.payments), status=m.status,
+                               level=None if m.ratio is None else dti_svc.level(m.ratio),
+                               okBelow=dti_svc.OK_BELOW, riskFrom=dti_svc.RISK_FROM))
     return out
 
 

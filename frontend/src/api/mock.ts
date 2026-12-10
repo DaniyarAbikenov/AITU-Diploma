@@ -6,7 +6,7 @@ import type {
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
   Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
-import { liveSnapshot } from "@/lib/navigator-live";
+import { mockMoney, mockTotals } from "./mock-money";
 
 export const AS_OF = "2026-10-19";
 export const MODEL_VERSION = "fc-2.3.1";
@@ -230,6 +230,11 @@ export function addCheckpoint(id: string, cp: { balance: number; asOf: string; s
   return Object.assign(acc, { balance: cp.balance, balanceKnown: true, balanceAsOf: cp.asOf, balanceSource: cp.source ?? "manual", confirmed: true });
 }
 const autoKind = (t: Transaction): TxKind => (t.internal ? "transfer_own" : t.amount > 0 ? "income" : "expense");
+/** Mock of GET /transactions/totals: the operations of the same filter, by the server's rules. */
+export function transactionTotals(f: TxQuery) {
+  return mockTotals(filterTransactions(f), Object.fromEntries(rates.rates.map((r) => [r.currency, r.rate])));
+}
+
 export function filterTransactions(f: TxQuery): Transaction[] {
   const bankOf = (id: string) => accounts.find((a) => a.id === id)?.bank;
   return db.transactions
@@ -327,7 +332,9 @@ export function calendar(): ObligationsCalendar {
 export function dtiHistory(): DtiPoint[] {
   if (db.dti) return db.dti;
   const vals = [0.12, 0.13, 0.13, 0.19, 0.2, 0.21, 0.25, 0.26, 0.24, 0.25, 0.27, 0.268];
-  return vals.map((dti, i) => ({ month: iso(new Date(Date.UTC(2025, 10 + i, 1))).slice(0, 7), dti }));
+  // the server's levels (services/dti): below 30 % ok, from 50 % risk
+  return vals.map((dti, i) => ({ month: iso(new Date(Date.UTC(2025, 10 + i, 1))).slice(0, 7), dti, status: "ok" as const,
+    level: dti < 0.3 ? "ok" as const : dti < 0.5 ? "warn" as const : "risk" as const, okBelow: 0.3, riskFrom: 0.5 }));
 }
 
 export function resilience(): Resilience {
@@ -634,12 +641,12 @@ export function addNeed(n: DailyNeedIn) {
 }
 /** Mock of GET /money-plan: the server computes it in real mode. */
 export function moneyPlan(): MoneyPlan {
-  const s = liveSnapshot({ today: AS_OF, me: db.me, accounts, obligations: db.obligations, incomes: db.income, planned: db.planned });
+  const s = mockMoney({ today: AS_OF, essentialExpenses: db.me.essentialExpenses, accounts, obligations: db.obligations, incomes: db.income, planned: db.planned });
   const perDay = db.needs.reduce((a, n) => a + (n.period === "day" ? n.amount : n.amount / 31), 0);
   return {
-    asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0,
+    asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0, accounts: s.accounts,
     plan: s.sts && { days: s.sts.days, until: s.sts.until, horizon: s.sts.horizon, committed: s.sts.committed, needs: perDay * s.sts.days,
-      safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit },
+      safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit, payments: s.sts.payments.map((p) => ({ ...p, name: p.name ?? "" })) },
     // the mock has no day-by-day run: it reports no expected money
     expected: s.sts && { deficit: s.sts.deficit, items: [] },
     needs: db.needs.map((n) => ({ ...n, perDay: n.period === "day" ? n.amount : Math.round(n.amount / 31), perMonth: n.period === "day" ? n.amount * 31 : n.amount })), needToday: db.needs.length ? perDay : null, suggestedDaily: 8_000,

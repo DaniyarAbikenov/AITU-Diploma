@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
 import type { Transaction } from "@/api/types";
 import { ru } from "@/i18n/ru";
-import { monthTotals, rateMap } from "@/lib/navigator-live";
 import { money } from "../model";
 import { DayDialog } from "../screens/DayDialog";
 import { TxDialog } from "./forms";
@@ -19,8 +18,8 @@ export function LiveDay({
 }: LiveProps & { date: string; onClose: () => void }) {
   const [picked, setPicked] = useState<Transaction | null>(null);
   const query = useQuery(q.transactionsFor({ from: date, to: date }));
-  const rates = useQuery(q.rates);
-  const totals = monthTotals(query.data ?? [], rateMap(rates.data?.rates));
+  const totalsQ = useQuery(q.transactionTotals({ from: date, to: date }));
+  const totals = totalsQ.data ?? { income: 0, expense: 0, own: 0, unconverted: 0 };
   return (
     <>
       <DayDialog
@@ -38,7 +37,7 @@ export function LiveDay({
           )
         }
         state={
-          query.isPending ? (
+          query.isPending || totalsQ.isPending ? (
             <p>{ru.common.loading}</p>
           ) : query.isError ? (
             <p className="nav-error" role="alert">

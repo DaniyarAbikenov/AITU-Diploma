@@ -3,7 +3,7 @@ import { useFreshness } from "./freshness";
 import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
-import { formatDay, formatMonth, monthRange, monthTotals, rateMap } from "@/lib/navigator-live";
+import { formatDay, formatMonth, monthRange } from "@/lib/navigator-live";
 import { money, moneyIn } from "../model";
 import { Panel } from "../shared";
 import { PlanMonthScreen, type PlanCheck, type PlanRow } from "../screens/PlanScreens";
@@ -29,21 +29,21 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
   const plan = useQuery(q.moneyPlan),
     basis = useQuery(q.planBasis(month)),
     operations = useQuery(q.transactionsFor(monthRange(month))),
-    rates = useQuery(q.rates);
-  const failed = [plan, basis, operations].find((x) => x.isError);
+    totalsQ = useQuery(q.transactionTotals(monthRange(month)));
+  const failed = [plan, basis, operations, totalsQ].find((x) => x.isError);
   if (failed)
     return (
       <Panel title={ru.common.loadError}>
         <p role="alert">{failed.error?.message}</p>
         <button
           className="nav-secondary"
-          onClick={() => [plan, basis, operations].forEach((x) => x.refetch())}
+          onClick={() => [plan, basis, operations, totalsQ].forEach((x) => x.refetch())}
         >
           {ru.common.retry}
         </button>
       </Panel>
     );
-  if (plan.isPending || basis.isPending || operations.isPending)
+  if (plan.isPending || basis.isPending || operations.isPending || totalsQ.isPending)
     return (
       <Panel>
         <p className="nav-small">{ru.common.loading}</p>
@@ -52,7 +52,8 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
   const p = plan.data?.plan ?? null,
     income = basis.data?.income,
     essential = basis.data?.essential;
-  const totals = monthTotals(operations.data ?? [], rateMap(rates.data?.rates));
+  // income and spending of the month: the server's (services/analytics), the same as the overview
+  const totals = totalsQ.data!;
   const hasOps = !!operations.data?.length;
   const fact = (n: number) => (hasOps ? money(n) : "—");
   const oneOff = planned.filter(
