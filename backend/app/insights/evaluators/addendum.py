@@ -71,7 +71,7 @@ def a003(s: Snapshot) -> Signal:
     if not rules:
         return not_ready("A003", "нет правил «процент от дохода»")
     first = s.as_of.replace(day=1)
-    income = sum(s.amount(t) for t in s.cashflow(first, s.as_of) if s.amount(t) > 0 and t.category_id == "income")
+    income = s.income_minor(first, s.as_of)
     if income <= 0:
         return Signal("A003", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="tax_set_aside")
     due = []
@@ -107,10 +107,9 @@ def a004(s: Snapshot) -> Signal:
         return not_ready("A004", "нет подтверждённых кредитов")
     first = add_months(s.as_of.replace(day=1), -1)
     last = s.as_of.replace(day=1) - timedelta(days=1)
-    ops = s.cashflow(first, last)
-    if not ops:
+    income = s.income_minor(first, last)
+    if not s.cashflow(first, last) and not income:
         return not_ready("A004", "нет операций за прошлый месяц")
-    income = sum(s.amount(t) for t in ops if s.amount(t) > 0 and t.category_id == "income")
     payments = sum(s.obligation_month_minor(o, s.month) for o in debts)
     expected = s.income_floor_minor
     bad = income <= 0 or (expected and income < INCOMPLETE_SHARE * expected) or payments > income

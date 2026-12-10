@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
+from app.services import analytics
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date
 from app.services import plan_money as pm
@@ -46,8 +47,9 @@ def r038(s: Snapshot) -> Signal:
         if due >= s.as_of - timedelta(days=grace):
             continue
         floor = pm.inc_low(s.db, i) // 2
-        got = [t for t in s.transactions if abs((s.day(t) - due).days) <= grace + 2 and s.amount(t) >= floor
-               and t.category_id == "income" and not s.is_own_transfer(t)]
+        got = [t for t in s.transactions if abs((s.day(t) - due).days) <= grace + 2 and not t.voided
+               and not s.is_own_transfer(t) and (s.tenge(t) or 0) >= floor
+               and analytics.is_received_income(t.user_kind, t.category_id, s.amount(t))]
         if not got:
             missing.append((i, due))
     total = sum(pm.inc_low(s.db, i) for i, _ in missing)

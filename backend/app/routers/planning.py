@@ -60,6 +60,7 @@ from app.schemas import (
     SavingsMaskIn,
     SavingsMaskOut,
 )
+from app.services import analytics
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
 from app.services import fx, income_links, matching
@@ -511,10 +512,21 @@ INCOMPLETE_SHARE = 0.5  # income in statements below half of the confirmed expec
 
 
 def _dti_rows(db: Session, u: User, first: date, last: date):
-    """Cash-flow operations in tenge (own transfers, deposits and cancelled operations are excluded by is_cashflow)."""
-    return db.execute(select(Transaction.id, eff_date, eff_amount, Transaction.category_id, Transaction.merchant).where(
-        Transaction.user_id == u.id, is_cashflow(), Transaction.currency == "KZT", eff_date >= first,
-        eff_date <= last)).all()
+    """Cash-flow operations of the days in tenge at the rate of each one's day (own transfers, deposits and cancelled
+    operations are excluded by is_cashflow): (id, day, amount in tenge, earned income?, debt payment?, merchant).
+    An operation in a currency without any rate is left out."""
+    rows = db.execute(select(Transaction.id, eff_date, eff_amount, Transaction.category_id, Transaction.merchant,
+                             Transaction.user_kind, Transaction.currency).where(
+        Transaction.user_id == u.id, is_cashflow(), eff_date >= first, eff_date <= last)).all()
+    out = []
+    for i, on, amount, cat, merchant, kind, currency in rows:
+        v = analytics.in_tenge(db, amount, currency, on)
+        if v is None:
+            continue
+        income = analytics.is_received_income(kind, cat, v)
+        debt = cat == "credit" and v < 0 and not income
+        out.append((i, on, v, income, debt, merchant))
+    return out
 
 
 @router.get("/obligations/dti-history", response_model=list[DtiPointOut])
@@ -527,12 +539,12 @@ def dti_history(months: int = 12, u: User = Depends(current_user), db: Session =
     income = dict.fromkeys(keys, 0)
     debt = dict.fromkeys(keys, 0)
     count = dict.fromkeys(keys, 0)
-    for _, on, amount, cat, _m in _dti_rows(db, u, add_months(cur, -len(keys)), cur):
+    for _, on, amount, is_income, is_debt, _m in _dti_rows(db, u, add_months(cur, -len(keys)), cur):
         k = month_key(on)
         if k in income:
-            if cat == "income" and amount > 0:
+            if is_income:
                 income[k] += amount
-            elif cat == "credit" and amount < 0:
+            elif is_debt:
                 debt[k] += -amount
                 count[k] += 1
     expected = _monthly_income(db, u, confirmed_only=True) * 100 or None
@@ -560,7 +572,7 @@ def dti_payments(month: Month, u: User = Depends(current_user), db: Session = De
     first = date(y, m, 1)
     rows = _dti_rows(db, u, first, add_months(first, 1) - timedelta(days=1))
     return [DtiPaymentOut(id=str(i), date=on.isoformat(), merchant=merchant, amount=to_major(-amount))
-            for i, on, amount, cat, merchant in rows if cat == "credit" and amount < 0]
+            for i, on, amount, _, is_debt, merchant in rows if is_debt]
 
 
 # ---- savings top-ups counted as spending

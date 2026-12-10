@@ -11,10 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.engine.formula import FormulaError, MissingInput, check, evaluate
-from app.models import AmountOverride, AmountRule, IncomeSource, Obligation, PlannedPayment, Transaction, User
-from app.services.accounts import eff_amount, eff_date, is_cashflow
+from app.models import AmountOverride, AmountRule, IncomeSource, Obligation, PlannedPayment, User
 from app.services.ledger import add_months, month_key
-from app.services import fx
+from app.services import analytics, fx
 from app.services import plan_money as pm
 
 VARIABLES = {
@@ -106,10 +105,7 @@ def env_for(db: Session, user: User, month: str, today: date, with_refs: bool = 
     }
     if month <= cur:
         first = date(y, m, 1)
-        rows = db.execute(select(eff_amount).where(Transaction.user_id == user.id, is_cashflow(), eff_amount > 0,
-                                                   Transaction.category_id == "income", eff_date >= first,
-                                                   eff_date <= date(y, m, days))).scalars().all()
-        env["income_confirmed"] = Decimal(sum(rows)) / 100
+        env["income_confirmed"] = Decimal(analytics.received_income(db, user, first, date(y, m, days))) / 100
     if with_refs:
         for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id, Obligation.rejected.is_(False))):
             c = compute(db, user, "obligation", o.id, month, today, refs=False)

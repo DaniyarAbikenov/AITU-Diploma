@@ -42,6 +42,25 @@ def is_income(user_kind: str | None, amount: int, savings_topup: bool = False) -
     return amount > 0  # no type set, or a transfer to/from a person: by the sign
 
 
+def is_received_income(user_kind: str | None, category: str, amount: int) -> bool:
+    """Income the user earned (debt-to-income, "income came this month"): an incoming operation of an income type the
+    user set, or of the income category when no type is set. A refund or money from a person is not earned income."""
+    if amount <= 0:
+        return False
+    return user_kind in INCOME_KINDS if user_kind else category == "income"
+
+
+def received_income(db: Session, user: User, first: date, last: date) -> int:
+    """Earned income of the days, in tenge at the rate of each operation's day (minor units)."""
+    rows = db.execute(select(eff_date, eff_amount, Transaction.category_id, Transaction.user_kind, Transaction.currency)
+                      .where(Transaction.user_id == user.id, is_cashflow(), eff_date >= first, eff_date <= last)).all()
+    total = 0
+    for on, amount, cat, kind, currency in rows:
+        if is_received_income(kind, cat, amount):
+            total += in_tenge(db, amount, currency, on) or 0
+    return total
+
+
 def in_tenge(db: Session, amount: int, currency: str | None, on: date) -> int | None:
     if not currency or currency == "KZT":
         return amount

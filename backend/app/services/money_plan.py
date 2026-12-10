@@ -135,10 +135,11 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
         if picked.get((i.id, d)):
             continue
         low = pm.inc_low(s.db, i)
-        got = next((t for t in s.cashflow(d - timedelta(days=AWAITED_DAYS), s.as_of)
-                    if t.id not in used and s.amount(t) > 0
+        # a payout in another currency arrives in tenge at the rate of its day
+        got = next((t for t in s.cashflow_any(d - timedelta(days=AWAITED_DAYS), s.as_of)
+                    if t.id not in used and (s.tenge(t) or 0) > 0
                     and (t.user_kind in RECEIVED_KINDS or (t.user_kind is None and t.category_id == "income"))
-                    and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * s.amount(t) >= low)), None)
+                    and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * (s.tenge(t) or 0) >= low)), None)
         if got is None:
             out.append((i, d))
         else:

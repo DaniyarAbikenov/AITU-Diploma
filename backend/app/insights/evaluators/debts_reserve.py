@@ -23,7 +23,7 @@ def r081(s: Snapshot) -> Signal:
         return not_ready("R081", "нет подтверждённых кредитов")
     first = add_months(s.as_of.replace(day=1), -1)
     last = s.as_of.replace(day=1) - timedelta(days=1)
-    income = sum(s.amount(t) for t in s.cashflow(first, last) if s.amount(t) > 0 and t.category_id == "income")
+    income = s.income_minor(first, last)
     expected = s.income_floor_minor
     if income <= 0 or (expected and income < INCOMPLETE_SHARE * expected):
         return not_ready("R081", "доход месяца в операциях неполный или неизвестен")

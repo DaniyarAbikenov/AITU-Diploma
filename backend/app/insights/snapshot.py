@@ -175,6 +175,27 @@ class Snapshot:
     def is_own_transfer(self, t: Transaction) -> bool:
         return not t.savings_topup and (t.user_kind == "transfer_own" or (t.user_kind is None and t.internal))
 
+    def tenge(self, t: Transaction) -> int | None:
+        """The operation's amount in tenge at the rate of its day; None when its currency has no rate at all."""
+        from app.services import analytics
+
+        return analytics.in_tenge(self.db, self.amount(t), t.currency, self.day(t))
+
+    def cashflow_any(self, start, end) -> list[Transaction]:
+        """Income and spending operations in [start, end] in every currency (read amounts with `tenge`)."""
+        return [t for t in self.transactions if start <= self.day(t) <= end and not self.is_own_transfer(t)]
+
+    def income_minor(self, start, end) -> int:
+        """Earned income of the days in tenge, every currency at the rate of its day (services/analytics)."""
+        from app.services import analytics
+
+        total = 0
+        for t in self.transactions:
+            if start <= self.day(t) <= end and not self.is_own_transfer(t) and not t.voided \
+                    and analytics.is_received_income(t.user_kind, t.category_id, self.amount(t)):
+                total += analytics.in_tenge(self.db, self.amount(t), t.currency, self.day(t)) or 0
+        return total
+
     def cashflow(self, start, end, currency: str = "KZT") -> list[Transaction]:
         """Income and spending operations in [start, end] (own transfers excluded)."""
         return [t for t in self.transactions if start <= self.day(t) <= end and t.currency == currency
