@@ -99,26 +99,20 @@ def a003(s: Snapshot) -> Signal:
 
 @signal("A004")
 def a004(s: Snapshot) -> Signal:
-    """Guard for debt advice: income of the last month missing, < 50 % of the confirmed expected, or below payments.
-    Same thresholds as /obligations/dti-history."""
-    from app.insights.evaluators.debts_reserve import INCOMPLETE_SHARE, _debts
+    """Guard for debt advice on the last complete month, the same point as the debts screen (services/dti): income
+    missing, below half of the cautious expected income, or below the loan payments of the month."""
+    from app.services import dti
 
-    debts = _debts(s)
-    if not debts:
-        return not_ready("A004", "нет подтверждённых кредитов")
     first = add_months(s.as_of.replace(day=1), -1)
-    last = s.as_of.replace(day=1) - timedelta(days=1)
-    income = s.income_minor(first, last)
-    if not s.cashflow_any(first, last) and not income:
-        return not_ready("A004", "нет операций за прошлый месяц")
-    payments = sum(s.obligation_month_minor(o, s.month) for o in debts)
-    expected = s.income_floor_minor
-    bad = income <= 0 or (expected and income < INCOMPLETE_SHARE * expected) or payments > income
-    return Signal("A004", ready=True, triggered=bool(bad), evidence_valid=True,
-                  values={"income": money(income), "payments": money(payments),
-                          "expected": money(expected) if expected else None},
-                  summary=(f"За {month_key(first)} в операциях дохода {tenge(income)}"
-                           + (f" при ожидаемом {tenge(expected)}" if expected else "")
-                           + f", а платежи по кредитам {tenge(payments)}. Часть поступлений может быть помечена как переводы "
+    m = dti.month(s.db, s.user, month_key(first))
+    if not m.payments:
+        return not_ready("A004", "нет платежей по кредитам за прошлый месяц")
+    bad = m.status != "ok"
+    return Signal("A004", ready=True, triggered=bad, evidence_valid=True,
+                  values={"income": money(m.income), "payments": money(m.debt),
+                          "expected": money(m.expected) if m.expected else None},
+                  summary=(f"За {m.key} в операциях дохода {tenge(m.income)}"
+                           + (f" при ожидаемом {tenge(m.expected)}" if m.expected else "")
+                           + f", а платежи по кредитам {tenge(m.debt)}. Часть поступлений может быть помечена как переводы "
                              f"между своими счетами или не загружена.") if bad else None,
                   entity="debts", period=s.month, root_cause="debt_income_check", effort=0.3, urgency=0.4)

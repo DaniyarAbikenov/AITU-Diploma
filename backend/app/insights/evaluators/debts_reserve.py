@@ -3,11 +3,9 @@ from datetime import timedelta
 
 from app.insights.signals import Signal, money, needs, not_ready, plural, signal, tenge
 from app.insights.snapshot import Snapshot
+from app.services import dti
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date
-
-INCOMPLETE_SHARE = 0.5  # same threshold as /obligations/dti-history
-
 
 def _debts(s: Snapshot):
     return [o for o in s.obligations if o.kind in ("credit", "installment") and o.confirmed
@@ -16,27 +14,25 @@ def _debts(s: Snapshot):
 
 @signal("R081")
 def r081(s: Snapshot) -> Signal:
-    """debtRatio = requiredDebtPayments / verifiedNetIncome (last complete month). With income missing or far below
-    the confirmed expected income the ratio is not computed (no advice on debt load from a near-zero denominator)."""
-    debts = _debts(s)
-    if not debts:
-        return not_ready("R081", "нет подтверждённых кредитов")
+    """debtRatio of the last complete month, the same point as the debts screen (services/dti: loan payments from the
+    operations over the income earned in the month). With income missing or far below the cautious expected income,
+    or payments above all the income, no ratio: no advice on debt load from a doubtful denominator."""
     first = add_months(s.as_of.replace(day=1), -1)
-    last = s.as_of.replace(day=1) - timedelta(days=1)
-    income = s.income_minor(first, last)
-    expected = s.income_floor_minor
-    if income <= 0 or (expected and income < INCOMPLETE_SHARE * expected):
+    m = dti.month(s.db, s.user, month_key(first))
+    if not m.payments:
+        return not_ready("R081", "нет платежей по кредитам за прошлый месяц")
+    if m.status in ("no_income", "incomplete_income"):
         return not_ready("R081", "доход месяца в операциях неполный или неизвестен")
-    payments = sum(s.obligation_month_minor(o, s.month) for o in debts)
-    ratio = payments / income
-    if ratio > 1:
+    if m.status == "check":
         return not_ready("R081", "платежи больше дохода месяца — сначала проверьте данные")
-    return Signal("R081", ready=True, triggered=ratio > s.th.debtCap, evidence_valid=True,
-                  values={"debtRatio": round(ratio, 3), "payments": money(payments), "income": money(income)},
-                  evidence_ids=[f"obligation:{o.id}" for o in debts],
-                  summary=f"Платежи по кредитам {tenge(payments)} в месяц — {round(ratio * 100)} % дохода "
-                          f"за {month_key(first)} ({tenge(income)})." if ratio > s.th.debtCap else None,
-                  entity="debts", period=s.month, root_cause="debt_load", impact_minor=payments)
+    ratio = m.ratio
+    hit = ratio >= s.th.debtCap  # from the cap on: with the default it comes with the status "attention"
+    return Signal("R081", ready=True, triggered=hit, evidence_valid=True,
+                  values={"debtRatio": ratio, "payments": money(m.debt), "income": money(m.income)},
+                  evidence_ids=[f"transaction:{p.id}" for p in m.payments[:20]],
+                  summary=f"Платежи по кредитам {tenge(m.debt)} за {m.key} — {round(ratio * 100)} % дохода "
+                          f"месяца ({tenge(m.income)})." if hit else None,
+                  entity="debts", period=s.month, root_cause="debt_load", impact_minor=m.debt)
 
 
 @signal("R082")

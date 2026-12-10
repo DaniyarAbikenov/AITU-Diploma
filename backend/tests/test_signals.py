@@ -252,6 +252,8 @@ def test_plan_r041_r042_r043_r045(we):
 def test_debts_r081_r082_r089(we):
     a = we.account()
     we.obligation(10, 40_000, kind="installment", name="Kaspi Рассрочка")
+    assert we.sig("R081").ready is False  # no payment in last month's operations: the ratio is fact (services/dti)
+    we.tx(a, date(2026, 9, 10), -40_000, cat="credit", merchant="Kaspi Рассрочка")
     assert we.sig("R081").ready is False  # no income in operations: no ratio from a zero denominator
     we.tx(a, date(2026, 9, 5), 3_000, cat="income")
     assert we.sig("R081").ready is False  # payments > income: check the data first
@@ -383,6 +385,7 @@ def test_a003_tax_from_income(w):
 def test_a004_debt_income_guard(we):
     a = we.account()
     we.obligation(10, 40_000, kind="installment", name="Рассрочка")
+    we.tx(a, date(2026, 9, 10), -40_000, cat="credit", merchant="Рассрочка")  # the payment of last month (services/dti)
     we.tx(a, date(2026, 9, 5), 3_000, cat="income")
     s = we.sig("A004")
     assert s.triggered and "3 000 ₸" in s.summary

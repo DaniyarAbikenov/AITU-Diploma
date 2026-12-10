@@ -10,7 +10,7 @@ dump=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 key=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 name="restore-check-$$"
 
-docker build --quiet --tag aitu-backup-check "$root/backup" >/dev/null
+docker build --quiet --target restore-check --tag aitu-backup-check "$root/backup" >/dev/null
 trap 'docker rm --force --volumes "$name" >/dev/null 2>&1' EXIT
 trap 'exit 1' INT TERM
 docker run --detach --name "$name" --network none --tmpfs /var/lib/postgresql/data \
