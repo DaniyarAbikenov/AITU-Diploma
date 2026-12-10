@@ -186,7 +186,7 @@ def current_session(request: Request, authorization: str | None = Header(default
     if by_cookie and request.method not in SAFE_METHODS:
         check_origin(request)
         if not hmac.compare_digest(request.headers.get("x-csrf-token", ""), csrf_for(row.id)):
-            raise ApiError(403, "Страница устарела: обновите её и повторите")
+            raise ApiError(403, "Страница устарела: обновите её и повторите", code="csrf")
     request.state.session_token = token
     if row.impersonator_id:
         _check_impersonation(request, db, row)

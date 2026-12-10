@@ -3,10 +3,10 @@ import * as m from "./mock";
 import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
 import type { NavigatorAction } from "@/lib/navigator";
 import type * as T from "./types";
-import { csrfHeader, dropSession, getSession } from "@/lib/auth";
+import { csrfHeader, dropSession, getSession, refreshCsrf } from "@/lib/auth";
 import { isProduction } from "@/lib/env";
 import { setConnectionLost } from "@/lib/connection";
-import { networkMessage, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
+import { networkMessage, OTHER_ACCOUNT_MESSAGE, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
 
 /** VITE_API_MODE=real switches every call to the backend at VITE_API_URL (default /api/v1). */
 export const API_MODE = isProduction() || (import.meta.env.VITE_API_MODE as string | undefined) === "real" ? "real" : "mock"; // production never serves mock data
@@ -14,7 +14,9 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export class ApiError extends Error { constructor(public status: number, public detail: string, public unreachable = status === 0) { super(detail); } }
 
-export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
+export const http = <R>(path: string, init: RequestInit = {}): Promise<R> => send<R>(path, init, false);
+
+async function send<R>(path: string, init: RequestInit, retried: boolean): Promise<R> {
   const upload = init.body instanceof FormData;
   const changes = !!init.method && !["GET", "HEAD"].includes(init.method.toUpperCase());
   let res: Response;
@@ -27,6 +29,13 @@ export async function http<R>(path: string, init: RequestInit = {}): Promise<R> 
   if (res.status === 401 && getSession()) dropSession(); // the sign-in cookie expired or was ended elsewhere
   if (!res.ok) {
     const p = await res.json().catch(() => ({}));
+    // another tab or the installed app signed in again: the cookie names a new session, this tab's CSRF token is stale
+    if (res.status === 403 && p.code === "csrf" && changes && !retried) {
+      const now = await refreshCsrf();
+      if (now === "same") return send<R>(path, init, true); // the header is read again; an upload gets a new timeout
+      if (now === "other") throw new ApiError(403, OTHER_ACCOUNT_MESSAGE); // never save into someone else's account
+      if (getSession()) dropSession();
+    }
     // a gateway page instead of our own answer: the server was not reached
     const unreachable = [502, 503, 504].includes(res.status) && !p.detail;
     setConnectionLost(unreachable);

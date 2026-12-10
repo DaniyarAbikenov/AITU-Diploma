@@ -84,6 +84,34 @@ export function sessionReady(): Promise<Session | null> {
   return s !== undefined ? Promise.resolve(s) : (restoring ?? Promise.resolve(null));
 }
 
+let refreshing: Promise<"same" | "other" | "none"> | null = null;
+/** The cookie is shared by every tab and the installed app: when one of them signs in again (or changes the password,
+ * or an administrator starts or ends working as someone), the session changes and this tab's CSRF token goes stale.
+ * Asks the server which session the cookie holds now. "same": the same person (and the same administrator mode) —
+ * the tab takes the new token and may repeat its request; "other": someone else — nothing is kept, nothing repeated;
+ * "none": no session at all. Calls at the same time share one question. */
+export function refreshCsrf(): Promise<"same" | "other" | "none"> {
+  if (refreshing) return refreshing;
+  const asked = (async () => {
+    try {
+      const res = await fetch(BASE + "/auth/session", { credentials: "include", cache: "no-store" });
+      if (!res.ok) return "none" as const;
+      const fresh = toSession(await res.json());
+      const mine = read();
+      if (!mine || fresh.user.id !== mine.user.id || !!fresh.back !== !!mine.back) return "other" as const;
+      write({ ...mine, ...fresh, user: { ...mine.user, ...fresh.user } });
+      return "same" as const;
+    } catch {
+      return "none" as const;
+    }
+  })();
+  refreshing = asked;
+  void asked.finally(() => {
+    if (refreshing === asked) refreshing = null;
+  });
+  return asked;
+}
+
 /** The header every changing request to the API carries (the cookie alone does not prove the page is ours). */
 export const csrfHeader = (): Record<string, string> => {
   const t = typeof window === "undefined" ? undefined : read()?.csrf;
