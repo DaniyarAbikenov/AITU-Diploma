@@ -254,7 +254,8 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     seen: Counter = Counter()
     added = review = skipped = duplicates = 0
     dates = []
-    today = app_today(user)
+    # a fixed demo date (APP_AS_OF) must not turn the real days of a statement into "future"
+    today = max(app_today(user), date.today())
     for n, row in enumerate(parsed.rows, 1):
         problem = row_problem(row, today)
         if problem:
