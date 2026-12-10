@@ -716,6 +716,7 @@ function mockStrategies(max: number, days: number, until: string, needs: number)
     until,
     historyDays: 75,
     windowDays: 90,
+    enoughDays: 60,
     lowData: false,
     needsPerDay: needs || null,
     goalReserve: 0,

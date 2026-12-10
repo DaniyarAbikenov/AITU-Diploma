@@ -116,7 +116,8 @@ def _strategies(s: Snapshot) -> dict | None:
                 "extraMonthly": to_major(g.extra_monthly_minor)}
 
     return {"chosen": s.user.spend_strategy, "days": out.days, "until": out.until.isoformat(),
-            "historyDays": out.history_days, "lowData": out.low_data, "windowDays": spend_strategy.WINDOW_DAYS,
+            "historyDays": out.history_days, "lowData": out.low_data, "windowDays": out.window_days,
+            "enoughDays": out.enough_days,
             "needsPerDay": _money(out.needs_per_day_minor), "goalReserve": to_major(out.goal_reserve_minor),
             "items": [{"id": p.id, "daily": _money(p.daily_minor), "source": p.source, "capped": p.capped,
                        "goal": goal(p)} for p in out.presets]}

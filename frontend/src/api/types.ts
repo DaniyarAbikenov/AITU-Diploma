@@ -322,9 +322,11 @@ export interface SpendStrategies {
   chosen: SpendStrategyId | null;
   days: number;
   until: string;
-  /** Days of the last `windowDays` the statements and operations cover; `lowData` below 60. */
+  /** Days of the last `windowDays` the statements and operations cover; `lowData` below `enoughDays`. */
   historyDays: number;
+  /** The history window and the "мало данных" threshold: system variables the admin sets (defaults 90 and 60). */
   windowDays: number;
+  enoughDays: number;
   lowData: boolean;
   needsPerDay: number | null;
   /** Set aside over the horizon for the planned goal contributions: `max` keeps it. */

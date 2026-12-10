@@ -1213,6 +1213,8 @@ export const ru = {
     },
     goalReserve: (v: string) => `Для целей до выплаты отложено ${v}.`,
     lowData: "Мало данных",
+    lowDataDays: (days: number, enough: number) => `${days} из ${enough} дн.`,
+    window: (days: string) => `по тратам за ${days}`,
     lowDataText: (days: number, window: number) =>
       `Траты известны за ${days} дн. из последних ${window}: темп приблизительный. Загрузите выписки за 2–3 месяца.`,
     stated: "Истории трат пока нет: темп взят из ежедневных потребностей.",

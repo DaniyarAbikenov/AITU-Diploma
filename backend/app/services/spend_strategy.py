@@ -4,12 +4,12 @@
   payout after the payments, and still leaves the planned contributions of the goals. The limit's own arithmetic
   (services/safe_to_spend.compute) on the limit's own inputs (Snapshot: money, payments, set-aside), with the needs
   counted inside the pace instead of before it and the goals' share of the horizon set aside.
-- **normal** ("Нормальный темп"): the average everyday spending per covered day of the last WINDOW_DAYS days
+- **normal** ("Нормальный темп"): the average everyday spending per covered day of the last `strategy.window_days` days (default WINDOW_DAYS)
   (money_plan.everyday_ops and covered_days, the owners of "everyday spending" and "days the data speaks about").
 - **save** ("Жёстко экономить"): the same average over the necessary categories only (categories.essential_ids).
 
 Order: max >= normal >= save, always: a pace above what the money allows is cut to it and marked `capped`. A history
-shorter than ENOUGH_DAYS covered days is marked `low_data`; without any history the stated daily needs stand in for
+shorter than `strategy.enough_days` covered days (default ENOUGH_DAYS) is marked `low_data`; without any history the stated daily needs stand in for
 both paces (`source="stated"`), as in the forecast.
 
 What a pace means for a goal: the money a pace leaves below `max`, per month, goes to the nearest goal on top of its
@@ -24,15 +24,21 @@ from fractions import Fraction
 from sqlalchemy import select
 
 from app.insights.snapshot import GoalView, Snapshot
-from app.models import IncomeAllocation
+from app.core.errors import ApiError
+from app.models import IncomeAllocation, SystemVariable
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
 from app.services import money_plan
 from app.services import safe_to_spend as sts_svc
+from app.services import sysvars
 
 STRATEGIES = ("save", "normal", "max")
+# The window and the "мало данных" threshold are system variables (the admin changes them in /admin); these are their
+# defaults, written at start-up when the variable is missing. Утверждено владельцем, SoT-015. Only this module reads them.
 WINDOW_DAYS = 90  # three months of history for the average pace
 ENOUGH_DAYS = 60  # fewer covered days: the pace is shown with "мало данных"
+WINDOW_VAR, ENOUGH_VAR = "strategy.window_days", "strategy.enough_days"
+WINDOW_RANGE = (30, 365)
 MONTH_DAYS = 30  # a pace per day times this is the money of a month (as in reserve_days)
 
 
@@ -65,10 +71,12 @@ class Strategies:
     days: int
     until: date
     history_days: int  # covered days in the window
-    low_data: bool
+    low_data: bool  # history_days < enough_days
     needs_per_day_minor: int | None
     goal_reserve_minor: int  # set aside for the goals over the horizon
     limit_minor: int  # the daily limit as the hero shows it (after needs)
+    window_days: int = WINDOW_DAYS  # the history window the paces use (strategy.window_days)
+    enough_days: int = ENOUGH_DAYS  # fewer covered days than this: "мало данных" (strategy.enough_days)
     presets: list[Preset] = field(default_factory=list)
 
     def get(self, sid: str) -> Preset:
@@ -126,9 +134,58 @@ def ceiling_minor(s: Snapshot, reserve_minor: int) -> int:
                            None).safe_daily_minor
 
 
-def history_pace(s: Snapshot, only: set[str] | None = None) -> tuple[int | None, int]:
+def _whole(v) -> int | None:
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def range_problem(key: str, value, window: int | None = None) -> str | None:
+    """Why `value` cannot be the window or the threshold; None when it can. The window is 30..365 days, the threshold
+    1..the window (`window`: the window it will work with)."""
+    v = _whole(value)
+    if key == WINDOW_VAR and (v is None or not WINDOW_RANGE[0] <= v <= WINDOW_RANGE[1]):
+        return f"Окно истории — целое число дней от {WINDOW_RANGE[0]} до {WINDOW_RANGE[1]}"
+    if key == ENOUGH_VAR and (v is None or not 1 <= v <= (window or WINDOW_RANGE[1])):
+        return f"Порог «мало данных» — целое число дней от 1 до окна истории ({window or WINDOW_RANGE[1]})"
+    return None
+
+
+def settings(db) -> tuple[int, int]:
+    """(window days, threshold days) from the system variables; a missing or out-of-range value falls back to the
+    default, a threshold above the window is cut to the window."""
+    w = sysvars.get(db, WINDOW_VAR)
+    window = w if range_problem(WINDOW_VAR, w) is None else WINDOW_DAYS
+    e = sysvars.get(db, ENOUGH_VAR)
+    enough = e if _whole(e) is not None and e >= 1 else ENOUGH_DAYS
+    return window, min(enough, window)
+
+
+def check_variable(db, key: str, value) -> None:
+    """Called by the admin's PUT /admin/variables/{key}: refuses a window or threshold out of range."""
+    if key not in (WINDOW_VAR, ENOUGH_VAR):
+        return
+    window = value if key == WINDOW_VAR else settings(db)[0]
+    problem = range_problem(key, value, window)
+    if problem is None and key == WINDOW_VAR:
+        e = sysvars.get(db, ENOUGH_VAR)
+        if _whole(e) is not None and e > value:
+            problem = f"Окно истории не может быть меньше порога «мало данных» ({e} дн.)"
+    if problem:
+        raise ApiError(422, problem)
+
+
+def ensure_variables(db) -> None:
+    """Writes the defaults once, so the admin sees both variables in /admin. An existing value is never touched."""
+    for key, value, title in ((WINDOW_VAR, WINDOW_DAYS, "Стратегии трат: окно истории для темпа"),
+                              (ENOUGH_VAR, ENOUGH_DAYS, "Стратегии трат: порог «мало данных»")):
+        if db.scalar(select(SystemVariable).where(SystemVariable.key == key)) is None:
+            sysvars.put(db, key, value, None, category="threshold", title_ru=title, unit="дн.",
+                        note="значение по умолчанию, утверждено владельцем продукта (SoT-015)")
+    db.commit()
+
+
+def history_pace(s: Snapshot, only: set[str] | None = None, window: int = WINDOW_DAYS) -> tuple[int | None, int]:
     """(average everyday spending per covered day of the window, covered days); None without a covered day."""
-    start, end = s.as_of - timedelta(days=WINDOW_DAYS), s.as_of - timedelta(days=1)
+    start, end = s.as_of - timedelta(days=window), s.as_of - timedelta(days=1)
     days = len(money_plan.covered_days(s, start, end))
     if not days:
         return None, 0
@@ -156,8 +213,9 @@ def compute(s: Snapshot) -> Strategies | None:
         return None
     reserve = goal_reserve(s, st.days)
     top = ceiling_minor(s, sum(reserve.values()))
-    normal, covered = history_pace(s)
-    save, _ = history_pace(s, categories_svc.essential_ids(s.db, s.user.id))
+    window, enough = settings(s.db)
+    normal, covered = history_pace(s, window=window)
+    save, _ = history_pace(s, categories_svc.essential_ids(s.db, s.user.id), window)
     needs = round(s.need_on(s.as_of)) if s.needs else None
     source = "history"
     if normal is None:
@@ -168,8 +226,8 @@ def compute(s: Snapshot) -> Strategies | None:
         above = presets[-1].daily_minor
         presets.append(Preset(sid, None if raw is None else min(raw, above), source,
                               capped=raw is not None and raw > above))
-    out = Strategies(st.days, st.until, covered, covered < ENOUGH_DAYS, needs, sum(reserve.values()),
-                     st.safe_daily_minor, list(reversed(presets)))
+    out = Strategies(st.days, st.until, covered, covered < enough, needs, sum(reserve.values()),
+                     st.safe_daily_minor, window, enough, list(reversed(presets)))
     if (g := _main_goal(s)) is not None:
         for p in out.presets:
             if p.daily_minor is not None:

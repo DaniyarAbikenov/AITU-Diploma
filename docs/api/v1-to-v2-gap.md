@@ -92,7 +92,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `PATCH /me` | `PATCH /profile` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `GET /merchant-rules` | `GET /merchant-rules` | implemented | единицы, обёртка meta | 2 | S |
 | `DELETE /merchant-rules/{rule_id}` | `DELETE /merchant-rules/{id}` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
-| `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге. С 2026-12-10 в v1 есть `strategies` — три темпа трат поверх лимита (SoT-015), в v2 места пока нет | 3 | L |
+| `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге. С 2026-12-10 в v1 есть `strategies` — три темпа трат поверх лимита (SoT-015; `windowDays` и `enoughDays` — окно и порог «мало данных» из системных переменных), в v2 места пока нет | 3 | L |
 | `PUT /money-plan/strategy` | остаётся в v1 | — | выбранная стратегия трат («Жёстко экономить», «Нормальный темп», «Шиковать»; null — не выбрана), ни одно число от неё не меняется (SoT-015, 2026-12-10) | позже | S |
 | `GET /obligations` | `GET /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
 | `POST /obligations` | `POST /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |

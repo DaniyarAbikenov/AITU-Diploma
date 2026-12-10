@@ -59,10 +59,13 @@ export function SpendStrategy({
             {s.lowData && p.source !== "limit" && (
               <>
                 {" "}
-                <span className="nav-pill warn">{t.lowData}</span>
+                <span className="nav-pill warn">
+                  {t.lowData}: {t.lowDataDays(s.historyDays, s.enoughDays)}
+                </span>
               </>
             )}
           </p>
+          {p.source === "history" && <p className="nav-small">{t.window(dayCount(s.windowDays))}</p>}
           <p className="nav-small">
             {t.until(dayCount(s.days))}
             {s.needsPerDay ? <> {t.withNeeds(money(s.needsPerDay))}</> : null}

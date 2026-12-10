@@ -291,3 +291,65 @@ def test_one_owner_for_the_limit_arithmetic_and_the_necessary_flag():
     code = re.compile(r"^(?!\s*#).*\bESSENTIAL\b", re.M)
     essential = {p.relative_to(app).as_posix() for p in app.rglob("*.py") if code.search(p.read_text(encoding="utf-8"))}
     assert essential == {"catalog.py", "services/categories.py"}
+
+
+# ---- the window and the "мало данных" threshold are system variables (SoT-015, decision of the product owner)
+
+def _admin(client):
+    from tests.test_stress import _admin as make
+    return make(client)
+
+
+def _put(client, admin, key, value):
+    return client.put(f"{API}/admin/variables/{key}", headers=admin, json={"value": value, "category": "threshold"})
+
+
+def test_window_and_threshold_are_admin_variables_with_the_approved_defaults(client):
+    admin = _admin(client)
+    got = {v["key"]: v for v in client.get(f"{API}/system/variables", headers=admin).json()}
+    assert got[spend_strategy.WINDOW_VAR]["value"] == 90 and got[spend_strategy.ENOUGH_VAR]["value"] == 60
+    assert got[spend_strategy.WINDOW_VAR]["category"] == "threshold"
+
+
+def test_a_changed_variable_changes_the_calculation_and_the_screen_fields(client, person):
+    h, email = person
+    setup(client, h)
+    history(email)  # 89 covered days
+    admin = _admin(client)
+    s = strategies(client, h)["strategies"]
+    assert (s["windowDays"], s["enoughDays"], s["historyDays"], s["lowData"]) == (90, 60, 89, False)
+    try:
+        assert _put(client, admin, spend_strategy.ENOUGH_VAR, 90).status_code == 200
+        s = strategies(client, h)["strategies"]
+        assert (s["enoughDays"], s["lowData"]) == (90, True)
+        assert _put(client, admin, spend_strategy.ENOUGH_VAR, 20).status_code == 200
+        assert _put(client, admin, spend_strategy.WINDOW_VAR, 30).status_code == 200
+        p = strategies(client, h)
+        s = p["strategies"]
+        # 30 days: groceries 3 000 every day, a cafe 6 000 on the 10 days with k % 3 == 0 among the last 30 -> 5 000
+        assert (s["windowDays"], s["enoughDays"], s["historyDays"], s["lowData"]) == (30, 20, 30, False)
+        assert item(p, "normal")["daily"] == 5_000 and item(p, "save")["daily"] == 3_000
+    finally:
+        _put(client, admin, spend_strategy.WINDOW_VAR, 90)
+        _put(client, admin, spend_strategy.ENOUGH_VAR, 60)
+
+
+@pytest.mark.parametrize("key,value", [("strategy.window_days", 29), ("strategy.window_days", 366),
+                                       ("strategy.window_days", "90"), ("strategy.window_days", 59),
+                                       ("strategy.enough_days", 0), ("strategy.enough_days", 91),
+                                       ("strategy.enough_days", 1.5)])
+def test_out_of_range_values_are_refused(client, key, value):
+    admin = _admin(client)
+    r = _put(client, admin, key, value)  # the window 59 is below the threshold 60
+    assert r.status_code == 422, r.text
+    got = {v["key"]: v["value"] for v in client.get(f"{API}/system/variables", headers=admin).json()}
+    assert (got[spend_strategy.WINDOW_VAR], got[spend_strategy.ENOUGH_VAR]) == (90, 60)
+
+
+def test_only_the_strategy_module_reads_the_variables():
+    """The owner of the window and the threshold is services/spend_strategy (SoT-015): no other module reads the keys."""
+    from pathlib import Path
+    app = Path(__file__).resolve().parents[1] / "app"
+    hits = [p.relative_to(app).as_posix() for p in app.rglob("*.py")
+            if re.search(r"strategy\.(window|enough)_days", p.read_text(encoding="utf-8"))]
+    assert hits == ["services/spend_strategy.py"]

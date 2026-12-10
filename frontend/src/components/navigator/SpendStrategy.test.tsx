@@ -19,6 +19,7 @@ const strategies = (over: Partial<SpendStrategies> = {}): SpendStrategies => ({
   until: "2026-11-04",
   historyDays: 89,
   windowDays: 90,
+  enoughDays: 60,
   lowData: false,
   needsPerDay: null,
   goalReserve: 32_000,
@@ -57,6 +58,8 @@ describe("spending strategy switch (SoT-015)", () => {
       "true",
     );
     expect(screen.getByText(/5\s000/)).toBeInTheDocument();
+    expect(screen.getByText("по тратам за 90 дней")).toBeInTheDocument();
+    expect(screen.queryByText(/Мало данных/)).not.toBeInTheDocument();
     expect(
       screen.getByText("Цель «Ноутбук»: апрель 2027 — на 2 месяца раньше плана."),
     ).toBeInTheDocument();
@@ -67,9 +70,14 @@ describe("spending strategy switch (SoT-015)", () => {
     const s = strategies({ chosen: "normal", lowData: true, historyDays: 20 });
     s.items[1] = { ...s.items[1], daily: 7_000, capped: true };
     show(s);
-    expect(screen.getByText("Мало данных")).toBeInTheDocument();
+    expect(screen.getByText("Мало данных: 20 из 60 дн.")).toBeInTheDocument();
     expect(screen.getByText(/Траты известны за 20 дн\. из последних 90/)).toBeInTheDocument();
     expect(screen.getByText(/Ваш обычный темп выше/)).toBeInTheDocument();
+  });
+  it("shows the window and the threshold the admin set", () => {
+    show(strategies({ chosen: "save", lowData: true, historyDays: 25, windowDays: 30, enoughDays: 28 }));
+    expect(screen.getByText("по тратам за 30 дней")).toBeInTheDocument();
+    expect(screen.getByText("Мало данных: 25 из 28 дн.")).toBeInTheDocument();
   });
   it("asks for history or needs when there is nothing to go by, and hides without a limit", () => {
     const s = strategies();
