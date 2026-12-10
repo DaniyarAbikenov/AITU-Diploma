@@ -216,6 +216,8 @@ class Transaction(Base):
     category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
     category_source: Mapped[str] = mapped_column(String(10), default="rule")  # rule | model | user
     needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
+    # why the operation is in the review queue: "unknown" | "ambiguous:<category>,<category>..." (engine/categorization)
+    review_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
     internal: Mapped[bool] = mapped_column(Boolean, default=False)
     # The user's own decision about the operation type. It overrides the imported `internal` flag and the
     # amount sign; the imported original is kept untouched (FR-10, FR-17).

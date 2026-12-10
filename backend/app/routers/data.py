@@ -116,6 +116,14 @@ def _counter(t: Transaction, pairs: dict | None) -> int | None:
     return next((a for i, a in pairs.get(t.transfer_group, []) if i != t.id and a is not None and a != t.account_id), None)
 
 
+def review_of(t: Transaction) -> tuple[str | None, list[str]]:
+    """The stored reason of a review; operations queued before reasons were kept count as unknown."""
+    if not t.needs_review:
+        return None, []
+    kind, _, rest = (t.review_reason or "unknown").partition(":")
+    return ("ambiguous", rest.split(",")) if kind == "ambiguous" and rest else ("unknown", [])
+
+
 def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goals: dict | None = None,
            pairs: dict | None = None) -> TransactionOut:
     if goals is None:
@@ -129,9 +137,11 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
     other = _counter(t, pairs)
     corrected = t.source == "import" and (t.user_amount_minor is not None or t.user_booked_on is not None)
     original = {"amount": to_major(t.amount_minor), "date": t.booked_on.isoformat()} if corrected else None
+    reason, candidates = review_of(t)
     return TransactionOut(id=str(t.id), date=acc_svc.tx_date(t).isoformat(), amount=to_major(acc_svc.tx_amount(t)),
                           currency=t.currency, merchant=t.merchant, categoryId=t.category_id, accountId=str(t.account_id) if t.account_id else None,
-                          needsReview=t.needs_review, internal=t.internal, kind=acc_svc.effective_kind(t),
+                          needsReview=t.needs_review, reviewReason=reason, reviewCandidates=candidates,
+                          internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
                           voided=t.voided, original=original, transferGroup=t.transfer_group,
                           counterAccountId=str(other) if other else None,
@@ -417,7 +427,7 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     sent = body.model_fields_set
     if body.category is not None:
         categories_svc.check(db, u.id, body.category)
-        t.category_id, t.category_source, t.needs_review = body.category, "user", False
+        t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
     if body.amount is not None:
         if body.amount == 0:
             raise ApiError(422, "Сумма операции не может быть нулевой")
@@ -566,7 +576,7 @@ def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db:
     """Apply a category to every operation of a merchant and remember it as a rule for future imports."""
     categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
-        t.category_id, t.category_source, t.needs_review = body.category, "user", False
+        t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))
     if rule:
         rule.category_id = body.category

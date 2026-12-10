@@ -253,6 +253,9 @@ class TransactionOut(BaseModel):
     categoryId: str
     accountId: str | None = None  # null = an operation without an account (its account was deleted)
     needsReview: bool
+    # why it is in the review queue: no rule or word fits (unknown), or several categories fit (ambiguous)
+    reviewReason: Literal["unknown", "ambiguous"] | None = None
+    reviewCandidates: list[str] = []  # ambiguous: the categories that fit, the suggested one first
     internal: bool = False
     # effective operation type: the user's decision if any, otherwise derived from the import
     kind: TxKind = "expense"

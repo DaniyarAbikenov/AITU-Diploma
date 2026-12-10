@@ -6,6 +6,7 @@ import type { Transaction } from "@/api/types";
 import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
 import { formatMonth } from "@/lib/navigator-live";
+import { reviewReasonText } from "@/lib/review";
 import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
@@ -52,6 +53,12 @@ export function ReviewPanel({ notify }: { notify: (m: string) => void }) {
                   one.mutate(
                     { id: x.id, c },
                     { onSuccess: () => setOffer({ merchant: x.merchant, c }) },
+                  )
+                }
+                onConfirm={() =>
+                  one.mutate(
+                    { id: x.id, c: x.categoryId },
+                    { onSuccess: () => setOffer({ merchant: x.merchant, c: x.categoryId }) },
                   )
                 }
               />
@@ -126,13 +133,16 @@ function ReviewRow({
   cats,
   busy,
   onOne,
+  onConfirm,
 }: {
   tx: Transaction;
   cats: { id: string; name: string; hidden?: boolean }[];
   busy: boolean;
   onOne: (c: string) => void;
+  onConfirm: () => void;
 }) {
   const [cat, setCat] = useState(tx.categoryId);
+  const why = reviewReasonText(tx, (id) => cats.find((c) => c.id === id)?.name ?? id);
   return (
     <div className="nav-live-row">
       <div>
@@ -140,6 +150,7 @@ function ReviewRow({
         <p className="nav-small">
           <DayButton date={tx.date} /> · {moneyIn(tx.amount, tx.currency)}
         </p>
+        {why && <p className="nav-small">{why}</p>}
       </div>
       <label className="nav-field">
         {ru.crud.tx.category}
@@ -161,6 +172,14 @@ function ReviewRow({
             ))}
         </select>
       </label>
+      <button
+        className="nav-secondary"
+        title={t.reviewConfirmTip}
+        disabled={busy}
+        onClick={onConfirm}
+      >
+        <Check size={16} /> {t.reviewConfirm}
+      </button>
     </div>
   );
 }

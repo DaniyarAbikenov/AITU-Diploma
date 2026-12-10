@@ -56,7 +56,7 @@ export interface Category { id: string; name: string; color: string; custom?: bo
 export interface CategoryPatch { name?: string | null; hidden?: boolean }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
   id: string; date: string; amount: number; currency: string;
-  merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; internal?: boolean;
+  merchant: string; categoryId: string; /** null = an operation without an account: its account was deleted and the history was kept */ accountId: string | null; needsReview: boolean; /** why it is in the review queue */ reviewReason?: "unknown" | "ambiguous" | null; /** ambiguous: the categories that fit, the suggested one first */ reviewCandidates?: string[]; internal?: boolean;
   /** Effective type: the user's decision when kindSource = "user", otherwise derived from the import. */
   kind?: TxKind; kindSource?: "user" | "auto";
   source?: "import" | "manual"; note?: string | null; voided?: boolean; transferGroup?: string | null; counterAccountId?: string | null; obligationId?: string | null; obligationName?: string | null;

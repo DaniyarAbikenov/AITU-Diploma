@@ -213,6 +213,12 @@ def backfill_deposit_moves(db: Session) -> int:
     return fixed
 
 
+def review_reason(cat: Categorized) -> str | None:
+    if not cat.needs_review:
+        return None
+    return f"ambiguous:{','.join(cat.candidates)}" if cat.reason == "ambiguous" else (cat.reason or "unknown")
+
+
 def import_statement(db: Session, user: User, parsed: ParsedStatement, source: str = "synthetic",
                      target: str = "auto") -> ImportBatch:
     """Idempotent: re-importing the same statement adds no rows (dedup on date, amount, document number or
@@ -241,6 +247,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
         db.add(Transaction(user_id=user.id, account_id=acc.id, batch_id=batch.id, booked_on=row.booked_on,
                            amount_minor=row.amount_minor, currency=row.currency, merchant=merchant,
                            category_id=cat.category_id, category_source=cat.source, needs_review=cat.needs_review,
+                           review_reason=review_reason(cat),
                            internal=row.internal, user_kind=kind_rules.get(merchant),
                            deal_ref=fit(row.deal, Transaction.deal_ref), dedup_key=key))
         added += 1
