@@ -1142,6 +1142,7 @@ export const ru = {
   /** Uploaded statements and undoing one of them (Operations, SoT-017). */
   imports: {
     title: "Загруженные выписки",
+    empty: "Вы ещё не загружали выписки. Загрузите первую кнопкой «Импорт выписки».",
     hint: "Выписка попала не в тот счёт? Отмените её загрузку и загрузите файл заново, выбрав правильный счёт. Повторов не будет.",
     row: (bank: string, account: string, from: string, to: string) => `${bank} → ${account} · ${from} – ${to}`,
     noAccount: "без счёта",
@@ -1176,7 +1177,13 @@ export const ru = {
     short: (have: number, need: number) =>
       `История по выпискам — ${have} дн. Для вероятностей прогноза нужно не меньше ${need} дн.: загрузите выписки за более ранние месяцы.`,
     whole: (account: string, from: string, to: string) => `${account}: выписки без пропусков с ${from} по ${to}.`,
-    hint: "Загрузите недостающие выписки кнопкой «Импорт выписки» выше: повторы не задвоятся.",
+    hint: "Загрузите недостающие выписки кнопкой «Импорт выписки»: повторы не задвоятся.",
+    /** The chart: one row per account along the days. */
+    chartLabel: (n: number) => `Какие дни покрывают выписки, счетов: ${n}`,
+    legend: { covered: "Есть выписка", gap: "Нет выписки", quiet: "Нет операций", after: "После последней выписки" },
+    span: (kind: string, from: string, to: string, days: number) => `${kind}: ${from} – ${to} (${days} дн.)`,
+    today: "Сегодня",
+    allGood: "Пропусков нет.",
   },
   prof: {
     nav: "Разделы профиля",
@@ -1386,6 +1393,20 @@ export const ru = {
     open: "Открыть историю",
     short: "История",
     count: (n: number) => `Операций: ${n}`,
+    views: "Что показать в истории",
+    operations: "Операции",
+    uploads: "Загруженные выписки",
+  },
+  /** Operations: the categories window and the import window (mobile first: sheets on a phone). */
+  opsTools: {
+    categories: "Категории",
+    categoriesOpen: (n: number) => (n ? `Категории: на проверке ${n}` : "Категории"),
+    categoriesTitle: "Категории и правила",
+    tabsLabel: "Разделы категорий",
+    tabs: { review: "Проверьте категорию", rules: "Правила категорий", list: "Категории" },
+    importTitle: "Импорт выписки",
+    emptyTitle: "Операций за месяц пока нет",
+    emptyText: "Загрузите PDF-выписку банка или добавьте операцию вручную.",
   },
   tour: {
     profileTitle: "Знакомство с приложением",

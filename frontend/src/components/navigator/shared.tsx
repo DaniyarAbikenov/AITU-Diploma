@@ -6,8 +6,11 @@ export function Panel({
   children,
   className = "",
   anchor,
+  bare = false,
 }: {
   title?: string;
+  /** Inside a window with tabs: the tab already names the block, so no heading and no card frame. */
+  bare?: boolean;
   /** The block an exact address can lead to (?focus=<anchor>, lib/nav-target.ts). */
   anchor?: string;
   action?: ReactNode;
@@ -15,8 +18,11 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`nav-panel ${className}`} id={anchor ? anchorId(anchor) : undefined}>
-      {title && (
+    <section
+      className={`${bare ? "nv-bare" : "nav-panel"} ${className}`}
+      id={anchor ? anchorId(anchor) : undefined}
+    >
+      {title && !bare && (
         <div className="nav-panel-heading">
           <h2>{title}</h2>
           {action}
@@ -68,5 +74,43 @@ export function Field({
         maxLength={type === "text" ? 80 : undefined}
       />
     </label>
+  );
+}
+
+/**
+ * Tabs inside a window (categories, the operations history): a row of large buttons that scrolls sideways on a
+ * narrow phone instead of wrapping. Only the open tab's content is rendered.
+ */
+export function ViewTabs<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+  idPrefix,
+}: {
+  label: string;
+  tabs: { id: T; label: string; badge?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+  idPrefix: string;
+}) {
+  return (
+    <div className="nv-tabs" role="tablist" aria-label={label}>
+      {tabs.map((x) => (
+        <button
+          key={x.id}
+          type="button"
+          role="tab"
+          id={`${idPrefix}-tab-${x.id}`}
+          aria-selected={x.id === value}
+          aria-controls={`${idPrefix}-panel`}
+          className={x.id === value ? "active" : undefined}
+          onClick={() => onChange(x.id)}
+        >
+          {x.label}
+          {!!x.badge && <span className="nv-tab-badge">{x.badge}</span>}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -64,9 +64,11 @@ describe("insight settings", () => {
 describe("register of categories", () => {
   it("adds an own category, renames and hides it, and offers new ones inside an operation", async () => {
     await open("Операции");
-    const panel = within(
-      (await screen.findByRole("heading", { name: "Категории" })).closest("section")!,
-    );
+    // the register is the third tab of the categories window
+    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
+    const cats = await screen.findByRole("dialog", { name: "Категории и правила" });
+    fireEvent.click(within(cats).getByRole("tab", { name: "Категории" }));
+    const panel = within(within(cats).getByRole("tabpanel"));
     fireEvent.change(panel.getByLabelText("Название новой категории"), {
       target: { value: "Питомец" },
     });
@@ -79,6 +81,8 @@ describe("register of categories", () => {
     expect(
       await panel.findByRole("button", { name: "Вернуть из архива: Кот" }),
     ).toBeInTheDocument();
+    fireEvent.click(within(cats).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());

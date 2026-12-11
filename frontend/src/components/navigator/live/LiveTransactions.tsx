@@ -2,14 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { PersonalInflation } from "./PersonalInflation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Upload } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { q } from "@/api/client";
 import type { Transaction, TxKind } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
 import { formatMonth, monthRange, recentMonths, txKind } from "@/lib/navigator-live";
 import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
-import { OperationsScreen } from "../screens/OperationsScreen";
-import { CategoriesPanel } from "./Categories";
+import { OperationsScreen, type HistoryView } from "../screens/OperationsScreen";
+import { Panel } from "../shared";
+import { CategoriesButton, CategoriesDialog, type CategoryTab } from "./CategoryTools";
 import { useOnceParam, useReturn, useUrlParam } from "../url-state";
 import { anchorId } from "@/lib/nav-target";
 import { accountLabel } from "./account-label";
@@ -19,13 +21,7 @@ import { ImportPanel } from "./ImportPanel";
 import { ImportsPanel } from "./ImportsPanel";
 import { needsDecision } from "@/lib/regular-topup";
 import { shareProblemOf } from "@/lib/shared-file";
-import {
-  CompareMonths,
-  CoveragePanel,
-  ReviewPanel,
-  RulesPanel,
-  TransferPairsPanel,
-} from "./LiveDataTools";
+import { CompareMonths, CoveragePanel, TransferPairsPanel } from "./LiveDataTools";
 import type { LiveProps } from "./types";
 
 const t = ru.live.transactions;
@@ -34,6 +30,18 @@ const KINDS = Object.keys(ru.txKind) as TxKind[];
 const isTransfer = (k: TxKind) => k === "transfer_own" || k === "transfer_third_party";
 const ALL = "all";
 
+/** Where an exact address (?focus=) leads on this screen when the block lives in a window. */
+type Arrival = { to: "categories"; tab: CategoryTab } | { to: "uploads" } | { to: "import" } | null;
+function arrivalOf(focus: string | null): Arrival {
+  if (focus === "review" || focus === "rules") return { to: "categories", tab: focus };
+  if (focus === "categories") return { to: "categories", tab: "list" };
+  if (focus === "imports") return { to: "uploads" };
+  if (focus === "import") return { to: "import" };
+  return null;
+}
+const focusNow = () =>
+  typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("focus");
+
 export function LiveTransactions({
   accounts,
   today,
@@ -41,7 +49,10 @@ export function LiveTransactions({
   go,
   sharedFile,
   onSharedTaken,
+  importAsk = 0,
 }: LiveProps & {
+  /** «Импорт выписки» next to «Добавить операцию» was pressed while this screen is open: each press is a new number. */
+  importAsk?: number;
   /** A PDF sent from another app (lib/shared-file.ts): goes to the import with its usual preview. */
   sharedFile?: File | null;
   /** The import has the file in memory: it is not handed over again when this screen opens next time. */
@@ -64,9 +75,37 @@ export function LiveTransactions({
   useOnceParam("shared"); // the worker's mark that a file came; the file itself is in IndexedDB
   // ?back=<address>: the import was opened from another screen (a button on the overview); it returns there
   const way = useReturn();
+  // a block named by ?focus= that lives in a window opens that window (useFocusTarget then lands on the block)
+  const [arrival] = useState(() => arrivalOf(focusNow()));
   const [picked, setPicked] = useState<Transaction | null>(null),
-    [importing, setImporting] = useState(importAsked || !!sharedFile),
+    [importing, setImporting] = useState(importAsked || !!sharedFile || arrival?.to === "import"),
     [handed, setHanded] = useState<File | null>(sharedFile ?? null);
+  const [catsOpen, setCatsOpen] = useState(arrival?.to === "categories"),
+    [catsTab, setCatsTab] = useState<CategoryTab>(
+      arrival?.to === "categories" ? arrival.tab : "review",
+    ),
+    [historyOpen, setHistoryOpen] = useState(arrival?.to === "uploads"),
+    [historyView, setHistoryView] = useState<HistoryView>(
+      arrival?.to === "uploads" ? "uploads" : "operations",
+    );
+  useEffect(() => {
+    if (importAsk) setImporting(true);
+  }, [importAsk]);
+  useEffect(() => {
+    // back/forward or a link inside the app to a block of this screen while it is open
+    const land = () => {
+      const a = arrivalOf(focusNow());
+      if (a?.to === "categories") {
+        setCatsTab(a.tab);
+        setCatsOpen(true);
+      } else if (a?.to === "uploads") {
+        setHistoryView("uploads");
+        setHistoryOpen(true);
+      } else if (a?.to === "import") setImporting(true);
+    };
+    window.addEventListener("popstate", land);
+    return () => window.removeEventListener("popstate", land);
+  }, []);
   useEffect(() => {
     if (!sharedFile) return;
     // kept here while this screen is open; the navigator lets it go, so it is not handed over twice
@@ -169,36 +208,28 @@ export function LiveTransactions({
         }
         top={
           <>
-            <div className="nav-actions nv-import" id={anchorId("import")}>
+            <div className="nav-actions nv-ops-tools">
               {way.back && way.backTab && (
                 <button className="nav-text-button" onClick={way.goBack}>
                   <ArrowLeft size={16} /> {ru.tools.backTo(ru.tabs[way.backTab])}
                 </button>
               )}
-              <button
-                className="nav-secondary"
-                onClick={() => setImporting(!importing)}
-                aria-expanded={importing}
-              >
-                <Upload size={16} /> {ru.tools.importButton}
-              </button>
+              <CategoriesButton onOpen={() => setCatsOpen(true)} />
             </div>
-            {(importing || (!query.isPending && month === months[0] && !query.data?.length)) && (
-              <ImportPanel
-                go={go}
-                onDone={(r) => {
-                  // started elsewhere: back to that screen with a short summary; a report with warnings or a file
-                  // that did not go in stays open so it is read, and the way back is the button above
-                  // a deposit that needs a monthly top-up leaves a goal and a payment to decide: stay on them
-                  if (!way.back || r.status === "failed" || r.warnings?.length || needsDecision(r))
-                    return;
-                  notify(ru.accountWays.imported(r.parsed));
-                  way.goBack();
-                }}
-                initialFile={handed}
-                initialError={shareError ? ru.pwa.shareError[shareError] : null}
-              />
-            )}
+            {!importing &&
+              !everything &&
+              !query.isPending &&
+              month === months[0] &&
+              !query.data?.length && (
+                <Panel title={ru.opsTools.emptyTitle} className="nv-ops-empty">
+                  <p className="nav-small">{ru.opsTools.emptyText}</p>
+                  <div className="nav-actions">
+                    <button className="nav-primary" onClick={() => setImporting(true)}>
+                      <Upload size={18} /> {ru.tools.importButton}
+                    </button>
+                  </div>
+                </Panel>
+              )}
           </>
         }
         figures={
@@ -287,6 +318,22 @@ export function LiveTransactions({
           ) : undefined
         }
         empty={{ title: t.empty, text: t.emptyHint }}
+        history={{
+          open: historyOpen,
+          onOpen: setHistoryOpen,
+          view: historyView,
+          onView: setHistoryView,
+        }}
+        uploads={
+          <ImportsPanel
+            bare
+            notify={notify}
+            onReupload={() => {
+              setHistoryOpen(false);
+              setImporting(true);
+            }}
+          />
+        }
         main={{
           title: compareMonth
             ? ru.tools.compareTitle(formatMonth(compareMonth))
@@ -295,21 +342,52 @@ export function LiveTransactions({
         }}
         below={
           <>
-            <CoveragePanel />
-            <ImportsPanel
-              notify={notify}
-              onReupload={() => {
-                setImporting(true);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-            />
+            <CoveragePanel today={today} />
             <TransferPairsPanel notify={notify} />
-            <ReviewPanel notify={notify} />
-            <RulesPanel notify={notify} />
-            <CategoriesPanel notify={notify} />
             <PersonalInflation />
           </>
         }
+      />
+      <Dialog
+        open={importing}
+        onOpenChange={(v) => {
+          setImporting(v);
+          // opened from another screen: closing the window is the way back there
+          if (!v && way.back) way.goBack();
+        }}
+      >
+        <DialogContent
+          className="navigator nav-dialog nv-tools-dialog nv-sheet-full"
+          aria-describedby={undefined}
+        >
+          <DialogHeader>
+            <DialogTitle>{ru.opsTools.importTitle}</DialogTitle>
+          </DialogHeader>
+          <div id={anchorId("import")} className="nv-import-body">
+            <ImportPanel
+              bare
+              go={go}
+              onDone={(r) => {
+                // started elsewhere: back to that screen with a short summary; a report with warnings or a file
+                // that did not go in stays open so it is read, and closing the window is the way back
+                // a deposit that needs a monthly top-up leaves a goal and a payment to decide: stay on them
+                if (!way.back || r.status === "failed" || r.warnings?.length || needsDecision(r))
+                  return;
+                notify(ru.accountWays.imported(r.parsed));
+                way.goBack();
+              }}
+              initialFile={handed}
+              initialError={shareError ? ru.pwa.shareError[shareError] : null}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+      <CategoriesDialog
+        open={catsOpen}
+        onOpenChange={setCatsOpen}
+        tab={catsTab}
+        onTab={setCatsTab}
+        notify={notify}
       />
       <TxDialog
         key={picked?.id ?? "none"}
