@@ -34,11 +34,14 @@ describe("foreign-currency accounts", () => {
     );
     expect(await screen.findByText(/≈ 452 590 ₸ по курсу НБ РК/)).toBeInTheDocument();
   });
-  it("converts in the Macro tab", async () => {
+  it("converts in the rate widget in the corner (it replaced «Цены и курс»)", async () => {
     await open("План");
-    fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
-    fireEvent.click(planNav().getByRole("button", { name: "Цены и курс" }));
+    const corner = within(await screen.findByRole("group", { name: "Курс валют" }));
+    fireEvent.click(corner.getByRole("button", { name: /USD/ }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
+    // the user picks the currencies shown in the corner
+    fireEvent.click(screen.getByRole("checkbox", { name: /1 EUR/ }));
+    expect(corner.getByRole("button", { name: /EUR/, hidden: true })).toBeInTheDocument();
   });
 });
 

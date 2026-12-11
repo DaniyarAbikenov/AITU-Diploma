@@ -362,3 +362,38 @@
     font-weight: 700;
   }
 }
+
+/* The rate in the corner (SoT-018): chips of the picked currencies, a click opens the calculator. */
+.navigator .nav-rate-widget {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.navigator .nav-rate-chip {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--nv-line);
+  border-radius: 30px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.navigator .nav-rate-chip:hover {
+  background: var(--nv-soft);
+}
+.navigator .nav-rate-more {
+  color: var(--nv-muted);
+}
+.nav-rate-pick {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  border: 0;
+  padding: 0;
+}
+.nav-rate-pick legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}

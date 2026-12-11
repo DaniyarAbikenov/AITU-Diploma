@@ -85,8 +85,10 @@ export function fanSeries(points: BalancePoint[], color: string, name: string, p
   ];
 }
 
-export function FanChart({ points, riskDates = [], height = 300, payments = [], compareWith, alt, onDay }: {
+export function FanChart({ points, riskDates = [], height = 300, payments = [], compareWith, alt, onDay, dip }: {
   points: BalancePoint[]; riskDates?: string[]; height?: number; payments?: { date: string; name: string }[]; compareWith?: BalancePoint[];
+  /** The day the most likely balance first goes below zero: marked with a line and a caption. */
+  dip?: string | null;
   /** A second dashed median shown next to the forecast. */
   alt?: { name: string; points: BalancePoint[] };
   /** Opens the day that was clicked. */
@@ -117,6 +119,7 @@ export function FanChart({ points, riskDates = [], height = 300, payments = [], 
           ...fanSeries(points, compareWith ? p.risk : p.primary, "Прогноз", p, riskDates),
           { type: "line" as const, data: [], markLine: { silent: true, symbol: "none", lineStyle: { color: p.risk, type: "solid", width: 1 }, label: { formatter: "0 ₸", color: p.risk }, data: [{ yAxis: 0 }] } },
           ...(payments.length ? [{ type: "line" as const, data: [], markLine: { silent: true, symbol: "none", lineStyle: { color: alpha(p["muted-foreground"], 0.35), type: "dotted" as const }, label: { show: false }, data: payments.map((pm) => ({ xAxis: formatDayShort(pm.date) })) } }] : []),
+          ...(dip ? [{ type: "line" as const, data: [], markLine: { silent: true, symbol: "none", lineStyle: { color: p.risk, type: "solid" as const, width: 1.5 }, label: { formatter: `${formatDayShort(dip)}: уходит в минус`, color: p.risk, position: "insideEndTop" as const }, data: [{ xAxis: formatDayShort(dip) }] } }] : []),
         ],
       })}
     />

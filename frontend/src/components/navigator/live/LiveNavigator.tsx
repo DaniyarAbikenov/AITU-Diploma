@@ -24,12 +24,7 @@ import { LiveDates } from "./LiveDates";
 import { LivePlanPayments } from "./LivePlanPayments";
 import { LiveForecast } from "./LiveForecast";
 import { LiveDay } from "./LiveDay";
-import { LiveDebts } from "./LiveDebts";
 import { LiveGoals } from "./LiveGoals";
-import { LiveMacro } from "./LiveMacro";
-import { LiveReserve } from "./LiveReserve";
-import { LiveScenarios } from "./scenarios/LiveScenarios";
-import { LiveTree } from "./scenarios/LiveTree";
 import { LivePath } from "./LivePath";
 import { usePathSync } from "./usePathSync";
 import { ReactionLayer } from "../screens/ReactionLayer";
@@ -237,11 +232,6 @@ export function LiveNavigator({
         <LiveTransactions {...props} sharedFile={shared} onSharedTaken={() => setShared(null)} />
       )}
       {tab === "forecast" && <LiveForecast {...props} />}
-      {tab === "debts" && <LiveDebts {...props} />}
-      {tab === "reserve" && <LiveReserve go={go} notify={setToast} today={today} />}
-      {tab === "scenarios" && <LiveScenarios go={go} />}
-      {tab === "tree" && <LiveTree />}
-      {tab === "macro" && <LiveMacro {...props} />}
       {tab === "quests" && <LivePath go={go} />}
       {tab === "profile" && <LiveProfile {...props} />}
       {tab === "faq" && <FaqTab />}

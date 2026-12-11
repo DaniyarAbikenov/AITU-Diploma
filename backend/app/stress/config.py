@@ -163,5 +163,3 @@ def scenarios(db: Session | None = None) -> list[dict]:
     return out
 
 
-def scenario(db: Session | None, sc_id: str) -> dict | None:
-    return next((s for s in scenarios(db) if s["id"] == sc_id), None)

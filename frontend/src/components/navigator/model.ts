@@ -46,11 +46,6 @@ export const tabs = [
   { id: "dates", name: ru.tabs.dates, icon: CalendarDays },
   { id: "payments", name: ru.tabs.payments, icon: Wallet },
   { id: "forecast", name: ru.tabs.forecast, icon: TrendingUp },
-  { id: "debts", name: ru.tabs.debts, icon: CreditCard },
-  { id: "reserve", name: ru.tabs.reserve, icon: ShieldCheck },
-  { id: "macro", name: ru.tabs.macro, icon: Globe2 },
-  { id: "scenarios", name: ru.tabs.scenarios, icon: Shuffle },
-  { id: "tree", name: ru.tabs.tree, icon: GitBranch },
   { id: "quests", name: ru.tabs.quests, icon: Leaf },
   { id: "profile", name: ru.tabs.profile, icon: Settings2 },
   { id: "faq", name: ru.tabs.faq, icon: CircleHelp },
@@ -59,10 +54,7 @@ export const tabs = [
 ] as const;
 export type Tab = (typeof tabs)[number]["id"];
 /** Views that live inside the "Plan" section. */
-export const PLAN_MAIN = ["month", "dates", "payments"] as const;
-/** Behind "More" inside the plan. */
-export const PLAN_MORE = ["forecast", "debts", "reserve", "scenarios", "tree", "macro"] as const;
-export const PLAN_VIEWS = [...PLAN_MAIN, ...PLAN_MORE] as const;
+export const PLAN_VIEWS = ["month", "dates", "payments", "forecast"] as const;
 /** The five sections of the sidebar; `tab` is the view a section opens. */
 export const SECTIONS = [
   { key: "home", name: ru.tabs.home, tab: "home", icon: LayoutDashboard },

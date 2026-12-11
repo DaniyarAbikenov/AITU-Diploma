@@ -229,8 +229,8 @@ def test_uncertain_categories_and_unpaired_transfers_open_operations_with_a_filt
     assert set(insights_engine.ENTRY_TAB) <= ids
     # every target opens a view of the navigator (frontend model.ts; "calendar" is the old name of «Платежи и доходы»),
     # `#anchor` after it names a block of that view
-    views = {"home", "goals", "transactions", "month", "dates", "payments", "forecast", "debts", "reserve", "macro",
-             "scenarios", "tree", "quests", "profile", "faq", "calendar"}
+    # (debts, reserve, scenarios, tree and macro were folded into «Платежи и доходы» and «Прогноз и решения», SoT-018)
+    views = {"home", "goals", "transactions", "month", "dates", "payments", "forecast", "quests", "profile", "faq", "calendar"}
     targets = [*insights_engine.TAB.values(), *insights_engine.ENTRY_TAB.values()]
     assert all(re.split(r"[?#]", t)[0] in views for t in targets)
     assert insights_engine.TAB["deposits"] == "profile?section=finance#accounts"

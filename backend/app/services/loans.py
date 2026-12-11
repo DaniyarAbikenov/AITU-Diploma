@@ -203,6 +203,66 @@ def months_to_close(left: int, payment: int, rate_pct: float | None) -> int | No
     return math.ceil(-math.log(1 - i * left / payment) / math.log(1 + i))
 
 
+@dataclass
+class Prepay:
+    """What an early repayment does to a loan (all tenge minor; months counted from the repayment's month)."""
+    left_at: int  # the debt on the day of the repayment, after the planned payments before it
+    paid: int  # the part of the amount that goes to the debt (never more than the debt)
+    payment_before: int
+    payment_after: int  # the new planned payment ("payment" mode; the same in "term" mode, 0 when it closes the loan)
+    months_before: int | None  # planned payments left without the repayment (None: the payment does not cover interest)
+    months_after: int | None
+    interest_before: int  # interest still to pay without the repayment (0 for an instalment)
+    interest_after: int
+
+
+def _interest(left: int, payment: int, i: float, months: int | None) -> int:
+    """Interest of the remaining schedule: month by month, a month of interest on the debt, the payment lowers it."""
+    if not i or months is None:
+        return 0
+    total = 0
+    for _ in range(months):
+        if left <= 0:
+            break
+        r = round(left * i)
+        total += r
+        left = max(0, left - max(0, payment - r))
+    return total
+
+
+def annuity(left: int, months: int, rate_pct: float | None) -> int:
+    """The planned payment that repays `left` in `months` (an instalment or a loan without a rate: equal parts)."""
+    if left <= 0 or months <= 0:
+        return 0
+    i = (rate_pct or 0) / 100 / 12
+    if i <= 0:
+        return math.ceil(left / months)
+    return math.ceil(left * i / (1 - (1 + i) ** -months))
+
+
+def prepay(left: int, payment: int, rate_pct: float | None, months_until: int, amount: int, mode: str) -> Prepay:
+    """An early repayment of `amount` after `months_until` more planned payments (the rules of `balance`): the debt
+    then, the schedule without and with it. "term" keeps the payment and shortens the loan, "payment" keeps the
+    months and lowers the payment. The one place these numbers are computed (SoT-014, SoT-018)."""
+    i = (rate_pct or 0) / 100 / 12
+    at = left
+    for _ in range(max(0, months_until)):
+        if at <= 0:
+            break
+        at = max(0, at - max(0, payment - round(at * i)))
+    before = months_to_close(at, payment, rate_pct)
+    paid = min(max(0, amount), at)
+    rest = at - paid
+    if mode == "payment" and before:
+        new_pay = annuity(rest, before, rate_pct)
+        after = 0 if rest == 0 else before
+    else:
+        new_pay = payment if rest > 0 else 0
+        after = months_to_close(rest, payment, rate_pct)
+    return Prepay(at, paid, payment, new_pay, before, after, _interest(at, payment, i, before),
+                  _interest(rest, new_pay, i, after))
+
+
 def backfill_checkpoints(db: Session) -> int:
     """Debts typed before the checkpoint day existed count from the upgrade on: payments before it were already in the
     number the user typed (or not; nothing tells), payments after it lower the debt. Idempotent; commits."""

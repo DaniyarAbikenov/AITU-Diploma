@@ -118,20 +118,17 @@ describe("Navigator modes (FR-01)", () => {
     window.history.pushState({}, "", "/navigator?tab=debts");
     await signIn();
     show();
-    expect(screen.getByRole("button", { name: "Долги", current: "page" })).toBeInTheDocument();
-    expect(await screen.findByText("А что если взять рассрочку?")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Цены и курс" })[0]);
-    expect(await screen.findByText(/Результат:/)).toBeInTheDocument();
+    // «Долги» were folded into «Платежи и доходы» (SoT-018): the old address opens it
+    expect(screen.getByRole("button", { name: "Платежи и доходы", current: "page" })).toBeInTheDocument();
+    expect(await screen.findByText("Доля дохода на долги (КДН)")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /Операции/ })[0]);
     expect(await screen.findByText("Правила категорий")).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });
-  it("demo mode says the moved sections need the working mode", async () => {
+  it("demo mode opens a folded view's new place", async () => {
     window.history.pushState({}, "", "/navigator?tab=macro&mode=demo");
     show();
-    expect(
-      await screen.findByText(/Этот раздел работает в режиме «Мои данные»/),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Прогноз и решения", current: "page" })).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });
   it("shows no debt-to-income percentage for a month without usable income", async () => {

@@ -124,19 +124,6 @@ describe("obligations and planned items", () => {
     expect(screen.queryByRole("button", { name: "Платежи и доходы" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Добавить платёж" })).toBeNull();
   });
-  it.each(["Долги"])("keeps no second list of payments in %s", async (where) => {
-    if (where === "Долги") {
-      await open("План");
-      fireEvent.click(planNav().getByRole("button", { name: "Ещё" }));
-      fireEvent.click(planNav().getByRole("button", { name: where }));
-    } else await open(where);
-    const link = (await screen.findAllByRole("button", { name: "Платежи и доходы" })).at(-1)!;
-    expect(screen.queryByRole("button", { name: "Добавить платёж" })).toBeNull();
-    fireEvent.click(link);
-    expect(
-      (await screen.findAllByRole("button", { name: "Добавить платёж" })).length,
-    ).toBeGreaterThan(0);
-  });
   it("links operations to a payment by picking one or by masks: search, add, reject, edit, delete", async () => {
     const slow = { timeout: 4000 };
     const tx = {

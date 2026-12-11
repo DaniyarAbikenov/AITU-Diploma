@@ -150,6 +150,20 @@ export interface BalanceForecast extends Forecasted {
   quality?: ForecastQuality | null;
   /** Days of operations the everyday spending comes from; shortHistory: under 30 of them, a rough forecast. */
   historyDays?: number; shortHistory?: boolean;
+  /** Risk days at the pace of the last months (when `history` is there). */
+  historyRiskDays?: { date: string; reason: string; pBelowZero: number }[] | null;
+  summary?: PlanSummary | null;
+}
+/** What one pace of everyday spending leads to (services/plan_summary.py): read from the forecast's own runs. */
+export interface PaceOutcome {
+  daily: number; firstNegative: string | null; shortfall: number; recovers: boolean; minBalance: number; minDate: string;
+  nextIncome: string | null; cause: { date: string; name: string; amount: number; confirmed?: boolean }[]; pShortfall: number;
+}
+/** The summary of the balance forecast; the screen only puts it into words (SoT-018). */
+export interface PlanSummary {
+  basis: "stated" | "history"; plan: PaceOutcome; fact: PaceOutcome | null; focus: "plan" | "fact";
+  fixes: { dailyCap: number | null; setAside: number; paymentsExceed: boolean } | null;
+  runwayMonths: number | null; dti: number | null;
 }
 export interface ForecastQuality {
   method: string; version: string; source: string; origins: number; baseline: string | null;
@@ -503,3 +517,30 @@ export interface AccountCoverage {
   /** a current account with no operation for 30+ days inside its statements */ quiet: CoverageSpan[];
 }
 export interface Coverage { accounts: AccountCoverage[]; historyDays: number; needDays: number; enough: boolean }
+
+/** «Проверить идею» (services/decisions, SoT-018): one decision of the user's set. */
+export interface IdeaDecision {
+  type: "purchase" | "once" | "monthly" | "prepay";
+  enabled: boolean;
+  name: string;
+  /** Tenge; null while the field is empty (unknown, never 0). */
+  amount: number | null;
+  date: string;
+  direction?: "expense" | "income";
+  /** purchase: instalment months (empty or 1 = at once); monthly: how many months (empty = open-ended). */
+  months?: number | null;
+  loanId?: string | null;
+  mode?: "term" | "payment";
+}
+export interface IdeaMetrics {
+  firstNegative: string | null; minBalance: number; minDate: string; endBalance: number; pShortfall: number;
+  score: number; runwayMonths: number; dti: number;
+}
+export interface IdeaShare { index: number; without: IdeaMetrics; endDelta: number; minDelta: number; pDelta: number }
+export interface IdeaLoan {
+  index: number; loanId: string; name: string; paid: number; leftAt: number; paymentBefore: number; paymentAfter: number;
+  monthsBefore: number | null; monthsAfter: number | null; interestSaved: number;
+}
+export interface Ideas extends Forecasted {
+  base: IdeaMetrics; result: IdeaMetrics; each: IdeaShare[]; loans: IdeaLoan[]; basePoints: BalancePoint[]; points: BalancePoint[];
+}

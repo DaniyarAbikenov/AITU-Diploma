@@ -12,7 +12,7 @@ export const TOUR_STEPS: { key: keyof typeof t.steps; tab: Tab; targets: string[
   { key: "add", tab: "home", targets: ['[data-tour="add-operation"]'] },
   { key: "payments", tab: "payments", targets: ['[data-tour="plan-payments"]'] },
   { key: "dates", tab: "dates", targets: ['[data-tour="plan-dates"]'] },
-  { key: "scenarios", tab: "scenarios", targets: ['[data-tour="plan-more"]'] },
+  { key: "scenarios", tab: "forecast", targets: ['[data-tour="plan-forecast"]'] },
   { key: "shortfall", tab: "home", targets: ['[data-tour="indicator-score"]'] },
   { key: "source", tab: "home", targets: [".nav-main .num-ref", '[data-tour="indicators"]'] },
 ];

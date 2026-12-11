@@ -584,6 +584,35 @@ class ForecastQualityOut(BaseModel):
     intervalCoverage: dict[str, float]  # horizon in days -> share of cases the 80% band of the balance held the truth
 
 
+class PaceOutcomeOut(BaseModel):
+    """What one pace of everyday spending leads to in the horizon (services/plan_summary.py)."""
+    daily: int
+    firstNegative: str | None = None  # the first day the median balance is below zero
+    shortfall: int = 0  # the deepest median below zero from that day until it is back at zero (or the horizon's end)
+    recovers: bool = True  # the median is back at zero or above later in the horizon
+    minBalance: int
+    minDate: str
+    nextIncome: str | None = None
+    cause: list[PaymentOut] = []  # the largest payments between the last income and that day
+    pShortfall: float
+
+
+class SummaryFixesOut(BaseModel):
+    dailyCap: int | None = None  # everyday spending a day that keeps the median at zero or above; None: the pace is not the cause
+    setAside: int = 0  # tenge to keep aside so that the median never goes below zero in the horizon
+    paymentsExceed: bool = False  # even with no everyday spending the payments are more than the money and the income
+
+
+class PlanSummaryOut(BaseModel):
+    basis: Literal["stated", "history"]
+    plan: PaceOutcomeOut  # the pace `days` is drawn at
+    fact: PaceOutcomeOut | None = None  # the pace of the last months, when the forecast leads with stated needs
+    focus: Literal["plan", "fact"]  # the pace the summary speaks of first: the one that goes below zero earlier
+    fixes: SummaryFixesOut | None = None
+    runwayMonths: float | None = None
+    dti: float | None = None
+
+
 class BalanceForecastOut(BaseModel):
     as_of: str
     model_version: str
@@ -598,6 +627,8 @@ class BalanceForecastOut(BaseModel):
     quality: ForecastQualityOut | None = None  # only for spending from history with calibrated bands, not a short one
     historyDays: int = 0  # days of operations the everyday spending is taken from
     shortHistory: bool = False  # spending from history shorter than 30 days: a rough forecast, bands hold less often
+    historyRiskDays: list[RiskDay] | None = None  # risk days at the pace of the last months
+    summary: PlanSummaryOut | None = None
 
 
 class InsightOut(BaseModel):
@@ -1317,3 +1348,64 @@ class PathOut(BaseModel):
 class PathSyncOut(PathOut):
     new: list[PathAwardOut]  # stations paid by this very request
     levelUp: bool
+
+
+# ---- «Проверить идею» (services/decisions, SoT-018)
+class DecisionIn(InModel):
+    type: Literal["purchase", "once", "monthly", "prepay"]
+    enabled: bool = True
+    name: str = Field(default="", max_length=80)
+    amount: float = Field(gt=0, le=MAX_MONEY)  # tenge
+    date: IsoDate
+    direction: Literal["expense", "income"] = "expense"  # once / monthly
+    months: int | None = Field(default=None, ge=1, le=360)  # purchase: instalment months; monthly: how long (None: open)
+    loanId: str | None = Field(default=None, pattern=r"^[0-9]{1,15}$")  # prepay
+    mode: Literal["term", "payment"] = "term"  # prepay: shorten the loan or lower the payment
+
+
+class IdeasIn(InModel):
+    days: int = Field(default=90, ge=7, le=180)
+    decisions: list[DecisionIn] = Field(default_factory=list, max_length=20)
+
+
+class IdeaMetricsOut(BaseModel):
+    firstNegative: str | None = None
+    minBalance: int
+    minDate: str
+    endBalance: int
+    pShortfall: float
+    score: int
+    runwayMonths: float
+    dti: float
+
+
+class IdeaShareOut(BaseModel):
+    index: int  # the decision's place in the request
+    without: IdeaMetricsOut  # the set without this decision (the base when it is the only one)
+    endDelta: int  # what this decision changes in the set: the median at the end
+    minDelta: int  # the lowest median
+    pDelta: float  # the chance to go below zero
+
+
+class IdeaLoanOut(BaseModel):
+    index: int
+    loanId: str
+    name: str
+    paid: float
+    leftAt: float
+    paymentBefore: float
+    paymentAfter: float
+    monthsBefore: int | None = None
+    monthsAfter: int | None = None
+    interestSaved: float
+
+
+class IdeasOut(BaseModel):
+    as_of: str
+    model_version: str
+    base: IdeaMetricsOut
+    result: IdeaMetricsOut
+    each: list[IdeaShareOut] = []
+    loans: list[IdeaLoanOut] = []
+    basePoints: list[BalancePointOut]
+    points: list[BalancePointOut]

@@ -1,14 +1,13 @@
-"""Month-by-month money model for the stress module. Pure: no database, integer minor units (tiyn).
+"""Month-by-month money model of the cushion with property («Мой путь», «Откуда это число»). Pure: no database, integer
+minor units (tiyn). It answers one question, how many months the money and the property that can be sold last without
+income; the chance of a cash gap and every "what if" belong to the forecast engine alone (SoT-018).
 
 Month 1 is the current month. Money from a sold asset arrives at the start of month `ceil(days / 30) + 1`. In a month the
 money in hand changes by income − (essential expenses + one-off items); the first month it would go below zero is the
 cash gap, and the answer is given in months with a fraction (the gap in month 5 after 4 whole months of money = 4.x).
 """
 import math
-import random
-import zlib
 from dataclasses import dataclass, field
-from statistics import median
 
 # the reference may say realty or car; the property entity says property and vehicle
 ASSET_TYPES = {"realty": "property", "car": "vehicle"}
@@ -169,19 +168,6 @@ def run(plan: Plan, effects: list[Effect], months: int) -> Run:
     return Run(None, low, cash)
 
 
-def series(plan: Plan, effects: list[Effect], months: int) -> list[int]:
-    """Money in hand now and at the end of each month. Unlike `run` it goes on below zero (the size of the shortfall);
-    sales of assets come from the effects, not from `plan.assets`."""
-    cash, out, prev = plan.cash_minor, [plan.cash_minor], {}
-    for m in range(1, months + 1):
-        inc, exp, one = month_flows(plan, effects, m)
-        f = rate_factors(effects, m)
-        cash += round(sum(v * (f.get(c, 1.0) - prev.get(c, 1.0)) for c, v in plan.fx_cash.items()) + inc - exp - one)
-        prev = f
-        out.append(cash)
-    return out
-
-
 def _asset_factor(a: SaleItem, effects: list[Effect], arrival: int) -> float:
     """Value of an asset at the moment of sale after the scenario's shocks that happened before it."""
     f = 1.0
@@ -198,40 +184,3 @@ def cushion_months(cash_minor: int, expense_minor: int, assets: list[SaleItem], 
         return None
     r = run(Plan(cash_minor, 0, expense_minor, 0, assets), [], cap)
     return float(cap) if r.gap_month is None else r.gap_month
-
-
-def draw(effects: list[dict], rng: random.Random | None) -> list[Effect]:
-    """Fixes the amount of every effect: a random point of [min, max], or the middle when no generator is given.
-    `add` amounts come in tenge and leave in minor units."""
-    out = []
-    for e in effects:
-        lo, hi = float(e["amount_min"]), float(e["amount_max"])
-        amount = (lo + hi) / 2 if rng is None else rng.uniform(lo, hi)
-        if e["change"] == "add":
-            amount *= 100  # the catalogue speaks tenge, the model works in tiyn; shares and fractions stay as they are
-        if e["target"] == "fx":
-            out.append(Effect("fx", "scale", amount, e.get("period", "month"), e.get("duration_months"),
-                              int(e.get("start_delay_months", 0)), None, e.get("currency", "USD"), float(e.get("pass_through", 0.0))))
-            continue
-        out.append(Effect(e["target"], e["change"], amount, e.get("period", "month"), e.get("duration_months"),
-                          int(e.get("start_delay_months", 0)), e.get("asset_type"), e.get("currency", "KZT")))
-    return out
-
-
-def seed_for(user_id: int, key: str) -> int:
-    return user_id * 100_003 + zlib.crc32(key.encode())
-
-
-def gap_stats(plan_for_draw, effects: list[dict], months: int, draws: int, seed: int) -> dict:
-    """Probability of a cash gap and the typical month of it over draws of the amounts and of the income inside its
-    range. `plan_for_draw(rng)` returns the Plan of one draw."""
-    rng_plan, rng_fx = random.Random(seed), random.Random(seed + 1)  # the same incomes with and without the shock
-    gaps: list[float | None] = []
-    for _ in range(draws):
-        plan = plan_for_draw(rng_plan)
-        gaps.append(run(plan, draw(effects, rng_fx), months).gap_month)
-    hit = [g for g in gaps if g is not None]
-    # the median counts «no gap» as beyond the horizon
-    med = median([g if g is not None else float("inf") for g in gaps]) if gaps else None
-    return {"probability": len(hit) / draws if draws else 0.0, "medianMonth": None if med in (None, float("inf")) else med,
-            "draws": draws}

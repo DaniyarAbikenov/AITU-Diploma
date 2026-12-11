@@ -35,20 +35,16 @@
   "GET /admin/users/{user_id}": "200 UserCardOut",
   "GET /allocation-rules": "200 any",
   "GET /assets": "200 [AssetOut]",
-  "GET /assets/options": "200 any",
   "GET /auth/session": "200 AuthOut",
   "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
   "GET /coverage": "200 CoverageOut",
-  "GET /cushion": "200 any",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
-  "GET /debts/plan": "200 any",
   "GET /explain": "200 any",
   "GET /explain/{number_id}": "200 any",
   "GET /forecast/balance": "200 BalanceForecastOut",
   "GET /forecast/month-end": "200 MonthEndForecastOut",
-  "GET /fx-position": "200 any",
   "GET /goals": "200 [GoalOut]",
   "GET /imports": "200 [ImportItemOut]",
   "GET /imports/{import_id}/undo": "200 ImportUndoOut",
@@ -85,15 +81,10 @@
   "GET /rules/variables": "200 [RuleVariableOut]",
   "GET /savings-masks": "200 [SavingsMaskOut]",
   "GET /scenarios": "200 [SavedScenarioOut]",
-  "GET /scenarios/catalog": "200 any",
-  "GET /scenarios/catalog/profile": "200 any",
-  "GET /scenarios/catalog/{sid}": "200 any",
   "GET /scenarios/presets": "200 [ScenarioPresetOut]",
   "GET /shared/accounts": "200 [SharedAccountOut]",
   "GET /shared/accounts/{account_id}/transactions": "200 [TransactionOut]",
   "GET /shares": "200 [ShareOut]",
-  "GET /stress/scenarios": "200 any",
-  "GET /stress/scenarios/{sc_id}": "200 any",
   "GET /system/scenarios": "200 [ScenarioOut]",
   "GET /system/variables": "200 [VariableOut]",
   "GET /system/variables/{key}": "200 VariableOut",
@@ -157,15 +148,13 @@
   "POST /obligations/{ob_id}/payments/{tx_id}/reject": "200 Ok",
   "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
   "POST /path/sync": "200 PathSyncOut",
+  "POST /plan/ideas": "200 IdeasOut",
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /rules/preview": "200 RulePreviewOut",
   "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /scenarios": "201 Ok",
-  "POST /scenarios/catalog/{sid}/run": "200 any",
-  "POST /scenarios/compare": "200 any",
   "POST /scenarios/run": "200 ScenarioResultOut",
-  "POST /scenarios/tree": "200 any",
   "POST /shares": "201 ShareOut",
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/attach": "200 AttachOperationsOut",
@@ -291,12 +280,14 @@
    "history": "[BalancePointOut] | null?",
    "historyDaily": "integer | null | number?",
    "historyDays": "integer?",
+   "historyRiskDays": "[RiskDay] | null?",
    "model_version": "string",
    "payments": "[PaymentOut]",
    "quality": "ForecastQualityOut | null?",
    "riskDays": "[RiskDay]",
    "shortHistory": "boolean?",
    "spendBasis": "enum(history,stated)?",
+   "summary": "PlanSummaryOut | null?",
    "uncoveredMonthly": "integer | number?"
   },
   "BalancePointOut": {
@@ -484,6 +475,45 @@
    "key": "string",
    "ok": "boolean | null",
    "value": "null | string"
+  },
+  "IdeaLoanOut": {
+   "index": "integer",
+   "interestSaved": "number",
+   "leftAt": "number",
+   "loanId": "string",
+   "monthsAfter": "integer | null?",
+   "monthsBefore": "integer | null?",
+   "name": "string",
+   "paid": "number",
+   "paymentAfter": "number",
+   "paymentBefore": "number"
+  },
+  "IdeaMetricsOut": {
+   "dti": "number",
+   "endBalance": "integer",
+   "firstNegative": "null | string?",
+   "minBalance": "integer",
+   "minDate": "string",
+   "pShortfall": "number",
+   "runwayMonths": "number",
+   "score": "integer"
+  },
+  "IdeaShareOut": {
+   "endDelta": "integer",
+   "index": "integer",
+   "minDelta": "integer",
+   "pDelta": "number",
+   "without": "IdeaMetricsOut"
+  },
+  "IdeasOut": {
+   "as_of": "string",
+   "base": "IdeaMetricsOut",
+   "basePoints": "[BalancePointOut]",
+   "each": "[IdeaShareOut]?",
+   "loans": "[IdeaLoanOut]?",
+   "model_version": "string",
+   "points": "[BalancePointOut]",
+   "result": "IdeaMetricsOut"
   },
   "ImportAccountOption": {
    "bank": "string",
@@ -725,6 +755,17 @@
   "Ok": {
    "ok": "boolean?"
   },
+  "PaceOutcomeOut": {
+   "cause": "[PaymentOut]?",
+   "daily": "integer",
+   "firstNegative": "null | string?",
+   "minBalance": "integer",
+   "minDate": "string",
+   "nextIncome": "null | string?",
+   "pShortfall": "number",
+   "recovers": "boolean?",
+   "shortfall": "integer?"
+  },
   "PasswordSetOut": {
    "temporary": "null | string"
   },
@@ -790,6 +831,15 @@
    "model_version": "string",
    "official": "number",
    "personal": "number"
+  },
+  "PlanSummaryOut": {
+   "basis": "enum(history,stated)",
+   "dti": "null | number?",
+   "fact": "PaceOutcomeOut | null?",
+   "fixes": "SummaryFixesOut | null?",
+   "focus": "enum(fact,plan)",
+   "plan": "PaceOutcomeOut",
+   "runwayMonths": "null | number?"
   },
   "PlannedPaymentOut": {
    "accountId": "null | string?",
@@ -985,6 +1035,11 @@
   "SubItemOut": {
    "amount": "integer | number",
    "name": "string"
+  },
+  "SummaryFixesOut": {
+   "dailyCap": "integer | null?",
+   "paymentsExceed": "boolean?",
+   "setAside": "integer?"
   },
   "TopCategory": {
    "amount": "integer | number",

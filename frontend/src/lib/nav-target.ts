@@ -34,8 +34,10 @@ export const ANCHORS = [
   "strategy",
   // Goals
   "goal-accounts",
-  // Plan → More → Debts
+  // Plan → Payments and incomes: loans and instalments (they were «Долги»)
   "loans",
+  // Plan → Forecast and decisions
+  "ideas",
 ] as const;
 export type Anchor = (typeof ANCHORS)[number];
 

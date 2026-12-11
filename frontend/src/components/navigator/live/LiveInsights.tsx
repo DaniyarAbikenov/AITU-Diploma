@@ -15,11 +15,11 @@ const t = ru.insights;
 /** Insight links from the server still use the old page paths: map them to Navigator tabs. */
 const TAB: Record<string, Tab> = {
   "/expenses": "transactions",
-  "/debts": "debts",
+  "/debts": "payments",
   "/forecast": "forecast",
   "/resilience": "forecast",
   "/scenarios": "forecast",
-  "/macro": "macro",
+  "/macro": "forecast",
   "/goals": "goals",
   "/settings": "profile",
 };
@@ -140,15 +140,15 @@ const TABS: Tab[] = [
   "dates",
   "payments",
   "forecast",
-  "debts",
-  "macro",
   "quests",
   "profile",
 ];
 
 /** The server names the former "Calendar" section: its lists now live in "Payments and incomes". */
 const cardTab = (tab: string): Tab => {
-  if (tab === "calendar") return "payments";
+  if (tab === "calendar" || tab === "debts") return "payments";
+  if (tab === "macro" || tab === "reserve" || tab === "scenarios" || tab === "tree")
+    return "forecast";
   return TABS.includes(tab as Tab) ? (tab as Tab) : "home";
 };
 

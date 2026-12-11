@@ -34,6 +34,7 @@ class Ob:
     left: dict[str, float] = field(default_factory=dict)  # months with linked payments: what is still to be paid
     currency: str = "KZT"  # the amounts are already in tenge at today's rate; the currency tells what a rate move changes
     confirmed: bool = True  # a payment found in the statements and not confirmed yet still counts (SoT-011)
+    id: int | None = None  # the obligation it comes from; None for one a "what if" adds (services/decisions)
 
     def due(self, month: str) -> float:
         return self.left.get(month, self.amount)
@@ -176,7 +177,7 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
         # entered amount in tenge; less what linked operations paid; 0 when marked paid. The same as the daily limit.
         amount = snap.obligation_month_minor(o, month) / 100 if o.active_in(month) else 0.0
         left = {m: v for m in ahead if (v := snap.obligation_due_minor(o, m) / 100) != amount}
-        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left, o.currency or "KZT", bool(o.confirmed))
+        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left, o.currency or "KZT", bool(o.confirmed), o.id)
 
     obligations = [ob(o) for o in snap.obligations]  # confirmed and found ones; rejected are out
     from app.services import expected_income

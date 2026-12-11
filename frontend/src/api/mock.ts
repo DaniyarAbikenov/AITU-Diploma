@@ -4,7 +4,7 @@ import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, AccountDeleteChoice, AccountDeleteResult, AccountUsage, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalPatch, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
-  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, SpendStrategies, SpendStrategyId, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
+  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, Ideas, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, SpendStrategies, SpendStrategyId, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
 import { mockMoney, mockTotals } from "./mock-money";
 
@@ -333,6 +333,15 @@ function fan(start: number, days: number, drift: number, vol: number, extra: (i:
 }
 
 const START_BALANCE = accounts.reduce((s, a) => s + a.balance, 0);
+/** Demo: the ideas are not computed (no forecast engine in the browser); the set equals the forecast. */
+export function ideas(days: number): Ideas {
+  const b = balance(days);
+  const low = b.days.reduce((a, p) => (p.p50 < a.p50 ? p : a), b.days[0]);
+  const end = b.days[b.days.length - 1];
+  const metrics = { firstNegative: null, minBalance: low.p50, minDate: low.date, endBalance: end.p50, pShortfall: 0, score: 60, runwayMonths: 1, dti: 0 };
+  return { as_of: b.as_of, model_version: b.model_version, base: metrics, result: metrics, each: [], loans: [], basePoints: b.days, points: b.days };
+}
+
 export function balance(days: number): BalanceForecast {
   const pts = fan(START_BALANCE, days, -19_500, 26_000);
   const riskDays = pts.filter((p) => p.p10 < 50_000).slice(0, 6).map((p) => ({
