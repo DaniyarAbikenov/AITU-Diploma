@@ -14,7 +14,7 @@ import { confirmed, useWrite } from "./hooks";
 const t = ru.cats;
 
 /** The register of categories: own ones are added and deleted, any may be renamed, unused ones hidden. */
-export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
+export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void; bare?: boolean }) {
   const cats = useQuery(q.categories);
   const [editing, setEditing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Category | null>(null);
@@ -62,7 +62,7 @@ export function CategoriesPanel({ notify }: { notify: (m: string) => void }) {
     reorder.mutate(ids);
   };
   return (
-    <Panel anchor="categories" title={t.title}>
+    <Panel anchor="categories" title={t.title} bare={bare}>
       <form
         className="nav-form"
         onSubmit={(e) => {

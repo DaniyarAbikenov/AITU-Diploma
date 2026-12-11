@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Undo2 } from "lucide-react";
+import { Undo2, Upload } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { ImportItem } from "@/api/types";
 import { DialogActions } from "@/components/ui/dialog";
 import { bankName, ru } from "@/i18n/ru";
 import { undoLines } from "@/lib/import-undo";
 import { formatDay } from "@/lib/navigator-live";
+import { anchorId } from "@/lib/nav-target";
 import { Panel } from "../shared";
 import { FormError, Shell } from "./forms";
 import { useWrite } from "./hooks";
@@ -21,21 +22,36 @@ const PAGE = 10;
 export function ImportsPanel({
   notify,
   onReupload,
+  bare,
 }: {
   notify: (m: string) => void;
   onReupload: () => void;
+  /** A tab of the operations history: an empty list says so instead of hiding. */
+  bare?: boolean;
 }) {
   const list = useQuery(q.imports);
   const [limit, setLimit] = useState(PAGE);
   const [picked, setPicked] = useState<ImportItem | null>(null);
   const rows = list.data ?? [];
-  if (!rows.length) return null;
+  if (!rows.length)
+    return bare ? (
+      <div className="nv-bare" id={anchorId("imports")}>
+        <p className="nav-small">{list.isPending ? ru.common.loading : t.empty}</p>
+        {!list.isPending && (
+          <div className="nav-actions nv-ops-empty-actions">
+            <button type="button" className="nav-primary" onClick={onReupload}>
+              <Upload size={18} /> {ru.tools.importButton}
+            </button>
+          </div>
+        )}
+      </div>
+    ) : null;
   return (
-    <Panel anchor="imports" title={t.title}>
+    <Panel anchor="imports" title={t.title} bare={bare}>
       <p className="nav-small">{t.hint}</p>
       <div className="nav-live-list">
         {rows.slice(0, limit).map((b) => (
-          <div className="nav-live-row" key={b.id}>
+          <div className="nav-live-row nv-import-row" key={b.id}>
             <div>
               <strong>
                 {t.row(

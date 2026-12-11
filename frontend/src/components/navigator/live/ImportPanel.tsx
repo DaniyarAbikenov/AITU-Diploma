@@ -30,7 +30,10 @@ export function ImportPanel({
   initialFile,
   initialError,
   go,
+  bare,
 }: {
+  /** In the import window: the window's title names it. */
+  bare?: boolean;
   onDone?: (r: ImportReport) => void;
   /** Opens another screen: the payments, from the proposal of a deposit's monthly top-up. */
   go?: LiveProps["go"];
@@ -165,7 +168,7 @@ export function ImportPanel({
   const pick = (files: FileList | null | undefined) => add(Array.from(files ?? []));
 
   return (
-    <Panel title={t.title}>
+    <Panel title={t.title} bare={bare}>
       <p className="nav-small">{t.text}</p>
       {ready.length > 0 && (
         <p>

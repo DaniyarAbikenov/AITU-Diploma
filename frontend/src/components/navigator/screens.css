@@ -1827,3 +1827,181 @@
     cursor: pointer;
   }
 }
+
+/* ---- operations: tools, windows with tabs, coverage chart. Mobile first: the base rules are for a phone (PWA),
+   wider screens add to them. Tap targets are at least 44px. */
+.navigator .nav-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.navigator .nav-page-actions .nv-import-button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0 !important;
+  justify-content: center;
+}
+.navigator .nv-ops-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.navigator .nv-tool-button {
+  flex: 1 1 100%;
+  justify-content: center;
+  min-height: 48px;
+  gap: 8px;
+}
+.navigator .nv-tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--nv-risk);
+  color: var(--nv-surface);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.navigator .nv-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--nv-soft);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+.navigator .nv-tabs::-webkit-scrollbar {
+  display: none;
+}
+.navigator .nv-tabs [role="tab"] {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--nv-muted);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.navigator .nv-tabs [role="tab"][aria-selected="true"] {
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font-weight: 600;
+  box-shadow: var(--nv-shadow);
+}
+.navigator .nv-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 1px;
+}
+.navigator .nv-tab-panel {
+  min-height: 0;
+}
+.navigator .nv-bare > .nav-live-list,
+.navigator .nv-bare > .nav-form {
+  margin-top: 4px;
+}
+/* rows in windows: the action goes under the text on a phone, full width, easy to hit */
+.navigator .nv-tab-panel .nav-live-row > button,
+.navigator .nv-import-row > button {
+  min-height: 44px;
+}
+.navigator .nv-tab-panel .nav-live-row > button.nav-secondary,
+.navigator .nv-import-row > button.nav-secondary {
+  flex: 1 1 100%;
+  justify-content: center;
+}
+.navigator .nv-tab-panel select,
+.navigator .nv-tab-panel input:not([type="checkbox"], [type="radio"]),
+.navigator .nv-tools-dialog select,
+.navigator .nv-tools-dialog input:not([type="checkbox"], [type="radio"]) {
+  min-height: 44px;
+}
+.navigator .nv-ops-empty .nav-actions > .nav-primary,
+.navigator .nv-ops-empty-actions > .nav-primary {
+  flex: 1 1 100%;
+  justify-content: center;
+  min-height: 48px;
+}
+.navigator.nv-tools-dialog .nv-import-body > .nv-bare {
+  padding-bottom: 8px;
+}
+/* a phone: the big windows take the whole visible height, the content scrolls inside */
+@media (max-width: 650px) {
+  /* all tabs stay in view: equal shares, a long name goes onto two lines */
+  .navigator .nv-tabs [role="tab"] {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 6px;
+    font-size: 13.5px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+  [data-dialog].nav-dialog.nv-sheet-full {
+    height: calc(var(--vvh, 100dvh) - 12px);
+  }
+  /* filters of the history: the search on its own row, the four lists two by two */
+  .navigator.nav-history .nav-filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .navigator.nav-history .nav-filters select {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    min-height: 44px;
+  }
+  .navigator.nav-history .nav-filters .nav-search {
+    flex: 1 1 100%;
+  }
+  .navigator.nav-history .nav-history-list {
+    max-height: none;
+  }
+}
+@media (min-width: 651px) {
+  .navigator .nav-page-actions .nv-import-button {
+    width: auto;
+    padding: 0 16px !important;
+  }
+  .navigator .nv-tool-button {
+    flex: 0 0 auto;
+    min-height: 40px;
+  }
+  .navigator .nv-tabs {
+    display: inline-flex;
+    align-self: flex-start;
+  }
+  .navigator .nv-tabs [role="tab"] {
+    min-height: 38px;
+    font-size: 14px;
+  }
+  .navigator .nv-tab-panel .nav-live-row > button.nav-secondary,
+  .navigator .nv-import-row > button.nav-secondary {
+    flex: 0 0 auto;
+  }
+  .navigator .nv-ops-empty .nav-actions > .nav-primary,
+  .navigator .nv-ops-empty-actions > .nav-primary {
+    flex: 0 0 auto;
+  }
+  .navigator.nv-tools-dialog {
+    max-width: min(760px, calc(100vw - 30px)) !important;
+  }
+}

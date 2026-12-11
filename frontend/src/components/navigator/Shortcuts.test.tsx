@@ -49,7 +49,7 @@ describe("shortcuts of the installed app (manifest.webmanifest)", () => {
     // a reload of the same address does not open it again
     cleanup();
     show();
-    await screen.findByText("Правила категорий");
+    await screen.findByRole("button", { name: /^Категории/ });
     expect(screen.queryByRole("heading", { name: "Новая операция" })).toBeNull();
   });
   it("«Загрузить выписку» opens the import and drops ?import= from the address", async () => {

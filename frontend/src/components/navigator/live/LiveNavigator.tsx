@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, LogIn, Plus } from "lucide-react";
+import { Check, LogIn, Plus, Upload } from "lucide-react";
 import { API_MODE, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
@@ -14,7 +14,7 @@ import { dataFreshness, type Freshness } from "@/lib/data-freshness";
 import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { type Tab } from "../model";
-import { tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
+import { hereAddress, tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
 import { ExplainContext } from "../explain/context";
 import { ExplainView } from "../explain/ExplainView";
@@ -82,6 +82,13 @@ export function LiveNavigator({
   // ?add=1 (shortcut «Добавить операцию» of the installed app) opens the new operation once the data is here
   const addAsked = useOnceParam("add") === "1";
   const [txOpen, setTxOpen] = useState(addAsked);
+  // «Импорт выписки» next to «Добавить операцию»: on the operations screen it opens the window there, from any other
+  // screen it opens the operations with the import and returns where it was started (?back=)
+  const [importAsk, setImportAsk] = useState(0);
+  const startImport = () => {
+    if (tab === "transactions") setImportAsk((n) => n + 1);
+    else go("transactions", { import: "1", back: hereAddress() });
+  };
   // a PDF sent from another app (manifest share_target): taken once the user's data is here, then the import
   // opens with it; an observer and an administrator in someone else's account never see it
   const session = useSession();
@@ -229,7 +236,12 @@ export function LiveNavigator({
       {tab === "payments" && <LivePlanPayments {...props} />}
       {tab === "goals" && <LiveGoals {...props} />}
       {tab === "transactions" && (
-        <LiveTransactions {...props} sharedFile={shared} onSharedTaken={() => setShared(null)} />
+        <LiveTransactions
+          {...props}
+          sharedFile={shared}
+          onSharedTaken={() => setShared(null)}
+          importAsk={importAsk}
+        />
       )}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "quests" && <LivePath go={go} />}
@@ -248,8 +260,19 @@ export function LiveNavigator({
       />
       {tour.open && <Tour go={go} onClose={tour.close} />}
     </ExplainContext.Provider>,
-    <button className="nav-primary" data-tour="add-operation" onClick={() => setTxOpen(true)}>
-      <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
-    </button>,
+    <div className="nav-page-actions">
+      {canImport && (
+        <button
+          className="nav-secondary nv-import-button"
+          aria-label={ru.tools.importButton}
+          onClick={startImport}
+        >
+          <Upload size={18} /> <span className="nav-action-text">{ru.tools.importButton}</span>
+        </button>
+      )}
+      <button className="nav-primary" data-tour="add-operation" onClick={() => setTxOpen(true)}>
+        <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
+      </button>
+    </div>,
   );
 }

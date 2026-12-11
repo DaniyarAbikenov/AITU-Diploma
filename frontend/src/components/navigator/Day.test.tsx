@@ -106,11 +106,13 @@ describe("a date opens the operations of its day", () => {
   });
   it("working mode: asks the server for that one day, all accounts", async () => {
     await show("transactions", "live");
+    // the operations to check (with their days) are in the categories window
+    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
     const button = (
       await screen.findAllByRole("button", { name: /\d{4}: операции за день/ })
     )[0] as HTMLElement;
     fireEvent.click(button);
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: /^\d{1,2} \S+ \d{4}$/ });
     await waitFor(() => expect(rows(dialog).length).toBeGreaterThan(0));
     const date = db.transactions.find((t) =>
       button.getAttribute("aria-label")!.startsWith(formatDate(t.date, true)),

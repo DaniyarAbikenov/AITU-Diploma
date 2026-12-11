@@ -1,0 +1,115 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Navigator } from "./Navigator";
+import { signIn, signOut } from "@/lib/auth";
+vi.mock("@/components/charts", () => ({
+  Chart: () => <div>График</div>,
+  FanChart: () => <div>График</div>,
+  Sparkline: () => <div>Спарклайн</div>,
+  baseAxis: () => ({}),
+}));
+
+function storage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => void values.set(k, v),
+    removeItem: (k: string) => void values.delete(k),
+    clear: () => values.clear(),
+  };
+}
+const params = () => new URLSearchParams(window.location.search);
+async function open(address: string) {
+  window.history.replaceState(null, "", address);
+  await signIn("mock@example.com");
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <Navigator />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
+}
+/** «Импорт выписки» of the page heading, next to «Добавить операцию». */
+const importButton = () =>
+  screen
+    .getAllByRole("button", { name: "Импорт выписки" })
+    .find((b) => b.closest(".nav-page-actions"))!;
+
+beforeEach(() => {
+  cleanup();
+  vi.stubGlobal("localStorage", storage());
+  vi.stubGlobal("sessionStorage", storage());
+  vi.stubGlobal("scrollTo", () => {});
+  signOut();
+});
+
+describe("operations: categories and the import in windows (mobile first)", () => {
+  it("«Импорт выписки» stands next to «Добавить операцию» and opens the import window", async () => {
+    await open("/navigator?tab=transactions&mode=live");
+    const add = screen.getByRole("button", { name: "Добавить операцию" });
+    expect(importButton().parentElement).toBe(add.parentElement);
+    fireEvent.click(importButton());
+    const dialog = await screen.findByRole("dialog", { name: "Импорт выписки" });
+    expect(within(dialog).getAllByText(/PDF/).length).toBeGreaterThan(0);
+  });
+
+  it("from another screen the import opens over the operations and closing it returns there", async () => {
+    await open("/navigator?tab=home&mode=live");
+    fireEvent.click(importButton());
+    const dialog = await screen.findByRole("dialog", { name: "Импорт выписки" });
+    expect(params().get("tab")).toBe("transactions");
+    expect(params().get("back")).toContain("tab=home");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(params().get("tab")).toBe("home"));
+  });
+
+  it("the categories window has three tabs: check, rules, the categories themselves", async () => {
+    await open("/navigator?tab=transactions&mode=live");
+    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Категории и правила" });
+    const tabs = within(dialog).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual([
+      "Проверьте категорию",
+      "Правила категорий",
+      "Категории",
+    ]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(tabs[2]);
+    expect(await within(dialog).findByLabelText("Название новой категории")).toBeInTheDocument();
+    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
+    // the blocks are no longer on the page itself
+    expect(document.querySelectorAll(".nav-main #nv-review, .nav-main #nv-rules")).toHaveLength(0);
+  });
+
+  it("an exact address to a categories block opens the window on its tab", async () => {
+    await open("/navigator?tab=transactions&focus=rules&mode=live");
+    const dialog = await screen.findByRole("dialog", { name: "Категории и правила" });
+    expect(within(dialog).getByRole("tab", { name: "Правила категорий" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("uploaded statements are a tab of the operations history", async () => {
+    await open("/navigator?tab=transactions&mode=live");
+    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Загруженные выписки" }));
+    expect(await within(dialog).findByText(/Вы ещё не загружали выписки/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("heading", { name: "Загруженные выписки" }),
+    ).toBeInTheDocument();
+  });
+
+  it("?focus=imports opens the history on the uploaded statements", async () => {
+    await open("/navigator?tab=transactions&focus=imports&mode=live");
+    const dialog = await screen.findByRole("dialog", { name: "Загруженные выписки" });
+    expect(within(dialog).getByRole("tab", { name: "Загруженные выписки" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+});

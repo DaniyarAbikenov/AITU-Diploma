@@ -152,6 +152,7 @@ describe("operations", () => {
     });
     try {
       await open("/navigator?tab=transactions");
+      fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
       const select = await screen.findByLabelText(/Категория: Неясный магазин 2/, {}, { timeout: 4000 });
       expect(screen.queryByRole("button", { name: "Применить ко всем операциям получателя" })).toBeNull();
       vi.useFakeTimers({ shouldAdvanceTime: true });
