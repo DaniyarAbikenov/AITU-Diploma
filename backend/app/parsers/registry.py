@@ -47,7 +47,7 @@ def pick_parser(data: bytes, bank_hint: str = ""):
         return FreedomParser
     if HalykParser.detects(text):
         return HalykParser
-    if "Kaspi" in text:
+    if KaspiParser.detects(text):
         return KaspiParser
     key = bank_hint.lower().split()[0] if bank_hint else ""
     if key in PARSERS:

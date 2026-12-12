@@ -115,7 +115,7 @@ DEPOSIT_ROWS = [  # date, amount, operation, details, balance after it
 ]
 
 
-def build_deposit_pdf(closing: str = "45 512,50") -> bytes:
+def build_deposit_pdf(closing: str = "45 512,50", rows: list | None = None, footer: bool = True) -> bytes:
     """A Kaspi deposit statement: balances without a sign ("На Депозите 03.09.26: ..."), the period and the
     contract on the right, and a fifth table column with the balance after every operation."""
     from reportlab.pdfbase import pdfmetrics
@@ -149,13 +149,23 @@ def build_deposit_pdf(closing: str = "45 512,50") -> bytes:
     for x, word in ((64, "Дата"), (153, "Сумма"), (200, "Операция"), (276, "Детали"), (487, "На"), (503, "Депозите")):
         text(x, 250, word)
     top = 270
-    for d, amount, op, details, balance in DEPOSIT_ROWS:
+    for d, amount, op, details, balance in rows or DEPOSIT_ROWS:
         text(57, top, d)
         right(185, top, amount)
         text(200, top, op, 8)
         text(276, top, details, 8)
         right(547, top, balance)
         top += 30
-    text(40, 780, "АО \"Kaspi Bank\", БИК CASPKZKA www.kaspi.kz", 8)
+    if footer:
+        text(40, 780, "АО \"Kaspi Bank\", БИК CASPKZKA www.kaspi.kz", 8)
     c.save()
     return buf.getvalue()
+
+
+# a second deposit of the same bank: it was opened by a move from the first one, and the statement has no footer, so
+# the bank is not named in capital letters anywhere ("kaspi.kz" only, in lower case)
+DEPOSIT_FROM_DEPOSIT_ROWS = [
+    ("01.09.26", "+20 000,00 ₸", "Пополнение", "С Депозита D0000000000-002 через kaspi.kz", "20 000,00 ₸"),
+    ("02.09.26", "-1 500,00 ₸", "Перевод", "Перевод на карту на kaspi.kz", "18 500,00 ₸"),
+    ("03.09.26", "+12,50 ₸", "Вознаграждение", "Проценты по депозиту", "18 512,50 ₸"),
+]

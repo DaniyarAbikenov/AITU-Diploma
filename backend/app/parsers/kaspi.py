@@ -28,6 +28,13 @@ DEFAULT_BORDERS = (108.0, 204.0, 301.0)  # end of date, amount and operation col
 NO_BALANCE_COLUMN = 10_000.0
 
 
+def detects(text: str) -> bool:
+    """A Kaspi statement names the bank in the footer or in the details. A deposit statement whose first operation is
+    "С Депозита ... через kaspi.kz" and which has no footer never writes "Kaspi" with a capital letter: it is told
+    by "По Депозиту" and the site "kaspi.kz" of its operations."""
+    return "Kaspi" in text or ("По Депозиту" in text and "kaspi.kz" in text.lower())
+
+
 def is_deposit_move(op: str, details: str) -> bool:
     return any(op.lower() == o and details.lower().startswith(d) for o, d in DEPOSIT_MOVES)
 
@@ -176,6 +183,7 @@ def _reconcile(st: ParsedStatement, text: str) -> None:
 
 class KaspiParser:
     bank = "Kaspi Bank"
+    detects = staticmethod(detects)
 
     def parse(self, data: bytes) -> ParsedStatement:
         import pdfplumber
@@ -193,7 +201,7 @@ class KaspiParser:
         except Exception as e:  # pdfminer raises many different errors for broken files
             raise ValueError("файл не читается как PDF") from e
         text = "\n".join(texts)
-        if "Kaspi" not in text or "ВЫПИСКА" not in text:
+        if not detects(text) or "ВЫПИСКА" not in text:
             raise ValueError("Это не выписка Kaspi")
         st = parse_pages(pages_words, text)
         if not st.rows:
