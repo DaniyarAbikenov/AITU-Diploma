@@ -34,6 +34,7 @@ import { OrphanOperations } from "./OrphanOperations";
 import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
 import { CityPicker } from "../CityPicker";
+import { DateInput } from "@/components/ui/date-input";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -423,7 +424,7 @@ function AvailabilityFields({ a }: { a?: Account }) {
     <>
       <label className="nav-field">
         {ru.dep.frozenUntilField}
-        <input name="frozenUntil" type="date" defaultValue={a?.frozenUntil ?? ""} />
+        <DateInput name="frozenUntil" defaultValue={a?.frozenUntil ?? ""} />
       </label>
       <label className="nav-field">
         {ru.dep.frozenAmountField}
@@ -568,7 +569,7 @@ export function NewAccount({
       </label>
       <label className="nav-field">
         {t.balanceDate}
-        <input name="asOf" type="date" max={today} defaultValue={today} />
+        <DateInput name="asOf" max={today} defaultValue={today} />
       </label>
       <label className="nav-checkbox">
         <input name="forGoals" type="checkbox" />

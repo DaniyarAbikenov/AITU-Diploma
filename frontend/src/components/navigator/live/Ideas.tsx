@@ -24,6 +24,7 @@ import { money } from "../model";
 import { useOpenDay } from "../screens/day-context";
 import { Panel } from "../shared";
 import { IconAction } from "./IconAction";
+import { DateInput } from "@/components/ui/date-input";
 
 const t = ru.live.ideas;
 const fmt = { money, day: formatDay, percent: (v: number) => formatPercent(v) };
@@ -215,11 +216,7 @@ function IdeaFields({
   const date = (
     <label className="nav-field">
       {d.type === "monthly" ? t.from : t.date}
-      <input
-        type="date"
-        value={d.date}
-        onChange={(e) => e.target.value && onChange({ date: e.target.value })}
-      />
+      <DateInput value={d.date} onValueChange={(v) => v && onChange({ date: v })} />
     </label>
   );
   const months = (label: string) => (

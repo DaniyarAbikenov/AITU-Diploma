@@ -1,0 +1,178 @@
+/* The date and month field: a text box with a calendar button, and the calendar that opens under it in the flow
+   (not floating), so it scrolls with a dialog and a bottom sheet on a phone. Colors come from the tokens. */
+.date-input {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  font-weight: 400;
+  min-width: 0;
+}
+.date-input-box {
+  position: relative;
+  display: block;
+  align-self: start; /* the button is centred on the text box, so the box must not grow with a stretched row */
+}
+.date-input .date-input-text {
+  width: 100%;
+  padding-right: 48px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2px;
+}
+.date-input .date-input-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nv-muted);
+}
+.date-input .date-input-toggle:hover,
+.date-input[data-open] .date-input-toggle {
+  background: var(--nv-inset);
+  color: var(--nv-deep);
+}
+
+.date-input-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--nv-line);
+  border-radius: 10px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  box-shadow: 0 6px 20px var(--nv-shadow);
+  max-width: 360px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 400;
+}
+.date-input-head {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 4px;
+}
+.date-input-panel button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+}
+.date-input-panel .date-input-arrow {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 8px;
+}
+.date-input-panel .date-input-title {
+  justify-self: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  text-align: center;
+}
+.date-input-panel button.date-input-title::first-letter {
+  text-transform: uppercase;
+}
+.date-input-panel .date-input-arrow:hover:not(:disabled),
+.date-input-panel button.date-input-title:hover,
+.date-input-panel .date-input-day:hover:not(:disabled),
+.date-input-panel .date-input-cell:hover:not(:disabled) {
+  background: var(--nv-inset);
+}
+
+.date-input-days {
+  display: grid;
+  gap: 2px;
+}
+.date-input-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.date-input-row > span {
+  display: grid;
+}
+.date-input-weekday {
+  place-items: center;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nv-graphite);
+}
+.date-input-row > span:nth-child(n + 6) .date-input-day:not([aria-pressed="true"]) {
+  color: var(--nv-muted);
+}
+.date-input-panel .date-input-day {
+  height: 40px;
+  min-width: 0;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.date-input-panel .date-input-day[data-today],
+.date-input-panel .date-input-cell[data-today] {
+  box-shadow: inset 0 0 0 1px var(--nv-deep);
+  font-weight: 700;
+}
+.date-input-panel .date-input-day[aria-pressed="true"],
+.date-input-panel .date-input-cell[aria-pressed="true"] {
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+  font-weight: 700;
+}
+.date-input-panel .date-input-day:disabled,
+.date-input-panel .date-input-cell:disabled {
+  opacity: 0.3;
+}
+
+.date-input-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.date-input-panel .date-input-cell {
+  height: 44px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-input-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--nv-line);
+}
+.date-input-panel .date-input-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--nv-line);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.date-input-panel .date-input-chip:hover {
+  background: var(--nv-inset);
+}
+.date-input-panel .date-input-clear {
+  margin-left: auto;
+  color: var(--nv-risk-ink);
+  border-color: transparent;
+}
+
+@media (max-width: 520px) {
+  .date-input-panel {
+    max-width: none;
+  }
+  .date-input-panel .date-input-day {
+    height: 44px;
+  }
+}

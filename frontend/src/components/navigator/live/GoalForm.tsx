@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { MoneyInput } from "@/components/ui/money-input";
 import { GoalAccountSelect } from "./GoalAccountPicker";
+import { MonthInput } from "@/components/ui/date-input";
 
 const t = ru.live.goals;
 
@@ -90,7 +91,7 @@ export function GoalForm({
         </label>
         <label className="nav-field">
           {t.deadline}
-          <input name="deadline" type="month" required min={today.slice(0, 7)} />
+          <MonthInput name="deadline" required min={today.slice(0, 7)} />
         </label>
         <WhyField />
         <div className="nav-actions">

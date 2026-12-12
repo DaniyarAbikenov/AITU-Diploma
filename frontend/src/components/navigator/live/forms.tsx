@@ -29,6 +29,7 @@ import { addDays, todayIn } from "@/lib/safe-to-spend";
 import { money, moneyIn } from "../model";
 import { accountLabel } from "./account-label";
 import { MoneyInput } from "@/components/ui/money-input";
+import { DateInput, MonthInput } from "@/components/ui/date-input";
 
 const c = ru.crud;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -372,7 +373,7 @@ export function TxDialog({
           </label>
           <label className="nav-field">
             {c.tx.date}
-            <input name="date" type="date" required max={today} defaultValue={tx?.date ?? today} />
+            <DateInput name="date" required max={today} defaultValue={tx?.date ?? today} />
           </label>
           {transfer && (
             <>
@@ -839,15 +840,14 @@ function ObligationDialogBody({
             </label>
             <label className="nav-field">
               {ru.obChange.startsAt}
-              <input
+              <MonthInput
                 name="startsAt"
-                type="month"
                 defaultValue={current ? (current.startsAt ?? "") : todayIn().slice(0, 7)}
               />
             </label>
             <label className="nav-field">
               {p.endsAt}
-              <input name="endsAt" type="month" defaultValue={current?.endsAt ?? ""} />
+              <MonthInput name="endsAt" defaultValue={current?.endsAt ?? ""} />
             </label>
             {(kind === "credit" || kind === "installment") && (
               <label className="nav-field">
@@ -864,7 +864,7 @@ function ObligationDialogBody({
             {(kind === "credit" || kind === "installment") && (
               <label className="nav-field">
                 {p.debtLeftOn}
-                <input name="debtLeftOn" type="date" max={todayIn()} />
+                <DateInput name="debtLeftOn" max={todayIn()} />
                 {current?.debtLeftOn && (
                   <span className="nav-small">{p.debtLeftOnNow(current.debtLeftOn)}</span>
                 )}
@@ -898,7 +898,7 @@ function ObligationDialogBody({
         ) : (
           <label className="nav-field">
             {p.dueOn}
-            <input name="dueOn" type="date" required />
+            <DateInput name="dueOn" required />
           </label>
         )}
         <CategorySelect
@@ -1018,11 +1018,11 @@ export function PlannedDialog({
         <CurrencySelect value={currency} onChange={setCurrency} />
         <label className="nav-field">
           {p.dueOn}
-          <input name="dueOn" type="date" required defaultValue={current?.dueOn ?? ""} />
+          <DateInput name="dueOn" required defaultValue={current?.dueOn ?? ""} />
         </label>
         <label className="nav-field">
           {p.dueTo}
-          <input name="dueTo" type="date" defaultValue={current?.dueTo ?? ""} />
+          <DateInput name="dueTo" defaultValue={current?.dueTo ?? ""} />
         </label>
         <label className="nav-field">
           {p.periodicity}
@@ -1141,7 +1141,7 @@ export function SettleDialog({
               <AccountSelect accounts={accounts} value={item.accountId} />
               <label className="nav-field">
                 {c.tx.date}
-                <input name="date" type="date" required max={today} defaultValue={today} />
+                <DateInput name="date" required max={today} defaultValue={today} />
               </label>
             </>
           ) : list.length ? (

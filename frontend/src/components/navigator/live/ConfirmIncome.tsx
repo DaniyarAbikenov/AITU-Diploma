@@ -11,6 +11,7 @@ import { useWrite } from "./hooks";
 import { pendingIncomes } from "./income-status";
 import { PickReceipt, ReceiptLines } from "./IncomeReceipts";
 import { MoneyInput } from "@/components/ui/money-input";
+import { DateInput } from "@/components/ui/date-input";
 
 const t = ru.live.home.expected;
 const r = ru.receipts;
@@ -120,14 +121,7 @@ function IncomeForm({
         </label>
         <label className="nav-field">
           {t.date}
-          <input
-            type="date"
-            required
-            min={first}
-            max={last}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          <DateInput required min={first} max={last} value={date} onValueChange={setDate} />
         </label>
         {date && (
           <p className="nav-small" role="status">
@@ -279,14 +273,13 @@ function ReceiveForm({
       </label>
       <label className="nav-field">
         {t.receiveDate}
-        <input
-          type="date"
+        <DateInput
           required
           // as early as the server looks for the operation
           min={addDays(item.date, -3)}
           max={asOf}
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onValueChange={setDate}
         />
       </label>
       <label className="nav-field">

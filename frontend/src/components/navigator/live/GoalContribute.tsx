@@ -10,6 +10,7 @@ import { FormError, Shell } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveGoal } from "./types";
 import { MoneyInput } from "@/components/ui/money-input";
+import { DateInput } from "@/components/ui/date-input";
 
 const t = ru.live.goals;
 const SAVING = ["savings", "deposit"];
@@ -157,7 +158,7 @@ export function ContributeDialog({
             )}
             <label className="nav-field">
               {t.date}
-              <input name="date" type="date" required max={today} defaultValue={today} />
+              <DateInput name="date" required max={today} defaultValue={today} />
             </label>
             <label className="nav-field">
               {t.note}

@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth";
 import { Monitor } from "./Monitor";
 import { UserCardPanel } from "./UserCardPanel";
 import "./admin.css";
+import { DateInput } from "@/components/ui/date-input";
 
 const t = rolesRu.admin;
 const TABS = ["users", "monitor", "audit", "vars", "scenarios"] as const;
@@ -457,11 +458,11 @@ function Audit() {
         </label>
         <label className="nav-field">
           {t.from}
-          <input type="date" onChange={(e) => set("date_from", e.target.value)} />
+          <DateInput presets="past" onValueChange={(v) => set("date_from", v)} />
         </label>
         <label className="nav-field">
           {t.to}
-          <input type="date" onChange={(e) => set("date_to", e.target.value)} />
+          <DateInput presets="past" onValueChange={(v) => set("date_to", v)} />
         </label>
         <button
           className="nav-secondary"
