@@ -1104,7 +1104,11 @@ export const ru = {
     backTo: (place: string) => `Вернуться: ${place}`,
     reviewTitle: (n: number) => `Проверьте категории (${n})`,
     reviewEmpty: "Всё проверено. Новые сомнительные операции появятся после следующей выписки.",
-    applyAll: "Применить ко всем операциям получателя",
+    applyAll: "Применить ко всем",
+    applyAllLabel: (category: string, merchant: string) =>
+      `Применить категорию «${category}» ко всем операциям «${merchant}»`,
+    applyAllCount: (n: number) => `Изменений категорий: ${n}`,
+    applyAllEvery: "Применить все",
     /** Why an operation is in the review queue. */
     reasonUnknown: "Ни правило, ни слово в описании не подсказали категорию: стоит «Другое».",
     reasonAmbiguous: (names: string) =>
