@@ -154,11 +154,11 @@ describe("operations", () => {
       await open("/navigator?tab=transactions");
       fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
       const select = await screen.findByLabelText(/Категория: Неясный магазин 2/, {}, { timeout: 4000 });
-      expect(screen.queryByRole("button", { name: "Применить ко всем операциям получателя" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/ })).toBeNull();
       vi.useFakeTimers({ shouldAdvanceTime: true });
       fireEvent.change(select, { target: { value: "food" } });
-      const apply = await screen.findByRole("button", { name: "Применить ко всем операциям получателя" });
-      const toast = apply.closest("[role=status]") as HTMLElement;
+      const apply = await screen.findByRole("button", { name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/ });
+      const toast = apply.closest(".nv-toast-stack") as HTMLElement;
       expect(toast).not.toBeNull();
       // hovering holds it
       fireEvent.mouseEnter(toast);
@@ -167,7 +167,7 @@ describe("operations", () => {
       fireEvent.mouseLeave(toast);
       vi.advanceTimersByTime(5100);
       await waitFor(() =>
-        expect(screen.queryByRole("button", { name: "Применить ко всем операциям получателя" })).toBeNull(),
+        expect(screen.queryByRole("button", { name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/ })).toBeNull(),
       );
     } finally {
       vi.useRealTimers();

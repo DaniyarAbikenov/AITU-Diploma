@@ -61,3 +61,18 @@ def test_deposit_statement_balance_name_and_clean_details():
     assert [r.internal for r in st.rows] == [True, True, True, False]  # interest is income
     bad = KaspiParser().parse(fx.build_deposit_pdf(closing="45 000,00"))
     assert any("не сходится" in w for w in bad.warnings)
+
+
+def test_deposit_statement_without_the_bank_name_in_capitals_is_read():
+    """A deposit opened from another deposit starts with "С Депозита ... через kaspi.kz" and has no footer: "Kaspi"
+    is nowhere in it, so the bank was not found ("Не удалось определить банк") and the parser refused the file."""
+    from app.parsers.registry import pick_parser
+
+    data = fx.build_deposit_pdf(closing="18 512,50", rows=fx.DEPOSIT_FROM_DEPOSIT_ROWS, footer=False)
+    assert pick_parser(data) is KaspiParser
+    st = KaspiParser().parse(data)
+    assert st.account_name == "Kaspi Депозит" and st.account_mask == "*4444"
+    assert [r.amount_minor for r in st.rows] == [2_000_000, -150_000, 1_250]
+    assert [r.internal for r in st.rows] == [True, True, False]
+    assert st.closing_balance_minor == 1_851_250
+    assert not KaspiParser.detects("Выписка по депозиту другого банка")

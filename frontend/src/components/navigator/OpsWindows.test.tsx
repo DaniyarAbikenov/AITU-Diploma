@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { signIn, signOut } from "@/lib/auth";
+import { db } from "@/api/mock";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -111,5 +112,41 @@ describe("operations: categories and the import in windows (mobile first)", () =
       "aria-selected",
       "true",
     );
+  });
+
+  it("each category change gets its own «применить ко всем» with the category's name, all can be applied at once", async () => {
+    const merchants = [
+      ...new Set(db.transactions.filter((x) => x.needsReview && !x.voided).map((x) => x.merchant)),
+    ].slice(0, 2);
+    expect(merchants).toHaveLength(2);
+    await open("/navigator?tab=transactions&mode=live");
+    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Категории и правила" });
+    const pick = async (merchant: string, category: string) => {
+      const select = (await within(dialog).findAllByLabelText(`Категория: ${merchant}`))[0];
+      fireEvent.change(select, { target: { value: category } });
+      await within(dialog).findByRole("button", {
+        name: new RegExp(`ко всем операциям «${merchant}»`),
+      });
+    };
+    await pick(merchants[0], "food");
+    await pick(merchants[1], "transport");
+    const stack = dialog.querySelector(".nv-toast-stack") as HTMLElement;
+    // both toasts stay, each names its category
+    expect(within(stack).getAllByRole("status")).toHaveLength(2);
+    expect(stack).toHaveTextContent("Продукты");
+    expect(stack).toHaveTextContent("Транспорт");
+    fireEvent.click(within(stack).getByRole("button", { name: "Применить все" }));
+    await waitFor(() => expect(dialog.querySelector(".nv-toast-stack")).toBeNull());
+    expect(
+      db.transactions
+        .filter((x) => x.merchant === merchants[0])
+        .every((x) => x.categoryId === "food"),
+    ).toBe(true);
+    expect(
+      db.transactions
+        .filter((x) => x.merchant === merchants[1])
+        .every((x) => x.categoryId === "transport"),
+    ).toBe(true);
   });
 });

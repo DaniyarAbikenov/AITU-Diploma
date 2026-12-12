@@ -24,8 +24,17 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
   const cats = useQuery(q.categories);
   const [limit, setLimit] = useState(20);
   const rows = (all.data ?? []).filter((x) => x.needsReview && !x.voided);
-  // after one operation is recategorized, a toast offers the same for the whole merchant
-  const [offer, setOffer] = useState<{ merchant: string; c: string } | null>(null);
+  // after one operation is recategorized, a toast offers the same for the whole merchant; several changes in a row
+  // stack up (one per merchant, the latest category wins), so they can be approved one by one or all at once
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const nameOf = (id: string) => cats.data?.find((c) => c.id === id)?.name ?? id;
+  const setOffer = (o: { merchant: string; c: string }) =>
+    setOffers((list) => [
+      ...list.filter((x) => x.merchant !== o.merchant),
+      { ...o, at: Date.now() },
+    ]);
+  const drop = (merchants: string[]) =>
+    setOffers((list) => list.filter((x) => !merchants.includes(x.merchant)));
   const one = useWrite(
     ({ id, c }: { id: string; c: string }) => api.recategorize(id, c),
     () => undefined,
@@ -35,10 +44,14 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
     ({ id, accept }: { id: string; accept: boolean }) => api.answerHint(id, accept),
     () => undefined,
   );
+  // one or several merchants, one after another: each is its own rule on the server
   const bulk = useWrite(
-    ({ merchant, c }: { merchant: string; c: string }) => api.bulkCategorize(merchant, c),
-    () => {
-      setOffer(null);
+    async (list: Offer[]) => {
+      for (const o of list) await api.bulkCategorize(o.merchant, o.c);
+      return list.map((o) => o.merchant);
+    },
+    (done) => {
+      drop(done);
       notify(ru.crud.saved);
     },
   );
@@ -90,13 +103,13 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
         </>
       )}
       <FormError error={one.error || bulk.error || hint.error} />
-      {offer && (
-        <ApplyAllToast
-          key={`${offer.merchant}|${offer.c}`}
-          merchant={offer.merchant}
+      {offers.length > 0 && (
+        <ApplyAllToasts
+          offers={offers}
+          nameOf={nameOf}
           busy={bulk.isPending}
-          onApply={() => bulk.mutate(offer)}
-          onClose={() => setOffer(null)}
+          onApply={(list) => bulk.mutate(list)}
+          onClose={(merchant) => drop([merchant])}
         />
       )}
     </Panel>
@@ -104,20 +117,73 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
 }
 
 const TOAST_MS = 5000;
+type Offer = { merchant: string; c: string; at: number };
 
-/** Bottom toast with one action; goes away after 5 s, the timer waits while the pointer or focus is on it. */
+/**
+ * Toasts «применить ко всем», one per merchant, newest at the bottom; each goes away after 5 s, every timer waits
+ * while the pointer or focus is on the stack. The stack sticks to the bottom of the window it is in: a fixed toast
+ * inside a dialog is placed by the dialog, not by the screen, and ended up out of sight under a long list.
+ */
+function ApplyAllToasts({
+  offers,
+  nameOf,
+  busy,
+  onApply,
+  onClose,
+}: {
+  offers: Offer[];
+  nameOf: (id: string) => string;
+  busy: boolean;
+  onApply: (list: Offer[]) => void;
+  onClose: (merchant: string) => void;
+}) {
+  const [paused, setPaused] = useState(false);
+  return (
+    <div
+      className="nv-toast-stack"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      {offers.length > 1 && (
+        <div className="nav-toast nav-toast-action nv-toast-all">
+          <span>{t.applyAllCount(offers.length)}</span>
+          <button className="nav-toast-button" disabled={busy} onClick={() => onApply(offers)}>
+            {t.applyAllEvery}
+          </button>
+        </div>
+      )}
+      {offers.map((o) => (
+        <ApplyAllToast
+          key={`${o.merchant}|${o.c}|${o.at}`}
+          merchant={o.merchant}
+          category={nameOf(o.c)}
+          paused={paused}
+          busy={busy}
+          onApply={() => onApply([o])}
+          onClose={() => onClose(o.merchant)}
+        />
+      ))}
+    </div>
+  );
+}
+
 function ApplyAllToast({
   merchant,
+  category,
+  paused,
   busy,
   onApply,
   onClose,
 }: {
   merchant: string;
+  category: string;
+  paused: boolean;
   busy: boolean;
   onApply: () => void;
   onClose: () => void;
 }) {
-  const [paused, setPaused] = useState(false);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -126,17 +192,17 @@ function ApplyAllToast({
     return () => clearTimeout(timer);
   }, [paused]);
   return (
-    <div
-      className="nav-toast nav-toast-action"
-      role="status"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
+    <div className="nav-toast nav-toast-action" role="status">
       <Check size={18} />
-      <span>{ru.crud.saved}</span>
-      <button className="nav-toast-button" disabled={busy} onClick={onApply} title={merchant}>
+      <span className="nv-toast-text">
+        <strong>{category}</strong> · {merchant}
+      </span>
+      <button
+        className="nav-toast-button"
+        disabled={busy}
+        onClick={onApply}
+        aria-label={t.applyAllLabel(category, merchant)}
+      >
         {t.applyAll}
       </button>
       <button className="nav-toast-close" aria-label={t.toastClose} onClick={onClose}>
