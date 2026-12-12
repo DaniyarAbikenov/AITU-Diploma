@@ -64,6 +64,7 @@
   "GET /me/export": "200 any",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 any",
+  "GET /notifications": "200 NotificationsOut",
   "GET /obligations": "200 [ObligationOut]",
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
   "GET /obligations/dti-history": "200 [DtiPointOut]",
@@ -141,6 +142,7 @@
   "POST /insights/{insight_id}/dismiss": "200 Ok",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
+  "POST /notifications/read": "200 NotificationsOut",
   "POST /obligations": "201 ObligationOut",
   "POST /obligations/match-preview": "200 MatchPreviewOut",
   "POST /obligations/{ob_id}/match-rules": "201 ObligationOut",
@@ -702,6 +704,19 @@
    "prevCredit": "integer | number?",
    "prevMonth": "integer | number",
    "spentSoFar": "integer | number"
+  },
+  "NotificationOut": {
+   "date": "string",
+   "facts": "object",
+   "id": "string",
+   "kind": "enum(import,insight,payment_due,payment_late,planned_due,review)",
+   "level": "enum(danger,info,warn)",
+   "read": "boolean",
+   "target": "string"
+  },
+  "NotificationsOut": {
+   "items": "[NotificationOut]",
+   "unread": "integer"
   },
   "ObligationAmountOut": {
    "amount": "integer | number",
