@@ -82,6 +82,7 @@ async def lifespan(_: FastAPI):
         imports_svc.backfill_statement_keys(db)
         imports_svc.backfill_deposit_moves(db)
         imports_svc.backfill_deposit_balances(db)
+        imports_svc.confirm_imported_accounts(db)
         if settings.seed_demo:
             seed_all(db)
         else:

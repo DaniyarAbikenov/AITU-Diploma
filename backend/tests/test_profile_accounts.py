@@ -36,10 +36,10 @@ def test_accounts_and_checkpoints(client, new_user):
     assert r.json()["kind"] == "savings" and r.json()["name"] == "Копилка"
 
 
-def test_import_proposes_accounts_with_statement_checkpoint(client, new_user):
+def test_import_creates_a_confirmed_account_with_statement_checkpoint(client, new_user):
     assert client.post(f"{API}/imports", headers=new_user, json={"bank": "kaspi"}).status_code == 201
     acc = client.get(f"{API}/accounts", headers=new_user).json()[0]
-    assert acc["confirmed"] is False and acc["kind"] == "current"
+    assert acc["confirmed"] is True and acc["kind"] == "current"  # no separate confirmation step
     assert acc["balanceKnown"] and acc["balanceSource"] == "statement" and acc["balance"] == 486300
     client.post(f"{API}/imports", headers=new_user, json={"bank": "kaspi"})  # re-import: no duplicate checkpoint
     assert len(client.get(f"{API}/accounts/{acc['id']}/checkpoints", headers=new_user).json()) == 1

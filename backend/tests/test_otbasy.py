@@ -105,7 +105,7 @@ def test_import_makes_a_deposit_for_goals_and_proposes_a_goal_and_the_top_up(cli
     report = _upload(client, h)
     assert report["parsed"] == 8 and report["warnings"] == [] and any("в конце года" in n for n in report["notes"])
     [acc] = client.get(f"{API}/accounts", headers=h).json()
-    assert (acc["kind"], acc["forGoals"], acc["confirmed"]) == ("deposit", True, False)
+    assert (acc["kind"], acc["forGoals"], acc["confirmed"]) == ("deposit", True, True)
     assert acc["balance"] == 195_200.6
     assert report["goalProposal"] == {"accountId": acc["id"], "accountName": acc["name"], "name": "Квартира",
                                       "goalId": None, "goalName": None}

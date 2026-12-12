@@ -91,7 +91,7 @@ class Account(Base):
     frozen_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # % a year, for information
     early_withdrawal: Mapped[str | None] = mapped_column(String(20), nullable=True)  # yes | no | lose_interest
-    # accounts created by an import are proposals until the user confirms them in the UI
+    # true for every account now: added by hand or created by an import (imports confirm at once since 2026-12-12)
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # transfers into this savings or deposit account count as spending
     count_topups: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
