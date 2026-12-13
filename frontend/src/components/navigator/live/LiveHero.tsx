@@ -13,6 +13,7 @@ import { Missing, Preliminary } from "./common";
 import { useFreshness } from "./freshness";
 import { NumberRef } from "../explain/NumberRef";
 import { SpendStrategy } from "./SpendStrategy";
+import { SPEND_STRATEGY_ENABLED } from "@/lib/spend-strategy";
 import type { LiveProps } from "./types";
 
 const t = ru.plan,
@@ -135,7 +136,7 @@ export function LiveHero(props: LiveProps) {
   return (
     <>
       {hero}
-      <SpendStrategy data={data} go={go} notify={props.notify} />
+      {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
       {confirming && status.action === "receive" && (
         <ReceiveIncomeDialog
           items={data.expected!.items.filter((x) => x.type === "due")}
