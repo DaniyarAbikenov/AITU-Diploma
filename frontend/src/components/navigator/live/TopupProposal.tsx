@@ -33,7 +33,7 @@ export function TopupProposal({ report, go }: { report: ImportReport; go?: LiveP
       <p>
         <strong>{t.title}</strong>
       </p>
-      <p className="nav-small">{t.forGoals}</p>
+      <p className="nav-small">{t.savingsKind}</p>
       {goal &&
         (done ? (
           <p className="nav-small" role="status">

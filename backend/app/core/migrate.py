@@ -40,7 +40,30 @@ def add_missing_columns(engine: Engine) -> list[str]:
     if added:
         log.info("Added columns: %s", ", ".join(added))
     relax_not_null(engine)
+    retire_for_goals(engine)
     return added
+
+
+def retire_for_goals(engine: Engine) -> int:
+    """The flag «для целей» (accounts.for_goals) is gone: what a deposit is for is now said by the type «накопительный»
+    and by a goal linked to the account. Turns the old marks into that once, so no marked account becomes spendable:
+    a deposit already linked to a goal stays a deposit (the link keeps it out of the daily limit); any other marked
+    account becomes «накопительный» and its top-ups stop counting as spending (the flag overrode that rule).
+    The column itself stays (nothing is dropped), cleared, so a second run changes nothing. Returns the accounts changed."""
+    insp = inspect(engine)
+    if not insp.has_table("accounts") or "for_goals" not in {c["name"] for c in insp.get_columns("accounts")}:
+        return 0
+    linked = ("(SELECT account_id FROM goals WHERE account_id IS NOT NULL)" if insp.has_table("goals")
+              else "(SELECT NULL WHERE 1 = 0)")
+    with engine.begin() as conn:
+        n = conn.execute(text("SELECT COUNT(*) FROM accounts WHERE for_goals = :yes"), {"yes": True}).scalar() or 0
+        if not n:
+            return 0
+        conn.execute(text(f"UPDATE accounts SET kind = 'savings', count_topups = :no WHERE for_goals = :yes "
+                          f"AND NOT (COALESCE(kind, '') = 'deposit' AND id IN {linked})"), {"yes": True, "no": False})
+        conn.execute(text("UPDATE accounts SET for_goals = :no WHERE for_goals = :yes"), {"yes": True, "no": False})
+    log.info("Retired the «для целей» mark on %d accounts", n)
+    return n
 
 
 # Columns that used to be NOT NULL and are now optional (the model says nullable, an old database still says NOT NULL).

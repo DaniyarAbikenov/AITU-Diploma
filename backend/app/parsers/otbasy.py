@@ -106,7 +106,7 @@ def parse_pages(pages: list[tuple[str, list[list[list[str | None]]], list[bool]]
     currency = CURRENCY_RE.search(text)
     st = ParsedStatement(bank=BANK, account_name="Отбасы Депозит" + (f" {mask}" if mask else ""), rows=rows,
                          warnings=warnings, account_mask=mask, currency=currency.group(1) if currency else "KZT",
-                         account_kind="deposit", for_goals=True, regular_topup=True)
+                         account_kind="savings", regular_topup=True)
     if m := PERIOD_RE.search(text):
         st.period_from, st.period_to = _date(m.group(1)), _date(m.group(2))
     totals = {k: _total(text, label) for k, label in TOTALS.items()}

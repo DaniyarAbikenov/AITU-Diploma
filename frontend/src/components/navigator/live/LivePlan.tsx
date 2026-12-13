@@ -122,7 +122,7 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       month={title.charAt(0).toUpperCase() + title.slice(1)}
       figures={[
         {
-          label: "На текущих счетах и наличными",
+          label: "На текущих счетах, наличными и свободных депозитах",
           value: known(plan.data?.liquid, "не посчитано"),
           note: "остатки подтверждённых счетов",
         },

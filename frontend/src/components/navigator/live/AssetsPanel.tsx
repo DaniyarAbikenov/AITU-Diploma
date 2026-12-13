@@ -11,6 +11,7 @@ import { Missing } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import { MoneyInput } from "@/components/ui/money-input";
+import { DateInput } from "@/components/ui/date-input";
 
 const t = ru.assets;
 const KINDS = Object.keys(t.kind) as AssetKind[];
@@ -84,13 +85,7 @@ export function AssetForm({
       </label>
       <label className="nav-field">
         {t.valuedOn}
-        <input
-          name="valuedOn"
-          type="date"
-          max={today}
-          defaultValue={asset?.valuedOn ?? today}
-          required
-        />
+        <DateInput name="valuedOn" max={today} defaultValue={asset?.valuedOn ?? today} required />
       </label>
       <label className="nav-checkbox">
         <input type="checkbox" checked={income} onChange={(e) => setIncome(e.target.checked)} />

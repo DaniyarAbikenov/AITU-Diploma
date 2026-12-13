@@ -79,8 +79,8 @@ def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, targ
     if acc is None:
         acc = Account(user_id=user.id, bank=parsed.bank, name=fit(parsed.account_name, Account.name), currency=statement_currency(parsed),
                       balance_minor=parsed.closing_balance_minor or 0,
-                      kind=parsed.account_kind or guess_kind(parsed.account_name), for_goals=parsed.for_goals,
-                      confirmed=False)
+                      kind=parsed.account_kind or guess_kind(parsed.account_name),
+                      confirmed=True)  # an imported account is the person's own: no separate confirmation step
         db.add(acc)
         db.flush()
         if trace is not None:
@@ -145,6 +145,21 @@ def backfill_deposit_balances(db: Session) -> int:
             add_checkpoint(db, acc, balance, day, "statement")
     db.commit()
     return len(last)
+
+
+def confirm_imported_accounts(db: Session) -> int:
+    """Accounts imports created before imports confirmed them at once (2026-12-12) are confirmed now. An old import
+    (no `account_before`) told that it created its account only by leaving it unconfirmed (`import_undo._created`):
+    before the account is confirmed, such an import records it, so undoing it still takes the account away.
+    Idempotent."""
+    rows = db.scalars(select(Account).where(Account.confirmed.is_(False))).all()
+    for a in rows:
+        for b in db.scalars(select(ImportBatch).where(ImportBatch.account_id == a.id)):
+            if b.account_before is None:  # a JSON null, not an SQL NULL: filtered here, not in the query
+                b.account_before = {"legacy": True, "created": True}
+        a.confirmed = True
+    db.commit()
+    return len(rows)
 
 
 def backfill_statement_keys(db: Session) -> int:

@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { Category } from "@/api/types";
 import { ru } from "@/i18n/ru";
-import { essentialSwitch } from "@/lib/spend-strategy";
+import { SPEND_STRATEGY_ENABLED, essentialSwitch } from "@/lib/spend-strategy";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError, Shell } from "./forms";
@@ -157,7 +157,7 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
                         {t.restoreName(x.builtinName)}
                       </button>
                     )}
-                    {!x.hidden && x.id !== "income" && (
+                    {SPEND_STRATEGY_ENABLED && !x.hidden && x.id !== "income" && (
                       <button
                         className="nav-text-button"
                         aria-label={`${x.essential ? t.makeOptional : t.makeEssential}: ${x.name}`}

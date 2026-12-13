@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, object_session
 
 from app.core.config import as_of as app_today
 from app.core.money import to_major, to_minor
-from app.models import Account, AccountCheckpoint, ImportBatch, Transaction, User
+from app.models import Account, AccountCheckpoint, Goal, ImportBatch, Transaction, User
 from app.schemas import AccountOut
 from app.services import fx
 
@@ -57,7 +57,7 @@ def account_out(db: Session, a: Account) -> AccountOut:
             eff_date > since)) or 0
         current = to_major(a.balance_minor + int(delta))
     out = AccountOut(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency, balance=to_major(a.balance_minor),
-                     kind=a.kind, confirmed=a.confirmed, countTopups=a.count_topups, forGoals=a.for_goals, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
+                     kind=a.kind, confirmed=a.confirmed, countTopups=a.count_topups, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
                      currentBalance=current)
     r = fx.latest(db, a.currency)
     if r is not None and a.currency != "KZT":
@@ -81,14 +81,30 @@ def account_out(db: Session, a: Account) -> AccountOut:
     return out
 
 
+SAVING_KINDS = ("savings", "deposit")
+
+
+def goal_account_ids(db: Session, user_id: int) -> set[int]:
+    """Accounts a goal of the user is linked to (Goal.account_id)."""
+    return set(db.scalars(select(Goal.account_id).where(Goal.user_id == user_id, Goal.account_id.is_not(None))))
+
+
 def is_saving(a: Account) -> bool:
-    """Money kept aside: a savings or deposit account, or any account the user marked as one for goals."""
-    return a.kind in ("savings", "deposit") or a.for_goals
+    """Money kept aside for the reserve: a savings or deposit account."""
+    return a.kind in SAVING_KINDS
 
 
-def is_liquid(a: Account) -> bool:
-    """Spendable pool: current and cash accounts, except those marked for goals."""
-    return a.kind in ("current", "cash") and not a.for_goals
+def for_goal(a: Account, goal_accounts: set[int]) -> bool:
+    """Money for a goal: a savings or deposit account that a goal is linked to. It stays in capital but is not
+    spendable (not in the liquid pool, Safe-to-Spend or the money of a gap), and putting money in is never spending."""
+    return a.kind in SAVING_KINDS and a.id in goal_accounts
+
+
+def is_liquid(a: Account, goal_accounts: set[int]) -> bool:
+    """Spendable pool (Safe-to-Spend): current and cash accounts, and the open part of a deposit that is neither
+    «накопительный» (kind "savings", never here) nor linked to a goal. The frozen part of a deposit stays out
+    (Snapshot.available_kzt_minor)."""
+    return a.kind in ("current", "cash") or (a.kind == "deposit" and a.id not in goal_accounts)
 
 
 def frozen_minor(a: Account, balance_minor: int, today: date | None = None) -> int:

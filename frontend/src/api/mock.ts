@@ -213,7 +213,7 @@ export function attachOperations(accountId: string, ids?: string[]): { attached:
 }
 export function createAccount(a: AccountIn): Account {
   const acc: Account = { id: "acc-" + Date.now(), bank: a.bank, name: a.name, kind: a.kind, currency: a.currency ?? "KZT", balance: a.balance ?? 0,
-    confirmed: true, forGoals: !!a.forGoals, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };
+    confirmed: true, balanceKnown: a.balance != null, balanceAsOf: a.balance != null ? a.balanceAsOf ?? AS_OF : null, balanceSource: a.balance != null ? "manual" : null };
   const r = acc.currency === "KZT" ? 1 : rates.rates.find((x) => x.currency === acc.currency)?.rate;
   if (r && acc.currency !== "KZT") Object.assign(acc, { rate: r, rateDate: AS_OF, rateStale: true });
   if (r && a.balance != null) Object.assign(acc, { balanceKzt: Math.round(a.balance * r), currentBalanceKzt: Math.round(a.balance * r) });
@@ -686,7 +686,7 @@ export function addNeed(n: DailyNeedIn) {
 }
 /** Mock of GET /money-plan: the server computes it in real mode. */
 export function moneyPlan(): MoneyPlan {
-  const s = mockMoney({ today: AS_OF, essentialExpenses: db.me.essentialExpenses, accounts, obligations: db.obligations, incomes: db.income, planned: db.planned });
+  const s = mockMoney({ today: AS_OF, essentialExpenses: db.me.essentialExpenses, accounts, obligations: db.obligations, incomes: db.income, planned: db.planned, goals: db.goals });
   const perDay = db.needs.reduce((a, n) => a + (n.period === "day" ? n.amount : n.amount / 31), 0);
   return {
     asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0, accounts: s.accounts,

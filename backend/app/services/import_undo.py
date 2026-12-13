@@ -82,14 +82,16 @@ def checkpoint_of(db: Session, b: ImportBatch) -> AccountCheckpoint | None:
 
 def legacy(b: ImportBatch) -> bool:
     """Made before imports recorded what they did to their account (2026-12-10): `account_before` is NULL, while a
-    newer import stores at least {}."""
-    return b.account_before is None
+    newer import stores at least {}. {"legacy": true, "created": true} is an old import that created its account,
+    recorded when imported accounts became confirmed at once (`imports.confirm_imported_accounts`)."""
+    return b.account_before is None or bool(b.account_before.get("legacy"))
 
 
 def _created(db: Session, b: ImportBatch, acc: Account) -> bool:
-    """The import created the account. An old import did not say so: an account an import creates stays unconfirmed
-    until the person confirms it (accounts the person adds are confirmed at once), so an unconfirmed one counts."""
-    return bool(b.account_before.get("created")) if not legacy(b) else not acc.confirmed
+    """The import created the account. An old import did not say so: until 2026-12-12 an account an import created
+    stayed unconfirmed until the person confirmed it (accounts the person adds are confirmed at once), so an
+    unconfirmed one counts. Those still unconfirmed then had it recorded before they were confirmed."""
+    return bool(b.account_before.get("created")) if b.account_before is not None else not acc.confirmed
 
 
 def _edited(t: Transaction) -> bool:

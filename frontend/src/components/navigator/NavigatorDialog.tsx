@@ -11,6 +11,7 @@ import {
 import { DEMO_DATE, NAV_MODEL, goalMonths } from "@/lib/navigator";
 import { Field } from "./shared";
 import { money, type DemoTabProps, type Modal } from "./model";
+import { DateInput } from "@/components/ui/date-input";
 
 export function NavigatorDialog({
   s,
@@ -109,9 +110,8 @@ export function NavigatorDialog({
             </label>
             <label className="nav-field">
               Дата
-              <input
+              <DateInput
                 name="date"
-                type="date"
                 required
                 max={DEMO_DATE}
                 defaultValue={modal.entry?.date ?? DEMO_DATE}

@@ -91,7 +91,7 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
     if st is None:
         return Trace(None, missing=("accounts",))
     liquid = s.liquid_minor or 0
-    accounts = [a for a in s.usable_accounts if a.kind in ("current", "cash")]
+    accounts = [a for a in s.usable_accounts if acc_svc.is_liquid(a, s.goal_account_ids)]
     liquid_items = [item(f"{a.bank} · {a.name}", s.available_kzt_minor(a), to=ref("account", a.id)) for a in accounts]
 
     held = [item("Свой неприкосновенный остаток", int(s.th.bufferMinor), to=ref("setting", "insights"))] if s.th.bufferMinor else []
@@ -280,7 +280,7 @@ def cushion_months(s: Snapshot, _: str | None) -> Trace:
     inputs = [
         line("cash", "Деньги на счетах и наличные", "plus", b.cash_minor,
              [item(f"{a.bank} · {a.name}", s.available_kzt_minor(a), to=ref("account", a.id)) for a in accounts],
-             note="только доступные деньги; замороженное и счета для целей не входят"),
+             note="только доступные деньги; замороженное и счета, привязанные к целям, не входят"),
         line("expenses", "Обязательные расходы в месяц", "info", b.expense_minor, [item(x["name"], x["amountMinor"], note=x.get("note")) for x in e.items]),
     ]
     items = b.plan().assets

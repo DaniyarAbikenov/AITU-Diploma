@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { accounts, db } from "@/api/mock";
 import { todayIn } from "@/lib/safe-to-spend";
 import { dialog, open, openPayments, planNav, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { showMonth } from "@/lib/date-input";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -114,8 +115,9 @@ describe("obligations and planned items", () => {
     fireEvent.click(within(block).getByRole("button", { name: "Платежи и доходы" }));
     expect(screen.getAllByRole("button", { name: "Изменить сумму" }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Добавить платёж" })[0]);
+    // the field shows the month day-first, «12.2026»
     expect(within(dialog()).getByLabelText("Первый месяц платежа")).toHaveValue(
-      todayIn().slice(0, 7),
+      showMonth(todayIn().slice(0, 7)),
     );
   });
   it("keeps no list of payments and no link to them in Профиль", async () => {

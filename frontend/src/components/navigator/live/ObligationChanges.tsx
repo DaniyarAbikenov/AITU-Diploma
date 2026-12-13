@@ -13,6 +13,7 @@ import { FormError, ObligationDialog, Shell } from "./forms";
 import { useWrite } from "./hooks";
 import { IconAction } from "./IconAction";
 import { MoneyInput } from "@/components/ui/money-input";
+import { MonthInput } from "@/components/ui/date-input";
 
 const t = ru.obChange;
 
@@ -78,9 +79,8 @@ function AmountDialog({
           </label>
           <label className="nav-field">
             {t.from}
-            <input
+            <MonthInput
               name="from"
-              type="month"
               required
               defaultValue={settled(o, month) ? shiftMonth(month, 1) : month}
             />
@@ -147,9 +147,8 @@ function CloseDialog({
       >
         <label className="nav-field">
           {t.lastMonth}
-          <input
+          <MonthInput
             name="last"
-            type="month"
             required
             min={o.startsAt ?? undefined}
             defaultValue={o.endsAt ?? (settled(o, month) ? month : shiftMonth(month, -1))}

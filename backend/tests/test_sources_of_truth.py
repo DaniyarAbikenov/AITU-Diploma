@@ -571,21 +571,31 @@ def test_a_found_payment_counts_in_the_forecast_and_is_marked(client, person):
     assert any(p["name"] == "Найденный" and p["confirmed"] is False for p in pays)
 
 
+def _link_goal(client, h, account_name):
+    """A goal linked to the account: its money is for the goal, out of the money of a gap."""
+    acc = next(a for a in client.get(f"{API}/accounts", headers=h).json() if a["name"] == account_name)
+    r = client.post(f"{API}/goals", headers=h, json={"name": "Отпуск", "target": 1_000_000, "saved": 0, "monthly": 0,
+                                                    "deadline": "2027-12", "accountId": acc["id"]})
+    assert r.status_code == 201, r.text
+    return acc["id"]
+
+
 def test_the_engine_starts_from_the_money_available_in_a_gap(client, person):
     """Frozen money, a goal account and a dollar account: the engine's balance is Snapshot.gap_pool_minor."""
     h, email = person
     for body in [{"bank": "K", "name": "Депозит", "kind": "deposit", "balance": 500_000, "frozenUntil": "2027-03-01",
                   "frozenAmount": 300_000},
-                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 200_000, "forGoals": True},
+                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 200_000},
                  {"bank": "K", "name": "Доллары", "kind": "current", "currency": "USD", "balance": 1_000}]:
         r = client.post(f"{API}/accounts", headers=h, json=body)
         assert r.status_code == 201, r.text
+    goal_acc = _link_goal(client, h, "На отпуск")
     ctx, (pool, foreign), _, _ = _ctx(email)
     accounts = {a["name"]: a for a in client.get(f"{API}/accounts", headers=h).json()}
     assert round(ctx.balance * 100) == pool and round(ctx.fx_cash * 100) == foreign
     assert foreign == round(accounts["Доллары"]["availableKzt"] * 100) > 0
     expected = sum(round(a["availableKzt"] * 100) for a in accounts.values()
-                   if a["confirmed"] and a["kind"] and a.get("availableKzt") is not None and not a.get("forGoals"))
+                   if a["confirmed"] and a["kind"] and a.get("availableKzt") is not None and a["id"] != goal_acc)
     assert pool == expected  # 200 000 ₸ on the deposit counts, the 300 000 ₸ frozen and the goal account do not
 
 
@@ -594,8 +604,9 @@ def test_the_stress_cushion_and_the_index_cushion_start_from_the_same_money(clie
     index; an account for goals is out of both."""
     h, email = person
     for body in [{"bank": "K", "name": "Карта 2", "kind": "current", "balance": 600_000},
-                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 400_000, "forGoals": True}]:
+                 {"bank": "K", "name": "На отпуск", "kind": "savings", "balance": 400_000}]:
         assert client.post(f"{API}/accounts", headers=h, json=body).status_code == 201
+    _link_goal(client, h, "На отпуск")
     assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 200_000}).status_code == 200
     from app.stress import service as stress_svc
 

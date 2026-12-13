@@ -25,7 +25,7 @@ import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
-import { CountTopups, ForGoals, SavingsMasks } from "./SavingsRules";
+import { CountTopups, SavingsMasks } from "./SavingsRules";
 import { AssetsPanel } from "./AssetsPanel";
 import { AccountEditForm, AccountWays } from "./AccountWays";
 import { AccountDeleteDialog } from "./AccountDelete";
@@ -34,6 +34,7 @@ import { OrphanOperations } from "./OrphanOperations";
 import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
 import { CityPicker } from "../CityPicker";
+import { DateInput } from "@/components/ui/date-input";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -114,15 +115,23 @@ export function LiveProfile(props: LiveProps) {
 }
 
 /** Money settings: currency, accounts and cards, what the plan is built from, history of operations. */
-function FinanceSection({ accounts, today, notify }: LiveProps) {
+function FinanceSection({ accounts, goals, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
+  const goalOf = new Map(goals.flatMap((g) => (g.accountId ? [[g.accountId, g.name] as const] : [])));
   return (
     <>
       <Panel anchor="accounts" title={t.accountsTitle}>
         {accounts.length ? (
           <div className="nav-live-list">
             {accounts.map((a) => (
-              <AccountRow key={a.id} a={a} all={accounts} today={today} notify={notify} />
+              <AccountRow
+                key={a.id}
+                a={a}
+                all={accounts}
+                today={today}
+                goalName={goalOf.get(a.id) ?? null}
+                notify={notify}
+              />
             ))}
           </div>
         ) : (
@@ -143,11 +152,14 @@ function AccountRow({
   a,
   all,
   today,
+  goalName,
   notify,
 }: {
   a: Account;
   all: Account[];
   today: string;
+  /** the goal linked to this account, if any */
+  goalName?: string | null;
   notify: (m: string) => void;
 }) {
   const qc = useQueryClient();
@@ -176,7 +188,9 @@ function AccountRow({
           {a.numberMask ? ` ${a.numberMask}` : ""}
         </strong>{" "}
         {!a.confirmed && <span className="nav-pill warn">{t.notConfirmed}</span>}
-        {a.forGoals && <span className="nav-pill ok">{ru.savings.forGoalsBadge}</span>}
+        {goalName && (a.kind === "savings" || a.kind === "deposit") && (
+          <span className="nav-pill ok">{ru.savings.goalBadge(goalName)}</span>
+        )}
         {a.balanceKnown === false || !a.balanceAsOf ? (
           <p className="nav-small">{t.balanceUnknown}</p>
         ) : (
@@ -194,8 +208,10 @@ function AccountRow({
           </>
         )}
         <KztHint a={a} />
-        <ForGoals a={a} notify={notify} />
-        <CountTopups a={a} notify={notify} />
+        <CountTopups a={a} forGoal={!!goalName} notify={notify} />
+        {a.kind === "deposit" && (
+          <p className="nav-small">{goalName ? ru.savings.depositForGoal : ru.savings.depositFree}</p>
+        )}
         {(a.frozenAmount ?? 0) > 0 && a.frozenUntil && (
           <p className="nav-small">
             {ru.dep.rowFrozen(
@@ -423,7 +439,7 @@ function AvailabilityFields({ a }: { a?: Account }) {
     <>
       <label className="nav-field">
         {ru.dep.frozenUntilField}
-        <input name="frozenUntil" type="date" defaultValue={a?.frozenUntil ?? ""} />
+        <DateInput name="frozenUntil" defaultValue={a?.frozenUntil ?? ""} />
       </label>
       <label className="nav-field">
         {ru.dep.frozenAmountField}
@@ -519,7 +535,6 @@ export function NewAccount({
           currency: String(f.get("currency")) as AccountCurrency,
           balance: opt(f.get("balance")),
           balanceAsOf: String(f.get("asOf") || today),
-          forGoals: f.get("forGoals") === "on",
           ...availabilityFrom(f),
         });
       }}
@@ -568,13 +583,9 @@ export function NewAccount({
       </label>
       <label className="nav-field">
         {t.balanceDate}
-        <input name="asOf" type="date" max={today} defaultValue={today} />
+        <DateInput name="asOf" max={today} defaultValue={today} />
       </label>
-      <label className="nav-checkbox">
-        <input name="forGoals" type="checkbox" />
-        {ru.savings.forGoals}
-      </label>
-      <p className="nav-small">{ru.savings.forGoalsHint}</p>
+      <p className="nav-small">{ru.savings.kindHint}</p>
       <details>
         <summary>{ru.dep.availability}</summary>
         <AvailabilityFields />

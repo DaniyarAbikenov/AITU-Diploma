@@ -147,11 +147,15 @@ def test_links_and_transfer_pairs_go_the_persons_rules_stay(client):
 
 
 def _as_old(*batch_ids):
-    """As imports made before 2026-12-10: nothing recorded on their checkpoints or batches."""
+    """As imports made before 2026-12-10: nothing recorded on their checkpoints or batches, and the account an import
+    created left unconfirmed (imports confirm their accounts at once only since 2026-12-12)."""
     with SessionLocal() as db:
         for batch_id in batch_ids:
             db.query(AccountCheckpoint).filter(AccountCheckpoint.batch_id == batch_id).update({"batch_id": None})
-            db.get(ImportBatch, batch_id).account_before = None
+            b = db.get(ImportBatch, batch_id)
+            if (b.account_before or {}).get("created"):
+                db.get(Account, b.account_id).confirmed = False
+            b.account_before = None
         db.commit()
 
 
@@ -221,3 +225,24 @@ def test_operations_move_only_to_an_account_of_the_same_currency(client):
                                                           "currency": "USD"}).json()
     r = client.post(f"{API}/accounts/{kzt['id']}/move-operations", headers=h, json={"targetAccountId": usd["id"]})
     assert r.status_code == 422
+
+
+def test_confirming_old_imported_accounts_keeps_undo_taking_the_account_away(client):
+    h, email = _user(client)
+    own = client.post(f"{API}/accounts", headers=h, json={"bank": "Halyk Bank", "name": "Карта", "kind": "current",
+                                                          "balance": 10_000}).json()
+    into_own, _, _, _ = _load(email, _card(mask="*2222"), target=own["id"])
+    created, acc_id, _, _ = _load(email, _card())
+    _as_old(into_own, created)
+    with SessionLocal() as db:
+        assert db.get(Account, acc_id).confirmed is False
+        imports.confirm_imported_accounts(db)
+        assert imports.confirm_imported_accounts(db) == 0  # idempotent
+        assert db.get(Account, acc_id).confirmed is True
+        assert db.get(ImportBatch, into_own).account_before is None  # its account was the person's own
+    assert all(a["confirmed"] for a in client.get(f"{API}/accounts", headers=h).json())
+    preview = client.get(f"{API}/imports/{created}/undo", headers=h).json()
+    assert preview["legacy"] is True and preview["removesAccount"] is True
+    assert _undo(client, h, created).status_code == 200
+    assert [a["id"] for a in client.get(f"{API}/accounts", headers=h).json()] == [own["id"]]
+    assert client.get(f"{API}/imports/{into_own}/undo", headers=h).json()["removesAccount"] is False

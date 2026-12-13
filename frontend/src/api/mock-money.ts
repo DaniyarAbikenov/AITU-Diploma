@@ -4,6 +4,7 @@
  * the ones that differed in the old client copy. */
 import type {
   Account,
+  Goal,
   IncomeSource,
   MoneyPlan,
   Obligation,
@@ -11,6 +12,7 @@ import type {
   Transaction,
   TxTotals,
 } from "./types";
+import { forGoal, goalAccountIds, isLiquid } from "@/lib/goal-accounts";
 import {
   accountKzt,
   availableKzt,
@@ -74,14 +76,13 @@ export function mockMoney(input: {
   obligations: Obligation[];
   incomes: IncomeSource[];
   planned?: PlannedPayment[];
+  /** the goals: a savings or deposit account linked to one is money for it, out of the daily limit */
+  goals?: Pick<Goal, "accountId">[];
 }): { liquid: number | null; accounts: MoneyPlan["accounts"]; sts: SafeToSpend | null } {
   const usable = input.accounts.filter(usableAccount);
-  const liquid = sumAvailable(
-    usable.filter((a) => (a.kind === "current" || a.kind === "cash") && !a.forGoals),
-  );
-  const savings = sumAvailable(
-    usable.filter((a) => a.kind === "savings" || a.kind === "deposit" || a.forGoals),
-  );
+  const linked = goalAccountIds(input.goals ?? []);
+  const liquid = sumAvailable(usable.filter((a) => isLiquid(a, linked)));
+  const savings = sumAvailable(usable.filter((a) => a.kind === "savings" || a.kind === "deposit"));
   const frozen = usable.reduce((a, x) => a + frozenKzt(x), 0);
   const early = usable
     .filter((a) => a.earlyWithdrawal === "yes" || a.earlyWithdrawal === "lose_interest")
@@ -129,7 +130,7 @@ export function mockMoney(input: {
       savings,
       total: usable.length ? usable.reduce((a, x) => a + (accountKzt(x) ?? 0), 0) : null,
       onGoalAccounts: usable
-        .filter((a) => a.forGoals)
+        .filter((a) => forGoal(a, linked))
         .reduce((s, a) => s + (accountKzt(a) ?? 0), 0),
       frozen,
       reserveDays: savings === null ? null : reserveDays(savings, input.essentialExpenses),

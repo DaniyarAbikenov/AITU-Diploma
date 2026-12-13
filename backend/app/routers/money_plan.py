@@ -63,7 +63,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     ev = svc.everyday_fact(s)
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
-                  if is_liquid(a) and a.currency != "KZT")
+                  if is_liquid(a, s.goal_account_ids) and a.currency != "KZT")
     expected = [] if st is None else svc.expected_incomes(s, st.until)
     return {
         "asOf": s.as_of.isoformat(),
