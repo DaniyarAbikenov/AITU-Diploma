@@ -23,7 +23,7 @@ def test_rows_balances_and_period():
         ("2026-01-12", 2_000_000), ("2026-01-20", 500_050), ("2026-01-31", 120_010), ("2026-02-11", 1_800_000),
         ("2026-02-27", 3_000_000), ("2026-03-10", 2_200_000), ("2026-03-15", -400_000), ("2026-04-13", 300_000)]
     assert (st.opening_balance_minor, st.closing_balance_minor, st.warnings) == (10_000_000, 19_520_060, [])
-    assert (st.account_kind, st.for_goals, st.regular_topup) == ("deposit", True, True)
+    assert (st.account_kind, st.regular_topup) == ("savings", True)  # «накопительный»: out of the daily limit
 
 
 @needs_font
@@ -100,12 +100,12 @@ def _upload(client, h, data=None):
 
 
 @needs_font
-def test_import_makes_a_deposit_for_goals_and_proposes_a_goal_and_the_top_up(client):
+def test_import_makes_a_savings_deposit_and_proposes_a_goal_and_the_top_up(client):
     h = _user(client)
     report = _upload(client, h)
     assert report["parsed"] == 8 and report["warnings"] == [] and any("в конце года" in n for n in report["notes"])
     [acc] = client.get(f"{API}/accounts", headers=h).json()
-    assert (acc["kind"], acc["forGoals"], acc["confirmed"]) == ("deposit", True, True)
+    assert (acc["kind"], acc["confirmed"]) == ("savings", True) and "forGoals" not in acc
     assert acc["balance"] == 195_200.6
     assert report["goalProposal"] == {"accountId": acc["id"], "accountName": acc["name"], "name": "Квартира",
                                       "goalId": None, "goalName": None}

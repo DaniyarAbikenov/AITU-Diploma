@@ -55,9 +55,9 @@ def compute(s: Snapshot, expected: list | None = None) -> dict[str, Row]:
         if a.currency == "KZT":
             continue
         v = s.account_views[a.id]
-        if not a.for_goals:  # the money of a gap (Snapshot.gap_pool_minor): accounts for goals are out
+        if not acc_svc.for_goal(a, s.goal_account_ids):  # the money of a gap (Snapshot.gap_pool_minor)
             row(a.currency).cash += s.available_kzt_minor(a)
-        if acc_svc.is_liquid(a):
+        if acc_svc.is_liquid(a, s.goal_account_ids):
             row(a.currency).liquid += s.available_kzt_minor(a)
         frozen = (v.frozenKzt or 0) if v.frozenKzt is not None else 0
         if frozen:

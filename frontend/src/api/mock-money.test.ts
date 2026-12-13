@@ -30,6 +30,7 @@ function snap(input: {
   accounts: Account[];
   obligations: Parameters<typeof mockMoney>[0]["obligations"];
   incomes: Parameters<typeof mockMoney>[0]["incomes"];
+  goals?: Parameters<typeof mockMoney>[0]["goals"];
 }) {
   const r = mockMoney({ ...input, essentialExpenses: input.me.essentialExpenses });
   return {
@@ -67,22 +68,26 @@ describe("mock /money-plan accounts", () => {
     expect(s.total).toBeNull();
     expect(s.needsAttention).toHaveLength(3);
   });
-  it("keeps an account for goals in capital but out of the spendable pool", () => {
+  it("counts a free deposit in the spendable pool, not a savings one or a goal's deposit", () => {
     const s = snap({
       today: "2026-11-28",
       me,
       accounts: [
         acc({ id: "cur", balance: 200_000 }),
-        acc({ id: "box", name: "Накопления", kind: "deposit", balance: 300_000, forGoals: true }),
-        acc({ id: "odd", kind: "current", balance: 50_000, forGoals: true }),
+        acc({ id: "free", name: "Депозит", kind: "deposit", balance: 100_000 }),
+        acc({ id: "box", name: "Накопления", kind: "deposit", balance: 300_000 }),
+        acc({ id: "sav", name: "Копилка", kind: "savings", balance: 70_000 }),
+        acc({ id: "card", kind: "current", balance: 50_000 }),
       ],
       obligations: [],
       incomes: [],
+      // a goal on the current card does not take it out of the pool: only savings and deposits are goal money
+      goals: [{ accountId: "box" }, { accountId: "card" }, { accountId: null }],
     });
-    expect(s.liquid).toBe(200_000);
-    expect(s.total).toBe(550_000);
-    expect(s.savings).toBe(350_000);
-    expect(s.onGoalAccounts).toBe(350_000);
+    expect(s.liquid).toBe(200_000 + 100_000 + 50_000);
+    expect(s.total).toBe(720_000);
+    expect(s.savings).toBe(470_000);
+    expect(s.onGoalAccounts).toBe(300_000);
   });
   it("uses current and cash accounts for Safe-to-Spend and savings for the reserve", () => {
     const s = snap({

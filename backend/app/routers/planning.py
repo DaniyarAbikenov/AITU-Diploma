@@ -856,6 +856,7 @@ def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depend
     db.flush()
     if acc is not None:
         goal_svc.link(db, g, acc, as_of(u))
+        matching.sync(db, u)  # money into a goal's deposit is never spending
     db.commit()
     return Ok()
 
@@ -868,6 +869,8 @@ def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = De
     sent = body.model_fields_set
     if "accountId" in sent:
         goal_svc.link(db, g, _goal_account(db, u, body.accountId), as_of(u))
+        db.flush()
+        matching.sync(db, u)  # the savings rule of the account may have changed with the link
     if body.name is not None:
         g.name = body.name.strip() or g.name
     if body.target is not None:
@@ -886,7 +889,11 @@ def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = De
 def delete_goal(goal_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     g = _own(db, Goal, goal_id, u, "Цель")
     goal_svc.drop_goal(db, g.id)  # the operations stay
+    linked = g.account_id is not None
     db.delete(g)
+    if linked:
+        db.flush()
+        matching.sync(db, u)  # the account is no longer for a goal: its own savings rule applies again
     db.commit()
     return Ok()
 

@@ -95,9 +95,10 @@ class Account(Base):
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # transfers into this savings or deposit account count as spending
     count_topups: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
-    # an account for goals: the user's money for goals (capital) that is not spendable (not in the liquid pool,
-    # Safe-to-Spend or the forecast start balance), with no freeze date. Putting money in for a goal is never spending.
-    for_goals: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # What a deposit is for is said by two things only: the type «накопительный» (kind "savings") and a goal linked to
+    # the account (Goal.account_id); see services/accounts.py. The old flag «для целей» (column accounts.for_goals)
+    # is gone from the model; an old database keeps the column, `core/migrate.retire_for_goals` turns its marks into
+    # the type or the goal link once.
 
 
 class AuthSession(Base):

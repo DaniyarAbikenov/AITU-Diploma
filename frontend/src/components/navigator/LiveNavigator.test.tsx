@@ -61,7 +61,7 @@ describe("Navigator modes (FR-01)", () => {
     ).toBeInTheDocument();
     expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
     // mock accounts are not confirmed yet: no Safe-to-Spend, a reason and a way to fix it instead
-    expect(screen.getAllByText(/Нет текущих счетов с известным остатком/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Нет текущих счетов или свободных депозитов с известным остатком/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Индекс не показываем/)).toBeInTheDocument();
     expect(screen.queryByText(/Алия|в этом демо/i)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Цели" })[0]);

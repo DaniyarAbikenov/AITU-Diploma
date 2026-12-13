@@ -1,3 +1,4 @@
+import { forGoal, goalAccountIds } from "@/lib/goal-accounts";
 import { hereAddress } from "../url-state";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
@@ -21,7 +22,8 @@ import type { LiveProps } from "./types";
 
 const t = ru.live.home;
 
-function Accounts({ snap, obligations }: LiveProps) {
+function Accounts({ snap, obligations, goals }: LiveProps) {
+  const linked = goalAccountIds(goals);
   const credits = obligations.filter(
     (o) => !o.rejected && (o.kind === "credit" || o.kind === "installment"),
   );
@@ -33,7 +35,7 @@ function Accounts({ snap, obligations }: LiveProps) {
             {bankName(a.bank)} · {a.name}{" "}
             <small className="nav-small">
               ({ru.accountKind[a.kind!]}
-              {a.forGoals ? `, ${ru.savings.forGoalsBadge}` : ""})
+              {forGoal(a, linked) ? `, ${ru.savings.forGoalsBadge}` : ""})
             </small>
           </span>
           <strong>

@@ -79,7 +79,7 @@ def get_or_create_account(db: Session, user: User, parsed: ParsedStatement, targ
     if acc is None:
         acc = Account(user_id=user.id, bank=parsed.bank, name=fit(parsed.account_name, Account.name), currency=statement_currency(parsed),
                       balance_minor=parsed.closing_balance_minor or 0,
-                      kind=parsed.account_kind or guess_kind(parsed.account_name), for_goals=parsed.for_goals,
+                      kind=parsed.account_kind or guess_kind(parsed.account_name),
                       confirmed=True)  # an imported account is the person's own: no separate confirmation step
         db.add(acc)
         db.flush()

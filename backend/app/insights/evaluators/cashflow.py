@@ -113,7 +113,7 @@ def r028(s: Snapshot) -> Signal:
     st, nr = _sts(s, "R028")
     if nr:
         return nr
-    kzt = [a for a in s.usable_accounts if is_liquid(a) and a.currency == "KZT"]
+    kzt = [a for a in s.usable_accounts if is_liquid(a, s.goal_account_ids) and a.currency == "KZT"]
     foreign = [a for a in s.usable_accounts if a.currency != "KZT" and s.available_kzt_minor(a) > 0]
     if not foreign:
         return not_ready("R028", "нет денег в иностранной валюте")
