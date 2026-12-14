@@ -78,14 +78,14 @@ describe("planning the future: a goal card", () => {
     const card = within(
       (await screen.findByRole("heading", { name: db.goals[0].name })).closest("li")!,
     );
-    fireEvent.click(card.getByRole("button", { name: "Написать, зачем эта цель" }));
-    const field = await screen.findByLabelText(/Зачем эта цель/);
-    fireEvent.change(field, { target: { value: "  Своя квартира к свадьбе " } });
+    fireEvent.click(card.getByRole("button", { name: "Указать назначение" }));
+    const field = await screen.findByLabelText(/Назначение цели/);
+    fireEvent.change(field, { target: { value: "  Первоначальный взнос за квартиру " } });
     fireEvent.submit(field.closest("form")!);
-    await waitFor(() => expect(db.goals[0].why).toBe("Своя квартира к свадьбе"));
-    expect(await screen.findByText("«Своя квартира к свадьбе»")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Зачем эта цель" })[0]);
-    const again = await screen.findByLabelText(/Зачем эта цель/);
+    await waitFor(() => expect(db.goals[0].why).toBe("Первоначальный взнос за квартиру"));
+    expect(await screen.findByText("«Первоначальный взнос за квартиру»")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Изменить назначение" })[0]);
+    const again = await screen.findByLabelText(/Назначение цели/);
     fireEvent.change(again, { target: { value: "" } });
     fireEvent.submit(again.closest("form")!);
     await waitFor(() => expect(db.goals[0].why).toBeNull());
