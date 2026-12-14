@@ -18,9 +18,14 @@ const n = (
 
 describe("notification words", () => {
   it("tells the radar's gap with the server's sentence", () => {
-    const msg = "16 января не хватит около 40 000 ₸: в этот день Страховка 55 000 ₸, а зарплата придёт 19-го";
+    const msg =
+      "16 января не хватит около 40 000 ₸: в этот день Страховка 55 000 ₸, а зарплата придёт 19-го";
     const w = notificationWords(n("gap_ahead", { message: msg, level: "medium" }));
-    expect(w).toEqual({ title: "Скоро может не хватить денег", text: msg + ".", action: "Открыть обзор" });
+    expect(w).toEqual({
+      title: "Скоро может не хватить денег",
+      text: msg + ".",
+      action: "Открыть обзор",
+    });
     expect(notificationWords(n("gap_ahead", { message: msg, level: "deep" })).title).toBe(
       "Впереди серьёзная нехватка денег",
     );
