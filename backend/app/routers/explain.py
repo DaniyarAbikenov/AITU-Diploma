@@ -60,3 +60,21 @@ def explain(number_id: NumberId, ref: Ref = None, log: bool = False, u: User = D
     if lg is not None:
         out["log"] = lg.tree()
     return out
+
+
+@router.get("/radar")
+def radar(log: bool = False, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Early gap radar: the money calendar to the second upcoming payday and its first gap (services/gap_radar.py).
+    `?log=1` adds the calculation log outside production."""
+    from app.services import gap_radar
+
+    s = Snapshot(db, u)
+    if log_wanted(log):
+        with calclog.collect(**log_meta(s, u), number="radar") as lg:
+            r = gap_radar.build(s)
+    else:
+        r, lg = gap_radar.build(s), None
+    body = {"ready": r is not None, **(gap_radar.out(r) if r is not None else {})}
+    if lg is not None:
+        body["log"] = lg.tree()
+    return body

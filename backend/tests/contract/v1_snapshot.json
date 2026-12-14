@@ -74,6 +74,7 @@
   "GET /path": "200 PathOut",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
   "GET /profile/basis": "200 any",
+  "GET /radar": "200 any",
   "GET /rates": "200 RatesOut",
   "GET /report/bank": "200 any",
   "GET /resilience": "200 ResilienceOut",
