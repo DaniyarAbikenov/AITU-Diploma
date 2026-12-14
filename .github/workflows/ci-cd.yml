@@ -3,7 +3,7 @@ name: CI/CD
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, dev]  # main goes to production, dev to stage
 
 permissions:
   contents: read
@@ -127,7 +127,10 @@ jobs:
 
   publish:
     name: Publish ${{ matrix.service }} image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # dev images are published only when stage is switched on; they carry the tag stage-<sha>
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/dev' && vars.STAGE_DEPLOY_ENABLED == 'true'))
     needs: [backend, frontend, audit, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -148,23 +151,26 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
+          if [[ $GITHUB_REF == refs/heads/main ]]; then tag=$GITHUB_SHA; else tag=stage-$GITHUB_SHA; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./${{ matrix.service }}
           push: true
-          tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
+          tags: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           # without it the published frontend keeps the Демо mode; the backend Dockerfile has no such argument
           build-args: |
             ${{ matrix.service == 'frontend' && 'VITE_APP_ENV=production' || '' }}
-            ${{ matrix.service == 'frontend' && format('VITE_GA_ID={0}', vars.GA_MEASUREMENT_ID) || '' }}
+            ${{ matrix.service == 'frontend' && github.ref == 'refs/heads/main' && format('VITE_GA_ID={0}', vars.GA_MEASUREMENT_ID) || '' }}
           # a cached apt-get upgrade layer would publish older packages than the ones the scan saw
           no-cache: true
 
   deploy:
     name: Deploy to production
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -201,6 +207,7 @@ jobs:
           ssh "${ssh_options[@]}" -- "$target" "mkdir -p aitu-diploma/releases/$release/deploy"
           scp "${ssh_options[@]}" -- docker-compose.yml docker-compose.prod.yml Caddyfile "$target:aitu-diploma/releases/$release/"
           scp "${ssh_options[@]}" -- deploy/backup.sh "$target:aitu-diploma/releases/$release/deploy/"
+          scp -r "${ssh_options[@]}" -- deploy/caddy-sites "$target:aitu-diploma/releases/$release/deploy/"
           # the job token reads the images (private packages too); it is kept apart and removed after the deploy
           docker_config="aitu-diploma/releases/$release/.docker"
           trap 'ssh "${ssh_options[@]}" -- "$target" "rm -rf $docker_config"' EXIT
@@ -225,4 +232,65 @@ jobs:
           curl --max-time 10 --fail --silent --show-error "https://$public_host/api/v1/rates" -o /dev/null
           ln -sfn "$release_dir" current
           docker image prune --all --force --filter until=720h >/dev/null
+          REMOTE
+
+  deploy-stage:
+    name: Deploy to stage
+    if: github.ref == 'refs/heads/dev' && vars.STAGE_DEPLOY_ENABLED == 'true'
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: stage
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: aitu-diploma-stage
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Update the stage Compose project over SSH
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          : "${DEPLOY_HOST:?set DEPLOY_HOST}" "${DEPLOY_USER:?set DEPLOY_USER}"
+          : "${DEPLOY_SSH_KEY:?set DEPLOY_SSH_KEY}" "${DEPLOY_KNOWN_HOSTS:?set DEPLOY_KNOWN_HOSTS}"
+          umask 077
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh_options=(-i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          image_repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          ssh "${ssh_options[@]}" -- "$target" "mkdir -p aitu-diploma-stage/releases/$release/deploy/stage"
+          scp "${ssh_options[@]}" -- docker-compose.yml docker-compose.stage.yml "$target:aitu-diploma-stage/releases/$release/"
+          scp "${ssh_options[@]}" -- deploy/stage/Caddyfile "$target:aitu-diploma-stage/releases/$release/deploy/stage/"
+          scp "${ssh_options[@]}" -- deploy/stage-refresh.sh "$target:aitu-diploma-stage/releases/$release/deploy/"
+          docker_config="aitu-diploma-stage/releases/$release/.docker"
+          trap 'ssh "${ssh_options[@]}" -- "$target" "rm -rf $docker_config"' EXIT
+          printf '%s' "$GHCR_TOKEN" | ssh "${ssh_options[@]}" -- "$target" \
+            "docker --config $docker_config login ghcr.io -u $GITHUB_ACTOR --password-stdin"
+          ssh "${ssh_options[@]}" -- "$target" bash -s -- "$release" "$image_repository" "stage-$GITHUB_SHA" <<'REMOTE'
+          set -euo pipefail
+          cd "$HOME/aitu-diploma-stage"
+          release_dir="$PWD/releases/$1"
+          export IMAGE_REPOSITORY="$2" IMAGE_TAG="$3"
+          compose=(docker compose --project-name aitu-diploma-stage --env-file "$PWD/.env"
+            -f "$release_dir/docker-compose.yml" -f "$release_dir/docker-compose.stage.yml")
+          DOCKER_CONFIG="$release_dir/.docker" "${compose[@]}" pull
+          "${compose[@]}" up --no-build --pull never --wait --wait-timeout 120
+          stage_host=$("${compose[@]}" exec -T backend printenv CORS_ORIGINS </dev/null)
+          # without the password stage must answer 401: the certificate works and the data is not open
+          code=$(curl --retry 10 --retry-delay 3 --retry-all-errors --max-time 10 --silent --output /dev/null \
+            --write-out '%{http_code}' "$stage_host/healthz" || true)
+          [[ $code == 401 ]] || { echo "stage answered $code without a password, expected 401" >&2; exit 1; }
+          ln -sfn "$release_dir" current
           REMOTE

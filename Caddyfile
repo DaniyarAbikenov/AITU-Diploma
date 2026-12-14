@@ -10,3 +10,6 @@
 		reverse_proxy frontend:8080
 	}
 }
+
+# the stage subdomain, when STAGE_HOST is set on the server (deploy/caddy-sites, docs/deployment.md «Stage»)
+import sites/{$STAGE_SITE:off}.caddy

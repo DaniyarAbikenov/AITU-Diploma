@@ -35,9 +35,15 @@ services:
     logging: *logging
     environment:
       SITE_ADDRESS: ${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}
+      # empty: only the main domain; set: the stage subdomain too (docker-compose.stage.yml)
+      STAGE_HOST: ${STAGE_HOST:-}
+      STAGE_SITE: ${STAGE_HOST:+stage}
     ports: !override
       - "80:80"
       - "443:443"
+    networks:
+      default:
+      edge:  # only the gateways meet here; the databases and backends of the two projects never do
 
   backup:
     image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-backup:${IMAGE_TAG:?set IMAGE_TAG}
@@ -59,3 +65,7 @@ services:
     depends_on:
       backend:  # the first dump of a new server must already contain the tables
         condition: service_healthy
+
+networks:
+  edge:
+    name: aitu-edge

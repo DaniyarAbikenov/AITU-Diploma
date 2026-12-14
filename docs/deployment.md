@@ -324,6 +324,74 @@ LLMNR (порт 5355) серверу не нужен:
 sudo mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\nLLMNR=no\n' | sudo tee /etc/systemd/resolved.conf.d/no-llmnr.conf && sudo systemctl restart systemd-resolved
 ```
 
+## Stage (копия с реальными данными на поддомене)
+
+Тот же сервер, отдельный Compose-проект `aitu-diploma-stage`: своя PostgreSQL, свои volume, свой `JWT_SECRET`, своя папка `~/aitu-diploma-stage`. Наружу stage портов не открывает: основной Caddy выпускает сертификат для `STAGE_HOST` и передаёт запросы шлюзу stage по сети `aitu-edge`. Кроме двух шлюзов, в этой сети никого нет, базы и бэкенды двух проектов друг друга не видят.
+
+- Образы собираются из `dev` (тег `stage-<sha>`, без Google Analytics), прод по-прежнему из `main`.
+- Весь поддомен закрыт паролем (basic auth в `deploy/stage/Caddyfile`), `X-Robots-Tag: noindex`, `robots.txt` всё запрещает.
+- Режим как у прода (`APP_ENV=production`): нет демо и dev-пользователя, cookie `__Host-session` своя у поддомена. Sentry выключен, писем и внешних уведомлений приложение не шлёт.
+- Данные: копия базы прода по кнопке (`deploy/stage-refresh.sh`). Пароли копируются, входите тем же e-mail и паролем. Сессии stage после копии сбрасываются.
+- Память: stage добавляет ещё один бэкенд, фронтенд и PostgreSQL (около 0,5–0,7 ГБ). На сервере 2 ГБ нужен swap из раздела 1.
+
+### 1. DNS
+
+A-запись: имя `stage` (то есть `stage.ваш-домен`), значение `SERVER_IP` (тот же адрес, что у основного домена). AAAA не создавайте. Если DNS в Cloudflare, режим «DNS only» (серое облако). Проверка: `dig +short stage.ваш-домен`.
+
+### 2. Настройки stage на сервере
+
+Хэш пароля для basic auth (на Mac, нужен Docker; пароль придумайте и сохраните в менеджере паролей):
+
+```bash
+docker run --rm -it caddy:2-alpine caddy hash-password
+```
+
+Под `deploy`, заменив домен, имя и хэш. Кавычки вокруг хэша одинарные: в нём есть `$`.
+
+```bash
+umask 077
+mkdir -p ~/aitu-diploma-stage
+cat > ~/aitu-diploma-stage/.env <<EOF_ENV
+STAGE_HOST=stage.diploma.example.com
+JWT_SECRET=$(openssl rand -hex 32)
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+STAGE_BASIC_USER=daniyar
+EOF_ENV
+echo "STAGE_BASIC_HASH='ВСТАВЬТЕ_ХЭШ'" >> ~/aitu-diploma-stage/.env
+```
+
+И включите поддомен в основном шлюзе (одна строка в `.env` прода, применится при следующем деплое прода):
+
+```bash
+echo 'STAGE_HOST=stage.diploma.example.com' >> ~/aitu-diploma/.env
+```
+
+### 3. Настройки GitHub
+
+**Settings → Environments → New environment** `stage`, деплой только из `dev`. В нём те же `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, что у `production` (секреты окружений друг другу не видны). Затем переменная репозитория `STAGE_DEPLOY_ENABLED=true`.
+
+### 4. Порядок первого запуска
+
+1. Деплой прода с этим изменением: он создаёт сеть `aitu-edge` и подключает к ней основной шлюз с блоком `STAGE_HOST`.
+2. Пуш в `dev`: CI прогоняет тесты, публикует образы `stage-<sha>` и поднимает stage. Деплой проверяет, что без пароля stage отвечает 401.
+3. Данные: **Actions → Refresh stage data → Run workflow**. То же с сервера:
+
+```bash
+bash ~/aitu-diploma-stage/current/deploy/stage-refresh.sh
+```
+
+Скрипт только читает прод (`pg_dump` в поток, на диск ничего не пишется), останавливает бэкенд stage, заменяет базу stage в одной транзакции и запускает бэкенд снова. Колонки, которых в проде ещё нет, бэкенд stage добавит сам при старте.
+
+### Выключить stage
+
+Под `deploy`:
+
+```bash
+cd ~/aitu-diploma-stage && IMAGE_REPOSITORY=unused IMAGE_TAG=unused docker compose -p aitu-diploma-stage --env-file .env -f current/docker-compose.yml -f current/docker-compose.stage.yml down -v
+```
+
+`-v` удаляет и копию данных. Затем уберите `STAGE_HOST` из `~/aitu-diploma/.env` и переменную `STAGE_DEPLOY_ENABLED` в GitHub.
+
 ## Откат версии приложения
 
 В `~/aitu-diploma/releases` лежат конфигурации версий. Локальные образы хранятся 30 дней; более старые придётся скачать заново (`docker login ghcr.io` с токеном `read:packages`, если пакеты приватные).
