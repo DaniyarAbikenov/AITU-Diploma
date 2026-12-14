@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { noteTyping, readMoment, safeMoment, screenChanged } from "./silent-update";
 
 /**
  * The installed app: the service worker (public/sw.js, written from sw/sw.js) and its updates.
- * A new version never takes over by itself: the person may be filling in a form. It waits until «Обновить».
+ * A new version takes over by itself, without a question, at a safe moment (lib/silent-update.ts): on the next change
+ * of screen or while the page is hidden, never over an open dialog, a field being filled or a save on its way.
  */
 
 type Listener = () => void;
@@ -13,10 +15,18 @@ const subscribe = (l: Listener) => {
   return () => void listeners.delete(l);
 };
 
-/** The new worker that waits for «Обновить»; null while there is none or after «Позже». */
-let waiting: ServiceWorker | null = null;
+/**
+ * A new version that waits to take over: the worker still to be switched on, or `active` when another tab of this
+ * browser already switched it on and this page only has to reload. null while there is none.
+ */
+let pending: { worker: WorkerLike | null } | null = null;
+/** The switch has been asked for; the page reloads once the new version serves it. */
+let applying = false;
+let reloaded = false;
 
 const HOUR = 60 * 60 * 1000;
+/** A worker that never takes over (it failed) must not keep the page from reloading. */
+const TAKEOVER_WAIT_MS = 10_000;
 
 type WorkerLike = {
   state: string;
@@ -31,7 +41,7 @@ type RegistrationLike = {
 
 /**
  * Calls `onWaiting` with a new version that is installed and waits while an older one serves this page. The very
- * first install has no older one (`hasController` false) and asks nothing.
+ * first install has no older one (`hasController` false) and changes nothing.
  */
 export function watchRegistration(
   reg: RegistrationLike,
@@ -48,6 +58,39 @@ export function watchRegistration(
   });
 }
 
+function reloadOnce() {
+  if (reloaded) return;
+  reloaded = true;
+  window.location.reload();
+}
+
+/** The new version takes over now and the page reloads once, at the same address. */
+function applyNow() {
+  const next = pending;
+  if (!next || applying) return;
+  applying = true;
+  if (!next.worker) return reloadOnce(); // already active: only this page is old
+  next.worker.postMessage({ type: "SKIP_WAITING" });
+  setTimeout(reloadOnce, TAKEOVER_WAIT_MS);
+}
+
+/**
+ * Takes the waiting version if this is a safe moment (lib/silent-update.ts): no open dialog, no cursor in a field,
+ * nothing typed on this screen, no save on its way. Otherwise it keeps waiting for the next chance.
+ */
+export function updateIfSafe(): boolean {
+  if (!pending || applying || typeof document === "undefined") return false;
+  if (!safeMoment(readMoment())) return false;
+  applyNow();
+  return true;
+}
+
+/** The person moved to another screen: what was typed on the old one is gone anyway, a good moment to update. */
+export function noteScreenChange() {
+  screenChanged();
+  updateIfSafe();
+}
+
 let started = false;
 
 /** Registers the worker: only in a production build and only in a browser that has workers. */
@@ -56,14 +99,28 @@ export function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
   started = true;
   const sw = navigator.serviceWorker;
+  const hadController = !!sw.controller;
+  // typing marks the screen as possibly unsaved; a hidden tab or app window is the quiet moment to update
+  document.addEventListener("input", noteTyping, true);
+  document.addEventListener("change", noteTyping, true);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") updateIfSafe();
+  });
+  sw.addEventListener("controllerchange", () => {
+    if (!hadController) return; // the very first install: nothing old to replace
+    if (applying) return reloadOnce();
+    // another tab switched the new version on; this page still runs the old one
+    pending = { worker: null };
+    if (document.visibilityState === "hidden") updateIfSafe();
+  });
   sw.register("/sw.js", { scope: "/" })
     .then((reg) => {
       watchRegistration(
         reg,
         () => !!sw.controller,
         (w) => {
-          waiting = w as unknown as ServiceWorker;
-          emit();
+          pending = { worker: w };
+          if (document.visibilityState === "hidden") updateIfSafe();
         },
       );
       const check = () => void reg.update().catch(() => undefined);
@@ -75,38 +132,40 @@ export function registerServiceWorker() {
     .catch(() => undefined); // no worker: the site works as before
 }
 
-/** «Обновить»: the waiting version takes over, the page reloads once when it does. */
-export function applyUpdate() {
-  const next = waiting;
-  if (!next || typeof navigator === "undefined" || !navigator.serviceWorker) return;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloaded) return;
-    reloaded = true;
+const CHUNK_RELOAD_KEY = "navigator.chunkReloadAt";
+
+/**
+ * A part of the app that no longer exists on the server (a new version came out while the page was open): the page
+ * reloads at the same address instead of showing an error. Not over an open dialog, a field in use or a save on its
+ * way, and at most once a minute, so a server that is really broken does not reload the page in a circle.
+ */
+export function reloadOnStaleParts() {
+  if (typeof window === "undefined") return;
+  window.addEventListener("vite:preloadError", (e) => {
+    // the failed part is usually the next screen, so what was typed on this one is not counted
+    if (!safeMoment({ ...readMoment(), typed: false })) return;
+    try {
+      const at = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY));
+      if (Number.isFinite(at) && Date.now() - at < 60_000) return;
+      window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+    } catch {
+      return;
+    }
+    e.preventDefault();
     window.location.reload();
   });
-  next.postMessage({ type: "SKIP_WAITING" });
 }
 
-/** «Позже»: the notice goes away; it comes back with the next visit or the next version. */
-export function postponeUpdate() {
-  waiting = null;
-  emit();
+/** true while a new version waits for a safe moment. */
+export function updatePending(): boolean {
+  return pending !== null;
 }
 
-/** true while a new version waits for «Обновить». */
-export function useUpdateWaiting(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => waiting !== null,
-    () => false,
-  );
-}
-
-/** For tests: a waiting version as if the browser had found one. */
-export function _setWaitingForTest(w: ServiceWorker | null) {
-  waiting = w;
-  emit();
+/** For tests: a waiting version as if the browser had found one (`null` worker: already active elsewhere). */
+export function _setPendingForTest(w: WorkerLike | null | undefined) {
+  pending = w === undefined ? null : { worker: w };
+  applying = false;
+  reloaded = false;
 }
 
 /**

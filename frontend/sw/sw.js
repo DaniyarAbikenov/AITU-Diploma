@@ -3,7 +3,7 @@
 
    It keeps nothing of the user: no API answers, no pages (they carry the CSP nonce), no other hosts.
    Pages come from the network; without it the offline page is shown. Built files with a hash in the name are kept.
-   A new version waits until the person presses «Обновить» (src/components/UpdateBanner.tsx). */
+   A new version waits until the page asks it to take over: at a safe moment, without a question (src/lib/pwa.ts). */
 
 const VERSION = "__SW_VERSION__";
 const SHELL = `navigator-shell-${VERSION}`;

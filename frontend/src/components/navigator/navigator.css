@@ -1136,7 +1136,7 @@
   color: var(--nv-rail);
 }
 
-/* Notices of the installed app (components/UpdateBanner.tsx, navigator/InstallPrompt.tsx): at the top, under the
+/* Notices of the installed app (navigator/InstallPrompt.tsx): at the top, under the
    offline notice, away from the bottom bar, the round plus and the consent question in the corner. */
 .nav-notices {
   position: fixed;

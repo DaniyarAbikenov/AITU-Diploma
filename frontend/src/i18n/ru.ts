@@ -10,11 +10,8 @@ export const ru = {
     tagline: "Личные финансы",
     app: "Financial Life Navigator",
   },
-  /** The installed app: updates, installing, a file sent from another app. */
+  /** The installed app: installing, a file sent from another app (updates come without a question). */
   pwa: {
-    updateReady: "Доступна новая версия",
-    update: "Обновить",
-    later: "Позже",
     signInToImport: "Войдите, чтобы загрузить выписку",
     back: "Назад",
     install: "Установить приложение",

@@ -6,6 +6,7 @@ import type * as T from "./types";
 import { csrfHeader, dropSession, getSession, refreshCsrf } from "@/lib/auth";
 import { isProduction } from "@/lib/env";
 import { setConnectionLost } from "@/lib/connection";
+import { beginWrite, endWrite } from "@/lib/silent-update";
 import { networkMessage, OTHER_ACCOUNT_MESSAGE, statusMessage, UPLOAD_TIMEOUT_MS } from "@/lib/http-errors";
 
 /** VITE_API_MODE=real switches every call to the backend at VITE_API_URL (default /api/v1). */
@@ -14,7 +15,16 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 export class ApiError extends Error { constructor(public status: number, public detail: string, public unreachable = status === 0) { super(detail); } }
 
-export const http = <R>(path: string, init: RequestInit = {}): Promise<R> => send<R>(path, init, false);
+export async function http<R>(path: string, init: RequestInit = {}): Promise<R> {
+  const changes = !!init.method && !["GET", "HEAD"].includes(init.method.toUpperCase());
+  if (!changes) return send<R>(path, init, false);
+  beginWrite(); // a new version waits until the save is done (lib/silent-update.ts)
+  try {
+    return await send<R>(path, init, false);
+  } finally {
+    endWrite();
+  }
+}
 
 async function send<R>(path: string, init: RequestInit, retried: boolean): Promise<R> {
   const upload = init.body instanceof FormData;
