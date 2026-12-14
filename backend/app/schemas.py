@@ -1292,6 +1292,14 @@ class GoalContributionOut(BaseModel):
     note: str | None = None
 
 
+class GoalFundOut(BaseModel):
+    """The sinking fund side of a goal (services/sinking.py)."""
+    due: str  # the payment's date
+    status: Literal["saving", "last_month", "overdue", "funded"]
+    contribution: int | float  # to put aside this month
+    monthsLeft: int
+
+
 class GoalOut(BaseModel):
     id: str
     name: str
@@ -1309,6 +1317,8 @@ class GoalOut(BaseModel):
     accountCurrency: str | None = None
     accountBalanceAsOf: str | None = None  # date of the balance; null for a linked goal: the balance is unknown
     why: str | None = None  # the user's own words, personal
+    plannedId: str | None = None  # a sinking fund of this yearly mandatory payment: target and month follow it
+    fund: GoalFundOut | None = None
 
 
 class PathSettingsIn(InModel):

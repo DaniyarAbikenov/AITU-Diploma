@@ -149,6 +149,7 @@ def build(s: Snapshot) -> Radar | None:
         income = [0] * len(due)
         if incomes:
             income[len(first.due)] = income_on_start2
+        _add_contributions(s, due)
         calclog.step("calendar", {"from": s.as_of, "until": second.until, "paydays": days2,
                                   "balance": to_major(balance), "incomeOnPayday": to_major(income_on_start2)},
                      inputs={f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month, "low": to_major(pm.inc_low(s.db, i))},
@@ -159,10 +160,53 @@ def build(s: Snapshot) -> Radar | None:
         gap = None
         if first_neg is not None:
             gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(incomes))
-        radar = Radar(s.as_of, second.until, days2, balance, due, income, gap, first.until)
+        radar = Radar(s.as_of, second.until, days2, balance, due, income, gap, first.until, _behind(s))
         g["output"] = None if gap is None else {"day": gap.day, "shortfall": to_major(gap.shortfall_minor),
                                                 "level": gap.level}
     return radar
+
+
+def _add_contributions(s: Snapshot, due: list[int]) -> None:
+    """Next months' contributions to the sinking funds, on the 1st of each month inside the calendar and before the
+    payment's month (this month's one is already in the starting money, as the limit protects it)."""
+    added = []
+    m = _month_after(s.as_of)
+    while (i := (m - s.as_of).days) < len(due):
+        for f in s.sinking_funds:
+            if f.contribution.status == "saving" and (m.year, m.month) < (f.due.year, f.due.month):
+                due[i] += f.contribution.monthly_minor
+                added.append({"fund": f.name, "day": m, "amount": to_major(f.contribution.monthly_minor)})
+        m = _month_after(m)
+    if added:
+        calclog.step("sinking_contributions", added, note="взносы копилок следующих месяцев в календаре радара")
+
+
+def _behind(s: Snapshot) -> list[dict]:
+    """Funds that will not be full by the payment's date at their pace (goals.outlook), and those whose date passed."""
+    out = []
+    for f in s.sinking_funds:
+        if f.contribution.status == "funded" or (f.on_track and f.contribution.status != "overdue"):
+            continue
+        out.append({"goalId": str(f.goal_id), "plannedId": str(f.planned_id), "name": f.name, "due": f.due.isoformat(),
+                    "target": to_major(f.target_minor), "saved": to_major(f.saved_minor),
+                    "pace": to_major(f.pace_minor), "contribution": to_major(f.contribution.monthly_minor),
+                    "status": f.contribution.status, "message": fund_message(f)})
+    if not s.sinking_funds:
+        return out
+    calclog.step("sinking_check", [x["name"] for x in out], inputs={
+        f"{f.name} (#{f.goal_id})": calclog.inp({"due": f.due, "saved": to_major(f.saved_minor), "pace": to_major(f.pace_minor),
+                                                 "onTrack": f.on_track, "status": f.contribution.status})
+        for f in s.sinking_funds} or None, note="наберётся ли каждая копилка к дате платежа")
+    return out
+
+
+def fund_message(f) -> str:
+    """«Копилка «Обучение» не наберёт 2 000 000 ₸ к 1 сентября: темп 50 000 ₸ в месяц, нужно 223 000 ₸»."""
+    if f.contribution.status == "overdue":
+        return (f"Срок платежа «{f.name}» прошёл ({day_words(f.due)}), в копилке {_num(f.saved_minor)} ₸ "
+                f"из {_num(f.target_minor)} ₸")
+    return (f"Копилка «{f.name}» не наберёт {_num(f.target_minor)} ₸ к {day_words(f.due)}: темп {_num(f.pace_minor)} ₸ "
+            f"в месяц, нужно {_num(f.contribution.monthly_minor)} ₸")
 
 
 def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, balance: int, income1: int,

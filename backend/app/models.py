@@ -582,6 +582,9 @@ class Goal(Base):
     # «Зачем эта цель» in the user's own words. Personal: shown only to the user on the goals screen, not in the bank
     # report, to observers, in admin views or the audit log, and not in smart-card texts (docs/design/future-planning.md)
     why: Mapped[str | None] = mapped_column(String(140), nullable=True)
+    # a sinking fund («копилка») of a yearly mandatory payment: the payment owns the target and the month
+    # (app/services/sinking.py); NULL for an ordinary goal
+    planned_id: Mapped[int | None] = mapped_column(ForeignKey("planned_payments.id"), nullable=True, index=True)
 
 
 class GoalContribution(Base):

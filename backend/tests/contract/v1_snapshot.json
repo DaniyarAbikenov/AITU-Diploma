@@ -431,6 +431,12 @@
    "toAccountId": "null | string?",
    "transactionId": "null | string?"
   },
+  "GoalFundOut": {
+   "contribution": "integer | number",
+   "due": "string",
+   "monthsLeft": "integer",
+   "status": "enum(funded,last_month,overdue,saving)"
+  },
   "GoalOut": {
    "accountBalanceAsOf": "null | string?",
    "accountCurrency": "null | string?",
@@ -439,10 +445,12 @@
    "accountName": "null | string?",
    "contributions": "[GoalContributionOut]?",
    "deadline": "string",
+   "fund": "GoalFundOut | null?",
    "id": "string",
    "linked": "boolean?",
    "monthly": "integer | number",
    "name": "string",
+   "plannedId": "null | string?",
    "projection": "GoalProjectionOut",
    "saved": "integer | number",
    "savedThisMonth": "integer | number?",

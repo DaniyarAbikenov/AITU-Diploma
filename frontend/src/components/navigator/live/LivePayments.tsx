@@ -12,6 +12,7 @@ import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
+import { YearlyPresets } from "./YearlyPresets";
 import { confirmed, useWrite } from "./hooks";
 import { IconAction } from "./IconAction";
 import { LinkDialog } from "./LinkDialog";
@@ -555,6 +556,7 @@ export function PlannedPanel({
         </Missing>
       )}
       <FormError error={update.error || remove.error} />
+      <YearlyPresets planned={planned} notify={notify} />
       <PlannedDialog
         value={editing}
         accounts={accounts}

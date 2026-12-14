@@ -38,16 +38,36 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
     },
     onError: (e: Error) => notify(e.message),
   });
-  const deleteButton = (g: LiveGoal) => (
-    <button
-      className="nav-text-button"
-      onClick={() => {
-        if (window.confirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
-      }}
-    >
-      <Trash2 size={14} /> {ru.common.delete}
-    </button>
-  );
+  /** A sinking fund («копилка») of a yearly payment: deleted with the payment, not here. */
+  const deleteButton = (g: LiveGoal) =>
+    g.plannedId ? null : (
+      <button
+        className="nav-text-button"
+        onClick={() => {
+          if (window.confirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
+        }}
+      >
+        <Trash2 size={14} /> {ru.common.delete}
+      </button>
+    );
+  /** The fund's month: what to put aside now, from the server (services/sinking.py). */
+  const fundLine = (g: LiveGoal) => {
+    const f = g.fund;
+    if (!f) return null;
+    const text =
+      f.status === "funded"
+        ? ru.sinking.funded
+        : f.status === "overdue"
+          ? ru.sinking.overdue
+          : f.status === "last_month"
+            ? ru.sinking.lastMonth(money(f.contribution))
+            : ru.sinking.fundLine(money(f.contribution), formatDate(f.due, true));
+    return (
+      <>
+        <span className="nav-pill">{ru.sinking.badge}</span> {text}
+      </>
+    );
+  };
   /** «До цели N; при нынешнем темпе — к X; чтобы успеть к Y — Z в месяц»: every number is a field of the server's
    * projection (services/goals.outlook, SoT-013); the screen computes none of them. */
   const outlookLine = (g: LiveGoal) => {
@@ -99,8 +119,10 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       </NumberRef>
     ),
     why: g.why ? `«${g.why}»` : undefined,
-    ...(g.linked ? linkedItem(g) : ordinaryItem(g)),
+    ...withFund(g, g.linked ? linkedItem(g) : ordinaryItem(g)),
   });
+  const withFund = <T extends { lines: React.ReactNode[] }>(g: LiveGoal, x: T): T =>
+    g.fund ? { ...x, lines: [fundLine(g), ...x.lines] } : x;
   const linkedItem = (g: LiveGoal) => ({
     lines: linkedLines(g),
     actions: (

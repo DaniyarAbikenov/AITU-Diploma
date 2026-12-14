@@ -66,7 +66,8 @@ function stepLines(s: CalcLogStep, depth: number, out: string[]): void {
   if (s.ms !== undefined) head.push(`(${s.ms} мс)`);
   out.push(head.join(" "));
   if (s.note) out.push(`${pad}    # ${s.note}`);
-  for (const [k, v] of Object.entries(s.inputs ?? {})) out.push(`${pad}    ${k}: ${valueText(v.value)} [${v.source}]`);
+  for (const [k, v] of Object.entries(s.inputs ?? {}))
+    out.push(`${pad}    ${k}: ${valueText(v.value)} [${v.source}]`);
   for (const r of s.rules ?? []) out.push(`${pad}    правило: ${r}`);
   for (const [c, r] of Object.entries(s.fx ?? {})) out.push(`${pad}    курс ${c}: ${valueText(r)}`);
   for (const c of s.steps ?? []) stepLines(c, depth + 1, out);

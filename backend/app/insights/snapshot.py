@@ -29,6 +29,7 @@ from app.services import basis as basis_svc
 from app.services import fx, matching
 from app.services import rules as rule_svc
 from app.services import safe_to_spend as sts_svc
+from app.services import sinking
 from app.services.ledger import month_key
 from app.services import plan_money as pm
 
@@ -372,7 +373,19 @@ class Snapshot:
         """Money the user set aside by confirming a payout split and has not marked as done, plus the own buffer."""
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
-        return int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
+        return (int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
+                + self.sinking_reserve_minor)
+
+    @cached_property
+    def sinking_funds(self) -> list[sinking.Fund]:
+        """Sinking funds of the yearly mandatory payments (services/sinking.py)."""
+        return sinking.funds(self.db, self.user.id, self.planned, self.as_of)
+
+    @cached_property
+    def sinking_reserve_minor(self) -> int:
+        """This month's contributions to the funds still to be put aside: protected like a confirmed split."""
+        end = sinking.horizon_end(self.as_of, [i.day_of_month for i in self.confirmed_incomes])
+        return sinking.reserve_minor(self.sinking_funds, end)
 
     def obligation_due_minor(self, o: Obligation, month: str) -> int:
         """What a payment still asks for in a month (SoT-011): 0 outside its active months; the month's amount (a rule
@@ -390,7 +403,10 @@ class Snapshot:
                  {m: self.obligation_due_minor(o, m) for m in months}) for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:
-        return [sts_svc.Payment(p.due_on, self.planned_left_minor(p), p.name, f"pl_{p.id}")
+        """Planned expenses on their dates; a yearly payment with a sinking fund takes from the current accounts only
+        what the fund does not cover."""
+        saved = {f.planned_id: f.saved_minor for f in self.sinking_funds}
+        return [sts_svc.Payment(p.due_on, max(0, self.planned_left_minor(p) - saved.get(p.id, 0)), p.name, f"pl_{p.id}")
                 for p in self.planned if p.direction == "expense"]
 
     @cached_property
@@ -425,8 +441,11 @@ class Snapshot:
             fx=rates or None, note="доступные деньги текущих счетов, наличных и свободных депозитов")
         calclog.step("protected", to_major(self.protected_minor), inputs={
             "buffer": calclog.inp(to_major(int(self.th.bufferMinor)), "manual"),
-            "allocations": calclog.inp(to_major(self.protected_minor - int(self.th.bufferMinor)), "confirmed")},
-            rules=["подтверждённые распределения выплат (AllocationRule → IncomeAllocation) до отметки «сделано»"])
+            "allocations": calclog.inp(to_major(self.protected_minor - int(self.th.bufferMinor)
+                                                - self.sinking_reserve_minor), "confirmed"),
+            "sinkingFunds": calclog.inp(to_major(self.sinking_reserve_minor), "computed")},
+            rules=["подтверждённые распределения выплат (AllocationRule → IncomeAllocation) до отметки «сделано»",
+                   "взносы копилок годовых обязательных платежей, ещё не отложенные в этом месяце (services/sinking.py)"])
         calclog.step("free", to_major(self.liquid_minor - self.protected_minor), note="liquid − protected")
         calclog.step("incomes", [i.day_of_month for i in self.confirmed_incomes], inputs={
             f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month}, "confirmed") for i in self.confirmed_incomes},

@@ -6,7 +6,13 @@ import { q } from "@/api/client";
 import type { Explain, ExplainInput, ExplainRef } from "@/api/types";
 import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
-import { devLogsOn, logToText, valueText, type CalcLogStep, type CalcLogTree } from "@/lib/calc-log";
+import {
+  devLogsOn,
+  logToText,
+  valueText,
+  type CalcLogStep,
+  type CalcLogTree,
+} from "@/lib/calc-log";
 import { formatDate } from "@/lib/format";
 import type { Tab } from "../model";
 import { DayButton } from "../screens/DayButton";
@@ -101,7 +107,8 @@ function LogStep({ s }: { s: CalcLogStep }) {
           <ul className="nx-log-inputs">
             {inputs.map(([k, v]) => (
               <li key={k}>
-                {k}: <code>{valueText(v.value)}</code> <small className="nx-log-src">{v.source}</small>
+                {k}: <code>{valueText(v.value)}</code>{" "}
+                <small className="nx-log-src">{v.source}</small>
               </li>
             ))}
             {s.rules?.map((r) => (

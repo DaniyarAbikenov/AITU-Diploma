@@ -1363,3 +1363,24 @@
   color: var(--nv-risk-ink);
   font-weight: 600;
 }
+/* common yearly payments with a sinking fund (live/YearlyPresets.tsx) */
+.nav-presets {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nv-line);
+}
+.nav-presets > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.nav-preset {
+  display: grid;
+  gap: 8px;
+  padding: 6px 0;
+}
+.nav-preset-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  padding-left: 24px;
+}

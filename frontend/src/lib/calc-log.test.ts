@@ -13,7 +13,11 @@ const log: CalcLogTree = {
       output: 1000,
       ms: 0.4,
       steps: [
-        { name: "liquid", output: 32981, inputs: { "Kaspi · Gold": { value: { kzt: 32981 }, source: "statement" } } },
+        {
+          name: "liquid",
+          output: 32981,
+          inputs: { "Kaspi · Gold": { value: { kzt: 32981 }, source: "statement" } },
+        },
         { name: "safe_daily", output: 1000, note: "floor" },
       ],
     },

@@ -287,7 +287,7 @@ def test_one_owner_for_the_limit_arithmetic_and_the_necessary_flag():
     compute = {p.relative_to(app).as_posix() for p in app.rglob("*.py")
                if "sts_svc.compute(" in p.read_text(encoding="utf-8")}
     assert compute == {"insights/snapshot.py", "insights/evaluators/calendar.py", "services/spend_strategy.py",
-                       "services/gap_radar.py"}
+                       "services/gap_radar.py", "services/sinking.py"}
     code = re.compile(r"^(?!\s*#).*\bESSENTIAL\b", re.M)
     essential = {p.relative_to(app).as_posix() for p in app.rglob("*.py") if code.search(p.read_text(encoding="utf-8"))}
     assert essential == {"catalog.py", "services/categories.py"}

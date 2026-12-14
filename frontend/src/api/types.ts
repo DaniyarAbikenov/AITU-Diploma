@@ -280,7 +280,12 @@ export interface Goal {
   accountBalanceAsOf?: string | null;
   /** «Зачем эта цель» in the user's words: personal, only the owner gets it (staff get null). */
   why?: string | null;
+  /** A sinking fund («копилка») of this yearly mandatory payment: its target and month follow the payment. */
+  plannedId?: string | null;
+  fund?: GoalFund | null;
 }
+/** backend services/sinking.py: `contribution` is what to put aside this month. */
+export interface GoalFund { due: string; status: "saving" | "last_month" | "overdue" | "funded"; contribution: number; monthsLeft: number }
 export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & { accountId?: string | null; why?: string | null };
 export interface ContributionIn { amount: number; date: string; note?: string | null }
 /** From the server's one owner (services/goals.outlook, SoT-013): the screen shows these fields, it does not compute them. */

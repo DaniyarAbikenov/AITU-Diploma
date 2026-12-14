@@ -22,6 +22,7 @@ from app.models import (
     ObligationLink,
     ObligationMatchRule,
     ObligationPaidMark,
+    PlannedPayment,
     SavingsMask,
     Transaction,
     User,
@@ -32,6 +33,7 @@ from app.schemas import (
     DtiPointOut,
     GoalContributionIn,
     GoalContributionOut,
+    GoalFundOut,
     GoalIn,
     GoalPatch,
     GoalOut,
@@ -68,7 +70,7 @@ from app.services import dti as dti_svc
 from app.services import loans as loans_svc
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
-from app.services import fx, income_links, matching
+from app.services import fx, income_links, matching, sinking
 from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
 from app.services.money_plan import covered_days
@@ -824,6 +826,11 @@ def goal_out(db: Session, g: Goal, u: User, personal: bool = False) -> GoalOut:
                   projection=projection_out(g, o),
                   contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month),
                   why=g.why if personal else None)
+    if g.planned_id is not None and (p := db.get(PlannedPayment, g.planned_id)) is not None:
+        c = sinking.contribution(g.target_minor, max(0, saved - this_month), today, p.due_on)  # as the limit reads it
+        out.plannedId = str(p.id)
+        out.fund = GoalFundOut(due=p.due_on.isoformat(), status=c.status, contribution=to_major(c.monthly_minor),
+                               monthsLeft=c.months_left)
     if lk is not None:
         a = lk.account
         out.linked, out.accountId, out.accountName, out.accountKind = True, str(a.id), a.name, a.kind
@@ -867,6 +874,8 @@ def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = De
     keeps the last known balance as the saved amount."""
     g = _own(db, Goal, goal_id, u, "Цель")
     sent = body.model_fields_set
+    if g.planned_id is not None and any(getattr(body, f) is not None for f in ("target", "monthly", "deadline")):
+        raise ApiError(409, "Сумма, срок и взнос копилки меняются вместе с платежом в «Платежах и доходах»")
     if "accountId" in sent:
         goal_svc.link(db, g, _goal_account(db, u, body.accountId), as_of(u))
         db.flush()
@@ -888,6 +897,8 @@ def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = De
 @router.delete("/goals/{goal_id}", response_model=Ok)
 def delete_goal(goal_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     g = _own(db, Goal, goal_id, u, "Цель")
+    if g.planned_id is not None:
+        raise ApiError(409, "Копилка удаляется вместе с платежом или когда платёж перестаёт быть годовым и обязательным")
     goal_svc.drop_goal(db, g.id)  # the operations stay
     linked = g.account_id is not None
     db.delete(g)

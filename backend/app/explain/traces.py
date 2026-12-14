@@ -99,6 +99,10 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
                                                          IncomeAllocation.status == "confirmed")):
         held += [item(x["name"], x["amountMinor"], note="часть выплаты, отложенная вами",
                       to=ref("transaction", r.transaction_id)) for x in r.items]
+    end = st.until
+    held += [item(f"Копилка «{f.name}»", f.still_this_month_minor,
+                  note=f"взнос этого месяца на платёж {f.due.strftime('%d.%m.%Y')}", to=ref("goal", f.goal_id))
+             for f in s.sinking_funds if f.due > end and f.still_this_month_minor]
 
     payments = [item(p.name, p.amount_minor, p.due, to=_own_ref(*p.ref.split("_", 1)) if "_" in p.ref else None)
                 for p in st.payments]
