@@ -11,6 +11,7 @@ import type {
   ProfilePatch,
 } from "@/api/types";
 import { updateSession } from "@/lib/auth";
+import { devLogsAllowed, devLogsOn, setDevLogs } from "@/lib/calc-log";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
@@ -105,12 +106,34 @@ export function LiveProfile(props: LiveProps) {
               </Panel>
             )}
             <StaffLink role={me.role} />
+            {devLogsAllowed() && <DevPanel />}
           </>
         )}
         {section === "security" && <SecurityPanel email={me.email} />}
         {section === "finance" && <FinanceSection {...props} />}
       </div>
     </>
+  );
+}
+
+/** Developer switches (never in a production build): the calculation log on «Откуда это число». */
+function DevPanel() {
+  const [on, setOn] = useState(devLogsOn);
+  return (
+    <Panel title={ru.dev.title}>
+      <label className="nav-checkbox">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setDevLogs(e.target.checked);
+            setOn(e.target.checked);
+          }}
+        />
+        {ru.dev.logs}
+      </label>
+      <p className="nx-meta">{ru.dev.logsHint}</p>
+    </Panel>
   );
 }
 

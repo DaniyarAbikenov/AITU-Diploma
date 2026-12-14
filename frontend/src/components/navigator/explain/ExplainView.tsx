@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { goBack } from "@/lib/pwa";
 import { ArrowLeft } from "lucide-react";
@@ -5,10 +6,11 @@ import { q } from "@/api/client";
 import type { Explain, ExplainInput, ExplainRef } from "@/api/types";
 import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
+import { devLogsOn, logToText, valueText, type CalcLogStep, type CalcLogTree } from "@/lib/calc-log";
 import { formatDate } from "@/lib/format";
 import type { Tab } from "../model";
 import { DayButton } from "../screens/DayButton";
-import { Panel } from "../shared";
+import { Panel, ViewTabs } from "../shared";
 import { explainFromUrl } from "../url-state";
 import { amountText } from "./format";
 import "./explain.css";
@@ -79,15 +81,90 @@ function Line({ x, e, go }: { x: ExplainInput; e: Explain; go: (t: Tab) => void 
   );
 }
 
+function LogStep({ s }: { s: CalcLogStep }) {
+  const inputs = Object.entries(s.inputs ?? {});
+  const fx = Object.entries(s.fx ?? {});
+  return (
+    <li className="nx-log-step">
+      <div className="nx-log-head">
+        <code>{s.name}</code>
+        {s.output !== undefined && <b>{valueText(s.output)}</b>}
+        {s.source && <small className="nx-log-src">{s.source}</small>}
+        {s.ms !== undefined && <small className="nx-log-ms">{s.ms} мс</small>}
+      </div>
+      {s.note && <small className="nx-note">{s.note}</small>}
+      {(inputs.length > 0 || (s.rules?.length ?? 0) > 0 || fx.length > 0) && (
+        <details>
+          <summary>
+            {t.logInputs}: {inputs.length}
+          </summary>
+          <ul className="nx-log-inputs">
+            {inputs.map(([k, v]) => (
+              <li key={k}>
+                {k}: <code>{valueText(v.value)}</code> <small className="nx-log-src">{v.source}</small>
+              </li>
+            ))}
+            {s.rules?.map((r) => (
+              <li key={r}>
+                {t.logRules}: {r}
+              </li>
+            ))}
+            {fx.map(([c, r]) => (
+              <li key={c}>
+                {t.logFx}: {c} = {valueText(r)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {s.steps && s.steps.length > 0 && (
+        <ol className="nx-log">
+          {s.steps.map((c, n) => (
+            <LogStep key={n} s={c} />
+          ))}
+        </ol>
+      )}
+    </li>
+  );
+}
+
+/** The calculation log (development only): the tree of steps and a way to copy it as text. */
+function LogPanel({ log }: { log: CalcLogTree | undefined }) {
+  const [copied, setCopied] = useState(false);
+  if (!log) return <p>{t.logEmpty}</p>;
+  const copy = () =>
+    void navigator.clipboard?.writeText(logToText(log)).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  return (
+    <>
+      <p className="nx-meta">
+        {t.logMeta(log.today, log.timezone, log.ms)} · {t.version(log.calcVersion)}
+      </p>
+      <button type="button" className="nav-secondary" onClick={copy}>
+        {copied ? t.logCopied : t.logCopy}
+      </button>
+      <ol className="nx-log">
+        {log.steps.map((s, n) => (
+          <LogStep key={n} s={s} />
+        ))}
+      </ol>
+    </>
+  );
+}
+
 /** «Откуда это число»: the inputs of one figure, each with a way to the object it came from. */
 export function ExplainView({ go }: { go: (t: Tab) => void }) {
   const target = explainFromUrl();
+  const [logs] = useState(devLogsOn);
+  const [view, setView] = useState<"calc" | "log">("calc");
   const {
     data: e,
     isPending,
     error,
   } = useQuery({
-    ...q.explain(target?.id ?? "-", target?.ref),
+    ...q.explain(target?.id ?? "-", target?.ref, logs),
     enabled: !!target,
   });
   const back = (
@@ -116,10 +193,33 @@ export function ExplainView({ go }: { go: (t: Tab) => void }) {
         <p role="alert">{error?.message ?? ru.common.loadError}</p>
       </Panel>
     );
+  const tabs = logs && (
+    <ViewTabs
+      label={t.where}
+      idPrefix="nx"
+      value={view}
+      onChange={setView}
+      tabs={[
+        { id: "calc", label: t.tabCalc },
+        { id: "log", label: t.tabLog },
+      ]}
+    />
+  );
+  if (logs && view === "log")
+    return (
+      <Panel>
+        {back}
+        {tabs}
+        <div id="nx-panel" role="tabpanel">
+          <LogPanel log={e.log} />
+        </div>
+      </Panel>
+    );
   return (
     <>
       <Panel>
         {back}
+        {tabs}
         <div className="nx-head">
           <h2>
             {e.title}

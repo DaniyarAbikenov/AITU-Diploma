@@ -162,3 +162,35 @@
   background: var(--nv-warn-soft);
   color: var(--nv-warn-ink);
 }
+
+/* calculation log (development only) */
+.navigator .nx-log {
+  margin: 8px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--nv-track);
+  list-style: none;
+}
+.navigator .nx-log-step {
+  padding: 6px 0;
+}
+.navigator .nx-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.navigator .nx-log-head b {
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+.navigator .nx-log-src,
+.navigator .nx-log-ms {
+  color: var(--nv-muted);
+  font-size: 0.75rem;
+}
+.navigator .nx-log-inputs {
+  margin: 4px 0;
+  padding-left: 16px;
+  font-size: 0.8125rem;
+  word-break: break-word;
+}

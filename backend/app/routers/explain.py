@@ -4,7 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
+from app.core import calclog
+from app.core.config import DEFAULT_TZ, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import current_user
@@ -26,17 +27,36 @@ def definitions(_: User = Depends(current_user)):
             "numbers": [registry.public(d) for d in registry.DEFS]}
 
 
+def log_wanted(log: bool) -> bool:
+    """`?log=1` is honoured only outside production; there the parameter is ignored."""
+    return bool(log) and not settings.production
+
+
+def log_meta(s: Snapshot, u: User) -> dict:
+    """Service information of a calculation log: versions and «today» with the time zone it was taken in (ADR-0011)."""
+    return {"calcVersion": CALC_VERSION, "modelVersion": settings.model_version, "today": s.as_of.isoformat(),
+            "timezone": u.timezone or DEFAULT_TZ}
+
+
 @router.get("/explain/{number_id}")
-def explain(number_id: NumberId, ref: Ref = None, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def explain(number_id: NumberId, ref: Ref = None, log: bool = False, u: User = Depends(current_user),
+            db: Session = Depends(get_db)):
     d = registry.BY_ID.get(number_id)
     if d is None:
         raise ApiError(404, "Такого числа нет в справочнике")
     if d.param and ref is None:
         raise ApiError(422, "Для этого числа нужен параметр ref")
     s = Snapshot(db, u)
-    t = traces.BUILDERS[number_id](s, ref)
-    return {"id": d.id, "title": d.title, "summary": d.summary, "unit": d.unit, "currency": t.currency, "value": t.value,
-            "subject": t.subject, "missing": list(t.missing), "asOf": s.as_of.isoformat(),
-            "modelVersion": settings.model_version, "calcVersion": CALC_VERSION,
-            "formula": d.formula, "sources": list(d.sources), "how": list(d.how) if t.missing else [],
-            "inputs": t.inputs or [], "steps": t.steps or [], "notes": t.notes or []}
+    if log_wanted(log):
+        with calclog.collect(**log_meta(s, u), number=number_id) as lg:
+            t = traces.BUILDERS[number_id](s, ref)
+    else:
+        t, lg = traces.BUILDERS[number_id](s, ref), None
+    out = {"id": d.id, "title": d.title, "summary": d.summary, "unit": d.unit, "currency": t.currency, "value": t.value,
+           "subject": t.subject, "missing": list(t.missing), "asOf": s.as_of.isoformat(),
+           "modelVersion": settings.model_version, "calcVersion": CALC_VERSION,
+           "formula": d.formula, "sources": list(d.sources), "how": list(d.how) if t.missing else [],
+           "inputs": t.inputs or [], "steps": t.steps or [], "notes": t.notes or []}
+    if lg is not None:
+        out["log"] = lg.tree()
+    return out

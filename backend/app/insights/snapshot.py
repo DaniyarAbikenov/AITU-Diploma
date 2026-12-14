@@ -8,8 +8,9 @@ from functools import cached_property
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import calclog
 from app.core.config import as_of as app_today
-from app.core.money import to_minor
+from app.core.money import to_major, to_minor
 from app.models import (
     Account,
     AccountCheckpoint,
@@ -395,7 +396,67 @@ class Snapshot:
     @cached_property
     def sts(self) -> sts_svc.SafeToSpend | None:
         if self.liquid_minor is None:
+            calclog.step("safe_daily", None, note="нет текущих счетов с известным остатком: лимит не считается")
             return None
-        return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
-                               [i.day_of_month for i in self.confirmed_incomes], self.sts_monthly(), self.sts_one_off(),
-                               self.need_on if self.needs else None)
+        with calclog.group("safe_to_spend", note="services/safe_to_spend.compute") as g:
+            if calclog.on():
+                self._log_sts_inputs()
+            st = sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
+                                 [i.day_of_month for i in self.confirmed_incomes], self.sts_monthly(), self.sts_one_off(),
+                                 self.need_on if self.needs else None)
+            if calclog.on():
+                self._log_sts_result(st)
+            g["output"] = to_major(st.safe_daily_minor)
+        return st
+
+    # ---- calculation log of the limit (core/calclog.py): only when a log is collected, never otherwise
+    def checkpoint_source(self, a: Account) -> str:
+        cp = self.checkpoints.get(a.id)
+        return "statement" if cp is not None and cp.source == "statement" else "manual"
+
+    def _log_sts_inputs(self) -> None:
+        accs = [a for a in self.usable_accounts if acc_svc.is_liquid(a, self.goal_account_ids)]
+        rates = {a.currency: fx.factor(self.db, a.currency) for a in accs if a.currency != "KZT"}
+        calclog.step("liquid", to_major(self.liquid_minor), inputs={
+            f"{a.bank} · {a.name} (#{a.id})": calclog.inp(
+                {"kzt": to_major(self.available_kzt_minor(a)), "currency": a.currency, "kind": a.kind,
+                 "asOf": cp.as_of if (cp := self.checkpoints.get(a.id)) else None},
+                self.checkpoint_source(a)) for a in accs},
+            fx=rates or None, note="доступные деньги текущих счетов, наличных и свободных депозитов")
+        calclog.step("protected", to_major(self.protected_minor), inputs={
+            "buffer": calclog.inp(to_major(int(self.th.bufferMinor)), "manual"),
+            "allocations": calclog.inp(to_major(self.protected_minor - int(self.th.bufferMinor)), "confirmed")},
+            rules=["подтверждённые распределения выплат (AllocationRule → IncomeAllocation) до отметки «сделано»"])
+        calclog.step("free", to_major(self.liquid_minor - self.protected_minor), note="liquid − protected")
+        calclog.step("incomes", [i.day_of_month for i in self.confirmed_incomes], inputs={
+            f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month}, "confirmed") for i in self.confirmed_incomes},
+            note="граница горизонта — день перед ближайшей подтверждённой выплатой после сегодня")
+        calclog.step("needs", None, inputs={
+            f"{n.name} (#{n.id})": calclog.inp({"amount": to_major(n.amount_minor), "period": n.period,
+                                                "covered": self._covered(n)}, "manual") for n in self.needs},
+            rules=["нужда, уже входящая в платёж или плановую статью (covered_by), не вычитается второй раз"])
+        calclog.step("planned", None, inputs={
+            f"{p.name} (#{p.id})": calclog.inp({"left": to_major(self.planned_left_minor(p)), "due": p.due_on,
+                                                "repeat": p.repeat, "mandatory": p.mandatory, "movable": p.movable,
+                                                "currency": p.currency}, "manual")
+            for p in self.planned if p.direction == "expense"},
+            fx={p.currency: fx.factor(self.db, p.currency) for p in self.planned if p.currency != "KZT"} or None)
+        strategy = getattr(self.user, "spend_strategy", None)
+        if strategy:
+            calclog.step("strategy", strategy, source="manual", note="стратегия трат считается поверх лимита и его не меняет")
+
+    def _log_sts_result(self, st: sts_svc.SafeToSpend) -> None:
+        calclog.step("horizon", {"days": st.days, "until": st.until, "kind": st.horizon, "nextIncome": st.next_income})
+        calclog.step("payments", to_major(st.committed_minor), inputs={
+            f"{p.name} [{p.ref}]": calclog.inp({"due": p.due, "amount": to_major(p.amount_minor)},
+                                               "confirmed" if p.ref.startswith("ob_") else "manual") for p in st.payments})
+        calclog.step("needs_total", to_major(st.needs_minor))
+        calclog.step("due_by_day", [to_major(x) for x in st.due], note="всё, что наступает в каждый день горизонта")
+        tight = sts_svc.tightest_day(self.liquid_minor - self.protected_minor, st.due)
+        if tight is not None:
+            i, left = tight
+            calclog.step("tightest_day", {"date": self.as_of + timedelta(days=i), "day": i + 1, "left": to_major(left),
+                                          "perDay": to_major(max(0, left) // (i + 1))},
+                         note="min F(d)/d; округление вниз до целого тенге")
+        calclog.step("deficit", to_major(st.deficit_minor), inputs={"firstDeficitDay": calclog.inp(st.first_deficit_day)})
+        calclog.step("safe_daily", to_major(st.safe_daily_minor), note="floor(max(0, min F(d)/d)) до целого тенге")

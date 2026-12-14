@@ -1,5 +1,6 @@
 // API contract types (mirror of architecture.md §5). Amounts are in tenge (major units) for the UI;
 // when docs/openapi.json lands, replace this file with generated types (openapi-typescript).
+import type { CalcLogTree } from "@/lib/calc-log";
 
 export type Status = "ok" | "warn" | "risk";
 
@@ -406,6 +407,8 @@ export interface Explain {
   id: string; title: string; summary: string; unit: "money" | "days" | "months" | "points" | "percent"; currency: string; value: number | null; subject: string | null;
   missing: string[]; how: string[]; asOf: string; modelVersion: string; calcVersion: string; formula: string; sources: string[];
   inputs: ExplainInput[]; steps: ExplainStep[]; notes: string[];
+  /** Calculation log: only with `?log=1` and only outside production (lib/calc-log.ts). */
+  log?: CalcLogTree;
 }
 
 /** Property of the user (backend/app/stress). Amounts in tenge. */

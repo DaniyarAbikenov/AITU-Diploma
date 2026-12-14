@@ -184,7 +184,10 @@ export const api = {
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
   setSpendStrategy: (strategy: T.SpendStrategyId | null) =>
     call("/money-plan/strategy", () => m.setSpendStrategy(strategy), body("PUT", { strategy })),
-  explain: (id: string, ref?: string | null) => call<T.Explain>(`/explain/${id}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`, () => m.explain(id)),
+  explain: (id: string, ref?: string | null, log = false) => {
+    const qs = [ref ? `ref=${encodeURIComponent(ref)}` : "", log ? "log=1" : ""].filter(Boolean).join("&");
+    return call<T.Explain>(`/explain/${id}${qs ? `?${qs}` : ""}`, () => m.explain(id));
+  },
   path: () => call<T.PathState>("/path", () => m.pathState()),
   syncPath: () => call<T.PathSync>("/path/sync", () => m.pathSync(), { method: "POST" }),
   setCompanionHidden: (companionHidden: boolean) => call<T.PathState>("/path/settings", () => m.pathHide(companionHidden), body("PATCH", { companionHidden })),
@@ -292,7 +295,8 @@ export const q = {
   planBasis: (month?: string) => queryOptions({ queryKey: ["moneyPlan", "basis", month ?? ""], queryFn: () => api.planBasis(month) }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan }),
   path: queryOptions({ queryKey: ["path"], queryFn: api.path }),
-  explain: (id: string, ref?: string | null) => queryOptions({ queryKey: ["explain", id, ref ?? ""], queryFn: () => api.explain(id, ref), retry: false }),
+  explain: (id: string, ref?: string | null, log = false) =>
+    queryOptions({ queryKey: ["explain", id, ref ?? "", log], queryFn: () => api.explain(id, ref, log), retry: false }),
   allocationRules: queryOptions({ queryKey: ["moneyPlan", "rules"], queryFn: api.allocationRules }),
   incomeAllocations: queryOptions({ queryKey: ["moneyPlan", "income"], queryFn: api.incomeAllocations }),
   insightSettings: queryOptions({ queryKey: ["insightSettings"], queryFn: api.insightSettings }),
