@@ -12,6 +12,7 @@ import { DEMO_DATE, NAV_MODEL, goalMonths } from "@/lib/navigator";
 import { Field } from "./shared";
 import { money, type DemoTabProps, type Modal } from "./model";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
 
 export function NavigatorDialog({
   s,
@@ -87,10 +88,10 @@ export function NavigatorDialog({
           >
             <label className="nav-field">
               Тип
-              <select name="kind" defaultValue={modal.entry?.kind ?? "expense"}>
+              <Select name="kind" defaultValue={modal.entry?.kind ?? "expense"}>
                 <option value="expense">Расход</option>
                 <option value="income">Доход</option>
-              </select>
+              </Select>
             </label>
             <Field
               name="name"
@@ -102,11 +103,11 @@ export function NavigatorDialog({
             <Field name="amount" label="Сумма, ₸" defaultValue={modal.entry?.amount} />
             <label className="nav-field">
               Категория
-              <select name="category" defaultValue={modal.entry?.category ?? "Продукты"}>
+              <Select name="category" defaultValue={modal.entry?.category ?? "Продукты"}>
                 {["Продукты", "Кафе", "Транспорт", "Дом", "Другое", "Доход"].map((x) => (
                   <option key={x}>{x}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="nav-field">
               Дата

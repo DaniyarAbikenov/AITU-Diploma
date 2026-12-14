@@ -57,7 +57,7 @@ export function SessionsPanel() {
                   className="nav-secondary"
                   disabled={end.isPending}
                   aria-label={`${t.sessionEnd}: ${s.device ?? t.sessionUnknown}`}
-                  onClick={() => confirmed(t.sessionEndConfirm) && end.mutate(s.id)}
+                  onClick={async () => (await confirmed(t.sessionEndConfirm)) && end.mutate(s.id)}
                 >
                   {t.sessionEnd}
                 </button>
@@ -71,7 +71,7 @@ export function SessionsPanel() {
           <button
             className="nav-secondary"
             disabled={others.isPending}
-            onClick={() => confirmed(t.endOthersConfirm) && others.mutate()}
+            onClick={async () => (await confirmed(t.endOthersConfirm)) && others.mutate()}
           >
             <ShieldOff size={16} /> {t.endOthers}
           </button>
@@ -79,7 +79,7 @@ export function SessionsPanel() {
         <button
           className="nav-secondary nav-danger"
           disabled={all.isPending}
-          onClick={() => confirmed(t.endAllConfirm) && all.mutate()}
+          onClick={async () => (await confirmed(t.endAllConfirm)) && all.mutate()}
         >
           <LogOut size={16} /> {t.endAll}
         </button>

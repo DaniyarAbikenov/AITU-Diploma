@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { accounts, db } from "@/api/mock";
 import { signIn as authSignIn, signOut } from "@/lib/auth";
+import { choose } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -61,7 +62,9 @@ describe("Navigator modes (FR-01)", () => {
     ).toBeInTheDocument();
     expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
     // mock accounts are not confirmed yet: no Safe-to-Spend, a reason and a way to fix it instead
-    expect(screen.getAllByText(/Нет текущих счетов или свободных депозитов с известным остатком/).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Нет текущих счетов или свободных депозитов с известным остатком/).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText(/Индекс не показываем/)).toBeInTheDocument();
     expect(screen.queryByText(/Алия|в этом демо/i)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Цели" })[0]);
@@ -89,11 +92,13 @@ describe("Navigator modes (FR-01)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /Профиль/ })[0]);
     fireEvent.click(await screen.findByRole("tab", { name: "Финансовые параметры" }));
     const kind = await screen.findByLabelText("Тип счёта: Kaspi Gold");
-    fireEvent.change(kind, { target: { value: "current" } });
+    choose(kind, "current");
     await waitFor(() => expect(accounts[0].kind).toBe("current"));
     const row = kind.closest(".nav-live-row") as HTMLElement;
     await waitFor(() =>
-      expect(within(row).getByRole("button", { name: "Подтвердить счёт" })).not.toHaveAttribute("aria-disabled"),
+      expect(within(row).getByRole("button", { name: "Подтвердить счёт" })).not.toHaveAttribute(
+        "aria-disabled",
+      ),
     );
     fireEvent.click(within(row).getByRole("button", { name: "Подтвердить счёт" }));
     await waitFor(() => expect(accounts[0].confirmed).toBe(true));
@@ -119,7 +124,9 @@ describe("Navigator modes (FR-01)", () => {
     await signIn();
     show();
     // «Долги» were folded into «Платежи и доходы» (SoT-018): the old address opens it
-    expect(screen.getByRole("button", { name: "Платежи и доходы", current: "page" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Платежи и доходы", current: "page" }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("Доля дохода на долги (КДН)")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /Операции/ })[0]);
     // categories, their rules and the operations to check live in one window with tabs
@@ -130,7 +137,9 @@ describe("Navigator modes (FR-01)", () => {
   it("demo mode opens a folded view's new place", async () => {
     window.history.pushState({}, "", "/navigator?tab=macro&mode=demo");
     show();
-    expect(await screen.findByRole("button", { name: "Прогноз и решения", current: "page" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Прогноз и решения", current: "page" }),
+    ).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });
   it("shows no debt-to-income percentage for a month without usable income", async () => {

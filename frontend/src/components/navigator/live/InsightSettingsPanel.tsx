@@ -5,6 +5,7 @@ import { ru } from "@/i18n/ru";
 import { Panel } from "../shared";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
+import { NumberInput } from "@/components/ui/number-input";
 
 const t = ru.insightSettings;
 const fmt = (v: number, unit: string) =>
@@ -49,9 +50,8 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
                 placeholder={t.default(fmt(x.default, x.unit))}
               />
             ) : (
-              <input
+              <NumberInput
                 name={x.key}
-                type="number"
                 min={0}
                 step={1}
                 defaultValue={

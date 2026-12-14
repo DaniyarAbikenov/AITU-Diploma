@@ -188,7 +188,9 @@ export function MatchRules({
             <button
               className="nav-text-button"
               disabled={remove.isPending}
-              onClick={() => confirmed(t.deleteConfirm(r.pattern)) && remove.mutate(r.id)}
+              onClick={async () =>
+                (await confirmed(t.deleteConfirm(r.pattern))) && remove.mutate(r.id)
+              }
             >
               {t.remove}
             </button>

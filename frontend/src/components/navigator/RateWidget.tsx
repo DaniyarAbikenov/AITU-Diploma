@@ -13,6 +13,7 @@ import { ru } from "@/i18n/ru";
 import { convert, formatDay, rateMap } from "@/lib/navigator-live";
 import { pickedCurrencies, RATE_WIDGET_KEY, togglePicked } from "@/lib/rate-widget";
 import { moneyIn } from "./model";
+import { Select } from "@/components/ui/select";
 
 const t = ru.fx;
 
@@ -108,19 +109,19 @@ function Calculator({ from: start }: { from: string }) {
       </label>
       <label className="nav-field">
         {t.from}
-        <select value={from} onChange={(e) => setFrom(e.target.value)}>
+        <Select value={from} onChange={(e) => setFrom(e.target.value)}>
           {currencies.map((c) => (
             <option key={c}>{c}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="nav-field">
         {t.to}
-        <select value={to} onChange={(e) => setTo(e.target.value)}>
+        <Select value={to} onChange={(e) => setTo(e.target.value)}>
           {currencies.map((c) => (
             <option key={c}>{c}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <button
         type="button"

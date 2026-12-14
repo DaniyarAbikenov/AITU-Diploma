@@ -53,12 +53,12 @@ export function SecurityPanel({ email }: { email: string }) {
           <form
             className="nav-form"
             key={form}
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const current = String(f.get("current"));
               if (form === "password") password.mutate({ current, next: String(f.get("next")) });
-              else if (confirmed(t.deleteConfirm)) removeAccount.mutate(current);
+              else if (await confirmed(t.deleteConfirm)) removeAccount.mutate(current);
             }}
           >
             {form === "delete" && <p className="nav-small">{t.deleteText}</p>}

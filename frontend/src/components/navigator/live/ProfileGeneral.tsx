@@ -10,6 +10,7 @@ import { FormError } from "./forms";
 import { CityPicker } from "../CityPicker";
 import { InstallButton } from "../InstallPrompt";
 import { useInstallWay } from "@/lib/pwa";
+import { Select } from "@/components/ui/select";
 
 const t = ru.live.profile;
 const p = ru.prof;
@@ -69,20 +70,18 @@ export function Avatar({ me, size = 72 }: { me: Pick<User, "name" | "avatar">; s
       style={{ width: size, height: size }}
     />
   ) : (
-    <span className="nav-avatar nav-avatar-initials" style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className="nav-avatar nav-avatar-initials"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
       {(me.name.trim()[0] ?? "?").toUpperCase()}
     </span>
   );
 }
 
 /** Who the person is: photo, name, contacts, language, city and time zone. */
-export function GeneralSection({
-  me,
-  notify,
-}: {
-  me: User;
-  notify: (m: string) => void;
-}) {
+export function GeneralSection({ me, notify }: { me: User; notify: (m: string) => void }) {
   const qc = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
   const [city, setCity] = useState(me.city);
@@ -181,24 +180,24 @@ export function GeneralSection({
           </label>
           <label className="nav-field">
             {p.language}
-            <select name="language" defaultValue={me.language ?? "ru"}>
+            <Select name="language" defaultValue={me.language ?? "ru"}>
               {LANGS.map((l) => (
                 <option key={l} value={l}>
                   {p.languages[l]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="nav-field">
             <CityPicker name="city" value={city} onChange={setCity} />
           </div>
           <label className="nav-field">
             {t.timezone}
-            <select name="timezone" defaultValue={me.timezone ?? "Asia/Almaty"}>
+            <Select name="timezone" defaultValue={me.timezone ?? "Asia/Almaty"}>
               {[...new Set([me.timezone ?? "Asia/Almaty", ...ZONES])].map((z) => (
                 <option key={z}>{z}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <button className="nav-primary" disabled={save.isPending}>
             {ru.common.save}
@@ -224,4 +223,3 @@ function InstallPanel() {
     </Panel>
   );
 }
-

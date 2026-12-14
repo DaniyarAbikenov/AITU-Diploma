@@ -16,6 +16,7 @@ import { accountTypeLabel } from "./account-label";
 import { confirmed } from "./hooks";
 import { TopupProposal } from "./TopupProposal";
 import type { LiveProps } from "./types";
+import { Select } from "@/components/ui/select";
 
 const t = ru.imp;
 /** The bank is detected on the server from each file; no hint is sent. */
@@ -266,7 +267,7 @@ export function ImportPanel({
                 <button
                   className="nav-text-button"
                   type="button"
-                  onClick={() => confirmed(t.syntheticConfirm) && demo.mutate()}
+                  onClick={async () => (await confirmed(t.syntheticConfirm)) && demo.mutate()}
                 >
                   {t.synthetic}
                 </button>
@@ -395,7 +396,7 @@ function ItemBody({
       )}
       <label className="nav-field">
         {t.target}
-        <select value={item.target} disabled={locked} onChange={(e) => setTarget(e.target.value)}>
+        <Select value={item.target} disabled={locked} onChange={(e) => setTarget(e.target.value)}>
           {p.accounts.map((a) => {
             const type = typeOf(a.id);
             return (
@@ -407,7 +408,7 @@ function ItemBody({
             );
           })}
           <option value="new">{t.newAccount}</option>
-        </select>
+        </Select>
       </label>
       <p className={p.matchedBy === "number" ? "nav-small" : "nav-warning"}>
         {p.matchedBy === "number" ? t.byNumber : p.matchedBy === "name" ? t.byName : t.noMatch}

@@ -6,6 +6,7 @@ import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
 import { getSession, signIn, signOut } from "@/lib/auth";
 import { parseTarget } from "./url-state";
+import { choose, optionTexts } from "@/test/choose";
 
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
@@ -114,12 +115,12 @@ describe("operations", () => {
   it("opens with the filter from the address already chosen", async () => {
     await open("/navigator?tab=transactions&kind=transfers&month=all");
     expect(await screen.findByText("Перевод pa")).toBeInTheDocument();
-    expect(screen.getByLabelText("Тип")).toHaveValue("transfers");
-    expect(screen.getByLabelText("Месяц")).toHaveValue("all");
+    expect(screen.getByLabelText("Тип")).toHaveAttribute("value", "transfers");
+    expect(screen.getByLabelText("Месяц")).toHaveAttribute("value", "all");
     // an ordinary purchase is not a transfer
     expect(document.querySelector(".nv-ops")?.textContent).not.toContain("Glovo");
     // choosing another filter is written back to the address
-    fireEvent.change(screen.getByLabelText("Тип"), { target: { value: "" } });
+    choose(screen.getByLabelText("Тип"), "");
     expect(window.location.search).not.toContain("kind=");
   });
   it("shows only operations with an unconfirmed category when asked by the address", async () => {
@@ -153,11 +154,21 @@ describe("operations", () => {
     try {
       await open("/navigator?tab=transactions");
       fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
-      const select = await screen.findByLabelText(/Категория: Неясный магазин 2/, {}, { timeout: 4000 });
-      expect(screen.queryByRole("button", { name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/ })).toBeNull();
+      const select = await screen.findByLabelText(
+        /Категория: Неясный магазин 2/,
+        {},
+        { timeout: 4000 },
+      );
+      expect(
+        screen.queryByRole("button", {
+          name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/,
+        }),
+      ).toBeNull();
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      fireEvent.change(select, { target: { value: "food" } });
-      const apply = await screen.findByRole("button", { name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/ });
+      choose(select, "food");
+      const apply = await screen.findByRole("button", {
+        name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/,
+      });
       const toast = apply.closest(".nv-toast-stack") as HTMLElement;
       expect(toast).not.toBeNull();
       // hovering holds it
@@ -167,7 +178,11 @@ describe("operations", () => {
       fireEvent.mouseLeave(toast);
       vi.advanceTimersByTime(5100);
       await waitFor(() =>
-        expect(screen.queryByRole("button", { name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/ })).toBeNull(),
+        expect(
+          screen.queryByRole("button", {
+            name: /Применить категорию .* ко всем операциям «Неясный магазин 2»/,
+          }),
+        ).toBeNull(),
       );
     } finally {
       vi.useRealTimers();
@@ -182,7 +197,10 @@ describe("operations", () => {
       return real(month);
     });
     await open("/navigator?tab=transactions&month=all");
-    const heading = await screen.findByRole("heading", { name: /расходы по категориям против прошлого месяца/, hidden: true });
+    const heading = await screen.findByRole("heading", {
+      name: /расходы по категориям против прошлого месяца/,
+      hidden: true,
+    });
     expect(heading.textContent).not.toMatch(/Invalid|undefined/);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m))).toBe(true);
@@ -192,9 +210,7 @@ describe("operations", () => {
     await open("/navigator?tab=transactions");
     fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
     const select = await screen.findByLabelText("Счёт");
-    const options = within(select)
-      .getAllByRole("option")
-      .map((o) => o.textContent);
+    const options = optionTexts(select);
     expect(options.some((t) => t?.includes("обычный счёт"))).toBe(true);
     expect(options.some((t) => t?.includes("депозит"))).toBe(true);
   });

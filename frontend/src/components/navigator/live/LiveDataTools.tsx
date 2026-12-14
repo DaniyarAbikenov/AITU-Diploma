@@ -15,6 +15,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { Select } from "@/components/ui/select";
 
 const t = ru.tools;
 
@@ -265,7 +266,7 @@ function ReviewRow({
       </div>
       <label className="nav-field">
         {ru.crud.tx.category}
-        <select
+        <Select
           value={cat}
           aria-label={`${ru.crud.tx.category}: ${tx.merchant}`}
           onChange={(e) => {
@@ -281,7 +282,7 @@ function ReviewRow({
                 {c.name}
               </option>
             ))}
-        </select>
+        </Select>
       </label>
       <button
         className="nav-secondary"
@@ -474,7 +475,9 @@ export function RulesPanel({ notify, bare }: { notify: (m: string) => void; bare
                 className="nav-text-button"
                 aria-label={`${t.ruleDelete}: ${r.merchant}`}
                 disabled={del.isPending}
-                onClick={() => confirmed(t.ruleDeleteConfirm(r.merchant)) && del.mutate(r.id)}
+                onClick={async () =>
+                  (await confirmed(t.ruleDeleteConfirm(r.merchant))) && del.mutate(r.id)
+                }
               >
                 <Trash2 size={16} /> {ru.common.delete}
               </button>
@@ -610,13 +613,13 @@ export function TransferPairsPanel({ notify }: { notify: (m: string) => void }) 
             </div>
             <label className="nav-field">
               {ru.dep.transferTo}
-              <select name="in">
+              <Select name="in">
                 {c.inIds.map((id) => (
                   <option key={id} value={id}>
                     {label(id)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <button className="nav-secondary" disabled={link.isPending}>
               {ru.dep.link}

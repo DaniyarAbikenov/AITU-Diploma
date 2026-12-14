@@ -1,0 +1,159 @@
+/* Checkboxes, radios, the slider, fold-out blocks and the search field are drawn by the app, not by the browser:
+   `appearance: none` switches the browser's chrome off and these rules draw the same control in every browser.
+   (Drop-down lists, dates, numbers, files and confirmations have their own components in components/ui.) */
+:is(.navigator, .adm-wrap) input:is([type="checkbox"], [type="radio"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--nv-control);
+  border-radius: 6px;
+  background: var(--nv-surface);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+:is(.navigator, .adm-wrap) input[type="radio"] {
+  border-radius: 50%;
+}
+:is(.navigator, .adm-wrap) input:is([type="checkbox"], [type="radio"]):hover:not(:disabled) {
+  border-color: var(--nv-deep);
+}
+:is(.navigator, .adm-wrap) input[type="checkbox"]:checked {
+  border-color: var(--nv-deep);
+  background: var(--nv-deep)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 16px 16px no-repeat;
+}
+:is(.navigator, .adm-wrap) input[type="checkbox"]:indeterminate {
+  border-color: var(--nv-deep);
+  background: linear-gradient(var(--nv-on-deep), var(--nv-on-deep)) center / 10px 2px no-repeat
+    var(--nv-deep);
+}
+:is(.navigator, .adm-wrap) input[type="radio"]:checked {
+  border-color: var(--nv-deep);
+  background: radial-gradient(circle, var(--nv-deep) 0 5px, var(--nv-surface) 5.5px);
+}
+:is(.navigator, .adm-wrap) input:is([type="checkbox"], [type="radio"]):focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+:is(.navigator, .adm-wrap) input:is([type="checkbox"], [type="radio"]):disabled {
+  border-color: var(--nv-line);
+  background-color: var(--nv-inset);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* the slider: a thin track filled up to the thumb is not possible in every browser, so track and thumb only */
+:is(.navigator, .adm-wrap) input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+:is(.navigator, .adm-wrap) input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--nv-track);
+}
+:is(.navigator, .adm-wrap) input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--nv-track);
+}
+:is(.navigator, .adm-wrap) input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--nv-deep);
+}
+:is(.navigator, .adm-wrap) input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 2px solid var(--nv-surface);
+  border-radius: 50%;
+  background: var(--nv-deep);
+  box-shadow: 0 1px 4px var(--nv-shadow);
+}
+:is(.navigator, .adm-wrap) input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--nv-surface);
+  border-radius: 50%;
+  background: var(--nv-deep);
+  box-shadow: 0 1px 4px var(--nv-shadow);
+}
+:is(.navigator, .adm-wrap) input[type="range"]:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+
+/* fold-out blocks: one chevron instead of each browser's own triangle */
+:is(.navigator, .adm-wrap) summary {
+  list-style: none;
+  cursor: pointer;
+}
+:is(.navigator, .adm-wrap) summary::-webkit-details-marker {
+  display: none;
+}
+:is(.navigator, .adm-wrap) summary::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 10px 2px 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+  opacity: 0.7;
+}
+:is(.navigator, .adm-wrap) details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+/* the search field: no browser clear cross or magnifier */
+:is(.navigator, .adm-wrap) input[type="search"]::-webkit-search-cancel-button,
+:is(.navigator, .adm-wrap) input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/* the file field (components/ui/file-input.tsx) */
+.ui-file {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.ui-file-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nv-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the yes/no window (components/ui/confirm-dialog.tsx) */
+[data-dialog].nav-dialog.nav-confirm {
+  max-width: 440px !important;
+}
+.nav-confirm .nav-confirm-text {
+  margin: 4px 0 8px;
+  white-space: pre-line;
+}

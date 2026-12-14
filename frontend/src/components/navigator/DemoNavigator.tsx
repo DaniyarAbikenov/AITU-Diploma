@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Compass, Plus } from "lucide-react";
 import { ru } from "@/i18n/ru";
+import { askConfirm } from "@/components/ui/confirm-dialog";
 import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { navMetrics, type NavigatorAction, type NavigatorState } from "@/lib/navigator";
@@ -107,8 +108,9 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           <p role="alert">{query.error?.message}</p>
           <button onClick={() => query.refetch()}>Повторить</button>
           <button
-            onClick={() => {
-              if (window.confirm("Сбросить сохранённые данные только этого демо?")) reset.mutate();
+            onClick={async () => {
+              if (await askConfirm("Сбросить сохранённые данные только этого демо?"))
+                reset.mutate();
             }}
           >
             Восстановить демоданные

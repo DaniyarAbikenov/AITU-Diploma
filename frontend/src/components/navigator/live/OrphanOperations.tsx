@@ -8,6 +8,7 @@ import { accountLabel } from "./account-label";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
 import { IconAction } from "./IconAction";
+import { Select } from "@/components/ui/select";
 
 const t = ru.accountDelete;
 
@@ -41,13 +42,13 @@ export function OrphanOperations({
         <div className="nav-actions">
           <label className="nav-field">
             {t.attachTo}
-            <select value={target} onChange={(e) => setTo(e.target.value)}>
+            <Select value={target} onChange={(e) => setTo(e.target.value)}>
               {targets.map((a) => (
                 <option key={a.id} value={a.id}>
                   {accountLabel(a)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <IconAction
             icon={Link2}

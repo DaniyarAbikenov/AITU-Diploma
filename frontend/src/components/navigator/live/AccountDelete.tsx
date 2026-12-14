@@ -7,6 +7,7 @@ import { bankName, ru } from "@/i18n/ru";
 import { FormError, Shell } from "./forms";
 import { accountLabel } from "./account-label";
 import { useWrite } from "./hooks";
+import { Select } from "@/components/ui/select";
 
 const t = ru.accountDelete;
 type Way = "detach" | "move" | "delete";
@@ -95,13 +96,13 @@ export function AccountDeleteDialog({
               {targets.length ? (
                 <label className="nav-field">
                   {t.moveTo}
-                  <select value={target} onChange={(e) => setMoveTo(e.target.value)}>
+                  <Select value={target} onChange={(e) => setMoveTo(e.target.value)}>
                     {targets.map((x) => (
                       <option key={x.id} value={x.id}>
                         {accountLabel(x)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               ) : (
                 <span className="nav-error" role="alert">

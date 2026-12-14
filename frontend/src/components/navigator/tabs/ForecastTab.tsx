@@ -2,6 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import { ForecastView } from "../ForecastView";
 import { Panel } from "../shared";
 import { money, type DemoTabProps } from "../model";
+import { Select } from "@/components/ui/select";
 
 export function ForecastTab({
   s,
@@ -26,11 +27,11 @@ export function ForecastTab({
         <Panel title="Соберите свой сценарий">
           <label className="nav-field">
             Горизонт прогноза
-            <select value={months} onChange={(e) => setMonths(+e.target.value)}>
+            <Select value={months} onChange={(e) => setMonths(+e.target.value)}>
               <option value={6}>6 месяцев</option>
               <option value={12}>12 месяцев</option>
               <option value={24}>24 месяца</option>
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             Без дохода: {lost} мес.

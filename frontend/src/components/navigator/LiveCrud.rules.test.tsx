@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/api/client";
 import { db } from "@/api/mock";
 import { dialog, open, openPayments, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { choose, optionTexts } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -37,7 +38,7 @@ describe("amount rules", () => {
     );
     const d = within(dialog());
     fireEvent.click(d.getByRole("button", { name: "Рассчитывать по правилу" }));
-    fireEvent.change(d.getByLabelText("Правило"), { target: { value: "formula" } });
+    choose(d.getByLabelText("Правило"), "formula");
     fireEvent.change(d.getByLabelText("Формула"), { target: { value: "5000 # days" } });
     expect(await d.findByText(/Ошибка в формуле/)).toBeInTheDocument();
   });
@@ -86,14 +87,14 @@ describe("register of categories", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
-    const select = d.getByLabelText("Категория") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.text)).not.toContain("Кот");
-    fireEvent.change(select, { target: { value: "__new" } });
+    const select = d.getByLabelText("Категория");
+    expect(optionTexts(select)).not.toContain("Кот");
+    choose(select, "__new");
     fireEvent.change(d.getByLabelText("Название новой категории"), {
       target: { value: "Подарки" },
     });
     fireEvent.click(d.getByRole("button", { name: "Создать" }));
-    await waitFor(() => expect(select.selectedOptions[0]?.text).toBe("Подарки"));
+    await waitFor(() => expect(select).toHaveTextContent("Подарки"));
   });
 });
 

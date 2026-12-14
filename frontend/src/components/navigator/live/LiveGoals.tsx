@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
+import { askConfirm } from "@/components/ui/confirm-dialog";
 import { formatDate } from "@/lib/format";
 import { formatMonth } from "@/lib/navigator-live";
 import { money } from "../model";
@@ -43,8 +44,8 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
     g.plannedId ? null : (
       <button
         className="nav-text-button"
-        onClick={() => {
-          if (window.confirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
+        onClick={async () => {
+          if (await askConfirm(t.deleteConfirm(g.name))) remove.mutate(g.id);
         }}
       >
         <Trash2 size={14} /> {ru.common.delete}
@@ -141,8 +142,8 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         <button
           className="nav-text-button"
           disabled={unlink.isPending}
-          onClick={() => {
-            if (window.confirm(t.unlinkConfirm(g.accountName ?? ""))) unlink.mutate(g.id);
+          onClick={async () => {
+            if (await askConfirm(t.unlinkConfirm(g.accountName ?? ""))) unlink.mutate(g.id);
           }}
         >
           {t.unlink}

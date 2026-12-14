@@ -36,6 +36,8 @@ import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
 import { CityPicker } from "../CityPicker";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
+import { NumberInput } from "@/components/ui/number-input";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -140,7 +142,9 @@ function DevPanel() {
 /** Money settings: currency, accounts and cards, what the plan is built from, history of operations. */
 function FinanceSection({ accounts, goals, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
-  const goalOf = new Map(goals.flatMap((g) => (g.accountId ? [[g.accountId, g.name] as const] : [])));
+  const goalOf = new Map(
+    goals.flatMap((g) => (g.accountId ? [[g.accountId, g.name] as const] : [])),
+  );
   return (
     <>
       <Panel anchor="accounts" title={t.accountsTitle}>
@@ -233,7 +237,9 @@ function AccountRow({
         <KztHint a={a} />
         <CountTopups a={a} forGoal={!!goalName} notify={notify} />
         {a.kind === "deposit" && (
-          <p className="nav-small">{goalName ? ru.savings.depositForGoal : ru.savings.depositFree}</p>
+          <p className="nav-small">
+            {goalName ? ru.savings.depositForGoal : ru.savings.depositFree}
+          </p>
         )}
         {(a.frozenAmount ?? 0) > 0 && a.frozenUntil && (
           <p className="nav-small">
@@ -253,35 +259,35 @@ function AccountRow({
         )}
       </div>
       <div className="nav-row-fields">
-      <label className="nav-field">
-        {t.kind}
-        <select
-          value={a.kind ?? ""}
-          onChange={(e) => patch.mutate({ kind: e.target.value as AccountKind })}
-          aria-label={`${t.kind}: ${a.name}`}
-        >
-          {!a.kind && <option value="">{t.kindRequired}</option>}
-          {KINDS.map((k) => (
-            <option key={k} value={k}>
-              {ru.accountKind[k]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="nav-field">
-        {ru.fx.currency}
-        <select
-          value={a.currency}
-          onChange={(e) => patch.mutate({ currency: e.target.value as AccountCurrency })}
-          aria-label={`${ru.fx.currency}: ${a.name}`}
-        >
-          {CURRENCIES.map((c) => (
-            <option key={c} value={c}>
-              {ru.fx.currencies[c]}
-            </option>
-          ))}
-        </select>
-      </label>
+        <label className="nav-field">
+          {t.kind}
+          <Select
+            value={a.kind ?? ""}
+            onChange={(e) => patch.mutate({ kind: e.target.value as AccountKind })}
+            aria-label={`${t.kind}: ${a.name}`}
+          >
+            {!a.kind && <option value="">{t.kindRequired}</option>}
+            {KINDS.map((k) => (
+              <option key={k} value={k}>
+                {ru.accountKind[k]}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="nav-field">
+          {ru.fx.currency}
+          <Select
+            value={a.currency}
+            onChange={(e) => patch.mutate({ currency: e.target.value as AccountCurrency })}
+            aria-label={`${ru.fx.currency}: ${a.name}`}
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {ru.fx.currencies[c]}
+              </option>
+            ))}
+          </Select>
+        </label>
       </div>
       <div className="nav-actions nav-account-actions">
         {!a.confirmed && (
@@ -423,13 +429,13 @@ function MoveOperations({
       <div className="nav-actions">
         <label className="nav-field">
           {ru.imp.moveTo}
-          <select value={to} onChange={(e) => setTo(e.target.value)}>
+          <Select value={to} onChange={(e) => setTo(e.target.value)}>
             {others.map((x) => (
               <option key={x.id} value={x.id}>
                 {bankName(x.bank)} · {x.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <IconAction
           icon={Check}
@@ -437,7 +443,9 @@ function MoveOperations({
           label={ru.accountIcons.moveRun}
           tip={ru.imp.moveTitle}
           disabled={!to || move.isPending}
-          onClick={() => confirmed(ru.imp.moveConfirm(a.name, name(to))) && move.mutate(to)}
+          onClick={async () =>
+            (await confirmed(ru.imp.moveConfirm(a.name, name(to)))) && move.mutate(to)
+          }
         />
       </div>
       <FormError error={move.error} />
@@ -480,9 +488,8 @@ function AvailabilityFields({ a }: { a?: Account }) {
       </label>
       <label className="nav-field">
         {ru.dep.rate}
-        <input
+        <NumberInput
           name="interestRate"
-          type="number"
           min={0}
           max={100}
           step={0.01}
@@ -491,13 +498,13 @@ function AvailabilityFields({ a }: { a?: Account }) {
       </label>
       <label className="nav-field">
         {ru.dep.earlyField}
-        <select name="earlyWithdrawal" defaultValue={a?.earlyWithdrawal ?? ""}>
+        <Select name="earlyWithdrawal" defaultValue={a?.earlyWithdrawal ?? ""}>
           {Object.entries(ru.dep.earlyOptions).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </>
   );
@@ -577,23 +584,23 @@ export function NewAccount({
       </label>
       <label className="nav-field">
         {t.kind}
-        <select name="kind" defaultValue="current">
+        <Select name="kind" defaultValue="current">
           {KINDS.map((k) => (
             <option key={k} value={k}>
               {ru.accountKind[k]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="nav-field">
         {ru.fx.currency}
-        <select name="currency" defaultValue="KZT">
+        <Select name="currency" defaultValue="KZT">
           {CURRENCIES.map((c) => (
             <option key={c} value={c}>
               {ru.fx.currencies[c]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="nav-field">
         {ru.fx.amountInAccount}

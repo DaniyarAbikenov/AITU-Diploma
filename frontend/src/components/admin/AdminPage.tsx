@@ -9,6 +9,8 @@ import { Monitor } from "./Monitor";
 import { UserCardPanel } from "./UserCardPanel";
 import "./admin.css";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
+import { FileInput } from "@/components/ui/file-input";
 
 const t = rolesRu.admin;
 const TABS = ["users", "monitor", "audit", "vars", "scenarios"] as const;
@@ -96,7 +98,7 @@ function Users({ admin }: { admin: boolean }) {
                   <td>{u.name}</td>
                   <td>
                     {admin ? (
-                      <select
+                      <Select
                         value={u.role}
                         aria-label={t.colRole}
                         onChange={(e) => patch.mutate({ id: u.id, role: e.target.value as Role })}
@@ -106,7 +108,7 @@ function Users({ admin }: { admin: boolean }) {
                             {rolesRu.roles[r]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     ) : (
                       rolesRu.roles[u.role]
                     )}
@@ -206,11 +208,11 @@ function Variables() {
           </label>
           <label className="nav-field">
             {t.category}
-            <select name="category" defaultValue="other">
+            <Select name="category" defaultValue="other">
               {["tax", "rate", "liquidity", "threshold", "other"].map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             {t.title2}
@@ -358,8 +360,7 @@ function Scenarios() {
     <Panel title={t.tabs.scenarios}>
       <p className="nav-small">{t.scnText}</p>
       <div className="adm-row">
-        <input
-          type="file"
+        <FileInput
           accept="application/json,.json"
           aria-label="JSON"
           onChange={(e) => {
@@ -436,25 +437,25 @@ function Audit() {
       <div className="adm-row">
         <label className="nav-field">
           {t.colUser}
-          <select value={filter.user ?? ""} onChange={(e) => set("user", e.target.value)}>
+          <Select value={filter.user ?? ""} onChange={(e) => set("user", e.target.value)}>
             <option value="">{t.allUsers}</option>
             {(users.data ?? []).map((u) => (
               <option key={u.id} value={u.id}>
                 {u.email}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="nav-field">
           {t.colAction}
-          <select value={filter.action ?? ""} onChange={(e) => set("action", e.target.value)}>
+          <Select value={filter.action ?? ""} onChange={(e) => set("action", e.target.value)}>
             <option value="">{t.allActions}</option>
             {(actions.data ?? []).map((a) => (
               <option key={a} value={a}>
                 {t.actions[a] ?? a}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="nav-field">
           {t.from}

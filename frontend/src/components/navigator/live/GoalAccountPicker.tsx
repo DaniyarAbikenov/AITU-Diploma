@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { goalAccountOptions } from "@/lib/goal-accounts";
+import { Select } from "@/components/ui/select";
 
 const t = ru.live.goals;
 
@@ -24,14 +25,14 @@ export function GoalAccountSelect({
   return (
     <label className="nav-field">
       {t.where}
-      <select name={name} value={value} onChange={(e) => onChange(e.target.value)}>
+      <Select name={name} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{t.noAccount}</option>
         {options.map((o) => (
           <option key={o.id} value={o.id} disabled={!!o.takenBy}>
             {o.takenBy ? `${o.label} — ${t.takenBy(o.takenBy)}` : o.label}
           </option>
         ))}
-      </select>
+      </Select>
       <small className="nv-hint">{accounts.length ? t.whereHint : t.noAccounts}</small>
     </label>
   );

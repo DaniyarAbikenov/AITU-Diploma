@@ -11,6 +11,7 @@ import { Missing } from "./common";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Select } from "@/components/ui/select";
 
 const t = ru.basis;
 
@@ -53,13 +54,13 @@ export function PlanBasisPanel({
     <Panel anchor="basis" title={t.title}>
       <label className="nav-field">
         {t.month}
-        <select value={month} onChange={(x) => setMonth(x.target.value)}>
+        <Select value={month} onChange={(x) => setMonth(x.target.value)}>
           {months.map((m) => (
             <option key={m} value={m}>
               {formatMonth(m)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <Field
         name={t.essential}
@@ -172,7 +173,7 @@ function Field(props: {
             {t.value(props.name)}
             <MoneyInput
               name="value"
-             
+
               min={0}
               step={1}
               required

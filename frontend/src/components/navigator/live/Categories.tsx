@@ -10,6 +10,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError, Shell } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { Select } from "@/components/ui/select";
 
 const t = ru.cats;
 
@@ -183,9 +184,10 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
                         className="nav-text-button nav-danger"
                         aria-label={`${t.remove}: ${x.name}`}
                         disabled={remove.isPending}
-                        onClick={() => {
+                        onClick={async () => {
                           if (x.used) setRemoving(x);
-                          else if (confirmed(t.removeConfirm(x.name))) remove.mutate({ id: x.id });
+                          else if (await confirmed(t.removeConfirm(x.name)))
+                            remove.mutate({ id: x.id });
                         }}
                       >
                         {t.remove}
@@ -216,7 +218,7 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
           >
             <label className="nav-field">
               {t.moveTo}
-              <select name="moveTo" defaultValue="other">
+              <Select name="moveTo" defaultValue="other">
                 {rows
                   .filter((x) => x.id !== removing.id && (!x.hidden || x.id === "other"))
                   .map((x) => (
@@ -224,7 +226,7 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
                       {x.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
             <DialogActions>
               <button className="nav-primary" disabled={remove.isPending}>

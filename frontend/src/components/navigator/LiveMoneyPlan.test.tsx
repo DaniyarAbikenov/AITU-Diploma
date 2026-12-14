@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { accounts, db } from "@/api/mock";
 import { signIn, signOut } from "@/lib/auth";
+import { choose } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -156,7 +157,7 @@ describe("needs and rules in «Платежи и доходы»", () => {
     const p = within(panel(screen.getByText("Ежедневные потребности")));
     fireEvent.change(p.getByLabelText("Сумма, ₸"), { target: { value: "5000" } });
     expect(p.getByText(/155\s000 ₸ в месяц/)).toBeInTheDocument(); // October: 31 days
-    fireEvent.change(p.getByLabelText("Период"), { target: { value: "month" } });
+    choose(p.getByLabelText("Период"), "month");
     fireEvent.change(p.getByLabelText("Сумма, ₸"), { target: { value: "62000" } });
     expect(p.getByText(/2\s000 ₸ в день/)).toBeInTheDocument();
   });

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { signIn, signOut } from "@/lib/auth";
 import { db } from "@/api/mock";
+import { choose } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -124,7 +125,7 @@ describe("operations: categories and the import in windows (mobile first)", () =
     const dialog = await screen.findByRole("dialog", { name: "Категории и правила" });
     const pick = async (merchant: string, category: string) => {
       const select = (await within(dialog).findAllByLabelText(`Категория: ${merchant}`))[0];
-      fireEvent.change(select, { target: { value: category } });
+      choose(select, category);
       await within(dialog).findByRole("button", {
         name: new RegExp(`ко всем операциям «${merchant}»`),
       });

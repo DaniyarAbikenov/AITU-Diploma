@@ -23,6 +23,7 @@ import { needsDecision } from "@/lib/regular-topup";
 import { shareProblemOf } from "@/lib/shared-file";
 import { CompareMonths, CoveragePanel, TransferPairsPanel } from "./LiveDataTools";
 import type { LiveProps } from "./types";
+import { Select } from "@/components/ui/select";
 
 const t = ru.live.transactions;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -251,15 +252,15 @@ export function LiveTransactions({
         search={{ label: t.search, value: search, onChange: setSearch }}
         filters={
           <>
-            <select aria-label={t.month} value={month} onChange={(e) => setMonth(e.target.value)}>
+            <Select aria-label={t.month} value={month} onChange={(e) => setMonth(e.target.value)}>
               <option value={ALL}>{t.allMonths}</option>
               {months.map((m) => (
                 <option key={m} value={m}>
                   {formatMonth(m)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label={t.bank}
               value={bank}
               onChange={(e) => {
@@ -273,8 +274,8 @@ export function LiveTransactions({
                   {bankName(b)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label={t.account}
               value={account}
               onChange={(e) => setAccount(e.target.value)}
@@ -287,8 +288,8 @@ export function LiveTransactions({
                     {accountLabel(a)}
                   </option>
                 ))}
-            </select>
-            <select aria-label={t.kind} value={kind} onChange={(e) => setKind(e.target.value)}>
+            </Select>
+            <Select aria-label={t.kind} value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="">{t.allKinds}</option>
               <option value="transfers">{t.kindTransfers}</option>
               {KINDS.map((k) => (
@@ -296,7 +297,7 @@ export function LiveTransactions({
                   {ru.txKind[k]}
                 </option>
               ))}
-            </select>
+            </Select>
             {review && (
               <span className="nv-chip">
                 {t.reviewOnly}

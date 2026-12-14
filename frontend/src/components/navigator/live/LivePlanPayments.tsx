@@ -19,6 +19,8 @@ import { DebtLoad } from "./DebtLoad";
 import { LiveLoans } from "./LiveLoans";
 import type { LiveProps } from "./types";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Select } from "@/components/ui/select";
+import { NumberInput } from "@/components/ui/number-input";
 
 const t = ru.live.calendar;
 
@@ -128,18 +130,18 @@ export function IncomeDialog({
           </label>
           <label className="nav-field">
             {ru.incomeKind.label}
-            <select name="kind" defaultValue={current?.kind ?? "salary"}>
+            <Select name="kind" defaultValue={current?.kind ?? "salary"}>
               {INCOME_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {ru.incomeKind[k]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <p className="nav-small">{ru.incomeKind.familyHint}</p>
           <label className="nav-field">
             {ru.scenarios.currency}
-            <select
+            <Select
               name="currency"
               value={currency}
               onChange={(e) => setPicked({ id: current?.id, currency: e.target.value as Currency })}
@@ -149,18 +151,11 @@ export function IncomeDialog({
                   {ru.scenarios.currencyName[c]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             {t.incomeDay}
-            <input
-              name="day"
-              type="number"
-              min={1}
-              max={31}
-              required
-              defaultValue={current?.dayOfMonth}
-            />
+            <NumberInput name="day" min={1} max={31} required defaultValue={current?.dayOfMonth} />
           </label>
           <label className="nav-field">
             {amountLabel(t.incomeAmount, currency)}

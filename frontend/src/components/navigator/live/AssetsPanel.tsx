@@ -12,6 +12,7 @@ import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import { MoneyInput } from "@/components/ui/money-input";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
 
 const t = ru.assets;
 const KINDS = Object.keys(t.kind) as AssetKind[];
@@ -71,13 +72,13 @@ export function AssetForm({
       </label>
       <label className="nav-field">
         {t.kindLabel}
-        <select name="kind" defaultValue={asset?.kind ?? "property"}>
+        <Select name="kind" defaultValue={asset?.kind ?? "property"}>
           {KINDS.map((k) => (
             <option key={k} value={k}>
               {t.kind[k]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="nav-field">
         {t.value}
@@ -96,7 +97,7 @@ export function AssetForm({
           {t.monthlyIncome}
           <MoneyInput
             name="monthlyIncome"
-           
+
             min={1}
             step={1}
             defaultValue={asset?.monthlyIncome ?? ""}
@@ -173,7 +174,9 @@ export function AssetRows({
               <button
                 className="nav-text-button"
                 disabled={remove.isPending}
-                onClick={() => confirmed(t.deleteConfirm(a.name)) && remove.mutate(a.id)}
+                onClick={async () =>
+                  (await confirmed(t.deleteConfirm(a.name))) && remove.mutate(a.id)
+                }
               >
                 {ru.common.delete}
               </button>

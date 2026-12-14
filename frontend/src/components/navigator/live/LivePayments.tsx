@@ -258,7 +258,9 @@ export function ObligationsPanel({
           tip={ru.paymentIcons.deleteTip}
           align="end"
           disabled={remove.isPending}
-          onClick={() => confirmed(ru.obChange.deleteConfirm(o.name)) && remove.mutate(o.id)}
+          onClick={async () =>
+            (await confirmed(ru.obChange.deleteConfirm(o.name))) && remove.mutate(o.id)
+          }
         />
       </div>
     </div>
@@ -426,7 +428,9 @@ export function IncomesPanel({
                   tip={ru.paymentIcons.deleteTip}
                   align="end"
                   disabled={remove.isPending}
-                  onClick={() => confirmed(p.deleteIncomeConfirm(i.name)) && remove.mutate(i.id)}
+                  onClick={async () =>
+                    (await confirmed(p.deleteIncomeConfirm(i.name))) && remove.mutate(i.id)
+                  }
                 />
               </div>
             </div>
@@ -543,7 +547,9 @@ export function PlannedPanel({
                     tip={ru.paymentIcons.deleteTip}
                     align="end"
                     disabled={remove.isPending}
-                    onClick={() => confirmed(p.deletePlannedConfirm(x.name)) && remove.mutate(x.id)}
+                    onClick={async () =>
+                      (await confirmed(p.deletePlannedConfirm(x.name))) && remove.mutate(x.id)
+                    }
                   />
                 </div>
               </div>

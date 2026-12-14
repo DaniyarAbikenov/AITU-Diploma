@@ -25,6 +25,8 @@ import { useOpenDay } from "../screens/day-context";
 import { Panel } from "../shared";
 import { IconAction } from "./IconAction";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
+import { NumberInput } from "@/components/ui/number-input";
 
 const t = ru.live.ideas;
 const fmt = { money, day: formatDay, percent: (v: number) => formatPercent(v) };
@@ -222,8 +224,7 @@ function IdeaFields({
   const months = (label: string) => (
     <label className="nav-field">
       {label}
-      <input
-        type="number"
+      <NumberInput
         min={1}
         max={360}
         value={d.months ?? ""}
@@ -249,7 +250,7 @@ function IdeaFields({
       <div className="nav-idea-fields">
         <label className="nav-field">
           {t.loan}
-          <select
+          <Select
             value={d.loanId ?? ""}
             onChange={(e) => onChange({ loanId: e.target.value || null })}
           >
@@ -259,19 +260,19 @@ function IdeaFields({
                 {l.debtLeft != null ? ` · ${t.debtLeft(money(l.debtLeft))}` : ` · ${t.noDebt}`}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {amount}
         {date}
         <label className="nav-field">
           {t.mode}
-          <select
+          <Select
             value={d.mode ?? "term"}
             onChange={(e) => onChange({ mode: e.target.value as "term" | "payment" })}
           >
             <option value="term">{t.modeTerm}</option>
             <option value="payment">{t.modePayment}</option>
-          </select>
+          </Select>
         </label>
       </div>
     );
@@ -288,13 +289,13 @@ function IdeaFields({
     <div className="nav-idea-fields">
       <label className="nav-field">
         {t.direction}
-        <select
+        <Select
           value={d.direction ?? "expense"}
           onChange={(e) => onChange({ direction: e.target.value as "expense" | "income" })}
         >
           <option value="expense">{d.type === "monthly" ? t.monthlyExpense : t.onceExpense}</option>
           <option value="income">{d.type === "monthly" ? t.monthlyIncome : t.onceIncome}</option>
-        </select>
+        </Select>
       </label>
       {name}
       {amount}

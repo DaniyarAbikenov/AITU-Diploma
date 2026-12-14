@@ -2,6 +2,7 @@ import { OperationsScreen } from "../screens/OperationsScreen";
 import { Progress } from "../shared";
 import { money, type DemoTabProps } from "../model";
 import { demoOpRows } from "./demo-rows";
+import { Select } from "@/components/ui/select";
 
 const BUDGETS = [
   ["Продукты", 80000],
@@ -40,7 +41,7 @@ export function TransactionsTab({
       listTitle="История операций"
       search={{ label: "Найти операцию", value: search, onChange: setSearch }}
       filters={
-        <select
+        <Select
           aria-label="Тип операции"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
@@ -49,7 +50,7 @@ export function TransactionsTab({
           <option value="expense">Расходы</option>
           <option value="income">Доходы</option>
           <option value="transfer">Переводы в цели</option>
-        </select>
+        </Select>
       }
       rows={demoOpRows(rows, open)}
       empty={{ title: "Пока нет операций", text: "Измените фильтр или добавьте первую операцию." }}

@@ -4,6 +4,7 @@ import { accounts, db } from "@/api/mock";
 import { todayIn } from "@/lib/safe-to-spend";
 import { dialog, open, openPayments, planNav, resetLiveCrudBeforeEach } from "@/test/live-crud";
 import { showMonth } from "@/lib/date-input";
+import { choose, optionTexts } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -19,17 +20,17 @@ describe("obligations and planned items", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
     const d = within(dialog());
     const kind = d.getByLabelText("Тип");
-    expect(Array.from((kind as HTMLSelectElement).options).map((o) => o.text)).toContain("Налоги");
+    expect(optionTexts(kind)).toContain("Налоги");
     const rate = () => d.queryByLabelText("Ставка по долгу, % в год (если известна)");
     const debt = () => d.queryByLabelText("Остаток долга, ₸ (если известен)");
-    fireEvent.change(kind, { target: { value: "rent" } });
+    choose(kind, "rent");
     expect([rate(), debt()]).toEqual([null, null]);
-    fireEvent.change(kind, { target: { value: "installment" } });
+    choose(kind, "installment");
     expect([rate(), debt() === null]).toEqual([null, false]);
-    fireEvent.change(kind, { target: { value: "credit" } });
+    choose(kind, "credit");
     expect(rate()).not.toBeNull();
     expect(debt()).not.toBeNull();
-    fireEvent.change(kind, { target: { value: "utility" } });
+    choose(kind, "utility");
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "ЖКУ" } });
     fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));
     fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));

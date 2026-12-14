@@ -16,10 +16,16 @@ import appCss from "../styles.css?url";
 import { useSession } from "@/lib/auth";
 import { AnalyticsGate } from "@/components/AnalyticsGate";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
-import { listenForInstall, noteScreenChange, registerServiceWorker, reloadOnStaleParts } from "@/lib/pwa";
+import {
+  listenForInstall,
+  noteScreenChange,
+  registerServiceWorker,
+  reloadOnStaleParts,
+} from "@/lib/pwa";
 import { screenKey } from "@/lib/silent-update";
 import { InstallNudge } from "@/components/navigator/InstallPrompt";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
+import { ConfirmHost } from "@/components/ui/confirm-dialog";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { reportError, watchErrors } from "@/lib/error-report";
 
@@ -176,6 +182,7 @@ function RootComponent() {
         <InstallNudge />
       </div>
       <AnalyticsGate />
+      <ConfirmHost />
       <ScreenWatch />
     </QueryClientProvider>
   );

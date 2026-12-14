@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
 import { dialog, open, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { choose, optionTexts, optionValues } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -51,8 +52,8 @@ describe("goals", () => {
     const before = goal.saved;
     fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
     let d = within(dialog());
-    fireEvent.change(d.getByLabelText("Со счёта (откуда)"), { target: { value: accounts[0].id } });
-    fireEvent.change(d.getByLabelText("На счёт (куда)"), { target: { value: accounts[1].id } });
+    choose(d.getByLabelText("Со счёта (откуда)"), accounts[0].id);
+    choose(d.getByLabelText("На счёт (куда)"), accounts[1].id);
     fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "7000" } });
     fireEvent.click(d.getByRole("button", { name: "Вложить" }));
     await waitFor(() => expect(goal.saved).toBe(before + 7000));
@@ -83,9 +84,7 @@ describe("goal linked to an account", () => {
       await open("Цели");
       const before = (await screen.findAllByRole("button", { name: "Вложить" })).length;
       fireEvent.click(screen.getAllByRole("button", { name: "Привязать к счёту" })[0]);
-      fireEvent.change(screen.getByLabelText(/Где лежат деньги/), {
-        target: { value: accounts[1].id },
-      });
+      choose(screen.getByLabelText(/Где лежат деньги/), accounts[1].id);
       fireEvent.click(screen.getByRole("button", { name: "Привязать" }));
       await screen.findByText(/Остаток счёта Halyk карта/);
       expect(goal.accountId).toBe(accounts[1].id);
@@ -93,8 +92,9 @@ describe("goal linked to an account", () => {
       expect(screen.getByRole("button", { name: "Открыть счёт" })).toBeTruthy();
       // the same account is not offered to another goal
       fireEvent.click(screen.getAllByRole("button", { name: "Привязать к счёту" })[0]);
-      const option = screen.getByRole("option", { name: /Halyk карта/ }) as HTMLOptionElement;
-      expect(option.disabled).toBe(true);
+      fireEvent.click(screen.getByLabelText(/Где лежат деньги/));
+      const option = screen.getByRole("option", { name: /Halyk карта/ });
+      expect(option).toHaveAttribute("aria-disabled", "true");
       expect(option.textContent).toContain(`уже связан с целью «${goal.name}»`);
       fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
       vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -115,11 +115,11 @@ describe("savings account for goals", () => {
       await open("Цели");
       fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
       const d = within(dialog());
-      const to = d.getByLabelText("На счёт (куда)") as HTMLSelectElement;
+      const to = d.getByLabelText("На счёт (куда)") as HTMLButtonElement;
       expect(to.value).toBe(accounts[0].id);
-      expect(to.options[0].value).toBe(accounts[0].id);
-      expect(to.options[0].textContent).not.toContain("для цел");
-      expect((d.getByLabelText("Со счёта (откуда)") as HTMLSelectElement).value).toBe(
+      expect(optionValues(to)[0]).toBe(accounts[0].id);
+      expect(optionTexts(to)[0]).not.toContain("для цел");
+      expect((d.getByLabelText("Со счёта (откуда)") as HTMLButtonElement).value).toBe(
         accounts[1].id,
       );
     } finally {
@@ -136,8 +136,8 @@ describe("goal of a transfer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
     expect(d.queryByLabelText("На цель")).toBeNull();
-    fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
-    fireEvent.change(await d.findByLabelText("На цель"), { target: { value: goal.id } });
+    choose(d.getByLabelText("Тип"), "transfer_own");
+    choose(await d.findByLabelText("На цель"), goal.id);
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "1200" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
     await waitFor(() => expect(goal.saved).toBe(before + 1200));
@@ -149,13 +149,13 @@ describe("accounts of a transfer", () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
-    fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
-    const from = d.getByLabelText("Со счёта (откуда)") as HTMLSelectElement;
-    const to = d.getByLabelText("На счёт (куда)") as HTMLSelectElement;
+    choose(d.getByLabelText("Тип"), "transfer_own");
+    const from = d.getByLabelText("Со счёта (откуда)") as HTMLButtonElement;
+    const to = d.getByLabelText("На счёт (куда)") as HTMLButtonElement;
     expect(d.queryByLabelText("Описание")).toBeNull();
     const [a, b] = [from.value, to.value];
     expect(a).not.toBe(b);
-    fireEvent.change(from, { target: { value: b } });
+    choose(from, b);
     expect([from.value, to.value]).toEqual([b, a]);
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "777" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
