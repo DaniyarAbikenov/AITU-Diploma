@@ -318,8 +318,9 @@
    "total": "integer | null | number"
   },
   "CategoryHintOut": {
+   "basis": "enum(catalog,people)?",
    "categoryId": "string",
-   "share": "number"
+   "share": "null | number"
   },
   "CategoryOut": {
    "builtinName": "null | string?",

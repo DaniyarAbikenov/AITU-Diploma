@@ -21,6 +21,8 @@ export function hintText(
 ): { label: string; tip: string; name: string } | null {
   if (!tx.needsReview || !tx.hint) return null;
   const name = nameOf(tx.hint.categoryId);
+  if (tx.hint.basis === "catalog" || tx.hint.share == null)
+    return { name, label: ru.tools.hintCatalog(name), tip: ru.tools.hintCatalogTip };
   return {
     name,
     label: ru.tools.hint(name),

@@ -302,12 +302,16 @@ class MerchantRegistry(Base):
 
 
 class MerchantHintDismissal(Base):
-    """«Не то»: the person does not want the registry hint for this merchant."""
+    """The person's answer to the registry hint for a merchant: «Не то» (accepted = false, the hint is not shown
+    again) or «Принять» (accepted = true, category_id = the hinted category: choosing it is not the person's own vote,
+    the registry does not feed itself)."""
     __tablename__ = "merchant_hint_dismissals"
     __table_args__ = (UniqueConstraint("user_id", "key", name="uq_hint_dismissal"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     key: Mapped[str] = mapped_column(String(120))
+    accepted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class Obligation(Base):

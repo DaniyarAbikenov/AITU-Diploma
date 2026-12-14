@@ -1193,6 +1193,9 @@ export const ru = {
     hint: (name: string) => `Чаще всего: ${name}`,
     hintTip: (percent: number) =>
       `Так отметили около ${percent} % людей, у которых встречался этот получатель. Это подсказка: категория не изменится, пока вы её не примете.`,
+    hintCatalog: (name: string) => `Обычно это: ${name}`,
+    hintCatalogTip:
+      "Известный продавец из справочника приложения. Это подсказка: категория не изменится, пока вы её не примете.",
     hintAccept: "Принять",
     hintAcceptLabel: (name: string, merchant: string) => `Принять категорию «${name}» для «${merchant}»`,
     hintDismiss: "Не то",

@@ -157,7 +157,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
                           counterAccountId=str(other) if other else None,
                           obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
                           goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None,
-                          hint=CategoryHintOut(categoryId=h.category_id, share=h.share)
+                          hint=CategoryHintOut(categoryId=h.category_id, share=h.share, basis=h.basis)
                           if (h := (hints or {}).get(t.id)) else None)
 
 
@@ -499,10 +499,11 @@ def answer_hint(tx_id: PathId, body: TxHintIn, u: User = Depends(current_user), 
         before = _snapshot(t)
         t.category_id, t.category_source, t.needs_review, t.review_reason = hint.category_id, "user", False, None
         _audit(db, t, "update", before)
-        merchant_hints.record(db, u, t)
+        merchant_hints.answer(db, u, t, hint)
+        merchant_hints.record(db, u, t)  # takes back an earlier vote of the person: the hint is not their own vote
         matching.sync(db, u)
     else:
-        merchant_hints.dismiss(db, u, t)
+        merchant_hints.answer(db, u, t, None)
     db.commit()
     return tx_out(t, hints=merchant_hints.for_transactions(db, u, [t]))
 

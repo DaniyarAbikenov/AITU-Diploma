@@ -63,7 +63,8 @@ export interface CategoryPatch {
   essential?: boolean | null;
 }
 /** What most people choose for this merchant (shared registry, SoT-016). A suggestion: it changes nothing until accepted. */
-export interface CategoryHint { categoryId: string; /** of the people who marked the merchant, rounded to 10 % */ share: number }
+export interface CategoryHint { categoryId: string; /** of the people who marked the merchant, rounded to 10 %; null for the catalogue */ share: number | null;
+  /** people: enough people agree; catalog: a well-known merchant of Kazakhstan, people have not decided yet */ basis?: "people" | "catalog" }
 export interface Transaction { goalId?: string | null; goalName?: string | null;
   /** review queue only: the hint of the shared registry; the server decides when there is one */ hint?: CategoryHint | null;
   id: string; date: string; amount: number; currency: string;

@@ -249,7 +249,8 @@ class CategoryPatch(InModel):
 
 class CategoryHintOut(BaseModel):
     categoryId: str
-    share: float  # of the people who marked this merchant, rounded to 10 %
+    share: float | None  # of the people who marked this merchant, rounded to 10 %; None for the catalogue
+    basis: Literal["people", "catalog"] = "people"  # catalog: a well-known merchant, people have not decided yet
 
 
 class TransactionOut(BaseModel):
