@@ -49,6 +49,9 @@ class User(Base):
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
     spend_strategy: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # the notification centre (services/notifications.py): ids of the notifications the person has read; an id
+    # carries what it says (a payment and its month, an insight's fingerprint), so a changed fact is unread again
+    notifications_read: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
     role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")

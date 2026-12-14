@@ -363,6 +363,85 @@
   }
 }
 
+/* The notification centre: a bell with the unread count next to the rate; the list opens in a dialog. */
+.navigator .nav-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--nv-line);
+  border-radius: 50%;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.navigator .nav-bell:hover {
+  background: var(--nv-soft);
+}
+.navigator .nav-bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--nv-risk);
+  color: var(--nv-surface);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nav-notification-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-notification {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--nv-line);
+  border-left-width: 4px;
+  border-radius: 12px;
+  background: var(--nv-surface);
+}
+.nav-notification > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.nav-notification strong {
+  margin-right: 6px;
+}
+.nav-notification p {
+  margin: 4px 0;
+}
+.nav-notification.unread {
+  background: var(--nv-soft);
+}
+.nav-notification-danger {
+  border-left-color: var(--nv-risk);
+}
+.nav-notification-warn {
+  border-left-color: var(--nv-amber);
+}
+.nav-notification-info {
+  border-left-color: var(--nv-line);
+}
+.nav-notification-date {
+  color: var(--nv-muted);
+  font-size: 12px;
+}
+
 /* The rate in the corner (SoT-018): chips of the picked currencies, a click opens the calculator. */
 .navigator .nav-rate-widget {
   display: flex;

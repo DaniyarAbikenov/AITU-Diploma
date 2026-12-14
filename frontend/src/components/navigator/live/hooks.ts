@@ -13,6 +13,7 @@ const MONEY_KEYS = [
   "dti",
   "loans",
   "smart",
+  "notifications", // the bell: a payment marked paid or a category set leaves the list at once
   "insightSettings",
   "insights",
   "calendar",

@@ -3218,7 +3218,9 @@ paths:
       operationId: listNotifications
       tags: [notifications]
       summary: Внутренние уведомления
-      x-v1-status: planned
+      x-v1-status: partial
+      x-v1-routes: [GET /notifications]
+      x-v1-gap: без курсора и лимита; собираются из данных при запросе, хранится только список прочитанных
       parameters:
       - {$ref: '#/components/parameters/Cursor'}
       - {$ref: '#/components/parameters/Limit'}

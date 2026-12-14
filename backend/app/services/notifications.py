@@ -1,0 +1,148 @@
+"""The notification centre: what needs the person's attention now, gathered from data the app already has. Nothing
+is stored here except which notifications were read (`User.notifications_read`).
+
+Sources (each item names its own screen as an address «view?params#block», like the smart cards):
+- confirmed monthly payments due within DUE_AHEAD days and not paid yet (`payment_due`), and those whose day passed
+  within LATE_DAYS without a payment found (`payment_late`); paid = Snapshot.obligation_left_minor (links and marks);
+- one-off and yearly expenses due within DUE_AHEAD days with something left to pay (`planned_due`); overdue ones are
+  the smart card R186, not repeated here;
+- smart cards that are critical, data errors or gaps (tiers 0–1) and reminders (`engine.REMINDERS`), the same cards as
+  /insights/smart after «hide» and «later» (`insight`);
+- operations waiting for a category (`review`);
+- statements loaded in the last IMPORT_DAYS days (`import`).
+
+An id names the fact: the payment and its month, the import, the newest operation in review, the insight and its
+fingerprint. A read id that is no longer current is forgotten; a fact that changes gets a new id and is unread.
+"""
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.money import to_major
+from app.insights import engine
+from app.insights.snapshot import Snapshot
+from app.models import Account, ImportBatch, Transaction, User
+from app.services.ledger import add_months, month_key
+from app.services.safe_to_spend import monthly_date
+
+DUE_AHEAD = 3  # days before a payment's day it shows up
+LATE_DAYS = 5  # days after the day an unpaid payment is still named
+IMPORT_DAYS = 7
+MAX_READ = 500
+LEVELS = ("danger", "warn", "info")
+
+
+@dataclass
+class Item:
+    id: str
+    kind: str  # payment_due | payment_late | planned_due | insight | review | import
+    level: str  # danger | warn | info
+    date: str  # the day it is about (YYYY-MM-DD)
+    target: str  # «view?params#block» of the navigator
+    facts: dict = field(default_factory=dict)  # the words are composed by the client (lib/notifications.ts)
+
+
+def _due_dates(day: int, today: date) -> list[date]:
+    """The monthly day in last, this and next month: a window near a month's edge crosses it."""
+    first = today.replace(day=1)
+    return [monthly_date(m.year, m.month, day) for m in (add_months(first, -1), first, add_months(first, 1))]
+
+
+def payments(s: Snapshot) -> list[Item]:
+    out = []
+    for o in s.obligations:
+        if not o.confirmed:
+            continue  # a found payment is a proposal until the person confirms it
+        for due in _due_dates(o.day_of_month, s.as_of):
+            days = (due - s.as_of).days
+            if not -LATE_DAYS <= days <= DUE_AHEAD:
+                continue
+            key = month_key(due)
+            if not o.active_in(key):
+                continue
+            left = s.obligation_left_minor(o, key)
+            if left <= 0:
+                continue
+            late = days < 0
+            out.append(Item(id=f"{'late' if late else 'due'}:ob{o.id}:{key}", kind="payment_late" if late else "payment_due",
+                            level="warn" if late or days == 0 else "info", date=due.isoformat(),
+                            target=f"payments#obligation-{o.id}",
+                            facts={"name": o.name, "amount": to_major(left), "days": days, "obligationKind": o.kind}))
+    for p in s.planned:
+        if p.direction != "expense":
+            continue
+        days = (p.due_on - s.as_of).days
+        if not 0 <= days <= DUE_AHEAD:
+            continue
+        left = s.planned_left_minor(p)
+        if left <= 0:
+            continue
+        out.append(Item(id=f"planned:{p.id}:{p.due_on.isoformat()}", kind="planned_due",
+                        level="warn" if days == 0 else "info", date=p.due_on.isoformat(), target=f"payments#planned-{p.id}",
+                        facts={"name": p.name, "amount": to_major(left), "days": days}))
+    return sorted(out, key=lambda i: i.date)
+
+
+def insights(db: Session, u: User, s: Snapshot) -> list[Item]:
+    cards = engine.deliver(db, u, engine.build_cards(s, u.insight_settings or {}), "all")
+    out = []
+    for c in cards:
+        if not (c.critical or c.tier <= 1 or c.entry_id in engine.REMINDERS):
+            continue  # plan, goal and saving tips stay on the overview
+        out.append(Item(id=f"insight:{c.key}:{c.fingerprint}", kind="insight",
+                        level="danger" if c.critical else ("warn" if c.tier <= 1 else "info"), date=s.as_of.isoformat(),
+                        target=c.tab, facts={"title": c.title, "text": c.text, "actionLabel": c.action_label,
+                                             "key": c.key}))
+    return out
+
+
+def review(db: Session, u: User, today: date) -> list[Item]:
+    count, newest = db.execute(select(func.count(Transaction.id), func.max(Transaction.id)).where(
+        Transaction.user_id == u.id, Transaction.needs_review.is_(True), Transaction.voided.is_(False))).one()
+    if not count:
+        return []
+    # the newest operation in the queue: reviewing some keeps it read, a new statement with more makes it unread
+    return [Item(id=f"review:{newest}", kind="review", level="info", date=today.isoformat(),
+                 target="transactions?review=1#review", facts={"count": count})]
+
+
+def imports(db: Session, u: User, now: datetime) -> list[Item]:
+    since = now - timedelta(days=IMPORT_DAYS)
+    names = {a.id: a.name for a in db.scalars(select(Account).where(Account.user_id == u.id))}
+    rows = db.scalars(select(ImportBatch).where(ImportBatch.user_id == u.id, ImportBatch.created_at >= since)
+                      .order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc()).limit(10))
+    out = []
+    for b in rows:
+        trouble = b.status == "failed" or bool(b.skipped)
+        at = b.created_at if b.created_at.tzinfo else b.created_at.replace(tzinfo=timezone.utc)
+        out.append(Item(id=f"import:{b.id}", kind="import", level="warn" if trouble else "info",
+                        date=at.date().isoformat(), target="transactions#imports",
+                        facts={"bank": b.bank, "account": names.get(b.account_id), "parsed": b.parsed or 0,
+                               "review": b.needs_review or 0, "skipped": b.skipped or 0,
+                               "duplicates": b.duplicates or 0, "failed": b.status == "failed",
+                               "periodFrom": b.period_from.isoformat() if b.period_from else None,
+                               "periodTo": b.period_to.isoformat() if b.period_to else None}))
+    return out
+
+
+def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
+    """Every notification, the most urgent first: danger, warn, info; within a level payments, insights, the review
+    queue, imports."""
+    now = now or datetime.now(timezone.utc)
+    s = Snapshot(db, u)
+    items = payments(s) + insights(db, u, s) + review(db, u, s.as_of) + imports(db, u, now)
+    return sorted(items, key=lambda i: LEVELS.index(i.level))  # stable: the order of the sources stays within a level
+
+
+def read_ids(u: User) -> set[str]:
+    return set(u.notifications_read or [])
+
+
+def mark_read(u: User, current: list[Item], ids: list[str] | None) -> None:
+    """Marks `ids` (all current ones when None) read. Ids that are no longer current are dropped, so the list stays as
+    short as the centre; an unknown id is ignored."""
+    now = {i.id for i in current}
+    keep = (read_ids(u) & now) | (now if ids is None else now & set(ids))
+    u.notifications_read = sorted(keep)[:MAX_READ]
