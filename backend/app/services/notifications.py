@@ -9,7 +9,9 @@ Sources (each item names its own screen as an address «view?params#block», lik
 - smart cards that are critical, data errors or gaps (tiers 0–1) and reminders (`engine.REMINDERS`), the same cards as
   /insights/smart after «hide» and «later» (`insight`);
 - operations waiting for a category (`review`);
-- statements loaded in the last IMPORT_DAYS days (`import`).
+- statements loaded in the last IMPORT_DAYS days (`import`);
+- the first day the money runs out before the second upcoming payday (`gap_ahead`, services/gap_radar.py); the
+  smart card K023 says the same and is not repeated.
 
 An id names the fact: the payment and its month, the import, the newest operation in review, the insight and its
 fingerprint. A read id that is no longer current is forgotten; a fact that changes gets a new id and is unread.
@@ -24,6 +26,7 @@ from app.core.money import to_major
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
+from app.services import gap_radar
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date
 
@@ -37,7 +40,7 @@ LEVELS = ("danger", "warn", "info")
 @dataclass
 class Item:
     id: str
-    kind: str  # payment_due | payment_late | planned_due | insight | review | import
+    kind: str  # payment_due | payment_late | planned_due | insight | review | import | gap_ahead
     level: str  # danger | warn | info
     date: str  # the day it is about (YYYY-MM-DD)
     target: str  # «view?params#block» of the navigator
@@ -98,6 +101,12 @@ def insights(db: Session, u: User, s: Snapshot) -> list[Item]:
     return out
 
 
+def gap(s: Snapshot) -> list[Item]:
+    """The early gap radar's event: one item for the first day the money runs out."""
+    n = gap_radar.notification(gap_radar.of(s))
+    return [] if n is None else [Item(**n)]
+
+
 def review(db: Session, u: User, today: date) -> list[Item]:
     count, newest = db.execute(select(func.count(Transaction.id), func.max(Transaction.id)).where(
         Transaction.user_id == u.id, Transaction.needs_review.is_(True), Transaction.voided.is_(False))).one()
@@ -132,7 +141,9 @@ def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     queue, imports."""
     now = now or datetime.now(timezone.utc)
     s = Snapshot(db, u)
-    items = payments(s) + insights(db, u, s) + review(db, u, s.as_of) + imports(db, u, now)
+    gaps = gap(s)
+    cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith("K023:"))]
+    items = gaps + payments(s) + cards + review(db, u, s.as_of) + imports(db, u, now)
     return sorted(items, key=lambda i: LEVELS.index(i.level))  # stable: the order of the sources stays within a level
 
 

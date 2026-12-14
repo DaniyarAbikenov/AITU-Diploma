@@ -717,7 +717,7 @@
    "date": "string",
    "facts": "object",
    "id": "string",
-   "kind": "enum(import,insight,payment_due,payment_late,planned_due,review)",
+   "kind": "enum(gap_ahead,import,insight,payment_due,payment_late,planned_due,review)",
    "level": "enum(danger,info,warn)",
    "read": "boolean",
    "target": "string"

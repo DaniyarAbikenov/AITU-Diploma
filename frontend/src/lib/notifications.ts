@@ -78,6 +78,12 @@ export function notificationWords(n: AppNotification): NotificationWords {
     }
     case "insight":
       return { title: str(f.title), text: str(f.text), action: str(f.actionLabel) || t.open };
+    case "gap_ahead":
+      return {
+        title: f.level === "deep" ? t.gapDeep : t.gapAhead,
+        text: str(f.message) + ".",
+        action: t.gapAction,
+      };
     default:
       return { title: str(f.title) || t.title, text: str(f.text), action: t.open };
   }

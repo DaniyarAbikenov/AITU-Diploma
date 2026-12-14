@@ -146,3 +146,16 @@ def test_hidden_insight_leaves_the_centre(client):
     assert client.post(f"{API}/insights/smart/snooze", headers=h,
                        json={"key": insight["facts"]["key"], "days": 3}).status_code == 200
     assert insight["id"] not in {i["id"] for i in _get(client, h)["items"]}
+
+
+def test_gap_ahead_from_the_radar_replaces_the_same_smart_card(client):
+    h = _user(client)
+    client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Gold", "kind": "current",
+                                                    "balance": 5_000, "balanceAsOf": "2026-10-19"})
+    ob = _obligation(client, h, "Аренда", 25, amount=120_000)
+    client.post(f"{API}/obligations/{ob}/confirm", headers=h)
+    items = _get(client, h)["items"]
+    gaps = [i for i in items if i["kind"] == "gap_ahead"]
+    assert len(gaps) == 1 and gaps[0]["date"] == "2026-10-25" and gaps[0]["level"] == "danger"
+    assert gaps[0]["facts"]["message"].startswith("25 октября не хватит около 115")
+    assert not any(i["kind"] == "insight" and i["facts"]["key"].startswith("K023:") for i in items)

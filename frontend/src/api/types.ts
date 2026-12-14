@@ -318,7 +318,7 @@ export interface SmartCard {
 }
 
 /** The notification centre (GET /notifications): facts only, the words are lib/notifications.ts. */
-export type NotificationKind = "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import";
+export type NotificationKind = "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import" | "gap_ahead";
 export interface AppNotification {
   id: string;
   kind: NotificationKind;

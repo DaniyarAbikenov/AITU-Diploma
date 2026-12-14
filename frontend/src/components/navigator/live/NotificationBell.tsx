@@ -23,6 +23,7 @@ const DATED = new Set<AppNotification["kind"]>([
   "payment_late",
   "planned_due",
   "import",
+  "gap_ahead",
 ]);
 
 /**
