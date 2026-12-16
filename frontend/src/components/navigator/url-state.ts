@@ -33,7 +33,7 @@ const MOVED_FROM_PROFILE: Record<string, { tab: Tab; focus: string }> = {
 
 /**
  * Views of the plan that were folded into others (SoT-018, 2026-12-10): debts live in «Платежи и доходы», the cushion,
- * the scenarios and the decision tree became «Прогноз и решения» with «Проверить идею», the rate is a widget.
+ * the scenarios and the decision tree became «Прогноз и решения» with «Сравнить два варианта», the rate is a widget.
  */
 const FOLDED: Record<string, { tab: Tab; focus: string | null }> = {
   debts: { tab: "payments", focus: "loans" },

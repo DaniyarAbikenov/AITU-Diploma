@@ -5,8 +5,7 @@ a new monthly payment or income from a day, an instalment purchase, an early loa
 of money here: the balance paths come from `engine/montecarlo.simulate` with the forecast's own seed (common random
 numbers, so a difference comes from the decisions, not from noise), the new loan schedule from `services/loans.prepay`
 (SoT-014), the index, the cushion and the debt load from `engine/resilience.compute` on the inputs as they stand at the
-end of the horizon. Each decision's own effect is the set with it less the set without it: effects of decisions do not
-add up arithmetically and the screen says so.
+end of the horizon. Variants are compared side by side.
 """
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -73,7 +72,7 @@ def _monthly(name: str, kind: str, day: int, start: date, amount: float, months:
     return ob
 
 
-def apply(ctx: Context, decisions: list[dict], loan_info: dict[int, LoanInfo]) -> Applied:
+def apply(ctx: Context, decisions: list[dict], loan_info: dict[int, LoanInfo], usd: float | None = None) -> Applied:
     """The forecast's inputs with the decisions in; `decisions` are dicts of schemas.DecisionIn, enabled ones only,
     each with its `index` in the user's list."""
     obligations = [replace(o, left=dict(o.left)) for o in ctx.obligations]
@@ -92,6 +91,17 @@ def apply(ctx: Context, decisions: list[dict], loan_info: dict[int, LoanInfo]) -
                 planned.append(Due(name or "Покупка", on, amount))
             else:  # an instalment: equal parts from the next month on the purchase's day
                 obligations.append(_monthly(name or "Рассрочка", "installment", on.day, on + timedelta(days=1), amount / n, n))
+        elif kind == "exchange":
+            # the forecast counts dollars at today's rate: while they wait to be exchanged there are no tenge for them
+            if usd is None:
+                raise DecisionError("Нет официального курса USD: сначала дождитесь курсов НБ")
+            sold = date.fromisoformat(d.get("until") or d["date"])
+            if sold < on:
+                raise DecisionError("Обменять доллары раньше, чем они появятся, нельзя")
+            first = ctx.as_of + timedelta(days=1)  # today's balance is already known: changes start tomorrow
+            tenge = amount * (d.get("rate") or usd)
+            planned.append(Due("Доллары ждут обмена", max(on, first), amount * usd))
+            payouts.append(Payout("Обмен долларов", "confirmed", tenge, tenge, 1.0, on=max(sold, first)))
         elif kind == "once" and d.get("direction") == "income":
             payouts.append(Payout(name or "Поступление", "confirmed", amount, amount, 1.0, on=on))
         elif kind == "once":
@@ -143,27 +153,17 @@ def metrics(ctx: Context, paths: np.ndarray) -> dict:
             "runwayMonths": r.runway_months, "dti": round(r.dti, 4)}
 
 
-def run(ctx: Context, seed: int, days: int, n: int, decisions: list[dict], loan_info: dict[int, LoanInfo]) -> dict:
-    """The base, the whole set and each decision's own share (the set less the set without it)."""
-    on = [{**d, "index": i} for i, d in enumerate(decisions) if d.get("enabled", True)]
-    base_paths = mc.simulate(ctx, days, n, seed)
-    applied = apply(ctx, on, loan_info)
-    paths = mc.simulate(applied.ctx, days, n, seed)
-    base, result = metrics(ctx, base_paths), metrics(applied.ctx, paths)
-    each = []
-    for k in range(len(on)):
-        if len(on) == 1:
-            without = base
-        else:
-            rest = apply(ctx, on[:k] + on[k + 1:], loan_info).ctx
-            without = metrics(rest, mc.simulate(rest, days, n, seed))
-        each.append({"index": on[k]["index"], "without": without,
-                     "endDelta": result["endBalance"] - without["endBalance"],
-                     "minDelta": result["minBalance"] - without["minBalance"],
-                     "pDelta": round(result["pShortfall"] - without["pShortfall"], 3)})
-    pct = lambda ps: mc.percentile_points(ctx, ps)  # noqa: E731
-    return {"base": base, "result": result, "each": each, "loans": applied.loans,
-            "basePoints": pct(base_paths), "points": pct(paths)}
+def compare(ctx: Context, seed: int, days: int, n: int, variants: list[list[dict]], loan_info: dict[int, LoanInfo],
+            usd: float | None = None) -> list[dict]:
+    """Each variant on the same paths' seed: a difference between two of them comes from the decisions, not noise."""
+    out = []
+    for decisions in variants:
+        on = [{**d, "index": i} for i, d in enumerate(decisions) if d.get("enabled", True)]
+        applied = apply(ctx, on, loan_info, usd)
+        paths = mc.simulate(applied.ctx, days, n, seed)
+        out.append({"result": metrics(applied.ctx, paths), "loans": applied.loans,
+                    "points": mc.percentile_points(ctx, paths)})
+    return out
 
 
 def loan_table(db, user) -> dict[int, LoanInfo]:

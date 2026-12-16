@@ -1379,3 +1379,29 @@
   gap: 8px;
   padding-left: 24px;
 }
+
+/* «Сравнить два варианта» */
+.nav-compare-own {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.nav-compare-own legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+.nav-compare-until {
+  max-width: 220px;
+}
+.nav-compare-verdict {
+  font-weight: 600;
+}
+.nav-ideas-table td small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.nv-nowrap {
+  white-space: nowrap;
+}

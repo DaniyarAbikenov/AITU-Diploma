@@ -1492,7 +1492,7 @@ class PathSyncOut(PathOut):
 
 # ---- «Проверить идею» (services/decisions, SoT-018)
 class DecisionIn(InModel):
-    type: Literal["purchase", "once", "monthly", "prepay"]
+    type: Literal["purchase", "once", "monthly", "prepay", "exchange"]
     enabled: bool = True
     name: str = Field(default="", max_length=80)
     amount: float = Field(gt=0, le=MAX_MONEY)  # tenge
@@ -1501,11 +1501,18 @@ class DecisionIn(InModel):
     months: int | None = Field(default=None, ge=1, le=360)  # purchase: instalment months; monthly: how long (None: open)
     loanId: str | None = Field(default=None, pattern=r"^[0-9]{1,15}$")  # prepay
     mode: Literal["term", "payment"] = "term"  # prepay: shorten the loan or lower the payment
+    # exchange: `amount` is in dollars, in hand on `date`, exchanged on `until` at `rate` tenge (today's when None)
+    until: IsoDate | None = None
+    rate: float | None = Field(default=None, gt=0, le=100_000)
 
 
-class IdeasIn(InModel):
-    days: int = Field(default=90, ge=7, le=180)
-    decisions: list[DecisionIn] = Field(default_factory=list, max_length=20)
+class VariantIn(InModel):
+    decisions: list[DecisionIn] = Field(default_factory=list, max_length=10)
+
+
+class CompareIn(InModel):
+    until: IsoDate  # the last day of the comparison, 7 to 180 days ahead
+    variants: list[VariantIn] = Field(min_length=1, max_length=4)
 
 
 class IdeaMetricsOut(BaseModel):
@@ -1517,14 +1524,6 @@ class IdeaMetricsOut(BaseModel):
     score: int
     runwayMonths: float
     dti: float
-
-
-class IdeaShareOut(BaseModel):
-    index: int  # the decision's place in the request
-    without: IdeaMetricsOut  # the set without this decision (the base when it is the only one)
-    endDelta: int  # what this decision changes in the set: the median at the end
-    minDelta: int  # the lowest median
-    pDelta: float  # the chance to go below zero
 
 
 class IdeaLoanOut(BaseModel):
@@ -1540,12 +1539,14 @@ class IdeaLoanOut(BaseModel):
     interestSaved: float
 
 
-class IdeasOut(BaseModel):
-    as_of: str
-    model_version: str
-    base: IdeaMetricsOut
+class VariantOut(BaseModel):
     result: IdeaMetricsOut
-    each: list[IdeaShareOut] = []
-    loans: list[IdeaLoanOut] = []
-    basePoints: list[BalancePointOut]
     points: list[BalancePointOut]
+    loans: list[IdeaLoanOut] = []
+
+
+class CompareOut(BaseModel):
+    as_of: str
+    until: str
+    model_version: str
+    variants: list[VariantOut]

@@ -13,13 +13,13 @@ import { DayButton } from "../screens/DayButton";
 import { useOpenDay } from "../screens/day-context";
 import { Panel } from "../shared";
 import { Missing } from "./common";
-import { Ideas } from "./Ideas";
+import { Compare } from "./Compare";
 import type { LiveProps } from "./types";
 
 const t = ru.live.forecast;
 const pill = (s: string) => (s === "ok" ? "ok" : s === "warn" ? "warn" : "off");
-/** Forecast and decisions: the summary in words, the balance fan with the day it goes below zero, risk days, and «Проверить идею». */
-export function LiveForecast({ snap, go, today }: LiveProps) {
+/** Forecast and decisions: the summary in words, the balance fan with the day it goes below zero, risk days, and «Сравнить два варианта». */
+export function LiveForecast({ snap, go, today, incomes }: LiveProps) {
   const ready = snap.usable.length > 0;
   if (!ready)
     return (
@@ -35,7 +35,7 @@ export function LiveForecast({ snap, go, today }: LiveProps) {
   return (
     <>
       <Balance />
-      <Ideas today={today} />
+      <Compare today={today} incomes={incomes} />
       <Resilience />
     </>
   );

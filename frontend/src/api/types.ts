@@ -547,9 +547,9 @@ export interface AccountCoverage {
 }
 export interface Coverage { accounts: AccountCoverage[]; historyDays: number; needDays: number; enough: boolean }
 
-/** «Проверить идею» (services/decisions, SoT-018): one decision of the user's set. */
+/** «Сравнить два варианта» (services/decisions, SoT-018): one decision of a variant. */
 export interface IdeaDecision {
-  type: "purchase" | "once" | "monthly" | "prepay";
+  type: "purchase" | "once" | "monthly" | "prepay" | "exchange";
   enabled: boolean;
   name: string;
   /** Tenge; null while the field is empty (unknown, never 0). */
@@ -560,19 +560,20 @@ export interface IdeaDecision {
   months?: number | null;
   loanId?: string | null;
   mode?: "term" | "payment";
+  /** exchange: `amount` is in dollars, in hand on `date`, sold on `until` at `rate` (today's when null). */
+  until?: string | null;
+  rate?: number | null;
 }
 export interface IdeaMetrics {
   firstNegative: string | null; minBalance: number; minDate: string; endBalance: number; pShortfall: number;
   score: number; runwayMonths: number; dti: number;
 }
-export interface IdeaShare { index: number; without: IdeaMetrics; endDelta: number; minDelta: number; pDelta: number }
 export interface IdeaLoan {
   index: number; loanId: string; name: string; paid: number; leftAt: number; paymentBefore: number; paymentAfter: number;
   monthsBefore: number | null; monthsAfter: number | null; interestSaved: number;
 }
-export interface Ideas extends Forecasted {
-  base: IdeaMetrics; result: IdeaMetrics; each: IdeaShare[]; loans: IdeaLoan[]; basePoints: BalancePoint[]; points: BalancePoint[];
-}
+export interface Variant { result: IdeaMetrics; points: BalancePoint[]; loans: IdeaLoan[] }
+export interface Comparison extends Forecasted { until: string; variants: Variant[] }
 
 // ---- subcategories inside a category and the short survey about them
 export interface Subcategory { id: string; category: string; label: string; emoji: string; custom: boolean; hidden: boolean; keywords: string[] }

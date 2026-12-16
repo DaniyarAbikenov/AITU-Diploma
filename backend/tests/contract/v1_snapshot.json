@@ -157,7 +157,7 @@
   "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
   "POST /path/event": "200 PathSyncOut",
   "POST /path/sync": "200 PathSyncOut",
-  "POST /plan/ideas": "200 IdeasOut",
+  "POST /plan/compare": "200 CompareOut",
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /rules/preview": "200 RulePreviewOut",
@@ -371,6 +371,12 @@
    "source": "string",
    "unit": "string"
   },
+  "CompareOut": {
+   "as_of": "string",
+   "model_version": "string",
+   "until": "string",
+   "variants": "[VariantOut]"
+  },
   "Contribution": {
    "category": "string",
    "categoryId": "string",
@@ -531,23 +537,6 @@
    "pShortfall": "number",
    "runwayMonths": "number",
    "score": "integer"
-  },
-  "IdeaShareOut": {
-   "endDelta": "integer",
-   "index": "integer",
-   "minDelta": "integer",
-   "pDelta": "number",
-   "without": "IdeaMetricsOut"
-  },
-  "IdeasOut": {
-   "as_of": "string",
-   "base": "IdeaMetricsOut",
-   "basePoints": "[BalancePointOut]",
-   "each": "[IdeaShareOut]?",
-   "loans": "[IdeaLoanOut]?",
-   "model_version": "string",
-   "points": "[BalancePointOut]",
-   "result": "IdeaMetricsOut"
   },
   "ImportAccountOption": {
    "bank": "string",
@@ -1255,6 +1244,11 @@
    "note": "null | string",
    "value": "any",
    "version": "integer"
+  },
+  "VariantOut": {
+   "loans": "[IdeaLoanOut]?",
+   "points": "[BalancePointOut]",
+   "result": "IdeaMetricsOut"
   }
  }
 }
