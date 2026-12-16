@@ -26,6 +26,7 @@ services:
       DEMO_AS_OF: "2026-10-20"
       NBK_RATES: ${NBK_RATES:-1}
       PRICE_STATS: ${PRICE_STATS:-1}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     depends_on:
       db:
         condition: service_healthy

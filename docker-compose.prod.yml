@@ -23,6 +23,8 @@ services:
       APP_VERSION: ${IMAGE_TAG}
       SENTRY_DSN: ${SENTRY_DSN:-}  # empty: no errors are sent anywhere
       BACKUP_STATUS_DIR: /backups
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}  # empty: no push reminders (docs/deployment.md)
+      VAPID_SUBJECT: https://${PUBLIC_HOST}
     volumes:  # read only: the admin's health page shows when the last dump was made
       - ${BACKUP_DIR:-/var/backups/aitu-diploma}:/backups:ro
 

@@ -82,10 +82,12 @@ export function LiveHome(props: LiveProps) {
   const resilience = useQuery({ ...q.resilience, enabled: hasOps && snap.usable.length > 0 });
   const money_ = useQuery(q.moneyPlan);
   const capital = useQuery(q.capital);
+  // with property the server's figure of the accounts alone is taken: the headline never includes property
   const withAssets = capital.data && capital.data.assets > 0 ? capital.data : null;
   const short = (money_.data?.expected?.deficit ?? 0) > 0;
   const path = useQuery(q.path).data,
     next = path?.stations.find((x) => x.id === path.current);
+  const challenge = useQuery(q.challenge).data?.current;
   const qc = useQueryClient();
   // the overview was opened: the one daily action only the client can tell (paid once a day by the server)
   useEffect(() => {
@@ -208,6 +210,16 @@ export function LiveHome(props: LiveProps) {
                   : `Все станции пройдены · уровень ${path.level}`}
             </p>
             {path && <PathTodayTags today={path.today} xp={path.todayXp} />}
+            {challenge && !challenge.finished && (
+              <button
+                type="button"
+                className="nv-link"
+                onClick={() => go("quests", { focus: "challenge" })}
+              >
+                {challenge.name}:{" "}
+                {ru.live.challenge.spent(money(challenge.spent), money(challenge.limit))}
+              </button>
+            )}
           </div>
           <button className="nav-secondary" onClick={() => go("quests")}>
             Открыть мой путь

@@ -737,6 +737,18 @@ export const api = {
       () => m.compare(until, variants.length),
       body("POST", { until, variants: variants.map((decisions) => ({ decisions })) }),
     ),
+  challenge: () => call<T.Challenge>("/challenge", () => ({ current: null, choices: [] })),
+  startChallenge: (category: string, limit: number) =>
+    call<T.Challenge>(
+      "/challenge",
+      () => ({ current: null, choices: [] }),
+      body("POST", { category, limit }),
+    ),
+  stopChallenge: () =>
+    call<T.Challenge>("/challenge", () => ({ current: null, choices: [] }), { method: "DELETE" }),
+  pushKey: () => call<{ key: string | null }>("/push/key", () => ({ key: null })),
+  subscribePush: (endpoint: string) =>
+    call<{ ok: boolean }>("/push/subscriptions", () => ({ ok: true }), body("POST", { endpoint })),
   macro: () => call<T.MacroIndicator[]>("/macro/overview", m.macro),
   personalInflation: () =>
     call<T.PersonalInflation>("/macro/personal-inflation", m.personalInflation),
@@ -820,6 +832,8 @@ export const q = {
     networkMode: "always",
   }),
   /** NBK publishes one official rate a day; the server re-reads it hourly, the page re-asks every 10 minutes. */
+  challenge: queryOptions({ queryKey: ["challenge"], queryFn: api.challenge }),
+  pushKey: queryOptions({ queryKey: ["pushKey"], queryFn: api.pushKey, staleTime: Infinity }),
   rates: queryOptions({ queryKey: ["rates"], queryFn: api.rates, refetchInterval: 10 * 60 * 1000 }),
   me: queryOptions({ queryKey: ["me"], queryFn: api.me }),
   savingsMasks: queryOptions({

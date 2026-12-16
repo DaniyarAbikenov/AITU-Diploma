@@ -819,3 +819,22 @@ class AuditLog(Base):
     subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     detail: Mapped[str | None] = mapped_column(String(400), nullable=True)
     impersonator_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)  # the admin behind actor_id
+
+
+class Challenge(Base):
+    """The person's weekly challenge: one category and a limit for seven days (services/challenge.py)."""
+    __tablename__ = "challenges"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    category_id: Mapped[str] = mapped_column(String(40))
+    limit_minor: Mapped[int] = mapped_column(BigInteger)
+    starts_on: Mapped[date] = mapped_column(Date)
+
+
+class PushSubscription(Base):
+    """A browser that asked for reminders: only the address its push service gave (services/push.py)."""
+    __tablename__ = "push_subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(600), unique=True)
+    last_sent: Mapped[date | None] = mapped_column(Date, nullable=True)

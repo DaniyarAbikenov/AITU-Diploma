@@ -4,6 +4,7 @@
   "DELETE /assets/{asset_id}": "200 Ok",
   "DELETE /auth/sessions/{session_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
+  "DELETE /challenge": "200 ChallengeOut",
   "DELETE /daily-needs/{need_id}": "200 Ok",
   "DELETE /goals/{goal_id}": "200 Ok",
   "DELETE /goals/{goal_id}/contributions/{contribution_id}": "200 GoalOut",
@@ -17,6 +18,7 @@
   "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "DELETE /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
+  "DELETE /push/subscriptions": "200 Ok",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
   "DELETE /scenarios/{scenario_id}": "200 Ok",
@@ -41,6 +43,7 @@
   "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
   "GET /categories/{category}/breakdown": "200 SubBreakdownOut",
+  "GET /challenge": "200 ChallengeOut",
   "GET /coverage": "200 CoverageOut",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
   "GET /explain": "200 any",
@@ -76,6 +79,7 @@
   "GET /path": "200 PathOut",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
   "GET /profile/basis": "200 any",
+  "GET /push/key": "200 PushKeyOut",
   "GET /radar": "200 any",
   "GET /rates": "200 RatesOut",
   "GET /report/bank": "200 any",
@@ -135,6 +139,7 @@
   "POST /auth/sessions/others": "200 Ok",
   "POST /categories": "201 CategoryOut",
   "POST /categories/{category}/not-this": "200 Ok",
+  "POST /challenge": "200 ChallengeOut",
   "POST /client-errors": "204 any",
   "POST /daily-needs": "201 Ok",
   "POST /goals": "201 Ok",
@@ -160,6 +165,7 @@
   "POST /plan/compare": "200 CompareOut",
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
+  "POST /push/subscriptions": "200 Ok",
   "POST /rules/preview": "200 RulePreviewOut",
   "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /scenarios": "201 Ok",
@@ -355,6 +361,30 @@
    "name": "string",
    "system": "boolean?",
    "used": "integer?"
+  },
+  "ChallengeChoiceOut": {
+   "category": "string",
+   "name": "string",
+   "suggested": "number",
+   "usual": "number"
+  },
+  "ChallengeOut": {
+   "choices": "[ChallengeChoiceOut]?",
+   "current": "ChallengeStateOut | null?"
+  },
+  "ChallengeStateOut": {
+   "category": "string",
+   "daysLeft": "integer",
+   "endsOn": "string",
+   "finished": "boolean",
+   "known": "boolean",
+   "limit": "number",
+   "name": "string",
+   "reserveDays": "integer | null?",
+   "saved": "null | number?",
+   "spent": "number",
+   "startsOn": "string",
+   "usual": "number"
   },
   "CheckpointOut": {
    "accountId": "string",
@@ -901,6 +931,9 @@
    "rule": "RuleInfoOut | null?",
    "settlements": "[SettlementOut]?",
    "status": "enum(cancelled,paid,partial,planned)"
+  },
+  "PushKeyOut": {
+   "key": "null | string?"
   },
   "RateOut": {
    "currency": "string",

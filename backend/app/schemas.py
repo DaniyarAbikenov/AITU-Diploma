@@ -1550,3 +1550,44 @@ class CompareOut(BaseModel):
     until: str
     model_version: str
     variants: list[VariantOut]
+
+
+# ---- the weekly challenge and its reminders
+class ChallengeIn(InModel):
+    category: str = Field(min_length=1, max_length=40)
+    limit: float = Field(gt=0, le=MAX_MONEY)  # tenge for the seven days
+
+
+class ChallengeStateOut(BaseModel):
+    category: str
+    name: str
+    limit: float
+    spent: float
+    usual: float  # the average week of the four before the start
+    startsOn: str
+    endsOn: str
+    daysLeft: int
+    finished: bool
+    known: bool  # the operations of the whole week have arrived
+    saved: float | None = None
+    reserveDays: int | None = None  # what the saved money is worth in days of essential expenses
+
+
+class ChallengeChoiceOut(BaseModel):
+    category: str
+    name: str
+    usual: float
+    suggested: float
+
+
+class ChallengeOut(BaseModel):
+    current: ChallengeStateOut | None = None
+    choices: list[ChallengeChoiceOut] = []
+
+
+class PushKeyOut(BaseModel):
+    key: str | None = None
+
+
+class PushSubscriptionIn(InModel):
+    endpoint: str = Field(min_length=10, max_length=600)

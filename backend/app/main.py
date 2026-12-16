@@ -18,6 +18,7 @@ from app.routers import (
     admin,
     assets,
     auth,
+    challenge,
     client_errors,
     data,
     explain,
@@ -36,7 +37,7 @@ from app.routers import (
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, loans, matching, nbk, price_stats, sinking, spend_strategy
+from app.services import admin_bootstrap, gap_radar, loans, matching, nbk, price_stats, push, sinking, spend_strategy
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
 
@@ -74,6 +75,20 @@ async def _prices_loop() -> None:
         await asyncio.sleep(settings.price_stats_interval)
 
 
+def _remind() -> None:
+    with SessionLocal() as db:
+        push.remind(db)
+
+
+async def _reminders_loop() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(_remind)
+        except Exception:
+            log.exception("push reminders failed")
+        await asyncio.sleep(3600)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     check_settings()
@@ -99,7 +114,8 @@ async def lifespan(_: FastAPI):
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
         resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
     tasks = [asyncio.create_task(loop()) for enabled, loop in
-             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop)) if enabled]
+             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
+              (bool(settings.vapid_private_key), _reminders_loop)) if enabled]
     yield
     for task in tasks:
         task.cancel()
@@ -117,7 +133,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

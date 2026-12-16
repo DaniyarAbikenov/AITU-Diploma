@@ -421,3 +421,10 @@ docker compose -p aitu-diploma --env-file .env \
 - Google signals, user-provided data и связь с Google Ads не включать.
 
 Отправляются `sign_up`, `onboarding_finish`, `tour_close`, `statement_import` и `page_view` с выдуманными адресами `/s/<экран>` (`frontend/src/lib/analytics.ts`). Чтобы видеть параметры в отчётах, заведите custom definitions: `bank`, `stage`, `result`, `how`, `duration_ms`.
+
+## Напоминания (web push)
+
+Напоминания недельного челленджа включаются ключом `VAPID_PRIVATE_KEY` в `.env` сервера. Новый ключ печатает
+`docker compose exec backend python -m app.services.push`. Без ключа челлендж работает, напоминаний нет. Ключ не
+меняют без нужды: после замены браузеры подписываются заново. В push не передаются данные, только сигнал показать
+напоминание. На iPhone нужны iOS 16.4+ и приложение, добавленное на экран «Домой».

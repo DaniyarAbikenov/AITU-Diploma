@@ -139,6 +139,12 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /scenarios` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
 | `GET /scenarios/presets` | `GET /scenarios/presets` | implemented | единицы, обёртка meta | 5 | S |
 | `POST /scenarios/run` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
+| `GET /challenge` | остаётся в v1 | — | Недельный челлендж по категории | позже | S |
+| `POST /challenge` | остаётся в v1 | — | Начать челлендж | позже | S |
+| `DELETE /challenge` | остаётся в v1 | — | Остановить челлендж | позже | S |
+| `GET /push/key` | остаётся в v1 | — | Публичный ключ напоминаний | позже | S |
+| `POST /push/subscriptions` | остаётся в v1 | — | Подписать браузер на напоминания | позже | S |
+| `DELETE /push/subscriptions` | остаётся в v1 | — | Отключить напоминания | позже | S |
 | `POST /plan/compare` | остаётся в v1 | — | «Сравнить два варианта»: до четырёх наборов решений (покупка, рассрочка, платёж или доход, досрочное погашение, обмен долларов) на одном прогнозе до выбранной даты; новый график кредита (SoT-018, 2026-12-10). Вместе с ним убраны маршруты второй модели риска и экранов, которых больше нет: `GET /cushion`, `GET /assets/options`, `GET /stress/scenarios`, `GET /stress/scenarios/{sc_id}`, `GET /debts/plan`, `GET /scenarios/catalog*`, `POST /scenarios/catalog/{sid}/run`, `POST /scenarios/tree`, `POST /scenarios/compare`, `GET /fx-position` | позже | M |
 | `GET /subcategories` | остаётся в v1 | — | подкатегории внутри категорий: общие из каталога и свои (2026-12-16) | позже | S |
 | `POST /subcategories/custom` | остаётся в v1 | — | своя подкатегория | позже | S |

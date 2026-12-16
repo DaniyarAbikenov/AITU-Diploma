@@ -92,3 +92,24 @@ function keepShared(record) {
     };
   });
 }
+
+// The reminder of the weekly challenge (backend/app/services/push.py). A push carries no data: the text is fixed.
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    self.registration.showNotification("Челлендж недели", {
+      body: "Загляните, сколько осталось до лимита.",
+      icon: "/icons/icon-192.png",
+      tag: "challenge",
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
+      const own = open.find((c) => new URL(c.url).pathname === "/navigator");
+      return own ? own.focus() : self.clients.openWindow("/navigator?tab=quests");
+    }),
+  );
+});
