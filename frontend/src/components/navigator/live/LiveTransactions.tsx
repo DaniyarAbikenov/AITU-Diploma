@@ -12,6 +12,7 @@ import { money } from "../model";
 import { OperationsScreen, type HistoryView } from "../screens/OperationsScreen";
 import { Panel, ViewTabs } from "../shared";
 import { CategoriesView, useReviewCount, type CategoryTab } from "./CategoryTools";
+import { SurveyPrompt } from "./Subcategories";
 import { useOnceParam, useReturn, useUrlParam } from "../url-state";
 import { anchorId } from "@/lib/nav-target";
 import { accountLabel } from "./account-label";
@@ -85,7 +86,12 @@ export function LiveTransactions({
     [importing, setImporting] = useState(importAsked || !!sharedFile || arrival?.to === "import"),
     [handed, setHanded] = useState<File | null>(sharedFile ?? null);
   const [catsTab, setCatsTab] = useState<CategoryTab>(
-      arrival?.to === "categories" ? arrival.tab : "review",
+      // ?sub=<category> is the «Что внутри» window of the register
+      arrival?.to === "categories"
+        ? arrival.tab
+        : typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sub")
+          ? "list"
+          : "review",
     ),
     // a link with a filter or an operation shows them at once: the history window; the month alone is chosen above
     [historyOpen, setHistoryOpen] = useState(
@@ -277,20 +283,23 @@ export function LiveTransactions({
         ) : (
           <OperationsScreen
             top={
-              !importing &&
-              !everything &&
-              !query.isPending &&
-              month === months[0] &&
-              !query.data?.length && (
-                <Panel title={ru.opsTools.emptyTitle} className="nv-ops-empty">
-                  <p className="nav-small">{ru.opsTools.emptyText}</p>
-                  <div className="nav-actions">
-                    <button className="nav-primary" onClick={() => setImporting(true)}>
-                      <Upload size={18} /> {ru.tools.importButton}
-                    </button>
-                  </div>
-                </Panel>
-              )
+              <>
+                {!importing && <SurveyPrompt notify={notify} />}
+                {!importing &&
+                  !everything &&
+                  !query.isPending &&
+                  month === months[0] &&
+                  !query.data?.length && (
+                    <Panel title={ru.opsTools.emptyTitle} className="nv-ops-empty">
+                      <p className="nav-small">{ru.opsTools.emptyText}</p>
+                      <div className="nav-actions">
+                        <button className="nav-primary" onClick={() => setImporting(true)}>
+                          <Upload size={18} /> {ru.tools.importButton}
+                        </button>
+                      </div>
+                    </Panel>
+                  )}
+              </>
             }
             figures={
               everything

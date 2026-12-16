@@ -24,6 +24,7 @@ const MONEY_KEYS = [
   "me",
   "monthEnd",
   "categories",
+  "subcategories",
   "rules",
   "cushion",
   "debtPlan",

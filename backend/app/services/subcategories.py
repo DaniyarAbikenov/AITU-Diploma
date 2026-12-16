@@ -428,7 +428,7 @@ def next_category(db: Session, user: User, shown: int = 0) -> str | None:
     if len(today_done) >= s["sub.survey.max_per_day"]:
         return None
     ops = spent(db, user, *period(user, int(s["sub.months"])))
-    total = sum(o.amount_minor for o in ops)
+    total = sum(o.amount_minor for o in ops if o.category != "savings")  # money put aside is not a purchase
     if not total:
         return None
     amounts: Counter = Counter()

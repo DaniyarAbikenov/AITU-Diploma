@@ -1,0 +1,107 @@
+.navigator .nv-sub {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.navigator .nv-sub p {
+  margin: 0;
+}
+.navigator .nv-sub-top {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--nv-line);
+}
+.navigator .nv-sub-lines {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-sub-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.navigator .nv-sub-head small,
+.navigator .nv-sub-item small {
+  color: var(--nv-muted);
+}
+.navigator .nv-sub-bar {
+  display: block;
+  height: 8px;
+  margin: 4px 0;
+  border-radius: 4px;
+  background: var(--nv-line);
+  overflow: hidden;
+}
+.navigator .nv-sub-fill {
+  display: block;
+  height: 100%;
+  background: var(--nv-progress);
+}
+.navigator .nv-sub-fill.answers {
+  background: repeating-linear-gradient(45deg, var(--nv-progress) 0 4px, transparent 4px 7px);
+}
+.navigator .nv-sub-fill.typical {
+  background: repeating-linear-gradient(90deg, var(--nv-muted) 0 3px, transparent 3px 6px);
+}
+.navigator .nv-sub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.navigator .nv-sub-chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--nv-line);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.navigator .nv-sub-chip[aria-pressed="true"] {
+  border-color: var(--nv-progress);
+  box-shadow: inset 0 0 0 1px var(--nv-progress);
+  font-weight: 600;
+}
+.navigator .nv-sub-ask {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.navigator .nv-sub-own {
+  display: flex;
+  gap: 8px;
+}
+.navigator .nv-sub-own input {
+  flex: 1;
+  min-width: 0;
+}
+.navigator .nv-sub-list {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+.navigator .nv-sub-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+}
+.navigator .nv-sub-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.navigator .nv-sub-prompt {
+  display: grid;
+  gap: 8px;
+}

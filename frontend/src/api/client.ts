@@ -1,4 +1,5 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import * as subs from "./mock-subs";
 import * as m from "./mock";
 import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
 import type { NavigatorAction } from "@/lib/navigator";
@@ -125,6 +126,21 @@ export const api = {
   setTxKind: (id: string, kind: T.TxKind | null, saveRule = false) =>
     call<T.Transaction>(`/transactions/${id}/kind`, () => m.setTxKind(id, kind, saveRule), body("PATCH", { kind, saveRule })),
   categories: () => call<T.Category[]>("/categories", () => m.listCategories()),
+  subcategories: () => call<T.SubcategoryGroup[]>("/subcategories", () => subs.groups()),
+  addSubcategory: (category: string, label: string, keywords: string[] = []) =>
+    call<T.Subcategory>("/subcategories/custom", () => subs.add(category, label, keywords), body("POST", { category, label, keywords })),
+  updateSubcategory: (id: string, p: { label?: string; hidden?: boolean }) =>
+    call<T.Subcategory>(`/subcategories/custom/${encodeURIComponent(id)}`, () => subs.update(id, p), body("PATCH", p)),
+  deleteSubcategory: (id: string) => call(`/subcategories/custom/${encodeURIComponent(id)}`, () => subs.remove(id), { method: "DELETE" }),
+  subBreakdown: (category: string) => call<T.SubBreakdown>(`/categories/${encodeURIComponent(category)}/breakdown`, () => subs.breakdown(category)),
+  subNotThis: (category: string, subId: string) =>
+    call(`/categories/${encodeURIComponent(category)}/not-this`, () => subs.notThis(category, subId), body("POST", { subId })),
+  subCard: (category: string) => call<T.SubCard>(`/subcategories/survey/${encodeURIComponent(category)}`, () => subs.card(category)),
+  subNext: (shown: number) => call<{ card: T.SubCard | null }>(`/subcategories/survey/next?shown=${shown}`, () => subs.next(shown)),
+  subAnswer: (category: string, choices: T.SubChoice[]) =>
+    call(`/subcategories/survey/${encodeURIComponent(category)}/answer`, () => subs.answer(category, choices), body("POST", { choices })),
+  subSkip: (category: string) => call(`/subcategories/survey/${encodeURIComponent(category)}/skip`, () => subs.skip(category), { method: "POST" }),
+  bindPlace: (merchant: string, subId: string | null) => call("/merchant-subs", () => subs.bind(merchant, subId), body("PUT", { merchant, subId })),
   addCategory: (name: string) => call<T.Category>("/categories", () => m.addCategory(name), body("POST", { name })),
   updateCategory: (id: string, p: T.CategoryPatch) => call<T.Category>(`/categories/${id}`, () => m.updateCategory(id, p), body("PATCH", p)),
   reorderCategories: (ids: string[]) => call<T.Category[]>("/categories/order", () => m.reorderCategories(ids), body("PUT", { ids })),
@@ -272,6 +288,11 @@ export const q = {
   accounts: queryOptions({ queryKey: ["accounts"], queryFn: api.accounts }),
   transactionsFor: (f: T.TxQuery) => queryOptions({ queryKey: ["transactions", f], queryFn: () => api.transactionsFor(f) }),
   categories: queryOptions({ queryKey: ["categories"], queryFn: api.categories, staleTime: Infinity }),
+  /** Under "subcategories": the register, the breakdowns and the survey are refreshed together. */
+  subcategories: queryOptions({ queryKey: ["subcategories"], queryFn: api.subcategories }),
+  subBreakdown: (category: string) => queryOptions({ queryKey: ["subcategories", "breakdown", category], queryFn: () => api.subBreakdown(category) }),
+  subCard: (category: string) => queryOptions({ queryKey: ["subcategories", "card", category], queryFn: () => api.subCard(category), staleTime: Infinity, gcTime: 0 }),
+  subNext: (shown: number) => queryOptions({ queryKey: ["subcategories", "next", shown], queryFn: () => api.subNext(shown), staleTime: Infinity }),
   transactions: queryOptions({ queryKey: ["transactions"], queryFn: api.transactions }),
   /** Under "transactions": every write that changes operations refreshes the totals too. */
   transactionTotals: (f: T.TxQuery) => queryOptions({ queryKey: ["transactions", "totals", f], queryFn: () => api.transactionTotals(f) }),

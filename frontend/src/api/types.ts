@@ -573,3 +573,20 @@ export interface IdeaLoan {
 export interface Ideas extends Forecasted {
   base: IdeaMetrics; result: IdeaMetrics; each: IdeaShare[]; loans: IdeaLoan[]; basePoints: BalancePoint[]; points: BalancePoint[];
 }
+
+// ---- subcategories inside a category and the short survey about them
+export interface Subcategory { id: string; category: string; label: string; emoji: string; custom: boolean; hidden: boolean; keywords: string[] }
+export interface SubcategoryGroup { category: string; subcategories: Subcategory[] }
+export type SubSource = "data" | "answers" | "typical";
+export interface SubLine {
+  subId: string; label: string; emoji: string; share: number; low: number; high: number; amount: number;
+  factShare: number; source: SubSource; places: string[]; ticket: number | null; visits: number | null;
+}
+export interface SubBreakdown {
+  category: string; months: number; monthly: number; ops: number; hasSubcategories: boolean; answered: boolean;
+  top: string | null; restShare: number; unnamedOps: number; unknownOps: number; lines: SubLine[];
+}
+export interface SubChip { id: string; label: string; emoji: string; custom: boolean; level: number; ticket: number | null; typical: number | null; hint: number[] | null }
+export interface SubPlace { merchant: string; ops: number; amount: number }
+export interface SubCard { category: string; name: string; monthly: number; firstChips: number; chips: SubChip[]; places: SubPlace[] }
+export interface SubChoice { subId: string; level: number; ticket?: number | null }

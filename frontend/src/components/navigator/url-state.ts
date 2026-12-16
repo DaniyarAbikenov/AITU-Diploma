@@ -145,6 +145,7 @@ export function explainHref(id: string, ref?: string | null) {
   p.delete("view");
   p.delete("focus");
   p.delete("back");
+  p.delete("sub");
   p.set("tab", "explain");
   p.set("n", id);
   if (ref) p.set("ref", ref);
@@ -211,6 +212,7 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
         n: null,
         ref: null,
         section: null, // the open section of the profile belongs to the profile
+        sub: null, // the «Что внутри» window of a category
         focus: null,
         back: null,
         ...noOperationParams,
