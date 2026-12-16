@@ -222,3 +222,21 @@ def test_old_top_ups_are_rebuilt_once(client):
     with SessionLocal() as db:
         assert resync_savings_topups(db) == 0
     assert _expense(client, h) == before + 8000
+
+
+def test_a_frozen_savings_account_leaves_only_the_open_part_until_the_date(client):
+    h, _ = _user(client)
+    _acc(client, h)
+    box = _acc(client, h, name="Копилка", kind="savings", balance=1_000_000, frozenUntil="2099-01-01", frozenAmount=600_000)
+    assert (box["frozenAmount"], box["availableBalance"]) == (600_000, 400_000)
+    assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 100_000}).status_code == 200
+
+    def reserve():
+        plan = client.get(f"{API}/money-plan", headers=h).json()
+        return plan["accounts"]["savings"], plan["accounts"]["reserve"]["days"]
+
+    assert reserve() == (400_000, 120)
+    after = client.patch(f"{API}/accounts/{box['id']}", headers=h,
+                         json={"frozenUntil": (as_of() - timedelta(days=1)).isoformat()}).json()
+    assert after["availableBalance"] == 1_000_000
+    assert reserve() == (1_000_000, 300)

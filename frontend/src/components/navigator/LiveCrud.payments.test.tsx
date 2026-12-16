@@ -235,6 +235,10 @@ describe("obligations and planned items", () => {
       await screen.findByLabelText("Пополнения этого счёта считать тратой: Копилка", {}, slow),
     );
     await waitFor(() => expect(accounts.find((a) => a.id === "sav1")?.countTopups).toBe(true));
+    // «Заморозка» is offered on every account, a «накопительный» one included
+    expect(screen.getAllByRole("button", { name: "Заморозка" }).length).toBeGreaterThanOrEqual(
+      accounts.length,
+    );
     // a «накопительный» account has no choice: it says what happens
     expect(screen.getByText("Пополнения этого счёта считаются тратой")).toBeInTheDocument();
     expect(

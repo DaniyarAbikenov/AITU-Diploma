@@ -39,6 +39,26 @@ describe("liveSnapshot", () => {
   });
   it("knows nothing while the server has not answered (empty is not zero)", () => {
     const s = liveSnapshot({ accounts: [acc({})], obligations: [], incomes: [] });
+    // a «накопительный» account unlocks like a deposit does
+    const later = liveSnapshot({
+      accounts: [
+        acc({
+          kind: "savings",
+          balance: 1_000_000,
+          currentBalance: 1_000_000,
+          currentBalanceKzt: 1_000_000,
+          frozenUntil: "2027-03-01",
+          frozenAmount: 600_000,
+          frozenKzt: 600_000,
+          availableBalance: 400_000,
+        }),
+      ],
+      obligations: [],
+      incomes: [],
+    });
+    expect(later.unlocks).toEqual([
+      expect.objectContaining({ date: "2027-03-01", amount: 600_000 }),
+    ]);
     expect([s.liquid, s.total, s.savings, s.reserveDays]).toEqual([null, null, null, null]);
     expect(s.usable).toHaveLength(1);
   });
