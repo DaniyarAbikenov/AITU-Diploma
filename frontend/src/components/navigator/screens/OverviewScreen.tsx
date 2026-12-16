@@ -21,6 +21,8 @@ export type Indicator = {
   /** Opens the explanation or the screen behind the figure. */
   action?: { label: string; onClick: () => void };
   details?: { summary: string; content: ReactNode };
+  /** A card of its own instead of the label and value line. */
+  card?: ReactNode;
 };
 
 function Block({
@@ -120,21 +122,25 @@ export function OverviewScreen({
             <ul className="nv-rows">
               {indicators.map((x) => (
                 <li key={x.key} className="nv-indicator" data-tour={`indicator-${x.key}`}>
-                  <div className="nv-indicator-line">
-                    <span>{x.label}</span>
-                    {x.value && <strong>{x.value}</strong>}
-                  </div>
-                  {x.hint && <div className="nv-hint">{x.hint}</div>}
-                  {x.details && (
-                    <details>
-                      <summary>{x.details.summary}</summary>
-                      {x.details.content}
-                    </details>
-                  )}
-                  {x.action && (
-                    <button className="nv-link" onClick={x.action.onClick}>
-                      {x.action.label} <ChevronRight size={15} />
-                    </button>
+                  {x.card ?? (
+                    <>
+                      <div className="nv-indicator-line">
+                        <span>{x.label}</span>
+                        {x.value && <strong>{x.value}</strong>}
+                      </div>
+                      {x.hint && <div className="nv-hint">{x.hint}</div>}
+                      {x.details && (
+                        <details>
+                          <summary>{x.details.summary}</summary>
+                          {x.details.content}
+                        </details>
+                      )}
+                      {x.action && (
+                        <button className="nv-link" onClick={x.action.onClick}>
+                          {x.action.label} <ChevronRight size={15} />
+                        </button>
+                      )}
+                    </>
                   )}
                 </li>
               ))}

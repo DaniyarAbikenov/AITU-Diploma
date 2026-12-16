@@ -2098,3 +2098,79 @@
   text-underline-offset: 4px;
   cursor: pointer;
 }
+
+/* «Запас спокойствия» (screens/ReserveCard): days, a ruler of half a year and the two kinds of money apart */
+.navigator .nv-reserve h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.navigator .nv-reserve-value strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-reserve-value span {
+  color: var(--nv-muted);
+}
+.navigator .nv-ruler {
+  padding: 0 7px;
+}
+.navigator .nv-ruler-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 2fr 3fr;
+  height: 10px;
+}
+.navigator .nv-ruler-bar i:nth-child(1) {
+  border-radius: 5px 0 0 5px;
+  background: var(--nv-risk-soft);
+}
+.navigator .nv-ruler-bar i:nth-child(2) {
+  background: var(--nv-warn-soft);
+}
+.navigator .nv-ruler-bar i:nth-child(3) {
+  border-radius: 0 5px 5px 0;
+  background: var(--nv-ok-soft);
+}
+.navigator .nv-ruler-bar b {
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--nv-ink);
+  transform: translateX(-50%);
+}
+.navigator .nv-ruler-marks {
+  position: relative;
+  display: block;
+  height: 18px;
+  color: var(--nv-muted);
+  font-size: 12px;
+}
+.navigator .nv-ruler-marks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.navigator .nv-reserve-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.navigator .nv-reserve-tiles > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--nv-inset);
+}
+.navigator .nv-reserve-tiles dt {
+  font-size: 13px;
+}
+.navigator .nv-reserve-tiles dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-reserve-tiles dd.nav-small {
+  font-weight: 400;
+}

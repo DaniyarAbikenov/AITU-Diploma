@@ -1792,6 +1792,26 @@ export const ru = {
       },
     ],
   },
+  reserveCard: {
+    lead: "Столько вы проживёте на накоплениях, если доход пропадёт и вы будете платить только обязательное.",
+    months: (n: number) => `≈ ${n} мес без дохода`,
+    underMonth: "меньше месяца без дохода",
+    scale: (value: string, max: number) => `Запас: ${value} на шкале от 0 до ${max} дней`,
+    monthMark: "месяц",
+    targetMark: "база",
+    free: "Свободные деньги",
+    freeHint: "на лимит трат, не в запасе",
+    savings: "Накопления",
+    savingsHint: "считаются в запасе",
+    essential: "Обязательные расходы в месяц",
+    missing: (months: number, v: string) =>
+      `До ${months} ${plural(months, "месяца", "месяцев", "месяцев")} не хватает ${v}`,
+    how: "Как это работает",
+    notRunOut: "Это не «когда закончатся все деньги».",
+    formula: (savings: string, essential: string, days: string) =>
+      `${savings} ÷ ${essential} × 30 = ${days}, дни округляем вниз.`,
+    notIncluded: "Не входят: карта и наличные, замороженные депозиты, имущество.",
+  },
   live: {
     home: {
       safeTitle: "Можно тратить не больше",

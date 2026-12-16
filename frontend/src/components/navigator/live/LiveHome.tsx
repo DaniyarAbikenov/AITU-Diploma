@@ -18,6 +18,7 @@ import { InsightsPanel } from "./LiveInsights";
 import { liveOpRows } from "./live-rows";
 import { IncomeSplitPanel } from "./MoneyPlan";
 import { StaleReminder } from "./StaleReminder";
+import { ReserveCard } from "../screens/ReserveCard";
 import type { LiveProps } from "./types";
 
 const t = ru.live.home;
@@ -103,19 +104,23 @@ export function LiveHome(props: LiveProps) {
     {
       key: "reserve",
       label: t.reserveTitle,
-      value:
-        snap.reserveDays !== null ? (
-          <NumberRef id="reserve_days">{t.reserveDays(snap.reserveDays)}</NumberRef>
-        ) : undefined,
-      hint: (
-        <>
-          {snap.reserveDays !== null
-            ? snap.reserveDaysWithEarly !== null &&
-              ru.dep.early(t.reserveDays(snap.reserveDaysWithEarly))
-            : snap.savings === null
-              ? t.reserveNoSavings
-              : t.reserveNoExpenses}
-        </>
+      card: money_.data && (
+        <ReserveCard
+          reserve={money_.data.accounts.reserve}
+          free={money_.data.liquid}
+          days={
+            <NumberRef id="reserve_days">
+              {t.reserveDays(money_.data.accounts.reserve.days ?? 0)}
+            </NumberRef>
+          }
+          missing={
+            money_.data.accounts.reserve.savings === null ? t.reserveNoSavings : t.reserveNoExpenses
+          }
+          note={
+            snap.reserveDaysWithEarly !== null &&
+            ru.dep.early(t.reserveDays(snap.reserveDaysWithEarly))
+          }
+        />
       ),
     },
     {
