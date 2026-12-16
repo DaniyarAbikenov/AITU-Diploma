@@ -352,7 +352,10 @@
   },
   "Contribution": {
    "category": "string",
-   "pp": "number"
+   "categoryId": "string",
+   "pp": "number",
+   "rate": "number",
+   "share": "number"
   },
   "CoverageOut": {
    "accounts": "[AccountCoverageOut]",
@@ -853,9 +856,11 @@
   "PersonalInflationOut": {
    "as_of": "string",
    "contributions": "[Contribution]",
+   "coverage": "number",
    "model_version": "string",
    "official": "number",
-   "personal": "number"
+   "personal": "null | number",
+   "uncategorizedMinor": "integer"
   },
   "PlanSummaryOut": {
    "basis": "enum(history,stated)",

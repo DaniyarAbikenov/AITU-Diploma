@@ -2522,10 +2522,17 @@ export interface components {
         };
         PersonalInflation: {
             contributions: {
-                [key: string]: unknown;
+                category: string;
+                categoryId: string;
+                pp: components["schemas"]["DecimalString"];
+                rate: components["schemas"]["DecimalString"];
+                share: components["schemas"]["DecimalString"];
             }[];
+            coverage: components["schemas"]["DecimalString"];
             official: components["schemas"]["DecimalString"];
-            personal: components["schemas"]["DecimalString"];
+            /** @description Нет трат за 90 дней — числа нет (официальное вместо него не подставляется). */
+            personal: components["schemas"]["DecimalString"] | null;
+            uncategorizedMinor: components["schemas"]["AmountMinor"];
         };
         PickPayment: {
             transactionId: components["schemas"]["Id"];

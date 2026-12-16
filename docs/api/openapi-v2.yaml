@@ -5894,12 +5894,24 @@ components:
     PersonalInflation:
       type: object
       properties:
-        personal: {$ref: '#/components/schemas/DecimalString'}
+        personal:
+          oneOf: [{$ref: '#/components/schemas/DecimalString'}, {type: 'null'}]
+          description: Нет трат за 90 дней — числа нет (официальное вместо него не подставляется).
         official: {$ref: '#/components/schemas/DecimalString'}
+        coverage: {$ref: '#/components/schemas/DecimalString'}
+        uncategorizedMinor: {$ref: '#/components/schemas/AmountMinor'}
         contributions:
           type: array
-          items: {type: object, additionalProperties: true}
-      required: [personal, official, contributions]
+          items:
+            type: object
+            properties:
+              category: {type: string}
+              categoryId: {type: string}
+              share: {$ref: '#/components/schemas/DecimalString'}
+              rate: {$ref: '#/components/schemas/DecimalString'}
+              pp: {$ref: '#/components/schemas/DecimalString'}
+            required: [category, categoryId, share, rate, pp]
+      required: [personal, official, coverage, uncategorizedMinor, contributions]
     CityPrice:
       type: object
       properties:

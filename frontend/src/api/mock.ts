@@ -444,8 +444,11 @@ export function macro(): MacroIndicator[] {
   ];
 }
 export function personalInflation(): PersonalInflation {
-  return { as_of: AS_OF, model_version: MODEL_VERSION, personal: 0.114, official: 0.087, contributions: [
-    { category: "Продукты", pp: 3.6 }, { category: "Аренда", pp: 3.1 }, { category: "Кафе и доставка", pp: 1.9 }, { category: "Транспорт", pp: 1.2 }, { category: "Покупки", pp: 0.9 }, { category: "Здоровье", pp: 0.5 }, { category: "Связь", pp: 0.2 },
+  const row = (category: string, categoryId: string, share: number, rate: number) =>
+    ({ category, categoryId, share, rate, pp: Math.round(share * rate * 10) / 10 });
+  return { as_of: AS_OF, model_version: MODEL_VERSION, personal: 0.091, official: 0.087, coverage: 0.72, uncategorizedMinor: 4_500_000, contributions: [
+    row("Продукты", "food", 0.4, 10.2), row("Жильё и ЖКУ", "housing", 0.25, 9.6), row("Кафе и доставка", "cafe", 0.14, 8.4), row("Транспорт", "transport", 0.1, 7.9),
+    row("Покупки", "shopping", 0.06, 6.5), row("Здоровье", "health", 0.03, 8.8), row("Подписки и сервисы", "subscriptions", 0.02, 8.4),
   ] };
 }
 export function cityPrices(city: string): CityPrice[] {

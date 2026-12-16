@@ -396,7 +396,14 @@ export function LiveTransactions({
               <>
                 <CoveragePanel today={today} />
                 <TransferPairsPanel notify={notify} />
-                <PersonalInflation />
+                <PersonalInflation
+                  onSort={() => {
+                    setCatsTab("review");
+                    setMonth(ALL);
+                    setView("categories");
+                    window.scrollTo?.({ top: 0 });
+                  }}
+                />
               </>
             }
           />

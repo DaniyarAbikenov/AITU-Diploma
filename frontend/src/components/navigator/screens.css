@@ -2232,3 +2232,43 @@
     margin: 0;
   }
 }
+
+/* «Ваша инфляция»: what is counted, and one line with a bar per category */
+.navigator .nv-coverage-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.navigator .nv-inflation-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-inflation-rows li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--nv-line);
+}
+.navigator .nv-inflation-rows i {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--nv-soft);
+}
+.navigator .nv-inflation-rows b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--nv-progress);
+}
+.nv-how-steps {
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.nv-how-steps li {
+  margin-bottom: 6px;
+}

@@ -268,7 +268,13 @@ export interface ScenarioResult extends Forecasted {
 export interface SavedScenario { id: string; name: string; shocks: Shock[]; createdAt: string }
 
 export interface MacroIndicator { code: string; name: string; value: string; change: string; trend: "up" | "down" | "flat"; why: string; series: number[] }
-export interface PersonalInflation extends Forecasted { personal: number; official: number; contributions: { category: string; pp: number }[] }
+export interface PersonalInflation extends Forecasted {
+  /** null = no spending to count from: never the national figure in its place. */
+  personal: number | null; official: number;
+  /** Which part of the spending is counted (0..1) and how much of it has no category (tiyn). */
+  coverage: number; uncategorizedMinor: number;
+  contributions: { category: string; categoryId: string; share: number; rate: number; pp: number }[];
+}
 export interface CityPrice { item: string; unit: string; price: number; change: number | null; asOf?: string; source?: string }
 
 export interface GoalContribution { id: string; date: string; amount: number; transactionId?: string | null; fromAccountId?: string | null; toAccountId?: string | null; note?: string | null }

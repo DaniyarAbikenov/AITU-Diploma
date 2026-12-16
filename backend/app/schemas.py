@@ -1215,14 +1215,19 @@ class MacroIndicatorOut(BaseModel):
 
 class Contribution(BaseModel):
     category: str
-    pp: float
+    categoryId: str
+    share: float  # of the priced spending, 0..1
+    rate: float  # price growth of the category's group over a year, %
+    pp: float  # what it adds to the personal figure, percentage points
 
 
 class PersonalInflationOut(BaseModel):
     as_of: str
     model_version: str
-    personal: float
+    personal: float | None
     official: float
+    coverage: float
+    uncategorizedMinor: int
     contributions: list[Contribution]
 
 
