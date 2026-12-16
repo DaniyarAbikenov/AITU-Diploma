@@ -39,6 +39,8 @@
   "GET /allocation-rules": "200 any",
   "GET /assets": "200 [AssetOut]",
   "GET /assistant": "200 AssistantOut",
+  "GET /assistant/messages": "200 FeedOut",
+  "GET /assistant/plan": "200 PaydayOut",
   "GET /auth/session": "200 AuthOut",
   "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
@@ -132,6 +134,8 @@
   "POST /admin/users/{user_id}/password": "200 PasswordSetOut",
   "POST /assets": "201 AssetOut",
   "POST /assistant/ask": "200 AssistantAnswerOut",
+  "POST /assistant/messages/{message_id}/actions": "200 FeedOut",
+  "POST /assistant/plan/apply": "200 Ok",
   "POST /auth/back": "200 AuthOut",
   "POST /auth/cookie": "200 CsrfOut",
   "POST /auth/login": "200 AuthOut",
@@ -189,6 +193,7 @@
   "POST /transfers/pair": "200 [TransactionOut]",
   "PUT /admin/variables/{key}": "200 VariableOut",
   "PUT /allocation-rules": "200 any",
+  "PUT /assistant/nudges": "200 FeedOut",
   "PUT /categories/order": "200 [CategoryOut]",
   "PUT /daily-needs/{need_id}": "200 Ok",
   "PUT /merchant-subs": "200 Ok",
@@ -492,6 +497,11 @@
    "email": "null | string",
    "userId": "integer | null"
   },
+  "FeedOut": {
+   "enabled": "boolean",
+   "items": "[MessageOut]",
+   "unread": "integer"
+  },
   "ForecastQualityOut": {
    "baseline": "null | string?",
    "baselineWape30": "number",
@@ -759,6 +769,14 @@
    "kind": "null | string?",
    "merchant": "string"
   },
+  "MessageOut": {
+   "createdAt": "string",
+   "facts": "object",
+   "id": "string",
+   "kind": "enum(funded,milestone,missed,no_income,payday_plan)",
+   "level": "string",
+   "status": "string"
+  },
   "MonthEndForecastOut": {
    "as_of": "string",
    "basis": "enum(history,stated)?",
@@ -903,6 +921,55 @@
    "todayXp": "integer",
    "xp": "integer",
    "yesterday": "[PathAwardOut]"
+  },
+  "PaydayGoalOut": {
+   "amount": "number",
+   "goalId": "string",
+   "name": "string"
+  },
+  "PaydayHeavyOut": {
+   "amount": "number",
+   "asked": "number",
+   "due": "string",
+   "left": "number",
+   "name": "string",
+   "payouts": "integer",
+   "plannedId": "string",
+   "saved": "number",
+   "status": "enum(full,none,partial)",
+   "total": "number"
+  },
+  "PaydayOut": {
+   "applied": "boolean?",
+   "available": "null | number?",
+   "cushion": "null | number?",
+   "days": "integer | null?",
+   "free": "null | number?",
+   "heavy": "[PaydayHeavyOut]?",
+   "mandatory": "null | number?",
+   "needs": "null | number?",
+   "payout": "PaydayPayoutOut | null?",
+   "share": "PaydayShareOut | null?",
+   "shortfall": "null | number?",
+   "status": "enum(gap,no_limit,no_needs,no_payout,off,ready)",
+   "until": "null | string?",
+   "variants": "map<PaydayVariantOut>?"
+  },
+  "PaydayPayoutOut": {
+   "amount": "number",
+   "date": "string"
+  },
+  "PaydayShareOut": {
+   "pct": "integer",
+   "periods": "integer",
+   "reason": "enum(cut,default,history,stretch)"
+  },
+  "PaydayVariantOut": {
+   "goals": "[PaydayGoalOut]",
+   "living": "number",
+   "perDay": "number",
+   "saved": "number",
+   "sharePct": "integer"
   },
   "PaymentHistoryItemOut": {
    "amount": "integer | number",

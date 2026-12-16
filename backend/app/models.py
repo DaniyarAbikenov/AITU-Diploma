@@ -482,6 +482,9 @@ class PlannedPayment(Base):
     mandatory: Mapped[bool] = mapped_column(Boolean, default=True)
     movable: Mapped[bool] = mapped_column(Boolean, default=False)
     cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # None: a sinking fund for yearly mandatory expenses only; True: the person asked for one; False: no fund and no
+    # reminders about this payment (services/sinking.eligible, services/nudge_feed)
+    fund_on: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -841,3 +844,32 @@ class PushSubscription(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     endpoint: Mapped[str] = mapped_column(String(600), unique=True)
     last_sent: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class AssistantMessage(Base):
+    """A message of the savings stream of the notification centre (services/nudge_feed): facts only, the words are
+    the client's. `dedupe_key` makes generation idempotent."""
+    __tablename__ = "assistant_messages"
+    __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="uq_assistant_key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # payday_plan | milestone | funded | missed | no_income
+    dedupe_key: Mapped[str] = mapped_column(String(80))
+    level: Mapped[str] = mapped_column(String(10), default="info")
+    facts: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(12), default="unread")  # unread|read|acted|dismissed|snoozed|superseded
+    snooze_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    planned_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # no foreign key: the payment may go
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AssistantEvent(Base):
+    """What happened to the messages, for measuring the effect (spec 5): no texts, no names of operations."""
+    __tablename__ = "assistant_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    type: Mapped[str] = mapped_column(String(20))
+    message_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    planned_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

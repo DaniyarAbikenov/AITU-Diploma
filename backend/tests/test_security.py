@@ -15,7 +15,7 @@ from app.core import config
 from app.core.config import as_of, settings
 from app.core.db import SessionLocal
 from app.main import app
-from app.models import Account, AuthSession, ImportBatch, TransferRequest, User
+from app.models import AssistantMessage, Account, AuthSession, ImportBatch, TransferRequest, User
 from app.parsers import sandbox
 from tests.conftest import API
 
@@ -218,6 +218,10 @@ def pair(client):
             db.add(imp)
             db.commit()
             x["imp"] = str(imp.id)
+            note = AssistantMessage(user_id=owner, kind="funded", dedupe_key="test", facts={"name": f"MARK-{who}"})
+            db.add(note)
+            db.commit()
+            x["msg"] = str(note.id)
         post(h, "/daily-needs", {"name": f"MARK-{who}", "amount": 10})
         x["need"] = client.get(f"{API}/money-plan", headers=h).json()["needs"][0]["id"]
         post(h, "/scenarios", {"name": f"MARK-{who}", "shocks": []})
@@ -231,10 +235,11 @@ def pair(client):
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+PARAM = {"message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp",
          "sub_id": "sub", "category": "cat"}
-BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
+BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
+        "PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /categories/{category_id}": {"hidden": True},
         "PATCH /subcategories/custom/{sub_id}": {"label": "x"}, "PUT /transactions/{tx_id}/sub": {"subId": None},

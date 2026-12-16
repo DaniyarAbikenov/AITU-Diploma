@@ -31,7 +31,7 @@ from app.core.security import (
     verify_password,
 )
 from app.insights.snapshot import Snapshot
-from app.models import (Challenge, PushSubscription, 
+from app.models import (AssistantEvent, AssistantMessage, Challenge, PushSubscription,
     Account,
     AccountCheckpoint,
     AccountShare,
@@ -308,7 +308,8 @@ def _erase(db: Session, u: User) -> None:
                   PlannedSettlement, Goal, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
-                  UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription):
+                  UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription,
+                  AssistantMessage, AssistantEvent):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":

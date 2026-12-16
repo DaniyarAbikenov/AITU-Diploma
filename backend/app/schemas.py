@@ -1613,3 +1613,95 @@ class AssistantAnswerOut(BaseModel):
     answer: str
     source: Literal["model", "template"]
     asOf: str
+
+
+# ---- proactive savings: the stream of the notification centre and the payday plan
+class MessageOut(BaseModel):
+    id: str
+    kind: Literal["payday_plan", "milestone", "funded", "missed", "no_income"]
+    level: str
+    facts: dict
+    status: str
+    createdAt: str
+
+
+class FeedOut(BaseModel):
+    enabled: bool
+    items: list[MessageOut]
+    unread: int
+
+
+class MessageActionIn(InModel):
+    action: Literal["read", "saved", "later", "off", "dismiss"]
+    plannedId: int | None = None
+    amount: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+
+
+class NudgesIn(InModel):
+    enabled: bool
+
+
+class PaydayPayoutOut(BaseModel):
+    date: str
+    amount: float
+
+
+class PaydayShareOut(BaseModel):
+    pct: int
+    reason: Literal["history", "stretch", "cut", "default"]
+    periods: int
+
+
+class PaydayHeavyOut(BaseModel):
+    plannedId: str
+    name: str
+    due: str
+    total: float
+    saved: float
+    left: float
+    payouts: int
+    amount: float
+    asked: float
+    status: Literal["full", "partial", "none"]
+
+
+class PaydayGoalOut(BaseModel):
+    goalId: str
+    name: str
+    amount: float
+
+
+class PaydayVariantOut(BaseModel):
+    sharePct: int
+    saved: float
+    living: float
+    perDay: float
+    goals: list[PaydayGoalOut]
+
+
+class PaydayOut(BaseModel):
+    status: Literal["ready", "gap", "no_payout", "no_needs", "no_limit", "off"]
+    applied: bool = False
+    payout: PaydayPayoutOut | None = None
+    available: float | None = None
+    mandatory: float | None = None
+    needs: float | None = None
+    cushion: float | None = None
+    free: float | None = None
+    shortfall: float | None = None
+    until: str | None = None
+    days: int | None = None
+    share: PaydayShareOut | None = None
+    heavy: list[PaydayHeavyOut] = []
+    variants: dict[str, PaydayVariantOut] = {}
+
+
+class PaydayLineIn(InModel):
+    type: Literal["planned", "goal"]
+    id: int
+    amount: float = Field(gt=0, le=MAX_MONEY)
+
+
+class PaydayApplyIn(InModel):
+    lines: list[PaydayLineIn] = Field(max_length=50)
+    suggested: float = Field(ge=0, le=MAX_MONEY)

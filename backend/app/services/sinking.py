@@ -34,7 +34,9 @@ from app.services.ledger import month_key
 
 
 def eligible(p: PlannedPayment) -> bool:
-    return p.repeat == "yearly" and p.mandatory and p.direction == "expense" and not p.cancelled
+    """A yearly mandatory expense by itself; any other expense when the person asked for a fund (`fund_on`)."""
+    wanted = p.fund_on is True or (p.repeat == "yearly" and p.mandatory and p.fund_on is not False)
+    return wanted and p.direction == "expense" and not p.cancelled
 
 
 @dataclass(frozen=True)
