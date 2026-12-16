@@ -1593,11 +1593,15 @@ export const ru = {
   },
   /** Operations: the categories window and the import window (mobile first: sheets on a phone). */
   opsTools: {
-    categories: "Категории",
-    categoriesOpen: (n: number) => (n ? `Категории: на проверке ${n}` : "Категории"),
     categoriesTitle: "Категории и правила",
     tabsLabel: "Разделы категорий",
     tabs: { review: "Проверьте категорию", rules: "Правила категорий", list: "Категории" },
+    views: { label: "Разделы операций", operations: "Операции", categories: "Категории" },
+    monthPicker: "Выбор месяца",
+    monthReviewEmpty: "За этот месяц проверять нечего.",
+    prevMonth: "Предыдущий месяц",
+    nextMonth: "Следующий месяц",
+    otherMonths: (n: number) => `Ещё на проверке в других месяцах: ${n}. Показать все`,
     importTitle: "Импорт выписки",
     emptyTitle: "Операций за месяц пока нет",
     emptyText: "Загрузите PDF-выписку банка или добавьте операцию вручную.",

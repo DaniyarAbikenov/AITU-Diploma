@@ -1,5 +1,5 @@
 import { anchorId } from "@/lib/nav-target";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { History, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
@@ -26,7 +26,6 @@ export function OperationsScreen({
   empty,
   main,
   below,
-  openOnArrival = false,
   uploads,
   history,
 }: {
@@ -43,8 +42,6 @@ export function OperationsScreen({
   /** The block on the page: a chart or figures; the history button sits in its header. */
   main: { title: string; content: ReactNode };
   below?: ReactNode;
-  /** Open the history at once: the address already carries a filter or an operation. */
-  openOnArrival?: boolean;
   /** The second tab of the history: uploaded statements. */
   uploads?: ReactNode;
   /** The history window held by the caller (another window opens it on a tab); without it the screen keeps it. */
@@ -61,10 +58,6 @@ export function OperationsScreen({
     setOpen = history ? history.onOpen : setOwnOpen,
     view = uploads ? (history ? history.view : ownView) : "operations",
     setView = history ? history.onView : setOwnView;
-  useEffect(() => {
-    if (openOnArrival) setOpen(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- on arrival only
-  }, [openOnArrival]);
   return (
     <>
       {top}

@@ -20,11 +20,24 @@ import { Select } from "@/components/ui/select";
 const t = ru.tools;
 
 /** Operations whose category the categorizer was unsure about: fix one or make a merchant rule. */
-export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bare?: boolean }) {
+export function ReviewPanel({
+  notify,
+  bare,
+  month = "all",
+  onAllMonths,
+}: {
+  notify: (m: string) => void;
+  bare?: boolean;
+  /** «2026-12» leaves only that month's operations; the rest are counted below with a way to them. */
+  month?: string;
+  onAllMonths?: () => void;
+}) {
   const all = useQuery(q.transactions);
   const cats = useQuery(q.categories);
   const [limit, setLimit] = useState(20);
-  const rows = (all.data ?? []).filter((x) => x.needsReview && !x.voided);
+  const waiting = (all.data ?? []).filter((x) => x.needsReview && !x.voided);
+  const rows = month === "all" ? waiting : waiting.filter((x) => x.date.startsWith(month));
+  const elsewhere = waiting.length - rows.length;
   // after one operation is recategorized, a toast offers the same for the whole merchant; several changes in a row
   // stack up (one per merchant, the latest category wins), so they can be approved one by one or all at once
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -60,7 +73,7 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
   return (
     <Panel anchor="review" title={t.reviewTitle(rows.length)} bare={bare}>
       {rows.length === 0 ? (
-        <p className="nav-small">{t.reviewEmpty}</p>
+        <p className="nav-small">{elsewhere ? ru.opsTools.monthReviewEmpty : t.reviewEmpty}</p>
       ) : (
         <>
           <div className="nav-live-list">
@@ -102,6 +115,11 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
             </button>
           )}
         </>
+      )}
+      {elsewhere > 0 && (
+        <button type="button" className="nav-text-button" onClick={onAllMonths}>
+          {ru.opsTools.otherMonths(elsewhere)}
+        </button>
       )}
       <FormError error={one.error || bulk.error || hint.error} />
       {offers.length > 0 && (

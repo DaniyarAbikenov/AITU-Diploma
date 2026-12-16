@@ -2179,3 +2179,40 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* «Операции»: the month above everything, then the two sections */
+.navigator .nv-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 360px;
+  margin-bottom: 10px;
+}
+.navigator .nv-month > button[aria-label] {
+  flex: 0 0 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.navigator .nv-month > button[aria-label]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.navigator .nv-month > :not(button[aria-label]) {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  /* the «применить ко всем» stack stays above the bottom bar */
+  .navigator .nv-cats .nv-toast-stack {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
