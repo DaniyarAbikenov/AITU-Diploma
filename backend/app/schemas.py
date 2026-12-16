@@ -169,6 +169,7 @@ class AccountPatch(InModel):
     currency: Currency | None = None
     confirmed: bool | None = None
     countTopups: bool | None = None
+    goalId: str | None = None  # sent: link this goal to the account; null: no goal; not sent: unchanged
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)

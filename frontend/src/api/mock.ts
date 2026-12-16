@@ -825,6 +825,18 @@ function linkGoal(g: Goal, accountId: string | null) {
   }
   g.accountId = accountId;
 }
+/** PATCH /accounts/{id}: its own fields, and `goalId` for the account's side of the goal link. */
+export function updateAccount(id: string, patch: Partial<Account> & { goalId?: string | null }) {
+  const a = accounts.find((x) => x.id === id)!;
+  const { goalId, ...fields } = patch;
+  Object.assign(a, fields);
+  if (goalId !== undefined) {
+    for (const g of db.goals) if (g.accountId === id && g.id !== goalId) linkGoal(g, null);
+    const chosen = db.goals.find((g) => g.id === goalId);
+    if (chosen) linkGoal(chosen, id);
+  }
+  return a;
+}
 export function addGoal(input: Omit<Goal, "id">) {
   const g: Goal = { ...input, id: "g" + Date.now(), accountId: null };
   linkGoal(g, input.accountId ?? null);

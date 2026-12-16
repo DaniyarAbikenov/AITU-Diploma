@@ -223,6 +223,23 @@ def create_account(body: AccountIn, u: User = Depends(current_user), db: Session
     return acc_svc.account_out(db, a)
 
 
+def _link_goal(db: Session, u: User, a: Account, goal_id: str | None) -> None:
+    """The account's side of the goal link (services/goals.link): its previous goal keeps the last balance as the saved
+    amount; the chosen one leaves whatever account it had. Somebody else's goal is not found. Does not commit."""
+    goal = None
+    if goal_id is not None:
+        goal = db.get(Goal, n) if (n := parse_id(goal_id)) else None
+        if goal is None or goal.user_id != u.id:
+            raise ApiError(404, "Цель не найдена")
+    for old in db.scalars(select(Goal).where(Goal.user_id == u.id, Goal.account_id == a.id)):
+        if goal is None or old.id != goal.id:
+            goals_svc.link(db, old, None, as_of(u))
+    db.flush()
+    if goal is not None:
+        goals_svc.link(db, goal, a, as_of(u))
+        db.flush()
+
+
 @router.patch("/accounts/{account_id}", response_model=AccountOut)
 def update_account(account_id: PathId, body: AccountPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     a = _own_account(db, u, account_id)
@@ -234,6 +251,8 @@ def update_account(account_id: PathId, body: AccountPatch, u: User = Depends(cur
         if value is not None:
             setattr(a, attr, value.strip() if isinstance(value, str) and field in ("bank", "name") else value)
     _apply_availability(a, body, body.model_fields_set)
+    if "goalId" in body.model_fields_set:
+        _link_goal(db, u, a, body.goalId)
     matching.sync(db, u)  # the savings rule of the account may have changed
     db.commit()
     return acc_svc.account_out(db, a)

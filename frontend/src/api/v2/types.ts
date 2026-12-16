@@ -1743,6 +1743,8 @@ export interface components {
             bank?: string;
             confirmed?: boolean;
             expectedVersion: number;
+            /** @description Привязать цель к счёту; null — без цели; не передано — без изменений. */
+            goalId?: string | null;
             /** @enum {string} */
             kind?: "current" | "savings" | "deposit" | "cash";
             name?: string;

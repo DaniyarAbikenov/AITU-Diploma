@@ -4214,6 +4214,9 @@ components:
           type: string
           enum: [current, savings, deposit, cash]
         confirmed: {type: boolean}
+        goalId:
+          oneOf: [{type: string}, {type: 'null'}]
+          description: Привязать цель к счёту; null — без цели; не передано — без изменений.
         availability: {$ref: '#/components/schemas/Availability'}
         archived: {type: boolean}
         expectedVersion: {type: integer}

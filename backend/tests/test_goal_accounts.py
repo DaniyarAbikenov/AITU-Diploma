@@ -240,3 +240,42 @@ def test_a_frozen_savings_account_leaves_only_the_open_part_until_the_date(clien
                          json={"frozenUntil": (as_of() - timedelta(days=1)).isoformat()}).json()
     assert after["availableBalance"] == 1_000_000
     assert reserve() == (1_000_000, 300)
+
+
+def test_the_goal_is_chosen_from_the_account_too(client):
+    h, _ = _user(client)
+    _acc(client, h)  # 200 000 on the card
+    box = _acc(client, h, name="Копилка", kind="savings", balance=70_000)
+    second = _acc(client, h, name="Вторая", kind="savings", balance=10_000)
+    dep = _acc(client, h, name="Депозит", kind="deposit", balance=300_000)
+    flat, trip = _goal(client, h, name="Квартира"), _goal(client, h, name="Отпуск")
+
+    def goals():
+        return {g["name"]: (g["accountId"], g["saved"]) for g in client.get(f"{API}/goals", headers=h).json()}
+
+    def choose(account, goal_id):
+        return client.patch(f"{API}/accounts/{account['id']}", headers=h, json={"goalId": goal_id})
+
+    assert choose(box, flat["id"]).status_code == 200
+    assert goals()["Квартира"] == (box["id"], 70_000)
+    assert choose(box, flat["id"]).status_code == 200 and goals()["Квартира"] == (box["id"], 70_000)  # the same again
+    client.patch(f"{API}/accounts/{box['id']}", headers=h, json={"name": "Копилка 2"})
+    assert goals()["Квартира"][0] == box["id"]  # not sent: unchanged
+    # the goal moves to another account; another goal takes the free one
+    assert choose(second, flat["id"]).status_code == 200
+    assert goals()["Квартира"] == (second["id"], 10_000)
+    assert choose(second, trip["id"]).status_code == 200
+    assert goals()["Отпуск"] == (second["id"], 10_000)
+    assert goals()["Квартира"] == (None, 10_000)  # keeps the last balance as saved
+    assert choose(second, None).status_code == 200
+    assert goals()["Отпуск"] == (None, 10_000)
+
+    liquid = lambda: client.get(f"{API}/money-plan", headers=h).json()["liquid"]  # noqa: E731
+    assert liquid() == 500_000
+    assert choose(dep, flat["id"]).status_code == 200
+    assert liquid() == 200_000  # the goal's deposit leaves «можно тратить»
+
+    other, _ = _user(client)
+    foreign = _goal(client, other, name="Чужая")
+    assert choose(box, foreign["id"]).status_code == 404
+    assert choose(box, "999999").status_code == 404

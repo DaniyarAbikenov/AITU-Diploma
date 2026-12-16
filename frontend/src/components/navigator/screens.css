@@ -2272,3 +2272,18 @@
 .nv-how-steps li {
   margin-bottom: 6px;
 }
+
+/* the goal of an account: the line on its card and the choices in the sheet */
+.navigator .nv-account-goal {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.nv-goal-choices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.nv-goal-choices [aria-pressed="true"] {
+  border-color: var(--nv-deep);
+  font-weight: 600;
+}

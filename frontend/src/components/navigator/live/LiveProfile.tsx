@@ -25,7 +25,8 @@ import { SecurityPanel } from "./SecurityPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
-import type { LiveProps } from "./types";
+import type { LiveGoal, LiveProps } from "./types";
+import { AccountGoal } from "./AccountGoal";
 import { CountTopups, SavingsMasks } from "./SavingsRules";
 import { AssetsPanel } from "./AssetsPanel";
 import { AccountEditForm, AccountWays } from "./AccountWays";
@@ -142,9 +143,7 @@ function DevPanel() {
 /** Money settings: currency, accounts and cards, what the plan is built from, history of operations. */
 function FinanceSection({ accounts, goals, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
-  const goalOf = new Map(
-    goals.flatMap((g) => (g.accountId ? [[g.accountId, g.name] as const] : [])),
-  );
+  const goalOf = new Map(goals.flatMap((g) => (g.accountId ? [[g.accountId, g] as const] : [])));
   return (
     <>
       <Panel anchor="accounts" title={t.accountsTitle}>
@@ -156,7 +155,8 @@ function FinanceSection({ accounts, goals, today, notify }: LiveProps) {
                 a={a}
                 all={accounts}
                 today={today}
-                goalName={goalOf.get(a.id) ?? null}
+                goal={goalOf.get(a.id) ?? null}
+                goals={goals}
                 notify={notify}
               />
             ))}
@@ -179,17 +179,20 @@ function AccountRow({
   a,
   all,
   today,
-  goalName,
+  goal,
+  goals,
   notify,
 }: {
   a: Account;
   all: Account[];
   today: string;
   /** the goal linked to this account, if any */
-  goalName?: string | null;
+  goal: LiveGoal | null;
+  goals: LiveGoal[];
   notify: (m: string) => void;
 }) {
   const qc = useQueryClient();
+  const goalName = goal?.name;
   const [editAvail, setEditAvail] = useState(false),
     [editName, setEditName] = useState(false),
     [moving, setMoving] = useState(false),
@@ -215,9 +218,6 @@ function AccountRow({
           {a.numberMask ? ` ${a.numberMask}` : ""}
         </strong>{" "}
         {!a.confirmed && <span className="nav-pill warn">{t.notConfirmed}</span>}
-        {goalName && (a.kind === "savings" || a.kind === "deposit") && (
-          <span className="nav-pill ok">{ru.savings.goalBadge(goalName)}</span>
-        )}
         {a.balanceKnown === false || !a.balanceAsOf ? (
           <p className="nav-small">{t.balanceUnknown}</p>
         ) : (
@@ -235,6 +235,9 @@ function AccountRow({
           </>
         )}
         <KztHint a={a} />
+        {(a.kind === "savings" || a.kind === "deposit") && (
+          <AccountGoal account={a} goal={goal} goals={goals} today={today} notify={notify} />
+        )}
         <CountTopups a={a} forGoal={!!goalName} notify={notify} />
         {a.kind === "deposit" && (
           <p className="nav-small">
