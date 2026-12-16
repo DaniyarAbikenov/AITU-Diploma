@@ -117,7 +117,6 @@ export function LiveHome(props: LiveProps) {
       card: money_.data && (
         <ReserveCard
           reserve={money_.data.accounts.reserve}
-          free={money_.data.liquid}
           days={
             <NumberRef id="reserve_days">
               {t.reserveDays(money_.data.accounts.reserve.days ?? 0)}

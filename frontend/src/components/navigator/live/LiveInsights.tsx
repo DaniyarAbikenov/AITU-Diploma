@@ -177,7 +177,6 @@ export function SmartCardView({
   return (
     <article className="nav-live-row" aria-label={card.title}>
       <div>
-        <span className={`nav-pill ${card.tier <= 1 ? "warn" : ""}`}>{card.tierName}</span>{" "}
         {card.critical && <span className="nav-pill off">{s.critical}</span>}{" "}
         <strong>{card.title}</strong>
         <p className="nav-small">{card.text}</p>

@@ -12,7 +12,6 @@ const card = (days: number | null) =>
         targetDays: 90,
         missingToTarget: 270_000,
       }}
-      free={25_290}
       days={`${days} дня`}
       missing="Накопительных счетов нет"
     />,

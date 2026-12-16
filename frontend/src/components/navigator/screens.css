@@ -2170,12 +2170,6 @@
 .navigator .nv-reserve-tiles dd.nav-small {
   font-weight: 400;
 }
-.navigator .nv-today-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 /* «Операции»: the month above everything, then the two sections */
 .navigator .nv-month {
   display: flex;
@@ -2300,4 +2294,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* earned experience: a few coins fly to the XP bar (lib/xp-burst.ts) */
+.navigator .nv-xp-spark,
+body > .nv-xp-spark {
+  position: fixed;
+  top: -5px;
+  left: -5px;
+  z-index: 80;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nv-amber);
+  box-shadow: 0 0 8px var(--nv-amber);
+  pointer-events: none;
 }

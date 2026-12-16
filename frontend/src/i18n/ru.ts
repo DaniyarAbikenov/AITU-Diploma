@@ -755,14 +755,11 @@ export const ru = {
       `Источник: stat.gov.kz, данные за ${month}. Изменение — к тому же месяцу год назад.`,
   },
   plan: {
-    title: "Максимальный лимит трат в день",
+    title: "Лимит трат",
     hero: {
-      payday: (date: string) => `ЗП ${date}`,
-      inDays: (days: string) => `через ${days}, включая сегодня`,
       untilMonthEnd: (date: string, days: string) => `до ${date} · ${days}`,
       needsTile: "из них на нужды",
       freeTile: "свободно сверх нужд",
-      needsUnknown: "не указаны",
       chipAccounts: (v: string) => `${v} на счетах`,
       chipPayments: (v: string) => `${v} платежей`,
       chipProtected: (v: string) => `${v} отложено вами`,
@@ -790,8 +787,7 @@ export const ru = {
       freeADay: "Свободно в день",
     },
     needs: (until: string) => `Нужды до ${until}`,
-    needsMissing:
-      "Ежедневные потребности не указаны, поэтому предел завышен: в нём есть деньги на еду и дорогу.",
+    needsMissing: "Нужды не указаны: лимит завышен.",
     addNeeds: "Указать потребности",
     protected: "Отложено вами (защищено)",
     foreign: (v: string) =>
@@ -1881,8 +1877,6 @@ export const ru = {
     scale: (value: string, max: number) => `Запас: ${value} на шкале от 0 до ${max} дней`,
     monthMark: "месяц",
     targetMark: "база",
-    free: "Свободные деньги",
-    freeHint: "на лимит трат, не в запасе",
     savings: "Накопления",
     savingsHint: "считаются в запасе",
     essential: "Обязательные расходы в месяц",
@@ -1945,8 +1939,7 @@ export const ru = {
       noAccounts:
         "Нет текущих счетов или свободных депозитов с известным остатком, поэтому сумму не считаем.",
       noAccountsAction: "Открыть счета",
-      noPayments:
-        "Подтверждённых платежей нет: если они есть, сумма завышена. Подтвердите их в «Платежах и доходах».",
+      noPayments: "Платежей нет: лимит может быть завышен.",
       reserveTitle: "Запас спокойствия",
       reserveDays: (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`,
       reserveNoExpenses:

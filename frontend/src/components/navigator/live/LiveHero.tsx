@@ -54,6 +54,13 @@ export function LiveHero(props: LiveProps) {
       />
     );
   const status = incomeStatus(data, p, props.incomes);
+  // said by the line below: each expected payout is its own point there
+  const repeated = new Set([
+    h.expected.uncounted,
+    ...(data.expected?.items ?? []).map((x) =>
+      h.expected.item(x.name, money(x.amount), formatDay(x.date)),
+    ),
+  ]);
   const button = status.action && (
     <button
       type="button"
@@ -74,44 +81,37 @@ export function LiveHero(props: LiveProps) {
     <PayHero
       title={title}
       amount={money(p.limitDaily)}
-      period={
-        p.horizon === "income" ? (
-          <>
-            <span className="nv-payday">{f.payday(formatDayShort(addDays(p.until, 1)))}</span>{" "}
-            <span>{f.inDays(dayCount(p.days))}</span>
-          </>
-        ) : (
-          <span>{f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}</span>
-        )
-      }
+      period={<span>{f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}</span>}
       tiles={
-        <>
-          <FactChip
-            className="nv-tile"
-            title={f.needsTitle}
-            sheet={(close) => (
-              <NeedsFact
-                data={data}
-                p={p}
-                onOpen={() => {
-                  close();
-                  go("payments", { focus: "needs" });
-                }}
-              />
-            )}
-          >
-            <span>{f.needsTile}</span>
-            <strong>{hasNeeds ? money(p.limitDaily - p.freeDaily) : f.needsUnknown}</strong>
-          </FactChip>
-          <FactChip
-            className="nv-tile"
-            title={f.freeTitle}
-            sheet={() => <FreeFact data={data} p={p} />}
-          >
-            <span>{f.freeTile}</span>
-            <strong>{money(p.freeDaily)}</strong>
-          </FactChip>
-        </>
+        hasNeeds && (
+          <>
+            <FactChip
+              className="nv-tile"
+              title={f.needsTitle}
+              sheet={(close) => (
+                <NeedsFact
+                  data={data}
+                  p={p}
+                  onOpen={() => {
+                    close();
+                    go("payments", { focus: "needs" });
+                  }}
+                />
+              )}
+            >
+              <span>{f.needsTile}</span>
+              <strong>{money(p.limitDaily - p.freeDaily)}</strong>
+            </FactChip>
+            <FactChip
+              className="nv-tile"
+              title={f.freeTitle}
+              sheet={() => <FreeFact data={data} p={p} />}
+            >
+              <span>{f.freeTile}</span>
+              <strong>{money(p.freeDaily)}</strong>
+            </FactChip>
+          </>
+        )
       }
       formula={
         <>
@@ -163,9 +163,11 @@ export function LiveHero(props: LiveProps) {
             {status.notice && (
               <>
                 <strong>{status.notice.title}</strong>
-                {status.notice.lines.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
+                {status.notice.lines
+                  .filter((line) => !repeated.has(line))
+                  .map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
               </>
             )}
             {button}

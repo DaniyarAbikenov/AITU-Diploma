@@ -66,7 +66,7 @@ beforeEach(() => {
 describe("money plan on the overview and in Plan", () => {
   it("says the limit is too high while everyday needs are unknown, and takes them off once entered", async () => {
     await open();
-    expect(await screen.findByText(/предел завышен/)).toBeInTheDocument();
+    expect(await screen.findByText(/лимит завышен\./)).toBeInTheDocument();
     expect(screen.queryByText(/^Нужды до/)).toBeNull();
     cleanup();
     db.needs = [
@@ -82,16 +82,16 @@ describe("money plan on the overview and in Plan", () => {
       },
     ];
     await open();
-    expect(await screen.findByText("Максимальный лимит трат в день")).toBeInTheDocument();
+    expect(await screen.findByText("Лимит трат")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /из них на нужды/ }));
     expect(screen.getByRole("dialog")).toHaveTextContent("5 000 ₸ в день");
-    expect(screen.queryByText(/предел завышен/)).toBeNull();
+    expect(screen.queryByText(/лимит завышен\./)).toBeNull();
     expect(screen.queryByText(/^−0/)).toBeNull();
   });
   it("marks out-of-date data once, in the header, and not at all while it is fresh", async () => {
     accounts.forEach((a) => (a.balanceAsOf = "2026-10-01"));
     await open();
-    await screen.findByText(/предел завышен/);
+    await screen.findByText(/лимит завышен\./);
     expect(screen.getAllByText(/данные до 1 октября/)).toHaveLength(1);
     expect(screen.queryByText("предварительно")).toBeNull();
     cleanup();
@@ -99,7 +99,7 @@ describe("money plan on the overview and in Plan", () => {
     db.me.pinnedToday = "2026-10-19";
     accounts.forEach((a) => (a.balanceAsOf = "2026-10-19"));
     await open();
-    await screen.findByText(/предел завышен/);
+    await screen.findByText(/лимит завышен\./);
     expect(screen.queryByText(/данные до/)).toBeNull();
   });
   it("shows only the money on the accounts, without property", async () => {

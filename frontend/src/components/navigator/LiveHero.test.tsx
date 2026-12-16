@@ -82,16 +82,17 @@ describe("the limit on the overview", () => {
       },
     ];
     await open();
-    await screen.findByText("Максимальный лимит трат в день");
+    await screen.findByText("Лимит трат");
     return () => db.income.forEach((i, n) => Object.assign(i, before[n]));
   };
   const close = () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
-  it("states the term once, with the payday, and opens every part by a click", async () => {
+  it("states the term once, without repeating the payday, and opens every part by a click", async () => {
     const restore = await setup();
     try {
       expect(hero().textContent!.match(/3 дня/g)).toHaveLength(1);
-      expect(hero()).toHaveTextContent("ЗП 22 окт");
+      // the payday is the last point of the line, the period only says how long
+      expect(hero()).toHaveTextContent("до 21 окт");
       const open_ = (name: RegExp) => fireEvent.click(within(hero()).getByRole("button", { name }));
       open_(/на счетах/);
       expect(screen.getByRole("dialog")).toHaveTextContent("Не входят");

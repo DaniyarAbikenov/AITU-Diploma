@@ -35,5 +35,9 @@ export function PathToday({ today, xp, cap, yesterday }: Today) {
 /** The short form on the overview: one quiet line, the list itself lives in «Мой путь». */
 export function PathTodayTags({ today, xp }: { today: PathAction[]; xp: number }) {
   const done = today.filter((a) => a.done).length;
-  return <p className="nav-small">{t.todayLine(xp, done, today.length)}</p>;
+  return (
+    <p className="nav-small" data-xp-target>
+      {t.todayLine(xp, done, today.length)}
+    </p>
+  );
 }

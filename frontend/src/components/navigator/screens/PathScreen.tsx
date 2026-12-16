@@ -67,7 +67,9 @@ export function PathScreen({
             <p>
               {level.xp} из {level.of} XP до следующего уровня
             </p>
-            <Progress value={(level.xp / level.of) * 100} label="Ваш опыт" />
+            <div data-xp-target>
+              <Progress value={(level.xp / level.of) * 100} label="Ваш опыт" />
+            </div>
           </div>
           {companion && <Companion size={128} mood={mood} animated={animations?.on ?? true} />}
         </div>
