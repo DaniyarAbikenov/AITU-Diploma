@@ -1,5 +1,6 @@
 # The stage subdomain: the main gateway only holds its certificate and passes everything to the stage gateway
 # (password, noindex and routing live there, deploy/stage/Caddyfile). When stage is stopped this host answers 502.
-{$STAGE_HOST} {
+# Without STAGE_HOST the block answers a name nobody can ask for: plain http, no certificate is requested.
+{$STAGE_HOST:http://stage.disabled} {
 	reverse_proxy stage-gateway:80
 }

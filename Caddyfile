@@ -11,5 +11,5 @@
 	}
 }
 
-# the stage subdomain, when STAGE_HOST is set on the server (deploy/caddy-sites, docs/deployment.md «Stage»)
-import sites/{$STAGE_SITE:off}.caddy
+# the stage subdomain: served when STAGE_HOST is set on the server (deploy/caddy-sites, docs/deployment.md «Stage»)
+import sites/stage.caddy
