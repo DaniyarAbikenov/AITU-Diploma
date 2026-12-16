@@ -2039,3 +2039,62 @@
 .navigator .nv-toast-stack .nv-toast-all {
   justify-content: space-between;
 }
+
+/* the limit's parts: two tiles and a formula of buttons, each opens its own window (screens/FactChip) */
+.navigator .nv-payday {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--nv-deep);
+  color: var(--nv-surface);
+  font-weight: 700;
+}
+.navigator .nv-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  max-width: 440px;
+  margin: 12px 0;
+}
+.navigator .nv-tile {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--nv-surface);
+  color: var(--nv-hero-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.navigator .nv-tile span {
+  font-size: 13px;
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+}
+.navigator .nv-tile strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-chip {
+  min-height: 40px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline dashed;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}

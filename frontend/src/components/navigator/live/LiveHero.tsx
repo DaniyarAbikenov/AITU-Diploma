@@ -2,32 +2,35 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
-import { formatDate } from "@/lib/format";
+import { formatDayShort } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
 import { dayCount, money } from "../model";
 import { PayHero } from "../screens/PayHero";
-import { liveStops, minus } from "./live-stops";
+import { liveStops } from "./live-stops";
+import { FactChip, FactSheet } from "../screens/FactChip";
+import { AccountsFact, FreeFact, NeedsFact, PaymentsFact, ProtectedFact } from "./HeroFacts";
+import { addDays } from "@/lib/safe-to-spend";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { incomeStatus } from "./income-status";
 import { Missing } from "./common";
-import { useFreshness } from "./freshness";
 import { NumberRef } from "../explain/NumberRef";
 import { SpendStrategy } from "./SpendStrategy";
 import { SPEND_STRATEGY_ENABLED } from "@/lib/spend-strategy";
 import type { LiveProps } from "./types";
 
 const t = ru.plan,
+  f = ru.plan.hero,
   h = ru.live.home;
 
 /** The spending limit of the working mode. The figures are computed by the server only. */
 export function LiveHero(props: LiveProps) {
   const { snap, go } = props;
-  const { stale } = useFreshness();
   const { data, isPending, error } = useQuery(q.moneyPlan);
   const [confirming, setConfirming] = useState(false);
+  const [morePayments, setMorePayments] = useState(false);
   const p = data?.plan;
   const hasNeeds = !!data?.needs.length;
-  const title = hasNeeds ? t.title : t.titleNoNeeds;
+  const title = t.title;
   if (!data || !p)
     return (
       <PayHero
@@ -50,11 +53,6 @@ export function LiveHero(props: LiveProps) {
         }
       />
     );
-  const rows: [string, string][] = [["Текущие счета и наличные", money(data.liquid ?? 0)]];
-  if (data.protected > 0) rows.push([t.protected, minus(data.protected)]);
-  rows.push(["Подтверждённые платежи в горизонте", minus(p.committed)]);
-  if (hasNeeds) rows.push([t.needs(formatDay(p.until)), minus(p.needs)]);
-  rows.push(["Дней в горизонте", ru.common.days(p.days)]);
   const status = incomeStatus(data, p, props.incomes);
   const button = status.action && (
     <button
@@ -75,10 +73,87 @@ export function LiveHero(props: LiveProps) {
   const hero = (
     <PayHero
       title={title}
-      amount={<NumberRef id="safe_daily">{money(p.safeDaily)}</NumberRef>}
+      amount={money(p.limitDaily)}
       period={
+        p.horizon === "income" ? (
+          <>
+            <span className="nv-payday">{f.payday(formatDayShort(addDays(p.until, 1)))}</span>{" "}
+            <span>{f.inDays(dayCount(p.days))}</span>
+          </>
+        ) : (
+          <span>{f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}</span>
+        )
+      }
+      tiles={
         <>
-          <span>до {formatDay(p.until)} включительно</span> <span>· {dayCount(p.days)}</span>
+          <FactChip
+            className="nv-tile"
+            title={f.needsTitle}
+            sheet={(close) => (
+              <NeedsFact
+                data={data}
+                p={p}
+                onOpen={() => {
+                  close();
+                  go("payments", { focus: "needs" });
+                }}
+              />
+            )}
+          >
+            <span>{f.needsTile}</span>
+            <strong>{hasNeeds ? money(p.limitDaily - p.freeDaily) : f.needsUnknown}</strong>
+          </FactChip>
+          <FactChip
+            className="nv-tile"
+            title={f.freeTitle}
+            sheet={() => <FreeFact data={data} p={p} />}
+          >
+            <span>{f.freeTile}</span>
+            <strong>{money(p.freeDaily)}</strong>
+          </FactChip>
+        </>
+      }
+      formula={
+        <>
+          <FactChip
+            title={f.accountsTitle}
+            sheet={(close) => (
+              <AccountsFact
+                data={data}
+                onOpen={() => {
+                  close();
+                  go("profile", { section: "finance", focus: "accounts" });
+                }}
+              />
+            )}
+          >
+            {f.chipAccounts(money(data.liquid ?? 0))}
+          </FactChip>
+          <span aria-hidden="true">−</span>
+          <FactChip
+            title={f.paymentsTitle(formatDay(p.until))}
+            sheet={(close) => (
+              <PaymentsFact
+                props={props}
+                p={p}
+                onOpen={() => {
+                  close();
+                  go("payments", { focus: "obligations" });
+                }}
+              />
+            )}
+          >
+            {f.chipPayments(money(p.committed))}
+          </FactChip>
+          {data.protected > 0 && (
+            <>
+              <span aria-hidden="true">−</span>
+              <FactChip title={f.protectedTitle} sheet={() => <ProtectedFact data={data} />}>
+                {f.chipProtected(money(data.protected))}
+              </FactChip>
+            </>
+          )}
+          <span>{f.wholePeriod(money((data.liquid ?? 0) - data.protected - p.committed))}</span>
         </>
       }
       alert={status.alert}
@@ -115,31 +190,27 @@ export function LiveHero(props: LiveProps) {
         </>
       }
       stops={liveStops(props, data, p)}
-      summary={
-        <>
-          {money(data.liquid ?? 0)} на счетах
-          {data.protected > 0 && <> − {money(data.protected)} отложено</>} − {money(p.committed)}{" "}
-          платежей
-          {hasNeeds && <> − {money(p.needs)} на нужды</>}, срок {dayCount(p.days)}
-        </>
-      }
-      calculation={{
-        title: h.howTitle,
-        description: stale
-          ? `Предварительный расчёт на ${formatDate(data.asOf, true)}`
-          : `Расчёт на ${formatDate(data.asOf, true)}`,
-        rows: [...rows, ["Можно тратить в день", money(p.safeDaily)]],
-        notes: [
-          h.formula,
-          p.horizon === "income" ? h.safeIncome : h.safeMonthEnd,
-          ...(data.liquidForeign > 0 ? [t.foreign(money(data.liquidForeign))] : []),
-        ],
-      }}
+      onMore={() => setMorePayments(true)}
+      summary={<NumberRef id="safe_daily">{ru.explain.where}</NumberRef>}
     />
   );
   return (
     <>
       {hero}
+      <FactSheet
+        open={morePayments}
+        onOpenChange={setMorePayments}
+        title={f.paymentsTitle(formatDay(p.until))}
+      >
+        <PaymentsFact
+          props={props}
+          p={p}
+          onOpen={() => {
+            setMorePayments(false);
+            go("payments", { focus: "obligations" });
+          }}
+        />
+      </FactSheet>
       {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
       {confirming && status.action === "receive" && (
         <ReceiveIncomeDialog

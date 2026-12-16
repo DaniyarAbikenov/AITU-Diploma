@@ -82,9 +82,9 @@ describe("money plan on the overview and in Plan", () => {
       },
     ];
     await open();
-    expect(await screen.findByText(/Сверх нужд можно тратить не больше/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Как мы это посчитали?" }));
-    expect(screen.getByText(/^Нужды до/)).toBeInTheDocument();
+    expect(await screen.findByText("Максимальный лимит трат в день")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /из них на нужды/ }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("5 000 ₸ в день");
     expect(screen.queryByText(/предел завышен/)).toBeNull();
     expect(screen.queryByText(/^−0/)).toBeNull();
   });

@@ -103,7 +103,7 @@ describe("Navigator modes (FR-01)", () => {
     fireEvent.click(within(row).getByRole("button", { name: "Подтвердить счёт" }));
     await waitFor(() => expect(accounts[0].confirmed).toBe(true));
     fireEvent.click(screen.getAllByRole("button", { name: /Обзор/ })[0]);
-    expect(await screen.findByText(/до .* включительно/)).toBeInTheDocument();
+    expect(await screen.findByText(/включая сегодня|^до .* д(ень|ня|ней)$/)).toBeInTheDocument();
   });
   it("lets the user reject a detected regular payment", async () => {
     await signIn();
