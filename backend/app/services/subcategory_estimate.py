@@ -117,11 +117,15 @@ def estimate(subs: list[Sub], ops: list[Op], p: Params, seed: int) -> list[Line]
         q = _posterior(pi, L)
         expected = fact + (q * amounts[:, None]).sum(axis=0)
         rng = np.random.default_rng(seed)
-        cumulative = q.cumsum(axis=1)
+        # the shares themselves are not known either: every draw takes its own π around the fitted one (only as sure
+        # as the prior and the unlabelled operations allow), then labels the operations with it
+        alpha = np.where(start > 0, pi * (p.prior_strength + len(amounts)), 0.0)
         u = rng.random((p.mc_draws, len(amounts)))
-        picked = np.minimum((u[:, :, None] > cumulative[None, :, :]).sum(axis=2), n - 1)
-        for i in range(n):
-            draws[:, i] += (picked == i) @ amounts
+        for d in range(p.mc_draws):
+            drawn = rng.gamma(np.maximum(alpha, 1e-9))
+            cumulative = _posterior(drawn, L).cumsum(axis=1)
+            picked = np.minimum((u[d, :, None] > cumulative).sum(axis=1), n - 1)
+            draws[d] += np.bincount(picked, weights=amounts, minlength=n)
     shares = draws / total
     low, high = np.percentile(shares, 10, axis=0), np.percentile(shares, 90, axis=0)
     named = shares[:, : n - 1]
