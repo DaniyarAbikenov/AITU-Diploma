@@ -96,7 +96,7 @@ export function NotificationBell({
         )}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="navigator nav-notifications">
+        <DialogContent className="navigator nav-dialog nav-notifications">
           <DialogHeader>
             <DialogTitle>{t.title}</DialogTitle>
             <DialogDescription>{t.lead}</DialogDescription>

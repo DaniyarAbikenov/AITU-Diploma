@@ -34,7 +34,7 @@ export function PaydayPlanDialog({
   const plan = useQuery({ ...q.paydayPlan, enabled: open });
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="navigator nav-payday">
+      <DialogContent className="navigator nav-dialog nav-payday">
         <DialogHeader>
           <DialogTitle>{ru.nudges.planTitle}</DialogTitle>
           <DialogDescription>{t.lead}</DialogDescription>

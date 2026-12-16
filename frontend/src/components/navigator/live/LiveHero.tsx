@@ -177,6 +177,7 @@ export function LiveHero(props: LiveProps) {
       }
       note={
         <>
+          <PaydayPlanButton notify={props.notify} />
           {!data.everydayKnown && (
             <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
               {t.needsMissing}
@@ -214,7 +215,6 @@ export function LiveHero(props: LiveProps) {
           }}
         />
       </FactSheet>
-      <PaydayPlanButton notify={props.notify} />
       {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
       {confirming && status.action === "receive" && (
         <ReceiveIncomeDialog
