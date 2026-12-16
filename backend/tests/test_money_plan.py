@@ -275,3 +275,15 @@ def test_reserve_matches_the_reserve_days_and_its_explanation(client, h):
     assert a["reserve"] == {"days": 63, "savings": 630_000, "essentialMonth": 300_000, "targetDays": 90, "missingToTarget": 270_000}
     assert a["reserveDays"] == 63
     assert client.get(f"{API}/explain/reserve_days", headers=h).json()["value"] == 63
+
+
+def test_protected_money_is_named_and_adds_up(client, h):
+    acc(client, h, "Gold", 200_000)
+    need(client, h, 1000)
+    assert plan(client, h)["protectedItems"] == []
+    r = client.post(f"{API}/planned-payments", headers=h, json={"name": "Страховка", "amount": 120_000, "dueOn": "2027-03-10", "repeat": "yearly",
+                                                       "mandatory": True})
+    assert r.status_code == 201, r.text
+    out = plan(client, h)
+    assert out["protected"] > 0 and sum(x["amount"] for x in out["protectedItems"]) == out["protected"]
+    assert "Страховка" in out["protectedItems"][0]["name"]

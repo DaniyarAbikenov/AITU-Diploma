@@ -376,6 +376,16 @@ class Snapshot:
         return (int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
                 + self.sinking_reserve_minor)
 
+    def protected_items(self) -> list[tuple[str, int]]:
+        """What `protected_minor` is made of, by name; the amounts add up to it."""
+        out = [("Неприкосновенный остаток", int(self.th.bufferMinor))]
+        rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
+                                                              IncomeAllocation.status == "confirmed"))
+        out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
+        end = sinking.horizon_end(self.as_of, [i.day_of_month for i in self.confirmed_incomes])
+        out += [(f"Копилка «{f.name}»", f.still_this_month_minor) for f in self.sinking_funds if f.due > end]
+        return [(name, amount) for name, amount in out if amount]
+
     @cached_property
     def sinking_funds(self) -> list[sinking.Fund]:
         """Sinking funds of the yearly mandatory payments (services/sinking.py)."""

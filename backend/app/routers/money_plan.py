@@ -70,6 +70,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
         "liquid": None if s.liquid_minor is None else to_major(s.liquid_minor), "liquidForeign": to_major(foreign),
         "protected": to_major(s.protected_minor),
         "liquidAccounts": _liquid_accounts(s),
+        "protectedItems": [{"name": name, "amount": to_major(amount)} for name, amount in s.protected_items()],
         "plan": None if st is None else {
             "days": st.days, "until": st.until.isoformat(), "horizon": st.horizon, "committed": to_major(st.committed_minor),
             "needs": to_major(st.needs_minor), "safeDaily": to_major(st.safe_daily_minor),

@@ -349,6 +349,8 @@ export interface MoneyPlan {
     payments?: { date: string; name: string; amount: number }[] } | null;
   /** The accounts behind `liquid`: the available part of each, their tenge add up to it. */
   liquidAccounts: LiquidAccount[];
+  /** What `protected` is made of; the amounts add up to it. */
+  protectedItems: { name: string; amount: number }[];
   /** Money of the accounts as the overview shows it (the server counts it; null = nothing to count). */
   accounts: { reserve: Reserve; savings: number | null; total: number | null; onGoalAccounts: number; frozen: number; reserveDays: number | null; reserveDaysWithEarly: number | null };
   /** Forecast money inside the limit's horizon that is not confirmed; `deficit` is the shortage if it arrived.

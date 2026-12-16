@@ -689,7 +689,7 @@ export function moneyPlan(): MoneyPlan {
   const s = mockMoney({ today: AS_OF, essentialExpenses: db.me.essentialExpenses, accounts, obligations: db.obligations, incomes: db.income, planned: db.planned, goals: db.goals });
   const perDay = db.needs.reduce((a, n) => a + (n.period === "day" ? n.amount : n.amount / 31), 0);
   return {
-    asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0, accounts: s.accounts, liquidAccounts: s.liquidAccounts,
+    asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0, accounts: s.accounts, liquidAccounts: s.liquidAccounts, protectedItems: [],
     plan: s.sts && { days: s.sts.days, until: s.sts.until, horizon: s.sts.horizon, committed: s.sts.committed, needs: perDay * s.sts.days,
       safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), limitDaily: s.sts.safeDaily, freeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit, payments: s.sts.payments.map((p) => ({ ...p, name: p.name ?? "" })) },
     // the mock has no day-by-day run: it reports no expected money
