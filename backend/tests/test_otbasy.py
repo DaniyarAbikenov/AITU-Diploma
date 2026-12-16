@@ -153,7 +153,7 @@ def test_a_rejected_top_up_is_not_proposed_again(client):
 
 
 @needs_font
-def test_top_ups_are_not_income_spending_or_debt(client):
+def test_top_ups_are_spending_of_a_savings_account_but_not_income_or_debt(client):
     h = _user(client)
     card = client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Kaspi Gold", "kind": "current",
                                                            "balance": 500_000}).json()
@@ -165,14 +165,22 @@ def test_top_ups_are_not_income_spending_or_debt(client):
     _upload(client, h)
     card_tx = next(t for t in client.get(f"{API}/transactions", headers=h).json() if t["merchant"] == "Перевод в Отбасы банк")
     assert card_tx["internal"] is True
+    # Otbasy is «накопительный», and money put into savings is spent: it is no longer at hand
+    assert card_tx["categoryId"] == "savings"
     march = client.get(f"{API}/transactions/totals", headers=h, params={"date_from": "2026-03-01", "date_to": "2026-03-31"}).json()
-    assert (march["income"], march["expense"]) == (0, 0)
+    assert (march["income"], march["expense"]) == (0, 22_000)
     feb = client.get(f"{API}/transactions/totals", headers=h, params={"date_from": "2026-02-01", "date_to": "2026-02-28"}).json()
     assert feb["income"] == 30_000  # the state premium is income; the top-up is not
     ob = _upload(client, h)["topupPayment"]
     client.patch(f"{API}/obligations/{ob['id']}", headers=h, json={"confirmed": True})
     points = client.get(f"{API}/obligations/dti-history", headers=h).json()
     assert points and all(p["debt"] == 0 and p["payments"] == 0 for p in points)  # a savings payment is not a debt
+
+    # the way out, if the person wants it kept apart from spending: the account is made a deposit
+    deposit = next(a for a in client.get(f"{API}/accounts", headers=h).json() if a["bank"] == "Otbasy Bank")
+    assert client.patch(f"{API}/accounts/{deposit['id']}", headers=h, json={"kind": "deposit"}).status_code == 200
+    march = client.get(f"{API}/transactions/totals", headers=h, params={"date_from": "2026-03-01", "date_to": "2026-03-31"}).json()
+    assert (march["income"], march["expense"]) == (0, 0)
 
 
 def _card(email: str):
