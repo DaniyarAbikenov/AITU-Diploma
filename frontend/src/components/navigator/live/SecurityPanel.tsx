@@ -7,7 +7,6 @@ import { changePassword, signOut } from "@/lib/auth";
 import { Panel } from "../shared";
 import { FormError } from "./forms";
 import { confirmed } from "./hooks";
-import { SharingPanel } from "./SharingPanel";
 import { SessionsPanel } from "./SessionsPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 
@@ -97,7 +96,8 @@ export function SecurityPanel({ email }: { email: string }) {
         <FormError error={password.error || removeAccount.error} />
       </Panel>
       <SessionsPanel />
-      <SharingPanel />
+      {/* «Доступ наблюдателям» is hidden from the profile (2026-12-16). The server, the observer role and the page stay;
+          to offer it again, render <SharingPanel /> from "./SharingPanel" here. */}
       <PrivacyPanel email={email} />
       <Panel title={t.dangerTitle}>
         <p className="nav-small">{t.deleteText}</p>

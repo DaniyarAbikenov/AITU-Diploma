@@ -53,7 +53,6 @@ export const ru = {
     liveBadge: "МОИ ДАННЫЕ",
     demoNote: "Демо · без реальных переводов",
     liveNote: "Ваши данные",
-    liveNoteStale: "Ваши данные · расчёты предварительные",
     mockWarning: "Сервер не подключён (VITE_API_MODE=mock): показаны тестовые данные, а не ваши.",
   },
   tabs: {
@@ -363,10 +362,6 @@ export const ru = {
     logs: "Показывать логи",
     logsHint:
       "На странице «Откуда это число» появится вкладка «Лог» с шагами расчёта. Только в разработке.",
-  },
-  footer: {
-    demo: "Демо на 27 ноября 2026 · Валюта KZT",
-    live: (date: string) => `Данные на ${date} · Валюта KZT`,
   },
   common: {
     offline: "Нет соединения, показаны последние данные",
@@ -1380,16 +1375,9 @@ export const ru = {
   prof: {
     nav: "Разделы профиля",
     tabs: { general: "Общие", security: "Безопасность", finance: "Финансовые параметры" },
-    avatarTitle: "Фото профиля",
-    avatarChange: "Загрузить фото",
-    avatarRemove: "Убрать фото",
-    avatarHint: "PNG, JPEG или WebP. Фото сжимается до 192×192 пикселей.",
-    avatarBad: "Выберите изображение PNG, JPEG или WebP.",
-    avatarFail: "Не удалось прочитать изображение.",
     contactTitle: "Личные данные",
     email: "Email",
     phone: "Телефон",
-    phoneHint: "Необязательно, например +7 700 123 45 67.",
     language: "Язык",
     languages: { ru: "Русский", kk: "Қазақша", en: "English" },
     sessionsTitle: "Активные сессии",

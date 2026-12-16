@@ -149,7 +149,6 @@ export function NavigatorFrame({
   action,
   badge,
   error,
-  footer,
   note,
   children,
   overlay,
@@ -163,7 +162,6 @@ export function NavigatorFrame({
   /** A mark in the header that holds for every view (out-of-date data). */
   badge?: ReactNode;
   error?: ReactNode;
-  footer: string;
   /** Sidebar caption under the name; defaults to the mode's own note. */
   note?: string;
   children: ReactNode;
@@ -204,7 +202,7 @@ export function NavigatorFrame({
         </nav>
         <div className="nav-account-block">
           {name && <strong data-testid="nav-account-name">{name}</strong>}
-          <span>{note ?? (mode === "demo" ? ru.mode.demoNote : ru.mode.liveNoteStale)}</span>
+          {(note ?? mode === "demo") && <span>{note ?? ru.mode.demoNote}</span>}
           {accountLinks.map(({ id, name: label, icon: Icon }) => (
             <button
               key={id}
@@ -242,7 +240,6 @@ export function NavigatorFrame({
           )}
           {error}
           {children}
-          <footer className="nav-footer">{footer}</footer>
         </main>
       </div>
       <PhoneBar tab={tab} go={go} />

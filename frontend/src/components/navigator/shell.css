@@ -206,13 +206,6 @@
   border-top: 1px solid var(--nv-line);
 }
 
-.navigator .nav-footer {
-  margin-top: 32px;
-  padding: 18px 0 28px;
-  border-top: 1px solid var(--nv-line);
-  color: var(--nv-muted);
-  font-size: 13px;
-}
 
 .navigator .nav-bar {
   display: none;

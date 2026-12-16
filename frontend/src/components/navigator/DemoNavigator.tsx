@@ -142,7 +142,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           </p>
         )
       }
-      footer={ru.footer.demo}
       overlay={
         <>
           {toast && (

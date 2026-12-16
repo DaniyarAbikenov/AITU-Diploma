@@ -1418,12 +1418,6 @@
 .navigator .nav-account-balance {
   margin: 4px 0 0;
 }
-.navigator .nav-avatar-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
 .navigator .nav-avatar {
   flex: none;
   border-radius: 50%;

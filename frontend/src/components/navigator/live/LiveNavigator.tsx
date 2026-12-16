@@ -6,7 +6,7 @@ import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
 import { trackScreen } from "@/lib/analytics";
-import { formatDay, liveSnapshot } from "@/lib/navigator-live";
+import { liveSnapshot } from "@/lib/navigator-live";
 import { setProfileZone, todayIn } from "@/lib/safe-to-spend";
 import { useSession } from "@/lib/auth";
 import { clearSharedFile, hasSharedFile, takeSharedFile } from "@/lib/shared-file";
@@ -128,7 +128,7 @@ export function LiveNavigator({
       !meQ.data?.mustChangePassword,
   );
   const fresh: { value?: Freshness } = {};
-  const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
+  const frame = (name: string, body: ReactNode, action?: ReactNode) => (
     <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
       <NavigatorFrame
         note={fresh.value && !fresh.value.stale ? ru.mode.liveNote : undefined}
@@ -145,7 +145,6 @@ export function LiveNavigator({
         tab={tab}
         go={go}
         name={name}
-        footer={footer}
         error={
           API_MODE === "mock" ? (
             <p className="nav-warning">{ru.mode.mockWarning}</p>
@@ -169,7 +168,6 @@ export function LiveNavigator({
   if (!signedIn)
     return frame(
       "",
-      ru.footer.live("—"),
       <Panel title={ru.auth.title}>
         {(shareWaits || /[?&]shared=1/.test(window.location.search)) && (
           <p>
@@ -192,7 +190,6 @@ export function LiveNavigator({
   if (results.some((r) => r.isPending))
     return frame(
       "",
-      ru.footer.live("…"),
       <Panel title={ru.common.loading}>
         <Loading />
       </Panel>,
@@ -201,7 +198,6 @@ export function LiveNavigator({
   if (failed || !meQ.data)
     return frame(
       "",
-      ru.footer.live("—"),
       <Panel title={ru.common.loadError}>
         <p role="alert">{failed?.error?.message}</p>
         <button className="nav-secondary" onClick={() => results.forEach((r) => r.refetch())}>
@@ -235,7 +231,6 @@ export function LiveNavigator({
   };
   return frame(
     me.name,
-    ru.footer.live(formatDay(today)),
     <ExplainContext.Provider value={(id, ref) => go("explain", { n: id, ref: ref ?? null })}>
       <ReactionLayer reaction={sync.reaction} animate={readAnimations()} onClose={sync.clear} />
       {tab === "home" && <LiveHome {...props} />}
