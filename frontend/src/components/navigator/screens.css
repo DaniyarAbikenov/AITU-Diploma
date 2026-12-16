@@ -241,29 +241,30 @@
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   align-items: start;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 32px;
+  margin-bottom: 32px;
 }
 .navigator .nv-stack {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 32px;
   min-width: 0;
 }
 .navigator .nv-stack > .nav-panel {
   margin: 0;
 }
-/* A block is a card; inside it there are only rows and dividers. */
+/* A block is a section like .nav-panel: no frame and no card; inside it there are only rows and dividers. */
 .navigator .nv-block {
   min-width: 0;
-  padding: 20px 22px;
-  border: 1px solid var(--nv-line);
-  border-radius: 18px;
-  background: var(--nv-surface);
+  margin-bottom: 32px;
+}
+.navigator .nv-stack > .nv-block,
+.navigator .nv-columns > .nv-block {
+  margin: 0;
 }
 .navigator .nv-block h2 {
-  font-size: 19px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: normal;
 }
 .navigator .nv-block-head {
@@ -271,7 +272,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+}
+/* notices keep their tint: they are a message, not a section */
+.navigator .nv-block.check,
+.navigator .nv-block.warn {
+  padding: 16px;
+  border: 1px solid;
+  border-radius: 14px;
 }
 .navigator .nv-block.check {
   border-color: var(--nv-hero);
@@ -648,7 +656,7 @@
   margin: -12px 0 18px;
 }
 .navigator .nv-ops-main {
-  margin-bottom: 18px;
+  margin-bottom: 32px;
 }
 .navigator .nv-history-button {
   flex-shrink: 0;
@@ -691,12 +699,6 @@
   }
   .navigator .nv-hero-period {
     font-size: 15px;
-  }
-  .navigator .nv-columns {
-    gap: 14px;
-  }
-  .navigator .nv-block {
-    padding: 16px;
   }
   .navigator .nv-figures {
     grid-template-columns: minmax(0, 1fr);
@@ -890,8 +892,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 32px;
+  margin-bottom: 32px;
 }
 .navigator .nv-dates-split .nav-calendar {
   margin-top: 0;
@@ -2208,5 +2210,25 @@
   /* the «применить ко всем» stack stays above the bottom bar */
   .navigator .nv-cats .nv-toast-stack {
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 650px) {
+  /* 28px between sections on a phone; inside columns the gap alone does it */
+  .navigator .nv-columns,
+  .navigator .nv-dates-split {
+    gap: 28px;
+    margin-bottom: 28px;
+  }
+  .navigator .nv-stack {
+    gap: 28px;
+  }
+  .navigator .nv-block,
+  .navigator .nv-ops-main {
+    margin-bottom: 28px;
+  }
+  .navigator .nv-stack > .nv-block,
+  .navigator .nv-columns > .nv-block,
+  .navigator .nv-dates-split > .nv-block {
+    margin: 0;
   }
 }

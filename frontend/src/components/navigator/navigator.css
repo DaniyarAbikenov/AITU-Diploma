@@ -156,12 +156,9 @@
   border-radius: 8px;
   transition: width 0.3s;
 }
+/* A section is a heading and its content, with no frame: space between sections, lines only between rows. */
 .nav-panel {
-  background: var(--nv-surface);
-  border: 1px solid var(--nv-line);
-  border-radius: 13px;
-  padding: 24px;
-  margin-bottom: 20px;
+  margin-bottom: 32px;
   min-width: 0;
 }
 .nav-panel-heading {
@@ -169,10 +166,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  margin-bottom: 23px;
+  margin-bottom: 12px;
 }
 .nav-panel-heading h2 {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
 .nav-small {
@@ -503,7 +500,7 @@
 .nav-profile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 32px;
 }
 .nav-account {
   font-size: 12px;
@@ -568,9 +565,6 @@
   }
 }
 @media (max-width: 900px) {
-  .nav-panel {
-    padding: 20px;
-  }
   .nav-simulation {
     grid-template-columns: 1fr;
   }
@@ -589,10 +583,7 @@
     font-size: 12px !important;
   }
   .nav-panel {
-    padding: 21px;
-  }
-  .nav-panel-heading h2 {
-    font-size: 17px;
+    margin-bottom: 28px;
   }
   .nav-small {
     font-size: 12px !important;
