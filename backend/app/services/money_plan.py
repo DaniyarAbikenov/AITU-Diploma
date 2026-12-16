@@ -68,6 +68,19 @@ def everyday_fact(s: Snapshot) -> dict | None:
             "unconverted": sum(1 for _, v, _ in ops if v is None)}
 
 
+def last_week(s: Snapshot) -> dict | None:
+    """Everyday spending of the seven days that end with the latest operation, the days the daily limit is meant for.
+    None without a single operation."""
+    end = max((s.day(t) for t in s.transactions if s.day(t) <= s.as_of), default=None)
+    if end is None:
+        return None
+    start = end - timedelta(days=6)
+    per = {start + timedelta(days=n): 0 for n in range(7)}
+    for d, v, _ in everyday_ops(s, start, end):
+        per[d] += v or 0
+    return {d: max(0, v) for d, v in per.items()}
+
+
 def suggested_daily_minor(s: Snapshot) -> int | None:
     """Median everyday spending per covered day over 60 days; None with fewer than 30 covered days."""
     start, end = s.as_of - timedelta(days=60), s.as_of - timedelta(days=1)

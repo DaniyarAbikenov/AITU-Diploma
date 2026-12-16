@@ -1069,6 +1069,8 @@ export interface MoneyPlan {
   } | null;
   needs: DailyNeed[];
   needToday: number | null;
+  /** Everyday spending of the seven days that end with the latest operation; null without operations. */
+  week?: { date: string; amount: number }[] | null;
   suggestedDaily: number | null;
   /** Fact of this month: average everyday spending per day covered by statements. */
   everyday: {

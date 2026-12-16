@@ -1,4 +1,5 @@
 import { AssistantChat } from "./AssistantChat";
+import { HomeUpcoming, HomeWeek } from "./HomeGlance";
 import { forGoal, goalAccountIds } from "@/lib/goal-accounts";
 import { hereAddress } from "../url-state";
 import { useEffect } from "react";
@@ -100,6 +101,12 @@ export function LiveHome(props: LiveProps) {
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;
+  const plan = money_.data?.plan;
+  // the incomes the hero's line already draws are not repeated in «Ближайшее»
+  const shownIncomes = [
+    ...(money_.data?.expected?.items ?? []).map((x) => x.date),
+    ...(plan?.horizon === "income" ? [addDays(plan.until, 1)] : []),
+  ];
   const indicators: Indicator[] = [
     {
       key: "score",
@@ -229,6 +236,23 @@ export function LiveHome(props: LiveProps) {
         </section>
       }
       indicators={indicators}
+      glance={
+        <>
+          {money_.data?.week && (
+            <HomeWeek
+              week={money_.data.week}
+              limit={money_.data.plan?.limitDaily ?? null}
+              asOf={money_.data.asOf}
+            />
+          )}
+          <HomeUpcoming
+            data={props}
+            shown={shownIncomes}
+            onAll={() => go("dates")}
+            onAdd={() => go("payments", { focus: "obligations" })}
+          />
+        </>
+      }
       indicatorsNote={resilience.data && <EstimateNote asOf={resilience.data.as_of} />}
       recent={{
         rows: recent.isPending ? undefined : liveOpRows((recent.data ?? []).slice(0, 4), accounts),

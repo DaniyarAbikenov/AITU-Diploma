@@ -20,7 +20,7 @@ def test_v1_matches_the_snapshot():
 UNTYPED = {
     "/money-plan": {"asOf", "liquid", "liquidForeign", "protected", "accounts", "plan", "expected", "everydayKnown", "needs", "needToday", "everyday",
                     "suggestedDaily", "setAside", "strategies", "liquidAccounts",
-                    "protectedItems"},
+                    "protectedItems", "week"},
     "/profile/basis": {"month", "days", "asOf", "essential", "income"},
     "/income-allocations": {"proposals", "confirmed"},
 }

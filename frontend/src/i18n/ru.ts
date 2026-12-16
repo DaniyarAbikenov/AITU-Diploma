@@ -1888,6 +1888,16 @@ export const ru = {
   },
   live: {
     home: {
+      glance: {
+        week: "7 дней",
+        weekTo: (day: string) => `7 дней до ${day}`,
+        limit: (v: string) => `пунктир: лимит ${v} в день`,
+        over: (n: number) => `дней выше: ${n}`,
+        upcoming: "Ближайшее",
+        allDates: "Все даты",
+        nothing: "Нет предстоящих платежей и доходов.",
+        add: "Добавить",
+      },
       safeTitle: "Можно тратить не больше",
       safeUntil: (date: string) => `в день, до ${date} включительно`,
       safeIncome: "Горизонт — до дня перед ближайшей подтверждённой выплатой дохода.",

@@ -62,6 +62,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     s = Snapshot(db, u)
     ev = svc.everyday_fact(s)
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
+    week = svc.last_week(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
                   if is_liquid(a, s.goal_account_ids) and a.currency != "KZT")
     expected = [] if st is None else svc.expected_incomes(s, st.until)
@@ -92,6 +93,8 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             "items": [{"type": x["type"], "id": x["id"], "name": x["name"], "date": x["date"].isoformat(),
                        "amount": to_major(x["amountMinor"])} for x in expected]},
         "everydayKnown": s.essential.everyday_known,
+        # the overview's little chart: the last seven days of everyday spending next to the daily limit
+        "week": None if week is None else [{"date": d.isoformat(), "amount": to_major(v)} for d, v in week.items()],
         "needs": [_need(n, s) for n in s.needs], "needToday": to_major(round(s.need_on(s.as_of))) if s.needs else None,
         "everyday": None if ev is None else {
             "perDay": to_major(ev["perDayMinor"]), "total": to_major(ev["totalMinor"]), "days": ev["days"],
