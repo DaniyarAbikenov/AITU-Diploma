@@ -967,6 +967,21 @@ export interface SmartCard {
   };
 }
 
+/** The notification centre (GET /notifications): facts only, the words are lib/notifications.ts. */
+export type NotificationKind = "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import" | "gap_ahead";
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  level: "danger" | "warn" | "info";
+  /** The day it is about (YYYY-MM-DD). */
+  date: string;
+  /** «view?params#block» of the navigator, like a smart card's tab. */
+  target: string;
+  read: boolean;
+  facts: Record<string, unknown>;
+}
+export interface Notifications { items: AppNotification[]; unread: number }
+
 export interface InsightSettings {
   thresholds: {
     key: string;

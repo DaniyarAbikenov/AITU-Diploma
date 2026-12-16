@@ -145,6 +145,7 @@ export function NavigatorFrame({
   overlay,
   plus,
   signedOut = false,
+  bell,
 }: {
   mode: NavMode;
   onMode: (m: NavMode) => void;
@@ -163,6 +164,8 @@ export function NavigatorFrame({
   plus?: PlusActions;
   /** Nothing to move between without a sign-in: the phone has no bottom bar then. */
   signedOut?: boolean;
+  /** The notification centre: only the person's own data has one. */
+  bell?: ReactNode;
 }) {
   useFocusTarget(); // ?focus=<anchor>: an exact address scrolls to its block once it is on the screen
   const section = sectionOf(tab);
@@ -217,6 +220,7 @@ export function NavigatorFrame({
       <div className="nav-workspace">
         <header className="nav-modebar">
           <RateWidget />
+          {bell}
           {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
           {demoEnabled() && (
             <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">

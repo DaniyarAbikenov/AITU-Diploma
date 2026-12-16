@@ -609,6 +609,14 @@ export const api = {
       () => m.patchInsightSettings(patch),
       body("PATCH", patch),
     ),
+  notifications: () => call<T.Notifications>("/notifications", () => ({ items: [], unread: 0 })),
+  /** ids: the notifications to mark read; none marks every current one. */
+  readNotifications: (ids?: string[]) =>
+    call<T.Notifications>(
+      "/notifications/read",
+      () => ({ items: [], unread: 0 }),
+      body("POST", { ids: ids ?? null }),
+    ),
   smartInsights: (surface: "dashboard" | "calendar" | "all" = "dashboard") =>
     call<T.SmartCard[]>(`/insights/smart?surface=${surface}`, () => m.db.smart),
   hideSmart: (key: string) =>
@@ -966,6 +974,12 @@ export const q = {
     queryFn: api.incomeAllocations,
   }),
   insightSettings: queryOptions({ queryKey: ["insightSettings"], queryFn: api.insightSettings }),
+  /** The bell: asked again every 5 minutes and after every write (MONEY_KEYS). */
+  notifications: queryOptions({
+    queryKey: ["notifications"],
+    queryFn: api.notifications,
+    refetchInterval: 5 * 60 * 1000,
+  }),
   smartInsights: (surface: "dashboard" | "calendar" | "all" = "dashboard") =>
     queryOptions({ queryKey: ["smart", surface], queryFn: () => api.smartInsights(surface) }),
   planned: queryOptions({ queryKey: ["planned"], queryFn: api.planned }),

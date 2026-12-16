@@ -95,6 +95,8 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /merchant-rules/{rule_id}` | `DELETE /merchant-rules/{id}` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге. С 2026-12-10 в v1 есть `strategies` — три темпа трат поверх лимита (SoT-015; `windowDays` и `enoughDays` — окно и порог «мало данных» из системных переменных), в v2 места пока нет | 3 | L |
 | `PUT /money-plan/strategy` | остаётся в v1 | — | выбранная стратегия трат («Жёстко экономить», «Нормальный темп», «Шиковать»; null — не выбрана), ни одно число от неё не меняется (SoT-015, 2026-12-10) | позже | S |
+| `GET /notifications` | `GET /notifications` | partial | без курсора и лимита; уведомления собираются из данных при запросе (платежи на 3 дня вперёд и до 5 дней просрочки, важные умные карточки, очередь проверки, выписки за 7 дней), хранится только список прочитанных; факты в `facts`, слова на клиенте (`lib/notifications.ts`) | 6 | M |
+| `POST /notifications/read` | — | partial | отметка «прочитано» по id или всех сразу; id содержит факт (платёж и месяц, отпечаток карточки), изменившийся факт снова непрочитан | 6 | S |
 | `GET /obligations` | `GET /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
 | `POST /obligations` | `POST /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
 | `GET /obligations/calendar` | `GET /cashflow` | partial | дневной прогноз без плана; календарь — месячный агрегат | 3 | L |
@@ -212,7 +214,6 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /quests` | Задания | 6 | M |
 | `POST /quests/{id}/complete` | Проверить основание награды | 6 | M |
 | `POST /lessons/{id}/answers` | Проверить ответы | 6 | M |
-| `GET /notifications` | Внутренние уведомления | 6 | M |
 | `POST /exports` | Экспорт | 6 | M |
 
 ## Инварианты BR-01…BR-09 в v1

@@ -317,6 +317,7 @@ def _erase(db: Session, u: User) -> None:
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False
     u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
     u.phone, u.avatar, u.companion_hidden, u.tour_seen_at = None, None, False, None
+    u.notifications_read = None
     revoke_sessions(db, u.id)
 
 

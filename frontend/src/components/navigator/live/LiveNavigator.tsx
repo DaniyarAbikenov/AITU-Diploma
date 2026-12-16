@@ -37,6 +37,7 @@ import { LiveHome } from "./LiveHome";
 import { LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
+import { NotificationBell } from "./NotificationBell";
 import { TxDialog } from "./forms";
 import { Tour } from "../tour/Tour";
 import { useInstallNudgeAllowed } from "../InstallPrompt";
@@ -148,6 +149,7 @@ export function LiveNavigator({
         }
         mode="live"
         onMode={onMode}
+        bell={signedIn && canImport ? <NotificationBell go={go} /> : undefined}
         tab={tab}
         go={go}
         name={name}

@@ -8,6 +8,7 @@ import type { Tab } from "../model";
 import { money } from "../model";
 import { Panel } from "../shared";
 import { hereAddress, parseTarget } from "../url-state";
+import { cardTab } from "../card-tab";
 import { Missing } from "./common";
 import { useWrite } from "./hooks";
 
@@ -137,25 +138,6 @@ export function InsightsPanel({ go }: { go: (t: Tab) => void }) {
     </Panel>
   );
 }
-
-const TABS: Tab[] = [
-  "home",
-  "goals",
-  "transactions",
-  "dates",
-  "payments",
-  "forecast",
-  "quests",
-  "profile",
-];
-
-/** The server names the former "Calendar" section: its lists now live in "Payments and incomes". */
-const cardTab = (tab: string): Tab => {
-  if (tab === "calendar" || tab === "debts") return "payments";
-  if (tab === "macro" || tab === "reserve" || tab === "scenarios" || tab === "tree")
-    return "forecast";
-  return TABS.includes(tab as Tab) ? (tab as Tab) : "home";
-};
 
 /** One smart card: fact, one action that opens a view, hide / remind later, and «why I see this». */
 export function SmartCardView({
