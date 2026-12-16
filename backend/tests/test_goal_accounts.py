@@ -1,9 +1,10 @@
 """What a deposit is for: the type «накопительный» and a goal linked to the account (the flag «для целей» is gone).
 
 A deposit that is neither «накопительный» nor linked to a goal is spendable money: its open part is in the daily limit.
-A «накопительный» account or a deposit linked to a goal stays in capital, out of the daily limit, and money put into a
-goal's deposit is never spending."""
+A «накопительный» account or a deposit linked to a goal stays in capital, out of the daily limit. Money put into a
+goal's deposit is never spending; money put into a «накопительный» account always is, goal or not."""
 import uuid
+from datetime import timedelta
 
 from app.core.config import as_of
 from app.core.db import SessionLocal
@@ -85,7 +86,7 @@ def test_putting_money_into_a_goals_deposit_is_not_spending_whatever_count_topup
     h, _ = _user(client)
     cur = _acc(client, h)
     box = _acc(client, h, name="Накопления", kind="deposit", balance=0, countTopups=True)
-    plain = _acc(client, h, name="Другой депозит", kind="savings", balance=0)
+    plain = _acc(client, h, name="Другой депозит", kind="deposit", balance=0)
     goal = _goal(client, h, box)
     before = _expense(client, h)
     _put(client, h, cur, box, 40000)
@@ -151,3 +152,73 @@ def test_an_old_database_keeps_the_meaning_of_the_old_marks():
         6: ("savings", False, False),  # no type yet
     }
     assert retire_for_goals(engine) == 0  # a second run changes nothing
+
+
+def test_a_savings_account_counts_every_top_up_goal_or_not_and_ignores_the_mark(client):
+    h, _ = _user(client)
+    cur = _acc(client, h, balanceAsOf=(as_of() - timedelta(days=1)).isoformat())  # today's transfer moves the card
+    box = _acc(client, h, name="Копилка", kind="savings", balance=0, countTopups=False)
+    assert box["countTopups"] is True
+    patched = client.patch(f"{API}/accounts/{box['id']}", headers=h, json={"countTopups": False}).json()
+    assert patched["countTopups"] is True
+    before = _expense(client, h)
+    limit = lambda: client.get(f"{API}/money-plan", headers=h).json()["plan"]["limitDaily"]  # noqa: E731
+    start = client.get(f"{API}/money-plan", headers=h).json()["liquid"]
+    _put(client, h, cur, box, 50000)
+    assert _expense(client, h) == before + 50000
+    # the limit drops once: the money left the card, the mark takes nothing on top
+    assert client.get(f"{API}/money-plan", headers=h).json()["liquid"] == start - 50000
+    once = limit()
+    goal = _goal(client, h, box, "Квартира")
+    assert _expense(client, h) == before + 50000 and limit() == once
+    client.patch(f"{API}/goals/{goal['id']}", headers=h, json={"accountId": None})
+    assert _expense(client, h) == before + 50000
+
+
+def test_changing_the_type_marks_past_operations_again_both_ways(client):
+    h, _ = _user(client)
+    cur = _acc(client, h)
+    other = _acc(client, h, name="Вторая карта", balance=0)
+    before = _expense(client, h)
+    _put(client, h, cur, other, 12000)
+    assert _expense(client, h) == before
+    client.patch(f"{API}/accounts/{other['id']}", headers=h, json={"kind": "savings"})
+    assert _expense(client, h) == before + 12000
+    client.patch(f"{API}/accounts/{other['id']}", headers=h, json={"kind": "current"})
+    assert _expense(client, h) == before
+
+
+def test_old_top_ups_are_rebuilt_once(client):
+    from sqlalchemy import select, update
+
+    from app.core.migrate import resync_savings_topups
+    from app.models import SystemVariable, Transaction
+
+    h, email = _user(client)
+    cur = _acc(client, h)
+    box = _acc(client, h, name="Копилка", kind="savings", balance=0)
+    _goal(client, h, box)
+    before = _expense(client, h)
+    _put(client, h, cur, box, 8000)
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.email == email))
+        # as the database of the old rule kept it: not spending
+        db.execute(update(Transaction).where(Transaction.user_id == user.id).values(savings_topup=False))
+        db.execute(update(SystemVariable).where(SystemVariable.key == "migration.savings_topups").values(value=None))
+        db.commit()
+    assert _expense(client, h) == before
+
+    def untouched():  # what the rebuild of the flag must not move: the reserve, the forecast, debt-to-income, the limit
+        plan = client.get(f"{API}/money-plan", headers=h).json()
+        forecast = client.get(f"{API}/forecast/balance?days=30", headers=h).json()
+        dti = client.get(f"{API}/obligations/dti-history", headers=h).json()
+        return plan["accounts"]["reserve"]["days"], plan["plan"]["limitDaily"], forecast, dti
+
+    was = untouched()
+    with SessionLocal() as db:
+        assert resync_savings_topups(db) >= 1
+    assert _expense(client, h) == before + 8000
+    assert untouched() == was
+    with SessionLocal() as db:
+        assert resync_savings_topups(db) == 0
+    assert _expense(client, h) == before + 8000

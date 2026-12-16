@@ -57,7 +57,7 @@ def account_out(db: Session, a: Account) -> AccountOut:
             eff_date > since)) or 0
         current = to_major(a.balance_minor + int(delta))
     out = AccountOut(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency, balance=to_major(a.balance_minor),
-                     kind=a.kind, confirmed=a.confirmed, countTopups=a.count_topups, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
+                     kind=a.kind, confirmed=a.confirmed, countTopups=a.kind == "savings" or a.count_topups, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
                      currentBalance=current)
     r = fx.latest(db, a.currency)
     if r is not None and a.currency != "KZT":
@@ -96,7 +96,8 @@ def is_saving(a: Account) -> bool:
 
 def for_goal(a: Account, goal_accounts: set[int]) -> bool:
     """Money for a goal: a savings or deposit account that a goal is linked to. It stays in capital but is not
-    spendable (not in the liquid pool, Safe-to-Spend or the money of a gap), and putting money in is never spending."""
+    spendable (not in the liquid pool, Safe-to-Spend or the money of a gap). Whether putting money in is spending is
+    decided by services/savings: never for a deposit, always for a «накопительный» account."""
     return a.kind in SAVING_KINDS and a.id in goal_accounts
 
 

@@ -8,8 +8,8 @@ import { useWrite } from "./hooks";
 
 const t = ru.savings;
 
-/** Map transfers into this savings or deposit account to spending. Not for an account linked to a goal: putting
- * money there is never spending. */
+/** Top-ups of a «накопительный» account are always spending, so it only says so. A deposit has the choice, unless a
+ * goal is linked to it: putting money there is never spending. */
 export function CountTopups({
   a,
   forGoal = false,
@@ -23,7 +23,8 @@ export function CountTopups({
     (countTopups: boolean) => api.updateAccount(a.id, { countTopups }),
     () => notify(ru.crud.saved),
   );
-  if ((a.kind !== "savings" && a.kind !== "deposit") || forGoal) return null;
+  if (a.kind === "savings") return <p className="nav-small">{t.always}</p>;
+  if (a.kind !== "deposit" || forGoal) return null;
   return (
     <div className="nav-small">
       <label className="nav-checkbox">

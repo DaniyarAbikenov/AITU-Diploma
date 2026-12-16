@@ -863,7 +863,7 @@ def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depend
     db.flush()
     if acc is not None:
         goal_svc.link(db, g, acc, as_of(u))
-        matching.sync(db, u)  # money into a goal's deposit is never spending
+        matching.sync(db, u)  # money into a goal's deposit is never spending; into a savings account it stays spending
     db.commit()
     return Ok()
 

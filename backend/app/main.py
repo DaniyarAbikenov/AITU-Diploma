@@ -13,7 +13,7 @@ from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.errors import ApiError, install_error_handlers
 from app.core.middleware import GuardMiddleware
-from app.core.migrate import add_missing_columns
+from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.routers import (
     admin,
     assets,
@@ -94,6 +94,7 @@ async def lifespan(_: FastAPI):
         spend_strategy.ensure_variables(db)  # strategy.* defaults, visible in /admin (SoT-015)
         gap_radar.ensure_variables(db)  # radar.* thresholds of a gap's depth, visible in /admin
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
+        resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
     tasks = [asyncio.create_task(loop()) for enabled, loop in
              ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop)) if enabled]
     yield

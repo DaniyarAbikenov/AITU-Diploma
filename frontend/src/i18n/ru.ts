@@ -1152,6 +1152,7 @@ export const ru = {
   },
   savings: {
     count: "Пополнения этого счёта считать тратой",
+    always: "Пополнения этого счёта считаются тратой",
     forGoalsBadge: "для цели",
     goalBadge: (goal: string) => `цель «${goal}»`,
     onGoalAccounts: (a: string) => (a ? `на счетах целей ${a}` : "На счетах, привязанных к целям"),

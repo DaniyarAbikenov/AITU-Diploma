@@ -218,6 +218,15 @@ describe("obligations and planned items", () => {
       name: "Копилка",
       currency: "KZT",
       balance: 0,
+      kind: "deposit",
+      confirmed: true,
+    });
+    accounts.push({
+      id: "sav2",
+      bank: "Halyk Bank",
+      name: "Накопительный",
+      currency: "KZT",
+      balance: 0,
       kind: "savings",
       confirmed: true,
     });
@@ -226,6 +235,11 @@ describe("obligations and planned items", () => {
       await screen.findByLabelText("Пополнения этого счёта считать тратой: Копилка", {}, slow),
     );
     await waitFor(() => expect(accounts.find((a) => a.id === "sav1")?.countTopups).toBe(true));
+    // a «накопительный» account has no choice: it says what happens
+    expect(screen.getByText("Пополнения этого счёта считаются тратой")).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Пополнения этого счёта считать тратой: Накопительный"),
+    ).toBeNull();
     fireEvent.change(screen.getByLabelText("Маска пополнения"), {
       target: { value: "отбасы*депозит" },
     });
@@ -233,10 +247,11 @@ describe("obligations and planned items", () => {
     expect(await screen.findByText("отбасы*депозит", {}, slow)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Удалить маску" }));
     await waitFor(() => expect(screen.queryByText("отбасы*депозит")).not.toBeInTheDocument(), slow);
-    accounts.splice(
-      accounts.findIndex((a) => a.id === "sav1"),
-      1,
-    );
+    for (const id of ["sav1", "sav2"])
+      accounts.splice(
+        accounts.findIndex((a) => a.id === id),
+        1,
+      );
   }, 20_000);
   it("marks a payment paid by hand and finds unpaid payments of past months", async () => {
     const slow = { timeout: 4000 };

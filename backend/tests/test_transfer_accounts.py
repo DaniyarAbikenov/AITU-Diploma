@@ -33,7 +33,8 @@ def test_the_other_account_links_the_operation_that_is_there(client, h):  # noqa
     got = op(client, h, b, 7_000, "2026-10-19")
     legs = pair(client, h, spent, b).json()
     assert [x["id"] for x in legs] == [spent["id"], got["id"]]
-    assert [(x["kind"], x["counterAccountId"]) for x in legs] == [("transfer_own", b["id"]), ("transfer_own", a["id"])]
+    # money put into a «накопительный» account is spending on the side it left, a move of own money on the other
+    assert [(x["kind"], x["counterAccountId"]) for x in legs] == [("expense", b["id"]), ("transfer_own", a["id"])]
     assert len(ops(client, h)) == 2
     assert pair(client, h, spent, b).status_code == 409
 
