@@ -33,7 +33,7 @@ export function reportHtml(r: BankReport): string {
           ["", ""],
           x.components.map((c) => [c.name, c.value]),
         ),
-        `<p class="note">${esc(t.model(r.modelVersion))}</p>`,
+        `<p class="note">${esc(t.disclaimer)}</p>`,
       );
     }
   }
@@ -106,5 +106,5 @@ th{font-weight:600}.num{text-align:right}.total{display:flex;justify-content:spa
 <p class="meta">${esc(t.onDate(day(r.asOf)))} · ${esc(t.generated(day(r.generatedOn)))}</p>
 <p class="meta">${esc(t.dataThrough(r.dataThrough ? day(r.dataThrough) : null))}</p>
 ${parts.join("\n")}
-<p class="note">${esc(t.model(r.modelVersion))}</p></body></html>`;
+<p class="note">${esc(t.disclaimer)}</p></body></html>`;
 }

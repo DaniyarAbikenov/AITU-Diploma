@@ -26,7 +26,7 @@ export function PersonalInflation() {
             <p className="nav-large">
               {t.inflationLine(formatPercent(p.personal, 1), formatPercent(p.official, 1))}
             </p>
-            <EstimateNote asOf={p.as_of} model={p.model_version} />
+            <EstimateNote asOf={p.as_of} />
           </>
         )}
         <p className="nav-small">{t.source}</p>

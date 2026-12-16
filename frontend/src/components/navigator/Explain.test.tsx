@@ -73,7 +73,8 @@ describe("the limit explains itself", () => {
   it("opens straight from a pasted address", async () => {
     await show("/navigator?mode=live&tab=explain&n=safe_daily");
     expect(await screen.findByText("Текущие счета и наличные")).toBeInTheDocument();
-    expect(screen.getByText(/Данные на .* · модель mock/)).toBeInTheDocument();
+    expect(screen.getByText(/Данные на .* · расчёт explain-1/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("модель mock");
   });
 
   it("shows a card with the formula inputs on focus", async () => {

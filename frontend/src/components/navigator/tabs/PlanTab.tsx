@@ -1,5 +1,5 @@
 import { EstimateNote } from "@/components/kit";
-import { DEMO_DATE, NAV_MODEL, projectNavigator } from "@/lib/navigator";
+import { DEMO_DATE, projectNavigator } from "@/lib/navigator";
 import { formatDate } from "@/lib/format";
 import { PlanMonthScreen } from "../screens/PlanScreens";
 import { money, type DemoTabProps } from "../model";
@@ -85,7 +85,7 @@ export function DemoPlanMonth({ s, go }: Pick<DemoTabProps, "s" | "go">) {
             Диапазон {money(forecast.low)} – {money(forecast.high)} при расходах ±20%. Это не
             вероятность.
           </p>
-          <EstimateNote asOf={DEMO_DATE} model={NAV_MODEL} />
+          <EstimateNote asOf={DEMO_DATE} />
           <button className="nav-secondary" onClick={() => go("forecast")}>
             Открыть прогноз
           </button>

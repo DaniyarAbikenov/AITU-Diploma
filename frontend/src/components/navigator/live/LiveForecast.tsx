@@ -127,7 +127,7 @@ function Balance() {
                 )}
               </p>
             )}
-            <EstimateNote asOf={d.as_of} model={d.model_version} />
+            <EstimateNote asOf={d.as_of} />
           </>
         )}
       </Panel>
@@ -253,7 +253,7 @@ function Resilience() {
               />
             </>
           )}
-          <EstimateNote asOf={d.as_of} model={d.model_version} />
+          <EstimateNote asOf={d.as_of} />
         </>
       )}
     </Panel>

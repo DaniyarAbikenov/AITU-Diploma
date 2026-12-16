@@ -140,7 +140,10 @@ export function LiveHome(props: LiveProps) {
             </p>
           )}
           {!snap.usable.length && (
-            <Missing action={t.noAccountsAction} onAction={() => go("profile", { section: "finance", focus: "accounts" })}>
+            <Missing
+              action={t.noAccountsAction}
+              onAction={() => go("profile", { section: "finance", focus: "accounts" })}
+            >
               {t.noAccounts}
             </Missing>
           )}
@@ -206,18 +209,18 @@ export function LiveHome(props: LiveProps) {
         </section>
       }
       indicators={indicators}
-      indicatorsNote={
-        resilience.data && (
-          <EstimateNote asOf={resilience.data.as_of} model={resilience.data.model_version} />
-        )
-      }
+      indicatorsNote={resilience.data && <EstimateNote asOf={resilience.data.as_of} />}
       recent={{
         rows: recent.isPending ? undefined : liveOpRows((recent.data ?? []).slice(0, 4), accounts),
         empty: (
           <Missing
             action={t.importAction}
             onAction={() =>
-              go("transactions", { import: "1", focus: "import", back: hereAddress("home-operations") })
+              go("transactions", {
+                import: "1",
+                focus: "import",
+                back: hereAddress("home-operations"),
+              })
             }
           >
             {t.noOperations}

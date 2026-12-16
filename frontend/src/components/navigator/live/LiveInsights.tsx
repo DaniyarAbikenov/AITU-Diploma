@@ -74,7 +74,7 @@ export function MonthEndPanel() {
               </span>
             ))}
           </div>
-          <EstimateNote asOf={f.as_of} model={f.model_version} />
+          <EstimateNote asOf={f.as_of} />
         </>
       )}
     </Panel>

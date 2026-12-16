@@ -43,7 +43,8 @@ describe("reportHtml", () => {
     expect(html).toContain("Помощь родственников");
     expect(html).not.toContain("Капитал");
     expect(html).not.toContain("Обязательства");
-    expect(html).toContain("fc-2.3.1");
+    expect(html).not.toContain("fc-2");
+    expect(html).not.toContain("модель ");
     expect(html).toContain("2026");
   });
   it("escapes what the user typed", () => {

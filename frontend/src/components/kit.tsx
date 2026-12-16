@@ -3,11 +3,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 
-/** Every estimate shows its date and model version (product honesty requirement). */
-export function EstimateNote({ asOf, model }: { asOf: string; model: string }) {
+/** Every estimate shows its date (product honesty requirement). The model version is not shown to users. */
+export function EstimateNote({ asOf }: { asOf: string }) {
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <Info className="size-3.5" aria-hidden /> Оценка на {formatDate(asOf, true)} · модель {model}
+      <Info className="size-3.5" aria-hidden /> Оценка на {formatDate(asOf, true)}
     </p>
   );
 }

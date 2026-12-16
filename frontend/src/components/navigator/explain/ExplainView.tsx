@@ -236,7 +236,7 @@ export function ExplainView({ go }: { go: (t: Tab) => void }) {
             <p className="nx-value">{amountText(e.value, e.unit, e.currency)}</p>
           )}
           <p className="nx-meta">
-            {t.meta(formatDate(e.asOf, true), e.modelVersion)} · {t.version(e.calcVersion)}
+            {t.meta(formatDate(e.asOf, true))} · {t.version(e.calcVersion)}
           </p>
         </div>
         {e.missing.length > 0 && (

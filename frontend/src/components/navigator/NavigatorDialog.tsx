@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogActions,
 } from "@/components/ui/dialog";
-import { DEMO_DATE, NAV_MODEL, goalMonths } from "@/lib/navigator";
+import { DEMO_DATE, goalMonths } from "@/lib/navigator";
 import { Field } from "./shared";
 import { money, type DemoTabProps, type Modal } from "./model";
 import { DateInput } from "@/components/ui/date-input";
@@ -256,7 +256,7 @@ export function NavigatorDialog({
               При изменении взносов на ±20% сроки составят примерно от 0,83 до 1,25 указанного
               срока. Стратегия меняет план, но не переводит деньги автоматически.
             </p>
-            <EstimateNote asOf={DEMO_DATE} model={NAV_MODEL} />
+            <EstimateNote asOf={DEMO_DATE} />
           </>
         )}
         {modal?.type === "lesson" && (

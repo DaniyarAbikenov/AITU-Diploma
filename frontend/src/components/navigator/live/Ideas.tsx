@@ -190,7 +190,7 @@ export function Ideas({ today }: { today: string }) {
             dip={r.result.firstNegative}
           />
           <p className="nav-small">{t.legend}</p>
-          <EstimateNote asOf={r.as_of} model={r.model_version} />
+          <EstimateNote asOf={r.as_of} />
         </div>
       )}
     </Panel>
