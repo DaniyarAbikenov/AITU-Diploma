@@ -148,6 +148,7 @@
   "POST /obligations/{ob_id}/payments": "201 ObligationOut",
   "POST /obligations/{ob_id}/payments/{tx_id}/reject": "200 Ok",
   "POST /obligations/{ob_id}/payments/{tx_id}/restore": "200 Ok",
+  "POST /path/event": "200 PathSyncOut",
   "POST /path/sync": "200 PathSyncOut",
   "POST /plan/ideas": "200 IdeasOut",
   "POST /planned-payments": "201 PlannedPaymentOut",
@@ -778,12 +779,19 @@
   "PasswordSetOut": {
    "temporary": "null | string"
   },
+  "PathActionOut": {
+   "done": "boolean",
+   "id": "string",
+   "label": "string",
+   "xp": "integer"
+  },
   "PathAwardOut": {
    "id": "string",
    "label": "string",
    "xp": "integer"
   },
   "PathOut": {
+   "capXp": "integer",
    "companionHidden": "boolean",
    "current": "null | string",
    "level": "integer",
@@ -791,7 +799,10 @@
    "levelXp": "integer",
    "model": "string",
    "stations": "[PathStationOut]",
-   "xp": "integer"
+   "today": "[PathActionOut]",
+   "todayXp": "integer",
+   "xp": "integer",
+   "yesterday": "[PathAwardOut]"
   },
   "PathStationOut": {
    "doneOn": "null | string",
@@ -803,6 +814,7 @@
    "xp": "integer"
   },
   "PathSyncOut": {
+   "capXp": "integer",
    "companionHidden": "boolean",
    "current": "null | string",
    "level": "integer",
@@ -811,8 +823,12 @@
    "levelXp": "integer",
    "model": "string",
    "new": "[PathAwardOut]",
+   "newActions": "[PathAwardOut]",
    "stations": "[PathStationOut]",
-   "xp": "integer"
+   "today": "[PathActionOut]",
+   "todayXp": "integer",
+   "xp": "integer",
+   "yesterday": "[PathAwardOut]"
   },
   "PaymentHistoryItemOut": {
    "amount": "integer | number",

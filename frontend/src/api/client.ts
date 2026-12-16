@@ -200,6 +200,7 @@ export const api = {
   },
   path: () => call<T.PathState>("/path", () => m.pathState()),
   syncPath: () => call<T.PathSync>("/path/sync", () => m.pathSync(), { method: "POST" }),
+  pathVisit: () => call<T.PathSync>("/path/event", () => m.pathVisit(), { method: "POST", body: JSON.stringify({ type: "visit" }) }),
   setCompanionHidden: (companionHidden: boolean) => call<T.PathState>("/path/settings", () => m.pathHide(companionHidden), body("PATCH", { companionHidden })),
   planBasis: (month?: string) => call<T.PlanBasis>("/profile/basis" + (month ? "?month=" + month : ""), () => m.planBasis(month)),
   addNeed: (n: T.DailyNeedIn) => call("/daily-needs", () => m.addNeed(n), body("POST", n)),

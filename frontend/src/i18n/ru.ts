@@ -1792,6 +1792,13 @@ export const ru = {
       },
     ],
   },
+  path: {
+    today: "Сегодня",
+    todayXp: (xp: number) => `Сегодня +${xp} XP`,
+    ofCap: (xp: number, cap: number) => `${xp} из ${cap} XP`,
+    done: "Сделано",
+    yesterday: "Вчера",
+  },
   reserveCard: {
     lead: "Столько вы проживёте на накоплениях, если доход пропадёт и вы будете платить только обязательное.",
     months: (n: number) => `≈ ${n} мес без дохода`,

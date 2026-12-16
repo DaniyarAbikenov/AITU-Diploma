@@ -6,9 +6,10 @@ import type { Reaction } from "@/lib/navigator-reactions";
 
 /** What the companion says about stations that were just passed. */
 export function reactionForSync(r: PathSync): Reaction | null {
-  if (r.new.length === 0) return null;
-  const xp = r.new.reduce((a, s) => a + s.xp, 0);
+  const xp = [...r.new, ...r.newActions].reduce((a, s) => a + s.xp, 0);
   if (r.levelUp) return { kind: "level", title: `Новый уровень: ${r.level}`, text: `+${xp} XP` };
+  // a daily action is shown in «Сегодня», it needs no cheering of its own
+  if (r.new.length === 0) return null;
   if (r.new.length > 1)
     return { kind: "quest", title: `Станций пройдено: ${r.new.length}`, text: `+${xp} XP` };
   return { kind: "quest", title: "Станция пройдена", text: `${r.new[0].label} · +${xp} XP` };

@@ -524,8 +524,12 @@ export interface AssetOptions { asOf: string; source: string; status: string; mi
 
 /** «Мой путь» on the server: XP and level, five stations, whether the companion is hidden. */
 export interface PathStation { id: string; label: string; skill: string; xp: number; hint: string; status: "done" | "current" | "ahead"; doneOn: string | null }
-export interface PathState { xp: number; level: number; levelXp: number; levelSize: number; current: string | null; stations: PathStation[]; companionHidden: boolean; model: string }
-export interface PathSync extends PathState { new: { id: string; label: string; xp: number }[]; levelUp: boolean }
+export interface PathState { xp: number; level: number; levelXp: number; levelSize: number; current: string | null; stations: PathStation[]; companionHidden: boolean; model: string;
+  /** Daily actions: each pays once a day, together not more than `capXp`. */
+  today: PathAction[]; todayXp: number; capXp: number; yesterday: PathAward[] }
+export interface PathAward { id: string; label: string; xp: number }
+export interface PathAction extends PathAward { done: boolean }
+export interface PathSync extends PathState { new: PathAward[]; newActions: PathAward[]; levelUp: boolean }
 
 /** Which days the imported statements cover (GET /coverage). Accounts kept by hand are not listed. */
 export interface CoverageSpan { start: string; end: string; days: number }

@@ -1342,12 +1342,27 @@ class PathAwardOut(BaseModel):
     xp: int
 
 
+class PathEventIn(InModel):
+    type: Literal["visit"]  # the only thing taken on the client's word
+
+
+class PathActionOut(BaseModel):
+    id: str
+    label: str
+    xp: int
+    done: bool
+
+
 class PathOut(BaseModel):
     xp: int  # all XP paid so far
     level: int
     levelXp: int  # XP inside the current level
     levelSize: int
     current: str | None  # the first station not passed yet
+    today: list[PathActionOut]  # the daily actions and what of them is done
+    todayXp: int
+    capXp: int
+    yesterday: list[PathAwardOut]
     stations: list[PathStationOut]
     companionHidden: bool
     model: str
@@ -1355,6 +1370,7 @@ class PathOut(BaseModel):
 
 class PathSyncOut(PathOut):
     new: list[PathAwardOut]  # stations paid by this very request
+    newActions: list[PathAwardOut]  # daily actions paid by this very request
     levelUp: bool
 
 

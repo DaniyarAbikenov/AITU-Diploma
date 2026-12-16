@@ -55,6 +55,7 @@ export function LivePath({ go }: { go: (t: Tab) => void }) {
       done={p.stations.filter((s) => s.status === "done").map((s) => s.id)}
       tasks={tasks}
       note={false}
+      today={{ today: p.today, xp: p.todayXp, cap: p.capXp, yesterday: p.yesterday }}
       companion={!p.companionHidden}
       mood={short ? "support" : "neutral"}
       pending={hide.isPending}

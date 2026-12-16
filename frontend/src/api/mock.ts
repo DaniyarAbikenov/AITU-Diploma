@@ -979,11 +979,16 @@ const PATH_STATIONS = [
 ];
 const pathAwards = new Map<string, number>();
 let pathHidden = false;
+/** The mock knows one daily action: the visit. */
+let pathVisited = false;
 export function pathState(): import("./types").PathState {
-  const total = [...pathAwards.values()].reduce((a, b) => a + b, 0);
+  const todayXp = pathVisited ? 1 : 0;
+  const total = [...pathAwards.values()].reduce((a, b) => a + b, 0) + todayXp;
   const current = PATH_STATIONS.find((s) => !pathAwards.has(s.id))?.id ?? null;
   return {
     xp: total, level: 1 + Math.floor(total / 50), levelXp: total % 50, levelSize: 50, current, companionHidden: pathHidden, model: "path-1",
+    today: [{ id: "visit", label: "Заглянули", xp: 1, done: pathVisited }, { id: "ops", label: "Внесли трату или выписку", xp: 3, done: false }],
+    todayXp, capXp: 10, yesterday: [],
     stations: PATH_STATIONS.map((s) => ({ ...s, status: pathAwards.has(s.id) ? "done" : s.id === current ? "current" : "ahead", doneOn: pathAwards.has(s.id) ? AS_OF : null })),
   };
 }
@@ -992,7 +997,12 @@ export function pathSync(): import("./types").PathSync {
   const met: Record<string, boolean> = { accounts: accounts.some((a) => a.confirmed), reserve: (cushion().monthsCash ?? 0) >= 1 };
   for (const s of PATH_STATIONS) if (met[s.id] && !pathAwards.has(s.id)) { pathAwards.set(s.id, s.xp); fresh.push({ id: s.id, label: s.label, xp: s.xp }); }
   const now = pathState();
-  return { ...now, new: fresh, levelUp: fresh.length > 0 && now.level > level };
+  return { ...now, new: fresh, newActions: [], levelUp: fresh.length > 0 && now.level > level };
+}
+export function pathVisit(): import("./types").PathSync {
+  const fresh = pathVisited ? [] : [{ id: "visit", label: "Заглянули", xp: 1 }];
+  pathVisited = true;
+  return { ...pathSync(), newActions: fresh };
 }
 export function pathHide(hidden: boolean): import("./types").PathState {
   pathHidden = hidden;
@@ -1001,6 +1011,7 @@ export function pathHide(hidden: boolean): import("./types").PathState {
 export function pathReset() {
   pathAwards.clear();
   pathHidden = false;
+  pathVisited = false;
 }
 
 export function decisionTree(req: import("./types").DecisionTreeRequest): import("./types").DecisionTree {

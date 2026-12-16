@@ -10,7 +10,8 @@ from app.models import AuditLog
 log = logging.getLogger("app.activity")
 
 # writes that only calculate something, or that the interface sends by itself
-SILENT = {"move_to_cookie", "match_preview", "preview", "run_scenario", "run", "decision_tree", "compare", "sync_path", "dismiss",
+SILENT = {"move_to_cookie", "match_preview", "preview", "run_scenario", "run", "decision_tree", "compare", "sync_path", "path_event",
+          "dismiss",
           "hide", "snooze"}
 # a failed attempt is worth a row too: the admin sees which imports did not work
 LOG_FAILURES = {"import_statement": "import_failed", "preview_import": "import_failed"}

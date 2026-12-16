@@ -41,6 +41,11 @@ const sync = (over: Partial<PathSync>): PathSync => ({
   companionHidden: false,
   model: "path-1",
   new: [],
+  newActions: [],
+  today: [],
+  todayXp: 0,
+  capXp: 10,
+  yesterday: [],
   levelUp: false,
   ...over,
 });

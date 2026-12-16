@@ -202,3 +202,91 @@ def test_migration_is_additive_and_reversible_on_sqlite():
     Base.metadata.create_all(eng)
     add_missing_columns(eng)
     assert inspect(eng).has_table("progress_awards")
+
+
+# ---- daily actions (today is 2026-10-20)
+
+def visit(client, h):
+    r = client.post(f"{API}/path/event", headers=h, json={"type": "visit"})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def done(p):
+    return {a["id"]: a["xp"] for a in p["today"] if a["done"]}
+
+
+def backdate(model, field, when="2026-10-20T06:00:00+00:00"):
+    """Timestamps are the server's clock while «today» is pinned in tests: move them to the pinned day."""
+    from datetime import datetime
+
+    from sqlalchemy import update
+
+    with SessionLocal() as db:
+        db.execute(update(model).values({field: datetime.fromisoformat(when)}))
+        db.commit()
+
+
+def test_a_visit_pays_once_a_day_and_nothing_is_ever_taken(client, h, monkeypatch):
+    assert visit(client, h)["xp"] == 1
+    again = visit(client, h)
+    assert (again["xp"], again["todayXp"], again["capXp"], again["newActions"]) == (1, 1, 10, [])
+    monkeypatch.setenv("APP_AS_OF", "2026-10-21")
+    next_day = visit(client, h)
+    assert (next_day["xp"], next_day["todayXp"]) == (2, 1)
+    assert [a["id"] for a in next_day["yesterday"]] == ["visit"]
+    monkeypatch.setenv("APP_AS_OF", "2026-10-25")  # days without a visit cost nothing
+    assert client.get(f"{API}/path", headers=h).json()["xp"] == 2
+
+
+def test_only_a_visit_is_taken_on_the_clients_word(client, h):
+    assert client.post(f"{API}/path/event", headers=h, json={"type": "goal"}).status_code == 422
+
+
+def test_a_second_request_at_once_does_not_pay_twice(client, h):
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models import ProgressAward, User
+    from app.services import path as path_svc
+
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.email.like("pt-%")).order_by(User.id.desc()))
+        stale: dict = {}  # both requests read the awards before either paid
+        first = path_svc._pay(db, user, dict(stale), "act:visit:2026-10-20", 1, user.created_at.date())
+        second = path_svc._pay(db, user, dict(stale), "act:visit:2026-10-20", 1, user.created_at.date())
+        assert (first, second) == (True, False)
+        assert db.query(ProgressAward).filter(ProgressAward.user_id == user.id).count() == 1
+
+
+def test_actions_of_today_pay_up_to_the_cap(client, h):
+    from app.models import AuditLog, TransactionEdit
+
+    a = acc(client, h, on="2026-10-20")
+    r = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-10-19", "amount": -2_000,
+                                                            "merchant": "Magnum", "category": "food"})
+    assert r.status_code == 201, r.text
+    tx = r.json()["id"]
+    assert client.patch(f"{API}/transactions/{tx}", headers=h, json={"category": "cafe"}).status_code == 200
+    plan(client, h)  # an income and a payment: a confirmation by the journal
+    g = client.post(f"{API}/goals", headers=h, json={"name": "Отпуск", "target": 500_000, "deadline": "2027-06", "monthly": 10_000})
+    assert g.status_code == 201, g.text
+    gid = client.get(f"{API}/goals", headers=h).json()[0]["id"]
+    assert client.post(f"{API}/goals/{gid}/contributions", headers=h, json={"amount": 5_000, "date": "2026-10-20"}).status_code == 201
+    backdate(TransactionEdit, "created_at")
+    backdate(AuditLog, "at")
+    p = visit(client, h)
+    assert set(done(p)) == {"visit", "balance", "ops", "cats", "confirm", "goal", "saved"}
+    assert p["todayXp"] == 10 and sum(done(p).values()) == 10
+    assert sync(client, h)["todayXp"] == 10
+
+
+def test_saved_needs_yesterdays_operations_and_ignores_savings(client, h):
+    a = acc(client, h, on="2026-10-17")
+    assert "saved" not in done(sync(client, h))  # nothing about yesterday: nothing to judge by
+    for amount, category in ((-1_000, "food"), (-900_000, "savings")):
+        r = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-10-19", "amount": amount,
+                                                                "merchant": "Запись", "category": category})
+        assert r.status_code == 201, r.text
+    client.post(f"{API}/income-sources", headers=h, json={"name": "Зарплата", "amount": 400_000, "dayOfMonth": 5})
+    top = acc(client, h, balance=2_000_000, on="2026-10-19")
+    assert top and done(sync(client, h))["saved"] == 2

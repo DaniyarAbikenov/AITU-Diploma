@@ -43,7 +43,7 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                # deleting an account (what to do with its operations) and attaching operations without an account
                "DELETE /accounts/{account_id}", "GET /accounts/{account_id}/usage", "POST /transactions/attach",
                # «Мой путь»: level, XP and stations on the server
-               "GET /path", "POST /path/sync", "PATCH /path/settings",
+               "GET /path", "POST /path/sync", "POST /path/event", "PATCH /path/settings",
                # early gap radar: the money calendar to the second payday, no v2 place yet
                "GET /radar"}
 

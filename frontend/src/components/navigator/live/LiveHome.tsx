@@ -1,7 +1,8 @@
 import { forGoal, goalAccountIds } from "@/lib/goal-accounts";
 import { hereAddress } from "../url-state";
-import { useQuery } from "@tanstack/react-query";
-import { q } from "@/api/client";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, q } from "@/api/client";
 import { EstimateNote } from "@/components/kit";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDate, formatPercent } from "@/lib/format";
@@ -10,6 +11,7 @@ import { addDays } from "@/lib/safe-to-spend";
 import { money, moneyIn } from "../model";
 import { Companion } from "../screens/Companion";
 import { readAnimations } from "@/lib/navigator-effects";
+import { PathTodayTags } from "../screens/PathToday";
 import { OverviewScreen, type Indicator } from "../screens/OverviewScreen";
 import { NumberRef } from "../explain/NumberRef";
 import { KztHint, Missing } from "./common";
@@ -84,6 +86,14 @@ export function LiveHome(props: LiveProps) {
   const short = (money_.data?.expected?.deficit ?? 0) > 0;
   const path = useQuery(q.path).data,
     next = path?.stations.find((x) => x.id === path.current);
+  const qc = useQueryClient();
+  // the overview was opened: the one daily action only the client can tell (paid once a day by the server)
+  useEffect(() => {
+    api
+      .pathVisit()
+      .then((r) => qc.setQueryData(q.path.queryKey, r))
+      .catch(() => {}); // someone who only reads is refused: the path stays as it is
+  }, [qc]);
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;
@@ -213,6 +223,7 @@ export function LiveHome(props: LiveProps) {
                   ? `${next.label} · +${next.xp} XP`
                   : `Все станции пройдены · уровень ${path.level}`}
             </p>
+            {path && <PathTodayTags today={path.today} xp={path.todayXp} />}
           </div>
           <button className="nav-secondary" onClick={() => go("quests")}>
             Открыть мой путь
