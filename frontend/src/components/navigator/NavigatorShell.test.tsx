@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 vi.mock("@/components/charts", () => ({
@@ -43,7 +43,11 @@ describe("Navigator shell", () => {
   it("has the five sections in order, with the profile apart from them", async () => {
     await show();
     expect(names("Разделы навигатора")).toEqual(["Обзор", "План", "Операции", "Цели", "Мой путь"]);
-    expect(names("Мобильная навигация")).toEqual(["Обзор", "План", "Операции", "Мой путь", "Ещё"]);
+    // the «+» between them has a name but no text
+    expect(names("Мобильная навигация")).toEqual(["Обзор", "План", "", "Операции", "Ещё"]);
+    expect(
+      nav("Мобильная навигация").getByRole("button", { name: "Добавить" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Профиль" })).toBeInTheDocument();
   });
   it("opens the FAQ from the side menu and keeps the explanations there", async () => {
@@ -53,23 +57,63 @@ describe("Navigator shell", () => {
     expect(await screen.findByText("Что значит «Можно тратить не больше»?")).toBeInTheDocument();
     expect(screen.getByText(/Это потолок, а не цель/)).toBeInTheDocument();
   });
-  it("opens goals and profile from More and marks More as current", async () => {
+  it("opens «Ещё» as a page, and goals from it with the way back", async () => {
     await show();
     fireEvent.click(nav("Мобильная навигация").getByRole("button", { name: "Ещё" }));
-    const sheet = within(screen.getByRole("dialog"));
-    expect(
-      sheet
-        .getAllByRole("button")
-        .map((b) => b.textContent)
-        .filter((t) => t !== "Close"),
-    ).toEqual(["Цели", "Профиль", "Вопросы и ответы"]);
-    fireEvent.click(sheet.getByRole("button", { name: "Цели" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.location.search).toContain("tab=more");
+    expect(screen.getByRole("heading", { level: 1, name: "Ещё" })).toBeInTheDocument();
+    const page = within(document.querySelector<HTMLElement>(".nav-more-screen")!);
+    for (const name of ["Цели", "Мой путь", "Вопросы и ответы"])
+      expect(page.getByRole("button", { name })).toBeInTheDocument();
+    expect(page.getByRole("link", { name: "Конфиденциальность и согласие" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
+    // the demo has no sections of settings and nothing to import
+    expect(page.queryByRole("button", { name: "Безопасность" })).toBeNull();
+    expect(page.getByRole("group", { name: "Режим навигатора" })).toBeInTheDocument();
+    fireEvent.click(page.getByRole("button", { name: "Цели" }));
     expect(screen.getByRole("heading", { level: 1, name: "Цели" })).toBeInTheDocument();
     expect(current("Разделы навигатора")).toEqual(["Цели"]);
-    expect(nav("Мобильная навигация").getByRole("button", { name: "Ещё" }).className).toContain(
-      "active",
-    );
+    expect(current("Мобильная навигация")).toEqual(["Ещё"]);
+    fireEvent.click(screen.getByRole("button", { name: "Ещё", current: false }));
+    expect(screen.getByRole("heading", { level: 1, name: "Ещё" })).toBeInTheDocument();
+  });
+  it.each(["goals", "quests", "profile", "faq", "more"])("marks «Ещё» on ?tab=%s", async (tab) => {
+    await show(`/navigator?mode=demo&tab=${tab}`);
+    expect(current("Мобильная навигация")).toEqual(["Ещё"]);
+  });
+  it("the «+» opens a menu, moves by arrows and closes by Escape; the demo offers no statement", async () => {
+    await show();
+    const plus = nav("Мобильная навигация").getByRole("button", { name: "Добавить" });
+    expect(plus).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(plus);
+    expect(plus).toHaveAttribute("aria-expanded", "true");
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((x) => x.textContent)).toEqual(["Добавить вручнуюоперация за минуту"]);
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(items[0], { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(plus).toHaveFocus();
+    // a tap outside closes it too
+    fireEvent.click(plus);
+    fireEvent.click(document.querySelector(".nav-plus-veil")!);
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(plus);
+    fireEvent.click(screen.getByRole("menuitem"));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+  it("hides the bar while a field has the keyboard", async () => {
+    await show();
+    const bar = screen.getByRole("navigation", { name: "Мобильная навигация" });
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    await waitFor(() => expect(bar.className).toContain("typing"));
+    field.blur();
+    await waitFor(() => expect(bar.className).not.toContain("typing"));
+    field.remove();
   });
   it("keeps the forecast and decisions inside Plan, without a «More» menu", async () => {
     await show();

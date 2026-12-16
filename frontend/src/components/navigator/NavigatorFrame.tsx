@@ -1,22 +1,16 @@
-import { useState, type ReactNode } from "react";
-import { Compass, Database, Ellipsis, FlaskConical, LogOut } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ChevronLeft, Compass, Database, FlaskConical, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
 import { signOut, useSession } from "@/lib/auth";
-import { InstallButton } from "./InstallPrompt";
+import { PlusMenu, type PlusActions } from "./PlusMenu";
 import { useFocusTarget } from "./url-state";
 import { RateWidget } from "./RateWidget";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
+  phoneSectionOf,
   PLAN_VIEWS,
   SECTIONS,
   sectionOf,
@@ -46,7 +40,7 @@ export function ModeSwitch({ mode, onMode }: { mode: NavMode; onMode: (m: NavMod
   );
 }
 
-/** Ends the session here and on the server: under "Questions and answers" in the sidebar, in "More" on a phone. */
+/** Ends the session here and on the server: under "Questions and answers" in the sidebar, on «Ещё» on a phone. */
 export function LogoutButton({ className = "" }: { className?: string }) {
   const session = useSession();
   const qc = useQueryClient();
@@ -80,66 +74,63 @@ export function Brand({ tagline = ru.brand.tagline }: { tagline?: string }) {
   );
 }
 
-/** The phone has room for four sections; the rest open from "More". */
-function PhoneBar({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
-  const [more, setMore] = useState(false);
-  const inMore = MORE_TABS.includes(tab);
-  return (
-    <nav className="nav-bar" aria-label={ru.nav.phoneLabel}>
-      {PHONE_SECTIONS.map(({ key, name, icon: Icon, tab: target }) => {
-        const active = sectionOf(tab) === key;
-        return (
-          <button
-            key={key}
-            className={active ? "active" : ""}
-            aria-current={active ? "page" : undefined}
-            onClick={() => go(target)}
-          >
-            <Icon size={20} />
-            <span>{name}</span>
-          </button>
-        );
-      })}
+/** A field that opens the on-screen keyboard: the bar gets out of its way. */
+const typing = (el: Element | null) =>
+  !!el?.matches(
+    'textarea, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"])',
+  );
+
+function useTyping() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const check = () => setOn(typing(document.activeElement));
+    const later = () => setTimeout(check, 0); // the focus has not arrived at the next element yet
+    document.addEventListener("focusin", check);
+    document.addEventListener("focusout", later);
+    return () => {
+      document.removeEventListener("focusin", check);
+      document.removeEventListener("focusout", later);
+    };
+  }, []);
+  return on;
+}
+
+/** The phone's bottom bar: three sections and «Ещё», with the «+» of adding data in the middle. */
+function PhoneBar({ tab, go, plus }: { tab: Tab; go: (t: Tab) => void; plus?: PlusActions }) {
+  const [adding, setAdding] = useState(false);
+  const hidden = useTyping();
+  useEffect(() => setAdding(false), [tab]);
+  const section = phoneSectionOf(tab);
+  const item = ({ key, name, icon: Icon, tab: target }: (typeof PHONE_SECTIONS)[number]) => {
+    const active = section === key;
+    return (
       <button
-        className={inMore ? "active" : ""}
-        aria-haspopup="dialog"
-        aria-expanded={more}
-        onClick={() => setMore(true)}
+        key={key}
+        className={active ? "active" : ""}
+        aria-current={active ? "page" : undefined}
+        onClick={() => {
+          setAdding(false);
+          go(target);
+        }}
       >
-        <Ellipsis size={20} />
-        <span>{ru.nav.more}</span>
+        <Icon size={20} />
+        <span>{name}</span>
       </button>
-      <Dialog open={more} onOpenChange={setMore}>
-        <DialogContent className="navigator nav-more">
-          <DialogHeader>
-            <DialogTitle>{ru.nav.more}</DialogTitle>
-            <DialogDescription className="sr-only">{ru.nav.moreHint}</DialogDescription>
-          </DialogHeader>
-          {MORE_TABS.map((key) => tabs.find((t) => t.id === key)!).map(
-            ({ id, name, icon: Icon }) => (
-              <button
-                key={id}
-                className={tab === id ? "active" : ""}
-                aria-current={tab === id ? "page" : undefined}
-                onClick={() => {
-                  setMore(false);
-                  go(id);
-                }}
-              >
-                <Icon size={20} />
-                {name}
-              </button>
-            ),
-          )}
-          <InstallButton />
-          <LogoutButton />
-        </DialogContent>
-      </Dialog>
+    );
+  };
+  return (
+    <nav
+      className={`nav-bar${adding ? " adding" : ""}${hidden ? " typing" : ""}`}
+      aria-label={ru.nav.phoneLabel}
+    >
+      {PHONE_SECTIONS.slice(0, 2).map(item)}
+      {plus && <PlusMenu actions={plus} open={adding} onOpen={setAdding} />}
+      {PHONE_SECTIONS.slice(2).map(item)}
     </nav>
   );
 }
 
-/** Sidebar, mode bar, page heading, footer and phone navigation shared by both modes. */
+/** Sidebar, mode bar, page heading and phone navigation shared by both modes. */
 export function NavigatorFrame({
   mode,
   onMode,
@@ -152,6 +143,8 @@ export function NavigatorFrame({
   note,
   children,
   overlay,
+  plus,
+  signedOut = false,
 }: {
   mode: NavMode;
   onMode: (m: NavMode) => void;
@@ -166,6 +159,10 @@ export function NavigatorFrame({
   note?: string;
   children: ReactNode;
   overlay?: ReactNode;
+  /** What the phone's «+» offers; absent: no «+» (an observer, the data still loading). */
+  plus?: PlusActions;
+  /** Nothing to move between without a sign-in: the phone has no bottom bar then. */
+  signedOut?: boolean;
 }) {
   useFocusTarget(); // ?focus=<anchor>: an exact address scrolls to its block once it is on the screen
   const section = sectionOf(tab);
@@ -229,6 +226,11 @@ export function NavigatorFrame({
           {badge}
         </header>
         <main className="nav-main">
+          {MORE_TABS.includes(tab) && (
+            <button type="button" className="nav-text-button nav-back" onClick={() => go("more")}>
+              <ChevronLeft size={18} aria-hidden="true" /> {ru.nav.back}
+            </button>
+          )}
           <div className="nav-page-heading">
             <h1>{section === "plan" ? ru.nav.plan : ru.tabs[tab]}</h1>
             {action}
@@ -242,7 +244,7 @@ export function NavigatorFrame({
           {children}
         </main>
       </div>
-      <PhoneBar tab={tab} go={go} />
+      {!signedOut && <PhoneBar tab={tab} go={go} plus={plus} />}
       {overlay}
     </div>
   );

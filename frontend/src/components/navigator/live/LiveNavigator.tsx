@@ -14,6 +14,8 @@ import { dataFreshness, type Freshness } from "@/lib/data-freshness";
 import { FreshnessBadge } from "./common";
 import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
+import { MoreScreen } from "../MoreScreen";
+import type { PlusActions } from "../PlusMenu";
 import { type Tab } from "../model";
 import { hereAddress, tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
@@ -128,11 +130,13 @@ export function LiveNavigator({
       !meQ.data?.mustChangePassword,
   );
   const fresh: { value?: Freshness } = {};
-  const frame = (name: string, body: ReactNode, action?: ReactNode) => (
+  const frame = (name: string, body: ReactNode, action?: ReactNode, plus?: PlusActions) => (
     <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
       <NavigatorFrame
         note={fresh.value && !fresh.value.stale ? ru.mode.liveNote : undefined}
         action={action}
+        plus={plus}
+        signedOut={!signedIn}
         badge={
           fresh.value && (
             <FreshnessBadge
@@ -250,6 +254,7 @@ export function LiveNavigator({
       {tab === "quests" && <LivePath go={go} />}
       {tab === "profile" && <LiveProfile {...props} />}
       {tab === "faq" && <FaqTab />}
+      {tab === "more" && <MoreScreen name={me.name} mode="live" onMode={onMode} go={go} />}
       {tab === "explain" && <ExplainView go={go} />}
       <DayOutlet>{(date, close) => <LiveDay {...props} date={date} onClose={close} />}</DayOutlet>
       <TxDialog
@@ -277,5 +282,12 @@ export function LiveNavigator({
         <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
       </button>
     </div>,
+    session?.user.role === "observer"
+      ? undefined
+      : {
+          manual: () => setTxOpen(true),
+          statement: canImport ? startImport : undefined,
+          recommendStatement: accounts.length === 0,
+        },
   );
 }

@@ -22,9 +22,11 @@ const GAP = 12;
 const PAD = 6;
 const PHONE = 650;
 
+/** The first target that is on the screen (the phone hides some controls of the wide screen and has its own). */
 const find = (targets: string[]) => {
   for (const selector of targets) {
-    const el = document.querySelector<HTMLElement>(selector);
+    const all = [...document.querySelectorAll<HTMLElement>(selector)];
+    const el = all.find((x) => x.getClientRects().length > 0) ?? all[0];
     if (el) return el;
   }
   return null;

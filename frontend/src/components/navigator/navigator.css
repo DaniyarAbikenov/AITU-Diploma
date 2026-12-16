@@ -1238,11 +1238,14 @@
     padding-left: calc(4px + env(safe-area-inset-left));
   }
   .navigator .nav-toast {
-    bottom: calc(85px + env(safe-area-inset-bottom));
+    bottom: calc(92px + env(safe-area-inset-bottom));
   }
-  .navigator.nav-more {
-    padding-right: calc(16px + env(safe-area-inset-right));
-    padding-left: calc(16px + env(safe-area-inset-left));
+}
+
+/* above the bottom bar and its raised «+» */
+@media (max-width: 650px) {
+  .nav-consent {
+    bottom: calc(90px + env(safe-area-inset-bottom));
   }
 }
 
