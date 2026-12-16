@@ -705,6 +705,65 @@ class AccountShare(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class UserSubcategory(Base):
+    """A subcategory the person added ('u:<id>'), or a system one they hid (services/subcategories.py)."""
+    __tablename__ = "user_subcategories"
+    __table_args__ = (UniqueConstraint("user_id", "sub_id", name="uq_user_subcategory"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    sub_id: Mapped[str] = mapped_column(String(60))
+    category_key: Mapped[str] = mapped_column(String(40))
+    label: Mapped[str] = mapped_column(String(24), default="")
+    keywords: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_on: Mapped[date] = mapped_column(Date)
+
+
+class SubcategoryAnswer(Base):
+    """What the person said they buy: level 0 rarely, 1 "I buy", 2 "most of all", -1 "это не так"."""
+    __tablename__ = "subcategory_answers"
+    __table_args__ = (UniqueConstraint("user_id", "category_key", "sub_id", name="uq_sub_answer"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    category_key: Mapped[str] = mapped_column(String(40))
+    sub_id: Mapped[str] = mapped_column(String(60))
+    level: Mapped[int] = mapped_column(Integer)
+    ticket_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    answered_on: Mapped[date] = mapped_column(Date)
+
+
+class SubcategorySkip(Base):
+    """The survey about a category was closed without an answer: how many times in a row and when last."""
+    __tablename__ = "subcategory_skips"
+    __table_args__ = (UniqueConstraint("user_id", "category_key", name="uq_sub_skip"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    category_key: Mapped[str] = mapped_column(String(40))
+    skipped_on: Mapped[date] = mapped_column(Date)
+    count: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class MerchantSub(Base):
+    """The person's own "this place is coffee". Personal: never in the shared registry of merchants."""
+    __tablename__ = "merchant_subs"
+    __table_args__ = (UniqueConstraint("user_id", "merchant_key", name="uq_merchant_sub"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    merchant_key: Mapped[str] = mapped_column(String(120))
+    sub_id: Mapped[str] = mapped_column(String(60))
+
+
+class TxSub(Base):
+    """A mark of one operation. No foreign key to it: `stamp` tells a later operation with a reused id apart."""
+    __tablename__ = "tx_subs"
+    __table_args__ = (UniqueConstraint("user_id", "tx_id", name="uq_tx_sub"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    tx_id: Mapped[int] = mapped_column(Integer)
+    stamp: Mapped[str] = mapped_column(String(260))
+    sub_id: Mapped[str] = mapped_column(String(60))
+
+
 class SystemVariable(Base):
     """A value set by the admin that calculations read (taxes, rates, liquidity, thresholds); every change is a version."""
     __tablename__ = "system_variables"

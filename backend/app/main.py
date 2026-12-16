@@ -31,12 +31,14 @@ from app.routers import (
     rules,
     shared,
     smart,
+    subcategories,
     transfers,
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
 from app.services import admin_bootstrap, gap_radar, loans, matching, nbk, price_stats, sinking, spend_strategy
 from app.services import imports as imports_svc
+from app.services import subcategories as subcategories_svc
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)
@@ -93,6 +95,7 @@ async def lifespan(_: FastAPI):
         catalog_loader.load_at_startup(db)
         spend_strategy.ensure_variables(db)  # strategy.* defaults, visible in /admin (SoT-015)
         gap_radar.ensure_variables(db)  # radar.* thresholds of a gap's depth, visible in /admin
+        subcategories_svc.ensure_variables(db)  # sub.* weights and thresholds of the breakdown, visible in /admin
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
         resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
     tasks = [asyncio.create_task(loop()) for enabled, loop in
@@ -114,7 +117,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

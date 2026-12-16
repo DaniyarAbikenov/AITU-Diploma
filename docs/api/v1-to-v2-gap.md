@@ -140,6 +140,18 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /scenarios/presets` | `GET /scenarios/presets` | implemented | единицы, обёртка meta | 5 | S |
 | `POST /scenarios/run` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
 | `POST /plan/ideas` | остаётся в v1 | — | «Проверить идею»: набор решений (покупка, рассрочка, разовый и ежемесячный платёж или доход, досрочное погашение) на том же прогнозе; итог набора, доля каждого решения, новый график кредита (SoT-018, 2026-12-10). Вместе с ним убраны маршруты второй модели риска и экранов, которых больше нет: `GET /cushion`, `GET /assets/options`, `GET /stress/scenarios`, `GET /stress/scenarios/{sc_id}`, `GET /debts/plan`, `GET /scenarios/catalog*`, `POST /scenarios/catalog/{sid}/run`, `POST /scenarios/tree`, `POST /scenarios/compare`, `GET /fx-position` | позже | M |
+| `GET /subcategories` | остаётся в v1 | — | подкатегории внутри категорий: общие из каталога и свои (2026-12-16) | позже | S |
+| `POST /subcategories/custom` | остаётся в v1 | — | своя подкатегория | позже | S |
+| `PATCH /subcategories/custom/{sub_id}` | остаётся в v1 | — | переименовать или скрыть | позже | S |
+| `DELETE /subcategories/custom/{sub_id}` | остаётся в v1 | — | удалить свою, операции остаются в категории | позже | S |
+| `GET /subcategories/survey/next` | остаётся в v1 | — | короткий необязательный опрос: можно ли спросить сейчас | позже | S |
+| `GET /subcategories/survey/{category}` | остаётся в v1 | — | карточки опроса по категории | позже | S |
+| `POST /subcategories/survey/{category}/answer` | остаётся в v1 | — | ответ | позже | S |
+| `POST /subcategories/survey/{category}/skip` | остаётся в v1 | — | пропуск | позже | S |
+| `PUT /merchant-subs` | остаётся в v1 | — | к какой подкатегории относится место (личное) | позже | S |
+| `PUT /transactions/{tx_id}/sub` | остаётся в v1 | — | отметка одной операции | позже | S |
+| `GET /categories/{category}/breakdown` | остаётся в v1 | — | что внутри категории, с долей «по данным» и диапазоном | позже | S |
+| `POST /categories/{category}/not-this` | остаётся в v1 | — | «это не так» | позже | S |
 | `DELETE /scenarios/{scenario_id}` | `DELETE /scenarios/{id}` | implemented | единицы, обёртка meta, expectedVersion | 5 | S |
 | `GET /transactions` | `GET /transactions` | partial | offset вместо cursor, limit до 10 000, нет итогов по всей выборке | 2 | M |
 | `GET /transactions/totals` | `GET /transactions` (итоги выборки) | partial | доход, траты и переводы между своими счетами для тех же фильтров (дни, счёт, банк) по правилам `services/analytics`; экраны больше не складывают строки сами (точки истины, шаг 8, 2026-12-10). В v1 тот же ответ добавил `/money-plan` → `accounts`, `plan.payments`, `/obligations/dti-history` → `level`, `okBelow`, `riskFrom` | 2 | S |

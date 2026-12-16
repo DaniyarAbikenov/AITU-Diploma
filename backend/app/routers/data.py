@@ -70,6 +70,7 @@ from app.schemas import (
     TxHintIn,
     TxKindIn,
 )
+from app.services import subcategories
 from app.services import account_delete, analytics, coverage, import_undo, imports, matching, merchant_hints, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
@@ -474,6 +475,8 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     sent = body.model_fields_set
     if body.category is not None:
         categories_svc.check(db, u.id, body.category)
+        if body.category != t.category_id:
+            subcategories.forget_marks(db, u, [t.id])
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
         merchant_hints.record(db, u, t)  # the person's choice is their vote for the merchant
     if body.amount is not None:
@@ -519,6 +522,8 @@ def answer_hint(tx_id: PathId, body: TxHintIn, u: User = Depends(current_user), 
         raise ApiError(409, "Подсказки для этой операции уже нет")
     if body.accept:
         before = _snapshot(t)
+        if hint.category_id != t.category_id:
+            subcategories.forget_marks(db, u, [t.id])
         t.category_id, t.category_source, t.needs_review, t.review_reason = hint.category_id, "user", False, None
         _audit(db, t, "update", before)
         merchant_hints.answer(db, u, t, hint)
@@ -645,6 +650,8 @@ def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db:
     """Apply a category to every operation of a merchant and remember it as a rule for future imports."""
     categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
+        if body.category != t.category_id:
+            subcategories.forget_marks(db, u, [t.id])
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
         merchant_hints.record(db, u, t)  # one vote per merchant: a repeated choice changes nothing
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))

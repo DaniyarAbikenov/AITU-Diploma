@@ -211,6 +211,7 @@ def pair(client):
         x["goal"] = client.get(f"{API}/goals", headers=h).json()[0]["id"]
         x["contribution"] = post(h, f"/goals/{x['goal']}/contributions", {"amount": 5, "date": d}).json()["contributions"][0]["id"]
         x["cat"] = post(h, "/categories", {"name": f"MARK-{who}"}).json()["id"]
+        x["sub"] = post(h, "/subcategories/custom", {"category": x["cat"], "label": f"MARK-{who}"}).json()["id"]
         with SessionLocal() as db:  # an uploaded statement, to be undone (GET /imports/{id}/undo, DELETE /imports/{id})
             owner = db.get(Account, int(x["acc"])).user_id
             imp = ImportBatch(user_id=owner, bank="K", source="pdf", account_id=int(x["acc"]))
@@ -231,10 +232,14 @@ def pair(client):
 
 
 PARAM = {"category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
-         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp"}
+         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp",
+         "sub_id": "sub", "category": "cat"}
 BODY = {"PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /categories/{category_id}": {"hidden": True},
+        "PATCH /subcategories/custom/{sub_id}": {"label": "x"}, "PUT /transactions/{tx_id}/sub": {"subId": None},
+        "POST /subcategories/survey/{category}/answer": {"choices": []}, "POST /subcategories/survey/{category}/skip": {},
+        "POST /categories/{category}/not-this": {"subId": "cafe.coffee"},
         "PATCH /transactions/{tx_id}/kind": {"kind": "income"}, "POST /transactions/{tx_id}/hint": {"accept": False}, "PATCH /obligations/{ob_id}": {"amount": 1},
         "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
         "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},

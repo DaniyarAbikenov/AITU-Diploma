@@ -30,6 +30,12 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /coverage",  # statement coverage by account (DP-23)
                "GET /imports", "GET /imports/{import_id}/undo", "DELETE /imports/{import_id}",  # undo an import (SoT-017)
                "PUT /money-plan/strategy",  # the picked spending strategy (SoT-015): no v2 place yet
+               # subcategories inside a category and the optional survey about them (2026-12-16): no v2 place yet
+               "GET /subcategories", "POST /subcategories/custom", "PATCH /subcategories/custom/{sub_id}",
+               "DELETE /subcategories/custom/{sub_id}", "GET /subcategories/survey/next",
+               "GET /subcategories/survey/{category}", "POST /subcategories/survey/{category}/answer",
+               "POST /subcategories/survey/{category}/skip", "PUT /merchant-subs", "PUT /transactions/{tx_id}/sub",
+               "GET /categories/{category}/breakdown", "POST /categories/{category}/not-this",
                "POST /plan/ideas",  # «Проверить идею», a set of decisions on the forecast (SoT-018): no v2 place yet
                "GET /me/export", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
                # admin tools: one user, imports, alerts, health, the journal

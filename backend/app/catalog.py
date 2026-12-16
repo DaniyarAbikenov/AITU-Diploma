@@ -76,6 +76,9 @@ KEYWORDS: list[tuple[str, str]] = [
     ("kaspi магазин", "shopping"), ("wildberries", "shopping"), ("ozon", "shopping"), ("technodom", "shopping"),
     ("sulpak", "shopping"), ("mechta", "shopping"), ("e-teсh", "shopping"), ("e-tech", "shopping"), ("lamoda", "shopping"),
     ("flip.kz", "shopping"), ("hamply", "shopping"), ("baby", "shopping"),
+    # places that used to fall into "other" (research/subcategories: merchant-seed-proposal)
+    ("uber", "transport"), ("kino.kz", "leisure"), ("золотое яблоко", "shopping"), ("fix price", "shopping"),
+    ("it university", "education"),
     ("перевод", "transfers"),
 ]
 

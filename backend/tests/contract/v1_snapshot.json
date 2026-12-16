@@ -21,6 +21,7 @@
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
   "DELETE /scenarios/{scenario_id}": "200 Ok",
   "DELETE /shares/{share_id}": "200 Ok",
+  "DELETE /subcategories/custom/{sub_id}": "200 Ok",
   "DELETE /transactions/{tx_id}": "200 Ok",
   "GET /accounts": "200 [AccountOut]",
   "GET /accounts/{account_id}/checkpoints": "200 [CheckpointOut]",
@@ -39,6 +40,7 @@
   "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
   "GET /categories": "200 [CategoryOut]",
+  "GET /categories/{category}/breakdown": "200 SubBreakdownOut",
   "GET /coverage": "200 CoverageOut",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
   "GET /explain": "200 any",
@@ -86,6 +88,9 @@
   "GET /shared/accounts": "200 [SharedAccountOut]",
   "GET /shared/accounts/{account_id}/transactions": "200 [TransactionOut]",
   "GET /shares": "200 [ShareOut]",
+  "GET /subcategories": "200 [SubCategoryGroupOut]",
+  "GET /subcategories/survey/next": "200 SubNextOut",
+  "GET /subcategories/survey/{category}": "200 SubCardOut",
   "GET /system/scenarios": "200 [ScenarioOut]",
   "GET /system/variables": "200 [VariableOut]",
   "GET /system/variables/{key}": "200 VariableOut",
@@ -107,6 +112,7 @@
   "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "PATCH /path/settings": "200 PathOut",
   "PATCH /planned-payments/{pid}": "200 PlannedPaymentOut",
+  "PATCH /subcategories/custom/{sub_id}": "200 CatSubOut",
   "PATCH /transactions/{tx_id}": "200 TransactionOut",
   "PATCH /transactions/{tx_id}/kind": "200 TransactionOut",
   "POST /accounts": "201 AccountOut",
@@ -128,6 +134,7 @@
   "POST /auth/sessions/all": "200 Ok",
   "POST /auth/sessions/others": "200 Ok",
   "POST /categories": "201 CategoryOut",
+  "POST /categories/{category}/not-this": "200 Ok",
   "POST /client-errors": "204 any",
   "POST /daily-needs": "201 Ok",
   "POST /goals": "201 Ok",
@@ -158,6 +165,9 @@
   "POST /scenarios": "201 Ok",
   "POST /scenarios/run": "200 ScenarioResultOut",
   "POST /shares": "201 ShareOut",
+  "POST /subcategories/custom": "201 CatSubOut",
+  "POST /subcategories/survey/{category}/answer": "200 Ok",
+  "POST /subcategories/survey/{category}/skip": "200 Ok",
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/attach": "200 AttachOperationsOut",
   "POST /transactions/bulk-categorize": "200 Ok",
@@ -171,12 +181,14 @@
   "PUT /allocation-rules": "200 any",
   "PUT /categories/order": "200 [CategoryOut]",
   "PUT /daily-needs/{need_id}": "200 Ok",
+  "PUT /merchant-subs": "200 Ok",
   "PUT /money-plan/strategy": "200 Ok",
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
   "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut",
-  "PUT /transactions/{tx_id}/goal": "200 TransactionOut"
+  "PUT /transactions/{tx_id}/goal": "200 TransactionOut",
+  "PUT /transactions/{tx_id}/sub": "200 Ok"
  },
  "schemas": {
   "AccountCoverageOut": {
@@ -317,6 +329,15 @@
    "assets": "integer | number",
    "liens": "integer | number",
    "total": "integer | null | number"
+  },
+  "CatSubOut": {
+   "category": "string",
+   "custom": "boolean",
+   "emoji": "string",
+   "hidden": "boolean",
+   "id": "string",
+   "keywords": "[string]?",
+   "label": "string"
   },
   "CategoryHintOut": {
    "basis": "enum(catalog,people)?",
@@ -748,7 +769,7 @@
    "rejected": "boolean?",
    "rule": "RuleInfoOut | null?",
    "startsAt": "null | string?",
-   "subItems": "[SubItemOut] | null?"
+   "subItems": "[SubcategoryOut] | null?"
   },
   "ObligationPaymentOut": {
    "amount": "integer | number",
@@ -1062,7 +1083,64 @@
    "operations": "integer?",
    "role": "string"
   },
-  "SubItemOut": {
+  "SubBreakdownOut": {
+   "answered": "boolean",
+   "category": "string",
+   "hasSubcategories": "boolean",
+   "lines": "[SubLineOut]",
+   "monthly": "number",
+   "months": "integer",
+   "ops": "integer",
+   "restShare": "number",
+   "top": "null | string?",
+   "unknownOps": "integer",
+   "unnamedOps": "integer"
+  },
+  "SubCardOut": {
+   "category": "string",
+   "chips": "[SubChipOut]",
+   "firstChips": "integer",
+   "monthly": "number",
+   "name": "string",
+   "places": "[SubPlaceOut]"
+  },
+  "SubCategoryGroupOut": {
+   "category": "string",
+   "subcategories": "[CatSubOut]"
+  },
+  "SubChipOut": {
+   "custom": "boolean",
+   "emoji": "string",
+   "hint": "[number] | null?",
+   "id": "string",
+   "label": "string",
+   "level": "integer",
+   "ticket": "null | number?",
+   "typical": "null | number?"
+  },
+  "SubLineOut": {
+   "amount": "number",
+   "emoji": "string",
+   "factShare": "number",
+   "high": "number",
+   "label": "string",
+   "low": "number",
+   "places": "[string]?",
+   "share": "number",
+   "source": "enum(answers,data,typical)",
+   "subId": "string",
+   "ticket": "null | number?",
+   "visits": "integer | null?"
+  },
+  "SubNextOut": {
+   "card": "SubCardOut | null?"
+  },
+  "SubPlaceOut": {
+   "amount": "number",
+   "merchant": "string",
+   "ops": "integer"
+  },
+  "SubcategoryOut": {
    "amount": "integer | number",
    "name": "string"
   },
