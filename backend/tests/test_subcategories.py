@@ -219,3 +219,13 @@ def test_erasing_data_removes_answers(client):
     with SessionLocal() as db:
         assert db.query(svc.SubcategoryAnswer).filter_by(user_id=uid).count() == 0
         assert db.query(Transaction).filter_by(user_id=uid).count() == 0
+
+
+def test_the_number_explains_itself(client):
+    h, _, _, _ = _cafe(client)
+    r = client.get(f"{API}/explain/subcategory_breakdown?ref=cafe", headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["value"] == _breakdown(client, h)["monthly"]
+    other, _ = _user(client)
+    mine = client.post(f"{API}/categories", headers=h, json={"name": "Кошка"}).json()["id"]
+    assert client.get(f"{API}/explain/subcategory_breakdown?ref={mine}", headers=other).status_code == 404

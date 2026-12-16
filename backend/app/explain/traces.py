@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import select
 
+from app.services import subcategories
 from app.core.errors import ApiError
 from app.core.money import to_major
 from app.insights.snapshot import Snapshot
@@ -327,5 +328,23 @@ def asset_net(s: Snapshot, ref_id: str | None) -> Trace:
     return Trace(money(it.net_minor()), inputs=inputs, steps=steps, notes=notes, subject=a.name)
 
 
-BUILDERS = {"safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
+SUB_SOURCES = {"data": "по данным", "answers": "по вашим ответам", "typical": "типично, без ваших ответов"}
+
+
+def subcategory_breakdown(s: Snapshot, ref_id: str | None) -> Trace:
+    """Reads services/subcategories.breakdown, the same figures as the category window."""
+    if ref_id is None:
+        raise ApiError(422, "Не указана категория")
+    b = subcategories.breakdown(s.db, s.user, ref_id)
+    inputs = [line(x["sub_id"], x["label"], "info", x["amount_minor"],
+                   note=f"{SUB_SOURCES[x['source']]}; операций с известным местом: {x['fact_ops']}") for x in b["lines"]]
+    steps = [step("Расходы категории в месяц", b["monthly_minor"],
+                  expr=f"среднее за {b['months']} мес., операций {b['ops']}")]
+    notes = ["Оценка, а не чек: суммы приблизительные."]
+    if b["unknown_ops"]:
+        notes.append(f"Операций без известного места: {b['unknown_ops']}, они разделены по вероятности.")
+    return Trace(money(b["monthly_minor"]), inputs=inputs, steps=steps, notes=notes)
+
+
+BUILDERS = {"subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
             "goal_required": goal_required, "cushion_months": cushion_months, "asset_net": asset_net}

@@ -17,7 +17,7 @@ router = APIRouter(tags=["explain"])
 CALC_VERSION = "explain-2"  # bump when a trace's lines change shape, not when the data changes
 
 NumberId = Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]{1,40}$")]
-Ref = Annotated[str | None, Query(pattern=r"^[0-9]{1,18}$")]
+Ref = Annotated[str | None, Query(pattern=r"^[A-Za-z0-9_-]{1,40}$")]  # an id; a category key for "category" numbers
 
 
 @router.get("/explain")
@@ -46,6 +46,8 @@ def explain(number_id: NumberId, ref: Ref = None, log: bool = False, u: User = D
         raise ApiError(404, "Такого числа нет в справочнике")
     if d.param and ref is None:
         raise ApiError(422, "Для этого числа нужен параметр ref")
+    if ref is not None and d.param != "category" and not (ref.isdigit() and len(ref) <= 18):
+        raise ApiError(422, "Параметр ref должен быть номером объекта")
     s = Snapshot(db, u)
     if log_wanted(log):
         with calclog.collect(**log_meta(s, u), number=number_id) as lg:

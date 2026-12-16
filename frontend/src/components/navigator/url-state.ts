@@ -135,7 +135,7 @@ export function explainFromUrl(): { id: string; ref: string | null } | null {
   const p = params(),
     id = p.get("n");
   return p.get("tab") === "explain" && id && /^[a-z][a-z0-9_]{1,40}$/.test(id)
-    ? { id, ref: /^[0-9]{1,18}$/.test(p.get("ref") ?? "") ? p.get("ref") : null }
+    ? { id, ref: /^[A-Za-z0-9_-]{1,40}$/.test(p.get("ref") ?? "") ? p.get("ref") : null }
     : null;
 }
 
