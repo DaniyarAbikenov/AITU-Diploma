@@ -78,7 +78,12 @@ export function mockMoney(input: {
   planned?: PlannedPayment[];
   /** the goals: a savings or deposit account linked to one is money for it, out of the daily limit */
   goals?: Pick<Goal, "accountId">[];
-}): { liquid: number | null; accounts: MoneyPlan["accounts"]; sts: SafeToSpend | null } {
+}): {
+  liquid: number | null;
+  liquidAccounts: MoneyPlan["liquidAccounts"];
+  accounts: MoneyPlan["accounts"];
+  sts: SafeToSpend | null;
+} {
   const usable = input.accounts.filter(usableAccount);
   const linked = goalAccountIds(input.goals ?? []);
   const liquid = sumAvailable(usable.filter((a) => isLiquid(a, linked)));
@@ -123,10 +128,31 @@ export function mockMoney(input: {
             name: p.name,
           })),
         });
+  // the reserve policy of the server is three months (services/money_plan.targets)
+  const essential = input.essentialExpenses ?? null;
+  const goal = essential && essential > 0 ? essential * 3 : null;
   return {
     liquid,
+    liquidAccounts: usable
+      .filter((a) => isLiquid(a, linked))
+      .map((a) => ({
+        id: a.id,
+        bank: a.bank,
+        name: a.name,
+        kind: a.kind ?? null,
+        currency: a.currency ?? "KZT",
+        amount: a.availableBalance ?? a.currentBalance ?? a.balance,
+        amountKzt: availableKzt(a) ?? 0,
+      })),
     sts,
     accounts: {
+      reserve: {
+        days: savings === null ? null : reserveDays(savings, essential),
+        savings,
+        essentialMonth: essential,
+        targetDays: 90,
+        missingToTarget: savings === null || goal === null ? null : Math.max(0, goal - savings),
+      },
       savings,
       total: usable.length ? usable.reduce((a, x) => a + (accountKzt(x) ?? 0), 0) : null,
       onGoalAccounts: usable

@@ -7,11 +7,12 @@ import { ru } from "@/i18n/ru";
 import { formatDay } from "@/lib/navigator-live";
 import { money, type Tab } from "../model";
 import { Panel } from "../shared";
-import { Missing, Preliminary } from "./common";
+import { Missing } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Select } from "@/components/ui/select";
 
 const t = ru.plan;
 
@@ -38,16 +39,9 @@ export function SetAsidePanel({ go }: { go: LiveProps["go"] }) {
   if (!data) return null;
   const a = data.setAside;
   return (
-    <Panel title={t.aside} action={<Preliminary />}>
+    <Panel title={t.aside}>
       {a.amount === null ? (
-        <Missing
-          action={t.addNeeds}
-          onAction={() =>
-            go(
-              "payments",
-            )
-          }
-        >
+        <Missing action={t.addNeeds} onAction={() => go("payments")}>
           {t.asideMissing} {a.missing.map((m) => t.missing[m]).join(", ")}.
         </Missing>
       ) : a.amount > 0 ? (
@@ -186,7 +180,7 @@ export function NeedsPanel({
             <button
               className="nav-text-button"
               disabled={remove.isPending}
-              onClick={() => confirmed(t.del(n.name)) && remove.mutate(n.id)}
+              onClick={async () => (await confirmed(t.del(n.name))) && remove.mutate(n.id)}
             >
               {ru.common.delete}
             </button>
@@ -243,7 +237,7 @@ export function NeedsPanel({
             {t.needAmount}
             <MoneyInput
               name="amount"
-             
+
               min={1}
               step={1}
               required
@@ -253,7 +247,7 @@ export function NeedsPanel({
           </label>
           <label className="nav-field">
             {t.period}
-            <select
+            <Select
               name="period"
               value={draft.period}
               onChange={(e) =>
@@ -262,7 +256,7 @@ export function NeedsPanel({
             >
               <option value="day">{t.perDay}</option>
               <option value="month">{t.perMonth}</option>
-            </select>
+            </Select>
           </label>
           {typed > 0 && (
             <p className="nav-small">
@@ -273,14 +267,14 @@ export function NeedsPanel({
           )}
           <label className="nav-field">
             {t.covered}
-            <select name="covered" defaultValue={cur?.coveredBy ?? ""}>
+            <Select name="covered" defaultValue={cur?.coveredBy ?? ""}>
               <option value="">{t.coveredNo}</option>
               {payments.map((o) => (
                 <option key={o.id} value={`ob_${o.id}`}>
                   {o.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="nav-actions">
             <button className="nav-primary" disabled={save.isPending}>
@@ -358,20 +352,20 @@ export function PayoutRulesPanel({ notify }: { notify: (m: string) => void }) {
         >
           <label className="nav-field">
             {t.ruleKind}
-            <select name="kind">
+            <Select name="kind">
               {Object.entries(t.kinds).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             {t.mode}
-            <select name="mode">
+            <Select name="mode">
               <option value="percent">{t.percent}</option>
               <option value="fixed">{t.fixed}</option>
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             {t.value}
@@ -410,9 +404,9 @@ export function EverydayPanel({ go }: { go: LiveProps["go"] }) {
     );
   return (
     <Panel title={e.title}>
-      <p className="nav-large">{e.value(money(f.perDay))}</p>
+      <p className="nav-large">{e.value(money(Math.round(f.perDay)))}</p>
       {data.needToday !== null ? (
-        <p>{e.compare(money(f.perDay), money(data.needToday))}</p>
+        <p className="nav-small">{e.compare(money(data.needToday))}</p>
       ) : (
         <Missing action={e.toNeeds} onAction={() => go("payments", { focus: "needs" })}>
           {e.noNeed}

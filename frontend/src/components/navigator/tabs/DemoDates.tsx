@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { EstimateNote } from "@/components/kit";
-import {
-  DEMO_DATE,
-  NAV_MODEL,
-  calendarMonth,
-  navMetrics,
-  type NavigatorState,
-} from "@/lib/navigator";
+import { DEMO_DATE, calendarMonth, navMetrics, type NavigatorState } from "@/lib/navigator";
 import { DatesScreen, MonthGrid, type CalendarCell } from "../screens/DatesScreen";
 import { EventList, Figures } from "../screens/PlanScreens";
 import { compact, initialDatesView, money } from "../model";
@@ -69,7 +63,7 @@ export function DemoDates({
         Диапазон доступного остатка: от расчётного остатка минус {money(s.essential * 0.2)} до
         расчётного остатка; учитывает возможные дополнительные расходы до 20% месячных обязательств.
       </p>
-      <EstimateNote asOf={DEMO_DATE} model={NAV_MODEL} />
+      <EstimateNote asOf={DEMO_DATE} />
     </>
   );
   const now = december(s);

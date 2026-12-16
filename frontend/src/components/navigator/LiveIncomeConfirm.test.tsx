@@ -9,6 +9,8 @@ const plan = {
   committed: 305_190,
   needs: 42_000,
   safeDaily: 0,
+  limitDaily: 0,
+  freeDaily: 0,
   deficit: 107_190,
 };
 const data = (expected: MoneyPlan["expected"]) =>

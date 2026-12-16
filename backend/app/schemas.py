@@ -1,6 +1,6 @@
 """API contract. Field names intentionally mirror the frontend's src/api/types.ts (camelCase, plus
 snake_case as_of / model_version on forecast payloads). Amounts are tenge (major units)."""
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -105,6 +105,116 @@ class Ok(BaseModel):
     ok: bool = True
 
 
+# ---- subcategories and the survey
+class CatSubOut(BaseModel):
+    id: str
+    category: str
+    label: str
+    emoji: str
+    custom: bool
+    hidden: bool
+    keywords: list[str] = []
+
+
+class SubCategoryGroupOut(BaseModel):
+    category: str
+    subcategories: list[CatSubOut]
+
+
+class SubIn(InModel):
+    category: str = Field(max_length=40)
+    label: str = Field(min_length=1, max_length=24)
+    keywords: list[str] = Field(default_factory=list, max_length=10)
+
+
+class SubPatch(InModel):
+    label: str | None = Field(default=None, max_length=24)
+    hidden: bool | None = None
+    keywords: list[str] | None = Field(default=None, max_length=10)
+
+
+class SubChoice(InModel):
+    subId: str = Field(max_length=60)
+    level: int = Field(ge=0, le=2)
+    ticket: float | None = Field(default=None, gt=0, le=100_000_000)
+
+
+class SubAnswerIn(InModel):
+    choices: list[SubChoice] = Field(max_length=60)
+
+
+class SubChipOut(BaseModel):
+    id: str
+    label: str
+    emoji: str
+    custom: bool
+    level: int
+    ticket: float | None = None
+    typical: float | None = None
+    hint: list[float] | None = None
+
+
+class SubPlaceOut(BaseModel):
+    merchant: str
+    ops: int
+    amount: float
+
+
+class SubCardOut(BaseModel):
+    category: str
+    name: str
+    monthly: float
+    firstChips: int
+    chips: list[SubChipOut]
+    places: list[SubPlaceOut]
+
+
+class SubNextOut(BaseModel):
+    card: SubCardOut | None = None
+
+
+class MerchantSubIn(InModel):
+    merchant: str = Field(min_length=1, max_length=200)
+    subId: str | None = Field(default=None, max_length=60)
+
+
+class TxSubIn(InModel):
+    subId: str | None = Field(default=None, max_length=60)
+
+
+class SubNotThisIn(InModel):
+    subId: str = Field(max_length=60)
+
+
+class SubLineOut(BaseModel):
+    subId: str
+    label: str
+    emoji: str
+    share: float
+    low: float
+    high: float
+    amount: float
+    factShare: float
+    source: Literal["data", "answers", "typical"]
+    places: list[str] = []
+    ticket: float | None = None
+    visits: int | None = None
+
+
+class SubBreakdownOut(BaseModel):
+    category: str
+    months: int
+    monthly: float
+    ops: int
+    hasSubcategories: bool
+    answered: bool
+    top: str | None = None
+    restShare: float
+    unnamedOps: int
+    unknownOps: int
+    lines: list[SubLineOut]
+
+
 # ---- accounts / transactions
 AccountKind = Literal["current", "savings", "deposit", "cash"]
 Early = Literal["yes", "no", "lose_interest"]
@@ -169,6 +279,7 @@ class AccountPatch(InModel):
     currency: Currency | None = None
     confirmed: bool | None = None
     countTopups: bool | None = None
+    goalId: str | None = None  # sent: link this goal to the account; null: no goal; not sent: unchanged
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
@@ -249,7 +360,8 @@ class CategoryPatch(InModel):
 
 class CategoryHintOut(BaseModel):
     categoryId: str
-    share: float  # of the people who marked this merchant, rounded to 10 %
+    share: float | None  # of the people who marked this merchant, rounded to 10 %; None for the catalogue
+    basis: Literal["people", "catalog"] = "people"  # catalog: a well-known merchant, people have not decided yet
 
 
 class TransactionOut(BaseModel):
@@ -786,9 +898,13 @@ class SubItemIn(InModel):
 ObligationKind = Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education", "savings"]
 
 
-class SubItemOut(BaseModel):
+class SubcategoryOut(BaseModel):
     name: str
     amount: int | float
+
+
+# 12 multipliers of an amount by calendar month, January first
+Season = Annotated[list[Annotated[float, Field(ge=0, le=5)]], Field(min_length=12, max_length=12)]
 
 
 class ObligationOut(BaseModel):
@@ -809,7 +925,7 @@ class ObligationOut(BaseModel):
     debtLeftOn: str | None = None
     principal: int | float | None = None  # loans: the amount borrowed
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
-    subItems: list[SubItemOut] | None = None  # utilities: the parts the amount is the sum of
+    subItems: list[SubcategoryOut] | None = None  # utilities: the parts the amount is the sum of
     currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
     rate: float = 1  # tenge per unit of that currency today; rule and paid/left-by-month figures are already in tenge
     rule: RuleInfoOut | None = None
@@ -821,6 +937,10 @@ class ObligationOut(BaseModel):
     leftByMonth: dict[str, int | float] = {}
     accountId: str | None = None  # savings: the own account it tops up; top-ups of that account pay the month
     amountEstimated: bool = False  # guessed from irregular top-ups: «уточните сумму»
+    stepAmount: int | float = 0  # the amount of this month without the season: what an edit form changes
+    season: list[float] | None = None
+    # an item with a season or an end: the amount of each of 24 months from this one; a missing month pays nothing
+    monthly: dict[str, int | float] | None = None
 
 
 class ObligationIn(InModel):
@@ -837,6 +957,7 @@ class ObligationIn(InModel):
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
     currency: Currency = "KZT"
+    season: Season | None = None
 
 
 class ObligationPatch(InModel):
@@ -854,6 +975,7 @@ class ObligationPatch(InModel):
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     currency: Currency | None = None
+    season: Season | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -1056,6 +1178,10 @@ class IncomeSourceOut(BaseModel):
     currency: Currency = "KZT"  # the currency of amount, amountMin and amountMax
     rate: float = 1  # tenge per unit of that currency today
     receipts: list[IncomeReceiptOut] = []  # linked operations, the newest first
+    startsAt: str | None = None
+    endsAt: str | None = None  # the month of the last payout
+    season: list[float] | None = None
+    monthly: dict[str, int | float] | None = None  # as ObligationOut.monthly
 
 
 class PickReceiptIn(InModel):
@@ -1071,6 +1197,9 @@ class IncomeSourceIn(InModel):
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind = "salary"
     currency: Currency = "KZT"
+    startsAt: Month | None = None
+    endsAt: Month | None = None
+    season: Season | None = None
 
 
 class IncomeSourcePatch(InModel):
@@ -1081,6 +1210,9 @@ class IncomeSourcePatch(InModel):
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind | None = None
     currency: Currency | None = None
+    startsAt: Month | None = None
+    endsAt: Month | None = None
+    season: Season | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -1214,14 +1346,19 @@ class MacroIndicatorOut(BaseModel):
 
 class Contribution(BaseModel):
     category: str
-    pp: float
+    categoryId: str
+    share: float  # of the priced spending, 0..1
+    rate: float  # price growth of the category's group over a year, %
+    pp: float  # what it adds to the personal figure, percentage points
 
 
 class PersonalInflationOut(BaseModel):
     as_of: str
     model_version: str
-    personal: float
+    personal: float | None
     official: float
+    coverage: float
+    uncategorizedMinor: int
     contributions: list[Contribution]
 
 
@@ -1292,6 +1429,14 @@ class GoalContributionOut(BaseModel):
     note: str | None = None
 
 
+class GoalFundOut(BaseModel):
+    """The sinking fund side of a goal (services/sinking.py)."""
+    due: str  # the payment's date
+    status: Literal["saving", "last_month", "overdue", "funded"]
+    contribution: int | float  # to put aside this month
+    monthsLeft: int
+
+
 class GoalOut(BaseModel):
     id: str
     name: str
@@ -1309,6 +1454,8 @@ class GoalOut(BaseModel):
     accountCurrency: str | None = None
     accountBalanceAsOf: str | None = None  # date of the balance; null for a linked goal: the balance is unknown
     why: str | None = None  # the user's own words, personal
+    plannedId: str | None = None  # a sinking fund of this yearly mandatory payment: target and month follow it
+    fund: GoalFundOut | None = None
 
 
 class PathSettingsIn(InModel):
@@ -1331,12 +1478,27 @@ class PathAwardOut(BaseModel):
     xp: int
 
 
+class PathEventIn(InModel):
+    type: Literal["visit"]  # the only thing taken on the client's word
+
+
+class PathActionOut(BaseModel):
+    id: str
+    label: str
+    xp: int
+    done: bool
+
+
 class PathOut(BaseModel):
     xp: int  # all XP paid so far
     level: int
     levelXp: int  # XP inside the current level
     levelSize: int
     current: str | None  # the first station not passed yet
+    today: list[PathActionOut]  # the daily actions and what of them is done
+    todayXp: int
+    capXp: int
+    yesterday: list[PathAwardOut]
     stations: list[PathStationOut]
     companionHidden: bool
     model: str
@@ -1344,12 +1506,13 @@ class PathOut(BaseModel):
 
 class PathSyncOut(PathOut):
     new: list[PathAwardOut]  # stations paid by this very request
+    newActions: list[PathAwardOut]  # daily actions paid by this very request
     levelUp: bool
 
 
 # ---- «Проверить идею» (services/decisions, SoT-018)
 class DecisionIn(InModel):
-    type: Literal["purchase", "once", "monthly", "prepay"]
+    type: Literal["purchase", "once", "monthly", "prepay", "exchange"]
     enabled: bool = True
     name: str = Field(default="", max_length=80)
     amount: float = Field(gt=0, le=MAX_MONEY)  # tenge
@@ -1358,11 +1521,18 @@ class DecisionIn(InModel):
     months: int | None = Field(default=None, ge=1, le=360)  # purchase: instalment months; monthly: how long (None: open)
     loanId: str | None = Field(default=None, pattern=r"^[0-9]{1,15}$")  # prepay
     mode: Literal["term", "payment"] = "term"  # prepay: shorten the loan or lower the payment
+    # exchange: `amount` is in dollars, in hand on `date`, exchanged on `until` at `rate` tenge (today's when None)
+    until: IsoDate | None = None
+    rate: float | None = Field(default=None, gt=0, le=100_000)
 
 
-class IdeasIn(InModel):
-    days: int = Field(default=90, ge=7, le=180)
-    decisions: list[DecisionIn] = Field(default_factory=list, max_length=20)
+class VariantIn(InModel):
+    decisions: list[DecisionIn] = Field(default_factory=list, max_length=10)
+
+
+class CompareIn(InModel):
+    until: IsoDate  # the last day of the comparison, 7 to 180 days ahead
+    variants: list[VariantIn] = Field(min_length=1, max_length=4)
 
 
 class IdeaMetricsOut(BaseModel):
@@ -1374,14 +1544,6 @@ class IdeaMetricsOut(BaseModel):
     score: int
     runwayMonths: float
     dti: float
-
-
-class IdeaShareOut(BaseModel):
-    index: int  # the decision's place in the request
-    without: IdeaMetricsOut  # the set without this decision (the base when it is the only one)
-    endDelta: int  # what this decision changes in the set: the median at the end
-    minDelta: int  # the lowest median
-    pDelta: float  # the chance to go below zero
 
 
 class IdeaLoanOut(BaseModel):
@@ -1397,12 +1559,169 @@ class IdeaLoanOut(BaseModel):
     interestSaved: float
 
 
-class IdeasOut(BaseModel):
-    as_of: str
-    model_version: str
-    base: IdeaMetricsOut
+class VariantOut(BaseModel):
     result: IdeaMetricsOut
-    each: list[IdeaShareOut] = []
-    loans: list[IdeaLoanOut] = []
-    basePoints: list[BalancePointOut]
     points: list[BalancePointOut]
+    loans: list[IdeaLoanOut] = []
+
+
+class CompareOut(BaseModel):
+    as_of: str
+    until: str
+    model_version: str
+    variants: list[VariantOut]
+
+
+# ---- the weekly challenge and its reminders
+class ChallengeIn(InModel):
+    category: str = Field(min_length=1, max_length=40)
+    limit: float = Field(gt=0, le=MAX_MONEY)  # tenge for the seven days
+
+
+class ChallengeStateOut(BaseModel):
+    category: str
+    name: str
+    limit: float
+    spent: float
+    usual: float  # the average week of the four before the start
+    startsOn: str
+    endsOn: str
+    daysLeft: int
+    finished: bool
+    known: bool  # the operations of the whole week have arrived
+    saved: float | None = None
+    reserveDays: int | None = None  # what the saved money is worth in days of essential expenses
+
+
+class ChallengeChoiceOut(BaseModel):
+    category: str
+    name: str
+    usual: float
+    suggested: float
+
+
+class ChallengeOut(BaseModel):
+    current: ChallengeStateOut | None = None
+    choices: list[ChallengeChoiceOut] = []
+
+
+class PushKeyOut(BaseModel):
+    key: str | None = None
+
+
+class PushSubscriptionIn(InModel):
+    endpoint: str = Field(min_length=10, max_length=600)
+
+
+# ---- the assistant's chips
+class AssistantQuestionOut(BaseModel):
+    id: str
+    text: str
+
+
+class AssistantOut(BaseModel):
+    questions: list[AssistantQuestionOut]
+    model: bool  # a local model retells the answers; false: the answers of the code as they are
+
+
+class AssistantAskIn(InModel):
+    question: str = Field(min_length=1, max_length=20)
+
+
+class AssistantAnswerOut(BaseModel):
+    question: str
+    answer: str
+    source: Literal["model", "template"]
+    asOf: str
+
+
+# ---- proactive savings: the stream of the notification centre and the payday plan
+class MessageOut(BaseModel):
+    id: str
+    kind: Literal["payday_plan", "milestone", "missed", "no_income"]
+    level: str
+    facts: dict
+    status: str
+    createdAt: str
+
+
+class FeedOut(BaseModel):
+    enabled: bool
+    items: list[MessageOut]
+    unread: int
+
+
+class MessageActionIn(InModel):
+    action: Literal["read", "saved", "later", "off", "dismiss"]
+    plannedId: int | None = None
+    amount: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+
+
+class NudgesIn(InModel):
+    enabled: bool
+
+
+class PaydayPayoutOut(BaseModel):
+    date: str
+    amount: float
+
+
+class PaydayShareOut(BaseModel):
+    pct: int
+    reason: Literal["history", "stretch", "cut", "default"]
+    periods: int
+
+
+class PaydayHeavyOut(BaseModel):
+    plannedId: str
+    name: str
+    due: str
+    total: float
+    saved: float
+    left: float
+    payouts: int
+    amount: float
+    asked: float
+    status: Literal["full", "partial", "none"]
+
+
+class PaydayGoalOut(BaseModel):
+    goalId: str
+    name: str
+    amount: float
+
+
+class PaydayVariantOut(BaseModel):
+    sharePct: int
+    saved: float
+    living: float
+    perDay: float
+    goals: list[PaydayGoalOut]
+
+
+class PaydayOut(BaseModel):
+    status: Literal["ready", "gap", "no_payout", "no_needs", "no_limit", "off"]
+    applied: bool = False
+    payout: PaydayPayoutOut | None = None
+    available: float | None = None
+    mandatory: float | None = None
+    needs: float | None = None
+    cushion: float | None = None
+    free: float | None = None
+    shortfall: float | None = None
+    until: str | None = None
+    days: int | None = None
+    share: PaydayShareOut | None = None
+    heavy: list[PaydayHeavyOut] = []
+    variants: dict[str, PaydayVariantOut] = {}
+
+
+class PaydayLineIn(InModel):
+    type: Literal["planned", "goal"]
+    id: int
+    amount: float = Field(gt=0, le=MAX_MONEY)
+
+
+class PaydayApplyIn(InModel):
+    lines: list[PaydayLineIn] = Field(max_length=50)
+    suggested: float = Field(ge=0, le=MAX_MONEY)

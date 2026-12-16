@@ -1,0 +1,51 @@
+# Stage on the same VPS as production: its own Compose project (aitu-diploma-stage), database, volumes and secrets.
+# Images are built from dev. It publishes no ports: the main gateway serves STAGE_HOST and passes it to the stage
+# gateway over the aitu-edge network. See docs/deployment.md, «Stage».
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  db:
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the stage .env}
+
+  backend:
+    logging: *logging
+    build: !reset null
+    image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-backend:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      APP_ENV: production  # real data: the same rules as production, no demo, no dev user
+      CORS_ORIGINS: https://${STAGE_HOST:?set STAGE_HOST in the stage .env}
+      TRUSTED_PROXY: "1"
+      SEED_DEMO: "0"
+      APP_VERSION: ${IMAGE_TAG}
+      SENTRY_DSN: ""  # stage errors are not sent anywhere
+
+  frontend:
+    logging: *logging
+    build: !reset null
+    image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-frontend:${IMAGE_TAG:?set IMAGE_TAG}
+
+  gateway:
+    logging: *logging
+    environment:
+      STAGE_BASIC_USER: ${STAGE_BASIC_USER:?set STAGE_BASIC_USER in the stage .env}
+      STAGE_BASIC_HASH: ${STAGE_BASIC_HASH:?set STAGE_BASIC_HASH in the stage .env (caddy hash-password)}
+    ports: !reset []
+    volumes: !override
+      - ./deploy/stage/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+      edge:
+        aliases: [stage-gateway]
+
+networks:
+  edge:
+    external: true
+    name: aitu-edge  # created by the production project (docker-compose.prod.yml)

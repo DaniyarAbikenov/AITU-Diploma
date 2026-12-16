@@ -146,7 +146,8 @@ class Context:
     @property
     def fx_income(self) -> float:
         """Tenge a month: expected income of the sources paid in a foreign currency."""
-        return sum(p.expected for p in self.income_payouts if p.monthly and p.currency != "KZT")
+        month = month_key(self.as_of)
+        return sum(p.expected_in(month) for p in self.income_payouts if p.monthly and p.currency != "KZT")
 
 
 def month_key(d: date) -> str:

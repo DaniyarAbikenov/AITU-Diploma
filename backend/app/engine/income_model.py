@@ -35,6 +35,9 @@ class Payout:
     on: date | None = None  # one-off: the date (or the start of the window)
     on_to: date | None = None  # end of the window
     currency: str = "KZT"  # the currency the source is paid in; lo and hi are already in tenge at today's rate
+    # monthly sources whose money depends on the month (an end date, a season): "YYYY-MM" -> (lo, hi), a month
+    # without an entry pays nothing. None = lo and hi every month
+    schedule: dict | None = None
 
     @property
     def monthly(self) -> bool:
@@ -48,6 +51,14 @@ class Payout:
     def expected(self) -> float:
         """Probability-weighted middle: what the payout is worth on average."""
         return self.prob * self.mid
+
+    def bounds(self, month: str) -> tuple[float, float] | None:
+        """(lo, hi) of the payout in a month "YYYY-MM"; None when the source pays nothing then."""
+        return (self.lo, self.hi) if self.schedule is None else self.schedule.get(month)
+
+    def expected_in(self, month: str) -> float:
+        b = self.bounds(month)
+        return 0.0 if b is None else self.prob * (b[0] + b[1]) / 2
 
 
 def monthly_payout(name: str, amount: float, day: int, confirmed: bool, detected: bool,
@@ -68,6 +79,7 @@ def split(payouts: list[Payout]) -> tuple[list[Payout], list[Payout]]:
     return [p for p in payouts if p.monthly], [p for p in payouts if not p.monthly]
 
 
-def month_expected(payouts: list[Payout]) -> float:
-    """Expected monthly income of the monthly sources."""
-    return sum(p.expected for p in payouts if p.monthly)
+def month_expected(payouts: list[Payout], months: list[str]) -> float:
+    """Expected monthly income of the monthly sources: the poorest of the months (an income that ends soon is not
+    counted on)."""
+    return min(sum(p.expected_in(m) for p in payouts if p.monthly) for m in months)

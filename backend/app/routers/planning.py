@@ -22,6 +22,7 @@ from app.models import (
     ObligationLink,
     ObligationMatchRule,
     ObligationPaidMark,
+    PlannedPayment,
     SavingsMask,
     Transaction,
     User,
@@ -32,6 +33,7 @@ from app.schemas import (
     DtiPointOut,
     GoalContributionIn,
     GoalContributionOut,
+    GoalFundOut,
     GoalIn,
     GoalPatch,
     GoalOut,
@@ -68,13 +70,35 @@ from app.services import dti as dti_svc
 from app.services import loans as loans_svc
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
-from app.services import fx, income_links, matching
+from app.services import fx, income_links, matching, sinking
+from app.services import plan_money as pm
 from app.services.accounts import eff_amount, eff_date, is_cashflow, tx_amount, tx_date
 from app.services.ledger import add_months, month_key
 from app.services.money_plan import covered_days
 from app.services.safe_to_spend import monthly_date
 
 router = APIRouter(tags=["planning"])
+
+
+SEASONAL_KINDS = ("rent", "subscription", "utility", "tax", "education")
+
+
+def _monthly(item, month: str, amount) -> dict[str, int | float]:
+    """The entered amount of each of the 24 months from `month` of an item that varies; 0 where it has no money."""
+    start = int(month[:4]) * 12 + int(month[5:7]) - 1
+    keys = (f"{y}-{m + 1:02d}" for y, m in (divmod(start + k, 12) for k in range(24)))
+    return {k: to_major(amount(k)) if item.pays_in(k) else 0 for k in keys}
+
+
+def _season(kind: str | None, season: list[float] | None) -> list[float] | None:
+    """A profile as stored: None for "the same every month". `kind` is None for an income."""
+    if season is None or all(abs(x - 1) < 1e-9 for x in season):
+        return None
+    if kind is not None and kind not in SEASONAL_KINDS:
+        raise ApiError(422, "У этого платежа фиксированный график: сумма по сезону не задаётся")
+    if not any(season):
+        raise ApiError(422, "Хотя бы в одном месяце сумма должна быть больше нуля")
+    return [round(x, 6) for x in season]
 
 
 def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
@@ -84,6 +108,8 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
 
     month = month_key(as_of(u)) if u is not None else month_key(as_of())
     out = ObligationOut(id=str(o.id), name=o.name, kind=o.kind, amount=to_major(o.amount_minor_in(month)),
+                         stepAmount=to_major(o.step_minor_in(month)), season=o.season,
+                         monthly=_monthly(o, month, o.amount_minor_in) if o.varies else None,
                          baseAmount=to_major(o.amount_minor), startsAt=o.starts_at, dayOfMonth=o.day_of_month,
                          amountHistory=[{"from": a.valid_from, "amount": to_major(a.amount_minor)}
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
@@ -154,9 +180,9 @@ def _debt_day(u: User, value: str | None) -> date:
     return day
 
 
-def _check_months(starts: str | None, ends: str | None) -> None:
+def _check_months(starts: str | None, ends: str | None, words: str = "Последний месяц платежа раньше первого") -> None:
     if starts and ends and ends < starts:
-        raise ApiError(422, "Последний месяц платежа раньше первого")
+        raise ApiError(422, words)
 
 
 def _own(db: Session, model, item_id: int, user: User, what: str):
@@ -237,8 +263,9 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
     categories_svc.check(db, u.id, body.category)
     _check_months(body.startsAt, body.endsAt)
     parts = _sub_items(body.kind, body.subItems)
+    season = _season(body.kind, body.season)
     fx.require_rate(db, body.currency)
-    o = Obligation(user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount), currency=body.currency,
+    o = Obligation(season=season, user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount), currency=body.currency,
                    day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
                    debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
                    debt_left_on=None if body.debtLeft is None else _debt_day(u, body.debtLeftOn),
@@ -272,7 +299,7 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
             body.amount = to_major(sum(i["amount_minor"] for i in parts))
             sent = sent | {"amount"}
     # a different amount sent here is a correction for all time; a change from a month goes to /amounts
-    if body.amount is not None and to_minor(body.amount) != o.amount_minor_in(month_key(as_of(u))):
+    if body.amount is not None and to_minor(body.amount) != o.step_minor_in(month_key(as_of(u))):
         o.amount_minor = to_minor(body.amount)
         o.amounts.clear()
     if "amount" in sent:
@@ -288,6 +315,10 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
     if "category" in sent:
         categories_svc.check(db, u.id, body.category)
         o.category_id = body.category
+    if "season" in sent:
+        o.season = _season(o.kind, body.season)
+    elif o.season and o.kind not in SEASONAL_KINDS:
+        o.season = None
     typed = o.debt_left_minor
     if "debtLeft" in sent:
         o.debt_left_minor = None if body.debtLeft is None else to_minor(body.debtLeft)
@@ -515,7 +546,8 @@ def _monthly_income(db: Session, u: User, confirmed_only: bool = False) -> float
     stmt = select(IncomeSource).where(IncomeSource.user_id == u.id, IncomeSource.rejected.is_(False))
     if confirmed_only:
         stmt = stmt.where(IncomeSource.confirmed.is_(True))
-    return sum(fx.kzt(db, i.amount_minor, i.currency) for i in db.scalars(stmt)) / 100
+    month = month_key(as_of(u))
+    return sum(pm.inc_minor(db, i, month) for i in db.scalars(stmt)) / 100
 
 
 @router.get("/obligations/calendar", response_model=ObligationsCalendarOut)
@@ -529,7 +561,7 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
         active = [o for o in obs if o.active_in(key)]
 
         def by(kinds: tuple[str, ...], active=active, key=key) -> float:
-            return to_major(sum(fx.kzt(db, o.amount_minor_in(key), o.currency) for o in active if o.kind in kinds))
+            return to_major(sum(pm.ob_minor(db, o, key) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
                                  regular=by(("rent", "utility", "subscription", "tax", "education", "savings"))))
@@ -656,10 +688,13 @@ def delete_savings_mask(mask_id: PathId, u: User = Depends(current_user), db: Se
 def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
     out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
                           confirmed=i.confirmed, rejected=i.rejected, detected=i.detected, kind=i.kind or "salary",
-                          currency=i.currency or "KZT",
+                          currency=i.currency or "KZT", startsAt=i.starts_at, endsAt=i.ends_at, season=i.season,
                           rate=1 if db is None else fx.factor(db, i.currency or "KZT") or 0,
                           amountMin=None if i.amount_min_minor is None else to_major(i.amount_min_minor),
                           amountMax=None if i.amount_max_minor is None else to_major(i.amount_max_minor))
+    if i.varies:
+        out.monthly = _monthly(i, month_key(as_of(u)) if u is not None else month_key(as_of()),
+                               lambda m: round(i.amount_minor * i.factor(m) / 100) * 100)
     if db is not None and u is not None:
         out.receipts = [_receipt(r) for r in income_links.receipts(db, u, i.id)]
     return out
@@ -691,6 +726,8 @@ def add_income(body: IncomeSourceIn, u: User = Depends(current_user), db: Sessio
                      amount_min_minor=None if body.amountMin is None else to_minor(body.amountMin),
                      amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True,
                      kind=body.kind)
+    i.starts_at, i.ends_at, i.season = body.startsAt, body.endsAt, _season(None, body.season)
+    _check_months(i.starts_at, i.ends_at, "Последняя выплата раньше первой")
     _check_range(i)
     db.add(i)
     db.commit()
@@ -716,6 +753,14 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
         i.amount_min_minor = None if body.amountMin is None else to_minor(body.amountMin)
     if "amountMax" in sent:
         i.amount_max_minor = None if body.amountMax is None else to_minor(body.amountMax)
+    if "startsAt" in sent:
+        i.starts_at = body.startsAt
+    if "endsAt" in sent:
+        i.ends_at = body.endsAt
+    if "startsAt" in sent or "endsAt" in sent:
+        _check_months(i.starts_at, i.ends_at, "Последняя выплата раньше первой")
+    if "season" in sent:
+        i.season = _season(None, body.season)
     _check_range(i)
     _apply_decision(i, body)
     db.commit()
@@ -824,6 +869,11 @@ def goal_out(db: Session, g: Goal, u: User, personal: bool = False) -> GoalOut:
                   projection=projection_out(g, o),
                   contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month),
                   why=g.why if personal else None)
+    if g.planned_id is not None and (p := db.get(PlannedPayment, g.planned_id)) is not None:
+        c = sinking.contribution(g.target_minor, max(0, saved - this_month), today, p.due_on)  # as the limit reads it
+        out.plannedId = str(p.id)
+        out.fund = GoalFundOut(due=p.due_on.isoformat(), status=c.status, contribution=to_major(c.monthly_minor),
+                               monthsLeft=c.months_left)
     if lk is not None:
         a = lk.account
         out.linked, out.accountId, out.accountName, out.accountKind = True, str(a.id), a.name, a.kind
@@ -856,7 +906,7 @@ def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depend
     db.flush()
     if acc is not None:
         goal_svc.link(db, g, acc, as_of(u))
-        matching.sync(db, u)  # money into a goal's deposit is never spending
+        matching.sync(db, u)  # money into a goal's deposit is never spending; into a savings account it stays spending
     db.commit()
     return Ok()
 
@@ -867,6 +917,8 @@ def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = De
     keeps the last known balance as the saved amount."""
     g = _own(db, Goal, goal_id, u, "Цель")
     sent = body.model_fields_set
+    if g.planned_id is not None and any(getattr(body, f) is not None for f in ("target", "monthly", "deadline")):
+        raise ApiError(409, "Сумма, срок и взнос копилки меняются вместе с платежом в «Платежах и доходах»")
     if "accountId" in sent:
         goal_svc.link(db, g, _goal_account(db, u, body.accountId), as_of(u))
         db.flush()
@@ -888,6 +940,8 @@ def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = De
 @router.delete("/goals/{goal_id}", response_model=Ok)
 def delete_goal(goal_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
     g = _own(db, Goal, goal_id, u, "Цель")
+    if g.planned_id is not None:
+        raise ApiError(409, "Копилка удаляется вместе с платежом или когда платёж перестаёт быть годовым и обязательным")
     goal_svc.drop_goal(db, g.id)  # the operations stay
     linked = g.account_id is not None
     db.delete(g)

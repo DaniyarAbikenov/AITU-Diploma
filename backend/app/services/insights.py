@@ -31,7 +31,7 @@ def build(ctx: Context, me: MonthEnd, risk_days: list[dict], personal: dict, inc
                         "why": "Если темп сохранится, эта категория вырастет сильнее остальных.",
                         "action": "Открыть расходы", "to": "/expenses"})
             break
-    if personal["personal"] - personal["official"] >= 0.01:
+    if personal["personal"] is not None and personal["personal"] - personal["official"] >= 0.01:
         out.append({"id": "inflation", "status": "warn", "title": "Ваша личная инфляция выше официальной",
                     "why": f"Цены на то, что покупаете именно вы, растут на {personal['personal'] * 100:.1f}% против {personal['official'] * 100:.1f}% в среднем по стране.",
                     "action": "Почему так", "to": "/macro"})

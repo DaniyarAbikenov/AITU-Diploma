@@ -8,8 +8,9 @@ from functools import cached_property
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import calclog
 from app.core.config import as_of as app_today
-from app.core.money import to_minor
+from app.core.money import to_major, to_minor
 from app.models import (
     Account,
     AccountCheckpoint,
@@ -28,6 +29,7 @@ from app.services import basis as basis_svc
 from app.services import fx, matching
 from app.services import rules as rule_svc
 from app.services import safe_to_spend as sts_svc
+from app.services import sinking
 from app.services.ledger import month_key
 from app.services import plan_money as pm
 
@@ -133,7 +135,15 @@ class Snapshot:
 
     @property
     def confirmed_incomes(self) -> list[IncomeSource]:
-        return [i for i in self.incomes if i.confirmed]
+        """Confirmed payouts that have not ended."""
+        return [i for i in self.incomes if i.confirmed and (i.ends_at is None or i.ends_at >= self.month)]
+
+    @cached_property
+    def pay_days(self) -> list[int]:
+        """The days of the confirmed payouts whose next date brings money (not ended, not a month off)."""
+        start = self.as_of + timedelta(days=1)
+        return [i.day_of_month for i in self.confirmed_incomes
+                if i.pays_in(month_key(sts_svc.next_monthly(start, i.day_of_month)))]
 
     @cached_property
     def planned(self) -> list[PlannedPayment]:
@@ -240,7 +250,7 @@ class Snapshot:
     def income_floor_minor(self) -> int | None:
         """Cautious monthly income: the lower bound of each confirmed payout (FR-29), None when none is confirmed."""
         inc = self.confirmed_incomes
-        return sum(pm.inc_low(self.db, i) for i in inc) if inc else None
+        return sum(pm.inc_low(self.db, i, self.month) for i in inc) if inc else None
 
     def obligation_month_minor(self, o: Obligation, month: str) -> int:
         r = self.rule_amount_minor("obligation", o.id, month)
@@ -371,7 +381,29 @@ class Snapshot:
         """Money the user set aside by confirming a payout split and has not marked as done, plus the own buffer."""
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
-        return int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
+        return (int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
+                + self.sinking_reserve_minor)
+
+    def protected_items(self) -> list[tuple[str, int]]:
+        """What `protected_minor` is made of, by name; the amounts add up to it."""
+        out = [("Неприкосновенный остаток", int(self.th.bufferMinor))]
+        rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
+                                                              IncomeAllocation.status == "confirmed"))
+        out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
+        end = sinking.horizon_end(self.as_of, self.pay_days)
+        out += [(f"Копилка «{f.name}»", f.still_this_month_minor) for f in self.sinking_funds if f.due > end]
+        return [(name, amount) for name, amount in out if amount]
+
+    @cached_property
+    def sinking_funds(self) -> list[sinking.Fund]:
+        """Sinking funds of the yearly mandatory payments (services/sinking.py)."""
+        return sinking.funds(self.db, self.user.id, self.planned, self.as_of)
+
+    @cached_property
+    def sinking_reserve_minor(self) -> int:
+        """This month's contributions to the funds still to be put aside: protected like a confirmed split."""
+        end = sinking.horizon_end(self.as_of, self.pay_days)
+        return sinking.reserve_minor(self.sinking_funds, end)
 
     def obligation_due_minor(self, o: Obligation, month: str) -> int:
         """What a payment still asks for in a month (SoT-011): 0 outside its active months; the month's amount (a rule
@@ -389,13 +421,90 @@ class Snapshot:
                  {m: self.obligation_due_minor(o, m) for m in months}) for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:
-        return [sts_svc.Payment(p.due_on, self.planned_left_minor(p), p.name, f"pl_{p.id}")
+        """Planned expenses on their dates; a yearly payment with a sinking fund takes from the current accounts only
+        what the fund does not cover."""
+        saved = {f.planned_id: f.saved_minor for f in self.sinking_funds}
+        return [sts_svc.Payment(p.due_on, max(0, self.planned_left_minor(p) - saved.get(p.id, 0)), p.name, f"pl_{p.id}")
                 for p in self.planned if p.direction == "expense"]
 
     @cached_property
     def sts(self) -> sts_svc.SafeToSpend | None:
         if self.liquid_minor is None:
+            calclog.step("safe_daily", None, note="нет текущих счетов с известным остатком: лимит не считается")
             return None
+        with calclog.group("safe_to_spend", note="services/safe_to_spend.compute") as g:
+            if calclog.on():
+                self._log_sts_inputs()
+            st = self._sts(self.need_on if self.needs else None)
+            if calclog.on():
+                self._log_sts_result(st)
+            g["output"] = to_major(st.safe_daily_minor)
+        return st
+
+    def _sts(self, needs) -> sts_svc.SafeToSpend:
         return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
-                               [i.day_of_month for i in self.confirmed_incomes], self.sts_monthly(), self.sts_one_off(),
-                               self.need_on if self.needs else None)
+                               self.pay_days, self.sts_monthly(), self.sts_one_off(), needs)
+
+    @cached_property
+    def limit_daily_minor(self) -> int | None:
+        """The whole daily budget, everyday needs included: the limit's arithmetic with no needs taken off. `sts` is
+        what is left over the needs; the two are equal when no needs are stated."""
+        st = self.sts
+        if st is None:
+            return None
+        return self._sts(None).safe_daily_minor if self.needs else st.safe_daily_minor
+
+    # ---- calculation log of the limit (core/calclog.py): only when a log is collected, never otherwise
+    def checkpoint_source(self, a: Account) -> str:
+        cp = self.checkpoints.get(a.id)
+        return "statement" if cp is not None and cp.source == "statement" else "manual"
+
+    def _log_sts_inputs(self) -> None:
+        accs = [a for a in self.usable_accounts if acc_svc.is_liquid(a, self.goal_account_ids)]
+        rates = {a.currency: fx.factor(self.db, a.currency) for a in accs if a.currency != "KZT"}
+        calclog.step("liquid", to_major(self.liquid_minor), inputs={
+            f"{a.bank} · {a.name} (#{a.id})": calclog.inp(
+                {"kzt": to_major(self.available_kzt_minor(a)), "currency": a.currency, "kind": a.kind,
+                 "asOf": cp.as_of if (cp := self.checkpoints.get(a.id)) else None},
+                self.checkpoint_source(a)) for a in accs},
+            fx=rates or None, note="доступные деньги текущих счетов, наличных и свободных депозитов")
+        calclog.step("protected", to_major(self.protected_minor), inputs={
+            "buffer": calclog.inp(to_major(int(self.th.bufferMinor)), "manual"),
+            "allocations": calclog.inp(to_major(self.protected_minor - int(self.th.bufferMinor)
+                                                - self.sinking_reserve_minor), "confirmed"),
+            "sinkingFunds": calclog.inp(to_major(self.sinking_reserve_minor), "computed")},
+            rules=["подтверждённые распределения выплат (AllocationRule → IncomeAllocation) до отметки «сделано»",
+                   "взносы копилок годовых обязательных платежей, ещё не отложенные в этом месяце (services/sinking.py)"])
+        calclog.step("free", to_major(self.liquid_minor - self.protected_minor), note="liquid − protected")
+        calclog.step("incomes", self.pay_days, inputs={
+            f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month}, "confirmed") for i in self.confirmed_incomes},
+            note="граница горизонта — день перед ближайшей подтверждённой выплатой после сегодня")
+        calclog.step("needs", None, inputs={
+            f"{n.name} (#{n.id})": calclog.inp({"amount": to_major(n.amount_minor), "period": n.period,
+                                                "covered": self._covered(n)}, "manual") for n in self.needs},
+            rules=["нужда, уже входящая в платёж или плановую статью (covered_by), не вычитается второй раз"])
+        calclog.step("planned", None, inputs={
+            f"{p.name} (#{p.id})": calclog.inp({"left": to_major(self.planned_left_minor(p)), "due": p.due_on,
+                                                "repeat": p.repeat, "mandatory": p.mandatory, "movable": p.movable,
+                                                "currency": p.currency}, "manual")
+            for p in self.planned if p.direction == "expense"},
+            fx={p.currency: fx.factor(self.db, p.currency) for p in self.planned if p.currency != "KZT"} or None)
+        strategy = getattr(self.user, "spend_strategy", None)
+        if strategy:
+            calclog.step("strategy", strategy, source="manual", note="стратегия трат считается поверх лимита и его не меняет")
+
+    def _log_sts_result(self, st: sts_svc.SafeToSpend) -> None:
+        calclog.step("horizon", {"days": st.days, "until": st.until, "kind": st.horizon, "nextIncome": st.next_income})
+        calclog.step("payments", to_major(st.committed_minor), inputs={
+            f"{p.name} [{p.ref}]": calclog.inp({"due": p.due, "amount": to_major(p.amount_minor)},
+                                               "confirmed" if p.ref.startswith("ob_") else "manual") for p in st.payments})
+        calclog.step("needs_total", to_major(st.needs_minor))
+        calclog.step("due_by_day", [to_major(x) for x in st.due], note="всё, что наступает в каждый день горизонта")
+        tight = sts_svc.tightest_day(self.liquid_minor - self.protected_minor, st.due)
+        if tight is not None:
+            i, left = tight
+            calclog.step("tightest_day", {"date": self.as_of + timedelta(days=i), "day": i + 1, "left": to_major(left),
+                                          "perDay": to_major(max(0, left) // (i + 1))},
+                         note="min F(d)/d; округление вниз до целого тенге")
+        calclog.step("deficit", to_major(st.deficit_minor), inputs={"firstDeficitDay": calclog.inp(st.first_deficit_day)})
+        calclog.step("safe_daily", to_major(st.safe_daily_minor), note="floor(max(0, min F(d)/d)) до целого тенге")

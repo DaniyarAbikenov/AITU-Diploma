@@ -68,7 +68,7 @@ describe("demo: Plan", () => {
     expect(rows.slice(2).every((r) => r.includes("не задано"))).toBe(true);
     expect(screen.getByText("Разрыва по датам нет")).toBeInTheDocument();
     expect(screen.getByText(/Самый низкий остаток до зарплаты — 307 100 ₸/)).toBeInTheDocument();
-    expect(screen.getByText(/navigator-demo-v1/)).toBeInTheDocument();
+    expect(screen.queryByText(/navigator-demo-v1/)).toBeNull();
   });
   it("lists the remainder after each event and marks the nearest payment", async () => {
     await show("dates");
@@ -117,6 +117,8 @@ describe("working mode uses the same screens", () => {
         committed,
         needs: 0,
         safeDaily: 1000,
+        limitDaily: 1000,
+        freeDaily: 1000,
         deficit: 0,
         payments: dated.payments,
       },
@@ -137,6 +139,8 @@ describe("working mode uses the same screens", () => {
         committed: 0,
         needs: 0,
         safeDaily: 1,
+        limitDaily: 1,
+        freeDaily: 1,
         deficit: 0,
       },
     );
@@ -152,7 +156,7 @@ describe("working mode uses the same screens", () => {
   it("lists confirmed events by date without inventing a remainder", async () => {
     db.obligations[0].confirmed = true;
     await show("dates", "live");
-    await screen.findByText(/Неподтверждённые помечены и в расчёты не входят/);
+    await screen.findByText(/без повседневных трат/i);
     expect(all(".nv-dates li").length).toBeGreaterThan(0);
     expect(all(".nv-dates li").join(" ")).not.toContain("останется");
   });

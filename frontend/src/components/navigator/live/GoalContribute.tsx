@@ -11,6 +11,7 @@ import { confirmed, useWrite } from "./hooks";
 import type { LiveGoal } from "./types";
 import { MoneyInput } from "@/components/ui/money-input";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
 
 const t = ru.live.goals;
 const SAVING = ["savings", "deposit"];
@@ -82,7 +83,7 @@ export function ContributeDialog({
   ) => (
     <label className="nav-field">
       {label}
-      <select value={value} onChange={(e) => set(e.target.value)}>
+      <Select value={value} onChange={(e) => set(e.target.value)}>
         {[...accounts]
           .sort((x, y) =>
             goalsFirst ? Number(y.kind === "savings") - Number(x.kind === "savings") : 0,
@@ -92,7 +93,7 @@ export function ContributeDialog({
               {accountLabel(a)}
             </option>
           ))}
-      </select>
+      </Select>
     </label>
   );
   return (
@@ -207,7 +208,7 @@ export function ContributionHistory({
             type="button"
             className="nav-text-button"
             disabled={remove.isPending}
-            onClick={() => confirmed(t.removeConfirm) && remove.mutate(c.id)}
+            onClick={async () => (await confirmed(t.removeConfirm)) && remove.mutate(c.id)}
           >
             {t.removeContribution}
           </button>

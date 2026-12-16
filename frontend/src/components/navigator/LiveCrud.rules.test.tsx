@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/api/client";
 import { db } from "@/api/mock";
 import { dialog, open, openPayments, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { choose, optionTexts } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -37,7 +38,7 @@ describe("amount rules", () => {
     );
     const d = within(dialog());
     fireEvent.click(d.getByRole("button", { name: "Рассчитывать по правилу" }));
-    fireEvent.change(d.getByLabelText("Правило"), { target: { value: "formula" } });
+    choose(d.getByLabelText("Правило"), "formula");
     fireEvent.change(d.getByLabelText("Формула"), { target: { value: "5000 # days" } });
     expect(await d.findByText(/Ошибка в формуле/)).toBeInTheDocument();
   });
@@ -64,9 +65,9 @@ describe("insight settings", () => {
 describe("register of categories", () => {
   it("adds an own category, renames and hides it, and offers new ones inside an operation", async () => {
     await open("Операции");
-    // the register is the third tab of the categories window
+    // the register is the third tab of the «Категории» section
     fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
-    const cats = await screen.findByRole("dialog", { name: "Категории и правила" });
+    const cats = await screen.findByRole("region", { name: "Категории и правила" });
     fireEvent.click(within(cats).getByRole("tab", { name: "Категории" }));
     const panel = within(within(cats).getByRole("tabpanel"));
     fireEvent.change(panel.getByLabelText("Название новой категории"), {
@@ -81,19 +82,18 @@ describe("register of categories", () => {
     expect(
       await panel.findByRole("button", { name: "Вернуть из архива: Кот" }),
     ).toBeInTheDocument();
-    fireEvent.click(within(cats).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
-    const select = d.getByLabelText("Категория") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.text)).not.toContain("Кот");
-    fireEvent.change(select, { target: { value: "__new" } });
+    const select = d.getByLabelText("Категория");
+    expect(optionTexts(select)).not.toContain("Кот");
+    choose(select, "__new");
     fireEvent.change(d.getByLabelText("Название новой категории"), {
       target: { value: "Подарки" },
     });
     fireEvent.click(d.getByRole("button", { name: "Создать" }));
-    await waitFor(() => expect(select.selectedOptions[0]?.text).toBe("Подарки"));
+    await waitFor(() => expect(select).toHaveTextContent("Подарки"));
   });
 });
 
@@ -125,7 +125,8 @@ describe("payment cards: icons and decisions", () => {
   it("a payment found in a statement can be confirmed or called not mine, and says what it does meanwhile", async () => {
     await openPayments();
     const row = within(await rowOf("Yandex Plus"));
-    expect(row.getByText(/Найден по выписке/)).toBeInTheDocument();
+    // said once above the list, not on every row
+    expect(screen.getAllByText(/Нашли в выписках: \d+/).length).toBeGreaterThan(0);
     expect(row.getByRole("button", { name: "Это мой платёж" })).toBeInTheDocument();
     expect(row.getByRole("button", { name: "Не мой платёж" })).toBeInTheDocument();
   });

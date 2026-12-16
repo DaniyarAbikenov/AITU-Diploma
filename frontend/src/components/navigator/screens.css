@@ -241,29 +241,30 @@
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   align-items: start;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 32px;
+  margin-bottom: 32px;
 }
 .navigator .nv-stack {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 32px;
   min-width: 0;
 }
 .navigator .nv-stack > .nav-panel {
   margin: 0;
 }
-/* A block is a card; inside it there are only rows and dividers. */
+/* A block is a section like .nav-panel: no frame and no card; inside it there are only rows and dividers. */
 .navigator .nv-block {
   min-width: 0;
-  padding: 20px 22px;
-  border: 1px solid var(--nv-line);
-  border-radius: 18px;
-  background: var(--nv-surface);
+  margin-bottom: 32px;
+}
+.navigator .nv-stack > .nv-block,
+.navigator .nv-columns > .nv-block {
+  margin: 0;
 }
 .navigator .nv-block h2 {
-  font-size: 19px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: normal;
 }
 .navigator .nv-block-head {
@@ -271,14 +272,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+}
+/* notices keep their tint: they are a message, not a section */
+.navigator .nv-block.check,
+.navigator .nv-block.warn {
+  padding: 16px;
+  border-radius: 14px;
 }
 .navigator .nv-block.check {
-  border-color: var(--nv-hero);
   background: var(--nv-ok-soft);
 }
 .navigator .nv-block.warn {
-  border-color: var(--nv-risk-line);
   background: var(--nv-risk-soft);
 }
 .navigator .nv-block.check p,
@@ -564,12 +569,10 @@
 .navigator .nv-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1px;
+  gap: 8px;
   margin: 0 0 20px;
   overflow: hidden;
-  border: 1px solid var(--nv-line);
   border-radius: 18px;
-  background: var(--nv-line);
 }
 .navigator .nv-figures > div {
   display: flex;
@@ -577,7 +580,8 @@
   justify-content: space-between;
   gap: 4px;
   padding: 14px 20px;
-  background: var(--nv-surface);
+  border-radius: 12px;
+  background: var(--nv-soft);
 }
 .navigator .nv-figures > div.strong {
   background: var(--nv-deep);
@@ -648,7 +652,7 @@
   margin: -12px 0 18px;
 }
 .navigator .nv-ops-main {
-  margin-bottom: 18px;
+  margin-bottom: 32px;
 }
 .navigator .nv-history-button {
   flex-shrink: 0;
@@ -691,12 +695,6 @@
   }
   .navigator .nv-hero-period {
     font-size: 15px;
-  }
-  .navigator .nv-columns {
-    gap: 14px;
-  }
-  .navigator .nv-block {
-    padding: 16px;
   }
   .navigator .nv-figures {
     grid-template-columns: minmax(0, 1fr);
@@ -890,8 +888,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 32px;
+  margin-bottom: 32px;
 }
 .navigator .nv-dates-split .nav-calendar {
   margin-top: 0;
@@ -1192,7 +1190,6 @@
   gap: 14px;
   max-width: min(420px, calc(100vw - 28px));
   padding: 14px 14px 14px 18px;
-  border: 1px solid var(--nv-line);
   border-radius: 18px;
   background: var(--nv-surface);
   color: var(--nv-ink);
@@ -1418,12 +1415,6 @@
 .navigator .nav-account-balance {
   margin: 4px 0 0;
 }
-.navigator .nav-avatar-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
 .navigator .nav-avatar {
   flex: none;
   border-radius: 50%;
@@ -1579,8 +1570,8 @@
   gap: 4px 10px;
   align-items: start;
   padding: 12px;
-  border: 1px solid var(--nv-line);
   border-radius: 10px;
+  background: var(--nv-soft);
 }
 .navigator .nav-delete-choice label {
   cursor: pointer;
@@ -2038,4 +2029,472 @@
 }
 .navigator .nv-toast-stack .nv-toast-all {
   justify-content: space-between;
+}
+
+/* the limit's parts: two tiles and a formula of buttons, each opens its own window (screens/FactChip) */
+.navigator .nv-payday {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--nv-deep);
+  color: var(--nv-surface);
+  font-weight: 700;
+}
+.navigator .nv-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  max-width: 440px;
+  margin: 12px 0;
+}
+.navigator .nv-tile {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--nv-surface);
+  color: var(--nv-hero-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.navigator .nv-tile span {
+  font-size: 13px;
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+}
+.navigator .nv-tile strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-chip {
+  min-height: 40px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline dashed;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* «Запас спокойствия» (screens/ReserveCard): days, a ruler of half a year and the two kinds of money apart */
+.navigator .nv-reserve h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.navigator .nv-reserve-value strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-reserve-value span {
+  color: var(--nv-muted);
+}
+.navigator .nv-ruler {
+  padding: 0 7px;
+}
+.navigator .nv-ruler-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 2fr 3fr;
+  height: 10px;
+}
+.navigator .nv-ruler-bar i:nth-child(1) {
+  border-radius: 5px 0 0 5px;
+  background: var(--nv-risk-soft);
+}
+.navigator .nv-ruler-bar i:nth-child(2) {
+  background: var(--nv-warn-soft);
+}
+.navigator .nv-ruler-bar i:nth-child(3) {
+  border-radius: 0 5px 5px 0;
+  background: var(--nv-ok-soft);
+}
+.navigator .nv-ruler-bar b {
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--nv-ink);
+  transform: translateX(-50%);
+}
+.navigator .nv-ruler-marks {
+  position: relative;
+  display: block;
+  height: 18px;
+  color: var(--nv-muted);
+  font-size: 12px;
+}
+.navigator .nv-ruler-marks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.navigator .nv-reserve-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.navigator .nv-reserve-tiles > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--nv-inset);
+}
+.navigator .nv-reserve-tiles dt {
+  font-size: 13px;
+}
+.navigator .nv-reserve-tiles dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-reserve-tiles dd.nav-small {
+  font-weight: 400;
+}
+/* «Операции»: the month above everything, then the two sections */
+.navigator .nv-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 360px;
+  margin-bottom: 10px;
+}
+.navigator .nv-month > button[aria-label] {
+  flex: 0 0 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.navigator .nv-month > button[aria-label]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.navigator .nv-month > :not(button[aria-label]) {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  /* the «применить ко всем» stack stays above the bottom bar */
+  .navigator .nv-cats .nv-toast-stack {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 650px) {
+  /* 28px between sections on a phone; inside columns the gap alone does it */
+  .navigator .nv-columns,
+  .navigator .nv-dates-split {
+    gap: 28px;
+    margin-bottom: 28px;
+  }
+  .navigator .nv-stack {
+    gap: 28px;
+  }
+  .navigator .nv-block,
+  .navigator .nv-ops-main {
+    margin-bottom: 28px;
+  }
+  .navigator .nv-stack > .nv-block,
+  .navigator .nv-columns > .nv-block,
+  .navigator .nv-dates-split > .nv-block {
+    margin: 0;
+  }
+}
+
+/* «Ваша инфляция»: what is counted, and one line with a bar per category */
+.navigator .nv-coverage-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.navigator .nv-inflation-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-inflation-rows li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--nv-line);
+}
+.navigator .nv-inflation-rows i {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--nv-soft);
+}
+.navigator .nv-inflation-rows b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--nv-progress);
+}
+.nv-how-steps {
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.nv-how-steps li {
+  margin-bottom: 6px;
+}
+
+/* the goal of an account: the line on its card and the choices in the sheet */
+.navigator .nv-account-goal {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.nv-goal-choices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.nv-goal-choices [aria-pressed="true"] {
+  border-color: var(--nv-deep);
+  font-weight: 600;
+}
+
+/* buttons of a block's header: «Категории» left of «История» */
+.navigator .nv-head-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.navigator .nv-head-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* earned experience: a few coins fly to the XP bar (lib/xp-burst.ts) */
+.navigator .nv-xp-spark,
+body > .nv-xp-spark {
+  position: fixed;
+  top: -5px;
+  left: -5px;
+  z-index: 80;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nv-amber);
+  box-shadow: 0 0 8px var(--nv-amber);
+  pointer-events: none;
+}
+
+/* ---- the overview: one column on a phone; from a laptop the answer shares its row (OverviewScreen) */
+.navigator .nv-home-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "hero" "attention" "side";
+  column-gap: 20px;
+  margin-bottom: 28px;
+}
+.navigator .nv-home-hero {
+  grid-area: hero;
+  display: grid;
+  min-width: 0;
+}
+.navigator .nv-home-hero > .nv-hero {
+  margin-bottom: 0;
+}
+.navigator .nv-home-attention {
+  grid-area: attention;
+  min-width: 0;
+}
+.navigator .nv-home-attention:not(:empty) {
+  margin-top: 16px;
+}
+.navigator .nv-home-side {
+  grid-area: side;
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+  margin-top: 28px;
+}
+.navigator .nv-home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: stretch;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.navigator .nv-home-side > .nv-block,
+.navigator .nv-home-cards > .nv-block {
+  margin: 0;
+}
+.navigator .nv-week,
+.navigator .nv-upcoming {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.navigator .nv-week .nv-block-head,
+.navigator .nv-upcoming .nv-block-head {
+  margin: 0;
+}
+.navigator .nv-bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.navigator .nv-bars > :is(button, div) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nv-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+.navigator .nv-bars > button {
+  cursor: pointer;
+}
+.navigator .nv-bars > button:hover i {
+  filter: brightness(0.92);
+}
+.navigator .nv-bars small {
+  color: var(--nv-ink);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-bar {
+  display: flex;
+  align-items: flex-end;
+  height: 112px;
+  margin: 0 3px;
+}
+.navigator .nv-bar i {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--nv-hero);
+}
+.navigator .nv-bar i.over {
+  background: var(--nv-risk-line);
+}
+/* the limit's line: above the weekday row (16px + 4px gap), at its share of the 112px bars */
+.navigator .nv-bars > b {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(20px + 112px * var(--level));
+  border-top: 2px dashed var(--nv-muted);
+  pointer-events: none;
+}
+.navigator .nv-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+.navigator .nv-next small {
+  display: block;
+  color: var(--nv-muted);
+}
+.navigator .nv-next svg {
+  color: var(--nv-muted);
+}
+.navigator .nv-next svg.in {
+  color: var(--nv-ink);
+}
+@media (min-width: 1000px) {
+  .navigator .nv-home-top {
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+    grid-template-areas: "hero side" "attention attention";
+  }
+  .navigator .nv-home-hero > .nv-hero {
+    align-content: start;
+    height: 100%;
+    box-sizing: border-box;
+  }
+  .navigator .nv-home-side {
+    align-content: space-between;
+    margin-top: 0;
+  }
+}
+
+/* a finger needs 44px: the small text actions of the overview on a phone */
+@media (max-width: 650px) {
+  .navigator .nv-link,
+  .navigator main .nav-text-button,
+  .navigator main summary,
+  .navigator .nv-hero-foot button {
+    min-height: 44px;
+  }
+  .navigator main summary {
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* «Главное сейчас» under the answer: on a wide screen its cards stand in a row */
+@media (min-width: 1000px) {
+  .navigator .nv-home-attention .nav-live-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .navigator .nv-home-attention .nav-live-row {
+    border: 0;
+    padding: 0;
+  }
+}
+
+/* the four parts of the plan: two even rows on a phone, not three and a stray one */
+@media (max-width: 650px) {
+  .navigator .nav-subnav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* on a phone the block of the month keeps its title on one line, the two buttons share the next */
+@media (max-width: 650px) {
+  .navigator .nv-ops-main .nv-block-head {
+    flex-wrap: wrap;
+  }
+  .navigator .nv-ops-main .nv-head-tools {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .navigator .nv-ops-main .nv-head-tools button {
+    justify-content: center;
+  }
 }

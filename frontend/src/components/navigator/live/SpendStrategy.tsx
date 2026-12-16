@@ -65,7 +65,9 @@ export function SpendStrategy({
               </>
             )}
           </p>
-          {p.source === "history" && <p className="nav-small">{t.window(dayCount(s.windowDays))}</p>}
+          {p.source === "history" && (
+            <p className="nav-small">{t.window(dayCount(s.windowDays))}</p>
+          )}
           <p className="nav-small">
             {t.until(dayCount(s.days))}
             {s.needsPerDay ? <> {t.withNeeds(money(s.needsPerDay))}</> : null}

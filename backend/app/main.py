@@ -13,11 +13,13 @@ from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.errors import ApiError, install_error_handlers
 from app.core.middleware import GuardMiddleware
-from app.core.migrate import add_missing_columns
+from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.routers import (
     admin,
     assets,
     auth,
+    assistant,
+    challenge,
     client_errors,
     data,
     explain,
@@ -25,18 +27,24 @@ from app.routers import (
     hidden,
     macro,
     money_plan,
+    savings_start as savings_start_router,
+    nudge_feed,
+    notifications,
     path,
     planned,
     planning,
     rules,
     shared,
     smart,
+    subcategories,
     transfers,
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, loans, matching, nbk, price_stats, spend_strategy
+from app.services import admin_bootstrap, gap_radar, loans, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
+from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
+from app.services import subcategories as subcategories_svc
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)
@@ -72,6 +80,20 @@ async def _prices_loop() -> None:
         await asyncio.sleep(settings.price_stats_interval)
 
 
+def _remind() -> None:
+    with SessionLocal() as db:
+        push.remind(db)
+
+
+async def _reminders_loop() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(_remind)
+        except Exception:
+            log.exception("push reminders failed")
+        await asyncio.sleep(3600)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     check_settings()
@@ -92,8 +114,16 @@ async def lifespan(_: FastAPI):
         admin_bootstrap.bootstrap_from_env(db)
         catalog_loader.load_at_startup(db)
         spend_strategy.ensure_variables(db)  # strategy.* defaults, visible in /admin (SoT-015)
+        gap_radar.ensure_variables(db)  # radar.* thresholds of a gap's depth, visible in /admin
+        subcategories_svc.ensure_variables(db)  # sub.* weights and thresholds of the breakdown, visible in /admin
+        nudges.ensure_variables(db)  # nudge.*, payday.*: thresholds of the proactive savings
+        savings_start.ensure_variables(db)  # savings_start.*
+        assistant_svc.ensure_variables(db)  # assistant.llm: the admin turns the local model off
+        sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
+        resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
     tasks = [asyncio.create_task(loop()) for enabled, loop in
-             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop)) if enabled]
+             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
+              (bool(settings.vapid_private_key), _reminders_loop)) if enabled]
     yield
     for task in tasks:
         task.cancel()
@@ -111,7 +141,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, money_plan.router, path.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

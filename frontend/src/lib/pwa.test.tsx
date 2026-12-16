@@ -1,7 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { UpdateBanner } from "@/components/UpdateBanner";
-import { _setWaitingForTest, applyUpdate, goBack, watchRegistration } from "./pwa";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { ru } from "@/i18n/ru";
+import {
+  _setPendingForTest,
+  goBack,
+  noteScreenChange,
+  updateIfSafe,
+  updatePending,
+  watchRegistration,
+} from "./pwa";
+import { _resetSilentUpdateForTest, beginWrite, endWrite, noteTyping } from "./silent-update";
 
 function fakeWorker(state: ServiceWorkerState = "installing") {
   const handlers: Array<() => void> = [];
@@ -28,13 +36,26 @@ function fakeRegistration(waiting: ReturnType<typeof fakeWorker> | null = null) 
   };
 }
 
+let reload: ReturnType<typeof vi.fn>;
+const realLocation = window.location;
+
+beforeEach(() => {
+  reload = vi.fn();
+  Object.defineProperty(window, "location", { value: { ...realLocation, reload }, configurable: true });
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
   cleanup();
-  _setWaitingForTest(null);
+  document.body.innerHTML = "";
+  _setPendingForTest(undefined);
+  _resetSilentUpdateForTest();
+  Object.defineProperty(window, "location", { value: realLocation, configurable: true });
+  vi.useRealTimers();
 });
 
 describe("updates of the installed app", () => {
-  it("offers a new version only while an older one serves the page", () => {
+  it("notices a new version only while an older one serves the page", () => {
     const onWaiting = vi.fn();
     const reg = fakeRegistration();
     watchRegistration(reg, () => true, onWaiting);
@@ -44,7 +65,7 @@ describe("updates of the installed app", () => {
     next.become("installed");
     expect(onWaiting).toHaveBeenCalledWith(next);
   });
-  it("asks nothing on the very first install", () => {
+  it("changes nothing on the very first install", () => {
     const onWaiting = vi.fn();
     const reg = fakeRegistration();
     watchRegistration(reg, () => false, onWaiting);
@@ -59,36 +80,62 @@ describe("updates of the installed app", () => {
     watchRegistration(fakeRegistration(waiting), () => true, onWaiting);
     expect(onWaiting).toHaveBeenCalledWith(waiting);
   });
-  it("shows «Доступна новая версия»; «Позже» hides it, nothing reloads by itself", () => {
-    render(<UpdateBanner />);
-    expect(screen.queryByText("Доступна новая версия")).toBeNull();
-    act(() => _setWaitingForTest(fakeWorker("installed") as unknown as ServiceWorker));
-    expect(screen.getByText("Доступна новая версия")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Позже" }));
-    expect(screen.queryByText("Доступна новая версия")).toBeNull();
+  it("shows no «Обновить» question anywhere", () => {
+    expect(JSON.stringify(ru.pwa)).not.toContain("Доступна новая версия");
   });
-  it("«Обновить» asks the waiting version to take over and reloads once when it does", () => {
+  it("takes over by itself at a quiet moment: the new version is switched on, nothing is asked", () => {
     const next = fakeWorker("installed");
-    const listeners: Array<() => void> = [];
-    vi.stubGlobal("navigator", {
-      ...navigator,
-      serviceWorker: { addEventListener: (_: string, l: () => void) => void listeners.push(l) },
-    });
-    const reload = vi.fn();
-    const location = window.location;
-    Object.defineProperty(window, "location", { value: { ...location, reload }, configurable: true });
-    try {
-      _setWaitingForTest(next as unknown as ServiceWorker);
-      applyUpdate();
-      expect(next.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
-      expect(reload).not.toHaveBeenCalled();
-      listeners.forEach((l) => l());
-      listeners.forEach((l) => l());
-      expect(reload).toHaveBeenCalledTimes(1);
-    } finally {
-      Object.defineProperty(window, "location", { value: location, configurable: true });
-      vi.unstubAllGlobals();
-    }
+    _setPendingForTest(next);
+    expect(updatePending()).toBe(true);
+    expect(updateIfSafe()).toBe(true);
+    expect(next.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+    expect(updateIfSafe()).toBe(false); // asked once
+  });
+  it("does nothing while there is no new version", () => {
+    expect(updateIfSafe()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+  it("only reloads the page when another tab already switched the new version on", () => {
+    _setPendingForTest(null);
+    updateIfSafe();
+    updateIfSafe();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+  it("reloads anyway when the new version never answers", () => {
+    _setPendingForTest(fakeWorker("installed"));
+    updateIfSafe();
+    expect(reload).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(10_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+  it("waits while a dialog is open or the cursor is in a field", () => {
+    const next = fakeWorker("installed");
+    _setPendingForTest(next);
+    document.body.innerHTML = '<div role="dialog"></div>';
+    expect(updateIfSafe()).toBe(false);
+    document.body.innerHTML = '<input id="sum" />';
+    (document.getElementById("sum") as HTMLInputElement).focus();
+    expect(updateIfSafe()).toBe(false);
+    expect(next.postMessage).not.toHaveBeenCalled();
+    document.body.innerHTML = "";
+    expect(updateIfSafe()).toBe(true);
+  });
+  it("keeps what was typed: waits until the person leaves the screen", () => {
+    const next = fakeWorker("installed");
+    _setPendingForTest(next);
+    noteTyping();
+    expect(updateIfSafe()).toBe(false);
+    noteScreenChange();
+    expect(next.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+  });
+  it("waits until a save is done", () => {
+    const next = fakeWorker("installed");
+    _setPendingForTest(next);
+    beginWrite();
+    noteScreenChange();
+    expect(next.postMessage).not.toHaveBeenCalled();
+    endWrite();
+    expect(updateIfSafe()).toBe(true);
   });
 });
 

@@ -233,3 +233,57 @@ def test_a_picked_income_operation_settles_the_awaited_payout_and_is_listed_on_i
     client.post(f"{API}/transactions/{tx}/void", headers=h)
     assert client.get(f"{API}/income-sources", headers=h).json()[0]["receipts"] == []
     assert client.delete(f"{API}/income-sources/{src['id']}", headers=h).status_code == 200
+
+
+def test_limit_counts_needs_and_free_apart(client, h):
+    """25 290 on the card, no payments, needs 7 000 a day, the payout in three days (today is 2026-10-20)."""
+    acc(client, h, balance=25_290)
+    income(client, h, 23, 400_000)
+    p = plan(client, h)["plan"]
+    assert (p["days"], p["limitDaily"], p["safeDaily"], p["freeDaily"]) == (3, 8430, 8430, 8430)  # no needs: equal
+    need(client, h, 7000)
+    p = plan(client, h)["plan"]
+    assert (p["limitDaily"], p["safeDaily"], p["freeDaily"]) == (8430, 1430, 1430)
+    r = client.post(f"{API}/obligations", headers=h, json={"name": "Связь", "kind": "utility", "amount": 3_000, "dayOfMonth": 21})
+    assert r.status_code == 201, r.text
+    assert plan(client, h)["plan"]["limitDaily"] == 7430
+
+
+def test_liquid_accounts_are_the_money_of_the_limit_only(client, h):
+    card = acc(client, h, "Gold", 25_000)
+    acc(client, h, "Копилка", 600_000, kind="savings")
+    goal_dep = acc(client, h, "Под цель", 300_000, kind="deposit")
+    acc(client, h, "Замороженный", 200_000, kind="deposit", frozenUntil="2027-01-01")
+    free_dep = acc(client, h, "Свободный", 40_000, kind="deposit")
+    r = client.post(f"{API}/goals", headers=h, json={"name": "Отпуск", "target": 500_000, "deadline": "2027-06",
+                                                     "monthly": 10_000, "accountId": goal_dep["id"]})
+    assert r.status_code == 201, r.text
+    r = client.post(f"{API}/assets", headers=h, json={"kind": "property", "name": "Дом", "value": 8_500_000, "valuedOn": "2026-10-01"})
+    assert r.status_code == 201, r.text
+    out = plan(client, h)
+    assert [(a["id"], a["amountKzt"]) for a in out["liquidAccounts"]] == [(card["id"], 25_000), (free_dep["id"], 40_000)]
+    assert sum(a["amountKzt"] for a in out["liquidAccounts"]) == out["liquid"]
+
+
+def test_reserve_matches_the_reserve_days_and_its_explanation(client, h):
+    acc(client, h, "Gold", 25_290)
+    out = plan(client, h)["accounts"]["reserve"]
+    assert out["days"] is None and out["savings"] is None and out["missingToTarget"] is None
+    acc(client, h, "Копилка", 630_000, kind="savings")
+    assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 300_000}).status_code == 200
+    a = plan(client, h)["accounts"]
+    assert a["reserve"] == {"days": 63, "savings": 630_000, "essentialMonth": 300_000, "targetDays": 90, "missingToTarget": 270_000}
+    assert a["reserveDays"] == 63
+    assert client.get(f"{API}/explain/reserve_days", headers=h).json()["value"] == 63
+
+
+def test_protected_money_is_named_and_adds_up(client, h):
+    acc(client, h, "Gold", 200_000)
+    need(client, h, 1000)
+    assert plan(client, h)["protectedItems"] == []
+    r = client.post(f"{API}/planned-payments", headers=h, json={"name": "Страховка", "amount": 120_000, "dueOn": "2027-03-10", "repeat": "yearly",
+                                                       "mandatory": True})
+    assert r.status_code == 201, r.text
+    out = plan(client, h)
+    assert out["protected"] > 0 and sum(x["amount"] for x in out["protectedItems"]) == out["protected"]
+    assert "Страховка" in out["protectedItems"][0]["name"]

@@ -22,7 +22,7 @@ from app.schemas import (
     SettlementOut,
 )
 from app.services import categories as categories_svc
-from app.services import fx, matching
+from app.services import fx, matching, sinking
 from app.services.accounts import tx_amount
 from app.services.ledger import month_key
 
@@ -100,6 +100,7 @@ def add_planned(body: PlannedPaymentIn, u: User = Depends(current_user), db: Ses
                        account_id=_account(db, u, body.accountId), mandatory=body.mandatory, movable=body.movable)
     _check_window(p)
     db.add(p)
+    sinking.sync(db, u, as_of(u))  # a yearly mandatory expense gets its sinking fund
     db.commit()
     return out(db, p)
 
@@ -136,6 +137,7 @@ def update_planned(pid: PathId, body: PlannedPaymentPatch, u: User = Depends(cur
     if "accountId" in sent:
         p.account_id = _account(db, u, body.accountId)
     _check_window(p)
+    sinking.sync(db, u, as_of(u))  # the fund follows the amount and the date; it goes when the item stops being yearly and mandatory
     db.commit()
     return out(db, p)
 
@@ -145,6 +147,7 @@ def delete_planned(pid: PathId, u: User = Depends(current_user), db: Session = D
     """Deletes the plan item and its payment links. The actual operations stay."""
     p = _own(db, u, pid)
     db.execute(delete(PlannedSettlement).where(PlannedSettlement.planned_id == p.id))
+    sinking.before_delete(db, p)  # its fund stays as an ordinary goal when it holds money
     db.delete(p)
     matching.sync(db, u)
     db.commit()
@@ -201,9 +204,11 @@ def settle(pid: PathId, body: SettleIn, u: User = Depends(current_user), db: Ses
     db.add(PlannedSettlement(user_id=u.id, planned_id=p.id, transaction_id=t.id, amount_minor=amount, period=p.due_on))
     db.flush()
     if p.repeat == "yearly" and paid + amount >= amount_of(db, p)[0]:
+        sinking.on_paid(db, p)  # the fund paid this occurrence: the next one is saved for from zero
         p.due_on = _next_year(p.due_on)  # the next occurrence starts unpaid; history keeps the old period
         if p.due_to:
             p.due_to = _next_year(p.due_to)
+        sinking.sync(db, u, as_of(u))
     matching.sync(db, u)  # an operation that pays a planned item does not pay an obligation as well
     db.commit()
     return out(db, p)

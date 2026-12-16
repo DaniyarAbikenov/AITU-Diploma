@@ -11,6 +11,7 @@ import type {
   ProfilePatch,
 } from "@/api/types";
 import { updateSession } from "@/lib/auth";
+import { devLogsAllowed, devLogsOn, setDevLogs } from "@/lib/calc-log";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
@@ -24,7 +25,8 @@ import { SecurityPanel } from "./SecurityPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
-import type { LiveProps } from "./types";
+import type { LiveGoal, LiveProps } from "./types";
+import { AccountGoal } from "./AccountGoal";
 import { CountTopups, SavingsMasks } from "./SavingsRules";
 import { AssetsPanel } from "./AssetsPanel";
 import { AccountEditForm, AccountWays } from "./AccountWays";
@@ -35,6 +37,8 @@ import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
 import { CityPicker } from "../CityPicker";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
+import { NumberInput } from "@/components/ui/number-input";
 
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
@@ -105,6 +109,7 @@ export function LiveProfile(props: LiveProps) {
               </Panel>
             )}
             <StaffLink role={me.role} />
+            {devLogsAllowed() && <DevPanel />}
           </>
         )}
         {section === "security" && <SecurityPanel email={me.email} />}
@@ -114,10 +119,31 @@ export function LiveProfile(props: LiveProps) {
   );
 }
 
+/** Developer switches (never in a production build): the calculation log on «Откуда это число». */
+function DevPanel() {
+  const [on, setOn] = useState(devLogsOn);
+  return (
+    <Panel title={ru.dev.title}>
+      <label className="nav-checkbox">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setDevLogs(e.target.checked);
+            setOn(e.target.checked);
+          }}
+        />
+        {ru.dev.logs}
+      </label>
+      <p className="nx-meta">{ru.dev.logsHint}</p>
+    </Panel>
+  );
+}
+
 /** Money settings: currency, accounts and cards, what the plan is built from, history of operations. */
 function FinanceSection({ accounts, goals, today, notify }: LiveProps) {
   const assetsQ = useQuery(q.assets);
-  const goalOf = new Map(goals.flatMap((g) => (g.accountId ? [[g.accountId, g.name] as const] : [])));
+  const goalOf = new Map(goals.flatMap((g) => (g.accountId ? [[g.accountId, g] as const] : [])));
   return (
     <>
       <Panel anchor="accounts" title={t.accountsTitle}>
@@ -129,7 +155,8 @@ function FinanceSection({ accounts, goals, today, notify }: LiveProps) {
                 a={a}
                 all={accounts}
                 today={today}
-                goalName={goalOf.get(a.id) ?? null}
+                goal={goalOf.get(a.id) ?? null}
+                goals={goals}
                 notify={notify}
               />
             ))}
@@ -152,17 +179,20 @@ function AccountRow({
   a,
   all,
   today,
-  goalName,
+  goal,
+  goals,
   notify,
 }: {
   a: Account;
   all: Account[];
   today: string;
   /** the goal linked to this account, if any */
-  goalName?: string | null;
+  goal: LiveGoal | null;
+  goals: LiveGoal[];
   notify: (m: string) => void;
 }) {
   const qc = useQueryClient();
+  const goalName = goal?.name;
   const [editAvail, setEditAvail] = useState(false),
     [editName, setEditName] = useState(false),
     [moving, setMoving] = useState(false),
@@ -188,9 +218,6 @@ function AccountRow({
           {a.numberMask ? ` ${a.numberMask}` : ""}
         </strong>{" "}
         {!a.confirmed && <span className="nav-pill warn">{t.notConfirmed}</span>}
-        {goalName && (a.kind === "savings" || a.kind === "deposit") && (
-          <span className="nav-pill ok">{ru.savings.goalBadge(goalName)}</span>
-        )}
         {a.balanceKnown === false || !a.balanceAsOf ? (
           <p className="nav-small">{t.balanceUnknown}</p>
         ) : (
@@ -208,9 +235,14 @@ function AccountRow({
           </>
         )}
         <KztHint a={a} />
+        {(a.kind === "savings" || a.kind === "deposit") && (
+          <AccountGoal account={a} goal={goal} goals={goals} today={today} notify={notify} />
+        )}
         <CountTopups a={a} forGoal={!!goalName} notify={notify} />
         {a.kind === "deposit" && (
-          <p className="nav-small">{goalName ? ru.savings.depositForGoal : ru.savings.depositFree}</p>
+          <p className="nav-small">
+            {goalName ? ru.savings.depositForGoal : ru.savings.depositFree}
+          </p>
         )}
         {(a.frozenAmount ?? 0) > 0 && a.frozenUntil && (
           <p className="nav-small">
@@ -230,35 +262,35 @@ function AccountRow({
         )}
       </div>
       <div className="nav-row-fields">
-      <label className="nav-field">
-        {t.kind}
-        <select
-          value={a.kind ?? ""}
-          onChange={(e) => patch.mutate({ kind: e.target.value as AccountKind })}
-          aria-label={`${t.kind}: ${a.name}`}
-        >
-          {!a.kind && <option value="">{t.kindRequired}</option>}
-          {KINDS.map((k) => (
-            <option key={k} value={k}>
-              {ru.accountKind[k]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="nav-field">
-        {ru.fx.currency}
-        <select
-          value={a.currency}
-          onChange={(e) => patch.mutate({ currency: e.target.value as AccountCurrency })}
-          aria-label={`${ru.fx.currency}: ${a.name}`}
-        >
-          {CURRENCIES.map((c) => (
-            <option key={c} value={c}>
-              {ru.fx.currencies[c]}
-            </option>
-          ))}
-        </select>
-      </label>
+        <label className="nav-field">
+          {t.kind}
+          <Select
+            value={a.kind ?? ""}
+            onChange={(e) => patch.mutate({ kind: e.target.value as AccountKind })}
+            aria-label={`${t.kind}: ${a.name}`}
+          >
+            {!a.kind && <option value="">{t.kindRequired}</option>}
+            {KINDS.map((k) => (
+              <option key={k} value={k}>
+                {ru.accountKind[k]}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="nav-field">
+          {ru.fx.currency}
+          <Select
+            value={a.currency}
+            onChange={(e) => patch.mutate({ currency: e.target.value as AccountCurrency })}
+            aria-label={`${ru.fx.currency}: ${a.name}`}
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {ru.fx.currencies[c]}
+              </option>
+            ))}
+          </Select>
+        </label>
       </div>
       <div className="nav-actions nav-account-actions">
         {!a.confirmed && (
@@ -400,13 +432,13 @@ function MoveOperations({
       <div className="nav-actions">
         <label className="nav-field">
           {ru.imp.moveTo}
-          <select value={to} onChange={(e) => setTo(e.target.value)}>
+          <Select value={to} onChange={(e) => setTo(e.target.value)}>
             {others.map((x) => (
               <option key={x.id} value={x.id}>
                 {bankName(x.bank)} · {x.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <IconAction
           icon={Check}
@@ -414,7 +446,9 @@ function MoveOperations({
           label={ru.accountIcons.moveRun}
           tip={ru.imp.moveTitle}
           disabled={!to || move.isPending}
-          onClick={() => confirmed(ru.imp.moveConfirm(a.name, name(to))) && move.mutate(to)}
+          onClick={async () =>
+            (await confirmed(ru.imp.moveConfirm(a.name, name(to)))) && move.mutate(to)
+          }
         />
       </div>
       <FormError error={move.error} />
@@ -457,9 +491,8 @@ function AvailabilityFields({ a }: { a?: Account }) {
       </label>
       <label className="nav-field">
         {ru.dep.rate}
-        <input
+        <NumberInput
           name="interestRate"
-          type="number"
           min={0}
           max={100}
           step={0.01}
@@ -468,13 +501,13 @@ function AvailabilityFields({ a }: { a?: Account }) {
       </label>
       <label className="nav-field">
         {ru.dep.earlyField}
-        <select name="earlyWithdrawal" defaultValue={a?.earlyWithdrawal ?? ""}>
+        <Select name="earlyWithdrawal" defaultValue={a?.earlyWithdrawal ?? ""}>
           {Object.entries(ru.dep.earlyOptions).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </>
   );
@@ -554,23 +587,23 @@ export function NewAccount({
       </label>
       <label className="nav-field">
         {t.kind}
-        <select name="kind" defaultValue="current">
+        <Select name="kind" defaultValue="current">
           {KINDS.map((k) => (
             <option key={k} value={k}>
               {ru.accountKind[k]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="nav-field">
         {ru.fx.currency}
-        <select name="currency" defaultValue="KZT">
+        <Select name="currency" defaultValue="KZT">
           {CURRENCIES.map((c) => (
             <option key={c} value={c}>
               {ru.fx.currencies[c]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="nav-field">
         {ru.fx.amountInAccount}

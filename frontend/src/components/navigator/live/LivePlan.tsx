@@ -9,7 +9,6 @@ import { Panel } from "../shared";
 import { PlanMonthScreen, type PlanCheck, type PlanRow } from "../screens/PlanScreens";
 import { MonthEndPanel } from "./LiveInsights";
 import { incomeStatus } from "./income-status";
-import { PaymentsLink } from "./PaymentsLink";
 import { EverydayPanel, SetAsidePanel } from "./MoneyPlan";
 import type { LiveProps } from "./types";
 
@@ -17,10 +16,12 @@ const known = (n: number | null | undefined, missing = "не задано") =>
   n == null ? missing : money(n);
 
 /** Where a figure of the plan basis came from, in a few words. */
-function sourceNote(source: string | undefined, auto: string, none: string) {
+function sourceNote(source: string | undefined, none: string) {
   if (source === "manual" || source === "fallback") return "введено вручную в «Платежах и доходах»";
-  if (source === "partial") return "не хватает ежедневных нужд, они задаются в «Платежах и доходах»";
-  return source === "auto" ? auto : none;
+  if (source === "partial")
+    return "не хватает ежедневных нужд, они задаются в «Платежах и доходах»";
+  // counted by the app: nothing to say, the figure explains itself
+  return source === "auto" ? undefined : none;
 }
 
 export function LivePlanMonth({ today, goals, planned, incomes, obligations, go }: LiveProps) {
@@ -104,16 +105,18 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
         tone: "warn",
         title: "Лимит пока не посчитан",
         text: ru.live.home.noAccounts,
-        action: { label: ru.live.home.noAccountsAction, onClick: () => go("profile", { section: "finance", focus: "accounts" }) },
+        action: {
+          label: ru.live.home.noAccountsAction,
+          onClick: () => go("profile", { section: "finance", focus: "accounts" }),
+        },
       }
     : {
         tone: p.deficit > 0 && !waiting ? "warn" : "ok",
-        title:
-          waiting?.title ?? (p.deficit > 0 ? "Есть нехватка денег" : "Дефицита по расчёту нет"),
+        title: waiting?.title ?? (p.deficit > 0 ? "Денег не хватает" : "Денег хватает"),
         text:
           waiting?.lines[0] ??
           status?.alert ??
-          `${stale ? "Предварительный расчёт" : "Расчёт"} по ${formatDate(p.until)}. Учтены только подтверждённые данные.`,
+          `${stale ? "Предварительно, до" : "До"} ${formatDate(p.until)}.`,
         action: { label: "Открыть даты", onClick: () => go("dates") },
       };
   const title = formatMonth(month);
@@ -122,43 +125,38 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       month={title.charAt(0).toUpperCase() + title.slice(1)}
       figures={[
         {
-          label: "На текущих счетах, наличными и свободных депозитах",
+          label: "Деньги на счетах",
           value: known(plan.data?.liquid, "не посчитано"),
-          note: "остатки подтверждённых счетов",
         },
         {
           label: "Доход по плану",
           value: known(income?.value),
-          note: sourceNote(income?.source, "подтверждённые выплаты", "нет подтверждённых выплат"),
+          note: sourceNote(income?.source, "нет подтверждённых выплат"),
         },
         {
           label: "Обязательные расходы",
           value: known(essential?.value),
-          note: sourceNote(
-            essential?.source,
-            "платежи, 1/12 годовых и разовых, ежедневные нужды",
-            "нет платежей и нужд",
-          ),
+          note: sourceNote(essential?.source, "нет платежей и нужд"),
         },
         {
-          label: "Можно тратить в день",
-          value: known(p?.safeDaily, "не посчитано"),
-          note: p
-            ? `деньги на счетах минус отложенное и платежи, по дням до ${formatDay(p.until)}`
-            : "нужен подтверждённый счёт с остатком",
+          // the same figure as the overview: the whole day, needs included
+          label: "Лимит трат в день",
+          value: known(p?.limitDaily, "не посчитано"),
+          note: p ? `до ${formatDay(p.until)}` : "нужен подтверждённый счёт с остатком",
           strong: true,
         },
       ]}
       rows={rows}
       tableNote={
         hasOps
-          ? `Факт — по операциям за месяц; переводы между своими счетами не считаются.${totals.unconverted ? ` ${ru.fx.unconverted(totals.unconverted)}` : ""}`
+          ? totals.unconverted
+            ? ru.fx.unconverted(totals.unconverted)
+            : ""
           : "Операций за этот месяц ещё нет, поэтому факт не показан."
       }
       check={check}
       side={
         <>
-          <PaymentsLink title={ru.obChange.quickTitle} text={ru.obChange.quickHint} go={go} />
           <SetAsidePanel go={go} />
           <MonthEndPanel />
           <EverydayPanel go={go} />

@@ -37,10 +37,13 @@ export function PayHero({
   state,
   amount,
   period,
+  tiles,
+  formula,
   alert,
   notice,
   note,
   stops = [],
+  onMore,
   summary,
   calculation,
 }: {
@@ -51,11 +54,16 @@ export function PayHero({
   state?: ReactNode;
   amount?: ReactNode;
   period?: ReactNode;
+  /** The parts of the figure, each opening its own window. */
+  tiles?: ReactNode;
+  formula?: ReactNode;
   alert?: string;
   /** A neutral status with its action, e.g. income waiting to be confirmed. */
   notice?: ReactNode;
   note?: ReactNode;
   stops?: Stop[];
+  /** What the "more payments" stop opens when there is no common calculation window. */
+  onMore?: () => void;
   summary?: ReactNode;
   calculation?: Calculation;
 }) {
@@ -75,6 +83,8 @@ export function PayHero({
             <strong>{amount}</strong> <span>в день</span>
           </p>
           <p className="nv-hero-period">{period}</p>
+          {tiles && <div className="nv-tiles">{tiles}</div>}
+          {formula && <div className="nv-formula">{formula}</div>}
           {alert && <p className="nv-hero-alert">{alert}</p>}
           {notice && <div className="nv-hero-status">{notice}</div>}
           {note && <div className="nv-hero-note">{note}</div>}
@@ -86,8 +96,8 @@ export function PayHero({
                     {s.date ? <DayButton date={s.date}>{s.when}</DayButton> : s.when}
                     {s.flag && <b> · {s.flag}</b>}
                   </span>
-                  {s.kind === "more" && calculation ? (
-                    <button className="what" onClick={() => setHow(true)}>
+                  {s.kind === "more" && (calculation || onMore) ? (
+                    <button className="what" onClick={() => (onMore ? onMore() : setHow(true))}>
                       {s.what}
                     </button>
                   ) : (
@@ -98,14 +108,16 @@ export function PayHero({
               ))}
             </ol>
           )}
-          <div className="nv-hero-foot">
-            {summary && <p>{summary}</p>}
-            {calculation && (
-              <button className="nv-hero-link" onClick={() => setHow(true)}>
-                Как мы это посчитали?
-              </button>
-            )}
-          </div>
+          {(summary || calculation) && (
+            <div className="nv-hero-foot">
+              {summary && <p>{summary}</p>}
+              {calculation && (
+                <button className="nv-hero-link" onClick={() => setHow(true)}>
+                  Как мы это посчитали?
+                </button>
+              )}
+            </div>
+          )}
         </>
       )}
       {calculation && (

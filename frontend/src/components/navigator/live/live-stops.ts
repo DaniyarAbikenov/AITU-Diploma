@@ -1,5 +1,4 @@
 import type { MoneyPlan } from "@/api/types";
-import { ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
 import { addDays, nextMonthly } from "@/lib/safe-to-spend";
@@ -9,8 +8,6 @@ import type { Stop } from "../screens/PayHero";
 import { paymentStops } from "../screens/stops";
 import type { LiveProps } from "./types";
 
-const t = ru.plan;
-export const minus = (n: number) => (n ? `−${money(n)}` : money(0));
 type Plan = NonNullable<MoneyPlan["plan"]>;
 
 /** The route of the working mode: dated stops appear only when they agree with the server total. */
@@ -23,30 +20,28 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       kind: "today",
       date: asOf,
       when: asOf === today ? `Сегодня, ${formatDate(asOf)}` : `На ${formatDate(asOf)}`,
-      what: "Текущие счета и наличные",
-      amount: money(data.liquid ?? 0),
+      what: "",
     },
   ];
-  if (data.protected > 0)
-    stops.push({
-      key: "protected",
-      kind: "info",
-      when: "Уже отложено",
-      what: t.protected,
-      amount: minus(data.protected),
-    });
   // the server's dated payments of the horizon (they add up to `committed`)
   if (p.committed > 0 && p.payments?.length) stops.push(...paymentStops(p.payments, asOf));
-  else
+  else if (p.committed > 0)
     stops.push({
       key: "committed",
-      kind: p.committed > 0 ? "payment" : "info",
+      kind: "payment",
       when: `По ${formatDay(p.until)}`,
-      what:
-        p.committed > 0
-          ? "Подтверждённые платежи за срок. Даты смотрите в «Плане»."
-          : "Подтверждённых платежей за этот срок нет.",
-      amount: p.committed > 0 ? minus(p.committed) : undefined,
+      what: "Подтверждённые платежи за срок. Даты смотрите в «Плане».",
+      amount: `−${money(p.committed)}`,
+    });
+  // expected payouts that are not confirmed yet: points, not counted in the limit
+  for (const [n, x] of (data.expected?.items ?? []).entries())
+    stops.push({
+      key: `expected-${n}`,
+      kind: "salary",
+      date: x.date,
+      when: `${formatDate(x.date)} · не подтверждён`,
+      what: x.name,
+      amount: `+${money(x.amount)}`,
     });
   if (p.horizon === "income") {
     const date = addDays(p.until, 1);
@@ -58,7 +53,7 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       key: "income",
       date,
       kind: "salary",
-      when: `${formatDate(date)} · ${due.length ? "зафиксировано, " : ""}не входит в расчёт`,
+      when: `${formatDate(date)} · в лимит не входит`,
       what: due.length ? due.map((i) => i.name).join(", ") : "Выплата дохода",
       // the cautious plan counts on the lower bound of each payout (FR-29)
       amount: due.length

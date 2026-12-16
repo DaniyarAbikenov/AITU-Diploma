@@ -9,7 +9,11 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
     <PublicFrame
       actions={
         // an installed window has no back button: this page is often opened from the consent question
-        <button type="button" className="nav-secondary nav-standalone-only" onClick={() => goBack()}>
+        <button
+          type="button"
+          className="nav-secondary nav-standalone-only"
+          onClick={() => goBack()}
+        >
           <ArrowLeft size={16} aria-hidden="true" /> {ru.pwa.back}
         </button>
       }

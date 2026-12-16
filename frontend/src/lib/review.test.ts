@@ -32,6 +32,15 @@ describe("hintText", () => {
     expect(h?.tip).toContain("80 %");
   });
 
+  it("does not claim people for a merchant from the catalogue", () => {
+    const h = hintText(
+      { needsReview: true, hint: { categoryId: "food", share: null, basis: "catalog" } },
+      nameOf,
+    );
+    expect(h?.label).toBe("Обычно это: Продукты");
+    expect(h?.tip).not.toContain("%");
+  });
+
   it("is empty without a hint or out of the queue", () => {
     expect(hintText({ needsReview: true, hint: null }, nameOf)).toBeNull();
     expect(

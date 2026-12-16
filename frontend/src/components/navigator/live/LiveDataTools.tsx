@@ -15,15 +15,29 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { Select } from "@/components/ui/select";
 
 const t = ru.tools;
 
 /** Operations whose category the categorizer was unsure about: fix one or make a merchant rule. */
-export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bare?: boolean }) {
+export function ReviewPanel({
+  notify,
+  bare,
+  month = "all",
+  onAllMonths,
+}: {
+  notify: (m: string) => void;
+  bare?: boolean;
+  /** «2026-12» leaves only that month's operations; the rest are counted below with a way to them. */
+  month?: string;
+  onAllMonths?: () => void;
+}) {
   const all = useQuery(q.transactions);
   const cats = useQuery(q.categories);
   const [limit, setLimit] = useState(20);
-  const rows = (all.data ?? []).filter((x) => x.needsReview && !x.voided);
+  const waiting = (all.data ?? []).filter((x) => x.needsReview && !x.voided);
+  const rows = month === "all" ? waiting : waiting.filter((x) => x.date.startsWith(month));
+  const elsewhere = waiting.length - rows.length;
   // after one operation is recategorized, a toast offers the same for the whole merchant; several changes in a row
   // stack up (one per merchant, the latest category wins), so they can be approved one by one or all at once
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -59,7 +73,7 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
   return (
     <Panel anchor="review" title={t.reviewTitle(rows.length)} bare={bare}>
       {rows.length === 0 ? (
-        <p className="nav-small">{t.reviewEmpty}</p>
+        <p className="nav-small">{elsewhere ? ru.opsTools.monthReviewEmpty : t.reviewEmpty}</p>
       ) : (
         <>
           <div className="nav-live-list">
@@ -101,6 +115,11 @@ export function ReviewPanel({ notify, bare }: { notify: (m: string) => void; bar
             </button>
           )}
         </>
+      )}
+      {elsewhere > 0 && (
+        <button type="button" className="nav-text-button" onClick={onAllMonths}>
+          {ru.opsTools.otherMonths(elsewhere)}
+        </button>
       )}
       <FormError error={one.error || bulk.error || hint.error} />
       {offers.length > 0 && (
@@ -265,7 +284,7 @@ function ReviewRow({
       </div>
       <label className="nav-field">
         {ru.crud.tx.category}
-        <select
+        <Select
           value={cat}
           aria-label={`${ru.crud.tx.category}: ${tx.merchant}`}
           onChange={(e) => {
@@ -281,7 +300,7 @@ function ReviewRow({
                 {c.name}
               </option>
             ))}
-        </select>
+        </Select>
       </label>
       <button
         className="nav-secondary"
@@ -302,21 +321,30 @@ export function CoveragePanel({ today }: { today: string }) {
   const notes = coverageNotes(c.data, formatDay);
   const warnings = notes.filter((n) => n.warn);
   const rows = coverageRows(c.data, today);
+  const chart = (
+    <CoverageChart rows={rows} today={today} label={notes.map((n) => n.text).join(" ")} />
+  );
   return (
     <Panel anchor="coverage" title={ru.coverage.title} className="nv-coverage">
-      <CoverageChart rows={rows} today={today} label={notes.map((n) => n.text).join(" ")} />
-      <div className="nav-live-list">
-        {warnings.length ? (
-          warnings.map((n) => (
-            <p key={n.text} className="nav-small nav-danger">
-              {n.text}
-            </p>
-          ))
-        ) : (
-          <p className="nav-small">{ru.coverage.allGood}</p>
-        )}
-      </div>
-      {warnings.length > 0 && <p className="nav-small">{ru.coverage.hint}</p>}
+      {warnings.length ? (
+        <>
+          {chart}
+          <div className="nav-live-list">
+            {warnings.map((n) => (
+              <p key={n.text} className="nav-small nav-danger">
+                {n.text}
+              </p>
+            ))}
+          </div>
+          <p className="nav-small">{ru.coverage.hint}</p>
+        </>
+      ) : (
+        // nothing to fix: one line, the chart on demand
+        <details>
+          <summary>{ru.coverage.allGood}</summary>
+          {chart}
+        </details>
+      )}
     </Panel>
   );
 }
@@ -474,7 +502,9 @@ export function RulesPanel({ notify, bare }: { notify: (m: string) => void; bare
                 className="nav-text-button"
                 aria-label={`${t.ruleDelete}: ${r.merchant}`}
                 disabled={del.isPending}
-                onClick={() => confirmed(t.ruleDeleteConfirm(r.merchant)) && del.mutate(r.id)}
+                onClick={async () =>
+                  (await confirmed(t.ruleDeleteConfirm(r.merchant))) && del.mutate(r.id)
+                }
               >
                 <Trash2 size={16} /> {ru.common.delete}
               </button>
@@ -530,8 +560,13 @@ export function CompareMonths({ month }: { month: string }) {
               top: 0,
               textStyle: { color: p["muted-foreground"] },
             },
-            grid: { left: 4, right: 12, top: 30, bottom: 4, containLabel: true },
-            xAxis: { type: "value", axisLabel: { formatter: (v: number) => compact(v) } },
+            grid: { left: 4, right: 28, top: 30, bottom: 4, containLabel: true },
+            xAxis: {
+              type: "value",
+              // on a phone five labels run into each other
+              splitNumber: 3,
+              axisLabel: { formatter: (v: number) => compact(v), hideOverlap: true },
+            },
             yAxis: { type: "category", inverse: true, data: rows.map((r) => name(r.categoryId)) },
             series: [
               {
@@ -552,18 +587,13 @@ export function CompareMonths({ month }: { month: string }) {
       )}
       {!s.isPending && !s.isError && rows.length > 0 && (
         <>
-          <p className="nav-small">
-            {t.compareTotal(money(cmp.total), money(cmp.prevTotal), change(cmp.delta, cmp.pct))}
-          </p>
+          <p className="nav-small">{t.compareTotal(change(cmp.delta, cmp.pct))}</p>
           {cmp.changes.length > 0 && (
             <div className="nav-live-list" aria-label={t.compareChanges}>
               <p className="nav-small">{t.compareChanges}</p>
-              {cmp.changes.slice(0, 5).map((r) => (
+              {cmp.changes.slice(0, 3).map((r) => (
                 <div className="nav-live-row" key={r.categoryId}>
                   <span>{name(r.categoryId)}</span>
-                  <span className="nav-small">
-                    {money(r.prev)} → {money(r.amount)}
-                  </span>
                   <strong>{change(r.delta, r.pct)}</strong>
                 </div>
               ))}
@@ -610,13 +640,13 @@ export function TransferPairsPanel({ notify }: { notify: (m: string) => void }) 
             </div>
             <label className="nav-field">
               {ru.dep.transferTo}
-              <select name="in">
+              <Select name="in">
                 {c.inIds.map((id) => (
                   <option key={id} value={id}>
                     {label(id)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <button className="nav-secondary" disabled={link.isPending}>
               {ru.dep.link}

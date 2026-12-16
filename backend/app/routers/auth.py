@@ -31,7 +31,7 @@ from app.core.security import (
     verify_password,
 )
 from app.insights.snapshot import Snapshot
-from app.models import (
+from app.models import (AssistantEvent, AssistantMessage, Challenge, PushSubscription,
     Account,
     AccountCheckpoint,
     AccountShare,
@@ -49,7 +49,17 @@ from app.models import (
     GoalContribution,
     ImportBatch,
     MerchantHintDismissal,
+    MerchantSub,
     MerchantVote,
+    SubcategoryAnswer,
+    SubcategorySkip,
+    MerchantAlias,
+    SavingsSkip,
+    SpendGroup,
+    SpendTarget,
+    SubscriptionDecision,
+    TxSub,
+    UserSubcategory,
     IncomeAllocation,
     IncomeLink,
     IncomeSource,
@@ -300,10 +310,11 @@ def _erase(db: Session, u: User) -> None:
     merchant_hints.forget(db, u)  # before the votes are deleted below: the shared registry is rebuilt without them
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
-                  PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
-                  Goal, AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
+                  PlannedSettlement, Goal, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
+                  AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
-                  Category):
+                  UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
+                  AssistantMessage, AssistantEvent):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":
@@ -312,6 +323,7 @@ def _erase(db: Session, u: User) -> None:
     u.work_hours_month, u.planned_income_override, u.essential_override = None, False, False
     u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
     u.phone, u.avatar, u.companion_hidden, u.tour_seen_at = None, None, False, None
+    u.notifications_read = None
     revoke_sessions(db, u.id)
 
 

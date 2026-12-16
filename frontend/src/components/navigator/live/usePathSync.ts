@@ -3,12 +3,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import type { PathSync } from "@/api/types";
 import type { Reaction } from "@/lib/navigator-reactions";
+import { readAnimations } from "@/lib/navigator-effects";
+import { flyXp } from "@/lib/xp-burst";
 
 /** What the companion says about stations that were just passed. */
+/** Experience earned by one check: passed stations and daily actions. */
+export const gainedXp = (r: PathSync) => [...r.new, ...r.newActions].reduce((a, s) => a + s.xp, 0);
+
 export function reactionForSync(r: PathSync): Reaction | null {
-  if (r.new.length === 0) return null;
-  const xp = r.new.reduce((a, s) => a + s.xp, 0);
+  const xp = gainedXp(r);
   if (r.levelUp) return { kind: "level", title: `Новый уровень: ${r.level}`, text: `+${xp} XP` };
+  // a daily action is shown in «Сегодня», it needs no cheering of its own
+  if (r.new.length === 0) return null;
   if (r.new.length > 1)
     return { kind: "quest", title: `Станций пройдено: ${r.new.length}`, text: `+${xp} XP` };
   return { kind: "quest", title: "Станция пройдена", text: `${r.new[0].label} · +${xp} XP` };
@@ -43,6 +49,8 @@ export function usePathSync({
       .then((r) => {
         if (!current) return;
         qc.setQueryData(q.path.queryKey, r);
+        // after the new figures are on the screen
+        if (gainedXp(r) > 0) window.setTimeout(() => flyXp(readAnimations()), 60);
         const said = reactionForSync(r);
         if (!said) return;
         if (latest.current.quiet || r.companionHidden)

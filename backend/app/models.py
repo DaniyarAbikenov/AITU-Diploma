@@ -49,6 +49,9 @@ class User(Base):
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
     spend_strategy: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # the notification centre (services/notifications.py): ids of the notifications the person has read; an id
+    # carries what it says (a payment and its month, an insight's fingerprint), so a changed fact is unread again
+    notifications_read: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
     role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
@@ -302,15 +305,42 @@ class MerchantRegistry(Base):
 
 
 class MerchantHintDismissal(Base):
-    """«Не то»: the person does not want the registry hint for this merchant."""
+    """The person's answer to the registry hint for a merchant: «Не то» (accepted = false, the hint is not shown
+    again) or «Принять» (accepted = true, category_id = the hinted category: choosing it is not the person's own vote,
+    the registry does not feed itself)."""
     __tablename__ = "merchant_hint_dismissals"
     __table_args__ = (UniqueConstraint("user_id", "key", name="uq_hint_dismissal"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     key: Mapped[str] = mapped_column(String(120))
+    accepted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
-class Obligation(Base):
+def season_factor(season: list | None, month: str) -> float:
+    """The multiplier of a calendar month ("YYYY-MM") in a seasonal profile; 1 without one."""
+    return 1.0 if not season else float(season[int(month[5:7]) - 1])
+
+
+class Window:
+    """A plan item that lasts from `starts_at` to `ends_at` (YYYY-MM, both included; NULL = open) and may differ by the
+    calendar month (`season`: 12 multipliers of the entered amount, January first; NULL = the same every month)."""
+
+    def active_in(self, month: str) -> bool:
+        return (self.starts_at is None or month >= self.starts_at) and (self.ends_at is None or month <= self.ends_at)
+
+    def factor(self, month: str) -> float:
+        return season_factor(self.season, month)
+
+    def pays_in(self, month: str) -> bool:
+        return self.active_in(month) and self.factor(month) > 0
+
+    @property
+    def varies(self) -> bool:
+        return bool(self.season or self.starts_at or self.ends_at)
+
+
+class Obligation(Window, Base):
     __tablename__ = "obligations"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
@@ -344,13 +374,19 @@ class Obligation(Base):
     amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",
                                                             order_by="ObligationAmount.valid_from")
 
-    def amount_minor_in(self, month: str) -> int:
-        """The entered amount that applies in a month (a rule or a month override may still replace it)."""
+    # utilities and the like: 12 multipliers of the amount by calendar month (winter heating); NULL = the same
+    season: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+
+    def step_minor_in(self, month: str) -> int:
+        """The entered amount from the changes that apply by a month, without the season."""
         past = [a for a in self.amounts if a.valid_from <= month]
         return max(past, key=lambda a: a.valid_from).amount_minor if past else self.amount_minor
 
-    def active_in(self, month: str) -> bool:
-        return (self.starts_at is None or month >= self.starts_at) and (self.ends_at is None or month <= self.ends_at)
+    def amount_minor_in(self, month: str) -> int:
+        """The entered amount of a month: the step by then times the season, to a whole unit (a rule or a month
+        override may still replace it)."""
+        base = self.step_minor_in(month)
+        return base if not self.season else round(base * self.factor(month) / 100) * 100
 
 
 class ObligationAmount(Base):
@@ -408,7 +444,7 @@ class ObligationPaidMark(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
-class IncomeSource(Base):
+class IncomeSource(Window, Base):
     __tablename__ = "income_sources"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
@@ -418,6 +454,10 @@ class IncomeSource(Base):
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     detected: Mapped[bool] = mapped_column(Boolean, default=False)
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # a payout that does not last for ever (a stipend until July) or has months without money (NULL = it always pays)
+    starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    ends_at: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    season: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     # The amount varies from payout to payout: cautious plans use the lower bound (FR-29).
     amount_min_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
@@ -475,6 +515,9 @@ class PlannedPayment(Base):
     mandatory: Mapped[bool] = mapped_column(Boolean, default=True)
     movable: Mapped[bool] = mapped_column(Boolean, default=False)
     cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # None: a sinking fund for yearly mandatory expenses only; True: the person asked for one; False: no fund and no
+    # reminders about this payment (services/sinking.eligible, services/nudge_feed)
+    fund_on: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -582,6 +625,9 @@ class Goal(Base):
     # «Зачем эта цель» in the user's own words. Personal: shown only to the user on the goals screen, not in the bank
     # report, to observers, in admin views or the audit log, and not in smart-card texts (docs/design/future-planning.md)
     why: Mapped[str | None] = mapped_column(String(140), nullable=True)
+    # a sinking fund («копилка») of a yearly mandatory payment: the payment owns the target and the month
+    # (app/services/sinking.py); NULL for an ordinary goal
+    planned_id: Mapped[int | None] = mapped_column(ForeignKey("planned_payments.id"), nullable=True, index=True)
 
 
 class GoalContribution(Base):
@@ -698,6 +744,65 @@ class AccountShare(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class UserSubcategory(Base):
+    """A subcategory the person added ('u:<id>'), or a system one they hid (services/subcategories.py)."""
+    __tablename__ = "user_subcategories"
+    __table_args__ = (UniqueConstraint("user_id", "sub_id", name="uq_user_subcategory"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    sub_id: Mapped[str] = mapped_column(String(60))
+    category_key: Mapped[str] = mapped_column(String(40))
+    label: Mapped[str] = mapped_column(String(24), default="")
+    keywords: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_on: Mapped[date] = mapped_column(Date)
+
+
+class SubcategoryAnswer(Base):
+    """What the person said they buy: level 0 rarely, 1 "I buy", 2 "most of all", -1 "это не так"."""
+    __tablename__ = "subcategory_answers"
+    __table_args__ = (UniqueConstraint("user_id", "category_key", "sub_id", name="uq_sub_answer"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    category_key: Mapped[str] = mapped_column(String(40))
+    sub_id: Mapped[str] = mapped_column(String(60))
+    level: Mapped[int] = mapped_column(Integer)
+    ticket_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    answered_on: Mapped[date] = mapped_column(Date)
+
+
+class SubcategorySkip(Base):
+    """The survey about a category was closed without an answer: how many times in a row and when last."""
+    __tablename__ = "subcategory_skips"
+    __table_args__ = (UniqueConstraint("user_id", "category_key", name="uq_sub_skip"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    category_key: Mapped[str] = mapped_column(String(40))
+    skipped_on: Mapped[date] = mapped_column(Date)
+    count: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class MerchantSub(Base):
+    """The person's own "this place is coffee". Personal: never in the shared registry of merchants."""
+    __tablename__ = "merchant_subs"
+    __table_args__ = (UniqueConstraint("user_id", "merchant_key", name="uq_merchant_sub"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    merchant_key: Mapped[str] = mapped_column(String(120))
+    sub_id: Mapped[str] = mapped_column(String(60))
+
+
+class TxSub(Base):
+    """A mark of one operation. No foreign key to it: `stamp` tells a later operation with a reused id apart."""
+    __tablename__ = "tx_subs"
+    __table_args__ = (UniqueConstraint("user_id", "tx_id", name="uq_tx_sub"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    tx_id: Mapped[int] = mapped_column(Integer)
+    stamp: Mapped[str] = mapped_column(String(260))
+    sub_id: Mapped[str] = mapped_column(String(60))
+
+
 class SystemVariable(Base):
     """A value set by the admin that calculations read (taxes, rates, liquidity, thresholds); every change is a version."""
     __tablename__ = "system_variables"
@@ -753,3 +858,105 @@ class AuditLog(Base):
     subject_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
     detail: Mapped[str | None] = mapped_column(String(400), nullable=True)
     impersonator_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)  # the admin behind actor_id
+
+
+class Challenge(Base):
+    """The person's weekly challenge: one category and a limit for seven days (services/challenge.py)."""
+    __tablename__ = "challenges"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    category_id: Mapped[str] = mapped_column(String(40))
+    limit_minor: Mapped[int] = mapped_column(BigInteger)
+    starts_on: Mapped[date] = mapped_column(Date)
+
+
+class PushSubscription(Base):
+    """A browser that asked for reminders: only the address its push service gave (services/push.py)."""
+    __tablename__ = "push_subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(600), unique=True)
+    last_sent: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class AssistantMessage(Base):
+    """A message of the savings stream of the notification centre (services/nudge_feed): facts only, the words are
+    the client's. `dedupe_key` makes generation idempotent."""
+    __tablename__ = "assistant_messages"
+    __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="uq_assistant_key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # payday_plan | milestone | missed | no_income
+    dedupe_key: Mapped[str] = mapped_column(String(80))
+    level: Mapped[str] = mapped_column(String(10), default="info")
+    facts: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(12), default="unread")  # unread|read|acted|dismissed|snoozed|superseded
+    snooze_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    planned_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # no foreign key: the payment may go
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AssistantEvent(Base):
+    """What happened to the messages, for measuring the effect (spec 5): no texts, no names of operations."""
+    __tablename__ = "assistant_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    type: Mapped[str] = mapped_column(String(20))
+    message_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    planned_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class MerchantAlias(Base):
+    """«Это одно место»: the person's own grouping of merchant keys (services/savings_start). `group_key` "-" hides
+    the merchant from the places. Personal: it never reaches the shared registry."""
+    __tablename__ = "merchant_aliases"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_merchant_alias"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120))
+    group_key: Mapped[str] = mapped_column(String(120))
+    label: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+
+class SpendGroup(Base):
+    """Several places counted together, e.g. coffee shops."""
+    __tablename__ = "spend_groups"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    label: Mapped[str] = mapped_column(String(80))
+    keys: Mapped[list] = mapped_column(JSON)
+
+
+class SpendTarget(Base):
+    """A monthly limit on a place, a group of places or a category."""
+    __tablename__ = "spend_targets"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "ref", name="uq_spend_target"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # place | group | category
+    ref: Mapped[str] = mapped_column(String(120))
+    limit_minor: Mapped[int] = mapped_column(BigInteger)
+    created_on: Mapped[date] = mapped_column(Date)
+
+
+class SubscriptionDecision(Base):
+    """What the person said about a repeating charge: keep it, cancel it, or it is not a subscription."""
+    __tablename__ = "subscription_decisions"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_subscription_decision"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120))
+    decision: Mapped[str] = mapped_column(String(10))  # keep | cancel | not
+    on: Mapped[date] = mapped_column(Date)
+
+
+class SavingsSkip(Base):
+    """«Не сейчас»: the step goes to the end of today's queue."""
+    __tablename__ = "savings_skips"
+    __table_args__ = (UniqueConstraint("user_id", "step", name="uq_savings_skip"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    step: Mapped[str] = mapped_column(String(40))
+    on: Mapped[date] = mapped_column(Date)

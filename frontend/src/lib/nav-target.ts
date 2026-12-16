@@ -38,6 +38,7 @@ export const ANCHORS = [
   "loans",
   // Plan → Forecast and decisions
   "ideas",
+  "challenge",
 ] as const;
 export type Anchor = (typeof ANCHORS)[number];
 

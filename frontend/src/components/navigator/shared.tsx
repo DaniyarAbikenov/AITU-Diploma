@@ -1,5 +1,6 @@
 import { anchorId } from "@/lib/nav-target";
 import type { ReactNode } from "react";
+import { MoneyInput } from "@/components/ui/money-input";
 export function Panel({
   title,
   action,
@@ -63,16 +64,26 @@ export function Field({
   return (
     <label className="nav-field">
       {label}
-      <input
-        name={name}
-        type={type}
-        defaultValue={defaultValue}
-        placeholder={placeholder}
-        required
-        min={type === "number" ? 1 : undefined}
-        step={type === "number" ? 1 : undefined}
-        maxLength={type === "text" ? 80 : undefined}
-      />
+      {type === "number" ? (
+        // amounts and counts: the app's own number field, «3 000 000» with spaces, the same in every browser
+        <MoneyInput
+          name={name}
+          defaultValue={defaultValue}
+          placeholder={placeholder}
+          required
+          min={1}
+          step={1}
+        />
+      ) : (
+        <input
+          name={name}
+          type={type}
+          defaultValue={defaultValue}
+          placeholder={placeholder}
+          required
+          maxLength={type === "text" ? 80 : undefined}
+        />
+      )}
     </label>
   );
 }

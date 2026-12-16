@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { signIn, signOut } from "@/lib/auth";
 import { db } from "@/api/mock";
+import { choose } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -47,7 +48,13 @@ beforeEach(() => {
   signOut();
 });
 
-describe("operations: categories and the import in windows (mobile first)", () => {
+/** The «Категории» window of «Операции». */
+async function openCategories() {
+  fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
+  return screen.findByRole("region", { name: "Категории и правила" });
+}
+
+describe("operations: the month, the categories window and the import window (mobile first)", () => {
   it("«Импорт выписки» stands next to «Добавить операцию» and opens the import window", async () => {
     await open("/navigator?tab=transactions&mode=live");
     const add = screen.getByRole("button", { name: "Добавить операцию" });
@@ -69,8 +76,9 @@ describe("operations: categories and the import in windows (mobile first)", () =
 
   it("the categories window has three tabs: check, rules, the categories themselves", async () => {
     await open("/navigator?tab=transactions&mode=live");
-    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Категории и правила" });
+    const dialog = await openCategories();
+    expect(params().get("view")).toBe("categories");
+    expect(screen.getByRole("dialog", { name: "Категории" })).toBeInTheDocument();
     const tabs = within(dialog).getAllByRole("tab");
     expect(tabs.map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual([
       "Проверьте категорию",
@@ -81,17 +89,48 @@ describe("operations: categories and the import in windows (mobile first)", () =
     fireEvent.click(tabs[2]);
     expect(await within(dialog).findByLabelText("Название новой категории")).toBeInTheDocument();
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
-    // the blocks are no longer on the page itself
-    expect(document.querySelectorAll(".nav-main #nv-review, .nav-main #nv-rules")).toHaveLength(0);
   });
 
-  it("an exact address to a categories block opens the window on its tab", async () => {
-    await open("/navigator?tab=transactions&focus=rules&mode=live");
-    const dialog = await screen.findByRole("dialog", { name: "Категории и правила" });
-    expect(within(dialog).getByRole("tab", { name: "Правила категорий" })).toHaveAttribute(
+  it.each([
+    ["rules", /Правила категорий/],
+    ["review", /Проверьте категорию/],
+    ["categories", /^Категории$/],
+  ])("the old address ?focus=%s opens the categories on its tab", async (focus, tab) => {
+    await open(`/navigator?tab=transactions&focus=${focus}&mode=live`);
+    const section = await screen.findByRole("region", { name: "Категории и правила" });
+    expect(within(section).getByRole("tab", { name: tab })).toHaveAttribute(
       "aria-selected",
       "true",
     );
+    expect(params().get("view")).toBe("categories");
+    expect(screen.getByRole("dialog", { name: "Категории" })).toBeInTheDocument();
+  });
+
+  it("the month stands above the block, outside the filters, and narrows the categories too", async () => {
+    await open("/navigator?tab=transactions&mode=live");
+    const month = screen.getByRole("group", { name: "Выбор месяца" });
+    expect(month.closest(".nav-filters")).toBeNull();
+    const before = params().get("month");
+    expect(within(month).getByRole("button", { name: "Следующий месяц" })).toBeDisabled();
+    fireEvent.click(within(month).getByRole("button", { name: "Предыдущий месяц" }));
+    const chosen = params().get("month")!;
+    expect(chosen).toMatch(/^\d{4}-\d{2}$/);
+    expect(chosen).not.toBe(before);
+    // the arrows only change the month, they do not open the history
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await openCategories();
+    expect(params().get("month")).toBe(chosen);
+    const window_ = screen.getByRole("dialog", { name: "Категории" });
+    fireEvent.click(within(window_).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(params().get("view")).toBeNull());
+    expect(params().get("month")).toBe(chosen);
+    // no tabs of the page: the categories are a button left of the history
+    expect(screen.queryByRole("tablist", { name: "Разделы операций" })).toBeNull();
+    fireEvent.click(within(month).getByRole("button", { name: "Следующий месяц" }));
+    expect(params().get("month")).toBeNull(); // the current month is the default
+    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
+    const history = await screen.findByRole("dialog");
+    expect(within(history).queryByRole("combobox", { name: "Месяц" })).toBeNull();
   });
 
   it("uploaded statements are a tab of the operations history", async () => {
@@ -119,12 +158,11 @@ describe("operations: categories and the import in windows (mobile first)", () =
       ...new Set(db.transactions.filter((x) => x.needsReview && !x.voided).map((x) => x.merchant)),
     ].slice(0, 2);
     expect(merchants).toHaveLength(2);
-    await open("/navigator?tab=transactions&mode=live");
-    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Категории и правила" });
+    await open("/navigator?tab=transactions&view=categories&month=all&mode=live");
+    const dialog = await screen.findByRole("region", { name: "Категории и правила" });
     const pick = async (merchant: string, category: string) => {
       const select = (await within(dialog).findAllByLabelText(`Категория: ${merchant}`))[0];
-      fireEvent.change(select, { target: { value: category } });
+      choose(select, category);
       await within(dialog).findByRole("button", {
         name: new RegExp(`ко всем операциям «${merchant}»`),
       });

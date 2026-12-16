@@ -1,0 +1,1135 @@
+{
+ "version": "2026-12-16",
+ "verified": false,
+ "note": "Типичные чеки и доли - заготовки, по рынку не проверены. merchant_seed - только известные сети.",
+ "categories": [
+  {
+   "key": "cafe",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "cafe.coffee",
+     "order": 0,
+     "label": "Кофе и напитки",
+     "emoji": "☕",
+     "keywords": [
+      "coffee",
+      "coffe",
+      "кофе",
+      "espresso",
+      "bubble tea"
+     ],
+     "merchant_seed": [
+      "starbucks",
+      "mokko",
+      "мокко"
+     ],
+     "ticket": {
+      "median_minor": 150000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.25
+    },
+    {
+     "id": "cafe.fastfood",
+     "order": 1,
+     "label": "Фастфуд",
+     "emoji": "🍔",
+     "keywords": [
+      "burger",
+      "бургер",
+      "донер",
+      "doner",
+      "shaurma",
+      "шаурм",
+      "pizza",
+      "пицц"
+     ],
+     "merchant_seed": [
+      "kfc",
+      "dodo",
+      "додо",
+      "burger king",
+      "bahandi",
+      "баханди",
+      "salam bro",
+      "hardee"
+     ],
+     "ticket": {
+      "median_minor": 280000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.3
+    },
+    {
+     "id": "cafe.lunch",
+     "order": 2,
+     "label": "Обед в кафе",
+     "emoji": "🍽",
+     "keywords": [
+      "столовая",
+      "stolovaya",
+      "canteen"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 350000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "cafe.delivery",
+     "order": 3,
+     "label": "Доставка еды",
+     "emoji": "🛵",
+     "keywords": [],
+     "merchant_seed": [
+      "wolt",
+      "yandex.eda",
+      "yandex eda",
+      "яндекс еда",
+      "glovo",
+      "chocofood"
+     ],
+     "ticket": {
+      "median_minor": 650000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
+    },
+    {
+     "id": "cafe.dessert",
+     "order": 4,
+     "label": "Десерты",
+     "emoji": "🍰",
+     "keywords": [
+      "десерт",
+      "gelato",
+      "мороженое",
+      "кондитер"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 180000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.05
+    },
+    {
+     "id": "cafe.restaurant",
+     "order": 5,
+     "label": "Ресторан",
+     "emoji": "🥂",
+     "keywords": [
+      "restaurant",
+      "ресторан"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 1200000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.05
+    }
+   ]
+  },
+  {
+   "key": "food",
+   "basket": true,
+   "subcategories": [
+    {
+     "id": "food.produce",
+     "order": 0,
+     "label": "Овощи и фрукты",
+     "emoji": "🥕",
+     "keywords": [
+      "овощи",
+      "фрукты"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 250000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
+    },
+    {
+     "id": "food.meat",
+     "order": 1,
+     "label": "Мясо и рыба",
+     "emoji": "🥩",
+     "keywords": [
+      "мясо",
+      "мясной",
+      "рыба"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 450000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "food.dairy",
+     "order": 2,
+     "label": "Молочное и яйца",
+     "emoji": "🥛",
+     "keywords": [
+      "молоко",
+      "молочн"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 150000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
+    },
+    {
+     "id": "food.bakery",
+     "order": 3,
+     "label": "Хлеб и выпечка",
+     "emoji": "🍞",
+     "keywords": [
+      "пекарня",
+      "bakery",
+      "нан ",
+      "хлеб"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 80000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.1
+    },
+    {
+     "id": "food.snacks",
+     "order": 4,
+     "label": "Снеки и сладости",
+     "emoji": "🍫",
+     "keywords": [
+      "сладости"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 180000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "food.drinks",
+     "order": 5,
+     "label": "Напитки и вода",
+     "emoji": "🥤",
+     "keywords": [],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 120000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.1
+    },
+    {
+     "id": "food.household",
+     "order": 6,
+     "label": "Хозтовары",
+     "emoji": "🧴",
+     "keywords": [
+      "хозтовар"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 300000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.1
+    }
+   ]
+  },
+  {
+   "key": "transport",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "transport.taxi",
+     "order": 0,
+     "label": "Такси",
+     "emoji": "🚕",
+     "keywords": [
+      "такси",
+      "taxi"
+     ],
+     "merchant_seed": [
+      "yandex.go",
+      "yandex go",
+      "яндекс go",
+      "uber",
+      "indrive",
+      "indriver",
+      "индрайвер"
+     ],
+     "ticket": {
+      "median_minor": 220000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.45
+    },
+    {
+     "id": "transport.bus",
+     "order": 1,
+     "label": "Автобус",
+     "emoji": "🚌",
+     "keywords": [
+      "автобус",
+      "проезд"
+     ],
+     "merchant_seed": [
+      "avtobys",
+      "onay",
+      "онай",
+      "tarlan"
+     ],
+     "ticket": {
+      "median_minor": 15000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.25
+    },
+    {
+     "id": "transport.metro",
+     "order": 2,
+     "label": "Метро",
+     "emoji": "🚇",
+     "keywords": [
+      "метрополитен"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 15000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.05,
+     "cities": [
+      "Алматы"
+     ]
+    },
+    {
+     "id": "transport.carsharing",
+     "order": 3,
+     "label": "Каршеринг",
+     "emoji": "🚗",
+     "keywords": [
+      "carsharing",
+      "каршеринг"
+     ],
+     "merchant_seed": [
+      "anytime",
+      "doscar"
+     ],
+     "ticket": {
+      "median_minor": 300000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.03
+    },
+    {
+     "id": "transport.fuel",
+     "order": 4,
+     "label": "Топливо",
+     "emoji": "⛽",
+     "keywords": [
+      "азс"
+     ],
+     "merchant_seed": [
+      "helios",
+      "qazaq oil",
+      "sinooil",
+      "royal petrol",
+      "газпромнефть",
+      "казмунайгаз"
+     ],
+     "ticket": {
+      "median_minor": 800000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.18
+    },
+    {
+     "id": "transport.parking",
+     "order": 5,
+     "label": "Парковка",
+     "emoji": "🅿",
+     "keywords": [
+      "парковк",
+      "parking"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 50000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.02
+    },
+    {
+     "id": "transport.scooter",
+     "order": 6,
+     "label": "Самокаты",
+     "emoji": "🛴",
+     "keywords": [
+      "самокат",
+      "scooter"
+     ],
+     "merchant_seed": [
+      "whoosh",
+      "jet."
+     ],
+     "ticket": {
+      "median_minor": 60000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.02
+    }
+   ]
+  },
+  {
+   "key": "subscriptions",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "subscriptions.media",
+     "order": 0,
+     "label": "Музыка и видео",
+     "emoji": "🎵",
+     "keywords": [],
+     "merchant_seed": [
+      "spotify",
+      "netflix",
+      "youtube",
+      "yandex plus",
+      "яндекс плюс",
+      "ivi",
+      "kinopoisk",
+      "кинопоиск"
+     ],
+     "ticket": null,
+     "typical_share": 0.3
+    },
+    {
+     "id": "subscriptions.games",
+     "order": 1,
+     "label": "Игры",
+     "emoji": "🎮",
+     "keywords": [],
+     "merchant_seed": [
+      "steam",
+      "playstation",
+      "xbox"
+     ],
+     "ticket": null,
+     "typical_share": 0.05
+    },
+    {
+     "id": "subscriptions.cloud",
+     "order": 2,
+     "label": "Облако и софт",
+     "emoji": "☁",
+     "keywords": [],
+     "merchant_seed": [
+      "icloud",
+      "google one",
+      "dropbox",
+      "github",
+      "hostinger",
+      "notion",
+      "figma",
+      "lovable"
+     ],
+     "ticket": null,
+     "typical_share": 0.1
+    },
+    {
+     "id": "subscriptions.ai",
+     "order": 3,
+     "label": "ИИ-сервисы",
+     "emoji": "🤖",
+     "keywords": [],
+     "merchant_seed": [
+      "anthropic",
+      "claude",
+      "openai",
+      "chatgpt",
+      "cursor"
+     ],
+     "ticket": null,
+     "typical_share": 0.1
+    },
+    {
+     "id": "subscriptions.bank",
+     "order": 4,
+     "label": "Банк и страховки",
+     "emoji": "🏦",
+     "keywords": [
+      "страхов"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.05
+    },
+    {
+     "id": "subscriptions.learning",
+     "order": 5,
+     "label": "Обучение",
+     "emoji": "📚",
+     "keywords": [],
+     "merchant_seed": [
+      "coursera",
+      "udemy",
+      "duolingo"
+     ],
+     "ticket": null,
+     "typical_share": 0.05
+    },
+    {
+     "id": "subscriptions.mobile",
+     "order": 6,
+     "label": "Связь и интернет",
+     "emoji": "📶",
+     "keywords": [],
+     "merchant_seed": [
+      "tele2",
+      "теле2",
+      "activ",
+      "beeline",
+      "билайн",
+      "kcell",
+      "altel",
+      "алтел",
+      "izi"
+     ],
+     "ticket": null,
+     "typical_share": 0.35
+    }
+   ]
+  },
+  {
+   "key": "shopping",
+   "basket": true,
+   "subcategories": [
+    {
+     "id": "shopping.clothes",
+     "order": 0,
+     "label": "Одежда и обувь",
+     "emoji": "👕",
+     "keywords": [
+      "одежда",
+      "обувь"
+     ],
+     "merchant_seed": [
+      "lamoda",
+      "zara",
+      "lc waikiki"
+     ],
+     "ticket": {
+      "median_minor": 1200000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.35
+    },
+    {
+     "id": "shopping.electronics",
+     "order": 1,
+     "label": "Электроника",
+     "emoji": "📱",
+     "keywords": [
+      "электроник"
+     ],
+     "merchant_seed": [
+      "technodom",
+      "технодом",
+      "sulpak",
+      "сулпак",
+      "mechta",
+      "мечта"
+     ],
+     "ticket": {
+      "median_minor": 4000000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
+    },
+    {
+     "id": "shopping.home",
+     "order": 2,
+     "label": "Для дома",
+     "emoji": "🏠",
+     "keywords": [
+      "для дома"
+     ],
+     "merchant_seed": [
+      "fix price"
+     ],
+     "ticket": {
+      "median_minor": 800000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "shopping.cosmetics",
+     "order": 3,
+     "label": "Косметика",
+     "emoji": "💄",
+     "keywords": [
+      "косметик",
+      "парфюм"
+     ],
+     "merchant_seed": [
+      "золотое яблоко"
+     ],
+     "ticket": {
+      "median_minor": 600000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
+    },
+    {
+     "id": "shopping.gifts",
+     "order": 4,
+     "label": "Подарки",
+     "emoji": "🎁",
+     "keywords": [
+      "подарк",
+      "цветы"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 1000000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.05
+    },
+    {
+     "id": "shopping.hobby",
+     "order": 5,
+     "label": "Хобби",
+     "emoji": "🎨",
+     "keywords": [
+      "хобби"
+     ],
+     "merchant_seed": [
+      "meloman",
+      "меломан",
+      "marwin",
+      "марвин"
+     ],
+     "ticket": {
+      "median_minor": 500000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.1
+    }
+   ]
+  },
+  {
+   "key": "leisure",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "leisure.cinema",
+     "order": 0,
+     "label": "Кино",
+     "emoji": "🎬",
+     "keywords": [
+      "cinema",
+      "кино",
+      "kino"
+     ],
+     "merchant_seed": [
+      "chaplin",
+      "kinopark"
+     ],
+     "ticket": {
+      "median_minor": 250000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.3
+    },
+    {
+     "id": "leisure.games",
+     "order": 1,
+     "label": "Игры и приставки",
+     "emoji": "🎮",
+     "keywords": [],
+     "merchant_seed": [
+      "steam",
+      "playstation"
+     ],
+     "ticket": {
+      "median_minor": 600000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "leisure.events",
+     "order": 2,
+     "label": "Концерты и события",
+     "emoji": "🎤",
+     "keywords": [
+      "концерт",
+      "театр"
+     ],
+     "merchant_seed": [
+      "ticketon"
+     ],
+     "ticket": {
+      "median_minor": 1200000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "leisure.active",
+     "order": 3,
+     "label": "Активный отдых",
+     "emoji": "🎳",
+     "keywords": [
+      "боулинг",
+      "bowling",
+      "каток"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 400000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
+    },
+    {
+     "id": "leisure.bars",
+     "order": 4,
+     "label": "Бары и клубы",
+     "emoji": "🍻",
+     "keywords": [
+      "бар ",
+      "pub",
+      "karaoke",
+      "караоке"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 900000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
+    }
+   ]
+  },
+  {
+   "key": "health",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "health.pharmacy",
+     "order": 0,
+     "label": "Аптека",
+     "emoji": "💊",
+     "keywords": [
+      "аптека",
+      "apteka",
+      "pharm"
+     ],
+     "merchant_seed": [
+      "europharma",
+      "еврофарма",
+      "садыхан",
+      "биосфера",
+      "гиппократ"
+     ],
+     "ticket": {
+      "median_minor": 400000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.5
+    },
+    {
+     "id": "health.doctors",
+     "order": 1,
+     "label": "Врачи",
+     "emoji": "🩺",
+     "keywords": [
+      "клиника",
+      "стоматолог",
+      "clinic"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 1500000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "health.tests",
+     "order": 2,
+     "label": "Анализы",
+     "emoji": "🧪",
+     "keywords": [
+      "анализ"
+     ],
+     "merchant_seed": [
+      "invitro",
+      "инвитро",
+      "олимп"
+     ],
+     "ticket": {
+      "median_minor": 800000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.1
+    },
+    {
+     "id": "health.fitness",
+     "order": 3,
+     "label": "Фитнес",
+     "emoji": "🏋",
+     "keywords": [
+      "fitness",
+      "фитнес"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 2000000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.2
+    }
+   ]
+  },
+  {
+   "key": "housing",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "housing.rent",
+     "order": 0,
+     "label": "Аренда",
+     "emoji": "🏠",
+     "keywords": [
+      "аренда"
+     ],
+     "merchant_seed": [
+      "krisha",
+      "крыша"
+     ],
+     "ticket": null,
+     "typical_share": 0.5
+    },
+    {
+     "id": "housing.utilities",
+     "order": 1,
+     "label": "Коммунальные услуги",
+     "emoji": "💡",
+     "keywords": [
+      "коммунал",
+      "алматыэнергосбыт",
+      "астанаэнергосбыт",
+      "водоканал",
+      "теплосет",
+      "ерц"
+     ],
+     "merchant_seed": [
+      "алсеко",
+      "астана-ерц"
+     ],
+     "ticket": null,
+     "typical_share": 0.25
+    },
+    {
+     "id": "housing.internet",
+     "order": 2,
+     "label": "Интернет и ТВ дома",
+     "emoji": "📶",
+     "keywords": [],
+     "merchant_seed": [
+      "казахтелеком",
+      "kazakhtelecom",
+      "alma tv",
+      "алма тв"
+     ],
+     "ticket": null,
+     "typical_share": 0.08
+    },
+    {
+     "id": "housing.maintenance",
+     "order": 3,
+     "label": "КСК, охрана, домофон",
+     "emoji": "🧾",
+     "keywords": [
+      "кск",
+      "домофон",
+      "охрана",
+      "кондоминиум"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.05
+    },
+    {
+     "id": "housing.repair",
+     "order": 4,
+     "label": "Ремонт и стройматериалы",
+     "emoji": "🔨",
+     "keywords": [
+      "ремонт",
+      "стройматериал"
+     ],
+     "merchant_seed": [
+      "leroy",
+      "леруа",
+      "12 месяцев"
+     ],
+     "ticket": null,
+     "typical_share": 0.07
+    },
+    {
+     "id": "housing.furniture",
+     "order": 5,
+     "label": "Мебель",
+     "emoji": "🛋",
+     "keywords": [
+      "мебель"
+     ],
+     "merchant_seed": [
+      "ikea",
+      "икеа"
+     ],
+     "ticket": null,
+     "typical_share": 0.03
+    }
+   ]
+  },
+  {
+   "key": "education",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "education.university",
+     "order": 0,
+     "label": "Университет и колледж",
+     "emoji": "🎓",
+     "keywords": [
+      "университет",
+      "university",
+      "колледж",
+      "college",
+      "институт"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.5
+    },
+    {
+     "id": "education.school",
+     "order": 1,
+     "label": "Школа и детсад",
+     "emoji": "🏫",
+     "keywords": [
+      "школа",
+      "детский сад",
+      "детсад",
+      "лицей",
+      "гимназ"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.2
+    },
+    {
+     "id": "education.courses",
+     "order": 2,
+     "label": "Курсы и репетиторы",
+     "emoji": "🧑‍💻",
+     "keywords": [
+      "курсы",
+      "репетитор",
+      "academy",
+      "академия"
+     ],
+     "merchant_seed": [
+      "coursera",
+      "udemy"
+     ],
+     "ticket": null,
+     "typical_share": 0.2
+    },
+    {
+     "id": "education.books",
+     "order": 3,
+     "label": "Книги и материалы",
+     "emoji": "📖",
+     "keywords": [
+      "книг",
+      "канцтовар"
+     ],
+     "merchant_seed": [
+      "meloman",
+      "меломан"
+     ],
+     "ticket": null,
+     "typical_share": 0.05
+    },
+    {
+     "id": "education.languages",
+     "order": 4,
+     "label": "Языки",
+     "emoji": "🗣",
+     "keywords": [
+      "english",
+      "lingua",
+      "ielts"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.05
+    }
+   ]
+  },
+  {
+   "key": "credit",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "credit.installment",
+     "order": 0,
+     "label": "Рассрочка",
+     "emoji": "🧩",
+     "keywords": [
+      "рассрочк"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.4
+    },
+    {
+     "id": "credit.loan",
+     "order": 1,
+     "label": "Потребительский кредит",
+     "emoji": "🏦",
+     "keywords": [
+      "кредит",
+      "займ"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.3
+    },
+    {
+     "id": "credit.card",
+     "order": 2,
+     "label": "Кредитная карта",
+     "emoji": "💳",
+     "keywords": [
+      "кредитн"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.1
+    },
+    {
+     "id": "credit.mortgage",
+     "order": 3,
+     "label": "Ипотека",
+     "emoji": "🏘",
+     "keywords": [
+      "ипотек"
+     ],
+     "merchant_seed": [
+      "отбасы"
+     ],
+     "ticket": null,
+     "typical_share": 0.15
+    },
+    {
+     "id": "credit.micro",
+     "order": 4,
+     "label": "Микрозаймы",
+     "emoji": "⚠",
+     "keywords": [
+      "микрокредит",
+      "микрофинанс",
+      "мфо"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.05
+    }
+   ]
+  },
+  {
+   "key": "taxes",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "taxes.tax",
+     "order": 0,
+     "label": "Налоги",
+     "emoji": "🧾",
+     "keywords": [
+      "налог"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.4
+    },
+    {
+     "id": "taxes.fine",
+     "order": 1,
+     "label": "Штрафы",
+     "emoji": "🚨",
+     "keywords": [
+      "штраф",
+      "адмпрактик"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.2
+    },
+    {
+     "id": "taxes.fee",
+     "order": 2,
+     "label": "Госпошлины и услуги",
+     "emoji": "🏛",
+     "keywords": [
+      "пошлин",
+      "госуслуг",
+      "цон",
+      "egov"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.2
+    },
+    {
+     "id": "taxes.social",
+     "order": 3,
+     "label": "Пенсионные и соцвзносы",
+     "emoji": "🧓",
+     "keywords": [
+      "пенсион",
+      "соцотчислен",
+      "осмс",
+      "енпф"
+     ],
+     "merchant_seed": [],
+     "ticket": null,
+     "typical_share": 0.2
+    }
+   ]
+  }
+ ]
+}

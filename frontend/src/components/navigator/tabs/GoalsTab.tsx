@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { EstimateNote } from "@/components/kit";
-import { DEMO_DATE, NAV_MODEL, goalMonths } from "@/lib/navigator";
+import { DEMO_DATE, goalMonths } from "@/lib/navigator";
 import { GoalsScreen } from "../screens/GoalsScreen";
 import { money, type DemoTabProps } from "../model";
 
@@ -64,7 +64,7 @@ export function GoalsTab({ s, open, animate }: DemoTabProps & { animate: boolean
             Цели — части накопительного счёта. Пополнение перемещает деньги между счетами и не
             увеличивает общий капитал. Оценка сроков не учитывает инфляцию и доходность.
           </p>
-          <EstimateNote asOf={DEMO_DATE} model={NAV_MODEL} />
+          <EstimateNote asOf={DEMO_DATE} />
         </section>
       }
     />

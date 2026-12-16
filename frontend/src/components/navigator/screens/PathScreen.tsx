@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { Progress } from "../shared";
 import { Companion, type Mood } from "./Companion";
+import { PathToday, type Today } from "./PathToday";
 
 export type Station = { id: string; label: string; skill: string };
 export type PathTask = {
@@ -34,6 +35,7 @@ export function PathScreen({
   pending,
   animations,
   companionToggle,
+  today,
 }: {
   level: { number: number; xp: number; of: number };
   /** All XP so far, shown next to the level when the server keeps it. */
@@ -48,6 +50,8 @@ export function PathScreen({
   pending?: boolean;
   animations?: { on: boolean; set: (on: boolean) => void };
   companionToggle?: { on: boolean; set: (on: boolean) => void };
+  /** Daily actions (working mode only). */
+  today?: Today;
 }) {
   const current = tasks.find((t) => !t.done);
   const rest = tasks.filter((t) => t !== current);
@@ -63,7 +67,9 @@ export function PathScreen({
             <p>
               {level.xp} из {level.of} XP до следующего уровня
             </p>
-            <Progress value={(level.xp / level.of) * 100} label="Ваш опыт" />
+            <div data-xp-target>
+              <Progress value={(level.xp / level.of) * 100} label="Ваш опыт" />
+            </div>
           </div>
           {companion && <Companion size={128} mood={mood} animated={animations?.on ?? true} />}
         </div>
@@ -94,6 +100,7 @@ export function PathScreen({
           })}
         </ol>
       </section>
+      {today && <PathToday {...today} />}
       {tasks.length > 0 && (
         <div className="nv-columns">
           <section className="nv-block">

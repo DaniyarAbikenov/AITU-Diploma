@@ -30,7 +30,11 @@ const settled = (o: Obligation, month: string) =>
 export function AmountChangeLine({ o }: { o: Obligation }) {
   const next = o.amountHistory?.find((a) => a.from > thisMonth());
   if (!next || o.rule) return null;
-  return <p className="nav-small">{t.upcoming(formatMonth(next.from), moneyIn(next.amount, o.currency))}</p>;
+  return (
+    <p className="nav-small">
+      {t.upcoming(formatMonth(next.from), moneyIn(next.amount, o.currency))}
+    </p>
+  );
 }
 
 function AmountDialog({

@@ -19,7 +19,8 @@ def test_v1_matches_the_snapshot():
 # endpoints without a response model: their keys are pinned on a synthetic user
 UNTYPED = {
     "/money-plan": {"asOf", "liquid", "liquidForeign", "protected", "accounts", "plan", "expected", "everydayKnown", "needs", "needToday", "everyday",
-                    "suggestedDaily", "setAside", "strategies"},
+                    "suggestedDaily", "setAside", "strategies", "liquidAccounts",
+                    "protectedItems", "week"},
     "/profile/basis": {"month", "days", "asOf", "essential", "income"},
     "/income-allocations": {"proposals", "confirmed"},
 }

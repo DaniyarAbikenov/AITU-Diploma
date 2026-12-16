@@ -65,7 +65,7 @@ def compute(s: Snapshot, expected: list | None = None) -> dict[str, Row]:
     for i in s.confirmed_incomes:
         if i.currency != "KZT":
             r = row(i.currency)
-            lo, hi = pm.inc_low(s.db, i), pm.inc_high(s.db, i)
+            lo, hi = pm.inc_low(s.db, i, s.month), pm.inc_high(s.db, i, s.month)
             r.income += (lo + hi) / 2
             r.income_names.append(i.name)
     for p in expected or []:

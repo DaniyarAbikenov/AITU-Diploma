@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.catalog import KEYWORDS, MERCHANT_SEED
 from app.core.config import RESERVED_EMAILS
 from app.models import (CategoryPref, MerchantHintDismissal, MerchantRegistry, MerchantRule, MerchantVote,
                         Transaction, User)
@@ -72,12 +73,12 @@ def _canon(words: str) -> set[str]:
 
 # legal forms and filler words: «ИП Иванов», «IP IVANOV A.A.» and «Иванов» are one merchant
 _LEGAL = _canon("ип тоо ао оао зао ооо чп кх ип. ip too llp ao ooo ltd llc inc jsc")
-_FILLER = _canon("г город kz kaz казахстан kazakhstan рк алматы almaty астана astana нур-султан nur sultan "
-                 "шымкент shymkent караганда karaganda актобе aktobe атырау atyrau павлодар pavlodar "
-                 "филиал branch магазин точка store shop usd eur rub cny try gbp aed kzt тенге курсовая разница")
+_CITY = _canon("г город kz kaz казахстан kazakhstan рк алматы almaty астана astana нур-султан nur sultan "
+               "шымкент shymkent караганда karaganda актобе aktobe атырау atyrau павлодар pavlodar")
+_FILLER = _CITY | _canon("филиал branch магазин точка store shop usd eur rub cny try gbp aed kzt тенге курсовая разница")
 # The category depends on the receipt, not on the merchant: banks, marketplaces, super-apps, payment services.
 _MULTI = _canon("kaspi каспи halyk халык freedom jusan forte bcc eurasian homebank ozon wildberries aliexpress temu "
-                "yandex яндекс glovo wolt choco arbuz mechta technodom sulpak onay paypal qiwi")
+                "yandex яндекс glovo wolt choco arbuz paypal qiwi")
 # Operations, not merchants: transfers to people, cash, top-ups, fees, refunds.
 _OPERATION = re.compile(r"^\s*(перевод|перечислен|пополнен|снятие|снят|выдача|банкомат|atm|cash|наличн|комисси|"
                         r"возврат|вознагражден|зарплат|transfer|p2p|withdraw|refund|fee)", re.IGNORECASE)
@@ -97,18 +98,37 @@ def key(merchant: str | None) -> str | None:
     legal = any(_latin(w) in _LEGAL for w in words)
     if not legal and (_PERSON.match(raw) or _PERSON_FULL.match(raw)):
         return None  # «Анна А.», «Иванов Иван Иванович»: a person, not a shop
-    out = []
+    out, kept = [], []
     for w in words:
-        if any(ch.isdigit() for ch in w) or len(w) < 2:
-            continue  # point number, «№12», initials
+        if w.isdigit() or len(w) < 2:
+            continue  # point number, «№12», initials («Tele2» keeps its digit: it is the name)
         c = _latin(w)
-        if c in _LEGAL or c in _FILLER:
-            continue
         if c in _MULTI:
             return None
-        out.append(c)
+        if c in _LEGAL:
+            continue
+        kept.append(c)
+        if c not in _FILLER:
+            out.append(c)
+    if len(" ".join(out)) < 3:
+        out = [c for c in kept if c in _CITY or c not in _FILLER]  # «Алматы Су»: the city is part of the name
     k = " ".join(out)[:120]
     return k if len(k) >= 3 else None
+
+
+# ---- seed: the keyword list and the well-known merchants of Kazakhstan (catalog.MERCHANT_SEED)
+def _seed() -> dict[str, str]:
+    """Merchant key -> category before anyone voted. A key two categories claim is left out."""
+    found: dict[str, set[str]] = {}
+    names = [(n, c) for n, c in KEYWORDS if c in VOTABLE]
+    names += [(n, c) for c, group in MERCHANT_SEED.items() for n in group]
+    for name, cat in names:
+        if (k := key(name)) is not None:
+            found.setdefault(k, set()).add(cat)
+    return {k: next(iter(cats)) for k, cats in found.items() if len(cats) == 1}
+
+
+SEED = _seed()
 
 
 # ---- votes
@@ -128,7 +148,9 @@ def record(db: Session, user: User, t: Transaction) -> None:
     if k is None or not _votes_for(t):
         return
     mine = db.scalar(select(MerchantVote).where(MerchantVote.user_id == user.id, MerchantVote.key == k))
-    if not _may_vote(user) or t.category_id not in VOTABLE:
+    if not _may_vote(user) or t.category_id not in VOTABLE or _borrowed(db, user, k) == t.category_id:
+        # a category taken from the hint is the crowd's answer, not the person's: it does not vote, and it replaces
+        # what the person said before (the registry never feeds itself)
         if mine is not None:
             db.delete(mine)
             db.flush()
@@ -144,6 +166,13 @@ def record(db: Session, user: User, t: Transaction) -> None:
     mine.weight_milli = _weight(db, user, now)
     db.flush()
     rebuild(db, k)
+
+
+def _borrowed(db: Session, user: User, k: str) -> str | None:
+    """The category this person took from the hint for the merchant («Принять»), if they did."""
+    return db.scalar(select(MerchantHintDismissal.category_id).where(
+        MerchantHintDismissal.user_id == user.id, MerchantHintDismissal.key == k,
+        MerchantHintDismissal.accepted.is_(True)))
 
 
 def _weight(db: Session, user: User, now: datetime) -> int:
@@ -179,22 +208,36 @@ def forget(db: Session, user: User) -> None:
 @dataclass(frozen=True)
 class Hint:
     category_id: str
-    share: float  # of the leader, rounded to 10 %
+    share: float | None  # people: share of the leader, rounded to 10 %; catalog: None (nobody's share)
+    basis: str = "people"  # people (enough people agree) | catalog (the seed, people do not disagree)
+
+
+def _top(rows: list[tuple[str, int]]) -> tuple[str, float] | None:
+    total = sum(w for _, w in rows)
+    if total < MIN_WEIGHT * FULL:
+        return None
+    by_cat: dict[str, int] = {}
+    for cat, w in rows:
+        by_cat[cat] = by_cat.get(cat, 0) + w
+    cat, top = max(by_cat.items(), key=lambda r: (r[1], r[0]))
+    return (cat, top / total) if top >= MIN_SHARE * total else None
 
 
 def leader(db: Session, keys: set[str]) -> dict[str, Hint]:
-    """Merchant key -> hint, only where enough people agree."""
+    """Merchant key -> hint. People decide when enough of them agree; until then the seed counts as five votes,
+    so a seeded merchant has a hint at once and enough people who disagree take it away."""
     by_key: dict[str, list[tuple[str, int]]] = {}
     if keys:
         for k, cat, w in db.execute(select(MerchantRegistry.key, MerchantRegistry.category_id,
                                            MerchantRegistry.weight_milli).where(MerchantRegistry.key.in_(keys))):
             by_key.setdefault(k, []).append((cat, w))
     out = {}
-    for k, rows in by_key.items():
-        total = sum(w for _, w in rows)
-        cat, top = max(rows, key=lambda r: (r[1], r[0]))
-        if total >= MIN_WEIGHT * FULL and top >= MIN_SHARE * total:
-            out[k] = Hint(cat, round(top / total, 1))
+    for k in keys:
+        rows = by_key.get(k, [])
+        if (people := _top(rows)) is not None:
+            out[k] = Hint(people[0], round(people[1], 1))
+        elif k in SEED and (mixed := _top(rows + [(SEED[k], int(MIN_WEIGHT * FULL))])) is not None:
+            out[k] = Hint(mixed[0], None, "catalog")
     return out
 
 
@@ -206,7 +249,8 @@ def for_transactions(db: Session, user: User, txs) -> dict[int, Hint]:
     keys = {t.id: k for t in waiting if (k := key(t.merchant)) is not None}
     if not keys:
         return {}
-    gone = set(db.scalars(select(MerchantHintDismissal.key).where(MerchantHintDismissal.user_id == user.id)))
+    gone = set(db.scalars(select(MerchantHintDismissal.key).where(MerchantHintDismissal.user_id == user.id,
+                                                                  MerchantHintDismissal.accepted.is_(False))))
     own_rules = set(db.scalars(select(MerchantRule.merchant).where(MerchantRule.user_id == user.id)))
     hidden = set(db.scalars(select(CategoryPref.category_id).where(CategoryPref.user_id == user.id,
                                                                    CategoryPref.hidden.is_(True))))
@@ -219,11 +263,17 @@ def for_transactions(db: Session, user: User, txs) -> dict[int, Hint]:
     return out
 
 
-def dismiss(db: Session, user: User, t: Transaction) -> None:
-    """«Не то»: this person does not see the hint for this merchant again. Their own vote is not touched."""
+def answer(db: Session, user: User, t: Transaction, hint: Hint | None) -> None:
+    """The person's answer to the hint of an operation's merchant.
+    hint given («Принять»): remembered as borrowed, so this category is never the person's vote for the merchant
+    (also through «Применить ко всем»); None («Не то»): the hint is not shown to this person again."""
     k = key(t.merchant)
-    if k is None or db.scalar(select(MerchantHintDismissal.id).where(MerchantHintDismissal.user_id == user.id,
-                                                                     MerchantHintDismissal.key == k)):
+    if k is None:
         return
-    db.add(MerchantHintDismissal(user_id=user.id, key=k))
+    row = db.scalar(select(MerchantHintDismissal).where(MerchantHintDismissal.user_id == user.id,
+                                                        MerchantHintDismissal.key == k))
+    if row is None:
+        row = MerchantHintDismissal(user_id=user.id, key=k)
+        db.add(row)
+    row.accepted, row.category_id = hint is not None, hint.category_id if hint else None
     db.flush()

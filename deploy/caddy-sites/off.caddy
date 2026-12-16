@@ -1,0 +1,1 @@
+# Nothing: the main gateway serves only the main domain. STAGE_HOST in the server .env switches to stage.caddy.

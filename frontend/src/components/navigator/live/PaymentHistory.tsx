@@ -11,6 +11,7 @@ import { money } from "../model";
 import { FormError, Shell } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import { IconAction } from "./IconAction";
+import { Select } from "@/components/ui/select";
 
 const t = ru.paidMarks;
 const OPEN: PaymentStatus[] = ["unpaid", "partial", "unknown"];
@@ -38,8 +39,9 @@ export function MarkPaidButton({ o, notify }: { o: Obligation; notify: (m: strin
         label={marked ? t.unmark : t.mark}
         tip={marked ? ru.paymentIcons.unmarkTip : ru.paymentIcons.markTip}
         disabled={save.isPending}
-        onClick={() =>
-          (marked || confirmed(t.confirm(o.name))) && save.mutate({ id: o.id, month, paid: !marked })
+        onClick={async () =>
+          (marked || (await confirmed(t.confirm(o.name)))) &&
+          save.mutate({ id: o.id, month, paid: !marked })
         }
       />
       <FormError error={save.error} />
@@ -84,13 +86,13 @@ function History({
     <div className="nav-form">
       <label className="nav-field">
         {t.months}
-        <select value={months} onChange={(e) => setMonths(Number(e.target.value))}>
+        <Select value={months} onChange={(e) => setMonths(Number(e.target.value))}>
           {[3, 6, 12, 24].map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="nav-checkbox">
         <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />

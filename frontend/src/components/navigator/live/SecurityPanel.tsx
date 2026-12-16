@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { changePassword, signOut } from "@/lib/auth";
 import { Panel } from "../shared";
 import { FormError } from "./forms";
 import { confirmed } from "./hooks";
-import { SharingPanel } from "./SharingPanel";
 import { SessionsPanel } from "./SessionsPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 
@@ -32,8 +31,9 @@ export function SecurityPanel({ email }: { email: string }) {
   const removeAccount = useMutation({ mutationFn: api.deleteAccount, onSuccess: leave });
   return (
     <section id="security" aria-labelledby="security-title" className="nav-security">
-      <h2 id="security-title" className="nav-section-title">
-        <ShieldCheck size={20} aria-hidden="true" /> {t.securityTitle}
+      {/* the tab above already says it: kept for screen readers */}
+      <h2 id="security-title" className="sr-only">
+        {t.securityTitle}
       </h2>
       <Panel title={t.signInTitle}>
         <p className="nav-small">{t.signInText}</p>
@@ -53,12 +53,12 @@ export function SecurityPanel({ email }: { email: string }) {
           <form
             className="nav-form"
             key={form}
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const current = String(f.get("current"));
               if (form === "password") password.mutate({ current, next: String(f.get("next")) });
-              else if (confirmed(t.deleteConfirm)) removeAccount.mutate(current);
+              else if (await confirmed(t.deleteConfirm)) removeAccount.mutate(current);
             }}
           >
             {form === "delete" && <p className="nav-small">{t.deleteText}</p>}
@@ -97,7 +97,8 @@ export function SecurityPanel({ email }: { email: string }) {
         <FormError error={password.error || removeAccount.error} />
       </Panel>
       <SessionsPanel />
-      <SharingPanel />
+      {/* «Доступ наблюдателям» is hidden from the profile (2026-12-16). The server, the observer role and the page stay;
+          to offer it again, render <SharingPanel /> from "./SharingPanel" here. */}
       <PrivacyPanel email={email} />
       <Panel title={t.dangerTitle}>
         <p className="nav-small">{t.deleteText}</p>

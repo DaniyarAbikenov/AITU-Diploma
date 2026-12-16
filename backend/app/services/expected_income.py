@@ -1,4 +1,5 @@
 """Income the engines count on: confirmed payouts in full, the rest discounted (see app/engine/income_model.py)."""
+from dataclasses import replace
 from datetime import date, timedelta
 
 from sqlalchemy import select
@@ -20,14 +21,29 @@ def _next_occurrence(on: date, as_of: date) -> date:
     return on
 
 
+MONTHS_AHEAD = 24
+
+
+def _payout(db: Session, i: IncomeSource, month: str) -> Payout:
+    return monthly_payout(i.name, pm.inc_minor(db, i, month) / 100, i.day_of_month, i.confirmed, i.detected,
+                          pm.inc_low(db, i, month) / 100 if i.amount_min_minor else None,
+                          pm.inc_high(db, i, month) / 100 if i.amount_max_minor else None, i.currency or "KZT")
+
+
 def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[Payout]:
     """Monthly sources (rejected ones excluded) and planned one-off or yearly incomes due within the horizon."""
     from app.routers.planned import out
 
-    res = [monthly_payout(i.name, pm.inc_minor(db, i) / 100, i.day_of_month, i.confirmed, i.detected,
-                          pm.inc_low(db, i) / 100 if i.amount_min_minor else None,
-                          pm.inc_high(db, i) / 100 if i.amount_max_minor else None, i.currency or "KZT")
-           for i in db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id, IncomeSource.rejected.is_(False)))]
+    months = [f"{y}-{m + 1:02d}" for y, m in (divmod(as_of.year * 12 + as_of.month - 1 + k, 12) for k in range(MONTHS_AHEAD))]
+    res = []
+    for i in db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id, IncomeSource.rejected.is_(False))):
+        if not i.varies:
+            res.append(_payout(db, i, months[0]))
+            continue
+        by_month = {m: _payout(db, i, m) for m in months if i.pays_in(m)}
+        if by_month:  # a source that has ended pays nothing more
+            first = next(iter(by_month.values()))
+            res.append(replace(first, schedule={m: (p.lo, p.hi) for m, p in by_month.items()}))
     until = as_of + timedelta(days=horizon_days)
     for p in db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == user.id, PlannedPayment.direction == "income",
                                                      PlannedPayment.cancelled.is_(False))):

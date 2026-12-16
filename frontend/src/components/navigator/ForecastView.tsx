@@ -1,6 +1,6 @@
 import { Chart, baseAxis } from "@/components/charts";
 import { EstimateNote } from "@/components/kit";
-import { DEMO_DATE, NAV_MODEL, projectNavigator, type NavigatorState } from "@/lib/navigator";
+import { DEMO_DATE, projectNavigator, type NavigatorState } from "@/lib/navigator";
 import { compact, money } from "./model";
 
 export function ForecastView({
@@ -93,7 +93,7 @@ export function ForecastView({
         Диапазон: {money(last.low)}–{money(last.high)}. Расходы ±20%; это анализ чувствительности, а
         не вероятность результата.
       </p>
-      <EstimateNote asOf={DEMO_DATE} model={NAV_MODEL} />
+      <EstimateNote asOf={DEMO_DATE} />
     </>
   );
 }

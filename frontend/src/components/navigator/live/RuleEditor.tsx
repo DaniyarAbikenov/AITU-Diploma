@@ -12,6 +12,8 @@ import type {
 import { ru } from "@/i18n/ru";
 import type { RuleState } from "./rule-state";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Select } from "@/components/ui/select";
+import { NumberInput } from "@/components/ui/number-input";
 
 const t = ru.rules;
 const KINDS: RuleKind[] = ["per_day", "percent_income", "percent_of", "fixed_plus", "formula"];
@@ -103,7 +105,7 @@ export function RuleEditor({
           </div>
           <label className="nav-field">
             {t.kind}
-            <select
+            <Select
               value={rule.kind}
               onChange={(e) =>
                 set({ kind: e.target.value as RuleKind, params: {}, expression: null })
@@ -114,14 +116,13 @@ export function RuleEditor({
                   {t.kinds[k]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {rule.kind === "per_day" && (
             <>
               <label className="nav-field">
                 {t.perDay}
                 <MoneyInput
-                 
                   min={0}
                   step={1}
                   value={rule.params.perDay ?? ""}
@@ -130,21 +131,20 @@ export function RuleEditor({
               </label>
               <label className="nav-field">
                 {t.days}
-                <select
+                <Select
                   value={String(rule.params.days ?? "month")}
                   onChange={(e) => param("days", e.target.value)}
                 >
                   <option value="month">{t.daysMonth}</option>
                   <option value="left">{t.daysLeft}</option>
-                </select>
+                </Select>
               </label>
             </>
           )}
           {(rule.kind === "percent_income" || rule.kind === "percent_of") && (
             <label className="nav-field">
               {t.percent}
-              <input
-                type="number"
+              <NumberInput
                 min={0}
                 max={100}
                 step={0.01}
@@ -157,7 +157,7 @@ export function RuleEditor({
             <>
               <label className="nav-field">
                 {t.base}
-                <select
+                <Select
                   value={String(rule.params.base ?? "income_min")}
                   onChange={(e) => param("base", e.target.value)}
                 >
@@ -166,7 +166,7 @@ export function RuleEditor({
                       {v}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <p className="nav-small">{t.percentNote}</p>
             </>
@@ -174,7 +174,7 @@ export function RuleEditor({
           {rule.kind === "percent_of" && (
             <label className="nav-field">
               {t.ref}
-              <select
+              <Select
                 value={String(rule.params.ref ?? "")}
                 onChange={(e) => param("ref", e.target.value)}
               >
@@ -184,7 +184,7 @@ export function RuleEditor({
                     {r.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           {rule.kind === "fixed_plus" && (
@@ -192,7 +192,6 @@ export function RuleEditor({
               <label className="nav-field">
                 {t.fixedPart}
                 <MoneyInput
-                 
                   min={0}
                   step={1}
                   value={rule.params.fixed ?? ""}

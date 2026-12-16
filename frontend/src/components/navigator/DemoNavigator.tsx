@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Compass, Plus } from "lucide-react";
 import { ru } from "@/i18n/ru";
+import { askConfirm } from "@/components/ui/confirm-dialog";
 import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { navMetrics, type NavigatorAction, type NavigatorState } from "@/lib/navigator";
@@ -11,6 +12,7 @@ import { DayOutlet } from "./screens/DayDialog";
 import { ReactionLayer } from "./screens/ReactionLayer";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
+import { MoreScreen } from "./MoreScreen";
 import { type Modal, type Tab } from "./model";
 import { useUrlTab } from "./url-state";
 import { FaqTab } from "./FaqTab";
@@ -107,8 +109,9 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           <p role="alert">{query.error?.message}</p>
           <button onClick={() => query.refetch()}>Повторить</button>
           <button
-            onClick={() => {
-              if (window.confirm("Сбросить сохранённые данные только этого демо?")) reset.mutate();
+            onClick={async () => {
+              if (await askConfirm("Сбросить сохранённые данные только этого демо?"))
+                reset.mutate();
             }}
           >
             Восстановить демоданные
@@ -127,6 +130,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       tab={tab}
       go={go}
       name={s.name}
+      plus={{ manual: () => open({ type: "transaction" }) }}
       action={
         <button className="nav-primary" onClick={() => open({ type: "transaction" })}>
           <Plus size={18} /> <span className="nav-action-text">Добавить операцию</span>
@@ -140,7 +144,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
           </p>
         )
       }
-      footer={ru.footer.demo}
       overlay={
         <>
           {toast && (
@@ -208,6 +211,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       )}
       {tab === "profile" && <ProfileTab {...props} />}
       {tab === "faq" && <FaqTab />}
+      {tab === "more" && <MoreScreen name={s.name} mode="demo" onMode={onMode} go={go} />}
       {tab === "payments" && (
         <div className="nav-panel">
           <p>{ru.demoOnlyLive}</p>

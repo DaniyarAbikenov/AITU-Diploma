@@ -4,6 +4,7 @@ import { accounts, db } from "@/api/mock";
 import { todayIn } from "@/lib/safe-to-spend";
 import { dialog, open, openPayments, planNav, resetLiveCrudBeforeEach } from "@/test/live-crud";
 import { showMonth } from "@/lib/date-input";
+import { choose, optionTexts } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -19,17 +20,17 @@ describe("obligations and planned items", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
     const d = within(dialog());
     const kind = d.getByLabelText("Тип");
-    expect(Array.from((kind as HTMLSelectElement).options).map((o) => o.text)).toContain("Налоги");
+    expect(optionTexts(kind)).toContain("Налоги");
     const rate = () => d.queryByLabelText("Ставка по долгу, % в год (если известна)");
     const debt = () => d.queryByLabelText("Остаток долга, ₸ (если известен)");
-    fireEvent.change(kind, { target: { value: "rent" } });
+    choose(kind, "rent");
     expect([rate(), debt()]).toEqual([null, null]);
-    fireEvent.change(kind, { target: { value: "installment" } });
+    choose(kind, "installment");
     expect([rate(), debt() === null]).toEqual([null, false]);
-    fireEvent.change(kind, { target: { value: "credit" } });
+    choose(kind, "credit");
     expect(rate()).not.toBeNull();
     expect(debt()).not.toBeNull();
-    fireEvent.change(kind, { target: { value: "utility" } });
+    choose(kind, "utility");
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "ЖКУ" } });
     fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));
     fireEvent.click(d.getByRole("button", { name: "Добавить часть" }));
@@ -109,10 +110,10 @@ describe("obligations and planned items", () => {
   });
   it("leads from the month plan to the one list of payments", async () => {
     await open("План");
-    const block = await screen.findByRole("region", { name: "Обязательные расходы" });
-    expect(within(block).getByText(/Появился новый кредит/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Изменить сумму" })).toBeNull();
-    fireEvent.click(within(block).getByRole("button", { name: "Платежи и доходы" }));
+    // no second entry point on the month: the list is the «Платежи и доходы» section of the plan
+    expect(screen.queryByRole("region", { name: "Обязательные расходы" })).toBeNull();
+    const views = await screen.findAllByRole("button", { name: "Платежи и доходы" });
+    fireEvent.click(views[0]);
     expect(screen.getAllByRole("button", { name: "Изменить сумму" }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Добавить платёж" })[0]);
     // the field shows the month day-first, «12.2026»
@@ -217,6 +218,15 @@ describe("obligations and planned items", () => {
       name: "Копилка",
       currency: "KZT",
       balance: 0,
+      kind: "deposit",
+      confirmed: true,
+    });
+    accounts.push({
+      id: "sav2",
+      bank: "Halyk Bank",
+      name: "Накопительный",
+      currency: "KZT",
+      balance: 0,
       kind: "savings",
       confirmed: true,
     });
@@ -225,6 +235,15 @@ describe("obligations and planned items", () => {
       await screen.findByLabelText("Пополнения этого счёта считать тратой: Копилка", {}, slow),
     );
     await waitFor(() => expect(accounts.find((a) => a.id === "sav1")?.countTopups).toBe(true));
+    // «Заморозка» is offered on every account, a «накопительный» one included
+    expect(screen.getAllByRole("button", { name: "Заморозка" }).length).toBeGreaterThanOrEqual(
+      accounts.length,
+    );
+    // a «накопительный» account has no choice: it says what happens
+    expect(screen.getByText("Пополнения этого счёта считаются тратой")).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Пополнения этого счёта считать тратой: Накопительный"),
+    ).toBeNull();
     fireEvent.change(screen.getByLabelText("Маска пополнения"), {
       target: { value: "отбасы*депозит" },
     });
@@ -232,10 +251,11 @@ describe("obligations and planned items", () => {
     expect(await screen.findByText("отбасы*депозит", {}, slow)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Удалить маску" }));
     await waitFor(() => expect(screen.queryByText("отбасы*депозит")).not.toBeInTheDocument(), slow);
-    accounts.splice(
-      accounts.findIndex((a) => a.id === "sav1"),
-      1,
-    );
+    for (const id of ["sav1", "sav2"])
+      accounts.splice(
+        accounts.findIndex((a) => a.id === id),
+        1,
+      );
   }, 20_000);
   it("marks a payment paid by hand and finds unpaid payments of past months", async () => {
     const slow = { timeout: 4000 };

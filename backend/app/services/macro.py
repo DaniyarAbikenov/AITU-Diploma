@@ -65,32 +65,48 @@ def overview(db: Session, ctx: Context) -> list[dict]:
     return out
 
 
+# money that leaves an account without buying anything priced: it is not part of what inflation is measured on
+_NOT_CONSUMPTION = {"credit", "savings", "transfers", "income"}
+
+
 def personal_inflation(db: Session, ctx: Context, model_version: str) -> dict:
-    """Weights = shares of the user's consumption spending over the last 90 days (excluding transfers, loan
-    payments and unclassified spend); inflation per category group from the CPI series."""
+    """Weights = shares of the user's consumption spending over the last 90 days (without transfers, savings and loan
+    payments); inflation per category group from the price series. `coverage` says which part of that spending has a
+    price group; the rest (unsorted, or a category without a series) is left out and `uncategorized` of it can be
+    sorted by the person. Without spending there is no personal figure: the national one is never shown in its place."""
     from datetime import timedelta
 
     start = ctx.as_of - timedelta(days=90)
     cats = {c.id: c for c in db.scalars(select(Category))}
     spend: dict[str, float] = {}
+    left_out = uncategorized = 0.0
     for t in ctx.txs:
+        if not start <= t.on <= ctx.as_of or t.category in _NOT_CONSUMPTION or (t.kind or "").startswith("transfer"):
+            continue
+        amount = t.spent  # a refund takes its part back
         c = cats.get(t.category)
-        if t.amount < 0 and start <= t.on <= ctx.as_of and c and c.cpi_group:
-            spend[t.category] = spend.get(t.category, 0.0) - t.amount
+        if c and c.cpi_group:
+            spend[t.category] = spend.get(t.category, 0.0) + amount
+        else:
+            left_out += amount
+            if t.category in (None, "other"):
+                uncategorized += amount
+    spend = {cid: amount for cid, amount in spend.items() if amount > 0}
     total = sum(spend.values())
     official = (_series(db, "cpi", 1) or [ctx.cpi_now])[-1]
     contributions, personal = [], 0.0
-    if total > 0:
-        for cid, amount in spend.items():
-            group = (_series(db, cats[cid].cpi_group, 1) or [official])[-1]
-            pp = amount / total * group
-            personal += pp
-            contributions.append({"category": ctx.cat_names.get(cid, cats[cid].name), "pp": round(pp, 1)})
-        contributions.sort(key=lambda c: -c["pp"])
-    else:
-        personal = official
-    return {"as_of": ctx.as_of.isoformat(), "model_version": model_version, "personal": round(personal / 100, 4),
-            "official": round(official / 100, 4), "contributions": contributions}
+    for cid, amount in spend.items():
+        rate = (_series(db, cats[cid].cpi_group, 1) or [official])[-1]
+        share = amount / total
+        personal += share * rate
+        contributions.append({"category": ctx.cat_names.get(cid, cats[cid].name), "categoryId": cid,
+                              "share": round(share, 4), "rate": round(rate, 1), "pp": round(share * rate, 1)})
+    contributions.sort(key=lambda c: -c["pp"])
+    known = total + max(left_out, 0.0)
+    return {"as_of": ctx.as_of.isoformat(), "model_version": model_version,
+            "personal": round(personal / 100, 4) if total else None, "official": round(official / 100, 4),
+            "coverage": round(total / known, 4) if total else 0.0,
+            "uncategorizedMinor": max(round(uncategorized * 100), 0), "contributions": contributions}
 
 
 def _city_key(name: str) -> str:

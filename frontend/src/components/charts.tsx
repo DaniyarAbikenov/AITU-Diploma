@@ -134,3 +134,35 @@ export function Sparkline({ data, height = 48, color }: { data: number[]; height
     })} />
   );
 }
+
+/** «Сравнить два варианта»: the most likely balance of each on one time line. `high` is the second variant at the
+ * other end of an exchange rate range. */
+export function CompareChart({ names, a, b, high, height = 260, onDay }: {
+  names: [string, string]; a: BalancePoint[]; b: BalancePoint[]; high?: BalancePoint[]; height?: number; onDay?: (date: string) => void;
+}) {
+  const end = a[a.length - 1];
+  return (
+    <Chart
+      height={height}
+      onIndex={onDay && ((i) => a[i] && onDay(a[i].date))}
+      label={`Остаток до ${end?.date}: «${names[0]}» ${formatMoneyShort(end?.p50 ?? 0)}, «${names[1]}» ${formatMoneyShort(b[b.length - 1]?.p50 ?? 0)}.`}
+      option={(p) => {
+        const line = (name: string, points: BalancePoint[], color: string, dashed: boolean, width: number) => ({
+          type: "line" as const, name, symbol: "none", data: points.map((d) => d.p50), lineStyle: { color, width, type: dashed ? ("dashed" as const) : ("solid" as const) }, itemStyle: { color },
+        });
+        return {
+          ...baseAxis(p),
+          tooltip: { ...baseAxis(p).tooltip, valueFormatter: (v: unknown) => formatMoneyShort(Number(v)) },
+          xAxis: { type: "category", data: a.map((d) => formatDayShort(d.date)), boundaryGap: false, axisLine: { lineStyle: { color: p.border } }, axisTick: { show: false }, axisLabel: { interval: Math.ceil(a.length / 6) } },
+          yAxis: { type: "value", splitLine: { lineStyle: { color: p.border, type: "dashed" } }, axisLabel: { formatter: (v: number) => formatMoneyShort(v).replace(" ₸", "") } },
+          series: [
+            line(names[0], a, p["muted-foreground"], true, 2),
+            line(names[1], b, p.primary, false, 2.5),
+            ...(high ? [line(`${names[1]}, курс выше`, high, p.primary, true, 1.5)] : []),
+            { type: "line" as const, data: [], markLine: { silent: true, symbol: "none", lineStyle: { color: p.risk, type: "solid" as const, width: 1 }, label: { formatter: "0 ₸", color: p.risk }, data: [{ yAxis: 0 }] } },
+          ],
+        };
+      }}
+    />
+  );
+}

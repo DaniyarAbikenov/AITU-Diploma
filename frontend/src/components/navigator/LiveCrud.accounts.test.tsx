@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
 import { dialog, open, planNav, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { choose } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -21,7 +22,7 @@ describe("foreign-currency accounts", () => {
     });
     fireEvent.change(screen.getByLabelText("Название счёта"), { target: { value: "Долларовый" } });
     const form = screen.getByLabelText("Название счёта").closest("form")!;
-    fireEvent.change(within(form).getByLabelText("Валюта счёта"), { target: { value: "USD" } });
+    choose(within(form).getByLabelText("Валюта счёта"), "USD");
     fireEvent.change(within(form).getByLabelText("Сумма (в валюте счёта)"), {
       target: { value: "1000" },
     });
@@ -144,7 +145,7 @@ describe("deleting an account", () => {
       const had = db.transactions.filter((t) => t.accountId === to.id).length;
       const { d } = await removeFirst();
       fireEvent.click(d.getByLabelText("Перенести на другой счёт"));
-      fireEvent.change(d.getByLabelText("Перенести на счёт"), { target: { value: to.id } });
+      choose(d.getByLabelText("Перенести на счёт"), to.id);
       fireEvent.click(d.getByRole("button", { name: "Удалить счёт" }));
       await waitFor(() => expect(accounts.some((a) => a.id === from.id)).toBe(false));
       expect(db.transactions.filter((t) => t.accountId === to.id)).toHaveLength(had + n);
@@ -182,7 +183,7 @@ describe("transfers between own accounts", () => {
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
-    fireEvent.change(d.getByLabelText("Тип"), { target: { value: "transfer_own" } });
+    choose(d.getByLabelText("Тип"), "transfer_own");
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "50000" } });
     const spy = vi.spyOn(api, "createTransfer");
     const save = d.getByRole("button", { name: "Сохранить" });
@@ -208,7 +209,7 @@ describe("statement import", () => {
     expect(await screen.findByText("Проверьте перед загрузкой")).toBeInTheDocument();
     expect(screen.getByText(/подобран по названию/)).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled(); // nothing is written by the preview
-    fireEvent.change(screen.getByLabelText("Это счёт"), { target: { value: "new" } });
+    choose(screen.getByLabelText("Это счёт"), "new");
     fireEvent.click(screen.getByRole("button", { name: "Загрузить в выбранный счёт" }));
     // no bank is sent: the server detects it from the file
     await waitFor(() => expect(spy).toHaveBeenCalledWith("", expect.any(File), "new"));
@@ -226,7 +227,7 @@ describe("statement import", () => {
     expect(await screen.findByRole("button", { name: "Загрузить все (2)" })).toBeInTheDocument();
     expect(preview).toHaveBeenCalledTimes(2);
     expect(screen.getAllByLabelText("Это счёт")).toHaveLength(2);
-    fireEvent.change(screen.getAllByLabelText("Это счёт")[1], { target: { value: "new" } });
+    choose(screen.getAllByLabelText("Это счёт")[1], "new");
     expect(spy).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Загрузить все (2)" }));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));

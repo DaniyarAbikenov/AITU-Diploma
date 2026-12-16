@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import select
 
+from app.services import savings_start, subcategories
 from app.core.errors import ApiError
 from app.core.money import to_major
 from app.insights.snapshot import Snapshot
@@ -99,6 +100,10 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
                                                          IncomeAllocation.status == "confirmed")):
         held += [item(x["name"], x["amountMinor"], note="часть выплаты, отложенная вами",
                       to=ref("transaction", r.transaction_id)) for x in r.items]
+    end = st.until
+    held += [item(f"Копилка «{f.name}»", f.still_this_month_minor,
+                  note=f"взнос этого месяца на платёж {f.due.strftime('%d.%m.%Y')}", to=ref("goal", f.goal_id))
+             for f in s.sinking_funds if f.due > end and f.still_this_month_minor]
 
     payments = [item(p.name, p.amount_minor, p.due, to=_own_ref(*p.ref.split("_", 1)) if "_" in p.ref else None)
                 for p in st.payments]
@@ -323,5 +328,35 @@ def asset_net(s: Snapshot, ref_id: str | None) -> Trace:
     return Trace(money(it.net_minor()), inputs=inputs, steps=steps, notes=notes, subject=a.name)
 
 
-BUILDERS = {"safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
+SUB_SOURCES = {"data": "по данным", "answers": "по вашим ответам", "typical": "типично, без ваших ответов"}
+
+
+def subcategory_breakdown(s: Snapshot, ref_id: str | None) -> Trace:
+    """Reads services/subcategories.breakdown, the same figures as the category window."""
+    if ref_id is None:
+        raise ApiError(422, "Не указана категория")
+    b = subcategories.breakdown(s.db, s.user, ref_id)
+    inputs = [line(x["sub_id"], x["label"], "info", x["amount_minor"],
+                   note=f"{SUB_SOURCES[x['source']]}; операций с известным местом: {x['fact_ops']}") for x in b["lines"]]
+    steps = [step("Расходы категории в месяц", b["monthly_minor"],
+                  expr=f"среднее за {b['months']} мес., операций {b['ops']}")]
+    notes = ["Оценка, а не чек: суммы приблизительные."]
+    if b["unknown_ops"]:
+        notes.append(f"Операций без известного места: {b['unknown_ops']}, они разделены по вероятности.")
+    return Trace(money(b["monthly_minor"]), inputs=inputs, steps=steps, notes=notes)
+
+
+def savings_potential(s: Snapshot, _: str | None) -> Trace:
+    """The lines of services/savings_start.overview, the same figures as the screen."""
+    data = savings_start.overview(s)
+    if data["potential"] is None:
+        return Trace(None, "money", ("operations",))
+    inputs = [line(str(i), x["name"], "plus", round(x["part"] * 100), note=f"в месяц {num(round(x['monthly'] * 100))}")
+              for i, x in enumerate(data["potentialLines"])]
+    return Trace(money(round(data["potential"] * 100)), inputs=inputs,
+                 notes=[f"По тратам за {data['months']} мес. Из мест берётся {round(data['cutShare'] * 100)}%, "
+                        "подписки целиком. Сумма округлена до тысячи."])
+
+
+BUILDERS = {"savings_potential": savings_potential, "subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
             "goal_required": goal_required, "cushion_months": cushion_months, "asset_net": asset_net}

@@ -1,10 +1,10 @@
-import { enteredAmount, todayIn } from "@/lib/safe-to-spend";
+import { enteredAmount, todayIn, daysBetween } from "@/lib/safe-to-spend";
 // In-memory mock backend with deterministic fixtures. Used when VITE_API_MODE !== "real".
 import { maskTooShort, matchesMask } from "@/lib/match-mask";
 import type {
   Account, AccountDeleteChoice, AccountDeleteResult, AccountUsage, BalancePoint, Category, ContributionIn, CityPrice, DashboardSummary, DtiPoint, Goal, GoalPatch, GoalProjection, ImportReport, IncomeSource,
   Insight, MacroIndicator, MerchantRule, LinkCandidates, SavingsMask, PaymentHistoryMonth, MatchPreview, MonthEndForecast, BalanceForecast, Obligation, ObligationPayment, ObligationsCalendar, PersonalInflation,
-  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, Ideas, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, SpendStrategies, SpendStrategyId, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
+  Resilience, SavedScenario, ScenarioPreset, ScenarioResult, Shock, Transaction, User, AccountIn, TxKind, TxQuery, Decision, Comparison, ImportPreview, SmartCard, InsightSettings, DailyNeed, DailyNeedIn, MoneyPlan, SpendStrategies, SpendStrategyId, AllocationRule, IncomeAllocations, PlanBasis, RuleIn, RuleInfo, RulePreview, Rates, TransactionIn, TransferIn, TransferPairIn, TransactionPatch, PlannedPayment, PlannedIn, PlannedPatch, SettleIn, Asset, AssetIn, Capital, BankReport, ReportSection,
 } from "./types";
 import { mockMoney, mockTotals } from "./mock-money";
 
@@ -333,13 +333,14 @@ function fan(start: number, days: number, drift: number, vol: number, extra: (i:
 }
 
 const START_BALANCE = accounts.reduce((s, a) => s + a.balance, 0);
-/** Demo: the ideas are not computed (no forecast engine in the browser); the set equals the forecast. */
-export function ideas(days: number): Ideas {
+/** Demo: there is no forecast engine in the browser, so every variant equals the forecast. */
+export function compare(until: string, variants: number): Comparison {
+  const days = Math.max(7, Math.min(180, daysBetween(AS_OF, until)));
   const b = balance(days);
   const low = b.days.reduce((a, p) => (p.p50 < a.p50 ? p : a), b.days[0]);
   const end = b.days[b.days.length - 1];
-  const metrics = { firstNegative: null, minBalance: low.p50, minDate: low.date, endBalance: end.p50, pShortfall: 0, score: 60, runwayMonths: 1, dti: 0 };
-  return { as_of: b.as_of, model_version: b.model_version, base: metrics, result: metrics, each: [], loans: [], basePoints: b.days, points: b.days };
+  const result = { firstNegative: null, minBalance: low.p50, minDate: low.date, endBalance: end.p50, pShortfall: 0, score: 60, runwayMonths: 1, dti: 0 };
+  return { as_of: b.as_of, model_version: b.model_version, until, variants: Array.from({ length: variants }, () => ({ result, points: b.days, loans: [] })) };
 }
 
 export function balance(days: number): BalanceForecast {
@@ -444,8 +445,11 @@ export function macro(): MacroIndicator[] {
   ];
 }
 export function personalInflation(): PersonalInflation {
-  return { as_of: AS_OF, model_version: MODEL_VERSION, personal: 0.114, official: 0.087, contributions: [
-    { category: "Продукты", pp: 3.6 }, { category: "Аренда", pp: 3.1 }, { category: "Кафе и доставка", pp: 1.9 }, { category: "Транспорт", pp: 1.2 }, { category: "Покупки", pp: 0.9 }, { category: "Здоровье", pp: 0.5 }, { category: "Связь", pp: 0.2 },
+  const row = (category: string, categoryId: string, share: number, rate: number) =>
+    ({ category, categoryId, share, rate, pp: Math.round(share * rate * 10) / 10 });
+  return { as_of: AS_OF, model_version: MODEL_VERSION, personal: 0.091, official: 0.087, coverage: 0.72, uncategorizedMinor: 4_500_000, contributions: [
+    row("Продукты", "food", 0.4, 10.2), row("Жильё и ЖКУ", "housing", 0.25, 9.6), row("Кафе и доставка", "cafe", 0.14, 8.4), row("Транспорт", "transport", 0.1, 7.9),
+    row("Покупки", "shopping", 0.06, 6.5), row("Здоровье", "health", 0.03, 8.8), row("Подписки и сервисы", "subscriptions", 0.02, 8.4),
   ] };
 }
 export function cityPrices(city: string): CityPrice[] {
@@ -689,9 +693,9 @@ export function moneyPlan(): MoneyPlan {
   const s = mockMoney({ today: AS_OF, essentialExpenses: db.me.essentialExpenses, accounts, obligations: db.obligations, incomes: db.income, planned: db.planned, goals: db.goals });
   const perDay = db.needs.reduce((a, n) => a + (n.period === "day" ? n.amount : n.amount / 31), 0);
   return {
-    asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0, accounts: s.accounts,
+    asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0, accounts: s.accounts, liquidAccounts: s.liquidAccounts, protectedItems: [],
     plan: s.sts && { days: s.sts.days, until: s.sts.until, horizon: s.sts.horizon, committed: s.sts.committed, needs: perDay * s.sts.days,
-      safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit, payments: s.sts.payments.map((p) => ({ ...p, name: p.name ?? "" })) },
+      safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), limitDaily: s.sts.safeDaily, freeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit, payments: s.sts.payments.map((p) => ({ ...p, name: p.name ?? "" })) },
     // the mock has no day-by-day run: it reports no expected money
     expected: s.sts && { deficit: s.sts.deficit, items: [] },
     needs: db.needs.map((n) => ({ ...n, perDay: n.period === "day" ? n.amount : Math.round(n.amount / 31), perMonth: n.period === "day" ? n.amount * 31 : n.amount })), needToday: db.needs.length ? perDay : null, suggestedDaily: 8_000,
@@ -821,6 +825,18 @@ function linkGoal(g: Goal, accountId: string | null) {
     if (other) throw new Error(`Счёт «${a.name}» уже связан с целью «${other.name}». Один счёт — одна цель.`);
   }
   g.accountId = accountId;
+}
+/** PATCH /accounts/{id}: its own fields, and `goalId` for the account's side of the goal link. */
+export function updateAccount(id: string, patch: Partial<Account> & { goalId?: string | null }) {
+  const a = accounts.find((x) => x.id === id)!;
+  const { goalId, ...fields } = patch;
+  Object.assign(a, fields);
+  if (goalId !== undefined) {
+    for (const g of db.goals) if (g.accountId === id && g.id !== goalId) linkGoal(g, null);
+    const chosen = db.goals.find((g) => g.id === goalId);
+    if (chosen) linkGoal(chosen, id);
+  }
+  return a;
 }
 export function addGoal(input: Omit<Goal, "id">) {
   const g: Goal = { ...input, id: "g" + Date.now(), accountId: null };
@@ -979,11 +995,16 @@ const PATH_STATIONS = [
 ];
 const pathAwards = new Map<string, number>();
 let pathHidden = false;
+/** The mock knows one daily action: the visit. */
+let pathVisited = false;
 export function pathState(): import("./types").PathState {
-  const total = [...pathAwards.values()].reduce((a, b) => a + b, 0);
+  const todayXp = pathVisited ? 1 : 0;
+  const total = [...pathAwards.values()].reduce((a, b) => a + b, 0) + todayXp;
   const current = PATH_STATIONS.find((s) => !pathAwards.has(s.id))?.id ?? null;
   return {
     xp: total, level: 1 + Math.floor(total / 50), levelXp: total % 50, levelSize: 50, current, companionHidden: pathHidden, model: "path-1",
+    today: [{ id: "visit", label: "Заглянули", xp: 1, done: pathVisited }, { id: "ops", label: "Внесли трату или выписку", xp: 3, done: false }],
+    todayXp, capXp: 10, yesterday: [],
     stations: PATH_STATIONS.map((s) => ({ ...s, status: pathAwards.has(s.id) ? "done" : s.id === current ? "current" : "ahead", doneOn: pathAwards.has(s.id) ? AS_OF : null })),
   };
 }
@@ -992,7 +1013,12 @@ export function pathSync(): import("./types").PathSync {
   const met: Record<string, boolean> = { accounts: accounts.some((a) => a.confirmed), reserve: (cushion().monthsCash ?? 0) >= 1 };
   for (const s of PATH_STATIONS) if (met[s.id] && !pathAwards.has(s.id)) { pathAwards.set(s.id, s.xp); fresh.push({ id: s.id, label: s.label, xp: s.xp }); }
   const now = pathState();
-  return { ...now, new: fresh, levelUp: fresh.length > 0 && now.level > level };
+  return { ...now, new: fresh, newActions: [], levelUp: fresh.length > 0 && now.level > level };
+}
+export function pathVisit(): import("./types").PathSync {
+  const fresh = pathVisited ? [] : [{ id: "visit", label: "Заглянули", xp: 1 }];
+  pathVisited = true;
+  return { ...pathSync(), newActions: fresh };
 }
 export function pathHide(hidden: boolean): import("./types").PathState {
   pathHidden = hidden;
@@ -1001,6 +1027,7 @@ export function pathHide(hidden: boolean): import("./types").PathState {
 export function pathReset() {
   pathAwards.clear();
   pathHidden = false;
+  pathVisited = false;
 }
 
 export function decisionTree(req: import("./types").DecisionTreeRequest): import("./types").DecisionTree {

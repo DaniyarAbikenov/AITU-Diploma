@@ -66,6 +66,28 @@ def retire_for_goals(engine: Engine) -> int:
     return n
 
 
+def resync_savings_topups(db) -> int:
+    """Top-ups of «накопительный» accounts became spending for every such account (services/savings). The flag is derived,
+    so past months only need one rebuild: once, for the users who have such an account; a mark in the system variables
+    keeps later starts from repeating it. Returns the users rebuilt."""
+    from sqlalchemy import select
+
+    from app.models import Account, User
+    from app.services import matching, sysvars
+
+    key = "migration.savings_topups"
+    if sysvars.get(db, key) is not None:
+        return 0
+    ids = list(db.scalars(select(Account.user_id).where(Account.kind == "savings").distinct()))
+    for user in db.scalars(select(User).where(User.id.in_(ids))).all():
+        matching.sync(db, user)  # the top-ups first, then the links and the goals that read them
+    sysvars.put(db, key, True, None, title_ru="Пополнения накопительных счетов пересчитаны")
+    db.commit()
+    if ids:
+        log.info("Rebuilt savings top-ups for %d users", len(ids))
+    return len(ids)
+
+
 # Columns that used to be NOT NULL and are now optional (the model says nullable, an old database still says NOT NULL).
 # Making a column optional only widens what the table accepts, so older code keeps working (expand step).
 RELAXED = (("transactions", "account_id"),)

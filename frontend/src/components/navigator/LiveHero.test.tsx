@@ -1,0 +1,119 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Navigator } from "./Navigator";
+import { accounts, db } from "@/api/mock";
+import { signIn, signOut } from "@/lib/auth";
+vi.mock("@/components/charts", () => ({
+  Chart: () => <div>График</div>,
+  FanChart: () => <div>График</div>,
+  Sparkline: () => <div>Спарклайн</div>,
+  baseAxis: () => ({}),
+}));
+
+function storage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => void values.set(k, v),
+    removeItem: (k: string) => void values.delete(k),
+    clear: () => values.clear(),
+  };
+}
+async function open(tab?: string) {
+  await signIn("mock@example.com");
+  // «Платежи и доходы» is a view of the plan: it is reached by its address, as an old profile link is
+  if (tab === "Платежи и доходы") window.history.replaceState(null, "", "/navigator?tab=payments");
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <Navigator />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
+  if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
+  // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
+  if (tab === "Профиль") fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
+}
+const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;
+
+beforeEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+  vi.stubGlobal("localStorage", storage());
+  vi.stubGlobal("sessionStorage", storage());
+  vi.stubGlobal("confirm", () => true);
+  signOut();
+  db.needs = [];
+  delete db.me.pinnedToday;
+  db.me.essentialExpenses = null;
+  db.me.plannedIncome = null;
+  db.setAside = null;
+  db.allocationRules = [];
+  db.incomeAllocations = { proposals: [], confirmed: [] };
+  accounts.forEach((a) =>
+    Object.assign(a, {
+      kind: "current",
+      confirmed: true,
+      balanceKnown: true,
+    }),
+  );
+});
+
+describe("the limit on the overview", () => {
+  const hero = () => document.querySelector<HTMLElement>(".nv-hero")!;
+  const setup = async () => {
+    const before = db.income.map((i) => ({ ...i }));
+    db.income.forEach((i) =>
+      Object.assign(i, { confirmed: true, rejected: false, dayOfMonth: 22 }),
+    );
+    db.needs = [
+      {
+        id: "n1",
+        name: "Еда",
+        amount: 1_000,
+        period: "day",
+        coveredBy: null,
+        skipped: false,
+        perDay: 1_000,
+        perMonth: 31_000,
+      },
+    ];
+    await open();
+    await screen.findByText("Лимит трат");
+    return () => db.income.forEach((i, n) => Object.assign(i, before[n]));
+  };
+  const close = () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+  it("states the term once, without repeating the payday, and opens every part by a click", async () => {
+    const restore = await setup();
+    try {
+      expect(hero().textContent!.match(/3 дня/g)).toHaveLength(1);
+      // the payday is the last point of the line, the period only says how long
+      expect(hero()).toHaveTextContent("до 21 окт");
+      const open_ = (name: RegExp) => fireEvent.click(within(hero()).getByRole("button", { name }));
+      open_(/на счетах/);
+      expect(screen.getByRole("dialog")).toHaveTextContent("Не входят");
+      expect(screen.getByRole("dialog")).toHaveTextContent("Kaspi");
+      close();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      open_(/платежей/);
+      expect(screen.getByRole("dialog").textContent).toMatch(/Платежей в этом сроке нет|Итого/);
+      close();
+      open_(/на нужды/);
+      expect(screen.getByRole("dialog")).toHaveTextContent("Еда");
+      close();
+      open_(/свободно сверх нужд/);
+      expect(screen.getByRole("dialog")).toHaveTextContent("Свободно в день");
+      close();
+      expect(
+        within(hero())
+          .getAllByRole("link")
+          .some((a) => a.getAttribute("href")?.includes("n=safe_daily")),
+      ).toBe(true);
+    } finally {
+      restore();
+    }
+  });
+});

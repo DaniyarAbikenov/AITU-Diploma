@@ -206,46 +206,57 @@
   border-top: 1px solid var(--nv-line);
 }
 
-.navigator .nav-footer {
-  margin-top: 32px;
-  padding: 18px 0 28px;
-  border-top: 1px solid var(--nv-line);
-  color: var(--nv-muted);
-  font-size: 13px;
-}
-
-.navigator .nav-bar {
+.navigator .nav-bar,
+.navigator .nav-back {
   display: none;
 }
 
-/* The "More" sheet rises from the bottom bar. */
-.navigator.nav-more {
-  top: auto;
-  bottom: 0;
-  left: 0;
+/* «Ещё»: a page of rows. */
+.navigator .nav-more-screen {
   display: grid;
-  gap: 4px;
-  width: 100%;
-  max-width: none;
-  min-height: 0;
-  translate: none;
-  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
-  border-radius: 18px 18px 0 0;
+  gap: 20px;
+  max-width: 520px;
 }
-.navigator.nav-more > button:not([class*="absolute"]) {
+.navigator .nav-more-screen ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nav-more-screen li {
+  border-bottom: 1px solid var(--nv-line);
+}
+.navigator .nav-more-screen li > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  color: inherit;
+  font-size: 16px;
+  text-align: left;
+  text-decoration: none;
+}
+.navigator .nav-more-screen h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nv-muted);
+}
+.navigator .nav-more-card {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: 500;
   text-align: left;
 }
-.navigator.nav-more > button.active {
-  background: var(--nv-soft);
-  font-weight: 600;
+.navigator .nav-more-card > span:not(.nav-avatar) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.navigator .nav-more-card small {
+  color: var(--nv-muted);
+  font-size: 13px;
 }
 
 /* Tablet: a narrow rail with short labels under the station marks. */
@@ -295,7 +306,7 @@
     padding: 10px 14px 0;
   }
   .navigator .nav-main {
-    padding: 12px 14px calc(84px + env(safe-area-inset-bottom));
+    padding: 12px 14px calc(94px + env(safe-area-inset-bottom));
   }
   .navigator .nav-page-heading {
     margin-bottom: 14px;
@@ -303,30 +314,19 @@
   .navigator .nav-page-heading h1 {
     font-size: 24px;
   }
-  /* The add button keeps its name for assistive technology and shows only the plus. */
-  .navigator .nav-page-heading .nav-primary {
-    width: 44px;
-    padding: 0 !important;
+  /* Adding data is the «+» of the bottom bar, the same on every screen. */
+  .navigator .nav-page-heading .nav-page-actions,
+  .navigator .nav-page-heading > .nav-primary {
+    display: none;
   }
-  /* Adding an operation: a round plus in the middle, just above the bottom bar, reachable with a thumb. */
-  .navigator .nav-page-heading .nav-primary {
-    position: fixed;
-    left: 50%;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    z-index: 31;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    box-shadow: var(--nv-shadow-strong);
+  .navigator .nav-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
   }
-  .navigator .nav-action-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .navigator .nav-modebar .nav-mode-switch {
+    display: none;
   }
   .navigator .nav-subnav {
     display: flex;
@@ -340,11 +340,20 @@
     inset: auto 0 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     background: var(--nv-rail);
   }
+  .navigator .nav-bar.typing {
+    display: none;
+  }
+  /* over the consent question while the menu is open */
+  .navigator .nav-bar.adding {
+    z-index: 96;
+  }
   .navigator .nav-bar > button {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -356,11 +365,168 @@
     color: var(--nv-rail-muted);
     font-size: 12px;
     font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   .navigator .nav-bar > button.active {
     color: var(--nv-hero);
     font-weight: 700;
   }
+  .navigator .nav-plus {
+    display: flex;
+    justify-content: center;
+  }
+  .navigator .nav-plus-button {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-top: -20px;
+    border-radius: 50%;
+    background: var(--nv-deep);
+    color: var(--nv-on-deep);
+    box-shadow: 0 0 0 3px var(--nv-ground);
+  }
+  .navigator .nav-plus-button svg {
+    transition: rotate 0.16s ease-out;
+  }
+  .navigator .nav-plus-button[aria-expanded="true"] svg {
+    rotate: 45deg;
+  }
+  .navigator .nav-plus-veil {
+    position: fixed;
+    inset: 0 0 calc(64px + env(safe-area-inset-bottom));
+    background: var(--nv-shadow-strong);
+  }
+  .navigator .nav-plus-menu {
+    position: fixed;
+    left: 50%;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    translate: -50% 0;
+    display: grid;
+    gap: 8px;
+    width: min(280px, calc(100vw - 24px));
+    max-height: calc(100dvh - 120px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    animation: nav-plus-in 0.16s ease-out;
+  }
+  .navigator .nav-plus-menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    background: var(--nv-surface);
+    color: var(--nv-ink);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    box-shadow: 0 8px 30px var(--nv-shadow);
+  }
+  .navigator .nav-plus-menu button.recommended {
+    border-color: var(--nv-deep);
+  }
+  .navigator .nav-plus-menu small {
+    display: block;
+    color: var(--nv-muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .navigator .nav-plus-menu :focus-visible {
+    outline: 2px solid var(--nv-focus);
+    outline-offset: 2px;
+  }
+}
+@keyframes nav-plus-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (max-width: 650px) and (prefers-reduced-motion: reduce) {
+  .navigator .nav-plus-menu {
+    animation: none;
+  }
+  .navigator .nav-plus-button svg {
+    transition: none;
+  }
+}
+
+/* The notification centre: a bell with the unread count next to the rate; the list opens in a dialog. */
+.navigator .nav-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--nv-line);
+  border-radius: 50%;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.navigator .nav-bell:hover {
+  background: var(--nv-soft);
+}
+.navigator .nav-bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--nv-risk);
+  color: var(--nv-surface);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nav-notification-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-notification {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-left: 3px solid transparent;
+  border-radius: 12px;
+}
+.nav-notification > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.nav-notification strong {
+  margin-right: 6px;
+}
+.nav-notification p {
+  margin: 4px 0;
+}
+.nav-notification.unread {
+  background: var(--nv-soft);
+}
+.nav-notification-danger {
+  border-left-color: var(--nv-risk);
+}
+.nav-notification-warn {
+  border-left-color: var(--nv-amber);
+}
+.nav-notification-date {
+  color: var(--nv-muted);
+  font-size: 12px;
 }
 
 /* The rate in the corner (SoT-018): chips of the picked currencies, a click opens the calculator. */
@@ -396,4 +562,70 @@
 .nav-rate-pick legend {
   font-weight: 600;
   margin-bottom: 6px;
+}
+
+/* the one mark of out-of-date data, in the header of every view */
+.navigator .nav-modebar .nv-fresh {
+  min-height: 32px;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Streams of the notification centre, a savings message and the payday plan window. */
+.navigator.nav-notifications .nv-switch,
+.navigator.nav-payday .nv-switch,
+.navigator .nav-payday .nv-switch {
+  display: flex;
+  flex-wrap: wrap;
+}
+.navigator.nav-notifications .nv-switch button,
+.navigator .nav-payday .nv-switch button {
+  flex: 1 1 auto;
+  padding: 0 10px;
+}
+.nav-thread-count {
+  margin-left: 6px;
+  color: var(--nv-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nav-feed > .nav-actions,
+.nav-feed > form {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.nav-payday-rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.nav-payday-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nav-payday-rows dt {
+  color: var(--nv-muted);
+}
+.nav-payday-rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nav-notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* on a phone the badge of your own data takes a whole row of the top bar and says nothing new */
+@media (max-width: 650px) {
+  .navigator .nav-mode-badge.nav-mode-label-live {
+    display: none;
+  }
 }

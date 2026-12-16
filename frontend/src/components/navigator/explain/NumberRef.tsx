@@ -12,8 +12,8 @@ import "./explain.css";
 const t = ru.explain;
 
 /**
- * A figure that explains itself, like a link in an encyclopedia: hover or focus shows the card (formula, inputs, date
- * and model), a click opens «Откуда это число» with the inputs and the objects behind them. The text of the figure
+ * A figure that explains itself, like a link in an encyclopedia: hover or focus shows the card (formula, inputs and
+ * date), a click opens «Откуда это число» with the inputs and the objects behind them. The text of the figure
  * stays the caller's: the card only describes it. Outside the working mode it is plain text.
  */
 export function NumberRef({
@@ -107,7 +107,7 @@ function Card({
           </ul>
         </>
       )}
-      <p className="num-card-meta">{t.meta(formatDate(data.asOf, true), data.modelVersion)}</p>
+      <p className="num-card-meta">{t.meta(formatDate(data.asOf, true))}</p>
       <a className="num-card-link" href={href} onClick={onOpen}>
         {t.where} →
       </a>

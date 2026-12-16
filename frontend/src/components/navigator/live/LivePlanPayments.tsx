@@ -1,3 +1,4 @@
+import { EndField, OffMonthsField } from "./SeasonFields";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
@@ -19,6 +20,8 @@ import { DebtLoad } from "./DebtLoad";
 import { LiveLoans } from "./LiveLoans";
 import type { LiveProps } from "./types";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Select } from "@/components/ui/select";
+import { NumberInput } from "@/components/ui/number-input";
 
 const t = ru.live.calendar;
 
@@ -84,6 +87,19 @@ export function IncomeDialog({
     },
   });
   const [error, setError] = useState("");
+  // what the person changed in this opening of the dialog; undefined = as saved
+  const [edited, setEdited] = useState<{
+    id?: string;
+    end?: string | null;
+    off?: number[] | null;
+    day?: number;
+  }>({});
+  const mine = edited.id === current?.id ? edited : {};
+  const change = (v: Omit<typeof edited, "id">) => setEdited({ ...mine, ...v, id: current?.id });
+  const end = mine.end !== undefined ? mine.end : (current?.endsAt ?? null);
+  const savedOff = (current?.season ?? []).flatMap((m, i) => (m === 0 ? [i] : []));
+  const off = mine.off !== undefined ? mine.off : savedOff.length ? savedOff : null;
+  const day = mine.day ?? current?.dayOfMonth ?? 0;
   const [picked, setPicked] = useState<{ id?: string; currency: Currency }>();
   const currency =
     (picked && picked.id === current?.id ? picked.currency : current?.currency) ?? "KZT";
@@ -108,6 +124,12 @@ export function IncomeDialog({
               amountMax: num(f.get("max")),
               kind: String(f.get("kind")) as IncomeKind,
               currency: String(f.get("currency")) as Currency,
+              endsAt: end || null,
+              season: off?.length
+                ? Array.from({ length: 12 }, (_, i) =>
+                    off.includes(i) ? 0 : current?.season?.[i] || 1,
+                  )
+                : null,
             };
             if (v.amountMin != null && v.amountMax != null && v.amountMin > v.amountMax) {
               setError("Минимум больше максимума.");
@@ -128,18 +150,18 @@ export function IncomeDialog({
           </label>
           <label className="nav-field">
             {ru.incomeKind.label}
-            <select name="kind" defaultValue={current?.kind ?? "salary"}>
+            <Select name="kind" defaultValue={current?.kind ?? "salary"}>
               {INCOME_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {ru.incomeKind[k]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <p className="nav-small">{ru.incomeKind.familyHint}</p>
           <label className="nav-field">
             {ru.scenarios.currency}
-            <select
+            <Select
               name="currency"
               value={currency}
               onChange={(e) => setPicked({ id: current?.id, currency: e.target.value as Currency })}
@@ -149,17 +171,17 @@ export function IncomeDialog({
                   {ru.scenarios.currencyName[c]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             {t.incomeDay}
-            <input
+            <NumberInput
               name="day"
-              type="number"
               min={1}
               max={31}
               required
               defaultValue={current?.dayOfMonth}
+              onChange={(e) => change({ day: Number(e.target.value) })}
             />
           </label>
           <label className="nav-field">
@@ -193,6 +215,8 @@ export function IncomeDialog({
               defaultValue={current?.amountMax ?? ""}
             />
           </label>
+          <EndField value={end} day={day} onChange={(v) => change({ end: v })} />
+          <OffMonthsField off={off} onChange={(v) => change({ off: v })} />
           <DialogActions>
             <button className="nav-primary" disabled={save.isPending}>
               {ru.common.save}

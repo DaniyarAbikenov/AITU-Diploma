@@ -1,3 +1,4 @@
+import { offMonths } from "@/lib/season";
 import { useState } from "react";
 import { History, Link2, Pencil, Plus, Receipt, Trash2, Undo2, X, Ban } from "lucide-react";
 import { api } from "@/api/client";
@@ -12,6 +13,7 @@ import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { ObligationDialog, PlannedDialog, SettleDialog, FormError } from "./forms";
+import { YearlyPresets } from "./YearlyPresets";
 import { confirmed, useWrite } from "./hooks";
 import { IconAction } from "./IconAction";
 import { LinkDialog } from "./LinkDialog";
@@ -24,6 +26,15 @@ const t = ru.live.calendar;
 const p = ru.crud.payments;
 
 type Decidable = { confirmed: boolean; rejected?: boolean; detected?: boolean };
+function seasonRange(o: Obligation) {
+  const year = Object.values(o.monthly ?? {}).slice(0, 12);
+  const paid = year.filter((v) => v > 0);
+  return ru.season.range(
+    moneyIn(Math.min(...(paid.length ? paid : year)), o.currency),
+    moneyIn(Math.max(...year), o.currency),
+  );
+}
+
 /** Only what the statement import found, or was left undecided, goes through a decision. What the user entered is confirmed at once. */
 const proposed = (r: Decidable) => !!r.detected || !r.confirmed || !!r.rejected;
 const status = (r: Decidable) => (r.rejected ? "rejected" : r.confirmed ? "confirmed" : "pending");
@@ -44,14 +55,12 @@ function DecisionPill({
   );
 }
 
-/** "Found in a statement": says why a proposal is here and what it does until it is confirmed. */
-function FoundNote({ r, c }: { r: Decidable; c: { found: string; foundHint: string } }) {
-  if (!r.detected || r.confirmed || r.rejected) return null;
-  return (
-    <p className="nav-small">
-      {c.found}. {c.foundHint}
-    </p>
-  );
+const waitsForDecision = (r: Decidable) => !!r.detected && !r.confirmed && !r.rejected;
+
+/** "Found in a statement": said once above the list, for all the proposals in it. */
+function FoundNote({ rows, hint }: { rows: Decidable[]; hint: (n: number) => string }) {
+  const n = rows.filter(waitsForDecision).length;
+  return n ? <p className="nav-warning">{hint(n)}</p> : null;
 }
 
 /** Confirm and "not mine" exist only for proposals; the confirm stays a visible word, the rest are icons. */
@@ -198,9 +207,9 @@ export function ObligationsPanel({
           {o.endsAt
             ? ` · ${o.endsAt < month ? ru.obChange.closedSince(formatMonth(o.endsAt)) : `до ${formatMonth(o.endsAt)}`}`
             : ""}
+          {o.season && o.monthly ? ` · ${seasonRange(o)}` : ""}
           {o.debtLeft != null ? ` · остаток долга ${moneyIn(o.debtLeft, o.currency)}` : ""}
         </p>
-        <FoundNote r={o} c={ru.paymentIcons.obligation} />
         {o.amountEstimated && !o.confirmed && !o.rejected && (
           <p className="nav-warning">{ru.imp.topup.estimatedRow}</p>
         )}
@@ -257,7 +266,9 @@ export function ObligationsPanel({
           tip={ru.paymentIcons.deleteTip}
           align="end"
           disabled={remove.isPending}
-          onClick={() => confirmed(ru.obChange.deleteConfirm(o.name)) && remove.mutate(o.id)}
+          onClick={async () =>
+            (await confirmed(ru.obChange.deleteConfirm(o.name))) && remove.mutate(o.id)
+          }
         />
       </div>
     </div>
@@ -272,6 +283,7 @@ export function ObligationsPanel({
         </button>
       }
     >
+      <FoundNote rows={active} hint={ru.paymentIcons.obligation.foundHint} />
       {active.length ? (
         <div className="nav-live-list">{active.map(row)}</div>
       ) : (
@@ -361,7 +373,7 @@ export function IncomesPanel({
         </button>
       }
     >
-      <p className="nav-small">{t.incomeHint}</p>
+      <FoundNote rows={incomes} hint={ru.paymentIcons.income.foundHint} />
       {incomes.length ? (
         <div className="nav-live-list">
           {incomes.map((i) => (
@@ -371,8 +383,13 @@ export function IncomesPanel({
                 {i.kind && i.kind !== "salary" && (
                   <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
                 )}
-                <p className="nav-small">{t.monthly(i.dayOfMonth)}</p>
-                <FoundNote r={i} c={ru.paymentIcons.income} />
+                <p className="nav-small">
+                  {t.monthly(i.dayOfMonth)}
+                  {i.endsAt ? ` · ${ru.season.until(formatMonth(i.endsAt))}` : ""}
+                  {offMonths(i.season).length
+                    ? ` · ${ru.season.without(offMonths(i.season).join(", "))}`
+                    : ""}
+                </p>
                 <ReceiptLines source={i} max={1} />
               </div>
               <strong className="nav-positive">
@@ -425,7 +442,9 @@ export function IncomesPanel({
                   tip={ru.paymentIcons.deleteTip}
                   align="end"
                   disabled={remove.isPending}
-                  onClick={() => confirmed(p.deleteIncomeConfirm(i.name)) && remove.mutate(i.id)}
+                  onClick={async () =>
+                    (await confirmed(p.deleteIncomeConfirm(i.name))) && remove.mutate(i.id)
+                  }
                 />
               </div>
             </div>
@@ -542,7 +561,9 @@ export function PlannedPanel({
                     tip={ru.paymentIcons.deleteTip}
                     align="end"
                     disabled={remove.isPending}
-                    onClick={() => confirmed(p.deletePlannedConfirm(x.name)) && remove.mutate(x.id)}
+                    onClick={async () =>
+                      (await confirmed(p.deletePlannedConfirm(x.name))) && remove.mutate(x.id)
+                    }
                   />
                 </div>
               </div>
@@ -555,6 +576,7 @@ export function PlannedPanel({
         </Missing>
       )}
       <FormError error={update.error || remove.error} />
+      <YearlyPresets planned={planned} notify={notify} />
       <PlannedDialog
         value={editing}
         accounts={accounts}

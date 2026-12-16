@@ -10,6 +10,9 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError, Shell } from "./forms";
 import { confirmed, useWrite } from "./hooks";
+import { Select } from "@/components/ui/select";
+import { useUrlParam } from "../url-state";
+import { CategorySheet, SUBLESS, SubcategoryList } from "./Subcategories";
 
 const t = ru.cats;
 
@@ -47,6 +50,9 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
     },
   );
   const qc = useQueryClient();
+  // the open «Что внутри» window lives in the address (?sub=<category>)
+  const [sheet, setSheet] = useUrlParam("sub");
+  const subs = useQuery(q.subcategories);
   const rows = cats.data ?? [];
   const reorder = useWrite(
     (ids: string[]) => api.reorderCategories(ids),
@@ -94,6 +100,13 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
                 <div>
                   <strong>{x.name}</strong>
                   <p className="nav-small">{describe(x)}</p>
+                  {!SUBLESS.includes(x.id) && (
+                    <SubcategoryList
+                      category={x}
+                      items={subs.data?.find((g) => g.category === x.id)?.subcategories ?? []}
+                      notify={notify}
+                    />
+                  )}
                 </div>
                 {editing === x.id ? (
                   <form
@@ -123,6 +136,15 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
                   </form>
                 ) : (
                   <div className="nav-actions">
+                    {!SUBLESS.includes(x.id) && (
+                      <button
+                        className="nav-text-button"
+                        aria-label={ru.subs.insideFor(x.name)}
+                        onClick={() => setSheet(x.id)}
+                      >
+                        {ru.subs.inside}
+                      </button>
+                    )}
                     <button
                       className="nav-text-button"
                       aria-label={`${ru.prof.moveUp}: ${x.name}`}
@@ -183,9 +205,10 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
                         className="nav-text-button nav-danger"
                         aria-label={`${t.remove}: ${x.name}`}
                         disabled={remove.isPending}
-                        onClick={() => {
+                        onClick={async () => {
                           if (x.used) setRemoving(x);
-                          else if (confirmed(t.removeConfirm(x.name))) remove.mutate({ id: x.id });
+                          else if (await confirmed(t.removeConfirm(x.name)))
+                            remove.mutate({ id: x.id });
                         }}
                       >
                         {t.remove}
@@ -198,6 +221,11 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
           </div>
         )}
       </details>
+      <CategorySheet
+        category={rows.find((x) => x.id === sheet) ?? null}
+        onClose={() => setSheet("")}
+        notify={notify}
+      />
       <FormError error={change.error || reorder.error || (!removing && remove.error) || null} />
       <Shell
         open={!!removing}
@@ -216,7 +244,7 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
           >
             <label className="nav-field">
               {t.moveTo}
-              <select name="moveTo" defaultValue="other">
+              <Select name="moveTo" defaultValue="other">
                 {rows
                   .filter((x) => x.id !== removing.id && (!x.hidden || x.id === "other"))
                   .map((x) => (
@@ -224,7 +252,7 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
                       {x.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
             <DialogActions>
               <button className="nav-primary" disabled={remove.isPending}>

@@ -23,6 +23,10 @@ services:
       APP_VERSION: ${IMAGE_TAG}
       SENTRY_DSN: ${SENTRY_DSN:-}  # empty: no errors are sent anywhere
       BACKUP_STATUS_DIR: /backups
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}  # empty: no push reminders (docs/deployment.md)
+      OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      VAPID_SUBJECT: https://${PUBLIC_HOST}
     volumes:  # read only: the admin's health page shows when the last dump was made
       - ${BACKUP_DIR:-/var/backups/aitu-diploma}:/backups:ro
 
@@ -35,9 +39,15 @@ services:
     logging: *logging
     environment:
       SITE_ADDRESS: ${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}
+      # empty: only the main domain; set: the stage subdomain too (docker-compose.stage.yml)
+      STAGE_HOST: ${STAGE_HOST:-}
+      STAGE_SITE: ${STAGE_HOST:+stage}
     ports: !override
       - "80:80"
       - "443:443"
+    networks:
+      default:
+      edge:  # only the gateways meet here; the databases and backends of the two projects never do
 
   backup:
     image: ${IMAGE_REPOSITORY:?set IMAGE_REPOSITORY}-backup:${IMAGE_TAG:?set IMAGE_TAG}
@@ -59,3 +69,7 @@ services:
     depends_on:
       backend:  # the first dump of a new server must already contain the tables
         condition: service_healthy
+
+networks:
+  edge:
+    name: aitu-edge

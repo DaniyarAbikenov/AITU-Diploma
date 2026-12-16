@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { accounts } from "@/api/mock";
@@ -54,26 +54,25 @@ beforeEach(() => {
 });
 
 describe("the limit explains itself", () => {
-  it("is a link to the page of the number, and the page can be opened by its address", async () => {
+  it("opens in a window over the screen and stays a link to the page of the number", async () => {
     await show("/navigator?mode=live");
     const link = await limitLink();
     expect(link.getAttribute("href")).toContain("tab=explain");
     expect(link.getAttribute("href")).toContain("n=safe_daily");
     fireEvent.click(link);
-    expect(await screen.findByText("Из чего сложилось")).toBeInTheDocument();
-    expect(params().get("tab")).toBe("explain");
-    expect(params().get("n")).toBe("safe_daily");
-    expect(screen.getByText("Как считается")).toBeInTheDocument();
-    // back returns to the overview in the same address space
-    act(() => window.history.back());
-    await waitFor(() => expect(params().get("tab") ?? "home").toBe("home"));
-    expect(params().get("n")).toBeNull();
+    const win = await screen.findByRole("dialog");
+    expect(await within(win).findByText("Из чего сложилось")).toBeInTheDocument();
+    expect(within(win).getByText("Как считается")).toBeInTheDocument();
+    // the screen underneath stays where it was, and there is nothing to go «back» to
+    expect(params().get("tab") ?? "home").toBe("home");
+    expect(within(win).queryByRole("button", { name: "Назад" })).toBeNull();
   });
 
   it("opens straight from a pasted address", async () => {
     await show("/navigator?mode=live&tab=explain&n=safe_daily");
     expect(await screen.findByText("Текущие счета и наличные")).toBeInTheDocument();
-    expect(screen.getByText(/Данные на .* · модель mock/)).toBeInTheDocument();
+    expect(screen.getByText(/Данные на .* · расчёт explain-1/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("модель mock");
   });
 
   it("shows a card with the formula inputs on focus", async () => {

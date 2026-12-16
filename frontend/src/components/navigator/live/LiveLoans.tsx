@@ -9,6 +9,7 @@ import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
+import { Select } from "@/components/ui/select";
 
 const t = ru.debts;
 
@@ -93,7 +94,7 @@ function Unassigned({
             <DayButton date={x.date}>{formatDay(x.date)}</DayButton> · {x.merchant}
           </div>
           <strong>{money(x.amount)}</strong>
-          <select
+          <Select
             aria-label={t.unassignedPick}
             defaultValue=""
             disabled={pick.isPending}
@@ -109,7 +110,7 @@ function Unassigned({
                 {name(id)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       ))}
       <FormError error={pick.error} />

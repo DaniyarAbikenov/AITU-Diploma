@@ -1,19 +1,25 @@
-"""«Мой путь»: five stations, XP and level, kept on the server.
+"""«Мой путь»: five stations, daily actions, XP and level, kept on the server.
 
 A station is passed when the user's own data satisfies its condition (the same objects the screens read, nothing
 typed in by hand). Passing is recorded once in `progress_awards` (unique per user and station), so repeating the
 action, a second tab or two requests at once never pay twice. An award is never taken back: a later change of the
 data (an account removed, a balance gone stale) does not take XP away, there are no streaks and no penalties.
+
+Daily actions work the same way with a day in the key (`act:<id>:<date>`): each pays once a day, all of them together
+not more than CAP_XP a day. Only «visit» is taken on the client's word; the rest are read from the user's data.
 """
-from datetime import timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import distinct, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import as_of, today_in
 from app.insights.snapshot import Snapshot
-from app.models import AccountCheckpoint, ProgressAward, Transaction, User
+from app.models import (AccountCheckpoint, AuditLog, GoalContribution, ImportBatch, ProgressAward, Transaction,
+                        TransactionEdit, User)
 from app.services import accounts as acc_svc
+from app.services import money_plan
 from app.services.ledger import add_months
 
 MODEL = "path-1"
@@ -36,6 +42,21 @@ STATIONS: list[dict] = [
      "hint": f"Проверьте категории операций за прошлый месяц: операции не меньше чем в {MONTH_DAYS} днях."},
 ]
 BY_ID = {s["id"]: s for s in STATIONS}
+
+CAP_XP = 10  # all daily actions together pay at most this much a day
+# id, label, xp; the order decides who gets the rest of the cap
+ACTIONS: list[dict] = [
+    {"id": "visit", "label": "Заглянули", "xp": 1},
+    {"id": "balance", "label": "Обновили остаток", "xp": 2},
+    {"id": "ops", "label": "Внесли трату или выписку", "xp": 3},
+    {"id": "cats", "label": "Разобрали категории", "xp": 1},
+    {"id": "confirm", "label": "Подтвердили доход или платёж", "xp": 2},
+    {"id": "goal", "label": "Пополнили цель", "xp": 3},
+    {"id": "saved", "label": "Вчера уложились в лимит", "xp": 2},
+]
+# the journal (core/activity) keeps no confirmation dates of its own: these writes count as one
+CONFIRMING = {"add_income", "update_income", "add_obligation", "update_obligation", "mark_paid", "pick_payment",
+              "pick_receipt"}
 
 
 def level_of(total: int) -> tuple[int, int]:
@@ -88,6 +109,75 @@ def _month(s: Snapshot) -> bool:
 CONDITIONS = {"accounts": _accounts, "plan": _plan, "week": _week, "reserve": _reserve, "month": _month}
 
 
+# ---- daily actions: each reads what happened today
+
+def _on(ts: datetime, u: User, day: date) -> bool:
+    """The moment falls on this day of the user's time zone (the database may drop the UTC mark)."""
+    return today_in(u.timezone, ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)) == day
+
+
+def _since(day: date) -> datetime:
+    return datetime(day.year, day.month, day.day, tzinfo=timezone.utc) - timedelta(days=1)
+
+
+def _journal(s: Snapshot) -> set[str]:
+    """What the user did today by the journal (an admin's work under their name does not count)."""
+    rows = s.db.execute(select(AuditLog.action, AuditLog.at).where(
+        AuditLog.actor_id == s.user.id, AuditLog.impersonator_id.is_(None), AuditLog.at >= _since(s.as_of)))
+    return {action for action, at in rows if _on(at, s.user, s.as_of)}
+
+
+def _edits(s: Snapshot) -> list[TransactionEdit]:
+    rows = s.db.scalars(select(TransactionEdit).where(TransactionEdit.user_id == s.user.id,
+                                                      TransactionEdit.created_at >= _since(s.as_of)))
+    return [e for e in rows if _on(e.created_at, s.user, s.as_of)]
+
+
+def _balance(s: Snapshot) -> bool:
+    return s.db.scalar(select(func.count()).select_from(AccountCheckpoint).where(
+        AccountCheckpoint.user_id == s.user.id, AccountCheckpoint.as_of == s.as_of)) > 0
+
+
+def _ops(s: Snapshot) -> bool:
+    if any(e.action == "create" for e in _edits(s)):
+        return True
+    imports = s.db.scalars(select(ImportBatch.created_at).where(
+        ImportBatch.user_id == s.user.id, ImportBatch.parsed > 0, ImportBatch.created_at >= _since(s.as_of)))
+    return any(_on(at, s.user, s.as_of) for at in imports)
+
+
+def _cats(s: Snapshot) -> bool:
+    return "bulk_categorize" in _journal(s) or any(
+        e.action == "update" and e.before and e.after and e.before.get("category") != e.after.get("category")
+        for e in _edits(s))
+
+
+def _confirm(s: Snapshot) -> bool:
+    return bool(_journal(s) & CONFIRMING)
+
+
+def _goal(s: Snapshot) -> bool:
+    return s.db.scalar(select(func.count()).select_from(GoalContribution).where(
+        GoalContribution.user_id == s.user.id, GoalContribution.on == s.as_of)) > 0
+
+
+def _saved(s: Snapshot) -> bool:
+    """Yesterday's everyday spending (no payments, loans or savings) fits the daily limit with needs included. With no
+    operation of yesterday there is nothing to judge by, so nothing is paid."""
+    day = s.as_of - timedelta(days=1)
+    limit = s.limit_daily_minor
+    if not limit or not any(s.day(t) == day for t in s.transactions):
+        return False
+    return sum(v for _, v, _ in money_plan.everyday_ops(s, day, day) if v) <= limit
+
+
+DONE_TODAY = {"balance": _balance, "ops": _ops, "cats": _cats, "confirm": _confirm, "goal": _goal, "saved": _saved}
+
+
+def _action_key(action_id: str, day: date) -> str:
+    return f"act:{action_id}:{day.isoformat()}"
+
+
 # ---- state and awards
 
 def awards_of(db: Session, u: User) -> dict[str, ProgressAward]:
@@ -103,34 +193,51 @@ def state(db: Session, u: User, awards: dict[str, ProgressAward] | None = None) 
              "status": "done" if s["id"] in awards else "current" if s["id"] == current else "ahead",
              "doneOn": awards[s["id"]].awarded_on.isoformat() if s["id"] in awards else None}
             for s in STATIONS]
+    today = as_of(u)
+    now = [(a, awards.get(_action_key(a["id"], today))) for a in ACTIONS]
+    before = [(a, awards.get(_action_key(a["id"], today - timedelta(days=1)))) for a in ACTIONS]
     return {"xp": total, "level": level, "levelXp": in_level, "levelSize": LEVEL_XP, "current": current,
+            "today": [{"id": a["id"], "label": a["label"], "xp": a["xp"] if got is None else got.xp,
+                       "done": got is not None} for a, got in now],
+            "todayXp": sum(got.xp for _, got in now if got), "capXp": CAP_XP,
+            "yesterday": [{"id": a["id"], "label": a["label"], "xp": got.xp} for a, got in before if got],
             "stations": rows, "companionHidden": u.companion_hidden, "model": MODEL}
 
 
-def sync(db: Session, u: User) -> dict:
-    """Pays for every station whose condition is met and was not paid yet. Safe to call as often as you like."""
+def _pay(db: Session, u: User, awards: dict[str, ProgressAward], key: str, xp: int, day: date) -> bool:
+    row = ProgressAward(user_id=u.id, key=key, xp=xp, awarded_on=day)
+    try:
+        with db.begin_nested():  # a parallel request may have paid already: the unique key refuses the second
+            db.add(row)
+            db.flush()
+    except IntegrityError:
+        return False
+    awards[key] = row
+    return True
+
+
+def sync(db: Session, u: User, visit: bool = False) -> dict:
+    """Pays for every station and every action of today that is met and was not paid yet. Safe to call as often as
+    you like. `visit`: the user opened the overview."""
     awards = awards_of(db, u)
     before_level = level_of(sum(a.xp for a in awards.values()))[0]
-    todo = [s for s in STATIONS if s["id"] not in awards]
-    new: list[dict] = []
-    if todo:
-        snap = Snapshot(db, u)
-        for st in todo:
-            if not CONDITIONS[st["id"]](snap):
-                continue
-            row = ProgressAward(user_id=u.id, key=st["id"], xp=st["xp"], awarded_on=snap.as_of)
-            try:
-                with db.begin_nested():  # a parallel request may have paid already: the unique key refuses the second
-                    db.add(row)
-                    db.flush()
-            except IntegrityError:
-                continue
-            awards[st["id"]] = row
-            new.append({"id": st["id"], "label": st["label"], "xp": st["xp"]})
-        if new:
-            db.commit()
+    snap = Snapshot(db, u)
+    new = [{"id": st["id"], "label": st["label"], "xp": st["xp"]} for st in STATIONS
+           if st["id"] not in awards and CONDITIONS[st["id"]](snap)
+           and _pay(db, u, awards, st["id"], st["xp"], snap.as_of)]
+    done: list[dict] = []
+    for a in ACTIONS:
+        key = _action_key(a["id"], snap.as_of)
+        if key in awards or not (visit if a["id"] == "visit" else DONE_TODAY[a["id"]](snap)):
+            continue
+        paid = sum(x.xp for k, x in awards.items() if k.startswith("act:") and x.awarded_on == snap.as_of)
+        xp = min(a["xp"], max(0, CAP_XP - paid))  # over the cap the action is still marked done
+        if _pay(db, u, awards, key, xp, snap.as_of):
+            done.append({"id": a["id"], "label": a["label"], "xp": xp})
+    if new or done:
+        db.commit()
     out = state(db, u, awards)
     out["new"] = new
-    out["levelUp"] = bool(new) and out["level"] > before_level
+    out["newActions"] = done
+    out["levelUp"] = out["level"] > before_level
     return out
-

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PersonalInflation } from "./PersonalInflation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Upload } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, ChevronLeft, ChevronRight, Tags, Upload } from "lucide-react";
 import { q } from "@/api/client";
 import type { Transaction, TxKind } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
@@ -11,7 +10,9 @@ import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen, type HistoryView } from "../screens/OperationsScreen";
 import { Panel } from "../shared";
-import { CategoriesButton, CategoriesDialog, type CategoryTab } from "./CategoryTools";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CategoriesView, useReviewCount, type CategoryTab } from "./CategoryTools";
+import { SurveyPrompt } from "./Subcategories";
 import { useOnceParam, useReturn, useUrlParam } from "../url-state";
 import { anchorId } from "@/lib/nav-target";
 import { accountLabel } from "./account-label";
@@ -23,6 +24,7 @@ import { needsDecision } from "@/lib/regular-topup";
 import { shareProblemOf } from "@/lib/shared-file";
 import { CompareMonths, CoveragePanel, TransferPairsPanel } from "./LiveDataTools";
 import type { LiveProps } from "./types";
+import { Select } from "@/components/ui/select";
 
 const t = ru.live.transactions;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -30,7 +32,7 @@ const KINDS = Object.keys(ru.txKind) as TxKind[];
 const isTransfer = (k: TxKind) => k === "transfer_own" || k === "transfer_third_party";
 const ALL = "all";
 
-/** Where an exact address (?focus=) leads on this screen when the block lives in a window. */
+/** Where an exact address (?focus=) leads on this screen when the block lives in a window or another section. */
 type Arrival = { to: "categories"; tab: CategoryTab } | { to: "uploads" } | { to: "import" } | null;
 function arrivalOf(focus: string | null): Arrival {
   if (focus === "review" || focus === "rules") return { to: "categories", tab: focus };
@@ -66,7 +68,10 @@ export function LiveTransactions({
     [kindParam, setKind] = useUrlParam("kind"),
     [search, setSearch] = useUrlParam("q"),
     [review, setReview] = useUrlParam("review"),
-    [opId, setOpId] = useUrlParam("op");
+    [opId, setOpId] = useUrlParam("op"),
+    [viewParam, setView] = useUrlParam("view");
+  const view = viewParam === "categories" ? "categories" : "operations";
+  const waiting = useReviewCount();
   const month = monthParam === ALL || months.includes(monthParam) ? monthParam : months[0];
   const kind = kindParam === "transfers" || KINDS.includes(kindParam as TxKind) ? kindParam : "";
   // ?import=1: the shortcut «Загрузить выписку» of the installed app opens the import right away
@@ -80,14 +85,37 @@ export function LiveTransactions({
   const [picked, setPicked] = useState<Transaction | null>(null),
     [importing, setImporting] = useState(importAsked || !!sharedFile || arrival?.to === "import"),
     [handed, setHanded] = useState<File | null>(sharedFile ?? null);
-  const [catsOpen, setCatsOpen] = useState(arrival?.to === "categories"),
-    [catsTab, setCatsTab] = useState<CategoryTab>(
-      arrival?.to === "categories" ? arrival.tab : "review",
+  const [catsTab, setCatsTab] = useState<CategoryTab>(
+      // ?sub=<category> is the «Что внутри» window of the register
+      arrival?.to === "categories"
+        ? arrival.tab
+        : typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sub")
+          ? "list"
+          : "review",
     ),
-    [historyOpen, setHistoryOpen] = useState(arrival?.to === "uploads"),
+    // a link with a filter or an operation shows them at once: the history window; the month alone is chosen above
+    [historyOpen, setHistoryOpen] = useState(
+      () =>
+        arrival?.to === "uploads" ||
+        (view === "operations" &&
+          typeof window !== "undefined" &&
+          /[?&](bank|account|kind|q|review|op)=/.test(window.location.search)),
+    ),
     [historyView, setHistoryView] = useState<HistoryView>(
       arrival?.to === "uploads" ? "uploads" : "operations",
     );
+  // an old address of a categories block (?focus=review|rules|categories) opens the section that holds it now; the
+  // list to check is shown for every month, as that address promised
+  const toCategories = (tab: CategoryTab) => {
+    setCatsTab(tab);
+    setView("categories");
+    if (tab === "review" && !new URLSearchParams(window.location.search).has("month"))
+      setMonth(ALL);
+  };
+  useEffect(() => {
+    if (arrival?.to === "categories") toCategories(arrival.tab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on arrival only
+  }, []);
   useEffect(() => {
     if (importAsk) setImporting(true);
   }, [importAsk]);
@@ -95,16 +123,15 @@ export function LiveTransactions({
     // back/forward or a link inside the app to a block of this screen while it is open
     const land = () => {
       const a = arrivalOf(focusNow());
-      if (a?.to === "categories") {
-        setCatsTab(a.tab);
-        setCatsOpen(true);
-      } else if (a?.to === "uploads") {
+      if (a?.to === "categories") toCategories(a.tab);
+      else if (a?.to === "uploads") {
         setHistoryView("uploads");
         setHistoryOpen(true);
       } else if (a?.to === "import") setImporting(true);
     };
     window.addEventListener("popstate", land);
     return () => window.removeEventListener("popstate", land);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the setters do not change
   }, []);
   useEffect(() => {
     if (!sharedFile) return;
@@ -201,21 +228,67 @@ export function LiveTransactions({
   });
   return (
     <>
+      {way.back && way.backTab && (
+        <div className="nav-actions nv-ops-tools">
+          <button className="nav-text-button" onClick={way.goBack}>
+            <ArrowLeft size={16} /> {ru.tools.backTo(ru.tabs[way.backTab])}
+          </button>
+        </div>
+      )}
+      <div className="nv-month" role="group" aria-label={ru.opsTools.monthPicker}>
+        <button
+          type="button"
+          aria-label={ru.opsTools.prevMonth}
+          disabled={everything || month === months[months.length - 1]}
+          onClick={() => setMonth(months[months.indexOf(month) + 1])}
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <Select aria-label={t.month} value={month} onChange={(e) => setMonth(e.target.value)}>
+          <option value={ALL}>{t.allMonths}</option>
+          {months.map((m) => (
+            <option key={m} value={m}>
+              {formatMonth(m)}
+            </option>
+          ))}
+        </Select>
+        <button
+          type="button"
+          aria-label={ru.opsTools.nextMonth}
+          disabled={everything || month === months[0]}
+          onClick={() => setMonth(months[months.indexOf(month) - 1])}
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
+      <Dialog open={view === "categories"} onOpenChange={(open) => !open && setView("")}>
+        <DialogContent className="navigator nav-dialog nv-sheet-full" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{ru.opsTools.views.categories}</DialogTitle>
+          </DialogHeader>
+          <CategoriesView
+            tab={catsTab}
+            onTab={setCatsTab}
+            month={month}
+            onAllMonths={() => setMonth(ALL)}
+            notify={notify}
+          />
+        </DialogContent>
+      </Dialog>
       <OperationsScreen
-        openOnArrival={
-          typeof window !== "undefined" &&
-          /[?&](month|bank|account|kind|q|review|op)=/.test(window.location.search)
+        tools={
+          <button
+            type="button"
+            className="nav-secondary nv-categories-button"
+            onClick={() => setView("categories")}
+          >
+            <Tags size={16} /> <span>{ru.opsTools.views.categories}</span>
+            {!!waiting && <span className="nv-tab-badge">{waiting}</span>}
+          </button>
         }
         top={
           <>
-            <div className="nav-actions nv-ops-tools">
-              {way.back && way.backTab && (
-                <button className="nav-text-button" onClick={way.goBack}>
-                  <ArrowLeft size={16} /> {ru.tools.backTo(ru.tabs[way.backTab])}
-                </button>
-              )}
-              <CategoriesButton onOpen={() => setCatsOpen(true)} />
-            </div>
+            {!importing && <SurveyPrompt notify={notify} />}
             {!importing &&
               !everything &&
               !query.isPending &&
@@ -242,24 +315,15 @@ export function LiveTransactions({
               ]
         }
         figuresNote={
-          <p className="nv-hint">
-            {t.own}: {t.ownHint.charAt(0).toLowerCase() + t.ownHint.slice(1)}
-            {!!totals?.unconverted && ` ${ru.fx.unconverted(totals.unconverted)}`}
-          </p>
+          !!totals?.unconverted && (
+            <p className="nv-hint">{ru.fx.unconverted(totals.unconverted)}</p>
+          )
         }
         listTitle={`История операций · ${everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
         search={{ label: t.search, value: search, onChange: setSearch }}
         filters={
           <>
-            <select aria-label={t.month} value={month} onChange={(e) => setMonth(e.target.value)}>
-              <option value={ALL}>{t.allMonths}</option>
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {formatMonth(m)}
-                </option>
-              ))}
-            </select>
-            <select
+            <Select
               aria-label={t.bank}
               value={bank}
               onChange={(e) => {
@@ -273,8 +337,8 @@ export function LiveTransactions({
                   {bankName(b)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label={t.account}
               value={account}
               onChange={(e) => setAccount(e.target.value)}
@@ -287,8 +351,8 @@ export function LiveTransactions({
                     {accountLabel(a)}
                   </option>
                 ))}
-            </select>
-            <select aria-label={t.kind} value={kind} onChange={(e) => setKind(e.target.value)}>
+            </Select>
+            <Select aria-label={t.kind} value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="">{t.allKinds}</option>
               <option value="transfers">{t.kindTransfers}</option>
               {KINDS.map((k) => (
@@ -296,7 +360,7 @@ export function LiveTransactions({
                   {ru.txKind[k]}
                 </option>
               ))}
-            </select>
+            </Select>
             {review && (
               <span className="nv-chip">
                 {t.reviewOnly}
@@ -335,16 +399,21 @@ export function LiveTransactions({
           />
         }
         main={{
-          title: compareMonth
-            ? ru.tools.compareTitle(formatMonth(compareMonth))
-            : ru.tools.compareTitleNoMonth,
+          title: ru.tools.compareTitle,
           content: <CompareMonths month={compareMonth} />,
         }}
         below={
           <>
             <CoveragePanel today={today} />
             <TransferPairsPanel notify={notify} />
-            <PersonalInflation />
+            <PersonalInflation
+              onSort={() => {
+                setCatsTab("review");
+                setMonth(ALL);
+                setView("categories");
+                window.scrollTo?.({ top: 0 });
+              }}
+            />
           </>
         }
       />
@@ -382,13 +451,6 @@ export function LiveTransactions({
           </div>
         </DialogContent>
       </Dialog>
-      <CategoriesDialog
-        open={catsOpen}
-        onOpenChange={setCatsOpen}
-        tab={catsTab}
-        onTab={setCatsTab}
-        notify={notify}
-      />
       <TxDialog
         key={picked?.id ?? "none"}
         tx={picked}

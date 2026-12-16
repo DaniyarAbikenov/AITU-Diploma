@@ -1,0 +1,38 @@
+name: Refresh stage data
+
+# Manual only (Actions → Refresh stage data → Run workflow): replaces the stage database with a copy of
+# production. Production is only read; see deploy/stage-refresh.sh.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Copy production data to stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: stage
+    concurrency:
+      group: aitu-diploma-stage
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Copy the database over SSH
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          : "${DEPLOY_HOST:?set DEPLOY_HOST}" "${DEPLOY_USER:?set DEPLOY_USER}"
+          : "${DEPLOY_SSH_KEY:?set DEPLOY_SSH_KEY}" "${DEPLOY_KNOWN_HOSTS:?set DEPLOY_KNOWN_HOSTS}"
+          umask 077
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -- "$DEPLOY_USER@$DEPLOY_HOST" \
+            bash -s < deploy/stage-refresh.sh

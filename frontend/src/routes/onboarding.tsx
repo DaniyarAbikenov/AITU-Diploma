@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, MapPin, Pencil, Trash2 } from "lucide-react";
 import { api, q } from "@/api/client";
-import type { Account, IncomeSource, MoneyPlan } from "@/api/types";
+import type { Account, IncomeSource, MoneyPlan, SavingsStart } from "@/api/types";
 import { CityPicker } from "@/components/navigator/CityPicker";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { AssetForm, AssetRows } from "@/components/navigator/live/AssetsPanel";
@@ -15,6 +15,7 @@ import { OrphanOperations } from "@/components/navigator/live/OrphanOperations";
 import { IncomeDialog } from "@/components/navigator/live/LivePlanPayments";
 import { NeedsPanel } from "@/components/navigator/live/MoneyPlan";
 import { IncomesPanel, ObligationsPanel } from "@/components/navigator/live/LivePayments";
+import { openAddress } from "@/components/navigator/url-state";
 import { money, moneyIn } from "@/components/navigator/model";
 import { bankName, ru } from "@/i18n/ru";
 import { track, trackScreen } from "@/lib/analytics";
@@ -37,8 +38,19 @@ export const Route = createFileRoute("/onboarding")({
 });
 
 const t = ru.onboarding;
-const [CITY, ACCOUNTS, INCOME, PAYMENTS, EVERYDAY, ASSETS, GOALS, RESULT] = [0, 1, 2, 3, 4, 5, 6, 7];
-const STEP_NAMES = ["city", "accounts", "income", "payments", "everyday", "assets", "goals", "result"];
+const [CITY, ACCOUNTS, INCOME, PAYMENTS, EVERYDAY, ASSETS, GOALS, RESULT] = [
+  0, 1, 2, 3, 4, 5, 6, 7,
+];
+const STEP_NAMES = [
+  "city",
+  "accounts",
+  "income",
+  "payments",
+  "everyday",
+  "assets",
+  "goals",
+  "result",
+];
 
 /** A step of the setup: any step can be skipped, and any step can be opened again from the list on top. */
 function Step({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
@@ -79,7 +91,8 @@ function Onboarding() {
     assets = useQuery({ ...q.assets, ...on }),
     goals = useQuery({ ...q.goals, ...on }),
     plan = useQuery({ ...q.moneyPlan, ...on }),
-    reserve = useQuery({ ...q.explain("reserve_days"), enabled: signedIn && step === RESULT });
+    reserve = useQuery({ ...q.explain("reserve_days"), enabled: signedIn && step === RESULT }),
+    savings = useQuery({ ...q.savingsStart, enabled: signedIn && step === RESULT });
   const today = me.data?.pinnedToday ?? todayIn(me.data?.timezone || "Asia/Almaty");
   const saveCity = useMutation({
     mutationFn: () => api.updateMe({ city }),
@@ -89,10 +102,10 @@ function Onboarding() {
       setStep(ACCOUNTS);
     },
   });
-  const finish = () => {
+  const finish = (to?: string) => {
     track("onboarding_finish", { how: step === RESULT ? "completed" : "skipped" });
     updateSession({ onboarded: true });
-    navigate({ to: "/navigator" });
+    void Promise.resolve(navigate({ to: "/navigator" })).then(() => to && openAddress(to));
   };
   // accounts created by a statement import are still unconfirmed proposals, but they are the step done too
   const known = (accounts.data ?? []).filter((a) => a.balanceKnown !== false);
@@ -120,7 +133,7 @@ function Onboarding() {
   return (
     <PublicFrame
       actions={
-        <button className="nav-text-button" onClick={finish}>
+        <button className="nav-text-button" onClick={() => finish()}>
           {t.skipAll}
         </button>
       }
@@ -270,12 +283,7 @@ function Onboarding() {
                 add={ru.assets.add}
                 list={<AssetRows assets={assets.data ?? []} today={today} notify={setToast} />}
                 form={(done, cancel) => (
-                  <AssetForm
-                    today={today}
-                    notify={setToast}
-                    onSaved={done}
-                    onCancel={cancel}
-                  />
+                  <AssetForm today={today} notify={setToast} onSaved={done} onCancel={cancel} />
                 )}
               />
             </Step>
@@ -308,7 +316,9 @@ function Onboarding() {
             reserveDays={reserve.data?.value ?? null}
             counts={counts}
             go={setStep}
-            finish={finish}
+            finish={() => finish()}
+            savings={savings.data}
+            startSavings={() => finish("/navigator?tab=savings")}
           />
         )}
         {toast && (
@@ -328,7 +338,11 @@ function Result({
   counts,
   go,
   finish,
+  savings,
+  startSavings,
 }: {
+  savings: SavingsStart | undefined;
+  startSavings: () => void;
   plan: MoneyPlan | undefined;
   loading: boolean;
   reserveDays: number | null;
@@ -379,6 +393,17 @@ function Result({
           </ul>
         )}
       </section>
+      {savings?.potential != null && savings.step && (
+        // optional, and only with enough months of statements: the screen itself says nothing without them
+        <section className="nav-panel">
+          <h2>
+            {ru.savingsStart.potential} {money(savings.potential)} {ru.savingsStart.perMonth}
+          </h2>
+          <button type="button" className="nav-secondary" onClick={startSavings}>
+            {ru.savingsStart.openStep}
+          </button>
+        </section>
+      )}
       <section className="nav-panel">
         <h2>{t.summary}</h2>
         <ul className="nav-live-list">
@@ -395,7 +420,7 @@ function Result({
         </ul>
       </section>
       <div className="nav-actions">
-        <button className="nav-primary" onClick={finish}>
+        <button className="nav-primary" onClick={() => finish()}>
           {t.finish}
         </button>
         <button className="nav-secondary" onClick={() => go(GOALS)}>

@@ -93,7 +93,7 @@ export function PlanMonthScreen({
               ))}
             </tbody>
           </table>
-          <p className="nv-hint">{tableNote}</p>
+          {tableNote && <p className="nv-hint">{tableNote}</p>}
         </section>
         <div className="nv-stack">
           {check && (

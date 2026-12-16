@@ -30,6 +30,10 @@ import { money, moneyIn } from "../model";
 import { accountLabel } from "./account-label";
 import { MoneyInput } from "@/components/ui/money-input";
 import { DateInput, MonthInput } from "@/components/ui/date-input";
+import { amountsOf, seasonOf } from "@/lib/season";
+import { SeasonAmounts } from "./SeasonFields";
+import { Select } from "@/components/ui/select";
+import { NumberInput } from "@/components/ui/number-input";
 
 const c = ru.crud;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -136,7 +140,7 @@ function CategorySelect({
     <>
       <label className="nav-field">
         {c.tx.category}
-        <select
+        <Select
           value={picked}
           onChange={(e) => {
             setTouched(true);
@@ -152,7 +156,7 @@ function CategorySelect({
               </option>
             ))}
           <option value={NEW_CATEGORY}>{ru.cats.createOption}</option>
-        </select>
+        </Select>
       </label>
       <input type="hidden" name={name} value={creating ? "" : picked} />
       {creating && (
@@ -200,7 +204,7 @@ function AccountSelect({
   return (
     <label className="nav-field">
       {label}
-      <select
+      <Select
         name="account"
         defaultValue={value ?? (optional ? "" : accounts[0]?.id)}
         required={!optional}
@@ -211,7 +215,7 @@ function AccountSelect({
             {accountLabel(a)}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -351,13 +355,13 @@ export function TxDialog({
           )}
           <label className="nav-field">
             {ru.live.transactions.kind}
-            <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as TxKind)}>
+            <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value as TxKind)}>
               {KINDS.map((k) => (
                 <option key={k} value={k}>
                   {ru.txKind[k]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             {ru.fx.amountInAccount}
@@ -379,7 +383,7 @@ export function TxDialog({
             <>
               <label className="nav-field">
                 {ru.dep.transferFrom}
-                <select
+                <Select
                   name="account"
                   required
                   value={fromId}
@@ -395,7 +399,7 @@ export function TxDialog({
                       {accountLabel(a)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </>
           )}
@@ -436,7 +440,7 @@ export function TxDialog({
               )}
               <label className="nav-field">
                 {incoming ? ru.dep.transferFrom : ru.dep.transferTo}
-                <select
+                <Select
                   name="otherAccount"
                   value={otherId}
                   onChange={(e) => setOtherId(e.target.value)}
@@ -449,7 +453,7 @@ export function TxDialog({
                         {accountLabel(a)}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
               {other && mine && other.currency !== mine.currency && (
                 <label className="nav-field">
@@ -475,7 +479,7 @@ export function TxDialog({
             <>
               <label className="nav-field">
                 {ru.dep.transferTo}
-                <select
+                <Select
                   name="toAccount"
                   required
                   value={toId}
@@ -488,7 +492,7 @@ export function TxDialog({
                         {accountLabel(a)}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
               <label className="nav-field">
                 {ru.dep.transferToAmount}
@@ -505,14 +509,14 @@ export function TxDialog({
           {move && !!goals.data?.length && (
             <label className="nav-field">
               {ru.dep.transferGoal}
-              <select name="goal" key={tx?.goalId ?? "none"} defaultValue={tx?.goalId ?? ""}>
+              <Select name="goal" key={tx?.goalId ?? "none"} defaultValue={tx?.goalId ?? ""}>
                 <option value="">{ru.dep.noGoal}</option>
                 {goals.data.map((g) => (
                   <option key={g.id} value={g.id} disabled={!!g.linked && g.id !== tx?.goalId}>
                     {g.linked ? ru.live.goals.optionLinked(g.name, g.accountName ?? "") : g.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           {transfer ? null : manual ? (
@@ -551,7 +555,9 @@ export function TxDialog({
                 type="button"
                 className="nav-secondary nav-danger"
                 disabled={busy}
-                onClick={() => confirmed(c.tx.deleteConfirm(tx.merchant)) && remove.mutate(tx.id)}
+                onClick={async () =>
+                  (await confirmed(c.tx.deleteConfirm(tx.merchant))) && remove.mutate(tx.id)
+                }
               >
                 {c.tx.delete}
               </button>
@@ -561,8 +567,8 @@ export function TxDialog({
                 type="button"
                 className="nav-secondary"
                 disabled={busy}
-                onClick={() =>
-                  (tx.voided || confirmed(c.tx.voidConfirm(tx.merchant))) &&
+                onClick={async () =>
+                  (tx.voided || (await confirmed(c.tx.voidConfirm(tx.merchant)))) &&
                   voiding.mutate({ id: tx.id, voided: !tx.voided })
                 }
               >
@@ -614,17 +620,13 @@ function CurrencySelect({ value, onChange }: { value: Currency; onChange: (c: Cu
   return (
     <label className="nav-field">
       {ru.scenarios.currency}
-      <select
-        name="currency"
-        value={value}
-        onChange={(e) => onChange(e.target.value as Currency)}
-      >
+      <Select name="currency" value={value} onChange={(e) => onChange(e.target.value as Currency)}>
         {(["KZT", "USD", "EUR", "RUB"] as const).map((code) => (
           <option key={code} value={code}>
             {ru.scenarios.currencyName[code]}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -650,6 +652,11 @@ function ObligationDialogBody({
   const current = value && value !== "new" ? value : null;
   const [period, setPeriod] = useState<"monthly" | "once" | "yearly">("monthly");
   const [rule, setRule] = useState<RuleState>(() => ruleStateFrom(current?.rule));
+  const usual = current?.stepAmount ?? current?.amount;
+  const [amount, setAmount] = useState(usual == null ? "" : String(usual));
+  const [season, setSeason] = useState<string[] | null>(() =>
+    current?.season ? amountsOf(current.season, usual ?? 0) : null,
+  );
   const [kind, setKind] = useState<Obligation["kind"]>(current?.kind ?? "rent");
   const [currency, setCurrency] = useState<Currency>(current?.currency ?? "KZT");
   const step = currency === "KZT" ? 1 : ("any" as const);
@@ -661,7 +668,7 @@ function ObligationDialogBody({
   const pls = useQuery(q.planned);
   const save = useWrite(
     async (f: FormData): Promise<unknown> => {
-      if (!rule.on && current?.rule && !confirmed(ru.rules.removeConfirm))
+      if (!rule.on && current?.rule && !(await confirmed(ru.rules.removeConfirm)))
         throw new Error(ru.common.cancel);
       const category = str(f.get("category")) || null;
       if (!current && period !== "monthly") {
@@ -704,12 +711,17 @@ function ObligationDialogBody({
         principal: kind === "credit" || kind === "installment" ? num(f.get("principal")) : null,
         interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
       };
+      if (kind !== "savings" && kind !== "credit" && kind !== "installment") {
+        const base = items.length || !current || rule.on ? o.amount : (usual ?? 0);
+        o.season = season ? seasonOf(season, base) : null;
+        if (o.season?.some((m) => m > 5)) throw new Error(ru.season.tooBig);
+      }
       // the amount of a saved payment is changed from a month ("Изменить сумму"); here only a rule sets its fallback
-      const { amount, ...rest } = o;
+      const { amount: typed, ...rest } = o;
       const saved = current
         ? await api.updateObligation(
             current.id,
-            f.get("amount") === null ? rest : { ...rest, amount },
+            f.get("amount") === null ? rest : { ...rest, amount: typed },
           )
         : await api.addObligation(o);
       await applyRule("obligation", saved.id, rule, !!current?.rule);
@@ -740,11 +752,11 @@ function ObligationDialogBody({
         {!current && (
           <label className="nav-field">
             {p.periodicity}
-            <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
+            <Select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
               <option value="monthly">{p.monthly}</option>
               <option value="once">{p.once}</option>
               <option value="yearly">{p.yearly}</option>
-            </select>
+            </Select>
           </label>
         )}
         <label className="nav-field">
@@ -805,7 +817,8 @@ function ObligationDialogBody({
               min={1}
               step={step}
               required
-              defaultValue={current?.amount ?? ""}
+              value={amount}
+              onValueChange={setAmount}
             />
           </label>
         )}
@@ -814,7 +827,7 @@ function ObligationDialogBody({
           <>
             <label className="nav-field">
               {p.kind}
-              <select
+              <Select
                 name="kind"
                 value={kind}
                 onChange={(e) => setKind(e.target.value as Obligation["kind"])}
@@ -825,13 +838,12 @@ function ObligationDialogBody({
                     {ru.obligationKind[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="nav-field">
               {p.day}
-              <input
+              <NumberInput
                 name="day"
-                type="number"
                 min={1}
                 max={31}
                 required
@@ -849,6 +861,13 @@ function ObligationDialogBody({
               {p.endsAt}
               <MonthInput name="endsAt" defaultValue={current?.endsAt ?? ""} />
             </label>
+            {kind !== "savings" && kind !== "credit" && kind !== "installment" && (
+              <SeasonAmounts
+                value={season}
+                base={total > 0 && kind === "utility" ? total : Number(amount) || 0}
+                onChange={setSeason}
+              />
+            )}
             {(kind === "credit" || kind === "installment") && (
               <label className="nav-field">
                 {amountLabel(p.debtLeft, currency)}
@@ -884,9 +903,8 @@ function ObligationDialogBody({
             {kind === "credit" && (
               <label className="nav-field">
                 {p.interestRate}
-                <input
+                <NumberInput
                   name="interestRate"
-                  type="number"
                   min={0}
                   max={300}
                   step="any"
@@ -948,7 +966,7 @@ export function PlannedDialog({
   const pls = useQuery(q.planned);
   const save = useWrite(
     async (item: PlannedIn) => {
-      if (!rule.on && current?.rule && !confirmed(ru.rules.removeConfirm))
+      if (!rule.on && current?.rule && !(await confirmed(ru.rules.removeConfirm)))
         throw new Error(ru.common.cancel);
       const saved = current
         ? await api.updatePlanned(current.id, item)
@@ -999,10 +1017,10 @@ export function PlannedDialog({
         </label>
         <label className="nav-field">
           {p.direction}
-          <select name="direction" defaultValue={current?.direction ?? "expense"}>
+          <Select name="direction" defaultValue={current?.direction ?? "expense"}>
             <option value="expense">{c.tx.expense}</option>
             <option value="income">{c.tx.income}</option>
-          </select>
+          </Select>
         </label>
         <label className="nav-field">
           {amountLabel(rule.on ? ru.rules.fallback : c.tx.amount, currency)}
@@ -1026,10 +1044,10 @@ export function PlannedDialog({
         </label>
         <label className="nav-field">
           {p.periodicity}
-          <select name="repeat" defaultValue={current?.repeat ?? "once"}>
+          <Select name="repeat" defaultValue={current?.repeat ?? "once"}>
             <option value="once">{p.once}</option>
             <option value="yearly">{p.yearly}</option>
-          </select>
+          </Select>
         </label>
         <CategorySelect value={current?.categoryId} />
         <AccountSelect accounts={accounts} value={current?.accountId ?? ""} optional />
@@ -1147,13 +1165,13 @@ export function SettleDialog({
           ) : list.length ? (
             <label className="nav-field">
               {p.payLink}
-              <select name="tx" required>
+              <Select name="tx" required>
                 {list.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.date} · {t.merchant} · {moneyIn(Math.abs(t.amount), t.currency)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : (
             <p className="nav-small">

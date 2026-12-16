@@ -6,18 +6,22 @@ import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
 import { trackScreen } from "@/lib/analytics";
-import { formatDay, liveSnapshot } from "@/lib/navigator-live";
+import { liveSnapshot } from "@/lib/navigator-live";
 import { setProfileZone, todayIn } from "@/lib/safe-to-spend";
 import { useSession } from "@/lib/auth";
 import { clearSharedFile, hasSharedFile, takeSharedFile } from "@/lib/shared-file";
 import { dataFreshness, type Freshness } from "@/lib/data-freshness";
+import { FreshnessBadge } from "./common";
 import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
+import { MoreScreen } from "../MoreScreen";
+import type { PlusActions } from "../PlusMenu";
 import { type Tab } from "../model";
 import { hereAddress, tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
 import { ExplainContext } from "../explain/context";
 import { ExplainView } from "../explain/ExplainView";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DayOutlet } from "../screens/DayDialog";
 import { Panel } from "../shared";
 import { LiveDates } from "./LiveDates";
@@ -25,6 +29,7 @@ import { LivePlanPayments } from "./LivePlanPayments";
 import { LiveForecast } from "./LiveForecast";
 import { LiveDay } from "./LiveDay";
 import { LiveGoals } from "./LiveGoals";
+import { LiveSavingsStart } from "./LiveSavingsStart";
 import { LivePath } from "./LivePath";
 import { usePathSync } from "./usePathSync";
 import { ReactionLayer } from "../screens/ReactionLayer";
@@ -33,6 +38,7 @@ import { LiveHome } from "./LiveHome";
 import { LivePlanMonth } from "./LivePlan";
 import { LiveProfile } from "./LiveProfile";
 import { LiveTransactions } from "./LiveTransactions";
+import { NotificationBell } from "./NotificationBell";
 import { TxDialog } from "./forms";
 import { Tour } from "../tour/Tour";
 import { useInstallNudgeAllowed } from "../InstallPrompt";
@@ -48,7 +54,8 @@ export function LiveNavigator({
   signedIn: boolean;
 }) {
   const [tab, setTab] = useUrlTab(),
-    [toast, setToast] = useState("");
+    [toast, setToast] = useState(""),
+    [explained, setExplained] = useState<{ id: string; ref: string | null } | null>(null);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 4500);
@@ -127,17 +134,26 @@ export function LiveNavigator({
       !meQ.data?.mustChangePassword,
   );
   const fresh: { value?: Freshness } = {};
-  const frame = (name: string, footer: string, body: ReactNode, action?: ReactNode) => (
+  const frame = (name: string, body: ReactNode, action?: ReactNode, plus?: PlusActions) => (
     <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
       <NavigatorFrame
         note={fresh.value && !fresh.value.stale ? ru.mode.liveNote : undefined}
         action={action}
+        plus={plus}
+        signedOut={!signedIn}
+        badge={
+          fresh.value && (
+            <FreshnessBadge
+              onUpdate={() => go("profile", { section: "finance", focus: "accounts" })}
+            />
+          )
+        }
         mode="live"
         onMode={onMode}
+        bell={signedIn && canImport ? <NotificationBell go={go} /> : undefined}
         tab={tab}
         go={go}
         name={name}
-        footer={footer}
         error={
           API_MODE === "mock" ? (
             <p className="nav-warning">{ru.mode.mockWarning}</p>
@@ -161,7 +177,6 @@ export function LiveNavigator({
   if (!signedIn)
     return frame(
       "",
-      ru.footer.live("—"),
       <Panel title={ru.auth.title}>
         {(shareWaits || /[?&]shared=1/.test(window.location.search)) && (
           <p>
@@ -184,7 +199,6 @@ export function LiveNavigator({
   if (results.some((r) => r.isPending))
     return frame(
       "",
-      ru.footer.live("…"),
       <Panel title={ru.common.loading}>
         <Loading />
       </Panel>,
@@ -193,7 +207,6 @@ export function LiveNavigator({
   if (failed || !meQ.data)
     return frame(
       "",
-      ru.footer.live("—"),
       <Panel title={ru.common.loadError}>
         <p role="alert">{failed?.error?.message}</p>
         <button className="nav-secondary" onClick={() => results.forEach((r) => r.refetch())}>
@@ -227,8 +240,7 @@ export function LiveNavigator({
   };
   return frame(
     me.name,
-    ru.footer.live(formatDay(today)),
-    <ExplainContext.Provider value={(id, ref) => go("explain", { n: id, ref: ref ?? null })}>
+    <ExplainContext.Provider value={(id, ref) => setExplained({ id, ref: ref ?? null })}>
       <ReactionLayer reaction={sync.reaction} animate={readAnimations()} onClose={sync.clear} />
       {tab === "home" && <LiveHome {...props} />}
       {tab === "month" && <LivePlanMonth {...props} />}
@@ -245,9 +257,27 @@ export function LiveNavigator({
       )}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "quests" && <LivePath go={go} />}
+      {tab === "savings" && <LiveSavingsStart {...props} />}
       {tab === "profile" && <LiveProfile {...props} />}
       {tab === "faq" && <FaqTab />}
+      {tab === "more" && <MoreScreen name={me.name} mode="live" onMode={onMode} go={go} />}
       {tab === "explain" && <ExplainView go={go} />}
+      <Dialog open={!!explained} onOpenChange={(open) => !open && setExplained(null)}>
+        <DialogContent className="navigator nav-dialog" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{ru.explain.where}</DialogTitle>
+          </DialogHeader>
+          {explained && (
+            <ExplainView
+              number={explained}
+              go={(to) => {
+                setExplained(null);
+                go(to);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
       <DayOutlet>{(date, close) => <LiveDay {...props} date={date} onClose={close} />}</DayOutlet>
       <TxDialog
         key={txOpen ? "tx-open" : "tx-closed"}
@@ -274,5 +304,12 @@ export function LiveNavigator({
         <Plus size={18} /> <span className="nav-action-text">{ru.crud.tx.add}</span>
       </button>
     </div>,
+    session?.user.role === "observer"
+      ? undefined
+      : {
+          manual: () => setTxOpen(true),
+          statement: canImport ? startImport : undefined,
+          recommendStatement: accounts.length === 0,
+        },
   );
 }

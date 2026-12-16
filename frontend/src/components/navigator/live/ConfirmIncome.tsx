@@ -12,6 +12,7 @@ import { pendingIncomes } from "./income-status";
 import { PickReceipt, ReceiptLines } from "./IncomeReceipts";
 import { MoneyInput } from "@/components/ui/money-input";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/select";
 
 const t = ru.live.home.expected;
 const r = ru.receipts;
@@ -34,13 +35,13 @@ export function ConfirmIncomeDialog({ incomes, asOf, onClose, notify }: Props) {
       {pending.length > 1 && (
         <label className="nav-field">
           {t.which}
-          <select value={chosen!.source.id} onChange={(e) => setId(e.target.value)}>
+          <Select value={chosen!.source.id} onChange={(e) => setId(e.target.value)}>
             {pending.map(({ source, date }) => (
               <option key={source.id} value={source.id}>
                 {source.name} · {formatDay(date)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       <IncomeForm
@@ -173,13 +174,13 @@ export function ReceiveIncomeDialog({ items, accounts, asOf, onClose, notify }: 
       {items.length > 1 && (
         <label className="nav-field">
           {t.which}
-          <select value={item.id} onChange={(e) => setId(e.target.value)}>
+          <Select value={item.id} onChange={(e) => setId(e.target.value)}>
             {items.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name} · {formatDay(x.date)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {item && (
@@ -284,13 +285,13 @@ function ReceiveForm({
       </label>
       <label className="nav-field">
         {t.account}
-        <select value={account.id} onChange={(e) => setAccountId(e.target.value)}>
+        <Select value={account.id} onChange={(e) => setAccountId(e.target.value)}>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {bankName(a.bank)} · {a.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {account.balanceAsOf && date <= account.balanceAsOf && (
         <p className="nav-warning" role="alert">

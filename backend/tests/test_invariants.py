@@ -104,7 +104,8 @@ def test_moves_between_own_accounts_are_neither_income_nor_spending(client, pers
     before = summary(client, h)
     card = client.post(f"{API}/accounts", headers=h, json={"bank": "K", "name": "Карта", "kind": "current",
                                                            "balance": 400_000, "balanceAsOf": "2026-09-01"}).json()
-    savings = client.post(f"{API}/accounts", headers=h, json={"bank": "K", "name": "Копилка", "kind": "savings",
+    # a deposit with no mark; a «накопительный» account would count the top-up (test_goal_accounts)
+    savings = client.post(f"{API}/accounts", headers=h, json={"bank": "K", "name": "Копилка", "kind": "deposit",
                                                               "balance": 0}).json()
     r = client.post(f"{API}/transfers", headers=h, json={"fromAccountId": card["id"], "toAccountId": savings["id"],
                                                          "amount": 100_000, "date": "2026-09-12",

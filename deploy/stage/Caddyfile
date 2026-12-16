@@ -1,0 +1,39 @@
+# The gateway of stage (docker-compose.stage.yml). It has no ports of its own: the main gateway terminates HTTPS
+# for STAGE_HOST and reaches it over the aitu-edge network. Stage holds a copy of real data, so the whole host
+# is behind a password and closed to search engines.
+{
+	servers {
+		# the main gateway is the only peer; it is trusted, so the client address and https survive the second hop
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+:80 {
+	header X-Robots-Tag "noindex, nofollow"
+	basic_auth {
+		{$STAGE_BASIC_USER} {$STAGE_BASIC_HASH}
+	}
+	# the backend reads Authorization as its own Bearer token: the password stops here
+	request_header -Authorization
+
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+"
+	}
+	@api path /api/* /healthz
+	handle @api {
+		reverse_proxy backend:8000 {
+			# the rate limits take the last entry: it must be the person, not the main gateway
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	@worker path /sw.js
+	header @worker >Cache-Control "no-cache"
+	handle {
+		reverse_proxy frontend:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+}

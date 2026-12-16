@@ -84,7 +84,7 @@ export function PrivacyPanel({ email }: { email: string }) {
         <button
           className="nav-secondary nav-danger"
           disabled={wipe.isPending}
-          onClick={() => confirmed(t.wipeConfirm) && wipe.mutate()}
+          onClick={async () => (await confirmed(t.wipeConfirm)) && wipe.mutate()}
         >
           <Trash2 size={16} /> {t.wipe}
         </button>

@@ -98,9 +98,9 @@ def env_for(db: Session, user: User, month: str, today: date, with_refs: bool = 
     env: dict[str, Decimal | None] = {
         "days_in_month": Decimal(days),
         "days_left": Decimal(left),
-        "income_month": Decimal(sum(pm.inc_minor(db, i) for i in inc)) / 100 if inc else None,
-        "income_min": Decimal(sum(pm.inc_low(db, i) for i in inc)) / 100 if inc else None,
-        "income_max": Decimal(sum(pm.inc_high(db, i) for i in inc)) / 100 if inc else None,
+        "income_month": Decimal(sum(pm.inc_minor(db, i, month) for i in inc)) / 100 if inc else None,
+        "income_min": Decimal(sum(pm.inc_low(db, i, month) for i in inc)) / 100 if inc else None,
+        "income_max": Decimal(sum(pm.inc_high(db, i, month) for i in inc)) / 100 if inc else None,
         "income_confirmed": None,
     }
     if month <= cur:

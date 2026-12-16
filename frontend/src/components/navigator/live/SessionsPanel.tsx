@@ -48,16 +48,14 @@ export function SessionsPanel() {
                   <Monitor size={16} aria-hidden="true" /> {s.device ?? t.sessionUnknown}
                 </strong>{" "}
                 {s.current && <span className="nav-pill ok">{t.sessionThis}</span>}
-                <p className="nav-small">
-                  {t.sessionSince(when(s.createdAt))} · {t.sessionUntil(when(s.expiresAt))}
-                </p>
+                <p className="nav-small">{t.sessionSince(when(s.createdAt))}</p>
               </div>
               {!s.current && (
                 <button
                   className="nav-secondary"
                   disabled={end.isPending}
                   aria-label={`${t.sessionEnd}: ${s.device ?? t.sessionUnknown}`}
-                  onClick={() => confirmed(t.sessionEndConfirm) && end.mutate(s.id)}
+                  onClick={async () => (await confirmed(t.sessionEndConfirm)) && end.mutate(s.id)}
                 >
                   {t.sessionEnd}
                 </button>
@@ -71,7 +69,7 @@ export function SessionsPanel() {
           <button
             className="nav-secondary"
             disabled={others.isPending}
-            onClick={() => confirmed(t.endOthersConfirm) && others.mutate()}
+            onClick={async () => (await confirmed(t.endOthersConfirm)) && others.mutate()}
           >
             <ShieldOff size={16} /> {t.endOthers}
           </button>
@@ -79,7 +77,7 @@ export function SessionsPanel() {
         <button
           className="nav-secondary nav-danger"
           disabled={all.isPending}
-          onClick={() => confirmed(t.endAllConfirm) && all.mutate()}
+          onClick={async () => (await confirmed(t.endAllConfirm)) && all.mutate()}
         >
           <LogOut size={16} /> {t.endAll}
         </button>

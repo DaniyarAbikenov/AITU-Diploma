@@ -3218,7 +3218,9 @@ paths:
       operationId: listNotifications
       tags: [notifications]
       summary: Внутренние уведомления
-      x-v1-status: planned
+      x-v1-status: partial
+      x-v1-routes: [GET /notifications]
+      x-v1-gap: без курсора и лимита; собираются из данных при запросе, хранится только список прочитанных
       parameters:
       - {$ref: '#/components/parameters/Cursor'}
       - {$ref: '#/components/parameters/Limit'}
@@ -4214,6 +4216,9 @@ components:
           type: string
           enum: [current, savings, deposit, cash]
         confirmed: {type: boolean}
+        goalId:
+          oneOf: [{type: string}, {type: 'null'}]
+          description: Привязать цель к счёту; null — без цели; не передано — без изменений.
         availability: {$ref: '#/components/schemas/Availability'}
         archived: {type: boolean}
         expectedVersion: {type: integer}
@@ -5894,12 +5899,24 @@ components:
     PersonalInflation:
       type: object
       properties:
-        personal: {$ref: '#/components/schemas/DecimalString'}
+        personal:
+          oneOf: [{$ref: '#/components/schemas/DecimalString'}, {type: 'null'}]
+          description: Нет трат за 90 дней — числа нет (официальное вместо него не подставляется).
         official: {$ref: '#/components/schemas/DecimalString'}
+        coverage: {$ref: '#/components/schemas/DecimalString'}
+        uncategorizedMinor: {$ref: '#/components/schemas/AmountMinor'}
         contributions:
           type: array
-          items: {type: object, additionalProperties: true}
-      required: [personal, official, contributions]
+          items:
+            type: object
+            properties:
+              category: {type: string}
+              categoryId: {type: string}
+              share: {$ref: '#/components/schemas/DecimalString'}
+              rate: {$ref: '#/components/schemas/DecimalString'}
+              pp: {$ref: '#/components/schemas/DecimalString'}
+            required: [category, categoryId, share, rate, pp]
+      required: [personal, official, coverage, uncategorizedMinor, contributions]
     CityPrice:
       type: object
       properties:

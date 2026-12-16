@@ -113,7 +113,7 @@ def test_ambiguous_pairs_wait_for_confirmation(client):
 
 def test_topups_of_savings_count_as_spending_by_the_users_rules(client):
     h, _ = _user(client)
-    cur, dep = _acc(client, h), _acc(client, h, name="Копилка", kind="savings", balance=0)
+    cur, dep = _acc(client, h), _acc(client, h, name="Копилка", kind="deposit", balance=0)  # a deposit: by the mark
     month, day = as_of().isoformat()[:7], as_of().isoformat()
 
     def expense():

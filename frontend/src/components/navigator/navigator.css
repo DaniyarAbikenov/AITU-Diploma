@@ -1,5 +1,6 @@
 @import "./shell.css";
 @import "./screens.css";
+@import "./controls.css";
 
 .navigator {
   font-family:
@@ -155,12 +156,9 @@
   border-radius: 8px;
   transition: width 0.3s;
 }
+/* A section is a heading and its content, with no frame: space between sections, lines only between rows. */
 .nav-panel {
-  background: var(--nv-surface);
-  border: 1px solid var(--nv-line);
-  border-radius: 13px;
-  padding: 24px;
-  margin-bottom: 20px;
+  margin-bottom: 32px;
   min-width: 0;
 }
 .nav-panel-heading {
@@ -168,10 +166,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  margin-bottom: 23px;
+  margin-bottom: 12px;
 }
 .nav-panel-heading h2 {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
 .nav-small {
@@ -385,7 +383,6 @@
   color: var(--nv-risk-ink) !important;
 }
 .nav-error {
-  border: 1px solid var(--nv-risk-line);
   background: var(--nv-risk-soft);
   color: var(--nv-risk-ink);
   padding: 12px;
@@ -426,9 +423,9 @@
   gap: 15px;
 }
 .nav-strategies > div {
-  border: 1px solid var(--nv-line);
   padding: 16px;
   border-radius: 10px;
+  background: var(--nv-soft);
 }
 .nav-strategies p {
   font-size: 12px;
@@ -502,7 +499,7 @@
 .nav-profile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 32px;
 }
 .nav-account {
   font-size: 12px;
@@ -521,10 +518,10 @@
   text-align: center;
 }
 .nav-calendar > div {
-  border: 1px solid var(--nv-line);
   border-radius: 9px;
   min-height: 96px;
   padding: 10px;
+  background: var(--nv-soft);
 }
 .nav-calendar small,
 .nav-calendar b {
@@ -567,9 +564,6 @@
   }
 }
 @media (max-width: 900px) {
-  .nav-panel {
-    padding: 20px;
-  }
   .nav-simulation {
     grid-template-columns: 1fr;
   }
@@ -588,10 +582,7 @@
     font-size: 12px !important;
   }
   .nav-panel {
-    padding: 21px;
-  }
-  .nav-panel-heading h2 {
-    font-size: 17px;
+    margin-bottom: 28px;
   }
   .nav-small {
     font-size: 12px !important;
@@ -730,7 +721,6 @@
   padding: 14px 16px;
   border-radius: 8px;
   background: var(--nv-inset);
-  border: 1px dashed var(--nv-control);
   color: var(--nv-muted);
   margin: 10px 0;
 }
@@ -1057,15 +1047,15 @@
   text-align: left;
   padding: 20px;
   min-height: 44px;
-  border: 1px solid var(--nv-line);
+  border: 0;
   border-radius: 8px;
-  background: var(--nv-surface);
+  background: var(--nv-soft);
   color: var(--nv-ink);
   cursor: pointer;
 }
 .nav-way-card:hover,
 .nav-way-card:focus-visible {
-  border-color: var(--nv-progress);
+  background: var(--nv-ok-soft);
 }
 .nav-way-context {
   margin: 20px 0;
@@ -1136,7 +1126,7 @@
   color: var(--nv-rail);
 }
 
-/* Notices of the installed app (components/UpdateBanner.tsx, navigator/InstallPrompt.tsx): at the top, under the
+/* Notices of the installed app (navigator/InstallPrompt.tsx): at the top, under the
    offline notice, away from the bottom bar, the round plus and the consent question in the corner. */
 .nav-notices {
   position: fixed;
@@ -1246,11 +1236,14 @@
     padding-left: calc(4px + env(safe-area-inset-left));
   }
   .navigator .nav-toast {
-    bottom: calc(85px + env(safe-area-inset-bottom));
+    bottom: calc(92px + env(safe-area-inset-bottom));
   }
-  .navigator.nav-more {
-    padding-right: calc(16px + env(safe-area-inset-right));
-    padding-left: calc(16px + env(safe-area-inset-left));
+}
+
+/* above the bottom bar and its raised «+» */
+@media (max-width: 650px) {
+  .nav-consent {
+    bottom: calc(90px + env(safe-area-inset-bottom));
   }
 }
 
@@ -1315,11 +1308,11 @@
   margin: 12px 0;
 }
 .nav-idea {
-  border: 1px solid var(--nv-line);
   border-radius: 12px;
   padding: 12px 14px;
   display: grid;
   gap: 8px;
+  background: var(--nv-soft);
 }
 .nav-idea.off {
   opacity: 0.55;
@@ -1362,4 +1355,129 @@
 .nav-ideas-table td.worse {
   color: var(--nv-risk-ink);
   font-weight: 600;
+}
+/* common yearly payments with a sinking fund (live/YearlyPresets.tsx) */
+.nav-presets {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nv-line);
+}
+.nav-presets > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.nav-preset {
+  display: grid;
+  gap: 8px;
+  padding: 6px 0;
+}
+.nav-preset-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  padding-left: 24px;
+}
+
+/* «Сравнить два варианта» */
+.nav-compare-own {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.nav-compare-own legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+.nav-compare-until {
+  max-width: 220px;
+}
+.nav-compare-verdict {
+  font-weight: 600;
+}
+.nav-ideas-table td small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.nv-nowrap {
+  white-space: nowrap;
+}
+
+/* the assistant's chips */
+.nv-chat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.nv-chat p {
+  margin: 0;
+}
+.nv-chat-question {
+  font-weight: 600;
+  margin-bottom: 4px !important;
+}
+.nv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nv-chip {
+  border: 1px solid var(--nv-line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.nv-chip:disabled {
+  opacity: 0.6;
+}
+
+/* the months of an income without payouts and of a seasonal amount */
+.nav-months,
+.nav-month-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.nav-month-amounts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.nav-months button {
+  min-height: 44px;
+  border: 1px solid var(--nv-control);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+}
+.nav-months button[aria-pressed="true"] {
+  border-color: var(--nv-deep);
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.nav-month-amounts label {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--nv-muted);
+}
+.nav-month-amounts input {
+  width: 100%;
+  min-width: 0;
+}
+.nav-form > .nav-checkbox {
+  align-items: center;
+  min-height: 44px;
+}
+.nav-form > .nav-checkbox input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
 }

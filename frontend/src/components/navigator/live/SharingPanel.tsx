@@ -4,6 +4,7 @@ import { q } from "@/api/client";
 import { rolesRu } from "@/i18n/ru-admin";
 import { Panel } from "../shared";
 import { FormError } from "./forms";
+import { Select } from "@/components/ui/select";
 
 const t = rolesRu.sharing;
 
@@ -38,13 +39,13 @@ export function SharingPanel() {
         >
           <label className="nav-field">
             {t.account}
-            <select name="account">
+            <Select name="account">
               {accounts.data.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.bank} · {a.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="nav-field">
             {t.email}

@@ -1,13 +1,14 @@
 """Top-ups of savings counted as spending, by the user's mapping rules.
 
-Moving money to savings is by default a move between own accounts. The user can map it to spending in two ways:
-mark a savings or deposit account (`count_topups`: transfers into it count), or give a mask of the description (for a
-deposit that is not an account in the app). The flag on the outgoing operation is derived data: `sync` rebuilds it.
+Money moved into a «накопительный» account (kind "savings") always counts as spending: it is no longer at hand. That
+includes an account a goal is linked to. A deposit counts only when the user marks it (`count_topups`), and a mask of
+the description does the same for savings kept outside the app. The flag on the outgoing operation is derived data:
+`sync` rebuilds it.
 The incoming leg stays a move between own accounts, so nothing is counted twice and nothing becomes income. A type the
 user sets on an operation by hand wins over the rules.
 
-A savings or deposit account linked to a goal (`accounts.for_goal`) is outside these rules: money put into it, for the
-goal or not, stays the user's and is never spending, whatever `count_topups` says."""
+A deposit linked to a goal is outside these rules: money put into it, for the goal or not, stays the user's and is
+never spending, whatever `count_topups` or a mask says."""
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -25,8 +26,9 @@ def sync(db: Session, user: User) -> None:
     masks = list(db.scalars(select(SavingsMask.pattern_key).where(SavingsMask.user_id == user.id)))
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.user_id == user.id))}
     linked = goal_account_ids(db, user.id)
-    goal_accounts = {a.id for a in accounts.values() if for_goal(a, linked)}
-    counted = {a.id for a in accounts.values() if a.count_topups and a.kind in SAVING_KINDS and a.id not in goal_accounts}
+    goal_deposits = {a.id for a in accounts.values() if a.kind == "deposit" and for_goal(a, linked)}
+    counted = {a.id for a in accounts.values()
+               if a.kind == "savings" or (a.kind == "deposit" and a.count_topups and a.id not in goal_deposits)}
     if not masks and not counted and db.scalar(select(Transaction.id).where(
             Transaction.user_id == user.id, Transaction.savings_topup.is_(True)).limit(1)) is None:
         return
@@ -34,7 +36,7 @@ def sync(db: Session, user: User) -> None:
     into = {t.transfer_group for t in txs
             if t.transfer_group and not t.voided and tx_amount(t) > 0 and t.account_id in counted}
     into_goals = {t.transfer_group for t in txs
-                  if t.transfer_group and not t.voided and tx_amount(t) > 0 and t.account_id in goal_accounts}
+                  if t.transfer_group and not t.voided and tx_amount(t) > 0 and t.account_id in goal_deposits}
     for t in txs:
         # a type set by hand (or by a merchant rule) wins; the legs of a recorded transfer carry transfer_own themselves
         free = t.user_kind is None or (t.user_kind == "transfer_own" and t.transfer_group is not None)

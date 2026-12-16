@@ -41,20 +41,28 @@ def r022(s: Snapshot) -> Signal:
 
 @signal("R023")
 def r023(s: Snapshot) -> Signal:
-    """d_star = min({d: B[d] < 0})."""
-    st, nr = _sts(s, "R023")
-    if nr:
-        return nr
-    d = st.first_deficit_day
-    days = (d - s.as_of).days if d else None
-    return Signal("R023", ready=True, triggered=d is not None, evidence_valid=True,
-                  values={"firstDeficitDay": d.isoformat() if d else None},
-                  evidence_ids=[p.ref for p in st.payments if p.ref and d and p.due <= d],
-                  summary=f"Первый день, когда денег не хватит на подтверждённые платежи: {d.strftime('%d.%m.%Y')}."
-                  if d else None,
-                  entity="liquid", period=s.month, root_cause="cash_gap", critical=d is not None,
-                  urgency=max(0.0, 1 - (days or 0) / s.th.urgencyHorizonDays) if d else 0.0,
-                  impact_minor=st.deficit_minor)
+    """d_star = min({d: B[d] < 0}) over the money calendar to the second upcoming payday (services/gap_radar.py):
+    the first stretch is the limit's own horizon, the second runs to the day before the following payday."""
+    from app.services import gap_radar
+
+    r = gap_radar.of(s)
+    if r is None:
+        return not_ready("R023", "нет подтверждённых текущих счетов с известным остатком")
+    g = r.gap
+    if g is None:
+        return Signal("R023", ready=True, triggered=False, evidence_valid=True, values={"firstDeficitDay": None},
+                      entity="liquid", period=s.month, root_cause="cash_gap")
+    days = (g.day - s.as_of).days
+    soon = r.soon  # inside the limit's horizon: the money runs out before the next payday
+    return Signal("R023", ready=True, triggered=True, evidence_valid=True,
+                  values={"firstDeficitDay": g.day.isoformat(), "shortfall": money(g.shortfall_minor), "level": g.level,
+                          "until": r.until.isoformat()},
+                  evidence_ids=[p.ref for p in s.sts.payments if p.ref and p.due <= g.day]
+                  + ([g.reason_ref] if g.reason_ref and not soon else []),
+                  summary=gap_radar.message(g) + ".",
+                  entity="liquid", period=s.month, root_cause="cash_gap", critical=soon or g.level == "deep",
+                  urgency=max(0.0, 1 - days / s.th.urgencyHorizonDays),
+                  impact_minor=g.shortfall_minor)
 
 
 @signal("R024")

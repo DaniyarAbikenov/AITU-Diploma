@@ -144,12 +144,12 @@ def bank_report(sections: str = Query(default=",".join(SECTIONS), max_length=80)
             out["resilience"] = None
     if "income" in chosen:
         inc = s.confirmed_incomes
-        out["income"] = {"items": [{"name": i.name, "kind": i.kind or "salary", "amount": to_major(pm.inc_minor(s.db, i)),
+        out["income"] = {"items": [{"name": i.name, "kind": i.kind or "salary", "amount": to_major(pm.inc_minor(s.db, i, s.month)),
                                     "amountMin": _m(None if i.amount_min_minor is None else fx.kzt(s.db, i.amount_min_minor, i.currency)),
                                     "amountMax": _m(None if i.amount_max_minor is None else fx.kzt(s.db, i.amount_max_minor, i.currency)),
                                     "dayOfMonth": i.day_of_month} for i in inc],
-                         "monthly": _m(sum(pm.inc_minor(s.db, i) for i in inc)),
-                         "monthlyLow": _m(sum(pm.inc_low(s.db, i) for i in inc))}
+                         "monthly": _m(sum(pm.inc_minor(s.db, i, s.month) for i in inc)),
+                         "monthlyLow": _m(sum(pm.inc_low(s.db, i, s.month) for i in inc))}
     if "obligations" in chosen:
         ob = [o for o in s.obligations if o.confirmed and o.active_in(s.month)]
         out["obligations"] = {"items": [{"name": o.name, "kind": o.kind, "amount": to_major(pm.ob_minor(s.db, o, s.month)),

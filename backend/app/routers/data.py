@@ -70,6 +70,7 @@ from app.schemas import (
     TxHintIn,
     TxKindIn,
 )
+from app.services import subcategories
 from app.services import account_delete, analytics, coverage, import_undo, imports, matching, merchant_hints, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
@@ -157,7 +158,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
                           counterAccountId=str(other) if other else None,
                           obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
                           goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None,
-                          hint=CategoryHintOut(categoryId=h.category_id, share=h.share)
+                          hint=CategoryHintOut(categoryId=h.category_id, share=h.share, basis=h.basis)
                           if (h := (hints or {}).get(t.id)) else None)
 
 
@@ -211,7 +212,8 @@ def _own_account(db: Session, u: User, account_id: int) -> Account:
 def create_account(body: AccountIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """An account the user adds by hand (for example cash). It is confirmed by definition."""
     a = Account(user_id=u.id, bank=body.bank.strip(), name=body.name.strip(), currency=body.currency, kind=body.kind,
-                confirmed=True, balance_minor=0, count_topups=body.countTopups)
+                confirmed=True, balance_minor=0,
+                count_topups=body.countTopups and body.kind != "savings")  # always counted, the mark says nothing
     _apply_availability(a, body, body.model_fields_set)
     db.add(a)
     db.flush()
@@ -222,15 +224,36 @@ def create_account(body: AccountIn, u: User = Depends(current_user), db: Session
     return acc_svc.account_out(db, a)
 
 
+def _link_goal(db: Session, u: User, a: Account, goal_id: str | None) -> None:
+    """The account's side of the goal link (services/goals.link): its previous goal keeps the last balance as the saved
+    amount; the chosen one leaves whatever account it had. Somebody else's goal is not found. Does not commit."""
+    goal = None
+    if goal_id is not None:
+        goal = db.get(Goal, n) if (n := parse_id(goal_id)) else None
+        if goal is None or goal.user_id != u.id:
+            raise ApiError(404, "Цель не найдена")
+    for old in db.scalars(select(Goal).where(Goal.user_id == u.id, Goal.account_id == a.id)):
+        if goal is None or old.id != goal.id:
+            goals_svc.link(db, old, None, as_of(u))
+    db.flush()
+    if goal is not None:
+        goals_svc.link(db, goal, a, as_of(u))
+        db.flush()
+
+
 @router.patch("/accounts/{account_id}", response_model=AccountOut)
 def update_account(account_id: PathId, body: AccountPatch, u: User = Depends(current_user), db: Session = Depends(get_db)):
     a = _own_account(db, u, account_id)
     for field, attr in (("bank", "bank"), ("name", "name"), ("kind", "kind"), ("currency", "currency"),
                         ("confirmed", "confirmed"), ("countTopups", "count_topups")):
         value = getattr(body, field)
+        if field == "countTopups" and a.kind == "savings":  # «накопительный» always counts them: the mark is ignored
+            continue
         if value is not None:
             setattr(a, attr, value.strip() if isinstance(value, str) and field in ("bank", "name") else value)
     _apply_availability(a, body, body.model_fields_set)
+    if "goalId" in body.model_fields_set:
+        _link_goal(db, u, a, body.goalId)
     matching.sync(db, u)  # the savings rule of the account may have changed
     db.commit()
     return acc_svc.account_out(db, a)
@@ -452,6 +475,8 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
     sent = body.model_fields_set
     if body.category is not None:
         categories_svc.check(db, u.id, body.category)
+        if body.category != t.category_id:
+            subcategories.forget_marks(db, u, [t.id])
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
         merchant_hints.record(db, u, t)  # the person's choice is their vote for the merchant
     if body.amount is not None:
@@ -497,12 +522,15 @@ def answer_hint(tx_id: PathId, body: TxHintIn, u: User = Depends(current_user), 
         raise ApiError(409, "Подсказки для этой операции уже нет")
     if body.accept:
         before = _snapshot(t)
+        if hint.category_id != t.category_id:
+            subcategories.forget_marks(db, u, [t.id])
         t.category_id, t.category_source, t.needs_review, t.review_reason = hint.category_id, "user", False, None
         _audit(db, t, "update", before)
-        merchant_hints.record(db, u, t)
+        merchant_hints.answer(db, u, t, hint)
+        merchant_hints.record(db, u, t)  # takes back an earlier vote of the person: the hint is not their own vote
         matching.sync(db, u)
     else:
-        merchant_hints.dismiss(db, u, t)
+        merchant_hints.answer(db, u, t, None)
     db.commit()
     return tx_out(t, hints=merchant_hints.for_transactions(db, u, [t]))
 
@@ -622,6 +650,8 @@ def bulk_categorize(body: BulkCategorizeIn, u: User = Depends(current_user), db:
     """Apply a category to every operation of a merchant and remember it as a rule for future imports."""
     categories_svc.check(db, u.id, body.category)
     for t in db.scalars(select(Transaction).where(Transaction.user_id == u.id, Transaction.merchant == body.merchant)):
+        if body.category != t.category_id:
+            subcategories.forget_marks(db, u, [t.id])
         t.category_id, t.category_source, t.needs_review, t.review_reason = body.category, "user", False, None
         merchant_hints.record(db, u, t)  # one vote per merchant: a repeated choice changes nothing
     rule = db.scalar(select(MerchantRule).where(MerchantRule.user_id == u.id, MerchantRule.merchant == body.merchant))

@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -15,10 +16,16 @@ import appCss from "../styles.css?url";
 import { useSession } from "@/lib/auth";
 import { AnalyticsGate } from "@/components/AnalyticsGate";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
-import { UpdateBanner } from "@/components/UpdateBanner";
-import { listenForInstall, registerServiceWorker } from "@/lib/pwa";
+import {
+  listenForInstall,
+  noteScreenChange,
+  registerServiceWorker,
+  reloadOnStaleParts,
+} from "@/lib/pwa";
+import { screenKey } from "@/lib/silent-update";
 import { InstallNudge } from "@/components/navigator/InstallPrompt";
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
+import { ConfirmHost } from "@/components/ui/confirm-dialog";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { reportError, watchErrors } from "@/lib/error-report";
 
@@ -134,6 +141,20 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** A change of screen is a safe moment for a new version to take over (lib/pwa.ts, no question asked). */
+function ScreenWatch() {
+  const screen = useRouterState({ select: (s) => screenKey(s.location.href) });
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    noteScreenChange();
+  }, [screen]);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const session = useSession();
@@ -142,6 +163,7 @@ function RootComponent() {
   useEffect(() => watchErrors(), []);
   useEffect(() => {
     listenForInstall();
+    reloadOnStaleParts();
     registerServiceWorker();
   }, []);
   // answers of one user are never shown to the next one in the same tab
@@ -157,10 +179,11 @@ function RootComponent() {
       <Outlet />
       <ConnectionBanner />
       <div className="nav-notices">
-        <UpdateBanner />
         <InstallNudge />
       </div>
       <AnalyticsGate />
+      <ConfirmHost />
+      <ScreenWatch />
     </QueryClientProvider>
   );
 }

@@ -21,6 +21,8 @@ export type Indicator = {
   /** Opens the explanation or the screen behind the figure. */
   action?: { label: string; onClick: () => void };
   details?: { summary: string; content: ReactNode };
+  /** A card of its own instead of the label and value line. */
+  card?: ReactNode;
 };
 
 function Block({
@@ -49,7 +51,8 @@ function Block({
   );
 }
 
-/** One overview for both modes: only the data and its states differ. */
+/** One overview for both modes: only the data and its states differ. On a wide screen the answer stands next to
+ * the reserve and the next step, under them small cards; on a phone it is one column in the same order. */
 export function OverviewScreen({
   hero,
   attention,
@@ -58,6 +61,7 @@ export function OverviewScreen({
   indicators,
   indicatorsNote,
   recent,
+  glance,
   extra,
 }: {
   hero: ReactNode;
@@ -68,72 +72,94 @@ export function OverviewScreen({
   indicators: Indicator[];
   indicatorsNote?: ReactNode;
   recent: { rows?: OpRow[]; empty: ReactNode; onAll: () => void };
+  /** Small cards in the row with the goals. */
+  glance?: ReactNode;
   extra?: ReactNode;
 }) {
+  // an indicator with a card of its own stands beside the answer; the plain figures stay in one list below
+  const cards = indicators.filter((x) => x.card);
+  const rest = indicators.filter((x) => !x.card);
   return (
     <>
-      {hero}
-      {attention}
-      <div className="nv-columns">
-        <div className="nv-stack">
-          <Block anchor="home-goals" title="Цели" link={{ label: "Все цели", onClick: goals.onAll }}>
-            {goals.rows.length ? (
-              <ul className="nv-rows">
-                {goals.rows.map((g) => (
-                  <li key={g.id} className="nv-goal">
-                    <div>
-                      <strong>{g.name}</strong>
-                      <Progress value={(g.saved / g.target) * 100} label={g.name} />
-                    </div>
-                    <div className="nv-end">
-                      <strong>{g.savedNode ?? money(g.saved)}</strong>
-                      <small>из {money(g.target)}</small>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              goals.empty
-            )}
-          </Block>
-          <Block anchor="home-operations" title="Последние операции" link={{ label: "Все", onClick: recent.onAll }}>
-            {!recent.rows ? (
-              <p className="nav-small">Загружаем…</p>
-            ) : recent.rows.length ? (
-              <OpList rows={recent.rows} />
-            ) : (
-              recent.empty
-            )}
-          </Block>
-        </div>
-        <div className="nv-stack">
+      <div className="nv-home-top">
+        <div className="nv-home-hero">{hero}</div>
+        <div className="nv-home-attention">{attention}</div>
+        <div className="nv-home-side">
+          {cards.map((x) => (
+            <section
+              key={x.key}
+              className="nv-block"
+              aria-label={x.label}
+              data-tour={`indicator-${x.key}`}
+            >
+              {x.card}
+            </section>
+          ))}
           {step}
-          <section className="nv-block" aria-label="Показатели" data-tour="indicators">
+        </div>
+      </div>
+      <div className="nv-home-cards">
+        {glance}
+        <Block anchor="home-goals" title="Цели" link={{ label: "Все цели", onClick: goals.onAll }}>
+          {goals.rows.length ? (
             <ul className="nv-rows">
-              {indicators.map((x) => (
-                <li key={x.key} className="nv-indicator" data-tour={`indicator-${x.key}`}>
-                  <div className="nv-indicator-line">
-                    <span>{x.label}</span>
-                    {x.value && <strong>{x.value}</strong>}
+              {goals.rows.map((g) => (
+                <li key={g.id} className="nv-goal">
+                  <div>
+                    <strong>{g.name}</strong>
+                    <Progress value={(g.saved / g.target) * 100} label={g.name} />
                   </div>
-                  {x.hint && <div className="nv-hint">{x.hint}</div>}
-                  {x.details && (
-                    <details>
-                      <summary>{x.details.summary}</summary>
-                      {x.details.content}
-                    </details>
-                  )}
-                  {x.action && (
-                    <button className="nv-link" onClick={x.action.onClick}>
-                      {x.action.label} <ChevronRight size={15} />
-                    </button>
-                  )}
+                  <div className="nv-end">
+                    <strong>{g.savedNode ?? money(g.saved)}</strong>
+                    <small>из {money(g.target)}</small>
+                  </div>
                 </li>
               ))}
             </ul>
-            {indicatorsNote}
-          </section>
-        </div>
+          ) : (
+            goals.empty
+          )}
+        </Block>
+      </div>
+      <div className="nv-columns">
+        <Block
+          anchor="home-operations"
+          title="Последние операции"
+          link={{ label: "Все", onClick: recent.onAll }}
+        >
+          {!recent.rows ? (
+            <p className="nav-small">Загружаем…</p>
+          ) : recent.rows.length ? (
+            <OpList rows={recent.rows} />
+          ) : (
+            recent.empty
+          )}
+        </Block>
+        <section className="nv-block" aria-label="Показатели" data-tour="indicators">
+          <ul className="nv-rows">
+            {rest.map((x) => (
+              <li key={x.key} className="nv-indicator" data-tour={`indicator-${x.key}`}>
+                <div className="nv-indicator-line">
+                  <span>{x.label}</span>
+                  {x.value && <strong>{x.value}</strong>}
+                </div>
+                {x.hint && <div className="nv-hint">{x.hint}</div>}
+                {x.details && (
+                  <details>
+                    <summary>{x.details.summary}</summary>
+                    {x.details.content}
+                  </details>
+                )}
+                {x.action && (
+                  <button className="nv-link" onClick={x.action.onClick}>
+                    {x.action.label} <ChevronRight size={15} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {indicatorsNote}
+        </section>
       </div>
       {extra}
     </>

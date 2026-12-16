@@ -34,7 +34,9 @@ class Result:
 
 def _monthly_income(ctx: Context) -> float:
     """Expected monthly income: confirmed sources in full, the rest discounted by their probability."""
-    declared = income_model.month_expected(ctx.income_payouts)
+    start = ctx.as_of.year * 12 + ctx.as_of.month - 1
+    months = [f"{y}-{m + 1:02d}" for y, m in (divmod(start + k, 12) for k in range(3))]
+    declared = income_model.month_expected(ctx.income_payouts, months)
     if declared > 0:
         return declared
     totals = [v["income"] for v in monthly_totals(ctx, 3).values() if v["income"] > 0]

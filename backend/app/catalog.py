@@ -76,8 +76,61 @@ KEYWORDS: list[tuple[str, str]] = [
     ("kaspi магазин", "shopping"), ("wildberries", "shopping"), ("ozon", "shopping"), ("technodom", "shopping"),
     ("sulpak", "shopping"), ("mechta", "shopping"), ("e-teсh", "shopping"), ("e-tech", "shopping"), ("lamoda", "shopping"),
     ("flip.kz", "shopping"), ("hamply", "shopping"), ("baby", "shopping"),
+    # places that used to fall into "other" (research/subcategories: merchant-seed-proposal)
+    ("uber", "transport"), ("kino.kz", "leisure"), ("золотое яблоко", "shopping"), ("fix price", "shopping"),
+    ("it university", "education"),
     ("перевод", "transfers"),
 ]
+
+# Seed of the shared registry of merchant categories (services/merchant_hints.py, SoT-016): well-known merchants of
+# Kazakhstan, every common spelling (Latin, Cyrillic, Kazakh), so a hint appears before five people have marked them.
+# Only a hint in the review queue: the keyword list above still decides first. Mobile operators are subscriptions,
+# home internet, TV and utilities are housing, as in the keyword list.
+MERCHANT_SEED: dict[str, tuple[str, ...]] = {
+    "subscriptions": (
+        "Beeline", "Билайн", "Кар-Тел", "Kar-Tel", "Kcell", "Кселл", "Кцелл", "Activ", "Актив", "Tele2", "Теле2",
+        "Altel", "Алтел", "Мобайл Телеком-Сервис", "Mobile Telecom-Service", "Izi", "Изи",
+        "Netflix", "Нетфликс", "Spotify", "Спотифай", "Kinopoisk", "Кинопоиск", "ivi", "Иви",
+    ),
+    "housing": (
+        "Казахтелеком", "Қазақтелеком", "Kazakhtelecom", "Kazakhtelekom", "Telecom KZ", "Телеком КЗ", "Megaline",
+        "Мегалайн", "ID Net", "IDNet", "Айди Нет", "АйДиНет", "Alma TV", "Almatv", "Алма ТВ", "АлмаТВ", "Otau TV",
+        "Отау ТВ", "Transtelecom", "Транстелеком", "Beeline Home", "Билайн Домашний", "2Day Telecom", "Ту Дэй Телеком",
+        "Алсеко", "Alseco", "Астана ЕРЦ", "Astana ERC", "Алматы Су", "Almaty Su", "Астана Су Арнасы",
+        "Astana Su Arnasy", "Шымкент Су", "Алматыэнергосбыт", "Almatyenergosbyt", "Астанаэнергосбыт",
+        "Astanaenergosbyt", "Алматинские тепловые сети", "АлТС", "Астана Теплотранзит", "Казтрансгаз Аймак",
+        "Kaztransgas Aimak", "QazaqGaz Аймақ", "Горгаз", "Энергосбыт",
+    ),
+    "food": (
+        "Magnum", "Магнум", "Small", "Смолл", "Смол", "Galmart", "Галмарт", "Ramstore", "Рамстор", "Anvar", "Анвар",
+        "Arzan", "Арзан", "Toimart", "Тоймарт", "Metro Cash and Carry", "Метро Кэш энд Керри", "Interfood",
+        "Интерфуд", "Fresh Market", "Фреш Маркет",
+    ),
+    "cafe": (
+        "Coffee Boom", "Кофе Бум", "Starbucks", "Старбакс", "Mokko", "Мокко", "Bahandi", "Баханди", "Salam Bro",
+        "Салам Бро", "KFC", "КФС", "Burger King", "Бургер Кинг", "Dodo Pizza", "Додо Пицца", "Del Papa",
+        "Дель Папа", "Hardee's", "Хардис", "Marrone Rosso", "Марроне Россо", "Rumi", "Руми", "Navat", "Нават",
+        "Gakku", "Гакку",
+    ),
+    "health": (
+        "Europharma", "Еврофарма", "Садыхан", "Sadykhan", "Биосфера", "Biosfera", "Гиппократ", "Gippokrat",
+        "Invitro", "Инвитро", "Олимп", "Olymp", "КДЛ Олимп", "Аптека плюс", "Apteka plus",
+    ),
+    "transport": (
+        "Onay", "Онай", "Avtobys", "Автобыс", "Helios", "Гелиос", "Qazaq Oil", "Казак Ойл", "Sinooil", "Синоил",
+        "КазМунайГаз", "KazMunayGas", "Газпромнефть", "Gazprom Neft", "Royal Petrol", "Роял Петрол", "inDrive",
+        "Indriver", "Индрайвер", "Қазақстан темір жолы", "Казахстан темир жолы", "Temir Zholy", "Темир Жолы",
+        "Tulpar", "Тулпар",
+    ),
+    "leisure": (
+        "Kinopark", "Кинопарк", "Chaplin", "Чаплин", "Ticketon", "Тикетон", "Kino.kz", "Кино кз", "Aviata",
+        "Авиата", "Air Astana", "Эйр Астана", "FlyArystan", "Флай Арыстан", "SCAT", "Скат",
+    ),
+    "shopping": (
+        "Sulpak", "Сулпак", "Mechta", "Мечта", "Technodom", "Технодом", "Lamoda", "Ламода", "Flip.kz", "Флип",
+        "Marwin", "Марвин", "Meloman", "Меломан", "Белый Ветер", "Beliy Veter",
+    ),
+}
 
 SUBSCRIPTION_HINTS = ("yandex plus", "netflix", "spotify", "youtube premium", "apple", "ivi", "kinopoisk", "openai",
                       "chatgpt", "anthropic", "claude", "telegram premium", "google")

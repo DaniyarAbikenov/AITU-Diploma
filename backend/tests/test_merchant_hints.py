@@ -100,6 +100,22 @@ def test_people_operations_and_many_purpose_merchants_never_get_a_key(name):
     assert mh.key(name) is None
 
 
+@pytest.mark.parametrize("a,b", [("Алматы Су", "ТОО «Almaty Su» филиал"), ("Tele2", "TELE2 Алматы")])
+def test_a_city_or_a_digit_that_is_part_of_the_name_stays(a, b):
+    assert mh.key(a) is not None and mh.key(a) == mh.key(b)
+    assert mh.key("Tele2") != mh.key("Tele")
+
+
+def test_every_seeded_merchant_gets_its_category():
+    from app.catalog import MERCHANT_SEED
+
+    for cat, names in MERCHANT_SEED.items():
+        for n in names:
+            assert mh.SEED.get(mh.key(n)) == cat, n
+    assert mh.SEED[mh.key("Magnum")] == "food"  # from the keyword list, in Cyrillic too
+    assert mh.key("Магнум") == mh.key("Magnum")
+
+
 def test_different_merchants_keep_different_keys():
     assert mh.key("ИП Иванов") != mh.key("ИП Петров")
     assert mh.key("Кофе Бум") != mh.key("Кофе Лаб")
@@ -133,7 +149,7 @@ def test_no_hint_below_five_votes_then_a_hint(client):
     assert t["needsReview"] and t["hint"] is None
     vote(client, m, "cafe")
     t = op_of(client, h, m)
-    assert t["hint"] == {"categoryId": "cafe", "share": 1.0}
+    assert t["hint"] == {"categoryId": "cafe", "share": 1.0, "basis": "people"}
 
 
 def test_a_divided_merchant_gets_no_hint(client):
@@ -144,7 +160,7 @@ def test_a_divided_merchant_gets_no_hint(client):
     load(email, [(4, -900, m)])
     assert op_of(client, h, m)["hint"] is None
     vote(client, m, "cafe")  # 5 of 8 = 62.5 %
-    assert op_of(client, h, m)["hint"] == {"categoryId": "cafe", "share": 0.6}
+    assert op_of(client, h, m)["hint"] == {"categoryId": "cafe", "share": 0.6, "basis": "people"}
 
 
 def test_young_accounts_weigh_less(client):
@@ -223,7 +239,28 @@ def test_a_hint_changes_nothing_until_accepted(client):
         u = db.scalar(select(User).where(User.email == email))
         after = analytics.months(db, u, ["2026-09"])
     assert before != after  # proof that the totals read the category, so before acceptance they did not see the hint
-    assert registry(m)["cafe"][1] == 6  # accepting is a vote too
+    assert registry(m)["cafe"][1] == 5  # accepting is not a vote: the registry does not feed itself
+    # nor is «Применить ко всем» with the borrowed category
+    assert client.post(f"{API}/transactions/bulk-categorize", headers=h,
+                       json={"merchant": m, "category": "cafe"}).status_code == 200
+    assert registry(m)["cafe"][1] == 5
+
+
+def test_accepting_a_hint_takes_back_the_persons_earlier_vote_and_an_own_choice_votes_again(client):
+    m = shop()
+    for _ in range(6):
+        vote(client, m, "cafe")
+    h, email = person(client)
+    load(email, [(4, -900, m), (5, -100, m + " Алматы")])
+    first, second = [x for x in ops(client, h) if x["merchant"].startswith(m)]
+    client.patch(f"{API}/transactions/{first['id']}", headers=h, json={"category": "food"})  # own choice: a vote
+    assert registry(m)["food"] == (mh.FULL, 1)
+    second = op_of(client, h, second["merchant"])
+    assert second["hint"]["categoryId"] == "cafe"
+    client.post(f"{API}/transactions/{second['id']}/hint", headers=h, json={"accept": True})
+    assert "food" not in registry(m) and registry(m)["cafe"][1] == 6  # the borrowed answer replaced the own vote
+    client.patch(f"{API}/transactions/{second['id']}", headers=h, json={"category": "leisure"})
+    assert registry(m)["leisure"] == (mh.FULL, 1)  # a category of their own votes again
 
 
 def test_the_hint_leaves_totals_alone(client):
@@ -332,3 +369,26 @@ def test_only_the_owner_writes_the_registry():
         text = p.read_text(encoding="utf-8")
         assert "MerchantRegistry" not in text, p
         assert "MerchantVote(" not in text, p
+
+
+# ---- the seed: well-known merchants of Kazakhstan and the keyword list
+def test_a_seeded_merchant_has_a_hint_before_anyone_voted(client):
+    h, email = person(client)
+    load(email, [(4, -3500, "Билайн"), (5, -9000, "АО Казахтелеком"), (6, -2000, "Магнум Алматы")])
+    got = {x["merchant"]: x for x in ops(client, h)}
+    assert got["Билайн"]["needsReview"] and got["Билайн"]["categoryId"] == "other"  # the dictionary did not know it
+    assert got["Билайн"]["hint"] == {"categoryId": "subscriptions", "share": None, "basis": "catalog"}
+    assert got["Магнум Алматы"]["hint"]["categoryId"] == "food"
+    if got["АО Казахтелеком"]["needsReview"]:
+        assert got["АО Казахтелеком"]["hint"]["categoryId"] == "housing"
+
+
+def test_people_who_disagree_overrule_the_seed(client):
+    for _ in range(4):
+        vote(client, "Тоймарт", "shopping")
+    h, email = person(client)
+    load(email, [(4, -900, "Тоймарт")])
+    assert op_of(client, h, "Тоймарт")["hint"] is None  # 4 people against the seed's 5: nobody leads with 60 %
+    for _ in range(4):
+        vote(client, "Тоймарт", "shopping")
+    assert op_of(client, h, "Тоймарт")["hint"] == {"categoryId": "shopping", "share": 1.0, "basis": "people"}

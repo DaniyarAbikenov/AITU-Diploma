@@ -30,7 +30,19 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /coverage",  # statement coverage by account (DP-23)
                "GET /imports", "GET /imports/{import_id}/undo", "DELETE /imports/{import_id}",  # undo an import (SoT-017)
                "PUT /money-plan/strategy",  # the picked spending strategy (SoT-015): no v2 place yet
-               "POST /plan/ideas",  # «Проверить идею», a set of decisions on the forecast (SoT-018): no v2 place yet
+               # subcategories inside a category and the optional survey about them (2026-12-16): no v2 place yet
+               "GET /subcategories", "POST /subcategories/custom", "PATCH /subcategories/custom/{sub_id}",
+               "DELETE /subcategories/custom/{sub_id}", "GET /subcategories/survey/next",
+               "GET /subcategories/survey/{category}", "POST /subcategories/survey/{category}/answer",
+               "POST /subcategories/survey/{category}/skip", "PUT /merchant-subs", "PUT /transactions/{tx_id}/sub",
+               "GET /categories/{category}/breakdown", "POST /categories/{category}/not-this",
+               "GET /assistant", "POST /assistant/ask",  # the assistant's chips: v1 only
+               "GET /challenge", "POST /challenge", "DELETE /challenge",  # the weekly challenge: v1 only
+               "GET /push/key", "POST /push/subscriptions", "DELETE /push/subscriptions",
+               "POST /plan/compare",  # «Сравнить два варианта», decisions on the forecast (SoT-018): no v2 place yet
+               "POST /notifications/read",  # read marks of the notification centre: no v2 place yet
+               "GET /assistant/messages", "POST /assistant/messages/{message_id}/actions", "PUT /assistant/nudges",
+               "GET /assistant/plan", "POST /assistant/plan/apply",
                "GET /me/export", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
                # admin tools: one user, imports, alerts, health, the journal
                "GET /admin/users/{user_id}", "POST /admin/users/{user_id}/password", "POST /admin/users/{user_id}/logout", "POST /admin/users/{user_id}/impersonate", "POST /admin/users/{user_id}/erase", "GET /admin/imports", "GET /admin/alerts", "GET /admin/health", "GET /admin/audit/actions", "GET /admin/audit/export",
@@ -43,7 +55,14 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                # deleting an account (what to do with its operations) and attaching operations without an account
                "DELETE /accounts/{account_id}", "GET /accounts/{account_id}/usage", "POST /transactions/attach",
                # «Мой путь»: level, XP and stations on the server
-               "GET /path", "POST /path/sync", "PATCH /path/settings"}
+               "GET /path", "POST /path/sync", "POST /path/event", "PATCH /path/settings",
+               # «С чего начать экономить»: places, limits and steps, no v2 place yet
+               "GET /savings-start", "POST /savings-start/done", "POST /savings-start/skip", "PUT /savings-start/target",
+               "DELETE /savings-start/targets/{spend_target_id}", "PUT /savings-start/subscription",
+               "PUT /savings-start/merge", "PUT /savings-start/hide", "POST /savings-start/groups",
+               "DELETE /savings-start/groups/{group_id}", "PUT /savings-start/weekly",
+               # early gap radar: the money calendar to the second payday, no v2 place yet
+               "GET /radar"}
 
 
 def _v1_routes():

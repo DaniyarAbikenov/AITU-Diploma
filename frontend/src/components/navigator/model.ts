@@ -5,8 +5,10 @@ import {
   Globe2,
   Car,
   CircleHelp,
+  Ellipsis,
   Home,
   LayoutDashboard,
+  PiggyBank,
   Leaf,
   Route,
   Settings2,
@@ -47,8 +49,11 @@ export const tabs = [
   { id: "payments", name: ru.tabs.payments, icon: Wallet },
   { id: "forecast", name: ru.tabs.forecast, icon: TrendingUp },
   { id: "quests", name: ru.tabs.quests, icon: Leaf },
+  { id: "savings", name: ru.tabs.savings, icon: PiggyBank },
   { id: "profile", name: ru.tabs.profile, icon: Settings2 },
   { id: "faq", name: ru.tabs.faq, icon: CircleHelp },
+  // the phone's «Ещё»: everything that has no place in the bottom bar
+  { id: "more", name: ru.tabs.more, icon: Ellipsis },
   // reached from a number, not from the menu: /navigator?tab=explain&n=<number>&ref=<object>
   { id: "explain", name: ru.tabs.explain, icon: CircleHelp },
 ] as const;
@@ -63,12 +68,17 @@ export const SECTIONS = [
   { key: "goals", name: ru.tabs.goals, tab: "goals", icon: Target },
   { key: "quests", name: ru.tabs.quests, tab: "quests", icon: Route },
 ] as const;
-export const PHONE_SECTIONS = SECTIONS.filter((s) =>
-  ["home", "plan", "transactions", "quests"].includes(s.key),
-);
-export const MORE_TABS: Tab[] = ["goals", "profile", "faq"];
 export const sectionOf = (tab: Tab) =>
   (PLAN_VIEWS as readonly Tab[]).includes(tab) ? "plan" : tab;
+/** Screens reached through «Ещё» on a phone: the bar marks «Ещё», and they have the way back to it. */
+export const MORE_TABS: Tab[] = ["goals", "quests", "savings", "profile", "faq"];
+/** The four places of the phone's bottom bar; the «+» of adding data stands between the second and the third. */
+export const PHONE_SECTIONS = [
+  ...SECTIONS.filter((s) => ["home", "plan", "transactions"].includes(s.key)),
+  { key: "more", name: ru.tabs.more, tab: "more", icon: Ellipsis },
+] as const;
+export const phoneSectionOf = (tab: Tab) =>
+  tab === "more" || MORE_TABS.includes(tab) ? "more" : sectionOf(tab);
 export type DatesView = "feed" | "grid";
 /** A phone starts with the feed, a wide screen with the grid and the list beside it. */
 export const initialDatesView = (): DatesView =>

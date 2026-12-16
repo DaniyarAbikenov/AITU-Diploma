@@ -1,3 +1,4 @@
+import { ChallengeCard } from "./ChallengeCard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, q } from "@/api/client";
@@ -48,24 +49,28 @@ export function LivePath({ go }: { go: (t: Tab) => void }) {
       onAction: () => go(WHERE[s.id]?.tab ?? "home"),
     }));
   return (
-    <PathScreen
-      level={{ number: p.level, xp: p.levelXp, of: p.levelSize }}
-      total={p.xp}
-      stations={p.stations}
-      done={p.stations.filter((s) => s.status === "done").map((s) => s.id)}
-      tasks={tasks}
-      note={false}
-      companion={!p.companionHidden}
-      mood={short ? "support" : "neutral"}
-      pending={hide.isPending}
-      animations={{
-        on: animations,
-        set: (on) => {
-          setAnimations(on);
-          saveAnimations(on);
-        },
-      }}
-      companionToggle={{ on: !p.companionHidden, set: (on) => hide.mutate(!on) }}
-    />
+    <>
+      <ChallengeCard />
+      <PathScreen
+        level={{ number: p.level, xp: p.levelXp, of: p.levelSize }}
+        total={p.xp}
+        stations={p.stations}
+        done={p.stations.filter((s) => s.status === "done").map((s) => s.id)}
+        tasks={tasks}
+        note={false}
+        today={{ today: p.today, xp: p.todayXp, cap: p.capXp, yesterday: p.yesterday }}
+        companion={!p.companionHidden}
+        mood={short ? "support" : "neutral"}
+        pending={hide.isPending}
+        animations={{
+          on: animations,
+          set: (on) => {
+            setAnimations(on);
+            saveAnimations(on);
+          },
+        }}
+        companionToggle={{ on: !p.companionHidden, set: (on) => hide.mutate(!on) }}
+      />
+    </>
   );
 }

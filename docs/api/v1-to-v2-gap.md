@@ -27,14 +27,26 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /assets`<br>`POST /assets`<br>`PATCH /assets/{asset_id}`<br>`DELETE /assets/{asset_id}`<br>`GET /capital` | остаётся в v1 | — | имущество (недвижимость, авто, прочее) с оценкой, арендой и обременением; идёт в капитал, не в ликвидные деньги; место в v2 решается вместе с ликвидностью | после первого среза | M |
 | `POST /client-errors` | остаётся в v1 | — | эксплуатация: ошибки браузера (тип и позиции в коде), сервер передаёт их в сбор ошибок | — | S |
 | `GET /report/bank` | остаётся в v1 | — | данные для PDF банку или кредитору: разделы выбирает пользователь, операций нет | после первого среза | M |
-| `GET /explain`<br>`GET /explain/{number_id}` | остаётся в v1 | — | «Откуда это число»: справочник чисел и трассировка расчёта; место в v2 решается вместе с реестром (research/number-cards-design.md) | после первого среза | M |
+| `GET /explain`<br>`GET /explain/{number_id}` | остаётся в v1 | — | «Откуда это число»: справочник чисел и трассировка расчёта; место в v2 решается вместе с реестром (research/number-cards-design.md). Вне production `?log=1` добавляет поле `log` — дерево шагов расчёта (core/calclog.py), в production параметр игнорируется | после первого среза | M |
+| `GET /radar` | остаётся в v1 | — | ранний радар разрыва: денежный календарь до второй ближайшей выплаты, первый день, когда денег не хватит, сумма, причина и глубина (small/medium/deep, пороги — системные переменные `radar.*`); вне production `?log=1` | позже | S |
+| `GET /savings-start` | остаётся в v1 | — | «С чего начать экономить»: сумма, которую можно сэкономить, места, подписки и один текущий шаг | позже | S |
+| `POST /savings-start/done` | остаётся в v1 | — | «С чего начать экономить»: шаг «на слово» (еженедельный взгляд) | позже | S |
+| `PUT /savings-start/weekly` | остаётся в v1 | — | «С чего начать экономить»: включить или выключить еженедельное уведомление | позже | S |
+| `POST /savings-start/skip` | остаётся в v1 | — | «С чего начать экономить»: «не сейчас» | позже | S |
+| `PUT /savings-start/target` | остаётся в v1 | — | «С чего начать экономить»: лимит на месяц: место, группа или категория | позже | S |
+| `DELETE /savings-start/targets/{spend_target_id}` | остаётся в v1 | — | «С чего начать экономить»: убрать лимит | позже | S |
+| `PUT /savings-start/subscription` | остаётся в v1 | — | «С чего начать экономить»: решение по подписке | позже | S |
+| `PUT /savings-start/merge` | остаётся в v1 | — | «С чего начать экономить»: «это одно место» | позже | S |
+| `PUT /savings-start/hide` | остаётся в v1 | — | «С чего начать экономить»: «это не заведение» | позже | S |
+| `POST /savings-start/groups` | остаётся в v1 | — | «С чего начать экономить»: группа мест | позже | S |
+| `DELETE /savings-start/groups/{group_id}` | остаётся в v1 | — | «С чего начать экономить»: убрать группу | позже | S |
 | `GET /admin/users`<br>`PATCH /admin/users/{user_id}`<br>`GET /admin/audit` | остаётся в v1 | — | Роли (admin, operator, user, observer), блокировка, журнал действий персонала; новое в v1, место в v2 решается позже | после первого среза | M |
 | `GET /admin/users/{user_id}`<br>`POST /admin/users/{user_id}/password`<br>`POST /admin/users/{user_id}/logout`<br>`POST /admin/users/{user_id}/impersonate`<br>`POST /admin/users/{user_id}/erase`<br>`GET /admin/imports`<br>`GET /admin/alerts`<br>`GET /admin/health`<br>`GET /admin/audit/actions`<br>`GET /admin/audit/export` | остаётся в v1 | — | Инструменты администратора: карточка пользователя, пароль, вход от его имени, удаление данных, ошибки импорта, оповещения, состояние системы, журнал | после первого среза | M |
 | `GET /system/variables`<br>`GET /system/variables/{key}`<br>`GET /system/variables/{key}/versions`<br>`PUT /admin/variables/{key}` | остаётся в v1 | — | Реестр системных переменных с версиями (налоги, ставки, ликвидность, пороги); читают расчёты | после первого среза | M |
 | `GET /system/scenarios`<br>`POST /admin/scenarios/validate`<br>`POST /admin/scenarios/import`<br>`PATCH /admin/scenarios/{scenario_id}` | остаётся в v1 | — | Справочник сценариев и событий, загрузка JSON с отчётом об ошибках | после первого среза | M |
 | `GET /shares`<br>`POST /shares`<br>`DELETE /shares/{share_id}`<br>`GET /shared/accounts`<br>`GET /shared/accounts/{account_id}/transactions` | остаётся в v1 | — | Доступ наблюдателя к выбранным счетам: выдать, отозвать, читать | после первого среза | M |
 | `GET /me/export`<br>`POST /me/consent` | остаётся в v1 | — | Выгрузка всех своих данных (JSON) и согласие на обработку данных | после первого среза | S |
-| `GET /path`<br>`POST /path/sync`<br>`PATCH /path/settings` | остаются в v1 | — | «Мой путь»: уровень, XP и пять станций на сервере; начисление один раз за станцию; место в v2 решается вместе с остальным прогрессом | после справочника | S |
+| `GET /path`<br>`POST /path/sync`<br>`POST /path/event`<br>`PATCH /path/settings` | остаются в v1 | — | «Мой путь»: уровень, XP, пять станций и ежедневные действия на сервере; начисление один раз за станцию и раз в день за действие; место в v2 решается вместе с остальным прогрессом | после справочника | S |
 | `DELETE /accounts/{account_id}`<br>`GET /accounts/{account_id}/usage`<br>`POST /transactions/attach` | остаются в v1 | — | удаление счёта с тремя вариантами для операций (отвязать, перенести, удалить с подтверждённым числом) и привязка операций без счёта; в v2 появятся вместе с командами счёта | после команд счёта | M |
 | `POST /auth/login` | остаётся в v1 | — | cookie, восстановление доступа | до пилота | M |
 | `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
@@ -47,7 +59,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /forecast/month-end` (поля) | остаётся в v1 | — | 2026-12-10: `basis` (`history` — траты из истории операций с полосой 10–90 %; `stated` — по ежедневным потребностям, пока истории меньше 14 дней, полосы нет), `creditSoFar`/`prevCredit` — сколько из трат месяца ушло на кредиты и рассрочки (с досрочными погашениями) | — | — |
 | `PUT /categories/order` | остаётся в v1 | — | личный порядок категорий в списках (профиль → «Категории») | — | — |
 | `POST /imports` (отчёт), `GET /obligations` | остаются в v1 | — | депозит, который нужно пополнять каждый месяц (Отбасы банк, 2026-12-10): в отчёте импорта `notes` (начисленное за год вознаграждение), `goalProposal` (цель для депозита), `topupPayment` (предложенный платёж-пополнение); у платежа вид `savings`, поля `accountId` и `amountEstimated` («уточните сумму»), см. SoT-012 | вместе с импортом | S |
-| `GET /goals`, `POST /goals`, `PATCH /goals/{id}` (поля) | остаются в v1 | — | планирование будущего (2026-12-10, SoT-013): `why` у цели (личное «зачем», до 140 символов, `null`/пусто — нет); `projection` из одного владельца `goals.outlook`: `etaMonth` теперь **может быть `null`** (темп 0 — дата не определена), новые `pace` (`actual`/`planned`), `paceMonthly`, `actualMonthly`, `actualMonths`, `plannedMonthly`, `monthsLeft`, `left`, `reached`. `GET/PATCH /insights/settings`: список `reminders` (напоминания, включены по умолчанию) | — | S |
+| `GET /goals`, `POST /goals`, `PATCH /goals/{id}` (поля) | остаются в v1 | — | планирование будущего (2026-12-10, SoT-013): `why` у цели (личное «зачем», до 140 символов, `null`/пусто — нет); `projection` из одного владельца `goals.outlook`: `etaMonth` теперь **может быть `null`** (темп 0 — дата не определена), новые `pace` (`actual`/`planned`), `paceMonthly`, `actualMonthly`, `actualMonths`, `plannedMonthly`, `monthsLeft`, `left`, `reached`. `GET/PATCH /insights/settings`: список `reminders` (напоминания, включены по умолчанию). Копилки годовых обязательных платежей (2026-12-14): `plannedId` и `fund` (`due`, `status` saving/last_month/overdue/funded, `contribution` — взнос этого месяца, `monthsLeft`); у копилки `PATCH` суммы, срока и взноса и `DELETE` отвечают 409 — они следуют за платежом | — | S |
 | `GET /accounts` | `GET /accounts` | partial | нет version, openingDate, allocatedMinor, архива | 2 | M |
 | `POST /accounts` | `POST /accounts` | partial | нет идемпотентности | 2 | M |
 | `PATCH /accounts/{account_id}` | `PATCH /accounts/{id}` | partial | нет expectedVersion и архивирования | 2 | M |
@@ -94,6 +106,8 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /merchant-rules/{rule_id}` | `DELETE /merchant-rules/{id}` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге. С 2026-12-10 в v1 есть `strategies` — три темпа трат поверх лимита (SoT-015; `windowDays` и `enoughDays` — окно и порог «мало данных» из системных переменных), в v2 места пока нет | 3 | L |
 | `PUT /money-plan/strategy` | остаётся в v1 | — | выбранная стратегия трат («Жёстко экономить», «Нормальный темп», «Шиковать»; null — не выбрана), ни одно число от неё не меняется (SoT-015, 2026-12-10) | позже | S |
+| `GET /notifications` | `GET /notifications` | partial | без курсора и лимита; уведомления собираются из данных при запросе (платежи на 3 дня вперёд и до 5 дней просрочки, важные умные карточки, очередь проверки, выписки за 7 дней), хранится только список прочитанных; факты в `facts`, слова на клиенте (`lib/notifications.ts`) | 6 | M |
+| `POST /notifications/read` | — | partial | отметка «прочитано» по id или всех сразу; id содержит факт (платёж и месяц, отпечаток карточки), изменившийся факт снова непрочитан | 6 | S |
 | `GET /obligations` | `GET /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
 | `POST /obligations` | `POST /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
 | `GET /obligations/calendar` | `GET /cashflow` | partial | дневной прогноз без плана; календарь — месячный агрегат | 3 | L |
@@ -138,7 +152,27 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /scenarios` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
 | `GET /scenarios/presets` | `GET /scenarios/presets` | implemented | единицы, обёртка meta | 5 | S |
 | `POST /scenarios/run` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
-| `POST /plan/ideas` | остаётся в v1 | — | «Проверить идею»: набор решений (покупка, рассрочка, разовый и ежемесячный платёж или доход, досрочное погашение) на том же прогнозе; итог набора, доля каждого решения, новый график кредита (SoT-018, 2026-12-10). Вместе с ним убраны маршруты второй модели риска и экранов, которых больше нет: `GET /cushion`, `GET /assets/options`, `GET /stress/scenarios`, `GET /stress/scenarios/{sc_id}`, `GET /debts/plan`, `GET /scenarios/catalog*`, `POST /scenarios/catalog/{sid}/run`, `POST /scenarios/tree`, `POST /scenarios/compare`, `GET /fx-position` | позже | M |
+| `GET /assistant` | остаётся в v1 | — | Вопросы ассистента | позже | S |
+| `POST /assistant/ask` | остаётся в v1 | — | Ответ на вопрос-чип: считает код, локальная модель только пересказывает | позже | S |
+| `GET /challenge` | остаётся в v1 | — | Недельный челлендж по категории | позже | S |
+| `POST /challenge` | остаётся в v1 | — | Начать челлендж | позже | S |
+| `DELETE /challenge` | остаётся в v1 | — | Остановить челлендж | позже | S |
+| `GET /push/key` | остаётся в v1 | — | Публичный ключ напоминаний | позже | S |
+| `POST /push/subscriptions` | остаётся в v1 | — | Подписать браузер на напоминания | позже | S |
+| `DELETE /push/subscriptions` | остаётся в v1 | — | Отключить напоминания | позже | S |
+| `POST /plan/compare` | остаётся в v1 | — | «Сравнить два варианта»: до четырёх наборов решений (покупка, рассрочка, платёж или доход, досрочное погашение, обмен долларов) на одном прогнозе до выбранной даты; новый график кредита (SoT-018, 2026-12-10). Вместе с ним убраны маршруты второй модели риска и экранов, которых больше нет: `GET /cushion`, `GET /assets/options`, `GET /stress/scenarios`, `GET /stress/scenarios/{sc_id}`, `GET /debts/plan`, `GET /scenarios/catalog*`, `POST /scenarios/catalog/{sid}/run`, `POST /scenarios/tree`, `POST /scenarios/compare`, `GET /fx-position` | позже | M |
+| `GET /subcategories` | остаётся в v1 | — | подкатегории внутри категорий: общие из каталога и свои (2026-12-16) | позже | S |
+| `POST /subcategories/custom` | остаётся в v1 | — | своя подкатегория | позже | S |
+| `PATCH /subcategories/custom/{sub_id}` | остаётся в v1 | — | переименовать или скрыть | позже | S |
+| `DELETE /subcategories/custom/{sub_id}` | остаётся в v1 | — | удалить свою, операции остаются в категории | позже | S |
+| `GET /subcategories/survey/next` | остаётся в v1 | — | короткий необязательный опрос: можно ли спросить сейчас | позже | S |
+| `GET /subcategories/survey/{category}` | остаётся в v1 | — | карточки опроса по категории | позже | S |
+| `POST /subcategories/survey/{category}/answer` | остаётся в v1 | — | ответ | позже | S |
+| `POST /subcategories/survey/{category}/skip` | остаётся в v1 | — | пропуск | позже | S |
+| `PUT /merchant-subs` | остаётся в v1 | — | к какой подкатегории относится место (личное) | позже | S |
+| `PUT /transactions/{tx_id}/sub` | остаётся в v1 | — | отметка одной операции | позже | S |
+| `GET /categories/{category}/breakdown` | остаётся в v1 | — | что внутри категории, с долей «по данным» и диапазоном | позже | S |
+| `POST /categories/{category}/not-this` | остаётся в v1 | — | «это не так» | позже | S |
 | `DELETE /scenarios/{scenario_id}` | `DELETE /scenarios/{id}` | implemented | единицы, обёртка meta, expectedVersion | 5 | S |
 | `GET /transactions` | `GET /transactions` | partial | offset вместо cursor, limit до 10 000, нет итогов по всей выборке | 2 | M |
 | `GET /transactions/totals` | `GET /transactions` (итоги выборки) | partial | доход, траты и переводы между своими счетами для тех же фильтров (дни, счёт, банк) по правилам `services/analytics`; экраны больше не складывают строки сами (точки истины, шаг 8, 2026-12-10). В v1 тот же ответ добавил `/money-plan` → `accounts`, `plan.payments`, `/obligations/dti-history` → `level`, `okBelow`, `riskFrom` | 2 | S |
@@ -191,7 +225,6 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /quests` | Задания | 6 | M |
 | `POST /quests/{id}/complete` | Проверить основание награды | 6 | M |
 | `POST /lessons/{id}/answers` | Проверить ответы | 6 | M |
-| `GET /notifications` | Внутренние уведомления | 6 | M |
 | `POST /exports` | Экспорт | 6 | M |
 
 ## Инварианты BR-01…BR-09 в v1
@@ -219,3 +252,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 - **Права на данные:** экспорт собирает клиент; удаление данных и аккаунта есть, отслеживаемой задачи нет.
 - **FR-02:** восстановления доступа по почте нет.
 - **Сверх ТЗ в v1:** курсы НБ РК и валютные счета, заморозка депозитов, правила расчёта сумм, ежедневные потребности, распределение поступлений, предложение отложить, база знаний подсказок. Все внесены в контракт v2.
+
+## Проактивные накопления (только v1)
+
+`GET /assistant/messages`, `POST /assistant/messages/{message_id}/actions`, `PUT /assistant/nudges`, `GET /assistant/plan`, `POST /assistant/plan/apply`: лента накоплений центра уведомлений и «План на зарплату». Места в v2 пока нет.

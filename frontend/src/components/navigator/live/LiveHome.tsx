@@ -1,7 +1,10 @@
+import { AssistantChat } from "./AssistantChat";
+import { HomeUpcoming, HomeWeek } from "./HomeGlance";
 import { forGoal, goalAccountIds } from "@/lib/goal-accounts";
 import { hereAddress } from "../url-state";
-import { useQuery } from "@tanstack/react-query";
-import { q } from "@/api/client";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, q } from "@/api/client";
 import { EstimateNote } from "@/components/kit";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDate, formatPercent } from "@/lib/format";
@@ -10,14 +13,16 @@ import { addDays } from "@/lib/safe-to-spend";
 import { money, moneyIn } from "../model";
 import { Companion } from "../screens/Companion";
 import { readAnimations } from "@/lib/navigator-effects";
+import { PathTodayTags } from "../screens/PathToday";
 import { OverviewScreen, type Indicator } from "../screens/OverviewScreen";
 import { NumberRef } from "../explain/NumberRef";
-import { KztHint, Missing, Preliminary } from "./common";
+import { KztHint, Missing } from "./common";
 import { LiveHero } from "./LiveHero";
 import { InsightsPanel } from "./LiveInsights";
 import { liveOpRows } from "./live-rows";
 import { IncomeSplitPanel } from "./MoneyPlan";
 import { StaleReminder } from "./StaleReminder";
+import { ReserveCard } from "../screens/ReserveCard";
 import type { LiveProps } from "./types";
 
 const t = ru.live.home;
@@ -79,13 +84,30 @@ export function LiveHome(props: LiveProps) {
   const resilience = useQuery({ ...q.resilience, enabled: hasOps && snap.usable.length > 0 });
   const money_ = useQuery(q.moneyPlan);
   const capital = useQuery(q.capital);
+  // with property the server's figure of the accounts alone is taken: the headline never includes property
   const withAssets = capital.data && capital.data.assets > 0 ? capital.data : null;
   const short = (money_.data?.expected?.deficit ?? 0) > 0;
+  const savingStep = useQuery(q.savingsStart).data?.step;
   const path = useQuery(q.path).data,
     next = path?.stations.find((x) => x.id === path.current);
+  const challenge = useQuery(q.challenge).data?.current;
+  const qc = useQueryClient();
+  // the overview was opened: the one daily action only the client can tell (paid once a day by the server)
+  useEffect(() => {
+    api
+      .pathVisit()
+      .then((r) => qc.setQueryData(q.path.queryKey, r))
+      .catch(() => {}); // someone who only reads is refused: the path stays as it is
+  }, [qc]);
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;
+  const plan = money_.data?.plan;
+  // the incomes the hero's line already draws are not repeated in «Ближайшее»
+  const shownIncomes = [
+    ...(money_.data?.expected?.items ?? []).map((x) => x.date),
+    ...(plan?.horizon === "income" ? [addDays(plan.until, 1)] : []),
+  ];
   const indicators: Indicator[] = [
     {
       key: "score",
@@ -103,44 +125,41 @@ export function LiveHome(props: LiveProps) {
     {
       key: "reserve",
       label: t.reserveTitle,
-      value:
-        snap.reserveDays !== null ? (
-          <NumberRef id="reserve_days">{t.reserveDays(snap.reserveDays)}</NumberRef>
-        ) : undefined,
-      hint: (
-        <>
-          <Preliminary />{" "}
-          {snap.reserveDays !== null
-            ? snap.reserveDaysWithEarly !== null &&
-              ru.dep.early(t.reserveDays(snap.reserveDaysWithEarly))
-            : snap.savings === null
-              ? t.reserveNoSavings
-              : t.reserveNoExpenses}
-        </>
+      card: money_.data && (
+        <ReserveCard
+          reserve={money_.data.accounts.reserve}
+          days={
+            <NumberRef id="reserve_days">
+              {t.reserveDays(money_.data.accounts.reserve.days ?? 0)}
+            </NumberRef>
+          }
+          missing={
+            money_.data.accounts.reserve.savings === null ? t.reserveNoSavings : t.reserveNoExpenses
+          }
+          note={
+            snap.reserveDaysWithEarly !== null &&
+            ru.dep.early(t.reserveDays(snap.reserveDaysWithEarly))
+          }
+        />
       ),
     },
     {
       key: "accounts",
       label: t.capitalTitle,
+      // money on the accounts only: property lives in the profile and in «Мой путь»
       value:
-        withAssets?.total != null
-          ? money(withAssets.total)
+        withAssets?.accounts != null
+          ? money(withAssets.accounts)
           : snap.usable.length
             ? money(snap.total ?? 0)
             : undefined,
       hint: (
         <>
-          {withAssets && (
-            <p>
-              {ru.assets.capitalLine(
-                money(withAssets.accounts ?? 0),
-                money(withAssets.assets),
-                money(withAssets.liens),
-              )}
-            </p>
-          )}
           {!snap.usable.length && (
-            <Missing action={t.noAccountsAction} onAction={() => go("profile", { section: "finance", focus: "accounts" })}>
+            <Missing
+              action={t.noAccountsAction}
+              onAction={() => go("profile", { section: "finance", focus: "accounts" })}
+            >
               {t.noAccounts}
             </Missing>
           )}
@@ -167,6 +186,7 @@ export function LiveHome(props: LiveProps) {
           {accounts.some((a) => a.balanceSource === "statement") && (
             <IncomeSplitPanel notify={props.notify} />
           )}
+          <InsightsPanel go={go} compact />
         </>
       }
       goals={{
@@ -199,25 +219,59 @@ export function LiveHome(props: LiveProps) {
                   ? `${next.label} · +${next.xp} XP`
                   : `Все станции пройдены · уровень ${path.level}`}
             </p>
+            {path && <PathTodayTags today={path.today} xp={path.todayXp} />}
+            {savingStep && (
+              <button type="button" className="nv-link" onClick={() => go("savings")}>
+                {ru.savingsStart.pathLine(savingStep.xp)}
+              </button>
+            )}
+            {challenge && !challenge.finished && (
+              <button
+                type="button"
+                className="nv-link"
+                onClick={() => go("quests", { focus: "challenge" })}
+              >
+                {challenge.name}:{" "}
+                {ru.live.challenge.spent(money(challenge.spent), money(challenge.limit))}
+              </button>
+            )}
           </div>
           <button className="nav-secondary" onClick={() => go("quests")}>
             Открыть мой путь
           </button>
+          <AssistantChat />
         </section>
       }
       indicators={indicators}
-      indicatorsNote={
-        resilience.data && (
-          <EstimateNote asOf={resilience.data.as_of} model={resilience.data.model_version} />
-        )
+      glance={
+        <>
+          {money_.data?.week && (
+            <HomeWeek
+              week={money_.data.week}
+              limit={money_.data.plan?.limitDaily ?? null}
+              asOf={money_.data.asOf}
+            />
+          )}
+          <HomeUpcoming
+            data={props}
+            shown={shownIncomes}
+            onAll={() => go("dates")}
+            onAdd={() => go("payments", { focus: "obligations" })}
+          />
+        </>
       }
+      indicatorsNote={resilience.data && <EstimateNote asOf={resilience.data.as_of} />}
       recent={{
         rows: recent.isPending ? undefined : liveOpRows((recent.data ?? []).slice(0, 4), accounts),
         empty: (
           <Missing
             action={t.importAction}
             onAction={() =>
-              go("transactions", { import: "1", focus: "import", back: hereAddress("home-operations") })
+              go("transactions", {
+                import: "1",
+                focus: "import",
+                back: hereAddress("home-operations"),
+              })
             }
           >
             {t.noOperations}
@@ -225,7 +279,6 @@ export function LiveHome(props: LiveProps) {
         ),
         onAll: () => go("transactions"),
       }}
-      extra={<InsightsPanel go={go} />}
     />
   );
 }

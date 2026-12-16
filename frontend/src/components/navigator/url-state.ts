@@ -33,7 +33,7 @@ const MOVED_FROM_PROFILE: Record<string, { tab: Tab; focus: string }> = {
 
 /**
  * Views of the plan that were folded into others (SoT-018, 2026-12-10): debts live in «Платежи и доходы», the cushion,
- * the scenarios and the decision tree became «Прогноз и решения» with «Проверить идею», the rate is a widget.
+ * the scenarios and the decision tree became «Прогноз и решения» with «Сравнить два варианта», the rate is a widget.
  */
 const FOLDED: Record<string, { tab: Tab; focus: string | null }> = {
   debts: { tab: "payments", focus: "loans" },
@@ -135,7 +135,7 @@ export function explainFromUrl(): { id: string; ref: string | null } | null {
   const p = params(),
     id = p.get("n");
   return p.get("tab") === "explain" && id && /^[a-z][a-z0-9_]{1,40}$/.test(id)
-    ? { id, ref: /^[0-9]{1,18}$/.test(p.get("ref") ?? "") ? p.get("ref") : null }
+    ? { id, ref: /^[A-Za-z0-9_-]{1,40}$/.test(p.get("ref") ?? "") ? p.get("ref") : null }
     : null;
 }
 
@@ -145,6 +145,7 @@ export function explainHref(id: string, ref?: string | null) {
   p.delete("view");
   p.delete("focus");
   p.delete("back");
+  p.delete("sub");
   p.set("tab", "explain");
   p.set("n", id);
   if (ref) p.set("ref", ref);
@@ -211,6 +212,7 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
         n: null,
         ref: null,
         section: null, // the open section of the profile belongs to the profile
+        sub: null, // the «Что внутри» window of a category
         focus: null,
         back: null,
         ...noOperationParams,

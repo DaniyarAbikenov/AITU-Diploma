@@ -91,8 +91,8 @@ export function LiveDates(props: LiveProps) {
       view={view}
       onView={setView}
       hint={`${
-        view === "feed" && offset === 0 ? `Сегодня и ${AHEAD} дней вперёд. ` : ""
-      }Неподтверждённые помечены и в расчёты не входят, оплаченные приглушены. Повседневные траты здесь не отражены.`}
+        view === "feed" && offset === 0 ? `${AHEAD} дней вперёд, ` : ""
+      }без повседневных трат`.replace(/^б/, "Б")}
       feed={feed()}
       grid={
         <MonthGrid

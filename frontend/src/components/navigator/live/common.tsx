@@ -1,6 +1,14 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import type { Account } from "@/api/types";
+import {
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
 import { formatMoney } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
@@ -31,14 +39,44 @@ export function Missing({
   );
 }
 
-/** Shown only while the data is out of date for today; says up to which date it is known. */
-export function Preliminary() {
+/** One mark for the whole app, in the header: the data is out of date for today, and up to which date it is known. */
+export function FreshnessBadge({ onUpdate }: { onUpdate: () => void }) {
   const { stale, through } = useFreshness();
+  const [open, setOpen] = useState(false);
   if (!stale) return null;
   return (
-    <span className="nav-pill warn">
-      {through ? ru.common.preliminaryUntil(formatDay(through)) : ru.common.preliminary}
-    </span>
+    <>
+      <button
+        type="button"
+        className="nav-pill warn nv-fresh"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {through ? ru.common.dataUntil(formatDay(through)) : ru.common.preliminary}
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="navigator nav-dialog">
+          <DialogHeader>
+            <DialogTitle>{ru.common.freshnessTitle}</DialogTitle>
+            <DialogDescription>
+              {ru.common.preliminaryNote(through ? formatDay(through) : null)}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogActions>
+            <button
+              type="button"
+              className="nav-primary"
+              onClick={() => {
+                setOpen(false);
+                onUpdate();
+              }}
+            >
+              {ru.common.updateBalances}
+            </button>
+          </DialogActions>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

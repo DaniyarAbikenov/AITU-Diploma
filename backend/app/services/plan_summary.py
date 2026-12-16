@@ -34,7 +34,7 @@ def income_dates(ctx: Context, days: int) -> list[date]:
     for p in ctx.income_payouts:
         for i in range(1, days + 1):
             d = ctx.as_of + timedelta(days=i)
-            if p.monthly and d.day == clamp_day(d.year, d.month, p.day):
+            if p.monthly and d.day == clamp_day(d.year, d.month, p.day) and p.bounds(f"{d.year}-{d.month:02d}"):
                 out.add(d)
             elif not p.monthly and p.on == d:
                 out.add(d)

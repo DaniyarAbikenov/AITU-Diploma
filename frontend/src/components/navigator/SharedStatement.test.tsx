@@ -83,9 +83,20 @@ describe("a statement shared from another app (share_target)", () => {
     window.history.replaceState(null, "", "/navigator?mode=live");
     vi.mocked(shared.takeSharedFile).mockResolvedValue(pdf());
     await signIn("mock@example.com");
-    startImpersonation({ user: { id: "u2", email: "u@example.com", name: "Пользователь", city: "Алматы", currency: "KZT" }, onboarded: true });
+    startImpersonation({
+      user: {
+        id: "u2",
+        email: "u@example.com",
+        name: "Пользователь",
+        city: "Алматы",
+        currency: "KZT",
+      },
+      onboarded: true,
+    });
     show();
-    await screen.findByText("Пользователь", { selector: "[data-testid=nav-account-name]" }).catch(() => undefined);
+    await screen
+      .findByText("Пользователь", { selector: "[data-testid=nav-account-name]" })
+      .catch(() => undefined);
     await vi.waitFor(() => expect(shared.clearSharedFile).toHaveBeenCalled());
     expect(shared.takeSharedFile).not.toHaveBeenCalled();
   });

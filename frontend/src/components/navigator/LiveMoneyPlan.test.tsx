@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
 import { accounts, db } from "@/api/mock";
 import { signIn, signOut } from "@/lib/auth";
+import { choose } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -34,8 +35,7 @@ async function open(tab?: string) {
   await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
   // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
-  if (tab === "Профиль")
-    fireEvent.click(await screen.findByRole("tab", { name: "Финансовые параметры" }));
+  if (tab === "Профиль") fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
 }
 const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;
 
@@ -47,6 +47,7 @@ beforeEach(() => {
   vi.stubGlobal("confirm", () => true);
   signOut();
   db.needs = [];
+  delete db.me.pinnedToday;
   db.me.essentialExpenses = null;
   db.me.plannedIncome = null;
   db.setAside = null;
@@ -64,7 +65,7 @@ beforeEach(() => {
 describe("money plan on the overview and in Plan", () => {
   it("says the limit is too high while everyday needs are unknown, and takes them off once entered", async () => {
     await open();
-    expect(await screen.findByText(/предел завышен/)).toBeInTheDocument();
+    expect(await screen.findByText(/лимит завышен\./)).toBeInTheDocument();
     expect(screen.queryByText(/^Нужды до/)).toBeNull();
     cleanup();
     db.needs = [
@@ -80,11 +81,48 @@ describe("money plan on the overview and in Plan", () => {
       },
     ];
     await open();
-    expect(await screen.findByText(/Сверх нужд можно тратить не больше/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Как мы это посчитали?" }));
-    expect(screen.getByText(/^Нужды до/)).toBeInTheDocument();
-    expect(screen.queryByText(/предел завышен/)).toBeNull();
+    expect(await screen.findByText("Лимит трат")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /из них на нужды/ }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("5 000 ₸ в день");
+    expect(screen.queryByText(/лимит завышен\./)).toBeNull();
     expect(screen.queryByText(/^−0/)).toBeNull();
+  });
+  it("marks out-of-date data once, in the header, and not at all while it is fresh", async () => {
+    accounts.forEach((a) => (a.balanceAsOf = "2026-10-01"));
+    await open();
+    await screen.findByText(/лимит завышен\./);
+    expect(screen.getAllByText(/данные до 1 октября/)).toHaveLength(1);
+    expect(screen.queryByText("предварительно")).toBeNull();
+    cleanup();
+    window.history.replaceState(null, "", "/");
+    db.me.pinnedToday = "2026-10-19";
+    accounts.forEach((a) => (a.balanceAsOf = "2026-10-19"));
+    await open();
+    await screen.findByText(/лимит завышен\./);
+    expect(screen.queryByText(/данные до/)).toBeNull();
+  });
+  it("shows only the money on the accounts, without property", async () => {
+    const before = accounts.map((a) => ({ balance: a.balance, current: a.currentBalance }));
+    accounts.forEach((a, i) =>
+      Object.assign(a, { balance: i ? 0 : 25_290, currentBalance: i ? 0 : 25_290 }),
+    );
+    db.assets = [{ id: "as1", kind: "property", name: "Квартира", value: 8_500_000 } as never];
+    try {
+      await open();
+      const block = await waitFor(() => {
+        const el = document.querySelector<HTMLElement>('[data-tour="indicator-accounts"]')!;
+        expect(el.textContent).toMatch(/25 290/);
+        return el;
+      });
+      const head = block.querySelector(".nv-indicator-line")!;
+      expect(head.textContent).toBe("Деньги на счетах25 290 ₸");
+      expect(block.textContent).not.toMatch(/мущество/);
+    } finally {
+      db.assets = [];
+      accounts.forEach((a, i) =>
+        Object.assign(a, { balance: before[i].balance, currentBalance: before[i].current }),
+      );
+    }
   });
   it("shows what to set aside only as a proposal", async () => {
     db.setAside = {
@@ -119,7 +157,8 @@ describe("money plan on the overview and in Plan", () => {
     ];
     await open("План");
     const p = within(panel(await screen.findByText("Повседневные траты в день")));
-    expect(p.getByText(/По выпискам ≈ 7\s200 ₸, ваша потребность 5\s000 ₸/)).toBeInTheDocument();
+    expect(p.getByText(/По выпискам\. Вы указывали 5\s000 ₸/)).toBeInTheDocument();
+    expect(p.getByText(/≈ 7\s200 ₸ в день/)).toBeInTheDocument();
     expect(p.getByText(/данные есть за 16 из 19 дн/)).toBeInTheDocument();
     expect(p.getByText(/С валютных счетов 4\s500 ₸/)).toBeInTheDocument();
     expect(screen.queryByText("Темп в день")).toBeNull();
@@ -156,7 +195,7 @@ describe("needs and rules in «Платежи и доходы»", () => {
     const p = within(panel(screen.getByText("Ежедневные потребности")));
     fireEvent.change(p.getByLabelText("Сумма, ₸"), { target: { value: "5000" } });
     expect(p.getByText(/155\s000 ₸ в месяц/)).toBeInTheDocument(); // October: 31 days
-    fireEvent.change(p.getByLabelText("Период"), { target: { value: "month" } });
+    choose(p.getByLabelText("Период"), "month");
     fireEvent.change(p.getByLabelText("Сумма, ₸"), { target: { value: "62000" } });
     expect(p.getByText(/2\s000 ₸ в день/)).toBeInTheDocument();
   });
