@@ -102,6 +102,29 @@ describe("money plan on the overview and in Plan", () => {
     await screen.findByText(/предел завышен/);
     expect(screen.queryByText(/данные до/)).toBeNull();
   });
+  it("names property apart from the money on the accounts", async () => {
+    const before = accounts.map((a) => ({ balance: a.balance, current: a.currentBalance }));
+    accounts.forEach((a, i) =>
+      Object.assign(a, { balance: i ? 0 : 25_290, currentBalance: i ? 0 : 25_290 }),
+    );
+    db.assets = [{ id: "as1", kind: "property", name: "Квартира", value: 8_500_000 } as never];
+    try {
+      await open();
+      const block = await waitFor(() => {
+        const el = document.querySelector<HTMLElement>('[data-tour="indicator-accounts"]')!;
+        expect(el.textContent).toMatch(/Всего с имуществом/);
+        return el;
+      });
+      const head = block.querySelector(".nv-indicator-line")!;
+      expect(head.textContent).toBe("Деньги на счетах25 290 ₸");
+      expect(block.textContent).toContain("Имущество (отдельно): 8 500 000 ₸");
+    } finally {
+      db.assets = [];
+      accounts.forEach((a, i) =>
+        Object.assign(a, { balance: before[i].balance, currentBalance: before[i].current }),
+      );
+    }
+  });
   it("shows what to set aside only as a proposal", async () => {
     db.setAside = {
       amount: 50_000,

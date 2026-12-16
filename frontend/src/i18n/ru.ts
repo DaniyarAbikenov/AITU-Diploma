@@ -2110,6 +2110,9 @@ export const ru = {
     equity: (m: string) => `за вычетом долга ${m}`,
     deleteConfirm: (n: string) => `Удалить «${n}»?`,
     capital: "Капитал",
+    separate: (v: string) => `Имущество (отдельно): ${v}`,
+    liensLine: (v: string) => `Долги под залог: ${v}`,
+    withAll: (v: string) => `Всего с имуществом: ${v}`,
     capitalLine: (accounts: string, assets: string, liens: string) =>
       `Счета ${accounts} + имущество ${assets} − обременения ${liens}`,
     capitalUnknown: "Капитал неизвестен, пока не введён остаток ни по одному счёту.",

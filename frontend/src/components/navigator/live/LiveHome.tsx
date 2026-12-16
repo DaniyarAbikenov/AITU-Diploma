@@ -121,22 +121,29 @@ export function LiveHome(props: LiveProps) {
     {
       key: "accounts",
       label: t.capitalTitle,
+      // money on the accounts only: property is named apart, its total is a link and never the headline
       value:
-        withAssets?.total != null
-          ? money(withAssets.total)
+        withAssets?.accounts != null
+          ? money(withAssets.accounts)
           : snap.usable.length
             ? money(snap.total ?? 0)
             : undefined,
       hint: (
         <>
           {withAssets && (
-            <p>
-              {ru.assets.capitalLine(
-                money(withAssets.accounts ?? 0),
-                money(withAssets.assets),
-                money(withAssets.liens),
+            <>
+              <p>{ru.assets.separate(money(withAssets.assets))}</p>
+              {withAssets.liens > 0 && <p>{ru.assets.liensLine(money(withAssets.liens))}</p>}
+              {withAssets.total != null && (
+                <button
+                  type="button"
+                  className="nv-link"
+                  onClick={() => go("profile", { section: "finance", focus: "assets" })}
+                >
+                  {ru.assets.withAll(money(withAssets.total))}
+                </button>
               )}
-            </p>
+            </>
           )}
           {!snap.usable.length && (
             <Missing
