@@ -25,7 +25,7 @@ describe("reserve card", () => {
     expect(screen.getByText("63 дня")).toBeInTheDocument();
     expect(screen.getByText("≈ 2 мес без дохода")).toBeInTheDocument();
     expect(screen.getByRole("img")).toHaveAccessibleName(/63 дня/);
-    expect(screen.getByText(/До 3 месяцев не хватает 270 000 ₸/)).toBeInTheDocument();
+    expect(screen.getByText(/\+3 дня, если отложить/)).toBeInTheDocument();
   });
   it("says first that it is not the day the money runs out", () => {
     card(63);

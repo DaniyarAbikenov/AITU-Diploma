@@ -32,19 +32,8 @@ export function PathToday({ today, xp, cap, yesterday }: Today) {
   );
 }
 
-/** The short form on the overview: the day's XP and what is done or still open. */
+/** The short form on the overview: one quiet line, the list itself lives in «Мой путь». */
 export function PathTodayTags({ today, xp }: { today: PathAction[]; xp: number }) {
-  return (
-    <>
-      <p className="nav-small">{t.todayXp(xp)}</p>
-      <p className="nv-today-tags">
-        {today.map((a) => (
-          <span key={a.id} className={a.done ? "nav-pill ok" : "nav-pill"}>
-            {a.done && "✓ "}
-            {a.label}
-          </span>
-        ))}
-      </p>
-    </>
-  );
+  const done = today.filter((a) => a.done).length;
+  return <p className="nav-small">{t.todayLine(xp, done, today.length)}</p>;
 }

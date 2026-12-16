@@ -2287,3 +2287,17 @@
   border-color: var(--nv-deep);
   font-weight: 600;
 }
+
+/* buttons of a block's header: «Категории» left of «История» */
+.navigator .nv-head-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.navigator .nv-head-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

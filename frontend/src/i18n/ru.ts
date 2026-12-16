@@ -1464,14 +1464,19 @@ export const ru = {
     hiddenMark: "скрыта",
     own: "своя",
     survey: {
-      title: { chips: "Что берёте чаще всего?", tickets: "Сколько обычно за раз?", places: "К чему отнести места?" },
+      title: {
+        chips: "Что берёте чаще всего?",
+        tickets: "Сколько обычно за раз?",
+        places: "К чему отнести места?",
+      },
       step: (n: number) => `Вопрос ${n}, по желанию`,
       hint: "Касание — «беру», второе — ★ «больше всего». Можно не отвечать.",
       more: "ещё",
       byStatement: (low: string, high: string) => `по вашим операциям обычно ${low} – ${high}`,
       dontKnow: "Не знаю",
       none: "Не отнесено",
-      placesHint: "Эти места будут считаться точно. Привязка только ваша, в общий список не попадает.",
+      placesHint:
+        "Эти места будут считаться точно. Привязка только ваша, в общий список не попадает.",
       done: "Готово",
       skip: "Пропустить",
       prompt: (name: string) => `Уточним, на что уходит «${name}»? Один вопрос, по желанию.`,
@@ -1863,11 +1868,13 @@ export const ru = {
   path: {
     today: "Сегодня",
     todayXp: (xp: number) => `Сегодня +${xp} XP`,
+    todayLine: (xp: number, done: number, all: number) => `Сегодня +${xp} XP · ${done} из ${all}`,
     ofCap: (xp: number, cap: number) => `${xp} из ${cap} XP`,
     done: "Сделано",
     yesterday: "Вчера",
   },
   reserveCard: {
+    step: (sum: string) => `+3 дня, если отложить ${sum}`,
     lead: "Столько вы проживёте на накоплениях, если доход пропадёт и вы будете платить только обязательное.",
     months: (n: number) => `≈ ${n} мес без дохода`,
     underMonth: "меньше месяца без дохода",
@@ -1879,8 +1886,6 @@ export const ru = {
     savings: "Накопления",
     savingsHint: "считаются в запасе",
     essential: "Обязательные расходы в месяц",
-    missing: (months: number, v: string) =>
-      `До ${months} ${plural(months, "месяца", "месяцев", "месяцев")} не хватает ${v}`,
     how: "Как это работает",
     notRunOut: "Это не «когда закончатся все деньги».",
     formula: (savings: string, essential: string, days: string) =>

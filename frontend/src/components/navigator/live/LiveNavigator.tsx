@@ -21,6 +21,7 @@ import { hereAddress, tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
 import { ExplainContext } from "../explain/context";
 import { ExplainView } from "../explain/ExplainView";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DayOutlet } from "../screens/DayDialog";
 import { Panel } from "../shared";
 import { LiveDates } from "./LiveDates";
@@ -51,7 +52,8 @@ export function LiveNavigator({
   signedIn: boolean;
 }) {
   const [tab, setTab] = useUrlTab(),
-    [toast, setToast] = useState("");
+    [toast, setToast] = useState(""),
+    [explained, setExplained] = useState<{ id: string; ref: string | null } | null>(null);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 4500);
@@ -235,7 +237,7 @@ export function LiveNavigator({
   };
   return frame(
     me.name,
-    <ExplainContext.Provider value={(id, ref) => go("explain", { n: id, ref: ref ?? null })}>
+    <ExplainContext.Provider value={(id, ref) => setExplained({ id, ref: ref ?? null })}>
       <ReactionLayer reaction={sync.reaction} animate={readAnimations()} onClose={sync.clear} />
       {tab === "home" && <LiveHome {...props} />}
       {tab === "month" && <LivePlanMonth {...props} />}
@@ -256,6 +258,22 @@ export function LiveNavigator({
       {tab === "faq" && <FaqTab />}
       {tab === "more" && <MoreScreen name={me.name} mode="live" onMode={onMode} go={go} />}
       {tab === "explain" && <ExplainView go={go} />}
+      <Dialog open={!!explained} onOpenChange={(open) => !open && setExplained(null)}>
+        <DialogContent className="navigator nav-dialog" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{ru.explain.where}</DialogTitle>
+          </DialogHeader>
+          {explained && (
+            <ExplainView
+              number={explained}
+              go={(to) => {
+                setExplained(null);
+                go(to);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
       <DayOutlet>{(date, close) => <LiveDay {...props} date={date} onClose={close} />}</DayOutlet>
       <TxDialog
         key={txOpen ? "tx-open" : "tx-closed"}

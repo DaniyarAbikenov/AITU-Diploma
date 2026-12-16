@@ -130,7 +130,7 @@ describe("Navigator modes (FR-01)", () => {
     expect(await screen.findByText("Доля дохода на долги (КДН)")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /Операции/ })[0]);
     // categories, their rules and the operations to check are one section with tabs
-    fireEvent.click(await screen.findByRole("tab", { name: /^Категории/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
     expect(await screen.findByRole("tab", { name: "Правила категорий" })).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });

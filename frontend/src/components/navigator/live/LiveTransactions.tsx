@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PersonalInflation } from "./PersonalInflation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronLeft, ChevronRight, Upload } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, ChevronLeft, ChevronRight, Tags, Upload } from "lucide-react";
 import { q } from "@/api/client";
 import type { Transaction, TxKind } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
@@ -10,7 +9,8 @@ import { formatMonth, monthRange, recentMonths, txKind } from "@/lib/navigator-l
 import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
 import { OperationsScreen, type HistoryView } from "../screens/OperationsScreen";
-import { Panel, ViewTabs } from "../shared";
+import { Panel } from "../shared";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CategoriesView, useReviewCount, type CategoryTab } from "./CategoryTools";
 import { SurveyPrompt } from "./Subcategories";
 import { useOnceParam, useReturn, useUrlParam } from "../url-state";
@@ -261,18 +261,11 @@ export function LiveTransactions({
           <ChevronRight size={18} />
         </button>
       </div>
-      <ViewTabs
-        label={ru.opsTools.views.label}
-        idPrefix="nv-ops"
-        value={view}
-        onChange={(v) => setView(v === "categories" ? v : "")}
-        tabs={[
-          { id: "operations", label: ru.opsTools.views.operations },
-          { id: "categories", label: ru.opsTools.views.categories, badge: waiting },
-        ]}
-      />
-      <div role="tabpanel" id="nv-ops-panel" aria-labelledby={`nv-ops-tab-${view}`}>
-        {view === "categories" ? (
+      <Dialog open={view === "categories"} onOpenChange={(open) => !open && setView("")}>
+        <DialogContent className="navigator nav-dialog nv-sheet-full" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{ru.opsTools.views.categories}</DialogTitle>
+          </DialogHeader>
           <CategoriesView
             tab={catsTab}
             onTab={setCatsTab}
@@ -280,144 +273,153 @@ export function LiveTransactions({
             onAllMonths={() => setMonth(ALL)}
             notify={notify}
           />
-        ) : (
-          <OperationsScreen
-            top={
-              <>
-                {!importing && <SurveyPrompt notify={notify} />}
-                {!importing &&
-                  !everything &&
-                  !query.isPending &&
-                  month === months[0] &&
-                  !query.data?.length && (
-                    <Panel title={ru.opsTools.emptyTitle} className="nv-ops-empty">
-                      <p className="nav-small">{ru.opsTools.emptyText}</p>
-                      <div className="nav-actions">
-                        <button className="nav-primary" onClick={() => setImporting(true)}>
-                          <Upload size={18} /> {ru.tools.importButton}
-                        </button>
-                      </div>
-                    </Panel>
-                  )}
-              </>
-            }
-            figures={
-              everything
-                ? []
-                : [
-                    { label: t.income, value: figure(totals?.income) },
-                    { label: t.expense, value: figure(totals?.expense) },
-                    { label: t.own, value: figure(totals?.own) },
-                  ]
-            }
-            figuresNote={
-              <p className="nv-hint">
-                {t.own}: {t.ownHint.charAt(0).toLowerCase() + t.ownHint.slice(1)}
-                {!!totals?.unconverted && ` ${ru.fx.unconverted(totals.unconverted)}`}
-              </p>
-            }
-            listTitle={`История операций · ${everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
-            search={{ label: t.search, value: search, onChange: setSearch }}
-            filters={
-              <>
-                <Select
-                  aria-label={t.bank}
-                  value={bank}
-                  onChange={(e) => {
-                    setBank(e.target.value);
-                    setAccount("");
-                  }}
-                >
-                  <option value="">{t.allBanks}</option>
-                  {banks.map((b) => (
-                    <option key={b} value={b}>
-                      {bankName(b)}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label={t.account}
-                  value={account}
-                  onChange={(e) => setAccount(e.target.value)}
-                >
-                  <option value="">{t.allAccounts}</option>
-                  {accounts
-                    .filter((a) => !bank || a.bank === bank)
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {accountLabel(a)}
-                      </option>
-                    ))}
-                </Select>
-                <Select aria-label={t.kind} value={kind} onChange={(e) => setKind(e.target.value)}>
-                  <option value="">{t.allKinds}</option>
-                  <option value="transfers">{t.kindTransfers}</option>
-                  {KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {ru.txKind[k]}
-                    </option>
-                  ))}
-                </Select>
-                {review && (
-                  <span className="nv-chip">
-                    {t.reviewOnly}
-                    <button type="button" onClick={() => setReview("")} aria-label={t.reviewOff}>
-                      ✕
+        </DialogContent>
+      </Dialog>
+      <OperationsScreen
+        tools={
+          <button
+            type="button"
+            className="nav-secondary nv-categories-button"
+            onClick={() => setView("categories")}
+          >
+            <Tags size={16} /> <span>{ru.opsTools.views.categories}</span>
+            {!!waiting && <span className="nv-tab-badge">{waiting}</span>}
+          </button>
+        }
+        top={
+          <>
+            {!importing && <SurveyPrompt notify={notify} />}
+            {!importing &&
+              !everything &&
+              !query.isPending &&
+              month === months[0] &&
+              !query.data?.length && (
+                <Panel title={ru.opsTools.emptyTitle} className="nv-ops-empty">
+                  <p className="nav-small">{ru.opsTools.emptyText}</p>
+                  <div className="nav-actions">
+                    <button className="nav-primary" onClick={() => setImporting(true)}>
+                      <Upload size={18} /> {ru.tools.importButton}
                     </button>
-                  </span>
-                )}
-              </>
-            }
-            rows={chosenRows}
-            state={
-              query.isPending ? (
-                <p className="nav-small">{ru.common.loading}</p>
-              ) : query.isError ? (
-                <p className="nav-error" role="alert">
-                  {query.error?.message}
-                </p>
-              ) : undefined
-            }
-            empty={{ title: t.empty, text: t.emptyHint }}
-            history={{
-              open: historyOpen,
-              onOpen: setHistoryOpen,
-              view: historyView,
-              onView: setHistoryView,
+                  </div>
+                </Panel>
+              )}
+          </>
+        }
+        figures={
+          everything
+            ? []
+            : [
+                { label: t.income, value: figure(totals?.income) },
+                { label: t.expense, value: figure(totals?.expense) },
+                { label: t.own, value: figure(totals?.own) },
+              ]
+        }
+        figuresNote={
+          <p className="nv-hint">
+            {t.own}: {t.ownHint.charAt(0).toLowerCase() + t.ownHint.slice(1)}
+            {!!totals?.unconverted && ` ${ru.fx.unconverted(totals.unconverted)}`}
+          </p>
+        }
+        listTitle={`История операций · ${everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
+        search={{ label: t.search, value: search, onChange: setSearch }}
+        filters={
+          <>
+            <Select
+              aria-label={t.bank}
+              value={bank}
+              onChange={(e) => {
+                setBank(e.target.value);
+                setAccount("");
+              }}
+            >
+              <option value="">{t.allBanks}</option>
+              {banks.map((b) => (
+                <option key={b} value={b}>
+                  {bankName(b)}
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label={t.account}
+              value={account}
+              onChange={(e) => setAccount(e.target.value)}
+            >
+              <option value="">{t.allAccounts}</option>
+              {accounts
+                .filter((a) => !bank || a.bank === bank)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {accountLabel(a)}
+                  </option>
+                ))}
+            </Select>
+            <Select aria-label={t.kind} value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="">{t.allKinds}</option>
+              <option value="transfers">{t.kindTransfers}</option>
+              {KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {ru.txKind[k]}
+                </option>
+              ))}
+            </Select>
+            {review && (
+              <span className="nv-chip">
+                {t.reviewOnly}
+                <button type="button" onClick={() => setReview("")} aria-label={t.reviewOff}>
+                  ✕
+                </button>
+              </span>
+            )}
+          </>
+        }
+        rows={chosenRows}
+        state={
+          query.isPending ? (
+            <p className="nav-small">{ru.common.loading}</p>
+          ) : query.isError ? (
+            <p className="nav-error" role="alert">
+              {query.error?.message}
+            </p>
+          ) : undefined
+        }
+        empty={{ title: t.empty, text: t.emptyHint }}
+        history={{
+          open: historyOpen,
+          onOpen: setHistoryOpen,
+          view: historyView,
+          onView: setHistoryView,
+        }}
+        uploads={
+          <ImportsPanel
+            bare
+            notify={notify}
+            onReupload={() => {
+              setHistoryOpen(false);
+              setImporting(true);
             }}
-            uploads={
-              <ImportsPanel
-                bare
-                notify={notify}
-                onReupload={() => {
-                  setHistoryOpen(false);
-                  setImporting(true);
-                }}
-              />
-            }
-            main={{
-              title: compareMonth
-                ? ru.tools.compareTitle(formatMonth(compareMonth))
-                : ru.tools.compareTitleNoMonth,
-              content: <CompareMonths month={compareMonth} />,
-            }}
-            below={
-              <>
-                <CoveragePanel today={today} />
-                <TransferPairsPanel notify={notify} />
-                <PersonalInflation
-                  onSort={() => {
-                    setCatsTab("review");
-                    setMonth(ALL);
-                    setView("categories");
-                    window.scrollTo?.({ top: 0 });
-                  }}
-                />
-              </>
-            }
           />
-        )}
-      </div>
+        }
+        main={{
+          title: compareMonth
+            ? ru.tools.compareTitle(formatMonth(compareMonth))
+            : ru.tools.compareTitleNoMonth,
+          content: <CompareMonths month={compareMonth} />,
+        }}
+        below={
+          <>
+            <CoveragePanel today={today} />
+            <TransferPairsPanel notify={notify} />
+            <PersonalInflation
+              onSort={() => {
+                setCatsTab("review");
+                setMonth(ALL);
+                setView("categories");
+                window.scrollTo?.({ top: 0 });
+              }}
+            />
+          </>
+        }
+      />
       <Dialog
         open={importing}
         onOpenChange={(v) => {

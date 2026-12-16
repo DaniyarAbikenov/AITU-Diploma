@@ -162,8 +162,15 @@ function LogPanel({ log }: { log: CalcLogTree | undefined }) {
 }
 
 /** «Откуда это число»: the inputs of one figure, each with a way to the object it came from. */
-export function ExplainView({ go }: { go: (t: Tab) => void }) {
-  const target = explainFromUrl();
+export function ExplainView({
+  go,
+  number,
+}: {
+  go: (t: Tab) => void;
+  /** Given when shown in a window: the number to explain, instead of the one in the address. */
+  number?: { id: string; ref: string | null };
+}) {
+  const target = number ?? explainFromUrl();
   const [logs] = useState(devLogsOn);
   const [view, setView] = useState<"calc" | "log">("calc");
   const {
@@ -174,7 +181,7 @@ export function ExplainView({ go }: { go: (t: Tab) => void }) {
     ...q.explain(target?.id ?? "-", target?.ref, logs),
     enabled: !!target,
   });
-  const back = (
+  const back = !number && (
     <button type="button" className="nav-text-button nx-back" onClick={() => goBack("/navigator")}>
       <ArrowLeft size={16} /> {t.back}
     </button>

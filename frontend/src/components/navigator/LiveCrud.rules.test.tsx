@@ -66,7 +66,7 @@ describe("register of categories", () => {
   it("adds an own category, renames and hides it, and offers new ones inside an operation", async () => {
     await open("Операции");
     // the register is the third tab of the «Категории» section
-    fireEvent.click(await screen.findByRole("tab", { name: /^Категории/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
     const cats = await screen.findByRole("region", { name: "Категории и правила" });
     fireEvent.click(within(cats).getByRole("tab", { name: "Категории" }));
     const panel = within(within(cats).getByRole("tabpanel"));
@@ -83,7 +83,8 @@ describe("register of categories", () => {
       await panel.findByRole("button", { name: "Вернуть из архива: Кот" }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Добавить операцию" }));
     const d = within(dialog());
     const select = d.getByLabelText("Категория");
     expect(optionTexts(select)).not.toContain("Кот");

@@ -28,6 +28,7 @@ export function OperationsScreen({
   below,
   uploads,
   history,
+  tools,
 }: {
   top?: ReactNode;
   figures: Figure[];
@@ -42,6 +43,8 @@ export function OperationsScreen({
   /** The block on the page: a chart or figures; the history button sits in its header. */
   main: { title: string; content: ReactNode };
   below?: ReactNode;
+  /** Buttons of the block's header, left of the history. */
+  tools?: ReactNode;
   /** The second tab of the history: uploaded statements. */
   uploads?: ReactNode;
   /** The history window held by the caller (another window opens it on a tab); without it the screen keeps it. */
@@ -66,17 +69,20 @@ export function OperationsScreen({
       <section className="nv-block nv-ops-main" id={anchorId("operations")}>
         <div className="nv-block-head">
           <h2>{main.title}</h2>
-          <button
-            className="nav-secondary nv-history-button"
-            aria-label={ru.opsHistory.open}
-            title={`${ru.opsHistory.open} · ${ru.opsHistory.count(rows.length)}`}
-            onClick={() => {
-              setView("operations");
-              setOpen(true);
-            }}
-          >
-            <History size={16} /> <span>{ru.opsHistory.short}</span>
-          </button>
+          <div className="nv-head-tools">
+            {tools}
+            <button
+              className="nav-secondary nv-history-button"
+              aria-label={ru.opsHistory.open}
+              title={`${ru.opsHistory.open} · ${ru.opsHistory.count(rows.length)}`}
+              onClick={() => {
+                setView("operations");
+                setOpen(true);
+              }}
+            >
+              <History size={16} /> <span>{ru.opsHistory.short}</span>
+            </button>
+          </div>
         </div>
         {main.content}
       </section>

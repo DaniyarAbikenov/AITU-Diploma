@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Reserve } from "@/api/types";
 import { ru } from "@/i18n/ru";
 import { money } from "../model";
+import { reserveStep } from "@/lib/reserve-step";
 import { FactChip, FactRows } from "./FactChip";
 
 const t = ru.reserveCard;
@@ -31,7 +32,6 @@ export function ReserveCard({
 }) {
   const d = reserve.days;
   const months = d === null ? 0 : Math.round(d / MONTH);
-  const target = Math.round(reserve.targetDays / MONTH);
   return (
     <div className="nv-reserve">
       <h3>{ru.live.home.reserveTitle}</h3>
@@ -74,8 +74,8 @@ export function ReserveCard({
           <dd className="nav-small">{t.savingsHint}</dd>
         </div>
       </dl>
-      {d !== null && !!reserve.missingToTarget && (
-        <p>{t.missing(target, money(reserve.missingToTarget))}</p>
+      {d !== null && reserveStep(reserve.essentialMonth) !== null && (
+        <p className="nv-reserve-step">{t.step(money(reserveStep(reserve.essentialMonth)!))}</p>
       )}
       <FactChip
         className="nv-link"

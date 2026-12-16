@@ -106,9 +106,9 @@ describe("a date opens the operations of its day", () => {
   });
   it("working mode: asks the server for that one day, all accounts", async () => {
     await show("transactions", "live");
-    // the operations to check (with their days) are in the «Категории» section
-    fireEvent.click(await screen.findByRole("tab", { name: /^Категории/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Предыдущий месяц" }));
+    // the operations to check (with their days) are in the «Категории» window; the month is chosen above the page
+    fireEvent.click(await screen.findByRole("button", { name: "Предыдущий месяц" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
     fireEvent.click(await screen.findByRole("button", { name: /в других месяцах/ }));
     const button = (
       await screen.findAllByRole("button", { name: /\d{4}: операции за день/ })
