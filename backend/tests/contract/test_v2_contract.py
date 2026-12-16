@@ -56,6 +56,11 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "DELETE /accounts/{account_id}", "GET /accounts/{account_id}/usage", "POST /transactions/attach",
                # «Мой путь»: level, XP and stations on the server
                "GET /path", "POST /path/sync", "POST /path/event", "PATCH /path/settings",
+               # «С чего начать экономить»: places, limits and steps, no v2 place yet
+               "GET /savings-start", "POST /savings-start/done", "POST /savings-start/skip", "PUT /savings-start/target",
+               "DELETE /savings-start/targets/{spend_target_id}", "PUT /savings-start/subscription",
+               "PUT /savings-start/merge", "PUT /savings-start/hide", "POST /savings-start/groups",
+               "DELETE /savings-start/groups/{group_id}",
                # early gap radar: the money calendar to the second payday, no v2 place yet
                "GET /radar"}
 

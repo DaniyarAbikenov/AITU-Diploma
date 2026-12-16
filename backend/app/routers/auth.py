@@ -53,6 +53,11 @@ from app.models import (AssistantEvent, AssistantMessage, Challenge, PushSubscri
     MerchantVote,
     SubcategoryAnswer,
     SubcategorySkip,
+    MerchantAlias,
+    SavingsSkip,
+    SpendGroup,
+    SpendTarget,
+    SubscriptionDecision,
     TxSub,
     UserSubcategory,
     IncomeAllocation,
@@ -308,7 +313,7 @@ def _erase(db: Session, u: User) -> None:
                   PlannedSettlement, Goal, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
-                  UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription,
+                  UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
                   AssistantMessage, AssistantEvent):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten

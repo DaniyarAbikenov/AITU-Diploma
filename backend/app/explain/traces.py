@@ -16,7 +16,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import select
 
-from app.services import subcategories
+from app.services import savings_start, subcategories
 from app.core.errors import ApiError
 from app.core.money import to_major
 from app.insights.snapshot import Snapshot
@@ -346,5 +346,17 @@ def subcategory_breakdown(s: Snapshot, ref_id: str | None) -> Trace:
     return Trace(money(b["monthly_minor"]), inputs=inputs, steps=steps, notes=notes)
 
 
-BUILDERS = {"subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
+def savings_potential(s: Snapshot, _: str | None) -> Trace:
+    """The lines of services/savings_start.overview, the same figures as the screen."""
+    data = savings_start.overview(s)
+    if data["potential"] is None:
+        return Trace(None, "money", ("operations",))
+    inputs = [line(str(i), x["name"], "plus", round(x["part"] * 100), note=f"в месяц {num(round(x['monthly'] * 100))}")
+              for i, x in enumerate(data["potentialLines"])]
+    return Trace(money(round(data["potential"] * 100)), inputs=inputs,
+                 notes=[f"По тратам за {data['months']} мес. Из мест берётся {round(data['cutShare'] * 100)}%, "
+                        "подписки целиком. Сумма округлена до тысячи."])
+
+
+BUILDERS = {"savings_potential": savings_potential, "subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
             "goal_required": goal_required, "cushion_months": cushion_months, "asset_net": asset_net}

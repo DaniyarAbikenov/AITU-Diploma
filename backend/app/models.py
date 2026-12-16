@@ -906,3 +906,57 @@ class AssistantEvent(Base):
     message_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     planned_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class MerchantAlias(Base):
+    """«Это одно место»: the person's own grouping of merchant keys (services/savings_start). `group_key` "-" hides
+    the merchant from the places. Personal: it never reaches the shared registry."""
+    __tablename__ = "merchant_aliases"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_merchant_alias"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120))
+    group_key: Mapped[str] = mapped_column(String(120))
+    label: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+
+class SpendGroup(Base):
+    """Several places counted together, e.g. coffee shops."""
+    __tablename__ = "spend_groups"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    label: Mapped[str] = mapped_column(String(80))
+    keys: Mapped[list] = mapped_column(JSON)
+
+
+class SpendTarget(Base):
+    """A monthly limit on a place, a group of places or a category."""
+    __tablename__ = "spend_targets"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "ref", name="uq_spend_target"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # place | group | category
+    ref: Mapped[str] = mapped_column(String(120))
+    limit_minor: Mapped[int] = mapped_column(BigInteger)
+    created_on: Mapped[date] = mapped_column(Date)
+
+
+class SubscriptionDecision(Base):
+    """What the person said about a repeating charge: keep it, cancel it, or it is not a subscription."""
+    __tablename__ = "subscription_decisions"
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_subscription_decision"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120))
+    decision: Mapped[str] = mapped_column(String(10))  # keep | cancel | not
+    on: Mapped[date] = mapped_column(Date)
+
+
+class SavingsSkip(Base):
+    """«Не сейчас»: the step goes to the end of today's queue."""
+    __tablename__ = "savings_skips"
+    __table_args__ = (UniqueConstraint("user_id", "step", name="uq_savings_skip"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    step: Mapped[str] = mapped_column(String(40))
+    on: Mapped[date] = mapped_column(Date)

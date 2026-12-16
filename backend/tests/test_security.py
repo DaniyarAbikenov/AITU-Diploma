@@ -10,12 +10,13 @@ import uuid
 
 import jwt
 import pytest
+from sqlalchemy import select
 
 from app.core import config
 from app.core.config import as_of, settings
 from app.core.db import SessionLocal
 from app.main import app
-from app.models import AssistantMessage, Account, AuthSession, ImportBatch, TransferRequest, User
+from app.models import AssistantMessage, Account, AuthSession, ImportBatch, TransferRequest, User, SpendTarget
 from app.parsers import sandbox
 from tests.conftest import API
 
@@ -230,12 +231,17 @@ def pair(client):
         x["rule"] = client.get(f"{API}/merchant-rules", headers=h).json()[0]["id"]
         client.put(f"{API}/allocation-rules", headers=h, json=[{"name": "Налог", "kind": "tax", "mode": "percent", "value": 3}])
         x["mask"] = post(h, "/savings-masks", {"pattern": f"MARK-{who}"}).json()[0]["id"]
+        x["group"] = str(post(h, "/savings-start/groups", {"label": f"MARK-{who}", "keys": ["mark"]}).json()["id"])
+        client.put(f"{API}/savings-start/target", headers=h, json={"kind": "category", "ref": "cafe", "limit": 5})
+        with SessionLocal() as db:
+            owner = db.get(Account, int(x["acc"])).user_id
+            x["spend"] = str(db.scalar(select(SpendTarget.id).where(SpendTarget.user_id == owner)))
         x["month"] = d[:7]
         ids[who] = x
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+PARAM = {"group_id": "group", "spend_target_id": "spend", "message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp",
          "sub_id": "sub", "category": "cat"}
 BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},

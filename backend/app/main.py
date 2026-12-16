@@ -27,6 +27,7 @@ from app.routers import (
     hidden,
     macro,
     money_plan,
+    savings_start as savings_start_router,
     nudge_feed,
     notifications,
     path,
@@ -40,7 +41,7 @@ from app.routers import (
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, loans, matching, nbk, nudges, price_stats, push, sinking, spend_strategy
+from app.services import admin_bootstrap, gap_radar, loans, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
 from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
@@ -116,6 +117,7 @@ async def lifespan(_: FastAPI):
         gap_radar.ensure_variables(db)  # radar.* thresholds of a gap's depth, visible in /admin
         subcategories_svc.ensure_variables(db)  # sub.* weights and thresholds of the breakdown, visible in /admin
         nudges.ensure_variables(db)  # nudge.*, payday.*: thresholds of the proactive savings
+        savings_start.ensure_variables(db)  # savings_start.*
         assistant_svc.ensure_variables(db)  # assistant.llm: the admin turns the local model off
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
         resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
@@ -139,7 +141,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

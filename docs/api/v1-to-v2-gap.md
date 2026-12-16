@@ -29,6 +29,16 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /report/bank` | остаётся в v1 | — | данные для PDF банку или кредитору: разделы выбирает пользователь, операций нет | после первого среза | M |
 | `GET /explain`<br>`GET /explain/{number_id}` | остаётся в v1 | — | «Откуда это число»: справочник чисел и трассировка расчёта; место в v2 решается вместе с реестром (research/number-cards-design.md). Вне production `?log=1` добавляет поле `log` — дерево шагов расчёта (core/calclog.py), в production параметр игнорируется | после первого среза | M |
 | `GET /radar` | остаётся в v1 | — | ранний радар разрыва: денежный календарь до второй ближайшей выплаты, первый день, когда денег не хватит, сумма, причина и глубина (small/medium/deep, пороги — системные переменные `radar.*`); вне production `?log=1` | позже | S |
+| `GET /savings-start` | остаётся в v1 | — | «С чего начать экономить»: сумма, которую можно сэкономить, места, подписки и один текущий шаг | позже | S |
+| `POST /savings-start/done` | остаётся в v1 | — | «С чего начать экономить»: шаг «на слово» (еженедельный взгляд) | позже | S |
+| `POST /savings-start/skip` | остаётся в v1 | — | «С чего начать экономить»: «не сейчас» | позже | S |
+| `PUT /savings-start/target` | остаётся в v1 | — | «С чего начать экономить»: лимит на месяц: место, группа или категория | позже | S |
+| `DELETE /savings-start/targets/{spend_target_id}` | остаётся в v1 | — | «С чего начать экономить»: убрать лимит | позже | S |
+| `PUT /savings-start/subscription` | остаётся в v1 | — | «С чего начать экономить»: решение по подписке | позже | S |
+| `PUT /savings-start/merge` | остаётся в v1 | — | «С чего начать экономить»: «это одно место» | позже | S |
+| `PUT /savings-start/hide` | остаётся в v1 | — | «С чего начать экономить»: «это не заведение» | позже | S |
+| `POST /savings-start/groups` | остаётся в v1 | — | «С чего начать экономить»: группа мест | позже | S |
+| `DELETE /savings-start/groups/{group_id}` | остаётся в v1 | — | «С чего начать экономить»: убрать группу | позже | S |
 | `GET /admin/users`<br>`PATCH /admin/users/{user_id}`<br>`GET /admin/audit` | остаётся в v1 | — | Роли (admin, operator, user, observer), блокировка, журнал действий персонала; новое в v1, место в v2 решается позже | после первого среза | M |
 | `GET /admin/users/{user_id}`<br>`POST /admin/users/{user_id}/password`<br>`POST /admin/users/{user_id}/logout`<br>`POST /admin/users/{user_id}/impersonate`<br>`POST /admin/users/{user_id}/erase`<br>`GET /admin/imports`<br>`GET /admin/alerts`<br>`GET /admin/health`<br>`GET /admin/audit/actions`<br>`GET /admin/audit/export` | остаётся в v1 | — | Инструменты администратора: карточка пользователя, пароль, вход от его имени, удаление данных, ошибки импорта, оповещения, состояние системы, журнал | после первого среза | M |
 | `GET /system/variables`<br>`GET /system/variables/{key}`<br>`GET /system/variables/{key}/versions`<br>`PUT /admin/variables/{key}` | остаётся в v1 | — | Реестр системных переменных с версиями (налоги, ставки, ликвидность, пороги); читают расчёты | после первого среза | M |
