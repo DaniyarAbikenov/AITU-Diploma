@@ -233,6 +233,7 @@ def overview(s: Snapshot) -> dict:
            "places": places, "categories": cats, "quickWins": wins, "groups": groups,
            "coffeeSuggestion": suggestion, "uncoveredShare": unnamed / spent if spent else 0}
     out.update(_steps(s, out))
+    out["weekly"] = weekly_on(db, user)
     return out
 
 
@@ -301,6 +302,31 @@ def settle(db: Session, user: User, said: str | None = None) -> int:
             paid += xp
     db.commit()
     return paid
+
+
+# ---- the weekly look: a line in the notification centre
+
+WEEKLY_OFF = "weekly:off"
+
+
+def weekly_on(db: Session, user: User) -> bool:
+    if _key("weekly") not in path.awards_of(db, user):
+        return False
+    return db.scalar(select(SavingsSkip.id).where(SavingsSkip.user_id == user.id, SavingsSkip.step == WEEKLY_OFF)) is None
+
+
+def set_weekly(db: Session, user: User, on: bool) -> None:
+    off = db.scalar(select(SavingsSkip).where(SavingsSkip.user_id == user.id, SavingsSkip.step == WEEKLY_OFF))
+    if on and off is not None:
+        db.delete(off)
+    elif not on and off is None:
+        db.add(SavingsSkip(user_id=user.id, step=WEEKLY_OFF, on=Snapshot(db, user).as_of))
+    db.commit()
+
+
+def week_spent(s: Snapshot) -> int:
+    """Tenge minor spent in the last seven days, needs and own moves aside."""
+    return sum(v for _, _, v in _ops(s, s.as_of - timedelta(days=6), s.as_of))
 
 
 # ---- what the person says

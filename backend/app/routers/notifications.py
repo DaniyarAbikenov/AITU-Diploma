@@ -16,7 +16,7 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 class NotificationOut(BaseModel):
     id: str
-    kind: Literal["payment_due", "payment_late", "planned_due", "insight", "review", "import", "gap_ahead", "income_ends"]
+    kind: Literal["payment_due", "payment_late", "planned_due", "insight", "review", "import", "gap_ahead", "income_ends", "weekly"]
     level: Literal["danger", "warn", "info"]
     date: str
     target: str

@@ -212,6 +212,7 @@
   "PUT /savings-start/merge": "200 Ok",
   "PUT /savings-start/subscription": "200 object",
   "PUT /savings-start/target": "200 object",
+  "PUT /savings-start/weekly": "200 Ok",
   "PUT /transactions/{tx_id}/goal": "200 TransactionOut",
   "PUT /transactions/{tx_id}/sub": "200 Ok"
  },
@@ -810,7 +811,7 @@
    "date": "string",
    "facts": "object",
    "id": "string",
-   "kind": "enum(gap_ahead,import,income_ends,insight,payment_due,payment_late,planned_due,review)",
+   "kind": "enum(gap_ahead,import,income_ends,insight,payment_due,payment_late,planned_due,review,weekly)",
    "level": "enum(danger,info,warn)",
    "read": "boolean",
    "target": "string"

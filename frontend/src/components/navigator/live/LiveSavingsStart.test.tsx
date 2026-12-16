@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import type { SavingsStart } from "@/api/types";
@@ -73,19 +72,19 @@ describe("«С чего начать экономить»", () => {
     expect(screen.getByText(/38\s000\s₸/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Лимит: Cofix" })).toBeInTheDocument();
     expect(screen.getByText(/31% трат без названия места/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Поставить лимит" }));
-    await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
-    expect(target).toHaveBeenCalledWith("place", "kofiks", 17_300);
+    fireEvent.click(screen.getByRole("button", { name: "Поставить лимит" }));
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(target).toHaveBeenCalledWith("place", "kofiks", 17_300));
   });
 
   it("records what the person says about a subscription", async () => {
     const decide = vi.spyOn(api, "savingsSubscription").mockResolvedValue({ xp: 0 });
     show(data);
-    await userEvent.click(screen.getByRole("button", { name: "Отменить" }));
-    expect(decide).toHaveBeenCalledWith("spotify", "cancel");
+    fireEvent.click(screen.getByRole("button", { name: "Отменить" }));
+    await waitFor(() => expect(decide).toHaveBeenCalledWith("spotify", "cancel"));
   });
 
-  it("asks for a statement instead of a figure when there is too little data", async () => {
+  it("asks for a statement instead of a figure when there is too little data", () => {
     const { go } = show({
       ...data,
       potential: null,
@@ -95,7 +94,7 @@ describe("«С чего начать экономить»", () => {
       quickWins: [],
     });
     expect(screen.queryByText("Можно сэкономить около")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Загрузить выписку" }));
+    fireEvent.click(screen.getByRole("button", { name: "Загрузить выписку" }));
     expect(go).toHaveBeenCalledWith("transactions", { import: "1" });
   });
 });

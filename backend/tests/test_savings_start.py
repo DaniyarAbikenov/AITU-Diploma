@@ -81,3 +81,18 @@ def test_no_figure_without_two_months_and_no_strangers(client, h, new_user):
     d = show(client, h)
     assert d["potential"] is None and d["step"] is None and d["places"] == []
     assert client.delete(f"{API}/savings-start/targets/999999", headers=h).status_code == 404
+
+
+def test_the_weekly_look_is_a_notification_that_can_be_turned_off(client, h):
+    setup(client, h)
+    client.post(f"{API}/transactions", headers=h, json={"accountId": client.get(f"{API}/accounts", headers=h).json()[0]["id"],
+                                                        "date": "2026-10-18", "amount": -7_000, "merchant": "Magnum"})
+
+    def weekly():
+        return [i for i in client.get(f"{API}/notifications", headers=h).json()["items"] if i["kind"] == "weekly"]
+
+    assert weekly() == []
+    assert client.post(f"{API}/savings-start/done", headers=h, json={"id": "weekly"}).json() == {"xp": 3}
+    assert weekly()[0]["facts"]["amount"] == 7_000 and show(client, h)["weekly"] is True
+    client.put(f"{API}/savings-start/weekly", headers=h, json={"on": False})
+    assert weekly() == [] and show(client, h)["weekly"] is False

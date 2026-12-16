@@ -65,6 +65,16 @@ def skip(body: StepIn, user: User = Depends(current_user), db: Session = Depends
     return Ok()
 
 
+class WeeklyIn(InModel):
+    on: bool
+
+
+@router.put("/weekly", response_model=Ok)
+def weekly(body: WeeklyIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Ok:
+    svc.set_weekly(db, user, body.on)
+    return Ok()
+
+
 @router.put("/target")
 def target(body: TargetIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     svc.set_target(db, user, body.kind, body.ref, to_minor(body.limit))

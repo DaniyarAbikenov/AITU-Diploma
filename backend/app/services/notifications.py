@@ -27,6 +27,7 @@ from app.core.money import to_major
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
+from app.services import savings_start
 from app.services import gap_radar
 from app.services import plan_money as pm
 from app.services.ledger import add_months, month_key
@@ -158,6 +159,18 @@ def income_ends(s: Snapshot) -> list[Item]:
     return out
 
 
+def weekly(db: Session, u: User, s: Snapshot) -> list[Item]:
+    """The weekly look the person turned on in «С чего начать экономить»: once a week, with the sum."""
+    if not savings_start.weekly_on(db, u):
+        return []
+    spent = savings_start.week_spent(s)
+    if spent <= 0:
+        return []
+    year, week, _ = s.as_of.isocalendar()
+    return [Item(id=f"weekly:{year}-{week:02d}", kind="weekly", level="info", date=s.as_of.isoformat(),
+                 target="savings", facts={"amount": to_major(spent)})]
+
+
 def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     """Every notification, the most urgent first: danger, warn, info; within a level payments, insights, the review
     queue, imports."""
@@ -166,7 +179,7 @@ def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     gaps = gap(s)
     # one shortage, one notification: the radar's replaces the cards about the same gap
     cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith(("K023:", "K181:", "K182:")))]
-    items = gaps + income_ends(s) + payments(s) + cards + review(db, u, s.as_of) + imports(db, u, now)
+    items = gaps + income_ends(s) + payments(s) + cards + weekly(db, u, s) + review(db, u, s.as_of) + imports(db, u, now)
     return sorted(items, key=lambda i: LEVELS.index(i.level))  # stable: the order of the sources stays within a level
 
 

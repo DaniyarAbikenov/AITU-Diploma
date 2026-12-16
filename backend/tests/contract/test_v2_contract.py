@@ -60,7 +60,7 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /savings-start", "POST /savings-start/done", "POST /savings-start/skip", "PUT /savings-start/target",
                "DELETE /savings-start/targets/{spend_target_id}", "PUT /savings-start/subscription",
                "PUT /savings-start/merge", "PUT /savings-start/hide", "POST /savings-start/groups",
-               "DELETE /savings-start/groups/{group_id}",
+               "DELETE /savings-start/groups/{group_id}", "PUT /savings-start/weekly",
                # early gap radar: the money calendar to the second payday, no v2 place yet
                "GET /radar"}
 
