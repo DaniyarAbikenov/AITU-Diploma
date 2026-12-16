@@ -154,7 +154,6 @@ export function LiveHero(props: LiveProps) {
               </FactChip>
             </>
           )}
-          <span>{f.wholePeriod(money((data.liquid ?? 0) - data.protected - p.committed))}</span>
         </>
       }
       alert={status.alert}

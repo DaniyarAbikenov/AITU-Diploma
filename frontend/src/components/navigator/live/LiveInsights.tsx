@@ -89,7 +89,7 @@ export function MonthEndPanel() {
 
 /** «Главное сейчас»: smart cards from the knowledge base first, then the older forecast-based insights,
  * at most three cards together (the dashboard limit of the knowledge base). */
-export function InsightsPanel({ go }: { go: (t: Tab) => void }) {
+export function InsightsPanel({ go, compact }: { go: (t: Tab) => void; compact?: boolean }) {
   const smart = useQuery(q.smartInsights("dashboard"));
   const ins = useQuery(q.insights);
   const dismiss = useWrite(
@@ -107,7 +107,7 @@ export function InsightsPanel({ go }: { go: (t: Tab) => void }) {
       ) : (
         <div className="nav-live-list">
           {cards.map((c) => (
-            <SmartCardView key={c.key} card={c} go={go} />
+            <SmartCardView key={c.key} card={c} go={go} compact={compact} />
           ))}
           {legacy.map((i) => (
             <div className="nav-live-row" key={i.id}>
@@ -143,7 +143,9 @@ export function InsightsPanel({ go }: { go: (t: Tab) => void }) {
 export function SmartCardView({
   card,
   go,
+  compact,
 }: {
+  /** only the title and the actions; the sentence moves under «Как это посчитано» */ compact?: boolean;
   card: SmartCard;
   go: (t: Tab, extra?: Record<string, string | null>) => void;
 }) {
@@ -156,12 +158,30 @@ export function SmartCardView({
     (key: string) => api.snoozeSmart(key, 3),
     () => undefined,
   );
+  const putOff = (
+    <>
+      <button
+        className="nav-text-button"
+        disabled={later.isPending}
+        onClick={() => later.mutate(card.key)}
+      >
+        {s.later}
+      </button>
+      <button
+        className="nav-text-button"
+        disabled={hide.isPending}
+        onClick={() => hide.mutate(card.key)}
+      >
+        {s.hide}
+      </button>
+    </>
+  );
   return (
     <article className="nav-live-row" aria-label={card.title}>
       <div>
         {card.critical && <span className="nav-pill off">{s.critical}</span>}{" "}
         <strong>{card.title}</strong>
-        <p className="nav-small">{card.text}</p>
+        {!compact && <p className="nav-small">{card.text}</p>}
         <div className="nav-actions">
           <button
             className="nav-secondary"
@@ -175,27 +195,16 @@ export function SmartCardView({
           >
             {card.actionLabel}
           </button>
-          <button
-            className="nav-text-button"
-            disabled={later.isPending}
-            onClick={() => later.mutate(card.key)}
-          >
-            {s.later}
-          </button>
-          <button
-            className="nav-text-button"
-            disabled={hide.isPending}
-            onClick={() => hide.mutate(card.key)}
-          >
-            {s.hide}
-          </button>
+          {!compact && putOff}
         </div>
-        {!!card.why.how?.length && (
+        {(compact || !!card.why.how?.length) && (
           <details className="nav-small">
-            <summary>{ru.notifications.how}</summary>
-            {card.why.how.map((line) => (
+            <summary>{compact ? s.more : ru.notifications.how}</summary>
+            {compact && <p>{card.text}</p>}
+            {card.why.how?.map((line) => (
               <p key={line}>{line}</p>
             ))}
+            {compact && <div className="nav-actions">{putOff}</div>}
           </details>
         )}
       </div>

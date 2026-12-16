@@ -26,7 +26,7 @@ export function AssistantChat() {
   }, [talk.length]);
   return (
     <>
-      <button type="button" className="nav-text-button" onClick={() => setOpen(true)}>
+      <button type="button" className="nav-secondary" onClick={() => setOpen(true)}>
         {t.open}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

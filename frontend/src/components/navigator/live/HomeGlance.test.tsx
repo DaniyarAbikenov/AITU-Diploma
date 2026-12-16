@@ -16,7 +16,7 @@ describe("the week of spending", () => {
     render(<HomeWeek week={week} limit={10_000} asOf="2026-12-16" />);
     expect(screen.getByRole("heading", { name: "7 дней" })).toBeInTheDocument();
     expect(screen.getByText(/26\s000\s₸/)).toBeInTheDocument();
-    expect(screen.getByText(/дней выше: 1/)).toBeInTheDocument();
+    expect(screen.getByText(/дней выше него: 1/)).toBeInTheDocument();
   });
   it("says up to which day it looks when the data is older", () => {
     render(<HomeWeek week={week} limit={null} asOf="2026-12-20" />);

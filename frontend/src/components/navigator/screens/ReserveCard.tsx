@@ -62,7 +62,6 @@ export function ReserveCard({
         <div>
           <dt>{t.savings}</dt>
           <dd>{reserve.savings === null ? ru.common.unknown : money(reserve.savings)}</dd>
-          <dd className="nav-small">{t.savingsHint}</dd>
         </div>
       </dl>
       {d !== null && reserveStep(reserve.essentialMonth) !== null && (

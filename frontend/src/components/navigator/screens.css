@@ -2434,8 +2434,7 @@ body > .nv-xp-spark {
 @media (min-width: 1000px) {
   .navigator .nv-home-top {
     grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
-    grid-template-areas: "hero side" "attention side";
-    grid-template-rows: 1fr auto;
+    grid-template-areas: "hero side" "attention attention";
   }
   .navigator .nv-home-hero > .nv-hero {
     align-content: start;
@@ -2445,5 +2444,33 @@ body > .nv-xp-spark {
   .navigator .nv-home-side {
     align-content: space-between;
     margin-top: 0;
+  }
+}
+
+/* a finger needs 44px: the small text actions of the overview on a phone */
+@media (max-width: 650px) {
+  .navigator .nv-link,
+  .navigator main .nav-text-button,
+  .navigator main summary,
+  .navigator .nv-hero-foot button {
+    min-height: 44px;
+  }
+  .navigator main summary {
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* «Главное сейчас» under the answer: on a wide screen its cards stand in a row */
+@media (min-width: 1000px) {
+  .navigator .nv-home-attention .nav-live-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .navigator .nv-home-attention .nav-live-row {
+    border: 0;
+    padding: 0;
   }
 }

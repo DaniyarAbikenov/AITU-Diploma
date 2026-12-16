@@ -76,7 +76,7 @@ export function HomeWeek({
       </div>
       {!!limit && (
         <p className="nav-small">
-          {t.limit(money(limit))}
+          {t.limit}
           {over > 0 && ` · ${t.over(over)}`}
         </p>
       )}

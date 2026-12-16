@@ -187,7 +187,7 @@
     {
       "id": "K001",
       "version": "1.0.0",
-      "title": "Полнота обязательных полей",
+      "title": "Не хватает данных для расчёта",
       "topic": "Качество исходных данных",
       "module": "onboarding",
       "entry_type": "data_clarification",
@@ -3295,7 +3295,7 @@
     {
       "id": "K043",
       "version": "1.0.0",
-      "title": "Отклонение плана от факта",
+      "title": "Тратите быстрее плана",
       "topic": "План следующего месяца",
       "module": "monthly_plan",
       "entry_type": "financial_insight",
@@ -6181,7 +6181,7 @@
     {
       "id": "K082",
       "version": "1.0.0",
-      "title": "Неразмеченная часть кредитных выплат",
+      "title": "Платежи по кредитам не распределены",
       "topic": "Долги и рассрочки",
       "module": "debts",
       "entry_type": "data_clarification",

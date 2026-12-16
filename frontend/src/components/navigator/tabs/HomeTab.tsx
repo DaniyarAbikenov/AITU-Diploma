@@ -33,7 +33,7 @@ function demoStops({ s, m }: Pick<DemoTabProps, "s" | "m">): Stop[] {
       key: "salary",
       kind: "salary",
       date: s.nextSalaryDate,
-      when: `${formatDate(s.nextSalaryDate)} · не входит в расчёт`,
+      when: `${formatDate(s.nextSalaryDate)} · в лимит не входит`,
       what: "Зарплата",
       amount: `+${money(s.income)}`,
     },

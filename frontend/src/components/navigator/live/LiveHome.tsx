@@ -185,6 +185,7 @@ export function LiveHome(props: LiveProps) {
           {accounts.some((a) => a.balanceSource === "statement") && (
             <IncomeSplitPanel notify={props.notify} />
           )}
+          <InsightsPanel go={go} compact />
         </>
       }
       goals={{
@@ -272,7 +273,6 @@ export function LiveHome(props: LiveProps) {
         ),
         onAll: () => go("transactions"),
       }}
-      extra={<InsightsPanel go={go} />}
     />
   );
 }
