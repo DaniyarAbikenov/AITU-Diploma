@@ -1,0 +1,239 @@
+/* «С чего начать экономить»: fills instead of frames, one step at a time. */
+.navigator .sv,
+.navigator .sv-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+.navigator .sv {
+  max-width: 720px;
+}
+@media (min-width: 1100px) {
+  .navigator .sv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 32px;
+    max-width: none;
+  }
+}
+.navigator .sv h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.navigator .sv-hero,
+.navigator .sv-step {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 14px;
+}
+.navigator .sv-hero {
+  background: var(--nv-hero);
+  color: var(--nv-hero-ink);
+}
+.navigator .sv-hero p {
+  margin: 0;
+}
+.navigator .sv-hero strong {
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .sv-step {
+  background: var(--nv-ok-soft);
+}
+.navigator .sv-step p {
+  margin: 0;
+}
+.navigator .sv-dots {
+  display: flex;
+  gap: 4px;
+}
+.navigator .sv-dots i {
+  flex: 1;
+  max-width: 24px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--nv-track);
+}
+.navigator .sv-dots i.done {
+  background: var(--nv-progress);
+}
+.navigator .sv-dots i.now {
+  background: var(--nv-deep);
+}
+.navigator .sv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.navigator .sv-actions > button {
+  min-height: 44px;
+}
+.navigator .sv-actions > .nav-primary {
+  flex: 1;
+}
+.navigator .sv-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .sv-done li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--nv-inset);
+}
+.navigator .sv-block {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.navigator .sv-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .sv-win {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+}
+.navigator .sv-win p {
+  display: grid;
+  margin: 0;
+  min-width: 0;
+}
+.navigator .sv-win > small,
+.navigator .sv-win > .sv-ask,
+.navigator .sv-win > .nav-text-button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.navigator .sv-ask {
+  color: var(--nv-warn-ink);
+}
+.navigator .sv-choice {
+  display: flex;
+  gap: 4px;
+}
+.navigator .sv-choice button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--nv-soft);
+}
+.navigator .sv-choice button[aria-pressed="true"] {
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.navigator .sv-row {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+.navigator .sv-row-head,
+.navigator .sv-row-note {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.navigator .sv-row-head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.navigator .sv-row-head span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .sv-row-note {
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--nv-muted);
+}
+.navigator .sv-row-note em {
+  font-style: normal;
+}
+.navigator .sv-row-note em.over {
+  color: var(--nv-risk-ink);
+}
+.navigator .sv-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--nv-track);
+}
+.navigator .sv-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--nv-progress);
+}
+.navigator .sv-more {
+  justify-self: start;
+  min-height: 44px;
+}
+.navigator .sv-form {
+  display: grid;
+  gap: 12px;
+}
+.navigator .sv-form > label {
+  display: grid;
+  gap: 4px;
+}
+.navigator .sv-months {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: end;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 13px;
+}
+.navigator .sv-months i {
+  display: block;
+  margin: 4px auto;
+  width: 100%;
+  max-width: 56px;
+  border-radius: 4px 4px 0 0;
+  background: var(--nv-progress);
+}
+.navigator .sv-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+}
+.navigator .sv-pick {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 40vh;
+  overflow: auto;
+}
+.navigator .sv-pick label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}

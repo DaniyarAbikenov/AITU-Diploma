@@ -177,6 +177,9 @@ export function LiveHero(props: LiveProps) {
       note={
         <>
           <PaydayPlanButton notify={props.notify} />
+          <button type="button" className="nav-text-button" onClick={() => go("savings")}>
+            {ru.savingsStart.where_cut}
+          </button>
           {!data.everydayKnown && (
             <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
               {t.needsMissing}

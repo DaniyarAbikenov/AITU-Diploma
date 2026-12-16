@@ -8,6 +8,7 @@ import {
   Ellipsis,
   Home,
   LayoutDashboard,
+  PiggyBank,
   Leaf,
   Route,
   Settings2,
@@ -48,6 +49,7 @@ export const tabs = [
   { id: "payments", name: ru.tabs.payments, icon: Wallet },
   { id: "forecast", name: ru.tabs.forecast, icon: TrendingUp },
   { id: "quests", name: ru.tabs.quests, icon: Leaf },
+  { id: "savings", name: ru.tabs.savings, icon: PiggyBank },
   { id: "profile", name: ru.tabs.profile, icon: Settings2 },
   { id: "faq", name: ru.tabs.faq, icon: CircleHelp },
   // the phone's «Ещё»: everything that has no place in the bottom bar
@@ -69,7 +71,7 @@ export const SECTIONS = [
 export const sectionOf = (tab: Tab) =>
   (PLAN_VIEWS as readonly Tab[]).includes(tab) ? "plan" : tab;
 /** Screens reached through «Ещё» on a phone: the bar marks «Ещё», and they have the way back to it. */
-export const MORE_TABS: Tab[] = ["goals", "quests", "profile", "faq"];
+export const MORE_TABS: Tab[] = ["goals", "quests", "savings", "profile", "faq"];
 /** The four places of the phone's bottom bar; the «+» of adding data stands between the second and the third. */
 export const PHONE_SECTIONS = [
   ...SECTIONS.filter((s) => ["home", "plan", "transactions"].includes(s.key)),

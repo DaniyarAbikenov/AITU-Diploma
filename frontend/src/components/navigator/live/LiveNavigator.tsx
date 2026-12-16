@@ -29,6 +29,7 @@ import { LivePlanPayments } from "./LivePlanPayments";
 import { LiveForecast } from "./LiveForecast";
 import { LiveDay } from "./LiveDay";
 import { LiveGoals } from "./LiveGoals";
+import { LiveSavingsStart } from "./LiveSavingsStart";
 import { LivePath } from "./LivePath";
 import { usePathSync } from "./usePathSync";
 import { ReactionLayer } from "../screens/ReactionLayer";
@@ -256,6 +257,7 @@ export function LiveNavigator({
       )}
       {tab === "forecast" && <LiveForecast {...props} />}
       {tab === "quests" && <LivePath go={go} />}
+      {tab === "savings" && <LiveSavingsStart {...props} />}
       {tab === "profile" && <LiveProfile {...props} />}
       {tab === "faq" && <FaqTab />}
       {tab === "more" && <MoreScreen name={me.name} mode="live" onMode={onMode} go={go} />}

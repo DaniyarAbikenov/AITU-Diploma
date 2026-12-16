@@ -4,6 +4,8 @@ import { askConfirm } from "@/components/ui/confirm-dialog";
 /** Everything the money numbers depend on: refreshed after every successful write. */
 const MONEY_KEYS = [
   "challenge",
+  "savingsStart",
+  "path",
   "transactions",
   "accounts",
   "obligations",

@@ -84,6 +84,12 @@ export function notificationWords(n: AppNotification): NotificationWords {
         text: t.incomeEndsText(dayWords(n.date), formatMoney(num(f.amount))),
         action: t.incomeEndsAction,
       };
+    case "weekly":
+      return {
+        title: t.weekly(formatMoney(num(f.amount))),
+        text: t.weeklyText,
+        action: t.weeklyAction,
+      };
     case "gap_ahead":
       return {
         title: f.level === "deep" ? t.gapDeep : t.gapAhead,

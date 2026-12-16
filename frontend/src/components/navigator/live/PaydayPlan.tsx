@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/format";
 import { dayWords } from "@/lib/notifications";
 import { planTotals } from "@/lib/savings-feed";
 import { FormError } from "./forms";
+import { openAddress } from "../url-state";
 import { useWrite } from "./hooks";
 
 const t = ru.nudges.plan;
@@ -42,8 +43,39 @@ export function PaydayPlanDialog({
         ) : (
           <FormError error={plan.error} />
         )}
+        {open && <FirstStep onOpen={onClose} />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** «Начните с этого»: the current step of «С чего начать экономить», without its figure. */
+function FirstStep({ onOpen }: { onOpen: () => void }) {
+  const step = useQuery(q.savingsStart).data?.step;
+  if (!step) return null;
+  const s = ru.savingsStart;
+  const title =
+    step.kind === "place"
+      ? s.placeTitle(step.name ?? "")
+      : step.kind === "subs"
+        ? s.subsTitle
+        : step.kind === "group"
+          ? s.groupTitle(step.name ?? "")
+          : s.weeklyTitle;
+  return (
+    <p className="nav-small">
+      {s.start}: {title}{" "}
+      <button
+        type="button"
+        className="nav-text-button"
+        onClick={() => {
+          onOpen();
+          openAddress("/navigator?tab=savings");
+        }}
+      >
+        {s.openStep}
+      </button>
+    </p>
   );
 }
 

@@ -87,6 +87,7 @@ export function LiveHome(props: LiveProps) {
   // with property the server's figure of the accounts alone is taken: the headline never includes property
   const withAssets = capital.data && capital.data.assets > 0 ? capital.data : null;
   const short = (money_.data?.expected?.deficit ?? 0) > 0;
+  const savingStep = useQuery(q.savingsStart).data?.step;
   const path = useQuery(q.path).data,
     next = path?.stations.find((x) => x.id === path.current);
   const challenge = useQuery(q.challenge).data?.current;
@@ -219,6 +220,11 @@ export function LiveHome(props: LiveProps) {
                   : `Все станции пройдены · уровень ${path.level}`}
             </p>
             {path && <PathTodayTags today={path.today} xp={path.todayXp} />}
+            {savingStep && (
+              <button type="button" className="nv-link" onClick={() => go("savings")}>
+                {ru.savingsStart.pathLine(savingStep.xp)}
+              </button>
+            )}
             {challenge && !challenge.finished && (
               <button
                 type="button"

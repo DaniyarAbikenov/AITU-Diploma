@@ -90,6 +90,22 @@ async function call<R>(path: string, mock: () => R, init?: RequestInit): Promise
   await delay();
   return structuredClone(mock());
 }
+/** The demo has no statement history: the screen says so. */
+const emptySavings: T.SavingsStart = {
+  potential: null,
+  months: 0,
+  cutShare: 0.2,
+  potentialLines: [],
+  places: [],
+  categories: [],
+  quickWins: [],
+  groups: [],
+  coffeeSuggestion: null,
+  uncoveredShare: 0,
+  step: null,
+  done: [],
+  weekly: false,
+};
 const body = (method: string, b: unknown): RequestInit => ({ method, body: JSON.stringify(b) });
 
 /** A query string from the set values only. */
@@ -545,6 +561,30 @@ export const api = {
       .join("&");
     return call<T.Explain>(`/explain/${id}${qs ? `?${qs}` : ""}`, () => m.explain(id));
   },
+  savingsStart: () => call<T.SavingsStart>("/savings-start", () => emptySavings),
+  savingsDone: (id: string) =>
+    call<{ xp: number }>("/savings-start/done", () => ({ xp: 0 }), body("POST", { id })),
+  savingsSkip: (id: string) => call("/savings-start/skip", () => ({}), body("POST", { id })),
+  savingsTarget: (kind: "place" | "group" | "category", ref: string, limit: number) =>
+    call<{ xp: number }>(
+      "/savings-start/target",
+      () => ({ xp: 0 }),
+      body("PUT", { kind, ref, limit }),
+    ),
+  savingsUntarget: (id: number) =>
+    call(`/savings-start/targets/${id}`, () => ({}), { method: "DELETE" }),
+  savingsSubscription: (key: string, decision: "keep" | "cancel" | "not" | null) =>
+    call<{ xp: number }>(
+      "/savings-start/subscription",
+      () => ({ xp: 0 }),
+      body("PUT", { key, decision }),
+    ),
+  savingsMerge: (keys: string[], into: string, label: string | null) =>
+    call("/savings-start/merge", () => ({}), body("PUT", { keys, into, label })),
+  savingsHide: (keys: string[]) => call("/savings-start/hide", () => ({}), body("PUT", { keys })),
+  savingsWeekly: (on: boolean) => call("/savings-start/weekly", () => ({}), body("PUT", { on })),
+  savingsGroup: (label: string, keys: string[]) =>
+    call<{ id: number }>("/savings-start/groups", () => ({ id: 0 }), body("POST", { label, keys })),
   path: () => call<T.PathState>("/path", () => m.pathState()),
   syncPath: () => call<T.PathSync>("/path/sync", () => m.pathSync(), { method: "POST" }),
   pathVisit: () =>
@@ -983,6 +1023,7 @@ export const q = {
       queryFn: () => api.planBasis(month),
     }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan }),
+  savingsStart: queryOptions({ queryKey: ["savingsStart"], queryFn: () => api.savingsStart() }),
   path: queryOptions({ queryKey: ["path"], queryFn: api.path }),
   explain: (id: string, ref?: string | null, log = false) =>
     queryOptions({

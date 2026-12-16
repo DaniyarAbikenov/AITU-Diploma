@@ -59,6 +59,7 @@ export function MoreScreen({
         <ul>
           {row(ru.tabs.goals, () => go("goals"))}
           {row(ru.tabs.quests, () => go("quests"))}
+          {mode === "live" && row(ru.tabs.savings, () => go("savings"))}
         </ul>
       )}
       {mode === "live" && (

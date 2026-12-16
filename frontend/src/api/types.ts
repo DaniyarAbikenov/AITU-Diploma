@@ -988,7 +988,8 @@ export type NotificationKind =
   | "review"
   | "import"
   | "gap_ahead"
-  | "income_ends";
+  | "income_ends"
+  | "weekly";
 export interface AppNotification {
   id: string;
   kind: NotificationKind;
@@ -1899,4 +1900,70 @@ export interface SubChoice {
   subId: string;
   level: number;
   ticket?: number | null;
+}
+
+/** «С чего начать экономить» (GET /savings-start); sums are in tenge. */
+export interface SpendLimit {
+  id: number;
+  limit: number;
+  spent: number;
+}
+export interface SavingsPlace {
+  key: string;
+  name: string;
+  monthly: number;
+  visits: number;
+  average: number;
+  share: number;
+  keys: string[];
+  byMonth: { month: string; amount: number }[];
+  target: SpendLimit | null;
+}
+export interface SavingsCategory {
+  id: string;
+  name: string;
+  monthly: number;
+  share: number;
+  target: SpendLimit | null;
+}
+export interface SavingsQuickWin {
+  key: string;
+  name: string;
+  monthly: number;
+  decision: "keep" | "cancel" | null;
+  stillCharged: boolean;
+}
+export interface SavingsStep {
+  id: string;
+  kind: "place" | "subs" | "group" | "weekly";
+  ref: string | null;
+  name: string | null;
+  visits: number | null;
+  amount: number | null;
+  suggested: number | null;
+  keys?: string[];
+  xp: number;
+  index: number;
+  total: number;
+}
+export interface SavingsStart {
+  potential: number | null;
+  months: number;
+  cutShare: number;
+  potentialLines: { name: string; monthly: number; part: number }[];
+  places: SavingsPlace[];
+  categories: SavingsCategory[];
+  quickWins: SavingsQuickWin[];
+  groups: {
+    id: number;
+    label: string;
+    keys: string[];
+    monthly: number;
+    target: SpendLimit | null;
+  }[];
+  coffeeSuggestion: { label: string; keys: string[]; monthly: number } | null;
+  uncoveredShare: number;
+  step: SavingsStep | null;
+  done: { id: string; kind: SavingsStep["kind"]; name: string | null }[];
+  weekly: boolean;
 }
