@@ -139,6 +139,8 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /scenarios` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
 | `GET /scenarios/presets` | `GET /scenarios/presets` | implemented | единицы, обёртка meta | 5 | S |
 | `POST /scenarios/run` | `POST /scenarios` | partial | сохранение и расчёт раздельны, результат не хранится | 5 | L |
+| `GET /assistant` | остаётся в v1 | — | Вопросы ассистента | позже | S |
+| `POST /assistant/ask` | остаётся в v1 | — | Ответ на вопрос-чип: считает код, локальная модель только пересказывает | позже | S |
 | `GET /challenge` | остаётся в v1 | — | Недельный челлендж по категории | позже | S |
 | `POST /challenge` | остаётся в v1 | — | Начать челлендж | позже | S |
 | `DELETE /challenge` | остаётся в v1 | — | Остановить челлендж | позже | S |

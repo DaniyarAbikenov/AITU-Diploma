@@ -38,6 +38,7 @@
   "GET /admin/users/{user_id}": "200 UserCardOut",
   "GET /allocation-rules": "200 any",
   "GET /assets": "200 [AssetOut]",
+  "GET /assistant": "200 AssistantOut",
   "GET /auth/session": "200 AuthOut",
   "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
@@ -129,6 +130,7 @@
   "POST /admin/users/{user_id}/logout": "200 Ok",
   "POST /admin/users/{user_id}/password": "200 PasswordSetOut",
   "POST /assets": "201 AssetOut",
+  "POST /assistant/ask": "200 AssistantAnswerOut",
   "POST /auth/back": "200 AuthOut",
   "POST /auth/cookie": "200 CsrfOut",
   "POST /auth/login": "200 AuthOut",
@@ -268,6 +270,20 @@
    "producesIncome": "boolean",
    "value": "integer | number",
    "valuedOn": "string"
+  },
+  "AssistantAnswerOut": {
+   "answer": "string",
+   "asOf": "string",
+   "question": "string",
+   "source": "enum(model,template)"
+  },
+  "AssistantOut": {
+   "model": "boolean",
+   "questions": "[AssistantQuestionOut]"
+  },
+  "AssistantQuestionOut": {
+   "id": "string",
+   "text": "string"
   },
   "AttachOperationsOut": {
    "attached": "integer"

@@ -27,6 +27,9 @@ class Settings:
     # web push reminders (services/push.py): off while there is no key
     vapid_private_key: str = os.getenv("VAPID_PRIVATE_KEY", "")
     vapid_subject: str = os.getenv("VAPID_SUBJECT", "mailto:admin@example.com")
+    # the local model of the assistant (services/assistant.py); empty: template answers only
+    ollama_url: str = os.getenv("OLLAMA_URL", "")
+    ollama_model: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
     price_stats: bool = os.getenv("PRICE_STATS", "1") == "1"
     price_stats_interval: int = int(os.getenv("PRICE_STATS_INTERVAL", "86400"))
     # a statement is parsed in a separate process; a free 0.1 CPU instance needs far more than a laptop does

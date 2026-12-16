@@ -737,6 +737,13 @@ export const api = {
       () => m.compare(until, variants.length),
       body("POST", { until, variants: variants.map((decisions) => ({ decisions })) }),
     ),
+  assistant: () => call<T.Assistant>("/assistant", () => ({ questions: [], model: false })),
+  ask: (question: string) =>
+    call<T.AssistantAnswer>(
+      "/assistant/ask",
+      () => ({ question, answer: "", source: "template", asOf: "" }),
+      body("POST", { question }),
+    ),
   challenge: () => call<T.Challenge>("/challenge", () => ({ current: null, choices: [] })),
   startChallenge: (category: string, limit: number) =>
     call<T.Challenge>(
@@ -832,6 +839,7 @@ export const q = {
     networkMode: "always",
   }),
   /** NBK publishes one official rate a day; the server re-reads it hourly, the page re-asks every 10 minutes. */
+  assistant: queryOptions({ queryKey: ["assistant"], queryFn: api.assistant }),
   challenge: queryOptions({ queryKey: ["challenge"], queryFn: api.challenge }),
   pushKey: queryOptions({ queryKey: ["pushKey"], queryFn: api.pushKey, staleTime: Infinity }),
   rates: queryOptions({ queryKey: ["rates"], queryFn: api.rates, refetchInterval: 10 * 60 * 1000 }),

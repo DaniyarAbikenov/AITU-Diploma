@@ -1,0 +1,101 @@
+"""The assistant's chips (services/assistant.py). Each answer is built from the same figures the screens show."""
+from collections import Counter
+from datetime import date
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.core.config import as_of, settings
+from app.core.db import get_db
+from app.core.errors import ApiError
+from app.core.money import to_major
+from app.core.security import current_user
+from app.engine import forecast as fc
+from app.engine import montecarlo as mc
+from app.models import User
+from app.routers.finance import ctx_for
+from app.routers.money_plan import money_plan
+from app.schemas import AssistantAnswerOut, AssistantAskIn, AssistantOut, AssistantQuestionOut
+from app.services import assistant as svc
+from app.services import categories, challenge, decisions, subcategories
+
+router = APIRouter(tags=["assistant"])
+money, day = svc.money, svc.day
+
+
+def _limit(db: Session, u: User) -> str:
+    data = money_plan(u=u, db=db)
+    p = data["plan"]
+    if p is None:
+        return "Лимит пока не посчитан: добавьте счёт и его остаток."
+    text = (f"Можно тратить до {money(p['limitDaily'])} в день до {day(date.fromisoformat(p['until']))}. "
+            f"На счетах {money(data['liquid'])}, платежи до этого срока {money(p['committed'])}.")
+    if not data["everydayKnown"]:
+        text += " Нужды не указаны, поэтому лимит завышен."
+    return text
+
+
+def _gap(db: Session, u: User) -> str:
+    ctx = ctx_for(db, u)
+    paths = mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx))
+    m = decisions.metrics(ctx, paths)
+    chance = f"Шанс хоть раз уйти в минус за 90 дней {round(m['pShortfall'] * 100)}%."
+    low = f"Обычно остаток не ниже {money(m['minBalance'])} около {day(date.fromisoformat(m['minDate']))}."
+    if m["firstNegative"]:
+        return f"Скорее всего деньги закончатся около {day(date.fromisoformat(m['firstNegative']))}. {chance}"
+    return f"По прогнозу на 90 дней деньги не заканчиваются. {low} {chance}"
+
+
+def _top(db: Session, u: User) -> str:
+    today = as_of(u)
+    sums: Counter = Counter()
+    for x in subcategories.spent(db, u, today.replace(day=1), today):
+        if x.category != "savings":
+            sums[x.category] += x.amount_minor
+    if not sums:
+        return "За этот месяц операций ещё нет. Загрузите выписку."
+    names = categories.names(db, u.id)
+    top = ", ".join(f"{names.get(k, k)} {money(to_major(v))}" for k, v in sums.most_common(3))
+    return f"С начала месяца потрачено {money(to_major(sum(sums.values())))}. Больше всего: {top}."
+
+
+def _reserve(db: Session, u: User) -> str:
+    r = money_plan(u=u, db=db)["accounts"]["reserve"]
+    if r["days"] is None:
+        return "Запас в днях пока не посчитать: нужны накопления, обязательные платежи и ежедневные потребности."
+    text = (f"Накоплений {money(r['savings'])} хватит на {r['days']} дн. обязательных расходов "
+            f"({money(r['essentialMonth'])} в месяц).")
+    if r["missingToTarget"]:
+        text += f" До цели в {r['targetDays']} дней не хватает {money(r['missingToTarget'])}."
+    return text
+
+
+def _save(db: Session, u: User) -> str:
+    offer = challenge.choices(db, u)
+    if not offer:
+        return "Пока не из чего выбрать: нужны траты за последние четыре недели."
+    c = offer[0]
+    return (f"Больше всего необязательных трат в категории «{c['name']}»: обычно {money(c['usual'])} в неделю. "
+            f"Попробуйте лимит {money(c['suggested'])} на неделю, это челлендж в «Моём пути».")
+
+
+QUESTIONS = {"limit": ("Сколько можно тратить сегодня?", _limit),
+             "gap": ("Когда могут закончиться деньги?", _gap),
+             "top": ("На что уходят деньги?", _top),
+             "reserve": ("Насколько хватит накоплений?", _reserve),
+             "save": ("Где сэкономить?", _save)}
+
+
+@router.get("/assistant", response_model=AssistantOut)
+def questions(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return AssistantOut(questions=[AssistantQuestionOut(id=k, text=v[0]) for k, v in QUESTIONS.items()],
+                        model=svc.enabled(db))
+
+
+@router.post("/assistant/ask", response_model=AssistantAnswerOut)
+def ask(body: AssistantAskIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if body.question not in QUESTIONS:
+        raise ApiError(422, "Такого вопроса нет")
+    text, build = QUESTIONS[body.question]
+    answer, source = svc.retell(db, text, build(db, u))
+    return AssistantAnswerOut(question=body.question, answer=answer, source=source, asOf=as_of(u).isoformat())

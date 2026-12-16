@@ -1591,3 +1591,25 @@ class PushKeyOut(BaseModel):
 
 class PushSubscriptionIn(InModel):
     endpoint: str = Field(min_length=10, max_length=600)
+
+
+# ---- the assistant's chips
+class AssistantQuestionOut(BaseModel):
+    id: str
+    text: str
+
+
+class AssistantOut(BaseModel):
+    questions: list[AssistantQuestionOut]
+    model: bool  # a local model retells the answers; false: the answers of the code as they are
+
+
+class AssistantAskIn(InModel):
+    question: str = Field(min_length=1, max_length=20)
+
+
+class AssistantAnswerOut(BaseModel):
+    question: str
+    answer: str
+    source: Literal["model", "template"]
+    asOf: str

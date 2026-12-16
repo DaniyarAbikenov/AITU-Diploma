@@ -178,6 +178,26 @@ function Variables() {
   return (
     <Panel title={t.tabs.vars}>
       <p className="nav-small">{t.varsText}</p>
+      {vars.data?.some((v) => v.key === "assistant.llm") && (
+        <label className="nav-checkbox">
+          <input
+            type="checkbox"
+            checked={!!vars.data.find((v) => v.key === "assistant.llm")?.value}
+            disabled={save.isPending}
+            onChange={(e) =>
+              save.mutate({
+                key: "assistant.llm",
+                value: e.target.checked ? 1 : 0,
+                category: "other",
+                titleRu: "",
+                unit: "",
+                note: "",
+              })
+            }
+          />
+          {t.assistantModel}
+        </label>
+      )}
       <form
         className="nav-form"
         onSubmit={(e) => {

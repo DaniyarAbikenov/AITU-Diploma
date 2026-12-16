@@ -1,3 +1,4 @@
+import { AssistantChat } from "./AssistantChat";
 import { forGoal, goalAccountIds } from "@/lib/goal-accounts";
 import { hereAddress } from "../url-state";
 import { useEffect } from "react";
@@ -224,6 +225,7 @@ export function LiveHome(props: LiveProps) {
           <button className="nav-secondary" onClick={() => go("quests")}>
             Открыть мой путь
           </button>
+          <AssistantChat />
         </section>
       }
       indicators={indicators}

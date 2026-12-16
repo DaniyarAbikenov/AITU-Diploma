@@ -1689,6 +1689,18 @@ export interface Comparison extends Forecasted {
   variants: Variant[];
 }
 
+// ---- the assistant's chips
+export interface Assistant {
+  questions: { id: string; text: string }[];
+  model: boolean;
+}
+export interface AssistantAnswer {
+  question: string;
+  answer: string;
+  source: "model" | "template";
+  asOf: string;
+}
+
 // ---- the weekly challenge: one category, a limit for seven days
 export interface ChallengeState {
   category: string;

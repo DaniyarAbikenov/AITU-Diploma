@@ -27,6 +27,8 @@ services:
       NBK_RATES: ${NBK_RATES:-1}
       PRICE_STATS: ${PRICE_STATS:-1}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
     depends_on:
       db:
         condition: service_healthy
