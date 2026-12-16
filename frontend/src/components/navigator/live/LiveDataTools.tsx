@@ -321,21 +321,30 @@ export function CoveragePanel({ today }: { today: string }) {
   const notes = coverageNotes(c.data, formatDay);
   const warnings = notes.filter((n) => n.warn);
   const rows = coverageRows(c.data, today);
+  const chart = (
+    <CoverageChart rows={rows} today={today} label={notes.map((n) => n.text).join(" ")} />
+  );
   return (
     <Panel anchor="coverage" title={ru.coverage.title} className="nv-coverage">
-      <CoverageChart rows={rows} today={today} label={notes.map((n) => n.text).join(" ")} />
-      <div className="nav-live-list">
-        {warnings.length ? (
-          warnings.map((n) => (
-            <p key={n.text} className="nav-small nav-danger">
-              {n.text}
-            </p>
-          ))
-        ) : (
-          <p className="nav-small">{ru.coverage.allGood}</p>
-        )}
-      </div>
-      {warnings.length > 0 && <p className="nav-small">{ru.coverage.hint}</p>}
+      {warnings.length ? (
+        <>
+          {chart}
+          <div className="nav-live-list">
+            {warnings.map((n) => (
+              <p key={n.text} className="nav-small nav-danger">
+                {n.text}
+              </p>
+            ))}
+          </div>
+          <p className="nav-small">{ru.coverage.hint}</p>
+        </>
+      ) : (
+        // nothing to fix: one line, the chart on demand
+        <details>
+          <summary>{ru.coverage.allGood}</summary>
+          {chart}
+        </details>
+      )}
     </Panel>
   );
 }
@@ -551,8 +560,13 @@ export function CompareMonths({ month }: { month: string }) {
               top: 0,
               textStyle: { color: p["muted-foreground"] },
             },
-            grid: { left: 4, right: 12, top: 30, bottom: 4, containLabel: true },
-            xAxis: { type: "value", axisLabel: { formatter: (v: number) => compact(v) } },
+            grid: { left: 4, right: 28, top: 30, bottom: 4, containLabel: true },
+            xAxis: {
+              type: "value",
+              // on a phone five labels run into each other
+              splitNumber: 3,
+              axisLabel: { formatter: (v: number) => compact(v), hideOverlap: true },
+            },
             yAxis: { type: "category", inverse: true, data: rows.map((r) => name(r.categoryId)) },
             series: [
               {
@@ -573,18 +587,13 @@ export function CompareMonths({ month }: { month: string }) {
       )}
       {!s.isPending && !s.isError && rows.length > 0 && (
         <>
-          <p className="nav-small">
-            {t.compareTotal(money(cmp.total), money(cmp.prevTotal), change(cmp.delta, cmp.pct))}
-          </p>
+          <p className="nav-small">{t.compareTotal(change(cmp.delta, cmp.pct))}</p>
           {cmp.changes.length > 0 && (
             <div className="nav-live-list" aria-label={t.compareChanges}>
               <p className="nav-small">{t.compareChanges}</p>
-              {cmp.changes.slice(0, 5).map((r) => (
+              {cmp.changes.slice(0, 3).map((r) => (
                 <div className="nav-live-row" key={r.categoryId}>
                   <span>{name(r.categoryId)}</span>
-                  <span className="nav-small">
-                    {money(r.prev)} → {money(r.amount)}
-                  </span>
                   <strong>{change(r.delta, r.pct)}</strong>
                 </div>
               ))}

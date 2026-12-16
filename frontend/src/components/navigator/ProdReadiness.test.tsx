@@ -198,7 +198,7 @@ describe("operations", () => {
     });
     await open("/navigator?tab=transactions&month=all");
     const heading = await screen.findByRole("heading", {
-      name: /расходы по категориям против прошлого месяца/,
+      name: /Траты по категориям/,
       hidden: true,
     });
     expect(heading.textContent).not.toMatch(/Invalid|undefined/);

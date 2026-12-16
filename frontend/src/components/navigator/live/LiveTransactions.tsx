@@ -315,10 +315,9 @@ export function LiveTransactions({
               ]
         }
         figuresNote={
-          <p className="nv-hint">
-            {t.own}: {t.ownHint.charAt(0).toLowerCase() + t.ownHint.slice(1)}
-            {!!totals?.unconverted && ` ${ru.fx.unconverted(totals.unconverted)}`}
-          </p>
+          !!totals?.unconverted && (
+            <p className="nv-hint">{ru.fx.unconverted(totals.unconverted)}</p>
+          )
         }
         listTitle={`История операций · ${everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
         search={{ label: t.search, value: search, onChange: setSearch }}
@@ -400,9 +399,7 @@ export function LiveTransactions({
           />
         }
         main={{
-          title: compareMonth
-            ? ru.tools.compareTitle(formatMonth(compareMonth))
-            : ru.tools.compareTitleNoMonth,
+          title: ru.tools.compareTitle,
           content: <CompareMonths month={compareMonth} />,
         }}
         below={

@@ -84,7 +84,6 @@ export function PersonalInflation({ onSort }: { onSort: () => void }) {
             diff > 0,
           )}
         </p>
-        <p className="nav-small">{t.explainLine}</p>
         <button type="button" className="nav-text-button" onClick={() => setHow(true)}>
           {t.how}
         </button>
@@ -93,20 +92,23 @@ export function PersonalInflation({ onSort }: { onSort: () => void }) {
           {p.coverage < 1 && sortButton}
         </div>
       </Panel>
-      <Panel title={t.contributionsTitle}>
-        <ul className="nv-inflation-rows">
-          {rows.map((r) => (
-            <li key={r.categoryId}>
-              <span>
-                {t.contribution(r.category, share(r.share), growth(r.rate), one(r.pp), total)}
-              </span>
-              <i aria-hidden="true">
-                <b style={{ width: `${Math.max((r.pp / widest) * 100, 0)}%` }} />
-              </i>
-            </li>
-          ))}
-        </ul>
-        <p className="nav-small">{t.contributionsNote}</p>
+      <Panel>
+        <details>
+          <summary>{t.contributionsTitle}</summary>
+          <ul className="nv-inflation-rows">
+            {rows.map((r) => (
+              <li key={r.categoryId}>
+                <span>
+                  {t.contribution(r.category, share(r.share), growth(r.rate), one(r.pp), total)}
+                </span>
+                <i aria-hidden="true">
+                  <b style={{ width: `${Math.max((r.pp / widest) * 100, 0)}%` }} />
+                </i>
+              </li>
+            ))}
+          </ul>
+          <p className="nav-small">{t.contributionsNote}</p>
+        </details>
       </Panel>
       <Dialog open={how} onOpenChange={setHow}>
         <DialogContent className="navigator nav-dialog" aria-describedby={undefined}>

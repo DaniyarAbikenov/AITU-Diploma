@@ -2482,3 +2482,19 @@ body > .nv-xp-spark {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* on a phone the block of the month keeps its title on one line, the two buttons share the next */
+@media (max-width: 650px) {
+  .navigator .nv-ops-main .nv-block-head {
+    flex-wrap: wrap;
+  }
+  .navigator .nv-ops-main .nv-head-tools {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .navigator .nv-ops-main .nv-head-tools button {
+    justify-content: center;
+  }
+}
