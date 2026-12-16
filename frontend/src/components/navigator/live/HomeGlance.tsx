@@ -1,16 +1,21 @@
 /** Two small cards of the overview: the week of everyday spending against the limit, and what comes next. */
+import type { CSSProperties } from "react";
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, Lock } from "lucide-react";
 import type { MoneyPlan } from "@/api/types";
 import { ru } from "@/i18n/ru";
-import { formatDayShort } from "@/lib/format";
+import { formatDayShort, formatMoneyShort } from "@/lib/format";
 import { addDays } from "@/lib/safe-to-spend";
 import { money } from "../model";
+import { useOpenDay } from "../screens/day-context";
 import { Missing } from "./common";
 import { monthEvents, type EventData } from "./live-events";
 
 const t = ru.live.home.glance;
 const WEEKDAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
 const weekday = (iso: string) => WEEKDAYS[new Date(iso + "T00:00:00").getDay()];
+
+/** «12 тыс», «900»: the day's sum above its bar, the currency is in the heading. */
+const short = (v: number) => formatMoneyShort(v).replace(" ₸", "");
 
 /** The bars are scaled to the limit: one huge day is cut at the top instead of flattening the rest. */
 export function HomeWeek({
@@ -22,6 +27,7 @@ export function HomeWeek({
   limit: number | null;
   asOf: string;
 }) {
+  const openDay = useOpenDay();
   const total = week.reduce((a, d) => a + d.amount, 0);
   const most = Math.max(...week.map((d) => d.amount), 1);
   const top = limit ? Math.min(Math.max(most, limit * 1.25), limit * 3) : most;
@@ -34,27 +40,39 @@ export function HomeWeek({
         <h2>{last === asOf ? t.week : t.weekTo(formatDayShort(last))}</h2>
         <strong>{money(total)}</strong>
       </div>
-      <div
-        className="nv-bars"
-        role="img"
-        aria-label={week.map((d) => `${formatDayShort(d.date)}: ${money(d.amount)}`).join(", ")}
-      >
-        <div className="nv-bars-plot">
-          {week.map((d) => (
-            <span key={d.date} title={`${formatDayShort(d.date)}: ${money(d.amount)}`}>
-              <i
-                className={limit && d.amount > limit ? "over" : undefined}
-                style={{ height: height(d.amount) }}
-              />
-            </span>
-          ))}
-          {!!limit && <b style={{ bottom: height(limit) }} />}
-        </div>
-        <div className="nv-bars-days" aria-hidden="true">
-          {week.map((d) => (
-            <span key={d.date}>{weekday(d.date)}</span>
-          ))}
-        </div>
+      <div className="nv-bars">
+        {week.map((d) => {
+          const label = `${formatDayShort(d.date)}: ${money(d.amount)}`;
+          const column = (
+            <>
+              <small>{short(d.amount)}</small>
+              <span className="nv-bar">
+                <i
+                  className={limit && d.amount > limit ? "over" : undefined}
+                  style={{ height: height(d.amount) }}
+                />
+              </span>
+              <span>{weekday(d.date)}</span>
+            </>
+          );
+          return openDay ? (
+            <button
+              key={d.date}
+              type="button"
+              aria-label={`${label}, операции за день`}
+              aria-haspopup="dialog"
+              title={label}
+              onClick={() => openDay(d.date)}
+            >
+              {column}
+            </button>
+          ) : (
+            <div key={d.date} title={label}>
+              {column}
+            </div>
+          );
+        })}
+        {!!limit && <b style={{ "--level": Math.min(1, limit / top) } as CSSProperties} />}
       </div>
       {!!limit && (
         <p className="nav-small">

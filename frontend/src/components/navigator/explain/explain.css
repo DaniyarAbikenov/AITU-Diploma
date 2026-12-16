@@ -22,7 +22,6 @@
   z-index: 60;
   width: min(22rem, calc(100vw - 24px));
   padding: 14px 16px;
-  border: 1px solid var(--nv-line);
   border-radius: 10px;
   background: var(--nv-surface);
   color: var(--nv-ink);

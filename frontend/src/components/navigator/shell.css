@@ -502,10 +502,8 @@
   justify-content: space-between;
   gap: 8px 12px;
   padding: 12px 14px;
-  border: 1px solid var(--nv-line);
-  border-left-width: 4px;
+  border-left: 3px solid transparent;
   border-radius: 12px;
-  background: var(--nv-surface);
 }
 .nav-notification > div {
   flex: 1 1 220px;
@@ -525,9 +523,6 @@
 }
 .nav-notification-warn {
   border-left-color: var(--nv-amber);
-}
-.nav-notification-info {
-  border-left-color: var(--nv-line);
 }
 .nav-notification-date {
   color: var(--nv-muted);

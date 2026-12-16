@@ -383,7 +383,6 @@
   color: var(--nv-risk-ink) !important;
 }
 .nav-error {
-  border: 1px solid var(--nv-risk-line);
   background: var(--nv-risk-soft);
   color: var(--nv-risk-ink);
   padding: 12px;
@@ -424,9 +423,9 @@
   gap: 15px;
 }
 .nav-strategies > div {
-  border: 1px solid var(--nv-line);
   padding: 16px;
   border-radius: 10px;
+  background: var(--nv-soft);
 }
 .nav-strategies p {
   font-size: 12px;
@@ -519,10 +518,10 @@
   text-align: center;
 }
 .nav-calendar > div {
-  border: 1px solid var(--nv-line);
   border-radius: 9px;
   min-height: 96px;
   padding: 10px;
+  background: var(--nv-soft);
 }
 .nav-calendar small,
 .nav-calendar b {
@@ -722,7 +721,6 @@
   padding: 14px 16px;
   border-radius: 8px;
   background: var(--nv-inset);
-  border: 1px dashed var(--nv-control);
   color: var(--nv-muted);
   margin: 10px 0;
 }
@@ -1049,15 +1047,15 @@
   text-align: left;
   padding: 20px;
   min-height: 44px;
-  border: 1px solid var(--nv-line);
+  border: 0;
   border-radius: 8px;
-  background: var(--nv-surface);
+  background: var(--nv-soft);
   color: var(--nv-ink);
   cursor: pointer;
 }
 .nav-way-card:hover,
 .nav-way-card:focus-visible {
-  border-color: var(--nv-progress);
+  background: var(--nv-ok-soft);
 }
 .nav-way-context {
   margin: 20px 0;
@@ -1310,11 +1308,11 @@
   margin: 12px 0;
 }
 .nav-idea {
-  border: 1px solid var(--nv-line);
   border-radius: 12px;
   padding: 12px 14px;
   display: grid;
   gap: 8px;
+  background: var(--nv-soft);
 }
 .nav-idea.off {
   opacity: 0.55;

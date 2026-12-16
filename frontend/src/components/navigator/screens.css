@@ -278,15 +278,12 @@
 .navigator .nv-block.check,
 .navigator .nv-block.warn {
   padding: 16px;
-  border: 1px solid;
   border-radius: 14px;
 }
 .navigator .nv-block.check {
-  border-color: var(--nv-hero);
   background: var(--nv-ok-soft);
 }
 .navigator .nv-block.warn {
-  border-color: var(--nv-risk-line);
   background: var(--nv-risk-soft);
 }
 .navigator .nv-block.check p,
@@ -572,12 +569,10 @@
 .navigator .nv-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1px;
+  gap: 8px;
   margin: 0 0 20px;
   overflow: hidden;
-  border: 1px solid var(--nv-line);
   border-radius: 18px;
-  background: var(--nv-line);
 }
 .navigator .nv-figures > div {
   display: flex;
@@ -585,7 +580,8 @@
   justify-content: space-between;
   gap: 4px;
   padding: 14px 20px;
-  background: var(--nv-surface);
+  border-radius: 12px;
+  background: var(--nv-soft);
 }
 .navigator .nv-figures > div.strong {
   background: var(--nv-deep);
@@ -1194,7 +1190,6 @@
   gap: 14px;
   max-width: min(420px, calc(100vw - 28px));
   padding: 14px 14px 14px 18px;
-  border: 1px solid var(--nv-line);
   border-radius: 18px;
   background: var(--nv-surface);
   color: var(--nv-ink);
@@ -1575,8 +1570,8 @@
   gap: 4px 10px;
   align-items: start;
   padding: 12px;
-  border: 1px solid var(--nv-line);
   border-radius: 10px;
+  background: var(--nv-soft);
 }
 .navigator .nav-delete-choice label {
   cursor: pointer;
@@ -2363,39 +2358,61 @@ body > .nv-xp-spark {
 .navigator .nv-upcoming .nv-block-head {
   margin: 0;
 }
-.navigator .nv-bars-plot,
-.navigator .nv-bars-days {
+.navigator .nv-bars {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
+  gap: 4px;
 }
-.navigator .nv-bars-plot {
-  position: relative;
-  height: 112px;
+.navigator .nv-bars > :is(button, div) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nv-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
 }
-.navigator .nv-bars-plot > span {
+.navigator .nv-bars > button {
+  cursor: pointer;
+}
+.navigator .nv-bars > button:hover i {
+  filter: brightness(0.92);
+}
+.navigator .nv-bars small {
+  color: var(--nv-ink);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-bar {
   display: flex;
   align-items: flex-end;
+  height: 112px;
+  margin: 0 3px;
 }
-.navigator .nv-bars-plot i {
+.navigator .nv-bar i {
   width: 100%;
   min-height: 2px;
   border-radius: 6px 6px 2px 2px;
   background: var(--nv-hero);
 }
-.navigator .nv-bars-plot i.over {
+.navigator .nv-bar i.over {
   background: var(--nv-risk-line);
 }
-.navigator .nv-bars-plot b {
+/* the limit's line: above the weekday row (16px + 4px gap), at its share of the 112px bars */
+.navigator .nv-bars > b {
   position: absolute;
   inset-inline: 0;
+  bottom: calc(20px + 112px * var(--level));
   border-top: 2px dashed var(--nv-muted);
-}
-.navigator .nv-bars-days {
-  margin-top: 6px;
-  color: var(--nv-muted);
-  font-size: 12px;
-  text-align: center;
+  pointer-events: none;
 }
 .navigator .nv-next {
   display: grid;
@@ -2418,17 +2435,15 @@ body > .nv-xp-spark {
   .navigator .nv-home-top {
     grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
     grid-template-areas: "hero side" "attention side";
-    grid-template-rows: auto 1fr;
+    grid-template-rows: 1fr auto;
+  }
+  .navigator .nv-home-hero > .nv-hero {
+    align-content: start;
+    height: 100%;
+    box-sizing: border-box;
   }
   .navigator .nv-home-side {
+    align-content: space-between;
     margin-top: 0;
-  }
-  /* the overview alone draws its small blocks as cards: it has to hold together on a wide screen */
-  .navigator .nv-home-side > section,
-  .navigator .nv-home-cards > section,
-  .navigator .nv-home-top ~ .nv-columns > section {
-    padding: 18px 20px;
-    border: 1px solid var(--nv-line);
-    border-radius: 16px;
   }
 }

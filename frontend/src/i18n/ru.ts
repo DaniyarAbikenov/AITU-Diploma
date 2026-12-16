@@ -1997,7 +1997,7 @@ export const ru = {
       glance: {
         week: "7 дней",
         weekTo: (day: string) => `7 дней до ${day}`,
-        limit: (v: string) => `пунктир: лимит ${v} в день`,
+        limit: (v: string) => `пунктир: лимит ${v} в день · без обязательных платежей`,
         over: (n: number) => `дней выше: ${n}`,
         upcoming: "Ближайшее",
         allDates: "Все даты",
