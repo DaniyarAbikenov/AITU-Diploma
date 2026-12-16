@@ -596,6 +596,10 @@ export interface Obligation {
   interestRate?: number | null;
   /** savings: the own account it tops up (its top-ups pay the month) */ accountId?: string | null;
   /** the amount was guessed from irregular top-ups: «уточните сумму» */ amountEstimated?: boolean;
+  /** this month's amount without the season */ stepAmount?: number;
+  /** 12 multipliers by calendar month, January first */ season?: number[] | null;
+  /** an item with a season or an end: the amount of each of 24 months, 0 = none */
+  monthly?: Record<string, number> | null;
 }
 export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & {
   currency?: Currency;
@@ -607,6 +611,7 @@ export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfM
   principal?: number | null;
   interestRate?: number | null;
   subItems?: { name: string; amount: number }[] | null;
+  season?: number[] | null;
 };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar {
@@ -705,6 +710,10 @@ export interface IncomeSource {
   /** Payout varies: cautious plans use amountMin (FR-29). */
   amountMin?: number | null;
   amountMax?: number | null;
+  startsAt?: string | null;
+  /** the month of the last payout */ endsAt?: string | null;
+  /** 12 multipliers by calendar month; 0 = no payout that month */ season?: number[] | null;
+  monthly?: Record<string, number> | null;
   /** Income operations the user linked to this payout, the newest first; `period` is the payout date. */
   receipts?: IncomeReceipt[];
 }
@@ -721,6 +730,8 @@ export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & {
   amountMin?: number | null;
   amountMax?: number | null;
   kind?: IncomeKind;
+  endsAt?: string | null;
+  season?: number[] | null;
 };
 
 /** Type of an income: help from relatives counts only when the user marks it. */
@@ -970,7 +981,14 @@ export interface SmartCard {
 
 /** The notification centre (GET /notifications): facts only, the words are lib/notifications.ts. */
 export type NotificationKind =
-  "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import" | "gap_ahead";
+  | "payment_due"
+  | "payment_late"
+  | "planned_due"
+  | "insight"
+  | "review"
+  | "import"
+  | "gap_ahead"
+  | "income_ends";
 export interface AppNotification {
   id: string;
   kind: NotificationKind;

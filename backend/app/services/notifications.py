@@ -10,6 +10,7 @@ Sources (each item names its own screen as an address «view?params#block», lik
   /insights/smart after «hide» and «later» (`insight`);
 - operations waiting for a category (`review`);
 - statements loaded in the last IMPORT_DAYS days (`import`);
+- a confirmed income whose last payout is within ENDS_AHEAD days (`income_ends`);
 - the first day the money runs out before the second upcoming payday (`gap_ahead`, services/gap_radar.py); the
   smart card K023 says the same and is not repeated.
 
@@ -27,12 +28,14 @@ from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
 from app.services import gap_radar
+from app.services import plan_money as pm
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date
 
 DUE_AHEAD = 3  # days before a payment's day it shows up
 LATE_DAYS = 5  # days after the day an unpaid payment is still named
 IMPORT_DAYS = 7
+ENDS_AHEAD = 60  # days before the last payout of an income it is named
 MAX_READ = 500
 LEVELS = ("danger", "warn", "info")
 
@@ -40,7 +43,7 @@ LEVELS = ("danger", "warn", "info")
 @dataclass
 class Item:
     id: str
-    kind: str  # payment_due | payment_late | planned_due | insight | review | import | gap_ahead
+    kind: str  # payment_due | payment_late | planned_due | insight | review | import | gap_ahead | income_ends
     level: str  # danger | warn | info
     date: str  # the day it is about (YYYY-MM-DD)
     target: str  # «view?params#block» of the navigator
@@ -138,6 +141,23 @@ def imports(db: Session, u: User, now: datetime) -> list[Item]:
     return out
 
 
+def income_ends(s: Snapshot) -> list[Item]:
+    """A confirmed income whose last payout is near: what comes in a month gets smaller after it."""
+    out = []
+    for i in s.confirmed_incomes:
+        if i.ends_at is None:
+            continue
+        year, month = (int(x) for x in i.ends_at.split("-"))
+        last = monthly_date(year, month, i.day_of_month)
+        if not 0 <= (last - s.as_of).days <= ENDS_AHEAD:
+            continue
+        out.append(Item(id=f"income_ends:{i.id}:{i.ends_at}", kind="income_ends",
+                        level="warn" if (last - s.as_of).days <= 14 else "info", date=last.isoformat(),
+                        target="payments#incomes",
+                        facts={"name": i.name, "amount": to_major(pm.inc_low(s.db, i, i.ends_at))}))
+    return out
+
+
 def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     """Every notification, the most urgent first: danger, warn, info; within a level payments, insights, the review
     queue, imports."""
@@ -146,7 +166,7 @@ def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     gaps = gap(s)
     # one shortage, one notification: the radar's replaces the cards about the same gap
     cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith(("K023:", "K181:", "K182:")))]
-    items = gaps + payments(s) + cards + review(db, u, s.as_of) + imports(db, u, now)
+    items = gaps + income_ends(s) + payments(s) + cards + review(db, u, s.as_of) + imports(db, u, now)
     return sorted(items, key=lambda i: LEVELS.index(i.level))  # stable: the order of the sources stays within a level
 
 

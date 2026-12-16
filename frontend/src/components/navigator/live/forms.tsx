@@ -30,6 +30,8 @@ import { money, moneyIn } from "../model";
 import { accountLabel } from "./account-label";
 import { MoneyInput } from "@/components/ui/money-input";
 import { DateInput, MonthInput } from "@/components/ui/date-input";
+import { amountsOf, seasonOf } from "@/lib/season";
+import { SeasonAmounts } from "./SeasonFields";
 import { Select } from "@/components/ui/select";
 import { NumberInput } from "@/components/ui/number-input";
 
@@ -650,6 +652,11 @@ function ObligationDialogBody({
   const current = value && value !== "new" ? value : null;
   const [period, setPeriod] = useState<"monthly" | "once" | "yearly">("monthly");
   const [rule, setRule] = useState<RuleState>(() => ruleStateFrom(current?.rule));
+  const usual = current?.stepAmount ?? current?.amount;
+  const [amount, setAmount] = useState(usual == null ? "" : String(usual));
+  const [season, setSeason] = useState<string[] | null>(() =>
+    current?.season ? amountsOf(current.season, usual ?? 0) : null,
+  );
   const [kind, setKind] = useState<Obligation["kind"]>(current?.kind ?? "rent");
   const [currency, setCurrency] = useState<Currency>(current?.currency ?? "KZT");
   const step = currency === "KZT" ? 1 : ("any" as const);
@@ -704,12 +711,17 @@ function ObligationDialogBody({
         principal: kind === "credit" || kind === "installment" ? num(f.get("principal")) : null,
         interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
       };
+      if (kind !== "savings" && kind !== "credit" && kind !== "installment") {
+        const base = items.length || !current || rule.on ? o.amount : (usual ?? 0);
+        o.season = season ? seasonOf(season, base) : null;
+        if (o.season?.some((m) => m > 5)) throw new Error(ru.season.tooBig);
+      }
       // the amount of a saved payment is changed from a month ("Изменить сумму"); here only a rule sets its fallback
-      const { amount, ...rest } = o;
+      const { amount: typed, ...rest } = o;
       const saved = current
         ? await api.updateObligation(
             current.id,
-            f.get("amount") === null ? rest : { ...rest, amount },
+            f.get("amount") === null ? rest : { ...rest, amount: typed },
           )
         : await api.addObligation(o);
       await applyRule("obligation", saved.id, rule, !!current?.rule);
@@ -805,7 +817,8 @@ function ObligationDialogBody({
               min={1}
               step={step}
               required
-              defaultValue={current?.amount ?? ""}
+              value={amount}
+              onValueChange={setAmount}
             />
           </label>
         )}
@@ -848,6 +861,13 @@ function ObligationDialogBody({
               {p.endsAt}
               <MonthInput name="endsAt" defaultValue={current?.endsAt ?? ""} />
             </label>
+            {kind !== "savings" && kind !== "credit" && kind !== "installment" && (
+              <SeasonAmounts
+                value={season}
+                base={total > 0 && kind === "utility" ? total : Number(amount) || 0}
+                onChange={setSeason}
+              />
+            )}
             {(kind === "credit" || kind === "installment") && (
               <label className="nav-field">
                 {amountLabel(p.debtLeft, currency)}

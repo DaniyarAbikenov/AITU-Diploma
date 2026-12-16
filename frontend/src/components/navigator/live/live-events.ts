@@ -64,6 +64,7 @@ export function monthEvents(
     for (const o of obligations) {
       if (o.rejected || !owedIn(o, month)) continue;
       const amount = o.rule ? o.rule.amountsByMonth?.[month] : enteredAmount(o, month);
+      if (o.monthly?.[month] === 0) continue; // a month off the season
       const paid = !!o.markedPaid?.includes(month) || o.leftByMonth?.[month] === 0;
       list.push({
         key: `o${o.id}-${month}`,
@@ -80,7 +81,9 @@ export function monthEvents(
       });
     }
     for (const i of incomes) {
-      if (i.rejected) continue;
+      const seasonal = i.monthly?.[month];
+      if (i.rejected || seasonal === 0) continue;
+      const factor = seasonal != null && i.amount ? seasonal / i.amount : 1;
       const received = !!i.receipts?.some((r) => r.period.slice(0, 7) === month);
       const status = received
         ? "получен"
@@ -89,8 +92,8 @@ export function monthEvents(
         key: `i${i.id}-${month}`,
         date: on(i.dayOfMonth),
         title: i.name,
-        note: `доход${i.amountMin != null ? ", нижняя граница" : ""} · ${status}`,
-        amount: `+${moneyIn(i.amountMin ?? i.amount, i.currency)}`,
+        note: `доход${i.amountMin != null ? ", минимум" : ""}${i.endsAt === month ? " · последняя выплата" : ""} · ${status}`,
+        amount: `+${moneyIn(Math.round((i.amountMin ?? i.amount) * factor), i.currency)}`,
         positive: true,
         dim: received,
         pending: !i.confirmed,

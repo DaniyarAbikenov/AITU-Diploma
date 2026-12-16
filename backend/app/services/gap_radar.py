@@ -137,12 +137,12 @@ def build(s: Snapshot) -> Radar | None:
         return None
     with calclog.group("radar", note="services/gap_radar.build") as g:
         incomes = s.confirmed_incomes
-        days2 = paydays(s.as_of, [i.day_of_month for i in incomes])
+        days2 = paydays(s.as_of, s.pay_days)
         start2 = first.until + timedelta(days=1)
-        income_on_start2 = sum(pm.inc_low(s.db, i) for i in incomes
+        income_on_start2 = sum(pm.inc_low(s.db, i, f"{start2.year}-{start2.month:02d}") for i in incomes
                                if sts_svc.next_monthly(s.as_of + timedelta(days=1), i.day_of_month) == start2)
         one_off = [p for p in s.sts_one_off() if p.due >= start2]
-        second = sts_svc.compute(start2, 0, [i.day_of_month for i in incomes], s.sts_monthly(), one_off,
+        second = sts_svc.compute(start2, 0, s.pay_days, s.sts_monthly(), one_off,
                                  s.need_on if s.needs else None)
         balance = s.liquid_minor - s.protected_minor
         due = list(first.due) + list(second.due)
@@ -152,7 +152,7 @@ def build(s: Snapshot) -> Radar | None:
         _add_contributions(s, due)
         calclog.step("calendar", {"from": s.as_of, "until": second.until, "paydays": days2,
                                   "balance": to_major(balance), "incomeOnPayday": to_major(income_on_start2)},
-                     inputs={f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month, "low": to_major(pm.inc_low(s.db, i))},
+                     inputs={f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month, "low": to_major(pm.inc_low(s.db, i, s.month))},
                                                                 "confirmed") for i in incomes},
                      rules=["доход — по нижней границе вилки, только подтверждённые выплаты",
                             "первый отрезок — тот же расчёт, что у лимита (Snapshot.sts)"])
@@ -226,7 +226,7 @@ def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, b
     day = s.as_of + timedelta(days=first_neg)
     on_day = sorted((p for p in stretch.payments if p.due == day), key=lambda p: -p.amount_minor)
     top = on_day[0] if on_day else None
-    nxt = next((d for d in paydays(s.as_of, [i.day_of_month for i in s.confirmed_incomes], 3) if d > day), None)
+    nxt = next((d for d in paydays(s.as_of, s.pay_days, 3) if d > day), None)
     kinds = {i.kind for i in s.confirmed_incomes
              if nxt is not None and sts_svc.next_monthly(day, i.day_of_month) == nxt}
     calclog.step("gap", to_major(shortfall), inputs={

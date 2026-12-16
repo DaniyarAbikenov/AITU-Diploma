@@ -7,17 +7,24 @@ from app.models import IncomeSource, Obligation
 from app.services import fx
 
 
-def inc_minor(db: Session, i: IncomeSource) -> int:
-    return fx.kzt(db, i.amount_minor, i.currency)
+def _inc(db: Session, i: IncomeSource, minor: int, month: str) -> int:
+    """A payout of a month in tenge: 0 outside the source's months, else the amount times its season."""
+    if not i.pays_in(month):
+        return 0
+    return fx.kzt(db, minor if not i.season else round(minor * i.factor(month) / 100) * 100, i.currency)
 
 
-def inc_low(db: Session, i: IncomeSource) -> int:
+def inc_minor(db: Session, i: IncomeSource, month: str) -> int:
+    return _inc(db, i, i.amount_minor, month)
+
+
+def inc_low(db: Session, i: IncomeSource, month: str) -> int:
     """The lower bound of the payout (FR-29), the entered amount when there is no range."""
-    return fx.kzt(db, i.amount_min_minor or i.amount_minor, i.currency)
+    return _inc(db, i, i.amount_min_minor or i.amount_minor, month)
 
 
-def inc_high(db: Session, i: IncomeSource) -> int:
-    return fx.kzt(db, i.amount_max_minor or i.amount_minor, i.currency)
+def inc_high(db: Session, i: IncomeSource, month: str) -> int:
+    return _inc(db, i, i.amount_max_minor or i.amount_minor, month)
 
 
 def ob_minor(db: Session, o: Obligation, month: str) -> int:

@@ -87,8 +87,9 @@ def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | Non
         if p.monthly:
             for i in range(days):
                 d = ctx.as_of + timedelta(days=i + 1)
-                if d.day == clamp_day(d.year, d.month, p.day):
-                    amount = p.lo + (p.hi - p.lo) * rng.random(n) if p.hi > p.lo else np.full(n, p.lo)
+                if d.day == clamp_day(d.year, d.month, p.day) and (b := p.bounds(f"{d.year}-{d.month:02d}")):
+                    lo, hi = b
+                    amount = lo + (hi - lo) * rng.random(n) if hi > lo else np.full(n, lo)
                     out[:, i] += np.where(exists, amount, 0.0) * kk
         else:
             first = (p.on - ctx.as_of).days

@@ -1,6 +1,6 @@
 """API contract. Field names intentionally mirror the frontend's src/api/types.ts (camelCase, plus
 snake_case as_of / model_version on forecast payloads). Amounts are tenge (major units)."""
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -903,6 +903,10 @@ class SubcategoryOut(BaseModel):
     amount: int | float
 
 
+# 12 multipliers of an amount by calendar month, January first
+Season = Annotated[list[Annotated[float, Field(ge=0, le=5)]], Field(min_length=12, max_length=12)]
+
+
 class ObligationOut(BaseModel):
     id: str
     name: str
@@ -933,6 +937,10 @@ class ObligationOut(BaseModel):
     leftByMonth: dict[str, int | float] = {}
     accountId: str | None = None  # savings: the own account it tops up; top-ups of that account pay the month
     amountEstimated: bool = False  # guessed from irregular top-ups: «уточните сумму»
+    stepAmount: int | float = 0  # the amount of this month without the season: what an edit form changes
+    season: list[float] | None = None
+    # an item with a season or an end: the amount of each of 24 months from this one; a missing month pays nothing
+    monthly: dict[str, int | float] | None = None
 
 
 class ObligationIn(InModel):
@@ -949,6 +957,7 @@ class ObligationIn(InModel):
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
     currency: Currency = "KZT"
+    season: Season | None = None
 
 
 class ObligationPatch(InModel):
@@ -966,6 +975,7 @@ class ObligationPatch(InModel):
     interestRate: float | None = Field(default=None, ge=0, le=300)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     currency: Currency | None = None
+    season: Season | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -1168,6 +1178,10 @@ class IncomeSourceOut(BaseModel):
     currency: Currency = "KZT"  # the currency of amount, amountMin and amountMax
     rate: float = 1  # tenge per unit of that currency today
     receipts: list[IncomeReceiptOut] = []  # linked operations, the newest first
+    startsAt: str | None = None
+    endsAt: str | None = None  # the month of the last payout
+    season: list[float] | None = None
+    monthly: dict[str, int | float] | None = None  # as ObligationOut.monthly
 
 
 class PickReceiptIn(InModel):
@@ -1183,6 +1197,9 @@ class IncomeSourceIn(InModel):
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind = "salary"
     currency: Currency = "KZT"
+    startsAt: Month | None = None
+    endsAt: Month | None = None
+    season: Season | None = None
 
 
 class IncomeSourcePatch(InModel):
@@ -1193,6 +1210,9 @@ class IncomeSourcePatch(InModel):
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind | None = None
     currency: Currency | None = None
+    startsAt: Month | None = None
+    endsAt: Month | None = None
+    season: Season | None = None
     confirmed: bool | None = None
     rejected: bool | None = None
 

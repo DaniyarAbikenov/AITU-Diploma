@@ -899,6 +899,10 @@ export const ru = {
     gapAhead: "Скоро может не хватить денег",
     gapDeep: "Впереди серьёзная нехватка денег",
     gapAction: "Открыть план",
+    incomeEnds: (name: string) => `Скоро закончится доход «${name}»`,
+    incomeEndsText: (day: string, amount: string) =>
+      `Последняя выплата ${day}. Дальше на ${amount} в месяц меньше.`,
+    incomeEndsAction: "Открыть доходы",
     how: "Как это посчитано",
     markRead: "Прочитано",
     unreadMark: "новое",
@@ -1153,6 +1157,21 @@ export const ru = {
     pairsText:
       "Для этих списаний нашлось несколько похожих зачислений на ваших счетах. Выберите, какое из них — тот же перевод.",
     link: "Связать как перевод",
+  },
+  season: {
+    ends: "Доход не навсегда",
+    lastMonth: "Месяц последней выплаты",
+    lastPayout: (day: string) => `Последняя выплата ${day}`,
+    off: "Есть месяцы без выплат",
+    offHint: "Отметьте месяцы, когда денег не будет",
+    bySeason: "Сумма зависит от сезона",
+    bySeasonHint: "Пустое поле означает обычную сумму",
+    heating: "Как при отоплении (примерно)",
+    needBase: "Сначала укажите обычную сумму",
+    tooBig: "Сумма месяца не может быть больше обычной в 5 раз",
+    until: (month: string) => `по ${month}`,
+    without: (months: string) => `без выплат: ${months}`,
+    range: (lo: string, hi: string) => `по сезону от ${lo} до ${hi}`,
   },
   obChange: {
     amount: "Изменить сумму",

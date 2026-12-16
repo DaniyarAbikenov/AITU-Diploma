@@ -46,13 +46,13 @@ def r038(s: Snapshot) -> Signal:
         due = monthly_date(s.as_of.year, s.as_of.month, i.day_of_month)
         if due >= s.as_of - timedelta(days=grace):
             continue
-        floor = pm.inc_low(s.db, i) // 2
+        floor = pm.inc_low(s.db, i, s.month) // 2
         got = [t for t in s.transactions if abs((s.day(t) - due).days) <= grace + 2 and not t.voided
                and not s.is_own_transfer(t) and (s.tenge(t) or 0) >= floor
                and analytics.is_received_income(t.user_kind, t.category_id, s.amount(t))]
         if not got:
             missing.append((i, due))
-    total = sum(pm.inc_low(s.db, i) for i, _ in missing)
+    total = sum(pm.inc_low(s.db, i, s.month) for i, _ in missing)
     return Signal("R038", ready=True, triggered=bool(missing), evidence_valid=True, values={"unmatchedDue": money(total)},
                   evidence_ids=[f"income:{i.id}" for i, _ in missing],
                   summary="Ожидаемая выплата не найдена в операциях: " + "; ".join(

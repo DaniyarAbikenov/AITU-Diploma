@@ -317,7 +317,30 @@ class MerchantHintDismissal(Base):
     category_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
-class Obligation(Base):
+def season_factor(season: list | None, month: str) -> float:
+    """The multiplier of a calendar month ("YYYY-MM") in a seasonal profile; 1 without one."""
+    return 1.0 if not season else float(season[int(month[5:7]) - 1])
+
+
+class Window:
+    """A plan item that lasts from `starts_at` to `ends_at` (YYYY-MM, both included; NULL = open) and may differ by the
+    calendar month (`season`: 12 multipliers of the entered amount, January first; NULL = the same every month)."""
+
+    def active_in(self, month: str) -> bool:
+        return (self.starts_at is None or month >= self.starts_at) and (self.ends_at is None or month <= self.ends_at)
+
+    def factor(self, month: str) -> float:
+        return season_factor(self.season, month)
+
+    def pays_in(self, month: str) -> bool:
+        return self.active_in(month) and self.factor(month) > 0
+
+    @property
+    def varies(self) -> bool:
+        return bool(self.season or self.starts_at or self.ends_at)
+
+
+class Obligation(Window, Base):
     __tablename__ = "obligations"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
@@ -351,13 +374,19 @@ class Obligation(Base):
     amounts: Mapped[list["ObligationAmount"]] = relationship(cascade="all, delete-orphan", lazy="selectin",
                                                             order_by="ObligationAmount.valid_from")
 
-    def amount_minor_in(self, month: str) -> int:
-        """The entered amount that applies in a month (a rule or a month override may still replace it)."""
+    # utilities and the like: 12 multipliers of the amount by calendar month (winter heating); NULL = the same
+    season: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+
+    def step_minor_in(self, month: str) -> int:
+        """The entered amount from the changes that apply by a month, without the season."""
         past = [a for a in self.amounts if a.valid_from <= month]
         return max(past, key=lambda a: a.valid_from).amount_minor if past else self.amount_minor
 
-    def active_in(self, month: str) -> bool:
-        return (self.starts_at is None or month >= self.starts_at) and (self.ends_at is None or month <= self.ends_at)
+    def amount_minor_in(self, month: str) -> int:
+        """The entered amount of a month: the step by then times the season, to a whole unit (a rule or a month
+        override may still replace it)."""
+        base = self.step_minor_in(month)
+        return base if not self.season else round(base * self.factor(month) / 100) * 100
 
 
 class ObligationAmount(Base):
@@ -415,7 +444,7 @@ class ObligationPaidMark(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
-class IncomeSource(Base):
+class IncomeSource(Window, Base):
     __tablename__ = "income_sources"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
@@ -425,6 +454,10 @@ class IncomeSource(Base):
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     detected: Mapped[bool] = mapped_column(Boolean, default=False)
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # a payout that does not last for ever (a stipend until July) or has months without money (NULL = it always pays)
+    starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    ends_at: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    season: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     # The amount varies from payout to payout: cautious plans use the lower bound (FR-29).
     amount_min_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

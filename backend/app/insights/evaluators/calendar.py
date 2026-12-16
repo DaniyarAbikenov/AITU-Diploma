@@ -10,7 +10,8 @@ from app.services import plan_money as pm
 
 
 def _paydays(s: Snapshot):
-    return sorted((next_monthly(s.as_of + timedelta(days=1), i.day_of_month), i) for i in s.confirmed_incomes)
+    days = [(next_monthly(s.as_of + timedelta(days=1), i.day_of_month), i) for i in s.confirmed_incomes]
+    return sorted((d, i) for d, i in days if i.pays_in(f"{d.year}-{d.month:02d}"))
 
 
 def _until_first(s: Snapshot) -> tuple[int, int]:
@@ -47,7 +48,7 @@ def r182(s: Snapshot) -> Signal:
     monthly = [(o.day_of_month, s.obligation_month_minor(o, month_key(d1)), o.name, f"ob_{o.id}", o.ends_at, None)
                for o in s.obligations if o.confirmed and o.active_in(month_key(d1))]
     have, out = _until_first(s)
-    low = pm.inc_low(s.db, i1)
+    low = pm.inc_low(s.db, i1, f"{d1.year}-{d1.month:02d}")
     after_first = have - out + low
     between = sts_svc.compute(d1, after_first, [d2.day], monthly)
     daily = s.living_between(d1, d2 - timedelta(days=1))
@@ -131,7 +132,10 @@ def r188(s: Snapshot) -> Signal:
         return not_ready("R188", "нужны остатки, обязательные расходы и подтверждённые выплаты")
     nxt = add_months(s.as_of.replace(day=1), 1)
     nkey = month_key(nxt)
-    first_pay = min(monthly_date(nxt.year, nxt.month, i.day_of_month) for i in s.confirmed_incomes)
+    paying = [i for i in s.confirmed_incomes if i.pays_in(nkey)]
+    if not paying:
+        return not_ready("R188", "в следующем месяце нет подтверждённых выплат")
+    first_pay = min(monthly_date(nxt.year, nxt.month, i.day_of_month) for i in paying)
     carry = sum(s.obligation_month_minor(o, nkey) for o in s.obligations if o.confirmed
                 and monthly_date(nxt.year, nxt.month, o.day_of_month) < first_pay and o.active_in(nkey))
     carry += s.living_between(nxt, first_pay - timedelta(days=1))
@@ -141,7 +145,7 @@ def r188(s: Snapshot) -> Signal:
                          and s.as_of <= monthly_date(s.as_of.year, s.as_of.month, o.day_of_month)
                          and o.active_in(s.month))
     this_month_pay += sum(p.amount_minor for p in s.sts_one_off() if p.due <= month_end)
-    income_left = sum(pm.inc_low(s.db, i) for i in s.confirmed_incomes
+    income_left = sum(pm.inc_low(s.db, i, s.month) for i in s.confirmed_incomes
                       if s.as_of < monthly_date(s.as_of.year, s.as_of.month, i.day_of_month) <= month_end)
     end_free = s.liquid_minor + income_left - this_month_pay - s.living_between(s.as_of, month_end)
     return Signal("R188", ready=True, triggered=end_free < carry, evidence_valid=True,

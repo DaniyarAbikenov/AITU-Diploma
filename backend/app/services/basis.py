@@ -106,8 +106,8 @@ def living_on(s, e: Essential, day: date) -> Fraction:
 
 def income(s) -> dict:
     """Expected monthly income from confirmed payouts with its range; a typed value is an override or a fallback."""
-    inc = s.confirmed_incomes
-    auto = sum(pm.inc_minor(s.db, i) for i in inc) if inc else None
+    inc = [i for i in s.confirmed_incomes if i.pays_in(s.month)]
+    auto = sum(pm.inc_minor(s.db, i, s.month) for i in inc) if inc else None
     u: User = s.user
     manual = u.planned_income_minor
     if manual is not None and u.planned_income_override:
@@ -119,6 +119,6 @@ def income(s) -> dict:
     else:
         source, value = "none", None
     return {"source": source, "valueMinor": value, "autoMinor": auto,
-            "lowMinor": sum(pm.inc_low(s.db, i) for i in inc) if inc else None,
-            "highMinor": sum(pm.inc_high(s.db, i) for i in inc) if inc else None,
-            "items": [{"name": i.name, "amountMinor": pm.inc_minor(s.db, i), "day": i.day_of_month} for i in inc]}
+            "lowMinor": sum(pm.inc_low(s.db, i, s.month) for i in inc) if inc else None,
+            "highMinor": sum(pm.inc_high(s.db, i, s.month) for i in inc) if inc else None,
+            "items": [{"name": i.name, "amountMinor": pm.inc_minor(s.db, i, s.month), "day": i.day_of_month} for i in inc]}

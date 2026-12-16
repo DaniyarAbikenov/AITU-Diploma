@@ -677,12 +677,16 @@
    "currency": "enum(EUR,KZT,RUB,USD)?",
    "dayOfMonth": "integer",
    "detected": "boolean?",
+   "endsAt": "null | string?",
    "id": "string",
    "kind": "enum(family_help,other,rental,salary)?",
+   "monthly": "map<integer | number> | null?",
    "name": "string",
    "rate": "number?",
    "receipts": "[IncomeReceiptOut]?",
-   "rejected": "boolean?"
+   "rejected": "boolean?",
+   "season": "[number] | null?",
+   "startsAt": "null | string?"
   },
   "InsightOut": {
    "action": "string",
@@ -796,7 +800,7 @@
    "date": "string",
    "facts": "object",
    "id": "string",
-   "kind": "enum(gap_ahead,import,insight,payment_due,payment_late,planned_due,review)",
+   "kind": "enum(gap_ahead,import,income_ends,insight,payment_due,payment_late,planned_due,review)",
    "level": "enum(danger,info,warn)",
    "read": "boolean",
    "target": "string"
@@ -830,13 +834,16 @@
    "linkedOperations": "integer?",
    "markedPaid": "[string]?",
    "matchRules": "[MatchRuleOut]?",
+   "monthly": "map<integer | number> | null?",
    "name": "string",
    "paidByMonth": "map<integer | number>?",
    "principal": "integer | null | number?",
    "rate": "number?",
    "rejected": "boolean?",
    "rule": "RuleInfoOut | null?",
+   "season": "[number] | null?",
    "startsAt": "null | string?",
+   "stepAmount": "integer | number?",
    "subItems": "[SubcategoryOut] | null?"
   },
   "ObligationPaymentOut": {

@@ -71,12 +71,15 @@ class Month:
 
 def expected_minor(db: Session, user) -> int | None:
     """Cautious expected monthly income: the lower bound of each confirmed payout (FR-29), None when none."""
+    from app.core.config import as_of
     from app.models import IncomeSource
     from app.services import plan_money as pm
 
     inc = db.scalars(select(IncomeSource).where(IncomeSource.user_id == user.id, IncomeSource.confirmed.is_(True),
                                                 IncomeSource.rejected.is_(False))).all()
-    return sum(pm.inc_low(db, i) for i in inc) if inc else None
+    month = as_of(user).isoformat()[:7]
+    inc = [i for i in inc if i.pays_in(month)]
+    return sum(pm.inc_low(db, i, month) for i in inc) if inc else None
 
 
 def months(db: Session, user, keys: list[str]) -> dict[str, Month]:

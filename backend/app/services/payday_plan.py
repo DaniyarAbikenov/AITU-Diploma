@@ -22,12 +22,14 @@ def received_payouts(s: Snapshot, days: int = PAYOUT_AGE) -> list[tuple]:
     """Confirmed payouts that have arrived: (source, payout date, tenge). The twin of `money_plan.awaited_payouts`:
     the same rule of what operation answers a payout."""
     due = []
-    for i in s.confirmed_incomes:
+    for i in s.incomes:
+        if not i.confirmed:
+            continue
         d = monthly_date(s.as_of.year, s.as_of.month, i.day_of_month)
         if d > s.as_of + timedelta(days=mp.AWAITED_DAYS):
             before = s.as_of.replace(day=1) - timedelta(days=1)
             d = monthly_date(before.year, before.month, i.day_of_month)
-        if (s.as_of - d).days <= days:
+        if (s.as_of - d).days <= days and i.pays_in(f"{d.year}-{d.month:02d}"):
             due.append((i, d))
     picked = income_links.by_payout(s.db, s.user)
     used, out = {t.id for ts in picked.values() for t in ts}, []
@@ -36,7 +38,7 @@ def received_payouts(s: Snapshot, days: int = PAYOUT_AGE) -> list[tuple]:
         if got:
             out.append((i, d, sum(s.tenge(t) or 0 for t in got)))
             continue
-        low = pm.inc_low(s.db, i)
+        low = pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}")
         t = next((t for t in s.cashflow_any(d - timedelta(days=mp.AWAITED_DAYS), s.as_of)
                   if t.id not in used and analytics.is_received_income(t.user_kind, t.category_id, s.tenge(t) or 0)
                   and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * (s.tenge(t) or 0) >= low)), None)
@@ -128,7 +130,7 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
         return {"status": "no_payout"}
     day = max(d for _, d, _ in got)
     received = sum(v for _, d, v in got if d == day)
-    usual = sum(pm.inc_low(s.db, i) for i, d, _ in got if d == day)
+    usual = sum(pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}") for i, d, _ in got if d == day)
     if usual and received * 100 < usual * nudges.var(s.db, "payday.min_share_pct"):
         return {"status": "no_payout"}
     base = {"payout": {"date": day, "amount": received}}
@@ -147,7 +149,7 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
     available = s.liquid_minor - s.protected_minor + back
     spare = available - mandatory - st.needs_minor
     free = max(0, spare - cushion)
-    days = [i.day_of_month for i in s.confirmed_incomes]
+    days = s.pay_days
     heavy, left_free = [], free
     for h in found:
         already = goal_svc.step_since(s.db, h["goal"], day, s.as_of) if h["goal"] else 0

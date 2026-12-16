@@ -114,7 +114,7 @@ def lowest_balance(s: Snapshot) -> int:
     for i in s.confirmed_incomes:
         d = next_monthly(s.as_of + timedelta(days=1), i.day_of_month)
         while d <= end:
-            add(d + timedelta(days=1), pm.inc_low(s.db, i))  # spent before received on the same day
+            add(d + timedelta(days=1), pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}"))  # spent before received on the same day
             d = next_monthly(d + timedelta(days=1), i.day_of_month)
     free = s.liquid_minor - s.protected_minor
     low, needs = free, Fraction(0)
@@ -132,12 +132,14 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
     the next payout. An operation the user linked to the payout settles it; otherwise one matches by the payout's name
     or by at least half of its lower bound."""
     due = []
-    for i in s.confirmed_incomes:
+    for i in s.incomes:  # one that ended last month may still be awaited
+        if not i.confirmed:
+            continue
         d = monthly_date(s.as_of.year, s.as_of.month, i.day_of_month)
         if d > s.as_of:
             before = s.as_of.replace(day=1) - timedelta(days=1)
             d = monthly_date(before.year, before.month, i.day_of_month)
-        if (s.as_of - d).days <= AWAITED_DAYS:
+        if (s.as_of - d).days <= AWAITED_DAYS and i.pays_in(f"{d.year}-{d.month:02d}"):
             due.append((i, d))
     picked = income_links.by_payout(s.db, s.user)
     # an operation the user linked to a payout answers only for that payout
@@ -145,7 +147,7 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
     for i, d in sorted(due, key=lambda x: (x[1], x[0].id)):
         if picked.get((i.id, d)):
             continue
-        low = pm.inc_low(s.db, i)
+        low = pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}")
         # a payout in another currency arrives in tenge at the rate of its day
         got = next((t for t in s.cashflow_any(d - timedelta(days=AWAITED_DAYS), s.as_of)
                     if t.id not in used and analytics.is_received_income(t.user_kind, t.category_id, s.tenge(t) or 0)
@@ -160,15 +162,16 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
 def expected_incomes(s: Snapshot, end: date) -> list[dict]:
     """Forecast money the limit does not count: awaited payouts (see above) and, after today up to `end`, detected
     payouts waiting for a decision (lower bound, FR-29) and open planned incomes (by the end of their window)."""
-    out = [{"type": "due", "id": str(i.id), "name": i.name, "date": d, "amountMinor": pm.inc_low(s.db, i)}
+    out = [{"type": "due", "id": str(i.id), "name": i.name, "date": d,
+            "amountMinor": pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}")}
            for i, d in awaited_payouts(s)]
     for i in s.incomes:
         if i.confirmed:
             continue
         d = next_monthly(s.as_of + timedelta(days=1), i.day_of_month)
         while d <= end:
-            out.append({"type": "regular", "id": str(i.id), "name": i.name, "date": d,
-                        "amountMinor": pm.inc_low(s.db, i)})
+            if amount := pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}"):
+                out.append({"type": "regular", "id": str(i.id), "name": i.name, "date": d, "amountMinor": amount})
             d = next_monthly(d + timedelta(days=1), i.day_of_month)
     for p in s.planned:
         if p.direction == "income" and s.as_of < (d := p.due_to or p.due_on) <= end:

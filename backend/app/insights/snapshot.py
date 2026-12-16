@@ -135,7 +135,15 @@ class Snapshot:
 
     @property
     def confirmed_incomes(self) -> list[IncomeSource]:
-        return [i for i in self.incomes if i.confirmed]
+        """Confirmed payouts that have not ended."""
+        return [i for i in self.incomes if i.confirmed and (i.ends_at is None or i.ends_at >= self.month)]
+
+    @cached_property
+    def pay_days(self) -> list[int]:
+        """The days of the confirmed payouts whose next date brings money (not ended, not a month off)."""
+        start = self.as_of + timedelta(days=1)
+        return [i.day_of_month for i in self.confirmed_incomes
+                if i.pays_in(month_key(sts_svc.next_monthly(start, i.day_of_month)))]
 
     @cached_property
     def planned(self) -> list[PlannedPayment]:
@@ -242,7 +250,7 @@ class Snapshot:
     def income_floor_minor(self) -> int | None:
         """Cautious monthly income: the lower bound of each confirmed payout (FR-29), None when none is confirmed."""
         inc = self.confirmed_incomes
-        return sum(pm.inc_low(self.db, i) for i in inc) if inc else None
+        return sum(pm.inc_low(self.db, i, self.month) for i in inc) if inc else None
 
     def obligation_month_minor(self, o: Obligation, month: str) -> int:
         r = self.rule_amount_minor("obligation", o.id, month)
@@ -382,7 +390,7 @@ class Snapshot:
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
-        end = sinking.horizon_end(self.as_of, [i.day_of_month for i in self.confirmed_incomes])
+        end = sinking.horizon_end(self.as_of, self.pay_days)
         out += [(f"Копилка «{f.name}»", f.still_this_month_minor) for f in self.sinking_funds if f.due > end]
         return [(name, amount) for name, amount in out if amount]
 
@@ -394,7 +402,7 @@ class Snapshot:
     @cached_property
     def sinking_reserve_minor(self) -> int:
         """This month's contributions to the funds still to be put aside: protected like a confirmed split."""
-        end = sinking.horizon_end(self.as_of, [i.day_of_month for i in self.confirmed_incomes])
+        end = sinking.horizon_end(self.as_of, self.pay_days)
         return sinking.reserve_minor(self.sinking_funds, end)
 
     def obligation_due_minor(self, o: Obligation, month: str) -> int:
@@ -435,7 +443,7 @@ class Snapshot:
 
     def _sts(self, needs) -> sts_svc.SafeToSpend:
         return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
-                               [i.day_of_month for i in self.confirmed_incomes], self.sts_monthly(), self.sts_one_off(), needs)
+                               self.pay_days, self.sts_monthly(), self.sts_one_off(), needs)
 
     @cached_property
     def limit_daily_minor(self) -> int | None:
@@ -468,7 +476,7 @@ class Snapshot:
             rules=["подтверждённые распределения выплат (AllocationRule → IncomeAllocation) до отметки «сделано»",
                    "взносы копилок годовых обязательных платежей, ещё не отложенные в этом месяце (services/sinking.py)"])
         calclog.step("free", to_major(self.liquid_minor - self.protected_minor), note="liquid − protected")
-        calclog.step("incomes", [i.day_of_month for i in self.confirmed_incomes], inputs={
+        calclog.step("incomes", self.pay_days, inputs={
             f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month}, "confirmed") for i in self.confirmed_incomes},
             note="граница горизонта — день перед ближайшей подтверждённой выплатой после сегодня")
         calclog.step("needs", None, inputs={

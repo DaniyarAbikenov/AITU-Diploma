@@ -65,7 +65,7 @@ def _wanted(db: Session, u: User, s: Snapshot) -> list[dict]:
                         "planned_id": int(heavy[0]["plannedId"]) if heavy else None})
     income = payday_plan.monthly_income(s)
     milestones = sorted(nudges.var(db, "nudge.milestones_days"))
-    days = [i.day_of_month for i in s.confirmed_incomes]
+    days = s.pay_days
     for h in payday_plan.heavy_payments(s, today - timedelta(days=1)):
         p, left = h["payment"], (h["due"] - today).days
         base = {"plannedId": str(p.id), "name": h["name"], "due": h["due"].isoformat(), "total": to_major(h["owed"]),

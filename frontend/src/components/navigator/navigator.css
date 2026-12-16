@@ -1439,3 +1439,45 @@
 .nv-chip:disabled {
   opacity: 0.6;
 }
+
+/* the months of an income without payouts and of a seasonal amount */
+.nav-months,
+.nav-month-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.nav-month-amounts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.nav-months button {
+  min-height: 44px;
+  border: 1px solid var(--nv-control);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+}
+.nav-months button[aria-pressed="true"] {
+  border-color: var(--nv-deep);
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.nav-month-amounts label {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--nv-muted);
+}
+.nav-month-amounts input {
+  width: 100%;
+  min-width: 0;
+}
+.nav-form > .nav-checkbox {
+  align-items: center;
+  min-height: 44px;
+}
+.nav-form > .nav-checkbox input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}

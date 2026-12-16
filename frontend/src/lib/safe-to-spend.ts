@@ -160,6 +160,10 @@ type ObligationMonths = {
   startsAt?: string | null;
   endsAt?: string | null;
   amountHistory?: { from: string; amount: number }[];
+  /** the server's amounts of an item with a season or an end */ monthly?: Record<
+    string,
+    number
+  > | null;
 };
 
 /** Is the payment owed in this month (YYYY-MM): not before it started, not after it was closed. */
@@ -168,6 +172,8 @@ export const owedIn = (o: ObligationMonths, month: string) =>
 
 /** The entered amount that applies in a month: the latest change not after it, else the amount before all changes. */
 export function enteredAmount(o: ObligationMonths, month: string) {
+  const known = o.monthly?.[month];
+  if (known != null) return known;
   const past = (o.amountHistory ?? []).filter((a) => a.from <= month);
   if (past.length) return past.reduce((a, b) => (b.from > a.from ? b : a)).amount;
   return o.amountHistory?.length ? (o.baseAmount ?? o.amount) : o.amount;

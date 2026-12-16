@@ -1,3 +1,4 @@
+import { offMonths } from "@/lib/season";
 import { useState } from "react";
 import { History, Link2, Pencil, Plus, Receipt, Trash2, Undo2, X, Ban } from "lucide-react";
 import { api } from "@/api/client";
@@ -25,6 +26,15 @@ const t = ru.live.calendar;
 const p = ru.crud.payments;
 
 type Decidable = { confirmed: boolean; rejected?: boolean; detected?: boolean };
+function seasonRange(o: Obligation) {
+  const year = Object.values(o.monthly ?? {}).slice(0, 12);
+  const paid = year.filter((v) => v > 0);
+  return ru.season.range(
+    moneyIn(Math.min(...(paid.length ? paid : year)), o.currency),
+    moneyIn(Math.max(...year), o.currency),
+  );
+}
+
 /** Only what the statement import found, or was left undecided, goes through a decision. What the user entered is confirmed at once. */
 const proposed = (r: Decidable) => !!r.detected || !r.confirmed || !!r.rejected;
 const status = (r: Decidable) => (r.rejected ? "rejected" : r.confirmed ? "confirmed" : "pending");
@@ -199,6 +209,7 @@ export function ObligationsPanel({
           {o.endsAt
             ? ` · ${o.endsAt < month ? ru.obChange.closedSince(formatMonth(o.endsAt)) : `до ${formatMonth(o.endsAt)}`}`
             : ""}
+          {o.season && o.monthly ? ` · ${seasonRange(o)}` : ""}
           {o.debtLeft != null ? ` · остаток долга ${moneyIn(o.debtLeft, o.currency)}` : ""}
         </p>
         <FoundNote r={o} c={ru.paymentIcons.obligation} />
@@ -374,7 +385,13 @@ export function IncomesPanel({
                 {i.kind && i.kind !== "salary" && (
                   <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
                 )}
-                <p className="nav-small">{t.monthly(i.dayOfMonth)}</p>
+                <p className="nav-small">
+                  {t.monthly(i.dayOfMonth)}
+                  {i.endsAt ? ` · ${ru.season.until(formatMonth(i.endsAt))}` : ""}
+                  {offMonths(i.season).length
+                    ? ` · ${ru.season.without(offMonths(i.season).join(", "))}`
+                    : ""}
+                </p>
                 <FoundNote r={i} c={ru.paymentIcons.income} />
                 <ReceiptLines source={i} max={1} />
               </div>
