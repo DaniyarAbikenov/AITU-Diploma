@@ -404,9 +404,9 @@ export function EverydayPanel({ go }: { go: LiveProps["go"] }) {
     );
   return (
     <Panel title={e.title}>
-      <p className="nav-large">{e.value(money(f.perDay))}</p>
+      <p className="nav-large">{e.value(money(Math.round(f.perDay)))}</p>
       {data.needToday !== null ? (
-        <p>{e.compare(money(f.perDay), money(data.needToday))}</p>
+        <p className="nav-small">{e.compare(money(data.needToday))}</p>
       ) : (
         <Missing action={e.toNeeds} onAction={() => go("payments", { focus: "needs" })}>
           {e.noNeed}

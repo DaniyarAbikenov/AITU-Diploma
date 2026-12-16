@@ -158,7 +158,8 @@ describe("money plan on the overview and in Plan", () => {
     ];
     await open("План");
     const p = within(panel(await screen.findByText("Повседневные траты в день")));
-    expect(p.getByText(/По выпискам ≈ 7\s200 ₸, ваша потребность 5\s000 ₸/)).toBeInTheDocument();
+    expect(p.getByText(/По выпискам\. Вы указывали 5\s000 ₸/)).toBeInTheDocument();
+    expect(p.getByText(/≈ 7\s200 ₸ в день/)).toBeInTheDocument();
     expect(p.getByText(/данные есть за 16 из 19 дн/)).toBeInTheDocument();
     expect(p.getByText(/С валютных счетов 4\s500 ₸/)).toBeInTheDocument();
     expect(screen.queryByText("Темп в день")).toBeNull();

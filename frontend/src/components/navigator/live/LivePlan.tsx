@@ -112,12 +112,11 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       }
     : {
         tone: p.deficit > 0 && !waiting ? "warn" : "ok",
-        title:
-          waiting?.title ?? (p.deficit > 0 ? "Есть нехватка денег" : "Дефицита по расчёту нет"),
+        title: waiting?.title ?? (p.deficit > 0 ? "Денег не хватает" : "Денег хватает"),
         text:
           waiting?.lines[0] ??
           status?.alert ??
-          `${stale ? "Предварительный расчёт" : "Расчёт"} по ${formatDate(p.until)}. Учтены только подтверждённые данные.`,
+          `${stale ? "Предварительно, до" : "До"} ${formatDate(p.until)}.`,
         action: { label: "Открыть даты", onClick: () => go("dates") },
       };
   const title = formatMonth(month);
@@ -126,7 +125,7 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       month={title.charAt(0).toUpperCase() + title.slice(1)}
       figures={[
         {
-          label: "На текущих счетах, наличными и свободных депозитах",
+          label: "Деньги на счетах",
           value: known(plan.data?.liquid, "не посчитано"),
         },
         {
@@ -140,8 +139,9 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
           note: sourceNote(essential?.source, "нет платежей и нужд"),
         },
         {
-          label: "Можно тратить в день",
-          value: known(p?.safeDaily, "не посчитано"),
+          // the same figure as the overview: the whole day, needs included
+          label: "Лимит трат в день",
+          value: known(p?.limitDaily, "не посчитано"),
           note: p ? `до ${formatDay(p.until)}` : "нужен подтверждённый счёт с остатком",
           strong: true,
         },

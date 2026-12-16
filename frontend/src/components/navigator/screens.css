@@ -2474,3 +2474,11 @@ body > .nv-xp-spark {
     padding: 0;
   }
 }
+
+/* the four parts of the plan: two even rows on a phone, not three and a stray one */
+@media (max-width: 650px) {
+  .navigator .nav-subnav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

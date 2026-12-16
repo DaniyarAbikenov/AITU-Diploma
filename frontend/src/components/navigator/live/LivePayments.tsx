@@ -55,14 +55,12 @@ function DecisionPill({
   );
 }
 
-/** "Found in a statement": says why a proposal is here and what it does until it is confirmed. */
-function FoundNote({ r, c }: { r: Decidable; c: { found: string; foundHint: string } }) {
-  if (!r.detected || r.confirmed || r.rejected) return null;
-  return (
-    <p className="nav-small">
-      {c.found}. {c.foundHint}
-    </p>
-  );
+const waitsForDecision = (r: Decidable) => !!r.detected && !r.confirmed && !r.rejected;
+
+/** "Found in a statement": said once above the list, for all the proposals in it. */
+function FoundNote({ rows, hint }: { rows: Decidable[]; hint: (n: number) => string }) {
+  const n = rows.filter(waitsForDecision).length;
+  return n ? <p className="nav-warning">{hint(n)}</p> : null;
 }
 
 /** Confirm and "not mine" exist only for proposals; the confirm stays a visible word, the rest are icons. */
@@ -212,7 +210,6 @@ export function ObligationsPanel({
           {o.season && o.monthly ? ` · ${seasonRange(o)}` : ""}
           {o.debtLeft != null ? ` · остаток долга ${moneyIn(o.debtLeft, o.currency)}` : ""}
         </p>
-        <FoundNote r={o} c={ru.paymentIcons.obligation} />
         {o.amountEstimated && !o.confirmed && !o.rejected && (
           <p className="nav-warning">{ru.imp.topup.estimatedRow}</p>
         )}
@@ -286,6 +283,7 @@ export function ObligationsPanel({
         </button>
       }
     >
+      <FoundNote rows={active} hint={ru.paymentIcons.obligation.foundHint} />
       {active.length ? (
         <div className="nav-live-list">{active.map(row)}</div>
       ) : (
@@ -375,7 +373,7 @@ export function IncomesPanel({
         </button>
       }
     >
-      <p className="nav-small">{t.incomeHint}</p>
+      <FoundNote rows={incomes} hint={ru.paymentIcons.income.foundHint} />
       {incomes.length ? (
         <div className="nav-live-list">
           {incomes.map((i) => (
@@ -392,7 +390,6 @@ export function IncomesPanel({
                     ? ` · ${ru.season.without(offMonths(i.season).join(", "))}`
                     : ""}
                 </p>
-                <FoundNote r={i} c={ru.paymentIcons.income} />
                 <ReceiptLines source={i} max={1} />
               </div>
               <strong className="nav-positive">

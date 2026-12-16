@@ -14,16 +14,13 @@ export interface SummaryText {
   lead: string[];
   /** Ways out, one sentence; empty when nothing goes below zero. */
   fixes: string | null;
-  /** Cushion and debt load. */
-  footer: string[];
 }
 
 function paceName(s: PlanSummary, pace: Pace, o: PaceOutcome, f: Fmt): string {
-  if (pace === "fact")
-    return `Если тратить как за последние 3 месяца (около ${f.money(o.daily)} в день),`;
+  if (pace === "fact") return `Как за 3 месяца (≈ ${f.money(o.daily)} в день)`;
   return s.basis === "stated"
-    ? `По вашему плану (${f.money(o.daily)} в день)`
-    : `В вашем обычном темпе (около ${f.money(o.daily)} в день)`;
+    ? `По плану (${f.money(o.daily)} в день)`
+    : `В обычном темпе (≈ ${f.money(o.daily)} в день)`;
 }
 
 function outcomeOf(s: PlanSummary, pace: Pace): PaceOutcome | null {
@@ -31,7 +28,7 @@ function outcomeOf(s: PlanSummary, pace: Pace): PaceOutcome | null {
 }
 
 function holds(s: PlanSummary, pace: Pace, o: PaceOutcome, f: Fmt): string {
-  return `${paceName(s, pace, o, f)} денег хватает, самый низкий остаток будет около ${f.money(o.minBalance)} ${f.day(o.minDate)}.`;
+  return `${paceName(s, pace, o, f)}: денег хватает. Минимум ≈ ${f.money(o.minBalance)}, ${f.day(o.minDate)}.`;
 }
 
 function payment(p: PaceOutcome["cause"][number], f: Fmt): string {
@@ -49,7 +46,7 @@ export function summaryText(s: PlanSummary, f: Fmt): SummaryText {
     lead.push(holds(s, main, o, f));
   } else {
     lead.push(
-      `${paceName(s, main, o, f)} деньги закончатся примерно ${f.day(o.firstNegative)}` +
+      `${paceName(s, main, o, f)}: деньги закончатся примерно ${f.day(o.firstNegative)}` +
         (o.recovers
           ? `. В самой низкой точке не будет хватать около ${f.money(o.shortfall)}, потом поступления вернут остаток в плюс.`
           : ` и до конца срока в плюс не вернутся: к ${f.day(o.minDate)} минус дойдёт примерно до ${f.money(o.shortfall)}.`),
@@ -83,16 +80,10 @@ export function summaryText(s: PlanSummary, f: Fmt): SummaryText {
     if (!alt.firstNegative) lead.push(holds(s, other, alt, f));
     else if (alt.firstNegative !== o.firstNegative)
       lead.push(
-        `${paceName(s, other, alt, f)} минус наступит ${o.firstNegative && alt.firstNegative > o.firstNegative ? "позже" : "раньше"}, примерно ${f.day(alt.firstNegative)}.`,
+        `${paceName(s, other, alt, f)}: минус наступит ${o.firstNegative && alt.firstNegative > o.firstNegative ? "позже" : "раньше"}, примерно ${f.day(alt.firstNegative)}.`,
       );
   }
-  const footer: string[] = [];
-  if (s.runwayMonths != null)
-    footer.push(
-      `Если доход пропадёт, денег на счетах хватит примерно на ${String(s.runwayMonths).replace(".", ",")} мес. обязательных расходов.`,
-    );
-  if (s.dti) footer.push(`Кредиты и рассрочки забирают ${f.percent(s.dti)} дохода.`);
-  return { lead, fixes, footer };
+  return { lead, fixes };
 }
 
 /** The pace the chart opens with: the one the summary speaks of. */

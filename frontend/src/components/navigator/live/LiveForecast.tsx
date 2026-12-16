@@ -130,26 +130,25 @@ function Balance() {
           </>
         )}
       </Panel>
-      {d && (
-        <div className="nav-profile-grid">
-          <Panel title={t.riskTitle}>
-            {!risk.length ? (
-              <p className="nav-small">{t.riskEmpty}</p>
-            ) : (
-              <div className="nav-live-list">
-                {risk.map((r) => (
-                  <div key={r.date}>
-                    <span className={`nav-pill ${r.pBelowZero > 0.2 ? "off" : "warn"}`}>
-                      <DayButton date={r.date}>{formatDay(r.date)}</DayButton>
-                    </span>
-                    <p>{r.reason}</p>
-                    <p className="nav-small">{t.riskLine(formatPercent(r.pBelowZero))}</p>
-                  </div>
-                ))}
+      {risk.length > 0 && (
+        <Panel title={t.riskTitle}>
+          <div className="nav-live-list">
+            {risk.map((r) => (
+              <div key={r.date}>
+                <span className={`nav-pill ${r.pBelowZero > 0.2 ? "off" : "warn"}`}>
+                  <DayButton date={r.date}>{formatDay(r.date)}</DayButton>
+                </span>
+                <p>{r.reason}</p>
+                <p className="nav-small">{t.riskLine(formatPercent(r.pBelowZero))}</p>
               </div>
-            )}
-          </Panel>
-          <Panel title={t.paymentsTitle}>
+            ))}
+          </div>
+        </Panel>
+      )}
+      {!!d?.payments.length && (
+        <Panel>
+          <details>
+            <summary>{t.paymentsTitle(d.payments.length)}</summary>
             {d.payments.map((p, i) => (
               <div className="nav-account" key={i}>
                 <span>
@@ -159,8 +158,8 @@ function Balance() {
                 <strong>{money(-p.amount)}</strong>
               </div>
             ))}
-          </Panel>
-        </div>
+          </details>
+        </Panel>
       )}
     </>
   );
@@ -173,13 +172,14 @@ function Summary({ s }: { s: PlanSummary }) {
   const text = summaryText(s, fmt);
   return (
     <div className="nav-plan-summary" aria-label={t.summaryTitle}>
-      <p>{text.lead.join(" ")}</p>
+      {text.lead.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
       {text.fixes && (
         <p>
           <strong>{text.fixes}</strong>
         </p>
       )}
-      {!!text.footer.length && <p className="nav-small">{text.footer.join(" ")}</p>}
     </div>
   );
 }
@@ -208,23 +208,22 @@ function Resilience() {
               <span>{t.pShortfall}</span>
               <strong>{formatPercent(d.pShortfall)}</strong>
             </div>
-            <div>
-              <span>{t.runway}</span>
-              <strong>{t.runwayValue(d.runwayMonths)}</strong>
-            </div>
           </div>
-          <div className="nav-live-list">
-            {d.components.map((c) => (
-              <div className="nav-live-row" key={c.key}>
-                <div>
-                  <strong>{c.name}</strong>{" "}
-                  <span className={`nav-pill ${pill(c.status)}`}>{c.value}</span>
-                  <p className="nav-small">{c.explain}</p>
+          <details>
+            <summary>{t.parts}</summary>
+            <div className="nav-live-list">
+              {d.components.map((c) => (
+                <div className="nav-live-row" key={c.key}>
+                  <div>
+                    <strong>{c.name}</strong>{" "}
+                    <span className={`nav-pill ${pill(c.status)}`}>{c.value}</span>
+                    <p className="nav-small">{c.explain}</p>
+                  </div>
+                  {c.status !== "ok" && <p className="nav-small">→ {c.action}</p>}
                 </div>
-                <p className="nav-small">→ {c.action}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </details>
           {h.data && h.data.length > 1 && (
             <>
               <h3>{t.historyTitle}</h3>

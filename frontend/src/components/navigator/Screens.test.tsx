@@ -156,7 +156,7 @@ describe("working mode uses the same screens", () => {
   it("lists confirmed events by date without inventing a remainder", async () => {
     db.obligations[0].confirmed = true;
     await show("dates", "live");
-    await screen.findByText(/Неподтверждённые помечены и в расчёты не входят/);
+    await screen.findByText(/без повседневных трат/i);
     expect(all(".nv-dates li").length).toBeGreaterThan(0);
     expect(all(".nv-dates li").join(" ")).not.toContain("останется");
   });

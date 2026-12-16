@@ -73,6 +73,7 @@ export function MonthEndPanel() {
             </div>
           </div>
           <div className="nav-actions">
+            {f.drivers.length > 0 && <span className="nav-small">{t.versus}</span>}
             {f.drivers.map((d) => (
               <span key={d.label} className="nav-pill">
                 {d.label} {d.delta > 0 ? "+" : ""}

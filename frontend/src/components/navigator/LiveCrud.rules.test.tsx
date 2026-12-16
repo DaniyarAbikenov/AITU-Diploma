@@ -125,7 +125,8 @@ describe("payment cards: icons and decisions", () => {
   it("a payment found in a statement can be confirmed or called not mine, and says what it does meanwhile", async () => {
     await openPayments();
     const row = within(await rowOf("Yandex Plus"));
-    expect(row.getByText(/Найден по выписке/)).toBeInTheDocument();
+    // said once above the list, not on every row
+    expect(screen.getAllByText(/Нашли в выписках: \d+/).length).toBeGreaterThan(0);
     expect(row.getByRole("button", { name: "Это мой платёж" })).toBeInTheDocument();
     expect(row.getByRole("button", { name: "Не мой платёж" })).toBeInTheDocument();
   });
