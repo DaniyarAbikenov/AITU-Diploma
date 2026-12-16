@@ -69,15 +69,19 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
         "asOf": s.as_of.isoformat(),
         "liquid": None if s.liquid_minor is None else to_major(s.liquid_minor), "liquidForeign": to_major(foreign),
         "protected": to_major(s.protected_minor),
+        "liquidAccounts": _liquid_accounts(s),
         "plan": None if st is None else {
             "days": st.days, "until": st.until.isoformat(), "horizon": st.horizon, "committed": to_major(st.committed_minor),
             "needs": to_major(st.needs_minor), "safeDaily": to_major(st.safe_daily_minor),
             "deficit": to_major(st.deficit_minor),
+            # the whole daily budget (needs included) and what of it is free over the needs
+            "limitDaily": to_major(s.limit_daily_minor), "freeDaily": to_major(st.safe_daily_minor),
             "payments": [{"date": p.due.isoformat(), "name": p.name, "amount": to_major(p.amount_minor)}
                          for p in st.payments]},
         # money on the accounts as the overview shows it: the screens read these, they do not add up accounts
         "accounts": {"savings": _money(s.savings_available_minor), "total": _money(s.total_minor),
                      "onGoalAccounts": to_major(s.on_goal_accounts_minor), "frozen": to_major(s.frozen_total_minor),
+                     "reserve": _reserve(s),
                      "reserveDays": s.reserve_days(),
                      "reserveDaysWithEarly": s.reserve_days(early=True) if any(
                          s.frozen_kzt_minor(a) for a in s.usable_accounts
@@ -99,6 +103,35 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
                      "missing": aside["missing"], "items": _items(aside["items"]), "days": svc.SET_ASIDE_DAYS,
                      "hasTargets": bool(svc.targets(s))},
         "strategies": _strategies(s)}
+
+
+def _liquid_accounts(s: Snapshot) -> list[dict]:
+    """The accounts behind `liquid`, each with its available part: their tenge add up to it. A deposit that is frozen
+    whole has nothing to spend and is not listed."""
+    out = []
+    for a in s.usable_accounts:
+        if not is_liquid(a, s.goal_account_ids):
+            continue
+        kzt = s.available_kzt_minor(a)
+        if not kzt and s.frozen_kzt_minor(a):
+            continue
+        view = s.account_views[a.id]
+        out.append({"id": str(a.id), "bank": a.bank, "name": a.name, "kind": a.kind, "currency": a.currency,
+                    "amount": view.availableBalance if view.availableBalance is not None else view.currentBalance,
+                    "amountKzt": to_major(kzt)})
+    return out
+
+
+def _reserve(s: Snapshot) -> dict:
+    """The savings reserve as the overview draws it: the days are those of `Snapshot.reserve_days`, the target is the
+    reserve policy the set-aside suggestion fills (services/money_plan.targets)."""
+    savings, essential = s.savings_available_minor, s.essential_minor
+    months = s.th.targetReserveMonths
+    missing = None
+    if savings is not None and essential is not None and essential > 0:
+        missing = max(0, round(months * essential) - savings)
+    return {"days": s.reserve_days(), "savings": _money(savings), "essentialMonth": _money(essential),
+            "targetDays": round(months * 30), "missingToTarget": _money(missing)}
 
 
 def _strategies(s: Snapshot) -> dict | None:

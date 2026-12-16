@@ -417,13 +417,24 @@ class Snapshot:
         with calclog.group("safe_to_spend", note="services/safe_to_spend.compute") as g:
             if calclog.on():
                 self._log_sts_inputs()
-            st = sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
-                                 [i.day_of_month for i in self.confirmed_incomes], self.sts_monthly(), self.sts_one_off(),
-                                 self.need_on if self.needs else None)
+            st = self._sts(self.need_on if self.needs else None)
             if calclog.on():
                 self._log_sts_result(st)
             g["output"] = to_major(st.safe_daily_minor)
         return st
+
+    def _sts(self, needs) -> sts_svc.SafeToSpend:
+        return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
+                               [i.day_of_month for i in self.confirmed_incomes], self.sts_monthly(), self.sts_one_off(), needs)
+
+    @cached_property
+    def limit_daily_minor(self) -> int | None:
+        """The whole daily budget, everyday needs included: the limit's arithmetic with no needs taken off. `sts` is
+        what is left over the needs; the two are equal when no needs are stated."""
+        st = self.sts
+        if st is None:
+            return None
+        return self._sts(None).safe_daily_minor if self.needs else st.safe_daily_minor
 
     # ---- calculation log of the limit (core/calclog.py): only when a log is collected, never otherwise
     def checkpoint_source(self, a: Account) -> str:

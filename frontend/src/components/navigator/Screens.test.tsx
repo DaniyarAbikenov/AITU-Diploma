@@ -117,6 +117,8 @@ describe("working mode uses the same screens", () => {
         committed,
         needs: 0,
         safeDaily: 1000,
+        limitDaily: 1000,
+        freeDaily: 1000,
         deficit: 0,
         payments: dated.payments,
       },
@@ -137,6 +139,8 @@ describe("working mode uses the same screens", () => {
         committed: 0,
         needs: 0,
         safeDaily: 1,
+        limitDaily: 1,
+        freeDaily: 1,
         deficit: 0,
       },
     );

@@ -333,13 +333,24 @@ export interface DailyNeed { id: string; name: string; amount: number; period: "
   perDay: number; perMonth: number }
 export type DailyNeedIn = Pick<DailyNeed, "name" | "amount" | "period"> & { coveredBy?: string | null };
 /** One server calculation for the overview; null = not computed because an input is unknown. */
+export interface LiquidAccount {
+  id: string; bank: string; name: string; kind: AccountKind | null; currency: string; amount: number; amountKzt: number;
+}
+/** The savings reserve: how many days the savings cover the essential expenses of a month with no income. */
+export interface Reserve {
+  days: number | null; savings: number | null; essentialMonth: number | null; targetDays: number; missingToTarget: number | null;
+}
 export interface MoneyPlan {
   asOf: string; liquid: number | null; liquidForeign: number; protected: number;
   plan: { days: number; until: string; horizon: "income" | "month-end"; committed: number; needs: number; safeDaily: number; deficit: number;
+    /** The whole daily budget, everyday needs included; `freeDaily` (= `safeDaily`) is what is left over the needs. */
+    limitDaily: number; freeDaily: number;
     /** The confirmed payments inside the horizon, by date: they add up to `committed`. */
     payments?: { date: string; name: string; amount: number }[] } | null;
+  /** The accounts behind `liquid`: the available part of each, their tenge add up to it. */
+  liquidAccounts: LiquidAccount[];
   /** Money of the accounts as the overview shows it (the server counts it; null = nothing to count). */
-  accounts: { savings: number | null; total: number | null; onGoalAccounts: number; frozen: number; reserveDays: number | null; reserveDaysWithEarly: number | null };
+  accounts: { reserve: Reserve; savings: number | null; total: number | null; onGoalAccounts: number; frozen: number; reserveDays: number | null; reserveDaysWithEarly: number | null };
   /** Forecast money inside the limit's horizon that is not confirmed; `deficit` is the shortage if it arrived.
    * Used for wording only: `plan` never counts it. "due" is a confirmed payout of today or the last days with no
    * income operation yet. */
