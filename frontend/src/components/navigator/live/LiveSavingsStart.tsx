@@ -114,7 +114,12 @@ export function LiveSavingsStart({ go, notify }: LiveProps) {
           <ul className="sv-done">
             {d.done.map((x) => (
               <li key={x.id}>
-                ✓ {x.kind === "subs" ? t.doneSubs : x.kind === "weekly" ? t.doneWeekly : x.name}
+                ✓{" "}
+                {x.kind === "subs"
+                  ? t.doneSubs
+                  : x.kind === "weekly"
+                    ? t.doneWeekly
+                    : t.doneLimit(x.name ?? "")}
               </li>
             ))}
             {d.weekly && (
@@ -138,7 +143,7 @@ export function LiveSavingsStart({ go, notify }: LiveProps) {
                 <li key={w.key} className="sv-win">
                   <p>
                     <strong>{w.name}</strong>
-                    <span>{t.monthly(money(w.monthly))}</span>
+                    <span>{money(w.monthly)}</span>
                   </p>
                   <div className="sv-choice" role="group" aria-label={w.name}>
                     {(["keep", "cancel"] as const).map((c) => (
@@ -151,18 +156,18 @@ export function LiveSavingsStart({ go, notify }: LiveProps) {
                         {t[c]}
                       </button>
                     ))}
+                    {w.decision === null && (
+                      <button
+                        type="button"
+                        className="sv-not"
+                        onClick={() => act.mutate(() => api.savingsSubscription(w.key, "not"))}
+                      >
+                        {t.notSub}
+                      </button>
+                    )}
                   </div>
                   {w.stillCharged && <p className="sv-ask">{t.stillCharged}</p>}
                   {w.decision === "cancel" && !w.stillCharged && <small>{t.howTo}</small>}
-                  {w.decision === null && (
-                    <button
-                      type="button"
-                      className="nav-text-button"
-                      onClick={() => act.mutate(() => api.savingsSubscription(w.key, "not"))}
-                    >
-                      {t.notSub}
-                    </button>
-                  )}
                 </li>
               ))}
             </ul>
@@ -216,7 +221,18 @@ export function LiveSavingsStart({ go, notify }: LiveProps) {
                   ))}
             </ul>
             {tab === "places" && d.places.length === 0 && <p className="nav-small">{t.noPlaces}</p>}
-            {tab === "places" && share > 0 && <p className="nav-small">{t.uncovered(share)}</p>}
+            {tab === "places" && share > 0 && (
+              <p className="nav-small sv-uncovered">
+                {t.uncovered(share)}
+                <button
+                  type="button"
+                  className="nav-text-button"
+                  onClick={() => setTab("categories")}
+                >
+                  {t.showCategories}
+                </button>
+              </p>
+            )}
           </section>
         )}
         <button
@@ -260,24 +276,27 @@ function StepCard({
   onSkip: () => void;
 }) {
   const sum = money(step.amount ?? 0);
+  // a place names itself: its visits and sum stand in the list below, once
   const [title, text, cta] =
     step.kind === "place"
-      ? [t.placeTitle(step.name ?? ""), t.placeText(step.visits ?? 0, sum), t.setLimit]
+      ? [t.placeTitle(step.name ?? ""), null, t.setLimit]
       : step.kind === "subs"
-        ? [t.subsTitle, t.subsText(step.visits ?? 0, sum), t.sortSubs]
+        ? [t.subsTitle, t.subsText(sum), t.sortSubs]
         : step.kind === "group"
           ? [t.groupTitle(step.name ?? ""), t.groupText(sum), t.setLimit]
           : [t.weeklyTitle, t.weeklyText, t.turnOn];
   return (
     <section className="sv-step">
-      <div className="sv-dots" aria-hidden="true">
+      <div className="sv-dots" role="img" aria-label={t.stepOf(step.index, step.total)}>
         {Array.from({ length: step.total }, (_, i) => (
           <i key={i} className={i < step.index - 1 ? "done" : i === step.index - 1 ? "now" : ""} />
         ))}
       </div>
-      <small>{t.step(step.index, step.total, step.xp)}</small>
-      <h2>{title}</h2>
-      <p>{text}</p>
+      <div className="sv-step-head">
+        <h2>{title}</h2>
+        <small>+{step.xp} XP</small>
+      </div>
+      {text && <p>{text}</p>}
       <div className="sv-actions">
         <button type="button" className="nav-primary" disabled={busy} onClick={onDo}>
           {cta}

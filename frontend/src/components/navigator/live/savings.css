@@ -17,6 +17,10 @@
     gap: 32px;
     max-width: none;
   }
+  /* the first heading of the right column stands level with the one inside the filled block on the left */
+  .navigator .sv > .sv-col + .sv-col {
+    padding-top: 16px;
+  }
 }
 .navigator .sv h2 {
   margin: 0;
@@ -37,7 +41,8 @@
   margin: 0;
 }
 .navigator .sv-hero strong {
-  font-size: 36px;
+  white-space: nowrap;
+  font-size: min(36px, 11vw);
   font-variant-numeric: tabular-nums;
 }
 .navigator .sv-step {
@@ -109,15 +114,23 @@
   padding: 8px 0;
 }
 .navigator .sv-win p {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
   margin: 0;
   min-width: 0;
 }
 .navigator .sv-win > small,
-.navigator .sv-win > .sv-ask,
-.navigator .sv-win > .nav-text-button {
+.navigator .sv-win > .sv-ask {
   grid-column: 1 / -1;
   justify-self: start;
+}
+.navigator .sv-choice button.sv-not {
+  padding: 0 4px;
+  font-size: 13px;
+  background: none;
+  color: var(--nv-muted);
 }
 .navigator .sv-ask {
   color: var(--nv-warn-ink);
@@ -236,4 +249,59 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
+}
+.navigator .sv-step-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.navigator .sv-step-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.navigator .sv-step-head small {
+  white-space: nowrap;
+  font-weight: 700;
+}
+.navigator .sv-uncovered .nav-text-button {
+  min-height: 44px;
+}
+.navigator .sv-uncovered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin: 0;
+}
+/* large text: the choice goes under the name instead of squeezing it */
+@media (max-width: 480px) {
+  .navigator .sv-win {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .navigator .sv-choice button {
+    flex: 1;
+  }
+  .navigator .sv-choice button.sv-not {
+    flex: 0 0 auto;
+  }
+}
+/* large text: nothing widens the screen, words and buttons wrap */
+.navigator .sv-hero,
+.navigator .sv-step,
+.navigator .sv-block,
+.navigator .sv-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.navigator .sv {
+  overflow-wrap: anywhere;
+}
+.navigator .sv button {
+  min-width: 0;
+  white-space: normal;
+}
+.navigator .sv-row-head,
+.navigator .sv-choice,
+.navigator .sv-step-head {
+  flex-wrap: wrap;
 }
