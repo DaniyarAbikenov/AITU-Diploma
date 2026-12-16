@@ -968,7 +968,8 @@ export interface SmartCard {
 }
 
 /** The notification centre (GET /notifications): facts only, the words are lib/notifications.ts. */
-export type NotificationKind = "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import" | "gap_ahead";
+export type NotificationKind =
+  "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import" | "gap_ahead";
 export interface AppNotification {
   id: string;
   kind: NotificationKind;
@@ -980,7 +981,73 @@ export interface AppNotification {
   read: boolean;
   facts: Record<string, unknown>;
 }
-export interface Notifications { items: AppNotification[]; unread: number }
+export interface Notifications {
+  items: AppNotification[];
+  unread: number;
+}
+
+/** The savings stream of the notification centre (GET /assistant/messages). */
+export type FeedKind = "payday_plan" | "milestone" | "funded" | "missed" | "no_income";
+export interface FeedMessage {
+  id: string;
+  kind: FeedKind;
+  level: "danger" | "warn" | "info";
+  facts: Record<string, unknown>;
+  status: "unread" | "read" | "acted";
+  createdAt: string;
+}
+export interface Feed {
+  enabled: boolean;
+  items: FeedMessage[];
+  unread: number;
+}
+export type FeedAction = "read" | "saved" | "later" | "off" | "dismiss";
+
+export interface PaydayHeavy {
+  plannedId: string;
+  name: string;
+  due: string;
+  total: number;
+  saved: number;
+  left: number;
+  payouts: number;
+  amount: number;
+  asked: number;
+  status: "full" | "partial" | "none";
+}
+export interface PaydayVariant {
+  sharePct: number;
+  saved: number;
+  living: number;
+  perDay: number;
+  goals: { goalId: string; name: string; amount: number }[];
+}
+export type PaydayVariantName = "careful" | "usual" | "active";
+/** «План на зарплату» (GET /assistant/plan): the money fields come with status ready and gap only. */
+export interface PaydayPlan {
+  status: "ready" | "gap" | "no_payout" | "no_needs" | "no_limit" | "off";
+  applied: boolean;
+  payout?: { date: string; amount: number } | null;
+  available?: number | null;
+  mandatory?: number | null;
+  needs?: number | null;
+  cushion?: number | null;
+  free?: number | null;
+  shortfall?: number | null;
+  until?: string | null;
+  days?: number | null;
+  share?: {
+    pct: number;
+    reason: "history" | "stretch" | "cut" | "default";
+    periods: number;
+  } | null;
+  heavy: PaydayHeavy[];
+  variants: Partial<Record<PaydayVariantName, PaydayVariant>>;
+}
+export interface PaydayApply {
+  lines: { type: "planned" | "goal"; id: number; amount: number }[];
+  suggested: number;
+}
 
 export interface InsightSettings {
   thresholds: {

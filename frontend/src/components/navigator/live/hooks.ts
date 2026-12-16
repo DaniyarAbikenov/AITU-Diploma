@@ -16,6 +16,8 @@ const MONEY_KEYS = [
   "loans",
   "smart",
   "notifications", // the bell: a payment marked paid or a category set leaves the list at once
+  "feed", // the savings stream and the payday plan follow the same money
+  "paydayPlan",
   "insightSettings",
   "insights",
   "calendar",

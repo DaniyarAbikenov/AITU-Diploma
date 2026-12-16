@@ -88,6 +88,29 @@ export function InsightSettingsPanel({ notify }: { notify: (m: string) => void }
         </button>
         <FormError error={save.error} />
       </form>
+      <SavingsSwitch />
     </Panel>
+  );
+}
+
+/** The person's own switch of the savings reminders and the payday plan. */
+function SavingsSwitch() {
+  const feed = useQuery(q.feed);
+  const set = useWrite(api.setNudges, () => {});
+  if (!feed.data) return null;
+  return (
+    <>
+      <h3>{ru.nudges.enabledTitle}</h3>
+      <label className="nav-checkbox">
+        <input
+          type="checkbox"
+          checked={set.isPending ? set.variables : feed.data.enabled}
+          disabled={set.isPending}
+          onChange={(e) => set.mutate(e.target.checked)}
+        />
+        {ru.nudges.enabled}
+      </label>
+      <FormError error={set.error} />
+    </>
   );
 }

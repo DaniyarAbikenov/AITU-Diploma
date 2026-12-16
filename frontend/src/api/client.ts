@@ -617,6 +617,28 @@ export const api = {
       () => ({ items: [], unread: 0 }),
       body("POST", { ids: ids ?? null }),
     ),
+  feed: () => call<T.Feed>("/assistant/messages", () => ({ enabled: false, items: [], unread: 0 })),
+  feedAction: (id: string, action: T.FeedAction, extra?: { plannedId?: number; amount?: number }) =>
+    call<T.Feed>(
+      `/assistant/messages/${id}/actions`,
+      () => ({ enabled: false, items: [], unread: 0 }),
+      body("POST", { action, ...extra }),
+    ),
+  setNudges: (enabled: boolean) =>
+    call<T.Feed>(
+      "/assistant/nudges",
+      () => ({ enabled: false, items: [], unread: 0 }),
+      body("PUT", { enabled }),
+    ),
+  paydayPlan: () =>
+    call<T.PaydayPlan>("/assistant/plan", () => ({
+      status: "off",
+      applied: false,
+      heavy: [],
+      variants: {},
+    })),
+  applyPaydayPlan: (plan: T.PaydayApply) =>
+    call<{ ok: boolean }>("/assistant/plan/apply", () => ({ ok: true }), body("POST", plan)),
   smartInsights: (surface: "dashboard" | "calendar" | "all" = "dashboard") =>
     call<T.SmartCard[]>(`/insights/smart?surface=${surface}`, () => m.db.smart),
   hideSmart: (key: string) =>
@@ -980,6 +1002,12 @@ export const q = {
     queryFn: api.notifications,
     refetchInterval: 5 * 60 * 1000,
   }),
+  feed: queryOptions({
+    queryKey: ["feed"],
+    queryFn: api.feed,
+    refetchInterval: 5 * 60 * 1000,
+  }),
+  paydayPlan: queryOptions({ queryKey: ["paydayPlan"], queryFn: api.paydayPlan }),
   smartInsights: (surface: "dashboard" | "calendar" | "all" = "dashboard") =>
     queryOptions({ queryKey: ["smart", surface], queryFn: () => api.smartInsights(surface) }),
   planned: queryOptions({ queryKey: ["planned"], queryFn: api.planned }),

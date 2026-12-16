@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import type { Notifications } from "@/api/types";
+import type { Feed, Notifications } from "@/api/types";
 import { NotificationBell } from "./NotificationBell";
 
 afterEach(() => {
@@ -43,11 +43,12 @@ const data: Notifications = {
   ],
 };
 
-const show = (list: Notifications = data) => {
+const show = (list: Notifications = data, feed: Feed = { enabled: true, items: [], unread: 0 }) => {
   const qc = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
   qc.setQueryData(["notifications"], list);
+  qc.setQueryData(["feed"], feed);
   const go = vi.fn();
   render(
     <QueryClientProvider client={qc}>
@@ -58,19 +59,55 @@ const show = (list: Notifications = data) => {
 };
 
 describe("NotificationBell", () => {
-  it("shows the unread count and lists the notifications", () => {
+  const thread = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("shows the unread count and lists the notifications by stream", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "Уведомления, непрочитанных: 2" }));
+    // the first stream with something unread is open
     expect(screen.getByText("Не нашли оплату «Кредит»")).toBeInTheDocument();
+    expect(screen.queryByText("Загружена выписка Kaspi Bank")).not.toBeInTheDocument();
+    thread(/^Данные/);
     expect(screen.getByText("4 операции ждут категорию")).toBeInTheDocument();
     expect(screen.getByText("Загружена выписка Kaspi Bank")).toBeInTheDocument();
-    expect(screen.getAllByText("новое")).toHaveLength(2);
+    thread(/^Накопления/);
+    expect(screen.getByText(/Здесь появятся напоминания о крупных платежах/)).toBeInTheDocument();
+  });
+
+  it("counts the savings stream and records a contribution", async () => {
+    const act = vi
+      .spyOn(api, "feedAction")
+      .mockResolvedValue({ enabled: true, items: [], unread: 0 });
+    show(
+      { items: [], unread: 0 },
+      {
+        enabled: true,
+        unread: 1,
+        items: [
+          {
+            id: "7",
+            kind: "milestone",
+            level: "warn",
+            status: "unread",
+            createdAt: "2026-12-16",
+            facts: { plannedId: "3", name: "Налог", days: 12, left: 100000, total: 100000 },
+          },
+        ],
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Уведомления, непрочитанных: 1" }));
+    expect(screen.getByText("До платежа «Налог» 12 дней")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Отложил 100/ }));
+    await waitFor(() =>
+      expect(act).toHaveBeenCalledWith("7", "saved", { plannedId: 3, amount: 100000 }),
+    );
   });
 
   it("opens the screen of a notification and marks it read", async () => {
     const read = vi.spyOn(api, "readNotifications").mockResolvedValue({ ...data, unread: 1 });
     const { go } = show();
     fireEvent.click(screen.getByRole("button", { name: /Уведомления/ }));
+    thread(/^Данные/);
     fireEvent.click(screen.getByRole("button", { name: "Проверить" }));
     expect(go).toHaveBeenCalledWith("transactions", { review: "1", focus: "review" });
     await waitFor(() => expect(read).toHaveBeenCalledWith(["review:90"]));
@@ -98,6 +135,6 @@ describe("NotificationBell", () => {
   it("says when there is nothing", () => {
     show({ items: [], unread: 0 });
     fireEvent.click(screen.getByRole("button", { name: "Уведомления" }));
-    expect(screen.getByText(/Пока ничего нового/)).toBeInTheDocument();
+    expect(screen.getByText(/Платежей на ближайшие дни и предупреждений нет/)).toBeInTheDocument();
   });
 });

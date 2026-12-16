@@ -206,7 +206,6 @@
   border-top: 1px solid var(--nv-line);
 }
 
-
 .navigator .nav-bar,
 .navigator .nav-back {
   display: none;
@@ -578,4 +577,47 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* Streams of the notification centre, a savings message and the payday plan window. */
+.navigator.nav-notifications .nv-switch,
+.navigator.nav-payday .nv-switch,
+.navigator .nav-payday .nv-switch {
+  display: flex;
+  flex-wrap: wrap;
+}
+.navigator.nav-notifications .nv-switch button,
+.navigator .nav-payday .nv-switch button {
+  flex: 1 1 auto;
+  padding: 0 10px;
+}
+.nav-thread-count {
+  margin-left: 6px;
+  color: var(--nv-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nav-feed > .nav-actions,
+.nav-feed > form {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.nav-payday-rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.nav-payday-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nav-payday-rows dt {
+  color: var(--nv-muted);
+}
+.nav-payday-rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

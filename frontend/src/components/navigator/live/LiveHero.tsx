@@ -12,6 +12,7 @@ import { AccountsFact, FreeFact, NeedsFact, PaymentsFact, ProtectedFact } from "
 import { addDays } from "@/lib/safe-to-spend";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { incomeStatus } from "./income-status";
+import { PaydayPlanButton } from "./PaydayPlan";
 import { Missing } from "./common";
 import { NumberRef } from "../explain/NumberRef";
 import { SpendStrategy } from "./SpendStrategy";
@@ -213,6 +214,7 @@ export function LiveHero(props: LiveProps) {
           }}
         />
       </FactSheet>
+      <PaydayPlanButton notify={props.notify} />
       {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
       {confirming && status.action === "receive" && (
         <ReceiveIncomeDialog

@@ -12,6 +12,9 @@ import {
 } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
 import { badgeText, dayWords, notificationWords } from "@/lib/notifications";
+import { THREADS, threadOf, type Thread } from "@/lib/savings-feed";
+import { FeedCard } from "./FeedCard";
+import { PaydayPlanDialog } from "./PaydayPlan";
 import type { Tab } from "../model";
 import { parseTarget } from "../url-state";
 import { cardTab } from "../card-tab";
@@ -38,9 +41,29 @@ export function NotificationBell({
 }) {
   const qc = useQueryClient();
   const list = useQuery(q.notifications);
+  const feed = useQuery(q.feed);
   const [open, setOpen] = useState(false);
-  const unread = list.data?.unread ?? 0;
-  const items = list.data?.items ?? [];
+  const [picked, setPicked] = useState<Thread | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
+  const all = list.data?.items ?? [];
+  const messages = feed.data?.items ?? [];
+  const inThread = (th: Thread) => all.filter((n) => threadOf(n) === th);
+  const unreadIn = (th: Thread) =>
+    th === "savings" ? (feed.data?.unread ?? 0) : inThread(th).filter((n) => !n.read).length;
+  const unread = (list.data?.unread ?? 0) + (feed.data?.unread ?? 0);
+  const thread =
+    picked ?? THREADS.find((th) => unreadIn(th) > 0) ?? (messages.length ? "savings" : "payments");
+  const items = thread === "savings" ? [] : inThread(thread);
+  const empty = thread === "savings" ? messages.length === 0 : items.length === 0;
+  const readAll = async () => {
+    await read();
+    for (const m of messages.filter((x) => x.status === "unread"))
+      try {
+        qc.setQueryData(["feed"], await api.feedAction(m.id, "read"));
+      } catch {
+        /* stays unread */
+      }
+  };
   const read = async (ids?: string[]) => {
     try {
       qc.setQueryData<Notifications>(["notifications"], await api.readNotifications(ids));
@@ -78,44 +101,73 @@ export function NotificationBell({
             <DialogTitle>{t.title}</DialogTitle>
             <DialogDescription>{t.lead}</DialogDescription>
           </DialogHeader>
-          {items.length === 0 ? (
-            <p className="nav-small">{t.empty}</p>
+          <div className="nv-switch" role="group" aria-label={t.threadsLabel}>
+            {THREADS.map((th) => (
+              <button
+                key={th}
+                type="button"
+                aria-pressed={th === thread}
+                onClick={() => setPicked(th)}
+              >
+                {t.threads[th]}
+                {unreadIn(th) > 0 && <span className="nav-thread-count">{unreadIn(th)}</span>}
+              </button>
+            ))}
+          </div>
+          {unread > 0 && (
+            <div className="nav-actions">
+              <button type="button" className="nav-text-button" onClick={() => void readAll()}>
+                {t.readAll}
+              </button>
+            </div>
+          )}
+          {empty ? (
+            <p className="nav-small">{t.threadEmpty[thread]}</p>
+          ) : thread === "savings" ? (
+            <ul className="nav-notification-list">
+              {messages.map((m) => (
+                <FeedCard
+                  key={m.id}
+                  message={m}
+                  onPlan={() => {
+                    setOpen(false);
+                    setPlanOpen(true);
+                  }}
+                  onPayment={(id) => {
+                    setOpen(false);
+                    go("payments", { focus: id ? `planned-${id}` : "obligations" });
+                  }}
+                />
+              ))}
+            </ul>
           ) : (
-            <>
-              {unread > 0 && (
-                <div className="nav-actions">
-                  <button type="button" className="nav-text-button" onClick={() => void read()}>
-                    {t.readAll}
-                  </button>
-                </div>
-              )}
-              <ul className="nav-notification-list">
-                {items.map((n) => {
-                  const w = notificationWords(n);
-                  return (
-                    <li
-                      key={n.id}
-                      className={`nav-notification nav-notification-${n.level}${n.read ? "" : " unread"}`}
-                    >
-                      <div>
-                        <strong>{w.title}</strong>
-                        {!n.read && <span className="nav-pill warn">{t.unreadMark}</span>}
-                        {w.text && <p className="nav-small">{w.text}</p>}
-                        {DATED.has(n.kind) && (
-                          <small className="nav-notification-date">{dayWords(n.date)}</small>
-                        )}
-                      </div>
-                      <button type="button" className="nav-secondary" onClick={() => openItem(n)}>
-                        {w.action}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+            <ul className="nav-notification-list">
+              {items.map((n) => {
+                const w = notificationWords(n);
+                return (
+                  <li
+                    key={n.id}
+                    className={`nav-notification nav-notification-${n.level}${n.read ? "" : " unread"}`}
+                  >
+                    <div>
+                      <strong>{w.title}</strong>
+                      {!n.read && <span className="nav-pill warn">{t.unreadMark}</span>}
+                      {w.text && <p className="nav-small">{w.text}</p>}
+                      {DATED.has(n.kind) && (
+                        <small className="nav-notification-date">{dayWords(n.date)}</small>
+                      )}
+                    </div>
+                    <button type="button" className="nav-secondary" onClick={() => openItem(n)}>
+                      {w.action}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </DialogContent>
       </Dialog>
+      <PaydayPlanDialog open={planOpen} onClose={() => setPlanOpen(false)} />
     </>
   );
 }
