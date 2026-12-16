@@ -773,7 +773,7 @@
    "createdAt": "string",
    "facts": "object",
    "id": "string",
-   "kind": "enum(funded,milestone,missed,no_income,payday_plan)",
+   "kind": "enum(milestone,missed,no_income,payday_plan)",
    "level": "string",
    "status": "string"
   },

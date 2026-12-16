@@ -188,13 +188,15 @@ describe("Navigator modes (FR-01)", () => {
           asOf: "2026-10-19",
           kbVersion: "1.0.0",
           entryVersion: "1.0.0",
+          how: ["Не хватает двух полей"],
         },
       },
     ];
     await signIn();
     show();
     expect(await screen.findByText(/Заполнено 2 из 4/)).toBeInTheDocument();
-    expect(screen.getByText(/q = count\(known requiredFields\)/)).toBeInTheDocument();
+    expect(screen.getByText("Не хватает двух полей")).toBeInTheDocument();
+    expect(screen.queryByText(/q = count/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Скрыть" }));
     await waitFor(() => expect(screen.queryByText(/Заполнено 2 из 4/)).toBeNull());
     db.smart = [];

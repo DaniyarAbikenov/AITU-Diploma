@@ -218,7 +218,7 @@ def pair(client):
             db.add(imp)
             db.commit()
             x["imp"] = str(imp.id)
-            note = AssistantMessage(user_id=owner, kind="funded", dedupe_key="test", facts={"name": f"MARK-{who}"})
+            note = AssistantMessage(user_id=owner, kind="missed", dedupe_key="test", facts={"name": f"MARK-{who}"})
             db.add(note)
             db.commit()
             x["msg"] = str(note.id)

@@ -90,14 +90,21 @@ describe("NotificationBell", () => {
             level: "warn",
             status: "unread",
             createdAt: "2026-12-16",
-            facts: { plannedId: "3", name: "Налог", days: 12, left: 100000, total: 100000 },
+            facts: {
+              plannedId: "3",
+              name: "Налог",
+              days: 12,
+              left: 100000,
+              total: 100000,
+              step: 100000,
+            },
           },
         ],
       },
     );
     fireEvent.click(screen.getByRole("button", { name: "Уведомления, непрочитанных: 1" }));
     expect(screen.getByText("До платежа «Налог» 12 дней")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Отложил 100/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Отложить 100/ }));
     await waitFor(() =>
       expect(act).toHaveBeenCalledWith("7", "saved", { plannedId: 3, amount: 100000 }),
     );
@@ -116,6 +123,14 @@ describe("NotificationBell", () => {
         screen.getByRole("button", { name: "Уведомления, непрочитанных: 1", hidden: true }),
       ).toBeInTheDocument(),
     );
+  });
+
+  it("marks one notification read and keeps the rest", async () => {
+    const read = vi.spyOn(api, "readNotifications").mockResolvedValue({ ...data, unread: 1 });
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /Уведомления/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Прочитано" }));
+    await waitFor(() => expect(read).toHaveBeenCalledWith(["late:ob7:2026-12"]));
   });
 
   it("marks everything read at once", async () => {

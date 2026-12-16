@@ -13507,7 +13507,7 @@
     {
       "id": "K181",
       "version": "1.0.0",
-      "title": "Остаток до первой части зарплаты",
+      "title": "Не хватит до зарплаты",
       "topic": "Календарь и исполнение плана",
       "module": "calendar",
       "entry_type": "financial_insight",
@@ -13541,12 +13541,12 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "До первой выплаты следующего периода нужно сохранить деньги на ранние платежи.",
+        "base_text": "",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Подготовить переходящий остаток",
+        "label": "Открыть план",
         "intent": "review_scenario",
         "target_module": "calendar",
         "requires_user_choice": true,
@@ -13581,7 +13581,7 @@
     {
       "id": "K182",
       "version": "1.0.0",
-      "title": "Нехватка между двумя выплатами",
+      "title": "Не хватит до следующей выплаты",
       "topic": "Календарь и исполнение плана",
       "module": "calendar",
       "entry_type": "financial_insight",
@@ -13615,12 +13615,12 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "После первой выплаты денег не хватает до второй при текущем плане расходов.",
+        "base_text": "",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Пересмотреть промежуток между выплатами",
+        "label": "Открыть план",
         "intent": "review_scenario",
         "target_module": "calendar",
         "requires_user_choice": true,

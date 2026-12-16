@@ -65,14 +65,16 @@ def _wanted(db: Session, u: User, s: Snapshot) -> list[dict]:
                         "planned_id": int(heavy[0]["plannedId"]) if heavy else None})
     income = payday_plan.monthly_income(s)
     milestones = sorted(nudges.var(db, "nudge.milestones_days"))
+    days = [i.day_of_month for i in s.confirmed_incomes]
     for h in payday_plan.heavy_payments(s, today - timedelta(days=1)):
         p, left = h["payment"], (h["due"] - today).days
         base = {"plannedId": str(p.id), "name": h["name"], "due": h["due"].isoformat(), "total": to_major(h["owed"]),
                 "saved": to_major(h["saved"]), "left": to_major(h["left"])}
         if h["left"] == 0:
-            out.append({"key": f"funded:{p.id}:{h['due']}", "kind": "funded", "level": "info", "facts": base,
-                        "planned_id": p.id})
-        elif (step := next((m for m in milestones if left <= m), None)) is not None:
+            continue  # put together already: nothing to do, nothing to say
+        payouts = nudges.payouts_until(today, days, h["due"])
+        base["step"] = to_major(min(h["left"], nudges.round_up(-(-h["left"] // payouts))))
+        if (step := next((m for m in milestones if left <= m), None)) is not None:
             out.append({"key": f"milestone:{p.id}:{h['due']}:{step}", "kind": "milestone", "level": "warn",
                         "facts": {**base, "days": left}, "planned_id": p.id})
         if income is None:

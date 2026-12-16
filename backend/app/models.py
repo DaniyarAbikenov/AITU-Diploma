@@ -853,7 +853,7 @@ class AssistantMessage(Base):
     __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="uq_assistant_key"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    kind: Mapped[str] = mapped_column(String(20))  # payday_plan | milestone | funded | missed | no_income
+    kind: Mapped[str] = mapped_column(String(20))  # payday_plan | milestone | missed | no_income
     dedupe_key: Mapped[str] = mapped_column(String(80))
     level: Mapped[str] = mapped_column(String(10), default="info")
     facts: Mapped[dict] = mapped_column(JSON)

@@ -2,6 +2,10 @@
 Today is 2026-10-20 (APP_AS_OF in conftest)."""
 import uuid
 
+from sqlalchemy import select
+
+from app.core.db import SessionLocal
+from app.models import ImportBatch, User
 from tests.conftest import API
 
 
@@ -82,9 +86,13 @@ def test_planned_expense_due_soon(client):
 
 def test_import_review_and_read_state(client):
     h = _user(client, synthetic=True)
+    # an upload that went well asks for nothing
+    assert "import" not in {i["kind"] for i in _get(client, h)["items"]}
+    with SessionLocal() as db:
+        owner = db.scalar(select(User).where(User.email == h["X-Test-Email"]))
+        db.scalar(select(ImportBatch).where(ImportBatch.user_id == owner.id)).skipped = 2
+        db.commit()
     data = _get(client, h)
-    kinds = {i["kind"] for i in data["items"]}
-    assert "import" in kinds
     imp = next(i for i in data["items"] if i["kind"] == "import")
     assert imp["target"] == "transactions#imports" and imp["facts"]["bank"] == "Kaspi Bank" and imp["facts"]["parsed"] > 0
     assert data["unread"] == len(data["items"]) > 0

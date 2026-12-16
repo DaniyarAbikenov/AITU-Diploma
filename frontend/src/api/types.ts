@@ -964,6 +964,7 @@ export interface SmartCard {
     kbVersion: string;
     entryVersion: string;
     status?: string;
+    how?: string[];
   };
 }
 
@@ -987,7 +988,7 @@ export interface Notifications {
 }
 
 /** The savings stream of the notification centre (GET /assistant/messages). */
-export type FeedKind = "payday_plan" | "milestone" | "funded" | "missed" | "no_income";
+export type FeedKind = "payday_plan" | "milestone" | "missed" | "no_income";
 export interface FeedMessage {
   id: string;
   kind: FeedKind;

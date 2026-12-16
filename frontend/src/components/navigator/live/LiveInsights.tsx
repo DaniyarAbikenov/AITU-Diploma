@@ -190,19 +190,14 @@ export function SmartCardView({
             {s.hide}
           </button>
         </div>
-        <details className="nav-small">
-          <summary>{s.why}</summary>
-          <p>
-            {s.formula}: <code>{card.why.formula}</code>
-          </p>
-          <p>
-            {s.inputs}: <code>{JSON.stringify(card.why.inputs)}</code>
-          </p>
-          <p>{s.dataDate(card.why.asOf)}</p>
-          <p>{s.version(card.why.kbVersion, card.why.entryVersion, card.entryId)}</p>
-          <p>{s.draft}</p>
-          <p>{s.noAuto}</p>
-        </details>
+        {!!card.why.how?.length && (
+          <details className="nav-small">
+            <summary>{ru.notifications.how}</summary>
+            {card.why.how.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </details>
+        )}
       </div>
     </article>
   );

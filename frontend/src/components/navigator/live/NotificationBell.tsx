@@ -1,15 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { AppNotification, Notifications } from "@/api/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ru } from "@/i18n/ru";
 import { badgeText, dayWords, notificationWords } from "@/lib/notifications";
 import { THREADS, threadOf, type Thread } from "@/lib/savings-feed";
@@ -96,10 +90,12 @@ export function NotificationBell({
         )}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="navigator nav-dialog nav-notifications">
+        <DialogContent
+          className="navigator nav-dialog nav-notifications"
+          aria-describedby={undefined}
+        >
           <DialogHeader>
             <DialogTitle>{t.title}</DialogTitle>
-            <DialogDescription>{t.lead}</DialogDescription>
           </DialogHeader>
           <div className="nv-switch" role="group" aria-label={t.threadsLabel}>
             {THREADS.map((th) => (
@@ -153,13 +149,32 @@ export function NotificationBell({
                       <strong>{w.title}</strong>
                       {!n.read && <span className="nav-pill warn">{t.unreadMark}</span>}
                       {w.text && <p className="nav-small">{w.text}</p>}
+                      {Array.isArray(n.facts.how) && n.facts.how.length > 0 && (
+                        <details className="nav-small">
+                          <summary>{t.how}</summary>
+                          {(n.facts.how as string[]).map((line) => (
+                            <p key={line}>{line}</p>
+                          ))}
+                        </details>
+                      )}
                       {DATED.has(n.kind) && (
                         <small className="nav-notification-date">{dayWords(n.date)}</small>
                       )}
                     </div>
-                    <button type="button" className="nav-secondary" onClick={() => openItem(n)}>
-                      {w.action}
-                    </button>
+                    <div className="nav-notification-actions">
+                      <button type="button" className="nav-secondary" onClick={() => openItem(n)}>
+                        {w.action}
+                      </button>
+                      {!n.read && (
+                        <button
+                          type="button"
+                          className="nav-text-button"
+                          onClick={() => void read([n.id])}
+                        >
+                          <Check size={14} aria-hidden="true" /> {t.markRead}
+                        </button>
+                      )}
+                    </div>
                   </li>
                 );
               })}

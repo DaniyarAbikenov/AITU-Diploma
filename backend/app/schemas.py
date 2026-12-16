@@ -1618,7 +1618,7 @@ class AssistantAnswerOut(BaseModel):
 # ---- proactive savings: the stream of the notification centre and the payday plan
 class MessageOut(BaseModel):
     id: str
-    kind: Literal["payday_plan", "milestone", "funded", "missed", "no_income"]
+    kind: Literal["payday_plan", "milestone", "missed", "no_income"]
     level: str
     facts: dict
     status: str

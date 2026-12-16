@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
+from app.services.gap_radar import about, day_words
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date, next_monthly
 from app.services import plan_money as pm
@@ -12,18 +13,24 @@ def _paydays(s: Snapshot):
     return sorted((next_monthly(s.as_of + timedelta(days=1), i.day_of_month), i) for i in s.confirmed_incomes)
 
 
+def _until_first(s: Snapshot) -> tuple[int, int]:
+    """Money free now and everything that goes out before the next payout: the limit's own run, as the radar reads it."""
+    return s.liquid_minor - s.protected_minor, sum(s.sts.due)
+
+
 @signal("R181")
 def r181(s: Snapshot) -> Signal:
     """firstPayGap = max(0, outflows before the first pay - opening spendable)."""
     if s.sts is None or not s.confirmed_incomes:
         return not_ready("R181", "нужны остатки и подтверждённые выплаты дохода")
     first = _paydays(s)[0][0]
-    out = sum(p.amount_minor for p in s.sts.payments if p.due < first)
-    gap = max(0, out - s.liquid_minor)
+    have, out = _until_first(s)
+    gap = max(0, out - have)
     return Signal("R181", ready=True, triggered=gap > 0, evidence_valid=True, values={"gap": money(gap)},
                   evidence_ids=[p.ref for p in s.sts.payments if p.ref and p.due < first],
-                  summary=f"До выплаты {first.strftime('%d.%m.%Y')} платежей на {tenge(out)}, доступно {tenge(s.liquid_minor)}: "
-                          f"не хватает {tenge(gap)}." if gap else None,
+                  summary=f"До {day_words(first)} не хватит около {tenge(about(gap))}." if gap else None,
+                  how=[f"Сейчас на счетах {tenge(have)}", f"До {day_words(first)} уйдёт {tenge(out)} (платежи и траты)",
+                       f"Не хватает {tenge(gap)}"] if gap else [],
                   entity="payday1", period=s.month, root_cause="cash_gap", critical=gap > 0, impact_minor=gap,
                   urgency=0.9)
 
@@ -39,8 +46,9 @@ def r182(s: Snapshot) -> Signal:
 
     monthly = [(o.day_of_month, s.obligation_month_minor(o, month_key(d1)), o.name, f"ob_{o.id}", o.ends_at, None)
                for o in s.obligations if o.confirmed and o.active_in(month_key(d1))]
-    before = sum(p.amount_minor for p in s.sts.payments if p.due < d1)
-    after_first = s.liquid_minor - before + (i1.amount_min_minor or i1.amount_minor)
+    have, out = _until_first(s)
+    low = pm.inc_low(s.db, i1)
+    after_first = have - out + low
     between = sts_svc.compute(d1, after_first, [d2.day], monthly)
     daily = s.living_between(d1, d2 - timedelta(days=1))
     need = between.committed_minor + daily
@@ -48,9 +56,11 @@ def r182(s: Snapshot) -> Signal:
     return Signal("R182", ready=True, triggered=gap > 0, evidence_valid=True,
                   values={"gap": money(gap), "afterFirst": money(after_first)},
                   evidence_ids=[f"income:{i1.id}"],
-                  summary=f"Между выплатами {d1.strftime('%d.%m')} и {d2.strftime('%d.%m')} нужно {tenge(need)} (платежи и "
-                          f"повседневные расходы), а после первой выплаты (по нижней границе) будет {tenge(after_first)}."
-                  if gap else None,
+                  summary=f"До {day_words(d2)} не хватит около {tenge(about(gap))}." if gap else None,
+                  how=[f"Сейчас на счетах {tenge(have)}", f"До {day_words(d1)} уйдёт {tenge(out)} (платежи и траты)",
+                       f"{day_words(d1)} придёт не меньше {tenge(low)}",
+                       f"С {day_words(d1)} до {day_words(d2)} нужно {tenge(need)}",
+                       f"Не хватает {tenge(gap)}"] if gap else [],
                   entity="payday2", period=s.month, root_cause="cash_gap", impact_minor=gap, urgency=0.6)
 
 

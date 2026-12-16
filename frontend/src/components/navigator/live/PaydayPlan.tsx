@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -34,10 +33,9 @@ export function PaydayPlanDialog({
   const plan = useQuery({ ...q.paydayPlan, enabled: open });
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="navigator nav-dialog nav-payday">
+      <DialogContent className="navigator nav-dialog nav-payday" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{ru.nudges.planTitle}</DialogTitle>
-          <DialogDescription>{t.lead}</DialogDescription>
         </DialogHeader>
         {plan.data ? (
           <PlanBody plan={plan.data} onClose={onClose} notify={notify} />

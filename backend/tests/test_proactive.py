@@ -154,10 +154,11 @@ def test_without_needs_no_plan(client):
     assert _plan(client, h)["status"] == "no_needs"
 
 
-def test_milestones_snooze_off_and_funded(client):
+def test_milestones_snooze_and_off(client):
     h, [pid] = _person(client, needs=0, payments=(("Налог", 100_000, "2026-11-01"),))
     [m] = _feed(client, h)["items"]
     assert m["kind"] == "milestone" and m["facts"]["days"] == 12 and m["facts"]["left"] == 100000
+    assert m["facts"]["step"] == 100000  # one payout before the day
     url = f"{API}/assistant/messages/{m['id']}/actions"
     assert client.post(url, headers=h, json={"action": "later"}).json()["items"] == []
     assert client.post(url, headers=h, json={"action": "off"}).status_code == 200

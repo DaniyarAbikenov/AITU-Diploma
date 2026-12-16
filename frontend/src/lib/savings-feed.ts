@@ -59,11 +59,6 @@ export function feedWords(m: FeedMessage): { title: string; lines: string[] } {
           num(f.days) <= 0 ? t.milestoneToday(name) : t.milestone(name, daysWords(num(f.days))),
         lines: [t.milestoneText(formatMoney(num(f.left)), formatMoney(num(f.total)))],
       };
-    case "funded":
-      return {
-        title: t.funded(name),
-        lines: [t.fundedText(formatMoney(num(f.total)), day(f.due))],
-      };
     case "missed":
       return {
         title: t.missed(name),

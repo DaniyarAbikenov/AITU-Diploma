@@ -19,6 +19,7 @@ class Signal:
     values: dict = field(default_factory=dict)  # money as {"value_minor": int, "currency": "KZT"}
     evidence_ids: list[str] = field(default_factory=list)
     summary: str | None = None  # server fact sentence built only from confirmed values
+    how: list[str] = field(default_factory=list)  # the sum behind the sentence, line by line («Как это посчитано»)
     entity: str = "user"
     period: str = ""
     root_cause: str | None = None

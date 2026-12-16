@@ -24,7 +24,7 @@ describe("notification words", () => {
     expect(w).toEqual({
       title: "Скоро может не хватить денег",
       text: msg + ".",
-      action: "Открыть обзор",
+      action: "Открыть план",
     });
     expect(notificationWords(n("gap_ahead", { message: msg, level: "deep" })).title).toBe(
       "Впереди серьёзная нехватка денег",

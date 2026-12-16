@@ -315,14 +315,27 @@ def test_planned_r111_r119_r186(w):
     assert s.triggered and s.critical and "Курсы" in s.summary
 
 
+def test_gap_between_payouts_counts_the_lower_bound_of_the_first(we):
+    """A range payout enters by its lower bound; what is short is said in one line, the sum under it."""
+    we.account(balance=50_000)
+    we.income(25, 250_000, low=187_000)
+    we.income(10, 200_000)
+    we.obligation(28, 300_000)
+    s = we.sig("R182")
+    # the 50 000 on the account plus 187 000, less a few days of everyday needs
+    assert 187_000 * K < s.values["afterFirst"]["value_minor"] < 237_000 * K
+    assert s.triggered and s.summary.startswith("До 10 ноября не хватит около ")
+    assert "25 октября придёт не меньше" in " ".join(s.how)
+
+
 def test_calendar_r181_r182_r183_r185_r188(we):
     we.account(balance=50_000)
     we.income(25, 300_000, low=250_000)
     we.income(10, 200_000)
     we.obligation(22, 60_000)
     assert we.sig("R181").triggered  # 60 000 due before the 25th, 50 000 available
-    s = we.sig("R182")  # pays on 25 Oct and 10 Nov: after the first 50 000 − 60 000 + 250 000; needs 12 days of 31 and 9 of 30
-    assert s.values["afterFirst"]["value_minor"] == 240_000 * K and s.triggered is False
+    s = we.sig("R182")  # pays on 25 Oct and 10 Nov: after the first 50 000 − 60 000 − everyday needs till then + 250 000
+    assert s.values["afterFirst"]["value_minor"] == 19_161_290 and s.triggered is False and s.how == []
     we.obligation(22, 30_000, name="ЖКУ", kind="utility")
     assert we.sig("R183").triggered  # two payments on one day above the money
     weekend = next(T + timedelta(days=i) for i in range(1, 8) if (T + timedelta(days=i)).weekday() >= 5)

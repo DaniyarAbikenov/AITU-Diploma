@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Check } from "lucide-react";
 import { api } from "@/api/client";
 import type { Feed, FeedAction, FeedMessage } from "@/api/types";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -34,7 +35,7 @@ export function FeedCard({
   );
   const words = feedWords(m);
   const plannedId = typeof m.facts.plannedId === "string" ? m.facts.plannedId : null;
-  const left = typeof m.facts.left === "number" ? m.facts.left : 0;
+  const step = typeof m.facts.step === "number" ? m.facts.step : 0;
   const open = m.status !== "acted";
   const button = (label: string, onClick: () => void, kind = "nav-text-button") => (
     <button type="button" className={kind} disabled={act.isPending} onClick={onClick}>
@@ -56,12 +57,22 @@ export function FeedCard({
       </div>
       {open && (
         <div className="nav-actions">
+          {m.status === "unread" && (
+            <button
+              type="button"
+              className="nav-text-button"
+              disabled={act.isPending}
+              onClick={() => act.mutate({ action: "read" })}
+            >
+              <Check size={14} aria-hidden="true" /> {ru.notifications.markRead}
+            </button>
+          )}
           {m.kind === "payday_plan" && button(t.openPlan, onPlan, "nav-secondary")}
-          {m.kind === "milestone" && left > 0 && plannedId && (
+          {m.kind === "milestone" && step > 0 && plannedId && (
             <>
               {button(
-                t.saved(formatMoney(left)),
-                () => act.mutate({ action: "saved", plannedId: Number(plannedId), amount: left }),
+                t.saved(formatMoney(step)),
+                () => act.mutate({ action: "saved", plannedId: Number(plannedId), amount: step }),
                 "nav-secondary",
               )}
               {button(t.otherAmount, () => setOther(!other))}
@@ -71,7 +82,7 @@ export function FeedCard({
           )}
           {m.kind === "no_income" && button(t.addIncome, () => onPayment(null), "nav-secondary")}
           {plannedId && m.kind !== "no_income" && button(t.openPayment, () => onPayment(plannedId))}
-          {(m.kind === "funded" || m.kind === "missed" || m.kind === "no_income") &&
+          {(m.kind === "missed" || m.kind === "no_income") &&
             button(t.dismiss, () => act.mutate({ action: "dismiss" }))}
         </div>
       )}

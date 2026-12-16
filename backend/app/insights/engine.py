@@ -35,7 +35,7 @@ ENTRY_TAB = {"K001": "payments#incomes", "K002": ACCOUNTS, "K003": "transactions
              "K004": "transactions?review=1&month=all", "K005": "transactions?review=1&month=all",
              "K006": "forecast", "K007": ACCOUNTS, "K008": "payments#incomes", "K009": "payments#obligations",
              "K199": "transactions?review=1&month=all",
-             "K012": "transactions?kind=transfers&month=all", "K205": "payments#obligations", "K210": "goals"}
+             "K012": "transactions?kind=transfers&month=all", "K181": "forecast", "K182": "forecast", "K205": "payments#obligations", "K210": "goals"}
 # sensitive wording: off until the user turns them on in the profile (addendum, review notes)
 OPT_IN = {"K064", "K065", "K066", "K070", "K075", "K076"}
 # reminders: on by default, the user turns them off in the insight settings (settings["reminders"][id] = False)
@@ -160,13 +160,13 @@ def build_cards(s: Snapshot, settings: dict | None = None) -> list[Card]:
         fact = " ".join(facts)
         cr = e.get("calculation_reference") or {}
         cards.append(Card(
-            key=key, entry_id=e["id"], title=e["title"], text=f"{e['message']['base_text']} {fact}", fact=fact,
+            key=key, entry_id=e["id"], title=e["title"], text=f"{e['message']['base_text']} {fact}".strip(), fact=fact,
             module=e["module"], tab=ENTRY_TAB.get(e["id"]) or TAB.get(e["action"]["target_module"], TAB.get(e["module"], "home")),
             action_label=e["action"]["label"], action_intent=e["action"]["intent"], tier=_tier(e, sigs), rank=0.0,
             critical=any(x.critical for x in sigs), signals=[x.id for x in sigs],
             why={"signal": cr.get("id"), "formula": cr.get("formula") or "составная: " + " и ".join(x.id for x in sigs),
                  "inputs": {x.id: x.values for x in sigs}, "evidence": sum((x.evidence_ids for x in sigs), [])[:20],
-                 "asOf": s.as_of.isoformat(), "kbVersion": base.version, "entryVersion": e["version"],
+                 "how": sum((x.how for x in sigs), []), "asOf": s.as_of.isoformat(), "kbVersion": base.version, "entryVersion": e["version"],
                  "status": e.get("validation_status")},
             fingerprint=_fingerprint(sigs),
             supersedes=sorted(kb_mod.referenced_signals(e)) if e["entry_type"] == "compound_insight" else []))

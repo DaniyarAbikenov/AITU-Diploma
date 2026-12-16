@@ -290,7 +290,7 @@ def notification(r: Radar | None) -> dict | None:
         return None
     g = r.gap
     return {"id": f"gap:{g.day.isoformat()}:{about(g.shortfall_minor) // 100}", "kind": "gap_ahead",
-            "level": "danger" if r.soon or g.level == "deep" else "warn", "date": g.day.isoformat(), "target": "home",
+            "level": "danger" if r.soon or g.level == "deep" else "warn", "date": g.day.isoformat(), "target": "forecast",
             "facts": {"message": message(g), "shortfall": to_major(g.shortfall_minor), "level": g.level,
                       "reason": g.reason, "reasonAmount": to_major(g.reason_minor) if g.reason else None,
                       "nextIncome": g.next_income.isoformat() if g.next_income else None}}

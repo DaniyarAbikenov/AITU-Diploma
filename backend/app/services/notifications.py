@@ -97,7 +97,7 @@ def insights(db: Session, u: User, s: Snapshot) -> list[Item]:
         out.append(Item(id=f"insight:{c.key}:{c.fingerprint}", kind="insight",
                         level="danger" if c.critical else ("warn" if c.tier <= 1 else "info"), date=s.as_of.isoformat(),
                         target=c.tab, facts={"title": c.title, "text": c.text, "actionLabel": c.action_label,
-                                             "key": c.key}))
+                                             "key": c.key, "how": c.why.get("how", [])}))
     return out
 
 
@@ -124,9 +124,11 @@ def imports(db: Session, u: User, now: datetime) -> list[Item]:
                       .order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc()).limit(10))
     out = []
     for b in rows:
-        trouble = b.status == "failed" or bool(b.skipped)
+        # an upload that went well asks for nothing (its unsorted operations are the review item)
+        if not (b.status == "failed" or b.skipped):
+            continue
         at = b.created_at if b.created_at.tzinfo else b.created_at.replace(tzinfo=timezone.utc)
-        out.append(Item(id=f"import:{b.id}", kind="import", level="warn" if trouble else "info",
+        out.append(Item(id=f"import:{b.id}", kind="import", level="warn",
                         date=at.date().isoformat(), target="transactions#imports",
                         facts={"bank": b.bank, "account": names.get(b.account_id), "parsed": b.parsed or 0,
                                "review": b.needs_review or 0, "skipped": b.skipped or 0,
@@ -142,7 +144,8 @@ def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     now = now or datetime.now(timezone.utc)
     s = Snapshot(db, u)
     gaps = gap(s)
-    cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith("K023:"))]
+    # one shortage, one notification: the radar's replaces the cards about the same gap
+    cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith(("K023:", "K181:", "K182:")))]
     items = gaps + payments(s) + cards + review(db, u, s.as_of) + imports(db, u, now)
     return sorted(items, key=lambda i: LEVELS.index(i.level))  # stable: the order of the sources stays within a level
 
