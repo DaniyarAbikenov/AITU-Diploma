@@ -2,8 +2,12 @@
 layout as the real one: Дата | Сумма | Операция | Детали, rows continuing on a second page, footer on every page."""
 import io
 import os
+import sys
 
-FONT = os.getenv("FIXTURE_FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")  # DejaVu: it has the tenge sign
+# DejaVu: it has the tenge sign. Linux (CI) has it in the system; elsewhere a copy inside the venv is enough.
+_SYSTEM_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+_VENV_FONT = os.path.join(sys.prefix, "share", "fonts", "DejaVuSans.ttf")
+FONT = os.getenv("FIXTURE_FONT") or (_SYSTEM_FONT if os.path.exists(_SYSTEM_FONT) else _VENV_FONT)
 HEIGHT = 842
 
 PAGE1 = [
