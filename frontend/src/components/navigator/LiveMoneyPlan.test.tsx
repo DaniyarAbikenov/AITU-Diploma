@@ -35,8 +35,7 @@ async function open(tab?: string) {
   await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
   if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
   // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
-  if (tab === "Профиль")
-    fireEvent.click(await screen.findByRole("tab", { name: "Финансовые параметры" }));
+  if (tab === "Профиль") fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
 }
 const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;
 

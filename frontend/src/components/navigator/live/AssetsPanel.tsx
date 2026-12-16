@@ -192,8 +192,9 @@ export function AssetRows({
 /** Capital line: accounts + assets − liens, or an honest "unknown" while no balance is entered. */
 export function CapitalLine() {
   const cap = useQuery(q.capital);
-  if (!cap.data) return null;
   const c = cap.data;
+  // with no property the figure is the accounts listed above, said twice
+  if (!c || (!c.assets && !c.liens)) return null;
   return (
     <p className="nav-small">
       <strong>{t.capital}:</strong>{" "}

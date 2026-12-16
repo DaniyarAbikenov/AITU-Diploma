@@ -90,7 +90,7 @@ describe("Navigator modes (FR-01)", () => {
     show();
     await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
     fireEvent.click(screen.getAllByRole("button", { name: /Профиль/ })[0]);
-    fireEvent.click(await screen.findByRole("tab", { name: "Финансовые параметры" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
     const kind = await screen.findByLabelText("Тип счёта: Kaspi Gold");
     choose(kind, "current");
     await waitFor(() => expect(accounts[0].kind).toBe("current"));

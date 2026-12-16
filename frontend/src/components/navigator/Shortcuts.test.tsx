@@ -90,7 +90,7 @@ describe("shortcuts of the installed app (manifest.webmanifest)", () => {
     const page = () => within(document.querySelector<HTMLElement>(".nav-more-screen")!);
     expect(page().getByRole("button", { name: "Выйти" })).toBeInTheDocument();
     expect(page().getByText(/mock@example.com/)).toBeInTheDocument();
-    fireEvent.click(page().getByRole("button", { name: "Финансовые параметры" }));
+    fireEvent.click(page().getByRole("button", { name: "Финансы" }));
     expect(params().get("tab")).toBe("profile");
     expect(params().get("section")).toBe("finance");
   });

@@ -49,9 +49,8 @@ export function MoreScreen({
         <Avatar me={{ name }} size={48} />
         <span>
           <strong>{name || ru.tabs.profile}</strong>
-          <small>
-            {[mode === "live" ? session?.user.email : null, modeName].filter(Boolean).join(" · ")}
-          </small>
+          {/* the mode is named by the switch right under the card */}
+          <small>{mode === "live" ? session?.user.email : modeName}</small>
         </span>
         <ChevronRight size={18} aria-hidden="true" />
       </button>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { api } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { changePassword, signOut } from "@/lib/auth";
@@ -31,8 +31,9 @@ export function SecurityPanel({ email }: { email: string }) {
   const removeAccount = useMutation({ mutationFn: api.deleteAccount, onSuccess: leave });
   return (
     <section id="security" aria-labelledby="security-title" className="nav-security">
-      <h2 id="security-title" className="nav-section-title">
-        <ShieldCheck size={20} aria-hidden="true" /> {t.securityTitle}
+      {/* the tab above already says it: kept for screen readers */}
+      <h2 id="security-title" className="sr-only">
+        {t.securityTitle}
       </h2>
       <Panel title={t.signInTitle}>
         <p className="nav-small">{t.signInText}</p>

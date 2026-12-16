@@ -48,9 +48,7 @@ export function SessionsPanel() {
                   <Monitor size={16} aria-hidden="true" /> {s.device ?? t.sessionUnknown}
                 </strong>{" "}
                 {s.current && <span className="nav-pill ok">{t.sessionThis}</span>}
-                <p className="nav-small">
-                  {t.sessionSince(when(s.createdAt))} · {t.sessionUntil(when(s.expiresAt))}
-                </p>
+                <p className="nav-small">{t.sessionSince(when(s.createdAt))}</p>
               </div>
               {!s.current && (
                 <button

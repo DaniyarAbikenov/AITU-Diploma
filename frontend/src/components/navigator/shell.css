@@ -622,3 +622,10 @@
   align-items: center;
   gap: 8px 14px;
 }
+
+/* on a phone the badge of your own data takes a whole row of the top bar and says nothing new */
+@media (max-width: 650px) {
+  .navigator .nav-mode-badge.nav-mode-label-live {
+    display: none;
+  }
+}

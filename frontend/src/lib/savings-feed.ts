@@ -38,7 +38,7 @@ export function feedWords(m: FeedMessage): { title: string; lines: string[] } {
       if (f.received === undefined)
         return { title: t.planTitle, lines: [t.plan.saved + ": " + formatMoney(num(f.saved))] };
       const heavy = Array.isArray(f.heavy) ? (f.heavy as Record<string, unknown>[]) : [];
-      const lines = [t.perDay(day(f.until), formatMoney(num(f.perDay)))];
+      const lines = [t.perDay(day(f.until), formatMoney(Math.floor(num(f.perDay))))];
       for (const h of heavy) {
         lines.push(
           t.heavyLine(
