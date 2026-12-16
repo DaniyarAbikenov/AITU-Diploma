@@ -9,7 +9,7 @@ import { PayHero } from "../screens/PayHero";
 import { liveStops, minus } from "./live-stops";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { incomeStatus } from "./income-status";
-import { Missing, Preliminary } from "./common";
+import { Missing } from "./common";
 import { useFreshness } from "./freshness";
 import { NumberRef } from "../explain/NumberRef";
 import { SpendStrategy } from "./SpendStrategy";
@@ -32,7 +32,6 @@ export function LiveHero(props: LiveProps) {
     return (
       <PayHero
         title={title}
-        badge={<Preliminary />}
         state={
           isPending ? (
             <p>{ru.common.loading}</p>
@@ -41,7 +40,10 @@ export function LiveHero(props: LiveProps) {
               {error.message}
             </p>
           ) : (
-            <Missing action={h.noAccountsAction} onAction={() => go("profile", { section: "finance", focus: "accounts" })}>
+            <Missing
+              action={h.noAccountsAction}
+              onAction={() => go("profile", { section: "finance", focus: "accounts" })}
+            >
               {h.noAccounts}
             </Missing>
           )
@@ -73,7 +75,6 @@ export function LiveHero(props: LiveProps) {
   const hero = (
     <PayHero
       title={title}
-      badge={<Preliminary />}
       amount={<NumberRef id="safe_daily">{money(p.safeDaily)}</NumberRef>}
       period={
         <>
@@ -104,7 +105,10 @@ export function LiveHero(props: LiveProps) {
             </Missing>
           )}
           {snap.confirmedPayments.length === 0 && (
-            <Missing action="Открыть платежи и доходы" onAction={() => go("payments", { focus: "obligations" })}>
+            <Missing
+              action="Открыть платежи и доходы"
+              onAction={() => go("payments", { focus: "obligations" })}
+            >
               {h.noPayments}
             </Missing>
           )}

@@ -68,7 +68,7 @@ describe("demo: Plan", () => {
     expect(rows.slice(2).every((r) => r.includes("не задано"))).toBe(true);
     expect(screen.getByText("Разрыва по датам нет")).toBeInTheDocument();
     expect(screen.getByText(/Самый низкий остаток до зарплаты — 307 100 ₸/)).toBeInTheDocument();
-    expect(screen.getByText(/navigator-demo-v1/)).toBeInTheDocument();
+    expect(screen.queryByText(/navigator-demo-v1/)).toBeNull();
   });
   it("lists the remainder after each event and marks the nearest payment", async () => {
     await show("dates");

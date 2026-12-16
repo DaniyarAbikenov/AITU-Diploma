@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import {
-  _setInstallForTest,
-  installWay,
-  isIosSafari,
-  shouldNudge,
-} from "@/lib/pwa";
+import { _setInstallForTest, installWay, isIosSafari, shouldNudge } from "@/lib/pwa";
 import { InstallButton, InstallNudge, useInstallNudgeAllowed } from "./InstallPrompt";
 
 const IPHONE =
@@ -52,8 +47,12 @@ describe("how the app is installed", () => {
   });
   it("offers nothing in an installed window or in a browser that cannot install", () => {
     expect(installWay({ ua: IPHONE, touchPoints: 5, standalone: true }, false)).toBeNull();
-    expect(installWay({ ua: FIREFOX_DESKTOP, touchPoints: 0, standalone: false }, true)).toBe("prompt");
-    expect(installWay({ ua: FIREFOX_DESKTOP, touchPoints: 0, standalone: false }, false)).toBeNull();
+    expect(installWay({ ua: FIREFOX_DESKTOP, touchPoints: 0, standalone: false }, true)).toBe(
+      "prompt",
+    );
+    expect(
+      installWay({ ua: FIREFOX_DESKTOP, touchPoints: 0, standalone: false }, false),
+    ).toBeNull();
     expect(installWay({ ua: IPHONE, touchPoints: 5, standalone: false }, false)).toBe("ios");
   });
   it("the notice by itself: from the second visit, not for 30 days after «Не сейчас»", () => {

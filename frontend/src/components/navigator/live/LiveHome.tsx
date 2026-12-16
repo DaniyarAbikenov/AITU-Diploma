@@ -12,7 +12,7 @@ import { Companion } from "../screens/Companion";
 import { readAnimations } from "@/lib/navigator-effects";
 import { OverviewScreen, type Indicator } from "../screens/OverviewScreen";
 import { NumberRef } from "../explain/NumberRef";
-import { KztHint, Missing, Preliminary } from "./common";
+import { KztHint, Missing } from "./common";
 import { LiveHero } from "./LiveHero";
 import { InsightsPanel } from "./LiveInsights";
 import { liveOpRows } from "./live-rows";
@@ -109,7 +109,6 @@ export function LiveHome(props: LiveProps) {
         ) : undefined,
       hint: (
         <>
-          <Preliminary />{" "}
           {snap.reserveDays !== null
             ? snap.reserveDaysWithEarly !== null &&
               ru.dep.early(t.reserveDays(snap.reserveDaysWithEarly))

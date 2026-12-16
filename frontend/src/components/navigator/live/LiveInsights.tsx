@@ -8,7 +8,7 @@ import type { Tab } from "../model";
 import { money } from "../model";
 import { Panel } from "../shared";
 import { hereAddress, parseTarget } from "../url-state";
-import { Missing, Preliminary } from "./common";
+import { Missing } from "./common";
 import { useWrite } from "./hooks";
 
 const t = ru.insights;
@@ -38,7 +38,7 @@ export function MonthEndPanel() {
   const me = useQuery(q.monthEnd);
   const f = me.data;
   return (
-    <Panel title={t.monthTitle} action={<Preliminary />}>
+    <Panel title={t.monthTitle}>
       {me.isPending ? (
         <p className="nav-small">{ru.common.loading}</p>
       ) : me.isError || !f ? (

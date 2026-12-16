@@ -75,7 +75,12 @@ describe("Navigator shell", () => {
     await show();
     fireEvent.click(nav("Разделы навигатора").getByRole("button", { name: "План" }));
     expect(screen.getByRole("heading", { level: 1, name: "План" })).toBeInTheDocument();
-    expect(names("Разделы плана")).toEqual(["Месяц", "Даты", "Платежи и доходы", "Прогноз и решения"]);
+    expect(names("Разделы плана")).toEqual([
+      "Месяц",
+      "Даты",
+      "Платежи и доходы",
+      "Прогноз и решения",
+    ]);
     expect(current("Разделы плана")).toEqual(["Месяц"]);
     fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Прогноз и решения" }));
     expect(current("Разделы плана")).toEqual(["Прогноз и решения"]);

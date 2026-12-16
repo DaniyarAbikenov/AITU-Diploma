@@ -76,7 +76,11 @@ export function OverviewScreen({
       {attention}
       <div className="nv-columns">
         <div className="nv-stack">
-          <Block anchor="home-goals" title="Цели" link={{ label: "Все цели", onClick: goals.onAll }}>
+          <Block
+            anchor="home-goals"
+            title="Цели"
+            link={{ label: "Все цели", onClick: goals.onAll }}
+          >
             {goals.rows.length ? (
               <ul className="nv-rows">
                 {goals.rows.map((g) => (
@@ -96,7 +100,11 @@ export function OverviewScreen({
               goals.empty
             )}
           </Block>
-          <Block anchor="home-operations" title="Последние операции" link={{ label: "Все", onClick: recent.onAll }}>
+          <Block
+            anchor="home-operations"
+            title="Последние операции"
+            link={{ label: "Все", onClick: recent.onAll }}
+          >
             {!recent.rows ? (
               <p className="nav-small">Загружаем…</p>
             ) : recent.rows.length ? (

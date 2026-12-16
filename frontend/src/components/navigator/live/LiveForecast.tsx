@@ -12,7 +12,7 @@ import { money } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { useOpenDay } from "../screens/day-context";
 import { Panel } from "../shared";
-import { Missing, Preliminary } from "./common";
+import { Missing } from "./common";
 import { Ideas } from "./Ideas";
 import type { LiveProps } from "./types";
 
@@ -81,7 +81,6 @@ function Balance() {
           <Missing>{t.empty}</Missing>
         ) : (
           <>
-            <Preliminary />
             {d.summary && <Summary s={d.summary} />}
             {d.shortHistory && (
               <p className="nav-small">
@@ -191,7 +190,7 @@ function Resilience() {
   const h = useQuery(q.resilienceHistory);
   const d = r.data;
   return (
-    <Panel title={t.resilienceTitle} action={<Preliminary />}>
+    <Panel title={t.resilienceTitle}>
       {r.isPending ? (
         <p className="nav-small">{ru.common.loading}</p>
       ) : r.isError || !d ? (

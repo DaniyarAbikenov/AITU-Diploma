@@ -11,6 +11,7 @@ import { setProfileZone, todayIn } from "@/lib/safe-to-spend";
 import { useSession } from "@/lib/auth";
 import { clearSharedFile, hasSharedFile, takeSharedFile } from "@/lib/shared-file";
 import { dataFreshness, type Freshness } from "@/lib/data-freshness";
+import { FreshnessBadge } from "./common";
 import { FreshnessContext } from "./freshness";
 import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { type Tab } from "../model";
@@ -132,6 +133,13 @@ export function LiveNavigator({
       <NavigatorFrame
         note={fresh.value && !fresh.value.stale ? ru.mode.liveNote : undefined}
         action={action}
+        badge={
+          fresh.value && (
+            <FreshnessBadge
+              onUpdate={() => go("profile", { section: "finance", focus: "accounts" })}
+            />
+          )
+        }
         mode="live"
         onMode={onMode}
         tab={tab}

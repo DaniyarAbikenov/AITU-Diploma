@@ -147,6 +147,7 @@ export function NavigatorFrame({
   go,
   name,
   action,
+  badge,
   error,
   footer,
   note,
@@ -159,6 +160,8 @@ export function NavigatorFrame({
   go: (t: Tab) => void;
   name: string;
   action?: ReactNode;
+  /** A mark in the header that holds for every view (out-of-date data). */
+  badge?: ReactNode;
   error?: ReactNode;
   footer: string;
   /** Sidebar caption under the name; defaults to the mode's own note. */
@@ -225,6 +228,7 @@ export function NavigatorFrame({
               {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
             </span>
           )}
+          {badge}
         </header>
         <main className="nav-main">
           <div className="nav-page-heading">

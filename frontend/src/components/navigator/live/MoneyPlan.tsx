@@ -7,7 +7,7 @@ import { ru } from "@/i18n/ru";
 import { formatDay } from "@/lib/navigator-live";
 import { money, type Tab } from "../model";
 import { Panel } from "../shared";
-import { Missing, Preliminary } from "./common";
+import { Missing } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import type { LiveProps } from "./types";
@@ -39,7 +39,7 @@ export function SetAsidePanel({ go }: { go: LiveProps["go"] }) {
   if (!data) return null;
   const a = data.setAside;
   return (
-    <Panel title={t.aside} action={<Preliminary />}>
+    <Panel title={t.aside}>
       {a.amount === null ? (
         <Missing action={t.addNeeds} onAction={() => go("payments")}>
           {t.asideMissing} {a.missing.map((m) => t.missing[m]).join(", ")}.

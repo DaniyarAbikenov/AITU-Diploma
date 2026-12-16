@@ -75,7 +75,15 @@ describe("spending strategy switch (SoT-015)", () => {
     expect(screen.getByText(/Ваш обычный темп выше/)).toBeInTheDocument();
   });
   it("shows the window and the threshold the admin set", () => {
-    show(strategies({ chosen: "save", lowData: true, historyDays: 25, windowDays: 30, enoughDays: 28 }));
+    show(
+      strategies({
+        chosen: "save",
+        lowData: true,
+        historyDays: 25,
+        windowDays: 30,
+        enoughDays: 28,
+      }),
+    );
     expect(screen.getByText("по тратам за 30 дней")).toBeInTheDocument();
     expect(screen.getByText("Мало данных: 25 из 28 дн.")).toBeInTheDocument();
   });

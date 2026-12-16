@@ -48,6 +48,7 @@ beforeEach(() => {
   vi.stubGlobal("confirm", () => true);
   signOut();
   db.needs = [];
+  delete db.me.pinnedToday;
   db.me.essentialExpenses = null;
   db.me.plannedIncome = null;
   db.setAside = null;
@@ -86,6 +87,20 @@ describe("money plan on the overview and in Plan", () => {
     expect(screen.getByText(/^Нужды до/)).toBeInTheDocument();
     expect(screen.queryByText(/предел завышен/)).toBeNull();
     expect(screen.queryByText(/^−0/)).toBeNull();
+  });
+  it("marks out-of-date data once, in the header, and not at all while it is fresh", async () => {
+    accounts.forEach((a) => (a.balanceAsOf = "2026-10-01"));
+    await open();
+    await screen.findByText(/предел завышен/);
+    expect(screen.getAllByText(/данные до 1 октября/)).toHaveLength(1);
+    expect(screen.queryByText("предварительно")).toBeNull();
+    cleanup();
+    window.history.replaceState(null, "", "/");
+    db.me.pinnedToday = "2026-10-19";
+    accounts.forEach((a) => (a.balanceAsOf = "2026-10-19"));
+    await open();
+    await screen.findByText(/предел завышен/);
+    expect(screen.queryByText(/данные до/)).toBeNull();
   });
   it("shows what to set aside only as a proposal", async () => {
     db.setAside = {

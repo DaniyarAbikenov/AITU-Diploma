@@ -11,7 +11,7 @@ import { money } from "../model";
 import { NumberRef } from "../explain/NumberRef";
 import { GoalsScreen } from "../screens/GoalsScreen";
 import { Panel } from "../shared";
-import { Missing, Preliminary } from "./common";
+import { Missing } from "./common";
 import { ContributeDialog, ContributionHistory } from "./GoalContribute";
 import { GoalLinkForm } from "./GoalAccountPicker";
 import { GoalForm, GoalWhyForm } from "./GoalForm";
@@ -88,7 +88,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         <NumberRef id="goal_required" refId={g.id}>
           {money(p.requiredMonthly)}
         </NumberRef>
-        {t.perMonth} <Preliminary />
+        {t.perMonth}
       </>
     );
   };

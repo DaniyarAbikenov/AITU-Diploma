@@ -19,7 +19,8 @@ const known = (n: number | null | undefined, missing = "не задано") =>
 /** Where a figure of the plan basis came from, in a few words. */
 function sourceNote(source: string | undefined, auto: string, none: string) {
   if (source === "manual" || source === "fallback") return "введено вручную в «Платежах и доходах»";
-  if (source === "partial") return "не хватает ежедневных нужд, они задаются в «Платежах и доходах»";
+  if (source === "partial")
+    return "не хватает ежедневных нужд, они задаются в «Платежах и доходах»";
   return source === "auto" ? auto : none;
 }
 
@@ -104,7 +105,10 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
         tone: "warn",
         title: "Лимит пока не посчитан",
         text: ru.live.home.noAccounts,
-        action: { label: ru.live.home.noAccountsAction, onClick: () => go("profile", { section: "finance", focus: "accounts" }) },
+        action: {
+          label: ru.live.home.noAccountsAction,
+          onClick: () => go("profile", { section: "finance", focus: "accounts" }),
+        },
       }
     : {
         tone: p.deficit > 0 && !waiting ? "warn" : "ok",

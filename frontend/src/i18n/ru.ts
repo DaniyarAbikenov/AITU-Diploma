@@ -371,7 +371,9 @@ export const ru = {
   common: {
     offline: "Нет соединения, показаны последние данные",
     preliminary: "предварительно",
-    preliminaryUntil: (date: string) => `предварительно · данные до ${date}`,
+    dataUntil: (date: string) => `данные до ${date}`,
+    freshnessTitle: "Данные не на сегодня",
+    updateBalances: "Обновить остатки",
     preliminaryNote: (date: string | null) =>
       date
         ? `Предварительный расчёт: данные по счетам только до ${date}. Загрузите свежую выписку или введите остаток.`

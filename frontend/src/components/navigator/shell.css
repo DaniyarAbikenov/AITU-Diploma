@@ -397,3 +397,13 @@
   font-weight: 600;
   margin-bottom: 6px;
 }
+
+/* the one mark of out-of-date data, in the header of every view */
+.navigator .nav-modebar .nv-fresh {
+  min-height: 32px;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
