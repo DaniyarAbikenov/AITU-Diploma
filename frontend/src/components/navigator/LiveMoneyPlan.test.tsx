@@ -102,7 +102,7 @@ describe("money plan on the overview and in Plan", () => {
     await screen.findByText(/предел завышен/);
     expect(screen.queryByText(/данные до/)).toBeNull();
   });
-  it("names property apart from the money on the accounts", async () => {
+  it("shows only the money on the accounts, without property", async () => {
     const before = accounts.map((a) => ({ balance: a.balance, current: a.currentBalance }));
     accounts.forEach((a, i) =>
       Object.assign(a, { balance: i ? 0 : 25_290, currentBalance: i ? 0 : 25_290 }),
@@ -112,12 +112,12 @@ describe("money plan on the overview and in Plan", () => {
       await open();
       const block = await waitFor(() => {
         const el = document.querySelector<HTMLElement>('[data-tour="indicator-accounts"]')!;
-        expect(el.textContent).toMatch(/Всего с имуществом/);
+        expect(el.textContent).toMatch(/25 290/);
         return el;
       });
       const head = block.querySelector(".nv-indicator-line")!;
       expect(head.textContent).toBe("Деньги на счетах25 290 ₸");
-      expect(block.textContent).toContain("Имущество (отдельно): 8 500 000 ₸");
+      expect(block.textContent).not.toMatch(/мущество/);
     } finally {
       db.assets = [];
       accounts.forEach((a, i) =>

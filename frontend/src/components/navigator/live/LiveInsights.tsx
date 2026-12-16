@@ -48,8 +48,13 @@ export function MonthEndPanel() {
           <p className="nav-large">
             {f.basis === "stated" || f.low === f.high
               ? t.monthStated(money(f.median))
-              : t.monthLine(money(f.median), `${money(f.low)} – ${money(f.high)}`)}
+              : t.monthLine(money(f.median))}
           </p>
+          {f.basis !== "stated" && f.low !== f.high && (
+            <p className="nav-small">
+              {money(f.low)} – {money(f.high)}
+            </p>
+          )}
           <div className="nav-formula">
             <div>
               <span>

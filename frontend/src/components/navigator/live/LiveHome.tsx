@@ -136,7 +136,7 @@ export function LiveHome(props: LiveProps) {
     {
       key: "accounts",
       label: t.capitalTitle,
-      // money on the accounts only: property is named apart, its total is a link and never the headline
+      // money on the accounts only: property lives in the profile and in «Мой путь»
       value:
         withAssets?.accounts != null
           ? money(withAssets.accounts)
@@ -145,21 +145,6 @@ export function LiveHome(props: LiveProps) {
             : undefined,
       hint: (
         <>
-          {withAssets && (
-            <>
-              <p>{ru.assets.separate(money(withAssets.assets))}</p>
-              {withAssets.liens > 0 && <p>{ru.assets.liensLine(money(withAssets.liens))}</p>}
-              {withAssets.total != null && (
-                <button
-                  type="button"
-                  className="nv-link"
-                  onClick={() => go("profile", { section: "finance", focus: "assets" })}
-                >
-                  {ru.assets.withAll(money(withAssets.total))}
-                </button>
-              )}
-            </>
-          )}
           {!snap.usable.length && (
             <Missing
               action={t.noAccountsAction}

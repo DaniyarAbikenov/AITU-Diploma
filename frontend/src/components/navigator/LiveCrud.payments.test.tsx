@@ -110,10 +110,10 @@ describe("obligations and planned items", () => {
   });
   it("leads from the month plan to the one list of payments", async () => {
     await open("План");
-    const block = await screen.findByRole("region", { name: "Обязательные расходы" });
-    expect(within(block).getByText(/Появился новый кредит/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Изменить сумму" })).toBeNull();
-    fireEvent.click(within(block).getByRole("button", { name: "Платежи и доходы" }));
+    // no second entry point on the month: the list is the «Платежи и доходы» section of the plan
+    expect(screen.queryByRole("region", { name: "Обязательные расходы" })).toBeNull();
+    const views = await screen.findAllByRole("button", { name: "Платежи и доходы" });
+    fireEvent.click(views[0]);
     expect(screen.getAllByRole("button", { name: "Изменить сумму" }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Добавить платёж" })[0]);
     // the field shows the month day-first, «12.2026»

@@ -911,8 +911,8 @@ export const ru = {
     empty: "Новых выводов нет. Загрузите свежую выписку, чтобы обновить картину.",
     hide: "Скрыть вывод",
     monthTitle: "Расходы до конца месяца",
-    monthLine: (m: string, r: string) => `Скорее всего ${m} (диапазон ${r})`,
-    monthStated: (m: string) => `Около ${m} по вашим ежедневным потребностям`,
+    monthLine: (m: string) => `≈ ${m}`,
+    monthStated: (m: string) => `≈ ${m} по ежедневным нуждам`,
     spent: "Уже потрачено",
     ofWhichCredit: "из них кредиты и рассрочки",
     everyday: {
@@ -1086,8 +1086,6 @@ export const ru = {
       "Сумма меняется отдельной кнопкой «Изменить сумму», чтобы не переписать прошлые месяцы.",
     deleteConfirm: (name: string) =>
       `Удалить «${name}» совсем, вместе с историей оплат? Если платёж просто закончился, нажмите «Отмена» и используйте «Закрыть».`,
-    quickTitle: "Обязательные расходы",
-    quickHint: "Появился новый кредит или изменилась коммуналка? Отметьте здесь.",
   },
   paymentIcons: {
     obligation: {
@@ -2247,9 +2245,6 @@ export const ru = {
     equity: (m: string) => `за вычетом долга ${m}`,
     deleteConfirm: (n: string) => `Удалить «${n}»?`,
     capital: "Капитал",
-    separate: (v: string) => `Имущество (отдельно): ${v}`,
-    liensLine: (v: string) => `Долги под залог: ${v}`,
-    withAll: (v: string) => `Всего с имуществом: ${v}`,
     capitalLine: (accounts: string, assets: string, liens: string) =>
       `Счета ${accounts} + имущество ${assets} − обременения ${liens}`,
     capitalUnknown: "Капитал неизвестен, пока не введён остаток ни по одному счёту.",
