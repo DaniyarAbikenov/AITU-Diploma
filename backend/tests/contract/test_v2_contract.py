@@ -38,6 +38,7 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /categories/{category}/breakdown", "POST /categories/{category}/not-this",
                "GET /assistant", "POST /assistant/ask",  # the assistant's chips: v1 only
                "GET /challenge", "POST /challenge", "DELETE /challenge",  # the weekly challenge: v1 only
+               "GET /stories/month", "GET /stories/banner", "POST /stories/month/seen",  # the month story: v1 only
                "GET /push/key", "POST /push/subscriptions", "DELETE /push/subscriptions",
                "POST /plan/compare",  # «Сравнить два варианта», decisions on the forecast (SoT-018): no v2 place yet
                "POST /notifications/read",  # read marks of the notification centre: no v2 place yet

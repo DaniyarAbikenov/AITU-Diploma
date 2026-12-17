@@ -13,7 +13,8 @@ afterEach(() => {
 
 const wrap = (client: QueryClient, ui: React.ReactElement) =>
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
-const fresh = () => new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+const fresh = () =>
+  new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
 
 describe("where the story is offered", () => {
   it("shows no plaque while the server offers no month", () => {
@@ -30,7 +31,7 @@ describe("where the story is offered", () => {
       period: "2026-09",
       eligible: true,
       coverage: 1,
-      cards: ["month", "category", "biggest"].map((key) => ({
+      cards: (["month", "category", "biggest"] as const).map((key) => ({
         key,
         title: `Карточка ${key}`,
         value: 1,

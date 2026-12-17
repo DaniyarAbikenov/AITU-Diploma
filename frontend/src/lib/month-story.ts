@@ -1,5 +1,7 @@
 import type { StoryCard } from "@/api/types";
 
+const NBSP = "\u00a0";
+
 /** How long one card stays before the next one (ms). */
 export const CARD_MS = 6000;
 /** A press shorter than this is a tap; a longer one is a hold, which only pauses. */
@@ -43,7 +45,7 @@ export function cardFigure(c: Pick<StoryCard, "value" | "unit">): string | null 
   if (c.value === null) return null;
   const n = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(c.value);
   if (c.unit === "%") return `${c.value > 0 ? "+" : ""}${n}%`;
-  return c.unit ? `${n} ${c.unit}` : n;
+  return c.unit ? `${n}${NBSP}${c.unit}` : n;
 }
 
 /** Whether the person asked the system for less motion. */

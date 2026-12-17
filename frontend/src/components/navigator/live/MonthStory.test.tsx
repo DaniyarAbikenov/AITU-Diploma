@@ -8,7 +8,9 @@ import { MonthStory } from "./MonthStory";
 
 // jsdom has no PointerEvent: a mouse event with the same name carries the coordinates
 if (typeof window.PointerEvent === "undefined") {
-  (window as unknown as { PointerEvent: typeof MouseEvent }).PointerEvent = class extends MouseEvent {};
+  (window as unknown as { PointerEvent: typeof MouseEvent }).PointerEvent = class extends (
+    MouseEvent
+  ) {};
 }
 
 const story: Story = {
@@ -16,8 +18,22 @@ const story: Story = {
   eligible: true,
   coverage: 1,
   cards: [
-    { key: "month", title: "Ваш месяц", value: 100000, unit: "₸", text: "Пришло много, ушло меньше.", extra: {} },
-    { key: "category", title: "Главная категория", value: 50000, unit: "₸", text: "Больше всего на еду.", extra: {} },
+    {
+      key: "month",
+      title: "Ваш месяц",
+      value: 100000,
+      unit: "₸",
+      text: "Пришло много, ушло меньше.",
+      extra: {},
+    },
+    {
+      key: "category",
+      title: "Главная категория",
+      value: 50000,
+      unit: "₸",
+      text: "Больше всего на еду.",
+      extra: {},
+    },
     {
       key: "step",
       title: "Шаг на завтра",
@@ -48,7 +64,9 @@ describe("the month story", () => {
   it("is a dialog with the text in a polite live region", () => {
     setup();
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByRole("dialog").querySelector("[aria-live=polite]")?.textContent).toContain("Ваш месяц");
+    expect(screen.getByRole("dialog").querySelector("[aria-live=polite]")?.textContent).toContain(
+      "Ваш месяц",
+    );
   });
 
   it("taps change the card: the left third back, the rest forward; no back on the first, no close on the last", () => {

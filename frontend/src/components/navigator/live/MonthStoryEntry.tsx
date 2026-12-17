@@ -55,7 +55,10 @@ export function MonthStoryHost({
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="nv-story-overlay" />
-        <Dialog.Content className="navigator nv-story nv-story-bg-1" aria-describedby="nv-story-note">
+        <Dialog.Content
+          className="navigator nv-story nv-story-bg-1"
+          aria-describedby="nv-story-note"
+        >
           <Dialog.Title className="nv-story-head">{t.dialog}</Dialog.Title>
           <p id="nv-story-note" className="nv-story-text" aria-live="polite">
             {text}
@@ -110,7 +113,11 @@ export function MonthStoryButton({
         <Film size={16} aria-hidden="true" /> <span>{t.button}</span>
       </button>
       {open && (
-        <MonthStoryHost period={storyMonthFor(month, today)} go={go} onClose={() => setOpen(false)} />
+        <MonthStoryHost
+          period={storyMonthFor(month, today)}
+          go={go}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

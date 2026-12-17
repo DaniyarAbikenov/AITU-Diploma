@@ -19,7 +19,7 @@ from app.core.money import to_major
 from app.insights.snapshot import Snapshot
 from app.models import Account, ObligationLink, StoryView, Transaction, User
 from app.services import analytics, categories, coverage
-from app.services.accounts import eff_amount, eff_date, is_cashflow, is_saving
+from app.services.accounts import eff_amount, eff_date, is_cashflow
 from app.services.ledger import add_months, month_key
 
 MIN_OPS = 10

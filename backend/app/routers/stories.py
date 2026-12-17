@@ -1,5 +1,4 @@
 """«Итоги месяца» как сторис (services/month_story.py)."""
-import re
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
