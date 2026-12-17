@@ -82,7 +82,9 @@ export function OverviewScreen({
   return (
     <>
       <div className="nv-home-top">
-        <div className="nv-home-hero">{hero}</div>
+        <div className="nv-home-hero" id={anchorId("home-limit")}>
+          {hero}
+        </div>
         <div className="nv-home-attention">{attention}</div>
         <div className="nv-home-side">
           {cards.map((x) => (
@@ -91,6 +93,7 @@ export function OverviewScreen({
               className="nv-block"
               aria-label={x.label}
               data-tour={`indicator-${x.key}`}
+              id={anchorId(`home-${x.key}`)}
             >
               {x.card}
             </section>
@@ -135,7 +138,12 @@ export function OverviewScreen({
             recent.empty
           )}
         </Block>
-        <section className="nv-block" aria-label="Показатели" data-tour="indicators">
+        <section
+          className="nv-block"
+          aria-label="Показатели"
+          data-tour="indicators"
+          id={anchorId("home-indicators")}
+        >
           <ul className="nv-rows">
             {rest.map((x) => (
               <li key={x.key} className="nv-indicator" data-tour={`indicator-${x.key}`}>

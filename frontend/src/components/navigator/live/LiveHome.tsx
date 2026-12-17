@@ -1,3 +1,4 @@
+import { anchorId } from "@/lib/nav-target";
 import { AssistantChat } from "./AssistantChat";
 import { HomeUpcoming, HomeWeek } from "./HomeGlance";
 import { forGoal, goalAccountIds } from "@/lib/goal-accounts";
@@ -22,6 +23,7 @@ import { InsightsPanel } from "./LiveInsights";
 import { liveOpRows } from "./live-rows";
 import { IncomeSplitPanel } from "./MoneyPlan";
 import { StaleReminder } from "./StaleReminder";
+import { MonthStoryBanner } from "./MonthStoryEntry";
 import { ReserveCard } from "../screens/ReserveCard";
 import type { LiveProps } from "./types";
 
@@ -119,7 +121,10 @@ export function LiveHome(props: LiveProps) {
           ? ru.common.loading
           : t.scoreEmpty,
       action: resilience.data
-        ? { label: "Из чего складывается", onClick: () => go("forecast") }
+        ? {
+            label: "Из чего складывается",
+            onClick: () => go("forecast", { focus: "forecast-summary" }),
+          }
         : undefined,
     },
     {
@@ -176,6 +181,7 @@ export function LiveHome(props: LiveProps) {
       hero={<LiveHero {...props} />}
       attention={
         <>
+          <MonthStoryBanner go={go} />
           <StaleReminder
             accounts={accounts}
             today={today}
@@ -206,7 +212,7 @@ export function LiveHome(props: LiveProps) {
         onAll: () => go("goals"),
       }}
       step={
-        <section className="nv-block nv-step">
+        <section className="nv-block nv-step" id={anchorId("home-next")}>
           {!path?.companionHidden && (
             <Companion size={64} mood={short ? "support" : "neutral"} animated={readAnimations()} />
           )}

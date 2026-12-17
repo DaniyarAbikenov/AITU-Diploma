@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Tags, Upload } from "lucide-react
 import { q } from "@/api/client";
 import type { Transaction, TxKind } from "@/api/types";
 import { bankName, ru } from "@/i18n/ru";
+import { MonthStoryButton } from "./MonthStoryEntry";
 import { formatMonth, monthRange, recentMonths, txKind } from "@/lib/navigator-live";
 import { matchesMask } from "@/lib/match-mask";
 import { money } from "../model";
@@ -277,14 +278,17 @@ export function LiveTransactions({
       </Dialog>
       <OperationsScreen
         tools={
-          <button
-            type="button"
-            className="nav-secondary nv-categories-button"
-            onClick={() => setView("categories")}
-          >
-            <Tags size={16} /> <span>{ru.opsTools.views.categories}</span>
-            {!!waiting && <span className="nv-tab-badge">{waiting}</span>}
-          </button>
+          <>
+            <MonthStoryButton month={everything ? null : month} today={today} go={go} />
+            <button
+              type="button"
+              className="nav-secondary nv-categories-button"
+              onClick={() => setView("categories")}
+            >
+              <Tags size={16} /> <span>{ru.opsTools.views.categories}</span>
+              {!!waiting && <span className="nv-tab-badge">{waiting}</span>}
+            </button>
+          </>
         }
         top={
           <>

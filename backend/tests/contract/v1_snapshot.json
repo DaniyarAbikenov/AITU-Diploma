@@ -99,6 +99,8 @@
   "GET /shared/accounts": "200 [SharedAccountOut]",
   "GET /shared/accounts/{account_id}/transactions": "200 [TransactionOut]",
   "GET /shares": "200 [ShareOut]",
+  "GET /stories/banner": "200 StoryBannerOut",
+  "GET /stories/month": "200 MonthStoryOut",
   "GET /subcategories": "200 [SubCategoryGroupOut]",
   "GET /subcategories/survey/next": "200 SubNextOut",
   "GET /subcategories/survey/{category}": "200 SubCardOut",
@@ -185,6 +187,7 @@
   "POST /scenarios": "201 Ok",
   "POST /scenarios/run": "200 ScenarioResultOut",
   "POST /shares": "201 ShareOut",
+  "POST /stories/month/seen": "200 Ok",
   "POST /subcategories/custom": "201 CatSubOut",
   "POST /subcategories/survey/{category}/answer": "200 Ok",
   "POST /subcategories/survey/{category}/skip": "200 Ok",
@@ -807,6 +810,13 @@
    "prevMonth": "integer | number",
    "spentSoFar": "integer | number"
   },
+  "MonthStoryOut": {
+   "cards": "[StoryCardOut]?",
+   "coverage": "number?",
+   "eligible": "boolean",
+   "period": "string",
+   "reason": "null | string?"
+  },
   "NotificationOut": {
    "date": "string",
    "facts": "object",
@@ -1222,6 +1232,17 @@
    "name": "string",
    "operations": "integer?",
    "role": "string"
+  },
+  "StoryBannerOut": {
+   "period": "null | string?"
+  },
+  "StoryCardOut": {
+   "extra": "object?",
+   "key": "string",
+   "text": "string",
+   "title": "string",
+   "unit": "null | string?",
+   "value": "integer | null | number?"
   },
   "SubBreakdownOut": {
    "answered": "boolean",

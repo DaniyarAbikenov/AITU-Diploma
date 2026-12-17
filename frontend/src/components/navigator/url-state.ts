@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
-import { anchorId, backTab, isAnchor, returnAddress, safeBack } from "@/lib/nav-target";
+import {
+  anchorId,
+  backTab,
+  isAnchor,
+  parentAnchor,
+  returnAddress,
+  safeBack,
+} from "@/lib/nav-target";
 import { PLAN_VIEWS, tabs, type DatesView, type Tab } from "./model";
 
 export { parseTarget } from "@/lib/nav-target";
@@ -240,8 +247,38 @@ export function useUrlDatesView(fallback: () => DatesView): [DatesView, (v: Date
   return [view, set];
 }
 
+/**
+ * The router resets the scroll to the top once it has rendered a new address, which can happen after our own scroll
+ * (and the content above the block may still grow while data loads). So the block is looked at again a few times,
+ * and scrolled to again if it was pushed away, until the person scrolls by hand.
+ */
+function keepInView(el: HTMLElement, scrollTo: () => void) {
+  const off = () => Math.abs(el.getBoundingClientRect().top - margin) > 24;
+  let byHand = false;
+  const stop = () => (byHand = true);
+  const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+  for (const e of events) window.addEventListener(e, stop, { once: true, passive: true });
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  // a smooth scroll that is still on its way is left alone; one that was cancelled (the page stands still while the
+  // block is elsewhere) is done again at once
+  for (const ms of [150, 450, 900]) {
+    setTimeout(() => {
+      if (byHand || !el.isConnected || !off()) return;
+      const y = window.scrollY;
+      setTimeout(() => {
+        if (!byHand && el.isConnected && window.scrollY === y && off()) scrollTo();
+      }, 60);
+    }, ms);
+  }
+  setTimeout(() => {
+    for (const e of events) window.removeEventListener(e, stop);
+  }, 1000);
+}
+
 /** How long a block named by ?focus= may take to appear (the data of the view is still loading). */
 const FOCUS_WAIT_MS = 5000;
+/** How long a single row may take before the list it belongs to is shown instead. */
+const FOCUS_ROW_WAIT_MS = 2500;
 
 /**
  * Scrolls to the block named by ?focus= once it is on the screen: opens the folded <details> around it, marks it
@@ -262,8 +299,10 @@ export function useFocusTarget() {
       return;
     }
     let done = false;
-    const land = () => {
-      const el = document.getElementById(anchorId(focus));
+    const parent = parentAnchor(focus);
+    // lands on the block `name` if it is on the screen; reports whether it is there
+    const landOn = (name: string) => {
+      const el = document.getElementById(anchorId(name));
       if (!el || done) return !!el;
       done = true;
       for (let d = el.parentElement?.closest("details"); d; d = d.parentElement?.closest("details"))
@@ -271,18 +310,26 @@ export function useFocusTarget() {
       if (el instanceof HTMLDetailsElement) el.open = true;
       const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       el.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      keepInView(el, () => el.scrollIntoView?.({ behavior: "auto", block: "start" }));
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       el.focus({ preventScroll: true });
       el.classList.add("nv-focused");
-      setTimeout(() => el.classList.remove("nv-focused"), 2200);
+      setTimeout(() => el.classList.remove("nv-focused"), 2600);
       writeUrl({ focus: null }, "replace");
       return true;
     };
+    const land = () => landOn(focus);
     if (land()) return;
     const watch = new MutationObserver(() => {
       if (land()) watch.disconnect();
     });
     watch.observe(document.body, { childList: true, subtree: true });
+    // a row that never comes (deleted object, hidden by a filter): land on the list it belongs to
+    const fallback = parent
+      ? setTimeout(() => {
+          if (!done && landOn(parent)) watch.disconnect();
+        }, FOCUS_ROW_WAIT_MS)
+      : undefined;
     const timer = setTimeout(() => {
       watch.disconnect();
       if (!done) writeUrl({ focus: null }, "replace");
@@ -290,6 +337,7 @@ export function useFocusTarget() {
     return () => {
       watch.disconnect();
       clearTimeout(timer);
+      if (fallback) clearTimeout(fallback);
     };
   }, [focus, search]);
 }

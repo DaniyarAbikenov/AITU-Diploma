@@ -58,6 +58,8 @@ export const tabs = [
   { id: "explain", name: ru.tabs.explain, icon: CircleHelp },
 ] as const;
 export type Tab = (typeof tabs)[number]["id"];
+/** Opens a view; `extra` carries its parameters, among them `focus` (the block to land on). */
+export type Go = (t: Tab, extra?: Record<string, string | null>) => void;
 /** Views that live inside the "Plan" section. */
 export const PLAN_VIEWS = ["month", "dates", "payments", "forecast"] as const;
 /** The five sections of the sidebar; `tab` is the view a section opens. */
@@ -102,7 +104,7 @@ export type DemoTabProps = {
   s: NavigatorState;
   m: ReturnType<typeof navMetrics>;
   open: (m: Modal) => void;
-  go: (t: Tab) => void;
+  go: Go;
   change: (a: NavigatorAction) => void;
   pending: boolean;
 };

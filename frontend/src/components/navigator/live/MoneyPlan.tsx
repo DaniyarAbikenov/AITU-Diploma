@@ -41,7 +41,7 @@ export function SetAsidePanel({ go }: { go: LiveProps["go"] }) {
   return (
     <Panel title={t.aside}>
       {a.amount === null ? (
-        <Missing action={t.addNeeds} onAction={() => go("payments")}>
+        <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
           {t.asideMissing} {a.missing.map((m) => t.missing[m]).join(", ")}.
         </Missing>
       ) : a.amount > 0 ? (

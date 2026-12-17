@@ -39,14 +39,42 @@ export const ANCHORS = [
   // Plan → Forecast and decisions
   "ideas",
   "challenge",
+  // Overview and the other views
+  "home-limit",
+  "home-reserve",
+  "home-next",
+  "home-week",
+  "home-upcoming",
+  "home-indicators",
+  "home-insights",
+  "goals-list",
+  "forecast-summary",
+  "forecast-chart",
+  "path-stations",
+  "savings-start",
+  "profile-security",
 ] as const;
 export type Anchor = (typeof ANCHORS)[number];
 
 /** A block that names one object: account-12, goal-4 (an id from the server, digits or a uuid). */
-const OBJECT_ANCHOR = /^(account|goal|income|obligation|planned)-[A-Za-z0-9-]{1,40}$/;
+const OBJECT_ANCHOR = /^(account|goal|income|obligation|planned|asset)-[A-Za-z0-9-]{1,40}$/;
 
 export const isAnchor = (v: string | null | undefined): v is string =>
   !!v && ((ANCHORS as readonly string[]).includes(v) || OBJECT_ANCHOR.test(v));
+
+/** The block a missing object anchor falls back to (the row is gone or never drawn: land on its list). */
+export const PARENT_ANCHOR: Record<string, string> = {
+  account: "accounts",
+  goal: "goals-list",
+  income: "incomes",
+  obligation: "obligations",
+  planned: "planned",
+  asset: "assets",
+};
+export const parentAnchor = (anchor: string): string | null => {
+  const m = OBJECT_ANCHOR.exec(anchor);
+  return m ? (PARENT_ANCHOR[m[1]] ?? null) : null;
+};
 
 /** The DOM id of a block. */
 export const anchorId = (anchor: string) => `nv-${anchor}`;
@@ -96,4 +124,52 @@ export function returnAddress(pathname: string, search: string, focus?: string |
 export function backTab(back: string): string {
   const q = back.split("?")[1] ?? "";
   return new URLSearchParams(q).get("tab") ?? "home";
+}
+
+/** The `id` attribute of a block, for elements that are not a <Panel>: `<div {...anchorProps("goal-4")}>`. */
+export const anchorProps = (anchor: string) => ({ id: anchorId(anchor) });
+
+/** A row of one object: «goal-4», «obligation-12». */
+export const objectAnchor = (
+  kind: "account" | "goal" | "income" | "obligation" | "planned" | "asset",
+  id: string | number,
+) => `${kind}-${id}`;
+
+/**
+ * Where the object named by a line of «Откуда это число» lives: the view, its own parameters and the block, so a
+ * click lands on the row itself and not on the top of a view.
+ */
+export function refTarget(
+  type: string,
+  id: string | null,
+): { tab: string; extra: Record<string, string> } {
+  switch (type) {
+    case "account":
+      return {
+        tab: "profile",
+        extra: { section: "finance", focus: id ? objectAnchor("account", id) : "accounts" },
+      };
+    case "asset":
+      return {
+        tab: "profile",
+        extra: { section: "finance", focus: id ? objectAnchor("asset", id) : "assets" },
+      };
+    case "setting":
+      return { tab: "profile", extra: { section: "finance", focus: "insight-settings" } };
+    case "need":
+      return { tab: "payments", extra: { focus: "needs" } };
+    case "obligation":
+      return {
+        tab: "payments",
+        extra: { focus: id ? objectAnchor("obligation", id) : "obligations" },
+      };
+    case "income":
+      return { tab: "payments", extra: { focus: id ? objectAnchor("income", id) : "incomes" } };
+    case "planned":
+      return { tab: "payments", extra: { focus: id ? objectAnchor("planned", id) : "planned" } };
+    case "goal":
+      return { tab: "goals", extra: { focus: id ? objectAnchor("goal", id) : "goals-list" } };
+    default:
+      return { tab: "transactions", extra: {} };
+  }
 }

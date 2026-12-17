@@ -823,6 +823,20 @@ export const api = {
     ),
   stopChallenge: () =>
     call<T.Challenge>("/challenge", () => ({ current: null, choices: [] }), { method: "DELETE" }),
+  monthStory: (month: string) =>
+    call<T.MonthStory>(`/stories/month${qs({ month })}`, () => ({
+      period: month,
+      eligible: false,
+      coverage: 0,
+      cards: [],
+    })),
+  storyBanner: () => call<{ period: string | null }>("/stories/banner", () => ({ period: null })),
+  storySeen: (period: string, completed: boolean) =>
+    call<{ ok: boolean }>(
+      "/stories/month/seen",
+      () => ({ ok: true }),
+      body("POST", { period, completed }),
+    ),
   pushKey: () => call<{ key: string | null }>("/push/key", () => ({ key: null })),
   subscribePush: (endpoint: string) =>
     call<{ ok: boolean }>("/push/subscriptions", () => ({ ok: true }), body("POST", { endpoint })),
@@ -911,6 +925,13 @@ export const q = {
   /** NBK publishes one official rate a day; the server re-reads it hourly, the page re-asks every 10 minutes. */
   assistant: queryOptions({ queryKey: ["assistant"], queryFn: api.assistant }),
   challenge: queryOptions({ queryKey: ["challenge"], queryFn: api.challenge }),
+  storyBanner: queryOptions({ queryKey: ["stories", "banner"], queryFn: api.storyBanner }),
+  monthStory: (month: string) =>
+    queryOptions({
+      queryKey: ["stories", "month", month],
+      queryFn: () => api.monthStory(month),
+      staleTime: 60_000,
+    }),
   pushKey: queryOptions({ queryKey: ["pushKey"], queryFn: api.pushKey, staleTime: Infinity }),
   rates: queryOptions({ queryKey: ["rates"], queryFn: api.rates, refetchInterval: 10 * 60 * 1000 }),
   me: queryOptions({ queryKey: ["me"], queryFn: api.me }),

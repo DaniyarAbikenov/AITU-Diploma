@@ -4,7 +4,7 @@ import { api, q } from "@/api/client";
 import type { SmartCard } from "@/api/types";
 import { EstimateNote } from "@/components/kit";
 import { ru } from "@/i18n/ru";
-import type { Tab } from "../model";
+import type { Go, Tab } from "../model";
 import { money } from "../model";
 import { Panel } from "../shared";
 import { hereAddress, parseTarget } from "../url-state";
@@ -90,7 +90,7 @@ export function MonthEndPanel() {
 
 /** «Главное сейчас»: smart cards from the knowledge base first, then the older forecast-based insights,
  * at most three cards together (the dashboard limit of the knowledge base). */
-export function InsightsPanel({ go, compact }: { go: (t: Tab) => void; compact?: boolean }) {
+export function InsightsPanel({ go, compact }: { go: Go; compact?: boolean }) {
   const smart = useQuery(q.smartInsights("dashboard"));
   const ins = useQuery(q.insights);
   const dismiss = useWrite(

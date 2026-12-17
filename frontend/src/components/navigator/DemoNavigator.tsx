@@ -13,7 +13,7 @@ import { ReactionLayer } from "./screens/ReactionLayer";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
 import { MoreScreen } from "./MoreScreen";
-import { type Modal, type Tab } from "./model";
+import { type Go, type Modal, type Tab } from "./model";
 import { useUrlTab } from "./url-state";
 import { FaqTab } from "./FaqTab";
 import { DemoDates } from "./tabs/DemoDates";
@@ -85,10 +85,10 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
     setLessonChoice(null);
     setModal(m);
   };
-  const go = (t: Tab) => {
-    setTab(t);
+  const go: Go = (t, extra) => {
+    setTab(t, extra);
     setFormError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!extra?.focus) window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const change = (a: NavigatorAction) => mutate.mutate(a);
   if (query.isPending)
