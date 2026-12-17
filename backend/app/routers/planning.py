@@ -43,7 +43,11 @@ from app.schemas import (
     IncomeSourceOut,
     IncomeSourcePatch,
     LinkCandidatesOut,
+    LoanNext,
     LoanOut,
+    LoanPrepayIn,
+    LoanPrepayOut,
+    LoanScheduleRow,
     LoanPaymentOut,
     LoansOut,
     MatchPreviewIn,
@@ -118,6 +122,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                          debtLeftOn=None if o.debt_left_on is None else o.debt_left_on.isoformat(),
                          principal=None if o.principal_minor is None else to_major(o.principal_minor),
                          interestRate=o.interest_rate, currency=o.currency or "KZT",
+                         lateFee=None if o.late_fee_minor is None else to_major(o.late_fee_minor), lateRateDay=o.late_rate_day,
                          rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
                                                                 for i in o.sub_items],
@@ -168,6 +173,7 @@ def _tidy_debt(o: Obligation) -> None:
         o.interest_rate = None
     if o.kind not in ("credit", "installment"):
         o.debt_left_minor = o.debt_left_on = o.principal_minor = None
+        o.late_fee_minor = o.late_rate_day = None
     elif o.debt_left_minor is None:
         o.debt_left_on = None
 
@@ -270,7 +276,8 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
                    debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
                    debt_left_on=None if body.debtLeft is None else _debt_day(u, body.debtLeftOn),
                    principal_minor=None if body.principal is None else to_minor(body.principal),
-                   interest_rate=body.interestRate, sub_items=parts)
+                   interest_rate=body.interestRate, sub_items=parts,
+                   late_fee_minor=None if body.lateFee is None else to_minor(body.lateFee), late_rate_day=body.lateRateDay)
     if parts:
         o.amount_minor = sum(i["amount_minor"] for i in parts)
     _tidy_debt(o)
@@ -329,7 +336,11 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.principal_minor = None if body.principal is None else to_minor(body.principal)
     if "interestRate" in sent:
         o.interest_rate = body.interestRate
-    if sent & {"kind", "debtLeft", "debtLeftOn", "principal", "interestRate"}:
+    if "lateFee" in sent:
+        o.late_fee_minor = None if body.lateFee is None else to_minor(body.lateFee)
+    if "lateRateDay" in sent:
+        o.late_rate_day = body.lateRateDay
+    if sent & {"kind", "debtLeft", "debtLeftOn", "principal", "interestRate", "lateFee", "lateRateDay"}:
         _tidy_debt(o)
     _apply_decision(o, body)
     matching.sync(db, u)
@@ -618,6 +629,13 @@ def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
             # this month's payment still to come counts as the first of them
             start = as_of(u).replace(day=1) if not any(p.month == month and p.planned for p in mine) else add_months(as_of(u).replace(day=1), 1)
             closes = None if n == 0 else month_key(add_months(start, n - 1))
+        rate = o.interest_rate if o.kind == "credit" else 0
+        paid_now = any(p.month == month and p.planned for p in mine)
+        first = as_of(u).replace(day=1) if not paid_now else add_months(as_of(u).replace(day=1), 1)
+        rows = loans_svc.schedule(b.value, pay, rate, first, o.day_of_month) if b.value else []
+        due_on = rows[0].on if rows else loans_svc.schedule(10**12, max(pay, 1), 0, first, o.day_of_month, 1)[0].on
+        nxt = LoanNext(date=due_on.isoformat(), amount=to_major(rows[0].payment if rows else pay),
+                       overdue=due_on < as_of(u)) if pay and not (b.value is not None and b.value <= 0) else None
         this_month = sum(p.extra for p in mine if month_key(p.on) == month)
         extra_month += this_month
         if b.value is not None:
@@ -630,7 +648,13 @@ def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
             debtLeft=None if b.value is None else to_major(b.value), debtEstimated=b.estimated,
             plannedPaid=to_major(b.planned_paid), extraPaid=to_major(b.extra_paid), interest=to_major(b.interest),
             extraThisMonth=to_major(this_month), extraTotal=to_major(sum(p.extra for p in mine)), endsAt=o.ends_at,
-            closesAt=closes,
+            closesAt=closes, next=nxt, lateFee=None if o.late_fee_minor is None else to_major(o.late_fee_minor),
+            lateRateDay=o.late_rate_day,
+            lateExample=None if (ex := loans_svc.late_example(pay, o.late_fee_minor, o.late_rate_day)) is None else to_major(round(ex / 100) * 100),
+            schedule=[LoanScheduleRow(n=r.n, month=month_key(r.on), date=r.on.isoformat(), payment=to_major(r.payment),
+                                      interest=to_major(r.interest), principal=to_major(r.principal), left=to_major(r.left))
+                      for r in rows],
+            scheduleInterest=to_major(round(sum(r.interest for r in rows) / 100) * 100) if rows else None,
             payments=[LoanPaymentOut(transactionId=str(p.transaction_id), date=p.on.isoformat(),
                                      merchant=(tx[p.transaction_id].merchant or "") if p.transaction_id in tx else "",
                                      month=p.month, paid=to_major(p.paid), planned=to_major(p.planned),
@@ -642,6 +666,27 @@ def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
                for x in sorted(loans_svc.unassigned(db, u), key=lambda x: (tx_date(x.transaction), x.transaction.id), reverse=True)]
     return LoansOut(items=items, debtLeft=to_major(total) if known else None, known=known,
                     extraThisMonth=to_major(extra_month), unassigned=waiting)
+
+
+@router.post("/loans/{ob_id}/prepay", response_model=LoanPrepayOut)
+def loan_prepay(ob_id: PathId, body: LoanPrepayIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """«What if I repay early»: the schedule without and with it (services/loans.prepay). Nothing is saved."""
+    from app.services import plan_money as pm
+
+    o = _own(db, Obligation, ob_id, u, "Обязательство")
+    if o.kind not in loans_svc.LOAN_KINDS:
+        raise ApiError(404, "Кредит не найден")
+    b = loans_svc.balance(db, u, o)
+    if b.value is None:
+        raise ApiError(422, "Укажите остаток долга, тогда можно считать досрочное погашение")
+    month = month_key(as_of(u))
+    pay = loans_svc.due_minor(db, u, o, month) or pm.ob_minor(db, o, month)
+    r = loans_svc.prepay(b.value, pay, o.interest_rate if o.kind == "credit" else 0, body.afterPayments,
+                         to_minor(body.amount), body.mode)
+    return LoanPrepayOut(debtAtRepayment=to_major(r.left_at), paid=to_major(r.paid), paymentBefore=to_major(r.payment_before),
+                         paymentAfter=to_major(r.payment_after), monthsBefore=r.months_before, monthsAfter=r.months_after,
+                         interestBefore=to_major(r.interest_before), interestAfter=to_major(r.interest_after),
+                         interestSaved=to_major(round(max(0, r.interest_before - r.interest_after) / 100) * 100))
 
 
 # ---- savings top-ups counted as spending

@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { anchorId } from "@/lib/nav-target";
 import { api, q } from "@/api/client";
 import type { Loan, UnassignedLoanPayment } from "@/api/types";
 import { ru } from "@/i18n/ru";
-import { formatDay, formatMonth } from "@/lib/navigator-live";
+import { formatDay } from "@/lib/navigator-live";
 import { money } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
+import { useUrlParam } from "../url-state";
+import { LoanDialog, repaidShare } from "./LoanDialog";
 import { Missing } from "./common";
 import { FormError } from "./forms";
 import { useWrite } from "./hooks";
@@ -13,56 +16,34 @@ import { Select } from "@/components/ui/select";
 
 const t = ru.debts;
 
-/** One loan: every figure comes from GET /loans (services/loans), the screen only shows it. */
-function LoanCard({ loan }: { loan: Loan }) {
+/** One loan as a card: the window with the calendar, the schedule, the penalties and «what if» opens on a click. */
+function LoanCard({ loan, onOpen }: { loan: Loan; onOpen: () => void }) {
+  const share = repaidShare(loan);
   return (
-    <div className="nav-live-row" style={{ display: "block" }}>
-      <div>
-        <strong>{loan.name}</strong>{" "}
-        <span className="nav-small">{t.loanPayment(money(loan.payment), loan.dayOfMonth)}</span>
-      </div>
+    <button type="button" className="nav-loan-card" id={anchorId(`loan-${loan.id}`)} onClick={onOpen}>
+      <span className="nav-loan-head">
+        <strong>{loan.name}</strong>
+        <span className="nav-small">{t.loanKind[loan.kind]}</span>
+      </span>
       {loan.debtLeft != null ? (
-        <>
-          <p className="nav-large">
-            {t.loanLeft} {money(loan.debtLeft)}
-            {loan.debtEstimated && <span className="nav-small"> · {t.loanLeftEstimated}</span>}
-          </p>
-          <p className="nav-small">
-            {loan.debtTyped != null && loan.debtTypedOn
-              ? t.loanTyped(money(loan.debtTyped), formatDay(loan.debtTypedOn))
-              : ""}
-            {" · "}
-            {t.loanSince(money(loan.plannedPaid), money(loan.extraPaid))}
-            {loan.closesAt
-              ? ` · ${t.loanCloses(formatMonth(loan.closesAt))}`
-              : loan.debtLeft > 0
-                ? ` · ${t.loanClosesNever}`
-                : ""}
-          </p>
-        </>
+        <span className="nav-loan-sum">
+          {money(loan.debtLeft)} <span className="nav-small">{t.loanLeft.toLowerCase()}</span>
+        </span>
       ) : (
-        <p className="nav-small">{t.loanLeftUnknown}</p>
+        <span className="nav-small">{t.loanLeftUnknown}</span>
       )}
-      <p className="nav-small">
-        {loan.principal != null ? t.loanPrincipal(money(loan.principal)) : ""}
-        {loan.principal != null && loan.extraThisMonth > 0 ? " · " : ""}
-        {loan.extraThisMonth > 0 ? t.loanExtraMonth(money(loan.extraThisMonth)) : ""}
-      </p>
-      {loan.payments.length > 0 && (
-        <details className="nav-small">
-          <summary>{t.loanPaymentsTitle(loan.payments.length)}</summary>
-          {loan.payments.map((p) => (
-            <div className="nav-live-row" key={p.transactionId}>
-              <div>
-                <DayButton date={p.date}>{formatDay(p.date)}</DayButton> · {p.merchant}
-                <div className="nav-small">{t.loanPart(money(p.planned), money(p.extra))}</div>
-              </div>
-              <strong>{money(p.paid)}</strong>
-            </div>
-          ))}
-        </details>
+      {share != null && (
+        <span className="nav-loan-bar" aria-hidden="true">
+          <i style={{ width: `${Math.round(share * 100)}%` }} />
+        </span>
       )}
-    </div>
+      <span className="nav-small">
+        {loan.next
+          ? `${t.loanNextTitle}: ${money(loan.next.amount)}, ${formatDay(loan.next.date)}`
+          : t.loanPayment(money(loan.payment), loan.dayOfMonth)}
+        {loan.next?.overdue ? ` · ${t.loanNextOverdue}` : ""}
+      </span>
+    </button>
   );
 }
 
@@ -122,6 +103,8 @@ function Unassigned({
 export function LiveLoans({ notify }: { notify: (m: string) => void }) {
   const loans = useQuery(q.loans);
   const data = loans.data;
+  const [openId, setOpenId] = useUrlParam("loan");
+  const opened = data?.items.find((l) => l.id === openId) ?? null;
   return (
     <Panel title={t.loansTitle} anchor="loans">
       {loans.isPending ? (
@@ -141,8 +124,14 @@ export function LiveLoans({ notify }: { notify: (m: string) => void }) {
           </p>
           <Unassigned items={data.unassigned} loans={data.items} notify={notify} />
           {data.items.map((l) => (
-            <LoanCard key={l.id} loan={l} />
+            <LoanCard key={l.id} loan={l} onOpen={() => setOpenId(l.id)} />
           ))}
+          <LoanDialog
+            loan={opened}
+            open={!!openId && (!!opened || !loans.isPending)}
+            onClose={() => setOpenId("")}
+            notify={notify}
+          />
           <p className="nav-small">{t.loansExtraNote}</p>
         </>
       )}

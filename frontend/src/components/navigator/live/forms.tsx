@@ -712,6 +712,8 @@ function ObligationDialogBody({
           : {}),
         principal: kind === "credit" || kind === "installment" ? num(f.get("principal")) : null,
         interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
+        lateFee: kind === "credit" || kind === "installment" ? num(f.get("lateFee")) : null,
+        lateRateDay: kind === "credit" || kind === "installment" ? num(f.get("lateRateDay")) : null,
       };
       if (kind !== "savings" && kind !== "credit" && kind !== "installment") {
         const base = items.length || !current || rule.on ? o.amount : (usual ?? 0);
@@ -901,6 +903,29 @@ function ObligationDialogBody({
                   defaultValue={current?.principal ?? ""}
                 />
               </label>
+            )}
+            {(kind === "credit" || kind === "installment") && (
+              <>
+                <label className="nav-field">
+                  {amountLabel(p.lateFee, currency)}
+                  <MoneyInput
+                    name="lateFee"
+                    min={0}
+                    step={step}
+                    defaultValue={current?.lateFee ?? ""}
+                  />
+                </label>
+                <label className="nav-field">
+                  {p.lateRateDay}
+                  <NumberInput
+                    name="lateRateDay"
+                    min={0}
+                    max={100}
+                    step="any"
+                    defaultValue={current?.lateRateDay ?? ""}
+                  />
+                </label>
+              </>
             )}
             {kind === "credit" && (
               <label className="nav-field">

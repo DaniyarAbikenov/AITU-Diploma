@@ -164,6 +164,7 @@
   "POST /insights/smart/hide": "200 Ok",
   "POST /insights/smart/snooze": "200 Ok",
   "POST /insights/{insight_id}/dismiss": "200 Ok",
+  "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
   "POST /notifications/read": "200 NotificationsOut",
@@ -714,6 +715,11 @@
    "items": "[MatchPreviewItem]?",
    "total": "integer"
   },
+  "LoanNext": {
+   "amount": "integer | number",
+   "date": "string",
+   "overdue": "boolean?"
+  },
   "LoanOut": {
    "closesAt": "null | string?",
    "confirmed": "boolean",
@@ -730,11 +736,17 @@
    "interest": "integer | number?",
    "interestRate": "null | number?",
    "kind": "enum(credit,installment)",
+   "lateExample": "integer | null | number?",
+   "lateFee": "integer | null | number?",
+   "lateRateDay": "null | number?",
    "name": "string",
+   "next": "LoanNext | null?",
    "payment": "integer | number",
    "payments": "[LoanPaymentOut]?",
    "plannedPaid": "integer | number?",
-   "principal": "integer | null | number?"
+   "principal": "integer | null | number?",
+   "schedule": "[LoanScheduleRow]?",
+   "scheduleInterest": "integer | null | number?"
   },
   "LoanPaymentOut": {
    "date": "string",
@@ -744,6 +756,26 @@
    "paid": "integer | number",
    "planned": "integer | number",
    "transactionId": "string"
+  },
+  "LoanPrepayOut": {
+   "debtAtRepayment": "integer | number",
+   "interestAfter": "integer | number",
+   "interestBefore": "integer | number",
+   "interestSaved": "integer | number",
+   "monthsAfter": "integer | null",
+   "monthsBefore": "integer | null",
+   "paid": "integer | number",
+   "paymentAfter": "integer | number",
+   "paymentBefore": "integer | number"
+  },
+  "LoanScheduleRow": {
+   "date": "string",
+   "interest": "integer | number",
+   "left": "integer | number",
+   "month": "string",
+   "n": "integer",
+   "payment": "integer | number",
+   "principal": "integer | number"
   },
   "LoansOut": {
    "debtLeft": "integer | null | number?",
@@ -851,6 +883,8 @@
    "id": "string",
    "interestRate": "null | number?",
    "kind": "enum(credit,education,installment,rent,savings,subscription,tax,utility)",
+   "lateFee": "integer | null | number?",
+   "lateRateDay": "null | number?",
    "leftByMonth": "map<integer | number>?",
    "linkedOperations": "integer?",
    "markedPaid": "[string]?",

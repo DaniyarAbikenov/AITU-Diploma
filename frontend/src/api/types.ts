@@ -599,6 +599,8 @@ export interface Obligation {
     string | null;
   principal?: number | null;
   interestRate?: number | null;
+  /** loans: fixed fine for a missed payment; null = not stated */ lateFee?: number | null;
+  /** loans: penalty, % of the payment per day overdue; null = not stated */ lateRateDay?: number | null;
   /** savings: the own account it tops up (its top-ups pay the month) */ accountId?: string | null;
   /** the amount was guessed from irregular top-ups: «уточните сумму» */ amountEstimated?: boolean;
   /** this month's amount without the season */ stepAmount?: number;
@@ -615,6 +617,8 @@ export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfM
   debtLeftOn?: string;
   principal?: number | null;
   interestRate?: number | null;
+  lateFee?: number | null;
+  lateRateDay?: number | null;
   subItems?: { name: string; amount: number }[] | null;
   season?: number[] | null;
 };
@@ -677,7 +681,33 @@ export interface Loan {
   extraTotal: number;
   endsAt?: string | null;
   closesAt?: string | null;
+  next?: { date: string; amount: number; overdue: boolean } | null;
+  /** estimate by the payment and the rate; empty without a debt left */ schedule?: LoanScheduleRow[];
+  scheduleInterest?: number | null;
+  lateFee?: number | null;
+  lateRateDay?: number | null;
+  /** 10 days of delay by the two numbers above; null when neither is stated */ lateExample?: number | null;
   payments: LoanPayment[];
+}
+export interface LoanScheduleRow {
+  n: number;
+  month: string;
+  date: string;
+  payment: number;
+  interest: number;
+  principal: number;
+  left: number;
+}
+export interface LoanPrepay {
+  debtAtRepayment: number;
+  paid: number;
+  paymentBefore: number;
+  paymentAfter: number;
+  monthsBefore: number | null;
+  monthsAfter: number | null;
+  interestBefore: number;
+  interestAfter: number;
+  interestSaved: number;
 }
 export interface UnassignedLoanPayment {
   transactionId: string;

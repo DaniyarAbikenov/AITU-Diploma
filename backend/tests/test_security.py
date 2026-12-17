@@ -260,7 +260,8 @@ BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
         "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /assets/{asset_id}": {"name": "x"}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
-        "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"}}
+        "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"},
+        "POST /loans/{ob_id}/prepay": {"amount": 1}}
 NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
                "GET /explain/{number_id}", "GET /stress/scenarios/{sc_id}", "GET /scenarios/catalog/{sid}", "POST /scenarios/catalog/{sid}/run",
                "DELETE /auth/sessions/{session_id}"}  # a session of the signed-in person; another one's id answers 404 (tests/test_profile_sessions.py); a number name (its ?ref= object is tested in test_explain); a catalogue scenario id, not an object

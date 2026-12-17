@@ -57,7 +57,7 @@ export const ANCHORS = [
 export type Anchor = (typeof ANCHORS)[number];
 
 /** A block that names one object: account-12, goal-4 (an id from the server, digits or a uuid). */
-const OBJECT_ANCHOR = /^(account|goal|income|obligation|planned|asset)-[A-Za-z0-9-]{1,40}$/;
+const OBJECT_ANCHOR = /^(account|goal|income|obligation|planned|asset|loan)-[A-Za-z0-9-]{1,40}$/;
 
 export const isAnchor = (v: string | null | undefined): v is string =>
   !!v && ((ANCHORS as readonly string[]).includes(v) || OBJECT_ANCHOR.test(v));
@@ -70,6 +70,7 @@ export const PARENT_ANCHOR: Record<string, string> = {
   obligation: "obligations",
   planned: "planned",
   asset: "assets",
+  loan: "loans",
 };
 export const parentAnchor = (anchor: string): string | null => {
   const m = OBJECT_ANCHOR.exec(anchor);
