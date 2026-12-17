@@ -2,13 +2,13 @@
 
 The person puts it on a savings account or a deposit and says «this is for that payment» (`PlannedPayment.reserved_*`).
 Such money is spoken for: it must not also count as the calm reserve (`Snapshot.reserve_days`) or the cushion in
-months (stress/service.base_of), whose expenses already hold a twelfth of the payment. What it does elsewhere stays as
-it was: the payment is in the calendar of the forecast and of the limit in full, so the money of the account and the
-payment cancel out once.
+months (stress/service.base_of), whose expenses already hold a twelfth of the payment. The forecast and the radar keep
+the payment in full and the money on the account, so it is counted once there.
 
-Not counted: a payment that has a sinking fund (the fund owns its money, services/sinking.py), a paid or cancelled
-one, an account that is not usable, and a goal account (it is already out of the gap pool). The sum on one account
-never exceeds its available balance; payments are served by due date.
+A payment with a sinking fund counts the set-aside money as saved for the month's pace (not when the fund is linked to
+that very account). On a spendable account the money is protected from the daily limit and the payment is reduced by
+it (`Snapshot.protected_minor`, `sts_one_off`), so the money is counted once. Not counted: a paid or cancelled payment
+and an account that is not usable. The sum on one account never exceeds its available balance; payments are served by due date.
 """
 from dataclasses import dataclass
 
@@ -24,13 +24,17 @@ class Earmark:
 
 
 def compute(s) -> list[Earmark]:
+    from app.services import sinking
+
     usable = {a.id: a for a in s.usable_accounts}
-    funded = {f.planned_id for f in s.sinking_funds}
     room = {}
     out: list[Earmark] = []
     for p in sorted(s.planned, key=lambda x: (x.due_on, x.id)):
         a = usable.get(p.reserved_account_id) if p.reserved_account_id else None
-        if a is None or p.direction != "expense" or p.id in funded:
+        if a is None or p.direction != "expense":
+            continue
+        fund = sinking.fund_of(s.db, p)
+        if fund is not None and fund.account_id == a.id:  # the fund already reads this account: not twice
             continue
         left = s.planned_left_minor(p)
         want = left if p.reserved_minor is None else min(left, p.reserved_minor)

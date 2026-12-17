@@ -362,6 +362,12 @@ class Snapshot:
         return sum(e.amount_minor for e in self.earmarks if e.account_id in ids)
 
     @cached_property
+    def earmarked_liquid_minor(self) -> int:
+        """Set-aside money that lies on a spendable account: protected like a payout split, the payment it is for is
+        taken off by `sts_one_off` (so the account's money is counted once)."""
+        return self.earmarked_on(a for a in self.usable_accounts if acc_svc.is_liquid(a, self.goal_account_ids))
+
+    @cached_property
     def earmarked_savings_minor(self) -> int:
         return self.earmarked_on(a for a in self.usable_accounts if acc_svc.is_saving(a))
 
@@ -407,7 +413,7 @@ class Snapshot:
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         return (int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
-                + self.sinking_reserve_minor)
+                + self.sinking_reserve_minor + self.earmarked_liquid_minor)
 
     def protected_items(self) -> list[tuple[str, int]]:
         """What `protected_minor` is made of, by name; the amounts add up to it."""
@@ -416,13 +422,19 @@ class Snapshot:
                                                               IncomeAllocation.status == "confirmed"))
         out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
         end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts)
-        out += [(f"Копилка «{f.name}»", f.still_this_month_minor) for f in self.sinking_funds if f.due > end]
+        out += [(f"Копилка «{f.name}»: осталось отложить", f.still_this_month_minor)
+                for f in self.sinking_funds if f.due > end]
+        names = {p.id: p.name for p in self.planned}
+        liquid = {a.id for a in self.usable_accounts if acc_svc.is_liquid(a, self.goal_account_ids)}
+        out += [(f"Отложено под «{names.get(e.planned_id, e.name)}»", e.amount_minor)
+                for e in self.earmarks if e.account_id in liquid]
         return [(name, amount) for name, amount in out if amount]
 
     @cached_property
     def sinking_funds(self) -> list[sinking.Fund]:
         """Sinking funds of the yearly mandatory payments (services/sinking.py)."""
-        return sinking.funds(self.db, self.user.id, self.planned, self.as_of)
+        return sinking.funds(self.db, self.user.id, self.planned, self.as_of,
+                             {e.planned_id: e.amount_minor for e in self.earmarks})
 
     @cached_property
     def sinking_reserve_minor(self) -> int:
@@ -449,6 +461,8 @@ class Snapshot:
         """Planned expenses on their dates; a yearly payment with a sinking fund takes from the current accounts only
         what the fund does not cover."""
         saved = {f.planned_id: f.saved_minor for f in self.sinking_funds}
+        for e in self.earmarks:  # money put aside for the payment on the user's own account covers it as a fund does
+            saved[e.planned_id] = saved.get(e.planned_id, 0) + e.amount_minor
         return [sts_svc.Payment(p.due_on, max(0, self.planned_left_minor(p) - saved.get(p.id, 0)), p.name, f"pl_{p.id}")
                 for p in self.planned if p.direction == "expense"]
 

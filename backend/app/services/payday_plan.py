@@ -147,11 +147,7 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
     # what this month's sinking funds of these payments hold back is placed by the plan itself
     mine = {h["goal"].id for h in found if h["goal"]}
     back = sum(f.still_this_month_minor for f in s.sinking_funds if f.goal_id in mine and f.due > st.until)
-    # money set aside for these payments on a spendable account is theirs, not free money of this payout
-    liquid_ids = {a.id for a in s.usable_accounts if is_liquid(a, s.goal_account_ids)}
-    mine_pl = {h["payment"].id for h in found}
-    held = sum(e.amount_minor for e in s.earmarks if e.planned_id in mine_pl and e.account_id in liquid_ids)
-    available = s.liquid_minor - s.protected_minor + back - held
+    available = s.liquid_minor - s.protected_minor + back  # money set aside on a spendable account is protected
     spare = available - mandatory - st.needs_minor
     free = max(0, spare - cushion)
     days = s.pay_days

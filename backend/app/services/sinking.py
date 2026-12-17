@@ -145,8 +145,10 @@ class Fund:
         return max(0, self.contribution.monthly_minor - self.this_month_minor)
 
 
-def funds(db: Session, user_id: int, planned: list[PlannedPayment], today: date) -> list[Fund]:
-    """The funds of the active yearly mandatory payments, as the limit and the radar read them."""
+def funds(db: Session, user_id: int, planned: list[PlannedPayment], today: date,
+          earmarked: dict[int, int] | None = None) -> list[Fund]:
+    """The funds of the active yearly mandatory payments, as the limit and the radar read them. `earmarked`: money
+    put aside for a payment on an account of its own (services/earmark.py), counted as saved for the month's pace."""
     by_pid = {p.id: p for p in planned if eligible(p)}
     if not by_pid:
         return []
@@ -159,7 +161,7 @@ def funds(db: Session, user_id: int, planned: list[PlannedPayment], today: date)
         this = goal_svc.step_since(db, g, today.replace(day=1), today, lk=lk)
         # the month's contribution is fixed by what was saved when the month began: putting money aside does not
         # shrink it, it only covers it
-        c = contribution(g.target_minor, max(0, o.saved_minor - this), today, p.due_on)
+        c = contribution(g.target_minor, max(0, o.saved_minor - this + (earmarked or {}).get(p.id, 0)), today, p.due_on)
         out.append(Fund(g.id, p.id, g.name, p.due_on, g.target_minor, o.saved_minor, c, this,
                         o.reached or o.on_track, o.pace_minor))
     return out
