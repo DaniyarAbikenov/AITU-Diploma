@@ -22,7 +22,20 @@ export const API_MODE =
     : "mock"; // production never serves mock data
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
+/** What the server adds for an administrator to an error answer (backend/app/core/errorlog.py). */
+export interface ErrorDebug {
+  id: number;
+  type: string;
+  message: string | null;
+  route: string | null;
+  status: number | null;
+  stack: string | null;
+}
+
 export class ApiError extends Error {
+  /** The code a person can read out to support; the administrator also gets `debug`. */
+  requestId?: string;
+  debug?: ErrorDebug;
   constructor(
     public status: number,
     public detail: string,
@@ -75,11 +88,15 @@ async function send<R>(path: string, init: RequestInit, retried: boolean): Promi
     // a gateway page instead of our own answer: the server was not reached
     const unreachable = [502, 503, 504].includes(res.status) && !p.detail;
     setConnectionLost(unreachable);
-    throw new ApiError(
+    const err = new ApiError(
       res.status,
       statusMessage(res.status, p.detail ?? p.title, Number(res.headers.get("Retry-After"))),
       unreachable,
     );
+    err.requestId = typeof p.requestId === "string" ? p.requestId : undefined;
+    err.debug = p.debug && typeof p.debug === "object" ? (p.debug as ErrorDebug) : undefined;
+    if (err.debug) console.error("[admin] ", err.debug.type, err.debug.route, err.debug.stack);
+    throw err;
   }
   setConnectionLost(false);
   return res.json() as Promise<R>;

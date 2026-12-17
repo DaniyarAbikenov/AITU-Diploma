@@ -137,6 +137,77 @@ export interface SharedTx {
   merchant: string;
 }
 
+export interface ErrorRow {
+  id: number;
+  at: string;
+  requestId: string | null;
+  source: "backend" | "frontend" | "mail";
+  level: "error" | "warn";
+  status: number | null;
+  type: string;
+  message: string | null;
+  route: string | null;
+  method: string | null;
+  actorId: number | null;
+  actorEmail: string | null;
+  actorRole: string | null;
+  impersonatorId: number | null;
+  fingerprint: string;
+}
+export interface ErrorDetail extends ErrorRow {
+  path: string | null;
+  query: string | null;
+  stack: string | null;
+  context: Record<string, string> | null;
+  sameCount: number;
+}
+export interface ErrorGroup {
+  fingerprint: string;
+  type: string;
+  route: string | null;
+  status: number | null;
+  count: number;
+  users: number;
+  firstAt: string;
+  lastAt: string;
+  lastId: number;
+}
+export interface ErrorFilter {
+  level?: string;
+  status?: string;
+  source?: string;
+  route?: string;
+  type?: string;
+  user?: string;
+  request_id?: string;
+  q?: string;
+  date_from?: string;
+  date_to?: string;
+  fingerprint?: string;
+}
+export interface MailStatus {
+  configured: boolean;
+  enabled: boolean;
+  switch: boolean;
+  problems: string[];
+  host: string | null;
+  port: number | null;
+  security: string;
+  sender: string | null;
+  login: boolean;
+  queue: Record<"pending" | "sent" | "failed" | "skipped", number>;
+}
+export interface OutboxRow {
+  id: number;
+  createdAt: string;
+  to: string;
+  template: string;
+  status: string;
+  attempts: number;
+  sentAt: string | null;
+  error: string | null;
+}
+
 const json = (method: string, b: unknown): RequestInit => ({ method, body: JSON.stringify(b) });
 const file = (f: File): RequestInit => {
   const form = new FormData();
@@ -153,6 +224,14 @@ export const adminApi = {
   users: (q = "") => http<StaffUser[]>("/admin/users" + (q ? `?q=${encodeURIComponent(q)}` : "")),
   patchUser: (id: number, p: { role?: Role; isActive?: boolean }) =>
     http<StaffUser>(`/admin/users/${id}`, json("PATCH", p)),
+  errors: (f: ErrorFilter = {}) => http<ErrorRow[]>("/admin/errors" + query({ ...f, limit: 200 })),
+  errorGroups: (days = 7) => http<ErrorGroup[]>(`/admin/errors/groups?days=${days}`),
+  errorDetail: (id: number) => http<ErrorDetail>(`/admin/errors/${id}`),
+  mail: () => http<MailStatus>("/admin/mail"),
+  mailSwitch: (enabled: boolean) => http<MailStatus>("/admin/mail", json("PUT", { enabled })),
+  mailTest: (to: string, lang: string) =>
+    http<unknown>("/admin/mail/test", json("POST", { to, lang })),
+  outbox: () => http<OutboxRow[]>("/admin/mail/outbox"),
   audit: (f: AuditFilter = {}) => http<AuditRow[]>("/admin/audit" + query({ ...f, limit: 300 })),
   auditActions: () => http<string[]>("/admin/audit/actions"),
   /** CSV, not JSON: fetched with the sign-in cookie and handed to the browser as a file. */

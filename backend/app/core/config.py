@@ -35,6 +35,17 @@ class Settings:
     # a statement is parsed in a separate process; a free 0.1 CPU instance needs far more than a laptop does
     parse_timeout: int = int(os.getenv("PARSE_TIMEOUT", "80"))  # seconds; keep below the host's request limit (100 s)
     parse_memory_mb: int = int(os.getenv("PARSE_MEMORY_MB", "1024"))  # address-space cap of that process (Linux)
+    # outgoing e-mail (services/mail.py): nothing is sent until the host, the sender and the switch `mail.enabled` in /admin
+    # are all set. The password lives only here, never in the database or in a log.
+    smtp_host: str = os.getenv("SMTP_HOST", "")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user: str = os.getenv("SMTP_USER", "")
+    smtp_password: str = os.getenv("SMTP_PASSWORD", "")
+    smtp_from: str = os.getenv("SMTP_FROM", "")  # the address of the sender
+    smtp_from_name: str = os.getenv("SMTP_FROM_NAME", "Financial Life Navigator")
+    smtp_security: str = os.getenv("SMTP_SECURITY", "starttls")  # starttls | ssl | none
+    smtp_timeout: int = int(os.getenv("SMTP_TIMEOUT", "15"))
+    app_url: str = os.getenv("APP_URL", "").rstrip("/")  # the public address, for links in letters
     model_version: str = "fc-2.0-oneoff-cal-1"
 
 

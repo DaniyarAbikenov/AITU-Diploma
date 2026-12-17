@@ -5,7 +5,7 @@ import uuid
 from starlette.datastructures import MutableHeaders
 
 from app.core.config import settings
-from app.core.errors import problem
+from app.core.errors import SERVER_ERROR_TEXT, failure, problem
 from app.core.monitoring import route_of
 
 log = logging.getLogger("app.guard")
@@ -74,7 +74,7 @@ class GuardMiddleware:
         except _TooLarge:
             if not started:
                 await too_large()
-        except Exception:
+        except Exception as exc:
             # Starlette's own 500 answer is built outside CORSMiddleware, so it has no CORS headers and the browser
             # shows only "Failed to fetch". Answer here instead: it passes through CORS like any other reply.
             if started:
@@ -83,4 +83,5 @@ class GuardMiddleware:
             log.exception("unhandled error in %s %s [%s]", scope.get("method"), path, rid,
                           extra={"route": route_of(scope), "method": scope.get("method"), "request_id": rid,
                                  "user_id": actor.get("id")})
-            await problem(500, "Внутренняя ошибка", "Что-то пошло не так. Попробуйте ещё раз.")(scope, receive, send_guarded)
+            response = await failure(scope, exc, 500, "Внутренняя ошибка", SERVER_ERROR_TEXT)
+            await response(scope, receive, send_guarded)
