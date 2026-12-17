@@ -1,3 +1,4 @@
+import { anchorId, objectAnchor } from "@/lib/nav-target";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -156,7 +157,7 @@ export function AssetRows({
             onCancel={() => setEditing(null)}
           />
         ) : (
-          <div className="nav-live-row" key={a.id}>
+          <div className="nav-live-row" key={a.id} id={anchorId(objectAnchor("asset", a.id))}>
             <div>
               <strong>{a.name}</strong> <span className="nav-pill">{t.kind[a.kind]}</span>
               <p className="nav-small">

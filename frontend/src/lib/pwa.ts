@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { safeBack } from "./nav-target";
+import { openAddress } from "@/components/navigator/url-state";
 import { noteTyping, readMoment, safeMoment, screenChanged } from "./silent-update";
 
 /**
@@ -105,6 +107,13 @@ export function registerServiceWorker() {
   document.addEventListener("change", noteTyping, true);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") updateIfSafe();
+  });
+  // a tap on a notification asks the open window to show the view and the block it is about
+  sw.addEventListener("message", (e) => {
+    const data = e.data as { type?: string; url?: unknown } | null;
+    const to =
+      data?.type === "open-address" && typeof data.url === "string" ? safeBack(data.url) : null;
+    if (to) openAddress(to);
   });
   sw.addEventListener("controllerchange", () => {
     if (!hadController) return; // the very first install: nothing old to replace
@@ -264,7 +273,9 @@ const LATER_KEY = "navigator.installLater";
 const LATER_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function shouldNudge(o: { visits: number; laterAt: number | null; now: number }): boolean {
-  return o.visits >= 2 && (o.laterAt === null || o.now - o.laterAt >= LATER_MS || o.now < o.laterAt);
+  return (
+    o.visits >= 2 && (o.laterAt === null || o.now - o.laterAt >= LATER_MS || o.now < o.laterAt)
+  );
 }
 
 const readNumber = (key: string) => {

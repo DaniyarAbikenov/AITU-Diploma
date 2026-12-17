@@ -5,20 +5,32 @@ import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
 import { readAnimations, saveAnimations } from "@/lib/navigator-effects";
-import { type Tab } from "../model";
+import { type Go, type Tab } from "../model";
 import { PathScreen, type PathTask } from "../screens/PathScreen";
 
 /** Where each station is passed: the view with the action that its condition looks at. */
-const WHERE: Record<string, { tab: Tab; action: string }> = {
-  accounts: { tab: "profile", action: "Открыть счета" },
-  plan: { tab: "payments", action: "Открыть платежи и доходы" },
-  week: { tab: "profile", action: "Обновить остатки" },
-  reserve: { tab: "forecast", action: "Открыть прогноз и решения" },
-  month: { tab: "transactions", action: "Открыть операции" },
+const WHERE: Record<string, { tab: Tab; extra?: Record<string, string>; action: string }> = {
+  accounts: {
+    tab: "profile",
+    extra: { section: "finance", focus: "accounts" },
+    action: "Открыть счета",
+  },
+  plan: { tab: "payments", extra: { focus: "incomes" }, action: "Открыть платежи и доходы" },
+  week: {
+    tab: "profile",
+    extra: { section: "finance", focus: "accounts" },
+    action: "Обновить остатки",
+  },
+  reserve: {
+    tab: "forecast",
+    extra: { focus: "forecast-summary" },
+    action: "Открыть прогноз и решения",
+  },
+  month: { tab: "transactions", extra: { focus: "operations" }, action: "Открыть операции" },
 };
 
 /** The user's own path: level, XP and stations are kept on the server and paid once per station. */
-export function LivePath({ go }: { go: (t: Tab) => void }) {
+export function LivePath({ go }: { go: Go }) {
   const qc = useQueryClient(),
     path = useQuery(q.path),
     plan = useQuery(q.moneyPlan),
@@ -46,7 +58,7 @@ export function LivePath({ go }: { go: (t: Tab) => void }) {
       xp: s.xp,
       done: s.status === "done",
       action: WHERE[s.id]?.action ?? "Открыть",
-      onAction: () => go(WHERE[s.id]?.tab ?? "home"),
+      onAction: () => go(WHERE[s.id]?.tab ?? "home", WHERE[s.id]?.extra),
     }));
   return (
     <>

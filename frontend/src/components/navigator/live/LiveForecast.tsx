@@ -1,3 +1,4 @@
+import { anchorId } from "@/lib/nav-target";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
@@ -171,7 +172,7 @@ const fmt = { money, day: formatDay, percent: (v: number) => formatPercent(v) };
 function Summary({ s }: { s: PlanSummary }) {
   const text = summaryText(s, fmt);
   return (
-    <div className="nav-plan-summary" aria-label={t.summaryTitle}>
+    <div className="nav-plan-summary" aria-label={t.summaryTitle} id={anchorId("forecast-summary")}>
       {text.lead.map((line) => (
         <p key={line}>{line}</p>
       ))}

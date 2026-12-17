@@ -19,7 +19,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(staleCaches(names, [SHELL, ASSETS]).map((n) => caches.delete(n)))),
+      .then((names) =>
+        Promise.all(staleCaches(names, [SHELL, ASSETS]).map((n) => caches.delete(n))),
+      ),
   );
 });
 
@@ -65,7 +67,8 @@ async function share(request) {
     const file = form.getAll("file").find((f) => typeof f !== "string") || null;
     const head = file ? new Uint8Array(await file.slice(0, 5).arrayBuffer()) : null;
     problem = shareProblem(file, head);
-    if (!problem) await keepShared({ blob: file, name: file.name, type: file.type, at: Date.now() });
+    if (!problem)
+      await keepShared({ blob: file, name: file.name, type: file.type, at: Date.now() });
   } catch {
     problem = "none";
   }
@@ -100,16 +103,21 @@ self.addEventListener("push", (event) => {
       body: "Загляните, сколько осталось до лимита.",
       icon: "/icons/icon-192.png",
       tag: "challenge",
+      data: { url: "/navigator?tab=quests&focus=challenge" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/navigator?tab=quests";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
       const own = open.find((c) => new URL(c.url).pathname === "/navigator");
-      return own ? own.focus() : self.clients.openWindow("/navigator?tab=quests");
+      if (!own) return self.clients.openWindow(url);
+      // the open window is not reloaded: it opens the view and the block itself (src/lib/pwa.ts)
+      own.postMessage({ type: "open-address", url });
+      return own.focus();
     }),
   );
 });

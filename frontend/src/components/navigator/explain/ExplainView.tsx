@@ -14,7 +14,8 @@ import {
   type CalcLogTree,
 } from "@/lib/calc-log";
 import { formatDate } from "@/lib/format";
-import type { Tab } from "../model";
+import { refTarget } from "@/lib/nav-target";
+import type { Go, Tab } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel, ViewTabs } from "../shared";
 import { explainFromUrl } from "../url-state";
@@ -22,38 +23,24 @@ import { amountText } from "./format";
 import "./explain.css";
 
 const t = ru.explain;
-/** The view that holds the object behind a line: where the user can see and change it. */
-const TARGET: Record<ExplainRef["type"], Tab> = {
-  account: "profile",
-  need: "profile",
-  setting: "profile",
-  obligation: "payments",
-  income: "payments",
-  planned: "payments",
-  goal: "goals",
-  transaction: "transactions",
-  asset: "profile",
-};
-
-function Ref({
-  r,
-  go,
-  children,
-}: {
-  r: ExplainRef | null;
-  go: (t: Tab) => void;
-  children: string;
-}) {
+function Ref({ r, go, children }: { r: ExplainRef | null; go: Go; children: string }) {
   if (!r) return <>{children}</>;
   if (r.type === "transaction" && r.date) return <DayButton date={r.date}>{children}</DayButton>;
   return (
-    <button type="button" className="nx-ref" onClick={() => go(TARGET[r.type])}>
+    <button
+      type="button"
+      className="nx-ref"
+      onClick={() => {
+        const { tab, extra } = refTarget(r.type, r.id);
+        go(tab as Tab, extra);
+      }}
+    >
       {children}
     </button>
   );
 }
 
-function Line({ x, e, go }: { x: ExplainInput; e: Explain; go: (t: Tab) => void }) {
+function Line({ x, e, go }: { x: ExplainInput; e: Explain; go: Go }) {
   return (
     <li className="nx-line">
       <span className="nx-op" aria-hidden="true">
@@ -166,7 +153,7 @@ export function ExplainView({
   go,
   number,
 }: {
-  go: (t: Tab) => void;
+  go: Go;
   /** Given when shown in a window: the number to explain, instead of the one in the address. */
   number?: { id: string; ref: string | null };
 }) {

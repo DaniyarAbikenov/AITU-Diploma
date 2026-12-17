@@ -2,7 +2,7 @@ import { track } from "@/lib/analytics";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ru } from "@/i18n/ru";
-import type { Tab } from "../model";
+import type { Go, Tab } from "../model";
 import "./tour.css";
 
 const t = ru.tour;
@@ -105,7 +105,7 @@ export function cardPosition(
 }
 
 /** A short walk over the interface: it points at places and does not explain how anything is computed. */
-export function Tour({ go, onClose }: { go: (t: Tab) => void; onClose: () => void }) {
+export function Tour({ go, onClose }: { go: Go; onClose: () => void }) {
   const [index, setIndex] = useState(0);
   const step = TOUR_STEPS[index];
   const last = index === TOUR_STEPS.length - 1;

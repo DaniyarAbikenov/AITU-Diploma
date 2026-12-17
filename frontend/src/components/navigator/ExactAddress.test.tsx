@@ -41,6 +41,25 @@ describe("?focus=: the block a button leads to", () => {
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
+  it("a row that never appears lands on the list it belongs to", async () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/navigator?tab=payments&focus=obligation-99");
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    function Rows() {
+      useFocusTarget();
+      return <section id="nv-obligations">Платежи</section>;
+    }
+    render(<Rows />);
+    expect(scroll).not.toHaveBeenCalled();
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Платежи").classList.contains("nv-focused")).toBe(true);
+    vi.useRealTimers();
+  });
+
   it("drops a block that is not known", () => {
     window.history.replaceState(null, "", "/navigator?tab=payments&focus=%3Cx%3E");
     render(<FocusProbe />);

@@ -66,7 +66,8 @@ export function LiveNavigator({
   }, [signedIn, tab]);
   const go = (t: Tab, extra?: Record<string, string | null>) => {
     setTab(t, extra);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // a view with a block to land on (?focus=) is scrolled to that block, not to the top
+    if (!extra?.focus) window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const on = { enabled: signedIn, retry: false } as const;
   const meQ = useQuery({ ...q.me, ...on }),
@@ -270,9 +271,9 @@ export function LiveNavigator({
           {explained && (
             <ExplainView
               number={explained}
-              go={(to) => {
+              go={(to, extra) => {
                 setExplained(null);
-                go(to);
+                go(to, extra);
               }}
             />
           )}

@@ -1,3 +1,4 @@
+import { anchorId, objectAnchor } from "@/lib/nav-target";
 import type { ReactNode } from "react";
 import { money } from "../model";
 import { Progress } from "../shared";
@@ -39,13 +40,17 @@ export function GoalsScreen({
         <p>{summary}</p>
         <div className="nav-actions">{actions}</div>
       </div>
-      <section className={`nv-block ${animate ? "nv-grow" : ""}`} aria-label="Список целей">
+      <section
+        className={`nv-block ${animate ? "nv-grow" : ""}`}
+        aria-label="Список целей"
+        id={anchorId("goals-list")}
+      >
         {goals.length ? (
           <ul className="nv-rows">
             {goals.map((g) => {
               const percent = g.target > 0 ? (g.saved / g.target) * 100 : 0;
               return (
-                <li key={g.id} className="nv-goal-row">
+                <li key={g.id} className="nv-goal-row" id={anchorId(objectAnchor("goal", g.id))}>
                   <div className="nv-goal-top">
                     <div>
                       <h2>{g.name}</h2>

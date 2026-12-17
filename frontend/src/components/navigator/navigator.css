@@ -1273,17 +1273,31 @@
 .navigator [id^="nv-"] {
   scroll-margin-top: 16px;
 }
+@media (max-width: 650px) {
+  .navigator [id^="nv-"] {
+    scroll-margin-top: 72px;
+  }
+}
 .navigator .nv-focused {
   outline: 2px solid var(--nv-focus);
   outline-offset: 4px;
-  transition: outline-color 0.6s ease;
+  border-radius: 6px;
+  animation: nv-focus-flash 2.6s ease-out;
+}
+@keyframes nv-focus-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--nv-focus) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
 }
 .navigator [id^="nv-"]:focus:not(.nv-focused) {
   outline: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .navigator .nv-focused {
-    transition: none;
+    animation: none;
   }
 }
 

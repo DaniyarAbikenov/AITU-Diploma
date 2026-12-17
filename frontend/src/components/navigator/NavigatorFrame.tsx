@@ -15,6 +15,7 @@ import {
   SECTIONS,
   sectionOf,
   tabs,
+  type Go,
   type Tab,
 } from "./model";
 
@@ -96,7 +97,7 @@ function useTyping() {
 }
 
 /** The phone's bottom bar: three sections and «Ещё», with the «+» of adding data in the middle. */
-function PhoneBar({ tab, go, plus }: { tab: Tab; go: (t: Tab) => void; plus?: PlusActions }) {
+function PhoneBar({ tab, go, plus }: { tab: Tab; go: Go; plus?: PlusActions }) {
   const [adding, setAdding] = useState(false);
   const hidden = useTyping();
   useEffect(() => setAdding(false), [tab]);
@@ -150,7 +151,7 @@ export function NavigatorFrame({
   mode: NavMode;
   onMode: (m: NavMode) => void;
   tab: Tab;
-  go: (t: Tab) => void;
+  go: Go;
   name: string;
   action?: ReactNode;
   /** A mark in the header that holds for every view (out-of-date data). */
