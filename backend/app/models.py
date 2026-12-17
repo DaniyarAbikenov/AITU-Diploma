@@ -964,3 +964,14 @@ class SavingsSkip(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     step: Mapped[str] = mapped_column(String(40))
     on: Mapped[date] = mapped_column(Date)
+
+
+class StoryView(Base):
+    """A month story the person opened («Итоги месяца», services/month_story.py): one row per user and month."""
+    __tablename__ = "story_views"
+    __table_args__ = (UniqueConstraint("user_id", "period", name="uq_story_view"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    period: Mapped[str] = mapped_column(String(7))  # YYYY-MM
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    completed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
