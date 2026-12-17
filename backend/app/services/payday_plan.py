@@ -67,13 +67,14 @@ def heavy_payments(s: Snapshot, after: date) -> list[dict]:
     horizon = s.as_of + timedelta(days=int(nudges.var(s.db, "nudge.horizon_days")))
     income = monthly_income(s)
     out = []
+    set_aside = {e.planned_id: e.amount_minor for e in s.earmarks}  # money the person put aside for it (services/earmark)
     for p in sorted(s.planned, key=lambda p: (p.due_on, p.id)):
         if p.direction != "expense" or p.cancelled or p.fund_on is False or not after < p.due_on <= horizon:
             continue
         g = sinking.fund_of(s.db, p)
         total = fx.kzt(s.db, s.planned_amount_minor(p), p.currency)
         owed = fx.kzt(s.db, s.planned_left_minor(p), p.currency)
-        saved = goal_svc.current_minor(s.db, g, s.as_of) if g else 0
+        saved = (goal_svc.current_minor(s.db, g, s.as_of) if g else 0) + set_aside.get(p.id, 0)
         left = max(0, owed - saved)
         if owed <= 0 or not nudges.is_heavy(owed, income, pct, absolute):
             continue
@@ -146,7 +147,11 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
     # what this month's sinking funds of these payments hold back is placed by the plan itself
     mine = {h["goal"].id for h in found if h["goal"]}
     back = sum(f.still_this_month_minor for f in s.sinking_funds if f.goal_id in mine and f.due > st.until)
-    available = s.liquid_minor - s.protected_minor + back
+    # money set aside for these payments on a spendable account is theirs, not free money of this payout
+    liquid_ids = {a.id for a in s.usable_accounts if is_liquid(a, s.goal_account_ids)}
+    mine_pl = {h["payment"].id for h in found}
+    held = sum(e.amount_minor for e in s.earmarks if e.planned_id in mine_pl and e.account_id in liquid_ids)
+    available = s.liquid_minor - s.protected_minor + back - held
     spare = available - mandatory - st.needs_minor
     free = max(0, spare - cushion)
     days = s.pay_days
