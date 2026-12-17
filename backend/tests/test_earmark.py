@@ -84,3 +84,70 @@ def test_api_round_trip(client, new_user):
     assert r.json()["reservedAccountId"] is None and r.json()["reserved"] is None
     r = client.patch(f"/api/v1/planned-payments/{pid}", headers=new_user, json={"reservedAccountId": "999999"})
     assert r.status_code == 404
+
+
+def test_payday_plan_does_not_ask_again_for_set_aside_money(we):
+    from app.models import IncomeSource
+    from app.services import payday_plan
+
+    cur = we.account(name="Текущий", balance=400_000)
+    dep = we.account(name="Депозит ИПН", kind="deposit", balance=300_000)
+    we.db.add(IncomeSource(user_id=we.u.id, name="Зарплата", amount_minor=300_000 * K, day_of_month=T.day,
+                           confirmed=True))
+    we.db.flush()
+    we.tx(cur, T, 300_000, cat="income", merchant="Зарплата")
+    we.planned(date(2026, 11, 28), 120_000, name="ИПН")
+    p = we.db.query(PlannedPayment).filter_by(user_id=we.u.id).one()
+    s = _snap(we)
+    plan = payday_plan.build(s)
+    assert plan["status"] in ("ready", "gap") and plan["heavy"], plan
+    asked = plan["heavy"][0]["left"]
+    assert asked == 120_000 * K and plan["heavy"][0]["saved"] == 0
+
+    p.reserved_account_id = dep.id  # the money lies on the deposit: nothing to ask, and it stays out of «денег на счетах»
+    after = payday_plan.build(_snap(we))
+    assert after["heavy"][0]["saved"] == 120_000 * K and after["heavy"][0]["left"] == 0
+    assert after["heavy"][0]["step"].minor == 0
+    # a free deposit is spendable money: what is set aside leaves «денег на счетах», it is not asked twice
+    assert after["available"] == plan["available"] - 120_000 * K
+
+    dep.kind = "savings"  # a savings account is not in the spendable sum anyway: nothing to take out of it
+    savings = payday_plan.build(_snap(we))
+    assert savings["heavy"][0]["left"] == 0
+    assert savings["available"] == plan["available"] - 300_000 * K
+
+
+def test_set_aside_money_on_a_spendable_deposit_is_protected_and_covers_the_payment(we):
+    from app.services.safe_to_spend import compute  # noqa: F401
+
+    we.account(name="Текущий", balance=200_000)
+    dep = we.account(name="Депозит ИПН", kind="deposit", balance=600_000)  # a free deposit: spendable money
+    we.planned(date(2026, 10, 28), 120_000, name="ИПН")  # inside the limit's horizon: the payment itself is deducted
+    p = we.db.query(PlannedPayment).filter_by(user_id=we.u.id).one()
+    before = _snap(we)
+    daily, protected = before.sts.safe_daily_minor, before.protected_minor
+    p.reserved_account_id = dep.id
+    after = _snap(we)
+    assert after.protected_minor == protected + 120_000 * K
+    assert ("Отложено под «ИПН»", 120_000 * K) in after.protected_items()
+    assert after.sts.safe_daily_minor == daily  # the payment is covered by it: the limit is what it was
+    p.due_on = date(2026, 12, 20)  # far away: the money is still not for spending, the limit does not rise
+    assert _snap(we).sts.safe_daily_minor == daily
+    p.reserved_account_id = None  # without the note the same far payment leaves the money in the limit
+    assert _snap(we).sts.safe_daily_minor > daily
+
+
+def test_a_yearly_payment_with_a_fund_counts_the_set_aside_money_as_saved(we):
+    dep = we.account(name="Депозит ИПН", kind="deposit", balance=600_000)
+    we.planned(date(2027, 3, 20), 120_000, name="ИПН")
+    p = we.db.query(PlannedPayment).filter_by(user_id=we.u.id).one()
+    p.repeat = "yearly"
+    from app.services import sinking
+
+    sinking.sync(we.db, we.u, T)
+    before = _snap(we)
+    assert before.sinking_funds and before.sinking_funds[0].contribution.monthly_minor > 0
+    p.reserved_account_id = dep.id
+    after = _snap(we)
+    assert after.sinking_funds[0].contribution.monthly_minor == 0 and after.sinking_funds[0].still_this_month_minor == 0
+    assert after.earmarks and after.earmarks[0].amount_minor == 120_000 * K

@@ -149,11 +149,14 @@ export function FreeFact({ data, p }: { data: MoneyPlan; p: Plan }) {
 
 export function ProtectedFact({ data }: { data: MoneyPlan }) {
   return (
-    <FactRows
-      rows={[
-        ...data.protectedItems.map((x): [string, string] => [x.name, money(x.amount)]),
-        [t.total, money(data.protected)],
-      ]}
-    />
+    <>
+      <FactRows
+        rows={[
+          ...data.protectedItems.map((x): [string, string] => [x.name, money(x.amount)]),
+          [t.total, money(data.protected)],
+        ]}
+      />
+      <p className="nav-small">{t.protectedHint}</p>
+    </>
   );
 }
