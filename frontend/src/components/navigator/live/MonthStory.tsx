@@ -109,7 +109,7 @@ export function MonthStory({
               <span key={c.key} className="nv-story-bar">
                 <span
                   style={{
-                    width: `${i < index || (still && i === index) ? 100 : i === index ? (elapsed / CARD_MS) * 100 : 0}%`,
+                    width: `${i < index || (i === index && (still || index === last)) ? 100 : i === index ? (elapsed / CARD_MS) * 100 : 0}%`,
                   }}
                 />
               </span>

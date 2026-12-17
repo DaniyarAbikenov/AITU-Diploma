@@ -166,7 +166,7 @@ def biggest_card(db: Session, user: User, first: date, last: date) -> dict | Non
         if best[0] * 2 >= top[0]:
             top = best
     spent, merchant, on, _ = top
-    text = f"Самая большая трата: {money(spent)}, {merchant}, {day_words(on)}."
+    text = f"{merchant}, {day_words(on)}."
     return card("biggest", "Самая большая трата", text, to_major(spent), "₸", merchant=merchant, date=on.isoformat())
 
 
