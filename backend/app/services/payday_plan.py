@@ -153,7 +153,7 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
     heavy, left_free = [], free
     for h in found:
         already = goal_svc.step_since(s.db, h["goal"], day, s.as_of) if h["goal"] else 0
-        k = nudges.payouts_until(s.as_of, days, h["due"])
+        k = nudges.payouts_until(s.as_of, days, h["due"], s.settled_payouts)
         step = nudges.payout_step(h["left"], k, left_free, received,
                                   nudges.var(s.db, "nudge.max_payout_share_pct"), already)
         left_free -= step.minor

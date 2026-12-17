@@ -1,0 +1,73 @@
+"""app/core/respcache.py: a few seconds of memory for heavy reads, never across readers and never across a write."""
+import pytest
+from sqlalchemy import event
+
+from app.core import respcache
+from app.core.db import engine
+from tests.conftest import API
+
+
+@pytest.fixture()
+def on(monkeypatch):
+    monkeypatch.setenv("RESPONSE_CACHE_SECONDS", "30")
+    respcache.clear()
+    yield
+    respcache.clear()
+
+
+def _warm(client, h):
+    client.get(f"{API}/me", headers=h)  # the first request of a sign-in commits «last seen», which drops the memory
+
+
+def _statements(client, path, headers):
+    seen: list[str] = []
+    listener = lambda conn, cur, stmt, *a: seen.append(stmt)  # noqa: E731
+    event.listen(engine, "before_cursor_execute", listener)
+    try:
+        r = client.get(f"{API}{path}", headers=headers)
+    finally:
+        event.remove(engine, "before_cursor_execute", listener)
+    return r, len(seen)
+
+
+def test_second_read_comes_from_memory_and_is_identical(client, new_user, on):
+    _warm(client, new_user)
+    first, n1 = _statements(client, "/money-plan", new_user)
+    second, n2 = _statements(client, "/money-plan", new_user)
+    assert first.status_code == 200 and second.content == first.content
+    assert n1 > 0 and n2 == 0
+
+
+def test_a_write_drops_the_memory_and_the_change_is_seen_at_once(client, new_user, on):
+    _warm(client, new_user)
+    client.get(f"{API}/money-plan", headers=new_user)
+    r = client.post(f"{API}/daily-needs", headers=new_user, json={"name": "Еда", "amount": 3000})
+    assert r.status_code == 201, r.text
+    after, n = _statements(client, "/money-plan", new_user)
+    assert n > 0 and "Еда" in after.text
+
+
+def test_readers_do_not_share_answers(client, new_user, on):
+    from tests.conftest import DEMO
+
+    other = client.post(f"{API}/auth/login", json=DEMO)
+    h2 = {"Authorization": f"Bearer {other.cookies['session']}"}
+    client.get(f"{API}/money-plan", headers=new_user)
+    _, n = _statements(client, "/money-plan", h2)
+    assert n > 0
+
+
+def test_reading_as_somebody_else_and_other_addresses_are_never_kept(client, new_user, on):
+    for _ in range(2):
+        _, n = _statements(client, "/money-plan", {**new_user, "X-View-As": "1"})
+        assert n > 0
+    for _ in range(2):
+        _, n = _statements(client, "/goals", new_user)
+        assert n > 0  # not on the list of heavy answers
+
+
+def test_off_when_the_setting_is_zero(client, new_user, monkeypatch):
+    monkeypatch.setenv("RESPONSE_CACHE_SECONDS", "0")
+    client.get(f"{API}/money-plan", headers=new_user)
+    _, n = _statements(client, "/money-plan", new_user)
+    assert n > 0

@@ -13,6 +13,7 @@ from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.errors import ApiError, install_error_handlers
 from app.core.middleware import GuardMiddleware
+from app.core.respcache import ResponseCacheMiddleware
 from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.routers import (
     admin,
@@ -134,6 +135,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Financial Resilience API", version="0.1.0", lifespan=lifespan,
               docs_url="/docs" if settings.enable_docs else None, redoc_url="/redoc" if settings.enable_docs else None,
               openapi_url="/openapi.json" if settings.enable_docs else None)
+app.add_middleware(ResponseCacheMiddleware)  # innermost: an answer from memory never skips the guards above
 app.add_middleware(ActivityMiddleware)
 app.add_middleware(GuardMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outermost: every answer carries its headers

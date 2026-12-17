@@ -74,14 +74,14 @@ def is_heavy(left_minor: int, monthly_income_minor: int | None, pct: float, abso
     return left_minor >= absolute_minor
 
 
-def payouts_until(today: date, income_days: list[int], due: date) -> int:
+def payouts_until(today: date, income_days: list[int], due: date, settled: frozenset[date] = frozenset()) -> int:
     """Payouts from the one that has just come (today) up to the payment's day. Without confirmed payout days: the
     months left, as the sinking fund counts them."""
     if not income_days:
         return max(1, (due.year - today.year) * 12 + due.month - today.month)
     days, k, x = sorted(set(income_days)), 1, today
     while True:
-        x = min(sts_svc.next_monthly(x + timedelta(days=1), d) for d in days)
+        x = min(sts_svc.next_payout(x + timedelta(days=1), d, settled) for d in days)
         if x > due:
             return k
         k += 1

@@ -249,6 +249,9 @@ export interface PlannedPayment {
   /** The entered amount when a rule computes `amount`. */
   baseAmount?: number | null;
   rule?: RuleInfo | null;
+  /** The account that holds money set aside for this payment, and how much (null = the whole payment), in tenge. */
+  reservedAccountId?: string | null;
+  reserved?: number | null;
 }
 export type PlannedIn = Pick<
   PlannedPayment,
@@ -258,6 +261,8 @@ export type PlannedIn = Pick<
   dueTo?: string | null;
   category?: string | null;
   accountId?: string | null;
+  reservedAccountId?: string | null;
+  reserved?: number | null;
 };
 export type PlannedPatch = Partial<PlannedIn> & { cancelled?: boolean };
 export interface SettleIn {
@@ -1119,6 +1124,8 @@ export interface LiquidAccount {
 export interface Reserve {
   days: number | null;
   savings: number | null;
+  /** Part of the savings set aside for named payments: not counted in `days`. */
+  earmarked?: number | null;
   essentialMonth: number | null;
   targetDays: number;
   missingToTarget: number | null;

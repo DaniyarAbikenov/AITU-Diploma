@@ -72,7 +72,7 @@ def _wanted(db: Session, u: User, s: Snapshot) -> list[dict]:
                 "saved": to_major(h["saved"]), "left": to_major(h["left"])}
         if h["left"] == 0:
             continue  # put together already: nothing to do, nothing to say
-        payouts = nudges.payouts_until(today, days, h["due"])
+        payouts = nudges.payouts_until(today, days, h["due"], s.settled_payouts)
         base["step"] = to_major(min(h["left"], nudges.round_up(-(-h["left"] // payouts))))
         if (step := next((m for m in milestones if left <= m), None)) is not None:
             out.append({"key": f"milestone:{p.id}:{h['due']}:{step}", "kind": "milestone", "level": "warn",

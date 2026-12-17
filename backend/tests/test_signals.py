@@ -499,3 +499,14 @@ def test_r082_counts_a_debt_payment_in_another_currency(usd450, we):
     we.tx(usd, date(2026, 10, 2), -40, cat="credit", merchant="Halyk Кредит наличными")
     s = we.sig("R082")
     assert s.triggered and s.values["unmapped"]["value_minor"] == 18_000 * K
+
+
+def test_a011_money_on_a_deposit_not_tied_to_the_payment_it_may_be_for(we):
+    dep = we.account(name="Депозит ИПН", kind="deposit", balance=600_000)
+    assert we.sig("A011").ready is False  # no payment ahead
+    we.planned(T + timedelta(days=90), 120_000, name="ИПН")
+    s = we.sig("A011")
+    assert s.triggered and "ИПН" in s.summary and f"account:{dep.id}" in s.evidence_ids
+    p = we.db.query(PlannedPayment).filter_by(user_id=we.u.id).one()
+    p.reserved_account_id = dep.id  # the person said where the money lies: nothing to ask
+    assert we.sig("A011").ready is False

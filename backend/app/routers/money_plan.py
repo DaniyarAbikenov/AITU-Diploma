@@ -133,8 +133,8 @@ def _reserve(s: Snapshot) -> dict:
     months = s.th.targetReserveMonths
     missing = None
     if savings is not None and essential is not None and essential > 0:
-        missing = max(0, round(months * essential) - savings)
-    return {"days": s.reserve_days(), "savings": _money(savings), "essentialMonth": _money(essential),
+        missing = max(0, round(months * essential) - (savings - s.earmarked_savings_minor))
+    return {"days": s.reserve_days(), "earmarked": _money(s.earmarked_savings_minor or None), "savings": _money(savings), "essentialMonth": _money(essential),
             "targetDays": round(months * 30), "missingToTarget": _money(missing)}
 
 

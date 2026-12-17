@@ -518,6 +518,10 @@ class PlannedPayment(Base):
     # None: a sinking fund for yearly mandatory expenses only; True: the person asked for one; False: no fund and no
     # reminders about this payment (services/sinking.eligible, services/nudge_feed)
     fund_on: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # money already put aside for this expense on one of the user's own savings accounts or deposits
+    # (services/earmark.py): kept out of the calm reserve and the cushion; None = nothing is set aside
+    reserved_account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
+    reserved_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # None with an account = the whole payment
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

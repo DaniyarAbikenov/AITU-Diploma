@@ -5,6 +5,7 @@ from app.insights.evaluators import (  # noqa: F401
     cashflow,
     data_quality,
     debts_reserve,
+    earmark,
     goal_steps,
     goals_events,
     plan,

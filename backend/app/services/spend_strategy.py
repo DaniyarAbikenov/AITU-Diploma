@@ -131,7 +131,7 @@ def ceiling_minor(s: Snapshot, reserve_minor: int) -> int:
     share set aside. With no needs and no goals it is the daily limit itself."""
     return sts_svc.compute(s.as_of, s.liquid_minor - s.protected_minor - reserve_minor,
                            s.pay_days, s.sts_monthly(), s.sts_one_off(),
-                           None).safe_daily_minor
+                           None, s.settled_payouts).safe_daily_minor
 
 
 def _whole(v) -> int | None:

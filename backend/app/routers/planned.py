@@ -81,7 +81,9 @@ def out(db: Session, p: PlannedPayment) -> PlannedPaymentOut:
         status=status, paid=to_major(paid), left=to_major(left),
         settlements=[SettlementOut(transactionId=str(s.transaction_id), amount=to_major(s.amount_minor),
                                    period=s.period.isoformat()) for s in rows],
-        baseAmount=to_major(p.amount_minor), rule=info)
+        baseAmount=to_major(p.amount_minor), rule=info,
+        reservedAccountId=str(p.reserved_account_id) if p.reserved_account_id else None,
+        reserved=to_major(p.reserved_minor) if p.reserved_minor is not None else None)
 
 
 @router.get("/planned-payments", response_model=list[PlannedPaymentOut])
@@ -97,7 +99,9 @@ def add_planned(body: PlannedPaymentIn, u: User = Depends(current_user), db: Ses
     p = PlannedPayment(currency=body.currency, user_id=u.id, name=body.name.strip(), direction=body.direction, amount_minor=to_minor(body.amount),
                        due_on=date.fromisoformat(body.dueOn), due_to=date.fromisoformat(body.dueTo) if body.dueTo else None,
                        repeat=body.repeat, category_id=categories_svc.check(db, u.id, body.category),
-                       account_id=_account(db, u, body.accountId), mandatory=body.mandatory, movable=body.movable)
+                       account_id=_account(db, u, body.accountId), mandatory=body.mandatory, movable=body.movable,
+                       reserved_account_id=_account(db, u, body.reservedAccountId),
+                       reserved_minor=to_minor(body.reserved) if body.reserved and body.reservedAccountId else None)
     _check_window(p)
     db.add(p)
     sinking.sync(db, u, as_of(u))  # a yearly mandatory expense gets its sinking fund
@@ -136,6 +140,12 @@ def update_planned(pid: PathId, body: PlannedPaymentPatch, u: User = Depends(cur
         p.category_id = categories_svc.check(db, u.id, body.category)
     if "accountId" in sent:
         p.account_id = _account(db, u, body.accountId)
+    if "reservedAccountId" in sent:
+        p.reserved_account_id = _account(db, u, body.reservedAccountId)
+        if p.reserved_account_id is None:
+            p.reserved_minor = None
+    if "reserved" in sent and p.reserved_account_id is not None:
+        p.reserved_minor = to_minor(body.reserved) if body.reserved else None
     _check_window(p)
     sinking.sync(db, u, as_of(u))  # the fund follows the amount and the date; it goes when the item stops being yearly and mandatory
     db.commit()

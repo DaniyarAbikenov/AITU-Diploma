@@ -12,6 +12,7 @@ os.environ["RATE_LIMIT"] = "0"  # limits have their own tests
 os.environ["MC_PATHS"] = "600"
 os.environ["SEED_DEMO"] = "1"
 os.environ["DEMO_PASSWORD"] = "demo1234"
+os.environ["RESPONSE_CACHE_SECONDS"] = "0"  # tests change the database directly; the cache has its own test
 os.environ["NBK_RATES"] = "0"  # no network in tests
 os.environ["PRICE_STATS"] = "0"
 

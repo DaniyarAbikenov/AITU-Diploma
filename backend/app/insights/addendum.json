@@ -378,6 +378,80 @@
    "rollout": "P0",
    "validation_status": "draft_knowledge_entry_not_empirically_validated",
    "source": "addendum 1.1.0 (future planning, slice 1)"
+  },
+  {
+   "id": "K211",
+   "version": "1.1.0",
+   "title": "Деньги на счёте не привязаны к платежу",
+   "topic": "Отложенные деньги под обязательный платёж",
+   "module": "calendar",
+   "entry_type": "financial_insight",
+   "situation": "Есть обязательный платёж плана без копилки и без отложенных денег, а на накопительном счёте или депозите без цели хватает денег на него",
+   "interpretation_goal": "Предложить указать в платеже, где лежат деньги, которые человек мог отложить под него, чтобы они не считались запасом спокойствия второй раз. Без давления, человек решает сам.",
+   "required_data_description": "см. calculation_reference",
+   "minimum_evidence": "Готовый сигнал с подтверждёнными суммами и датами",
+   "activation": {
+    "all": [
+     {
+      "fact": "signals.A011.ready",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A011.triggered",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A011.evidenceValid",
+      "op": "eq",
+      "value": true
+     }
+    ]
+   },
+   "calculation_reference": {
+    "id": "A011",
+    "formula": "payment = nearest mandatory expense within 200 days, left > 0, no sinking fund, no reserved account; account = savings or deposit not linked to a goal with available - set aside >= left; triggered by the first pair",
+    "status": "implemented_evaluator",
+    "language": "mathematical_pseudocode"
+   },
+   "message": {
+    "base_text": "Этот счёт не привязан к платежу: если деньги на него отложены, укажите это.",
+    "evidence_slot": "evidence_summary",
+    "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
+   },
+   "action": {
+    "label": "Указать в платеже",
+    "intent": "review_data",
+    "target_module": "calendar",
+    "requires_user_choice": true,
+    "automatic_execution": false
+   },
+   "missing_data": {
+    "behavior": "suppress_this_insight",
+    "fallback_intent": "request_smallest_missing_input",
+    "do_not_substitute_zero": true
+   },
+   "guards": [
+    "Respect scope, currency, asOf and horizon from the evaluated signal.",
+    "Do not judge the user's character or choices; offer a view, not a verdict.",
+    "The card asks, it never ties money by itself."
+   ],
+   "delivery": {
+    "audience": "end_user",
+    "surface": "insight_card",
+    "dedup_key_fields": [
+     "rootCauseId",
+     "entityId",
+     "period"
+    ],
+    "criticality": "assigned_by_evaluator_not_llm",
+    "cooldown_policy": "noncritical_7_days_unless_material_change",
+    "rank_policy": "critical_events_then_dependencies_then_user_priorities"
+   },
+   "rollout": "P0",
+   "validation_status": "draft_knowledge_entry_not_empirically_validated",
+   "source": "addendum 1.1.0 (set-aside money)"
   }
  ]
 }
