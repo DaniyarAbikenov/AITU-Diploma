@@ -190,10 +190,14 @@ def reserve_days(s: Snapshot, _: str | None) -> Trace:
         line("savings", "Накопления (доступная часть)", "plus", sav,
              [item(f"{a.bank} · {a.name}", s.available_kzt_minor(a), to=ref("account", a.id)) for a in accounts],
              note="замороженные депозиты не входят"),
+        *([line("earmarked", "Отложено под платежи", "minus", s.earmarked_savings_minor,
+                [item(e.name, e.amount_minor) for e in s.earmarks],
+                note="деньги уже назначены на конкретный платёж")] if s.earmarked_savings_minor else []),
         line("essential", "Обязательные расходы месяца", "info", ess,
              [item(x["name"], x["amountMinor"], note=x.get("note")) for x in e.items]),
     ]
     days = s.reserve_days()
+    sav -= s.earmarked_savings_minor
     steps = [step("Накопления × 30", unit="text", text=num(max(0, sav) * 30), expr=f"{num(max(0, sav))} × 30"),
              step("Делим на обязательные расходы месяца и округляем вниз", unit="days", text=f"{days}",
                   expr=f"{num(max(0, sav) * 30)} ÷ {num(ess)}")]

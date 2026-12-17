@@ -109,6 +109,8 @@ def base_of(s: Snapshot) -> Base:
     # the money of a gap, the same as the forecast and the index (Snapshot.gap_pool_minor, SoT-011): accounts for
     # goals are out, their money is already set aside
     cash = s.gap_pool_minor[0] if s.gap_pool_accounts else None
+    if cash is not None:
+        cash -= s.earmarked_on(s.gap_pool_accounts)  # set aside for a named payment: not a cushion (services/earmark.py)
     inc = basis_svc.income(s)
     debt = sum(s.obligation_month_minor(o, s.month) for o in s.obligations
                if o.confirmed and o.kind in LOAN_KINDS and o.active_in(s.month))

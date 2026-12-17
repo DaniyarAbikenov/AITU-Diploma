@@ -1044,6 +1044,8 @@
    "paid": "integer | number",
    "rate": "number?",
    "repeat": "enum(once,yearly)",
+   "reserved": "integer | null | number?",
+   "reservedAccountId": "null | string?",
    "rule": "RuleInfoOut | null?",
    "settlements": "[SettlementOut]?",
    "status": "enum(cancelled,paid,partial,planned)"

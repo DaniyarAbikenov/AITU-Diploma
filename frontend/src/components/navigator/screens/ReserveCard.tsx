@@ -63,6 +63,12 @@ export function ReserveCard({
           <dt>{t.savings}</dt>
           <dd>{reserve.savings === null ? ru.common.unknown : money(reserve.savings)}</dd>
         </div>
+        {!!reserve.earmarked && (
+          <div>
+            <dt>{t.earmarked}</dt>
+            <dd>{money(reserve.earmarked)}</dd>
+          </div>
+        )}
       </dl>
       {d !== null && reserveStep(reserve.essentialMonth) !== null && (
         <p className="nv-reserve-step">{t.step(money(reserveStep(reserve.essentialMonth)!))}</p>
@@ -81,10 +87,11 @@ export function ReserveCard({
                 <FactRows
                   rows={[
                     [t.savings, money(reserve.savings)],
+                    ...(reserve.earmarked ? [[t.earmarked, money(reserve.earmarked)] as [string, string]] : []),
                     [t.essential, money(reserve.essentialMonth)],
                   ]}
                 />
-                <p>{t.formula(money(reserve.savings), money(reserve.essentialMonth), String(d))}</p>
+                <p>{t.formula(money((reserve.savings ?? 0) - (reserve.earmarked ?? 0)), money(reserve.essentialMonth), String(d))}</p>
               </>
             )}
             <p className="nav-small">{t.notIncluded}</p>

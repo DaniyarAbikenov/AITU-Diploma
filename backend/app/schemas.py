@@ -996,6 +996,8 @@ class PlannedPaymentIn(InModel):
     accountId: str | None = None
     mandatory: bool = True
     movable: bool = False
+    reservedAccountId: str | None = None
+    reserved: float | None = Field(default=None, gt=0, le=1e12)
 
 
 class PlannedPaymentPatch(InModel):
@@ -1011,6 +1013,8 @@ class PlannedPaymentPatch(InModel):
     mandatory: bool | None = None
     movable: bool | None = None
     cancelled: bool | None = None
+    reservedAccountId: str | None = None
+    reserved: float | None = Field(default=None, gt=0, le=1e12)
 
 
 class SettleIn(InModel):
@@ -1048,6 +1052,8 @@ class PlannedPaymentOut(BaseModel):
     settlements: list[SettlementOut] = []
     baseAmount: int | float | None = None  # the entered amount when a rule computes `amount`
     rule: RuleInfoOut | None = None
+    reservedAccountId: str | None = None  # the account that holds money set aside for this payment
+    reserved: int | float | None = None  # what is set aside in tenge: the typed part, or the whole payment left
 
 
 class ConfirmIn(InModel):

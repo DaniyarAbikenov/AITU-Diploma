@@ -350,6 +350,21 @@ class Snapshot:
                 foreign += v
         return total, foreign
 
+    @cached_property
+    def earmarks(self) -> list:
+        """Money lying on the user's accounts that is set aside for a named payment (services/earmark.py)."""
+        from app.services import earmark
+
+        return earmark.compute(self)
+
+    def earmarked_on(self, accounts) -> int:
+        ids = {a.id for a in accounts}
+        return sum(e.amount_minor for e in self.earmarks if e.account_id in ids)
+
+    @cached_property
+    def earmarked_savings_minor(self) -> int:
+        return self.earmarked_on(a for a in self.usable_accounts if acc_svc.is_saving(a))
+
     def reserve_days(self, early: bool = False) -> int | None:
         """How many days the available savings cover the essential expenses (BR-14): savings × 30 ÷ essential
         expenses of the month, rounded down; None when there are no savings accounts or the expenses are unknown.
@@ -357,6 +372,7 @@ class Snapshot:
         sav, ess = self.savings_available_minor, self.essential_minor
         if sav is None or ess is None or ess <= 0:
             return None
+        sav -= self.earmarked_savings_minor  # set aside for a named payment: not a reserve for living
         if early:
             sav += sum(self.frozen_kzt_minor(a) for a in self.usable_accounts
                        if a.early_withdrawal in ("yes", "lose_interest"))

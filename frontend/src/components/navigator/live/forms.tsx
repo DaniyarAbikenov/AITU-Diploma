@@ -195,7 +195,9 @@ function AccountSelect({
   value,
   optional = false,
   label = c.tx.account,
+  name = "account",
 }: {
+  name?: string;
   label?: string;
   accounts: Account[];
   value?: string | null;
@@ -205,7 +207,7 @@ function AccountSelect({
     <label className="nav-field">
       {label}
       <Select
-        name="account"
+        name={name}
         defaultValue={value ?? (optional ? "" : accounts[0]?.id)}
         required={!optional}
       >
@@ -1004,6 +1006,8 @@ export function PlannedDialog({
             accountId: str(f.get("account")) || null,
             mandatory: f.get("mandatory") === "on",
             movable: f.get("movable") === "on",
+            reservedAccountId: str(f.get("reservedAccount")) || null,
+            reserved: str(f.get("reserved")) ? Number(f.get("reserved")) : null,
           };
           if (item.dueTo && item.dueTo < item.dueOn)
             return setError("Конец интервала раньше начала.");
@@ -1058,6 +1062,18 @@ export function PlannedDialog({
           obligations={obs.data}
           planned={pls.data}
         />
+        <AccountSelect
+          accounts={accounts.filter((a) => a.kind === "savings" || a.kind === "deposit")}
+          name="reservedAccount"
+          label={p.reservedAccount}
+          value={current?.reservedAccountId ?? ""}
+          optional
+        />
+        <label className="nav-field">
+          {p.reserved}
+          <MoneyInput name="reserved" min={1} defaultValue={current?.reserved ?? ""} />
+        </label>
+        <p className="nav-small">{p.reservedHint}</p>
         <label className="nav-checkbox">
           <input type="checkbox" name="mandatory" defaultChecked={current?.mandatory ?? true} />
           {p.mandatory}
