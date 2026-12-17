@@ -107,13 +107,13 @@ def level_of(shortfall_minor: int, stretch_due_minor: int, lasts: bool, small_pc
     return ("small" if share < small_pct else "medium"), share
 
 
-def paydays(today: date, income_days: list[int], n: int = 2) -> list[date]:
-    """The next `n` distinct payout dates strictly after today."""
+def paydays(today: date, income_days: list[int], n: int = 2, settled: frozenset[date] = frozenset()) -> list[date]:
+    """The next `n` distinct payout dates strictly after today, payouts already received left out."""
     out: set[date] = set()
     for d in set(income_days):
         x = today
         for _ in range(n):
-            x = sts_svc.next_monthly(x + timedelta(days=1), d)
+            x = sts_svc.next_payout(x + timedelta(days=1), d, settled)
             out.add(x)
     return sorted(out)[:n]
 
@@ -137,13 +137,13 @@ def build(s: Snapshot) -> Radar | None:
         return None
     with calclog.group("radar", note="services/gap_radar.build") as g:
         incomes = s.confirmed_incomes
-        days2 = paydays(s.as_of, s.pay_days)
+        days2 = paydays(s.as_of, s.pay_days, settled=s.settled_payouts)
         start2 = first.until + timedelta(days=1)
         income_on_start2 = sum(pm.inc_low(s.db, i, f"{start2.year}-{start2.month:02d}") for i in incomes
-                               if sts_svc.next_monthly(s.as_of + timedelta(days=1), i.day_of_month) == start2)
+                               if sts_svc.next_payout(s.as_of + timedelta(days=1), i.day_of_month, s.settled_payouts) == start2)
         one_off = [p for p in s.sts_one_off() if p.due >= start2]
         second = sts_svc.compute(start2, 0, s.pay_days, s.sts_monthly(), one_off,
-                                 s.need_on if s.needs else None)
+                                 s.need_on if s.needs else None, s.settled_payouts)
         balance = s.liquid_minor - s.protected_minor
         due = list(first.due) + list(second.due)
         income = [0] * len(due)
@@ -226,7 +226,7 @@ def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, b
     day = s.as_of + timedelta(days=first_neg)
     on_day = sorted((p for p in stretch.payments if p.due == day), key=lambda p: -p.amount_minor)
     top = on_day[0] if on_day else None
-    nxt = next((d for d in paydays(s.as_of, s.pay_days, 3) if d > day), None)
+    nxt = next((d for d in paydays(s.as_of, s.pay_days, 3, s.settled_payouts) if d > day), None)
     kinds = {i.kind for i in s.confirmed_incomes
              if nxt is not None and sts_svc.next_monthly(day, i.day_of_month) == nxt}
     calclog.step("gap", to_major(shortfall), inputs={

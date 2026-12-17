@@ -185,12 +185,12 @@ def reserve_minor(funds_: list[Fund], horizon_end: date) -> int:
     return total
 
 
-def horizon_end(today: date, income_days: list[int]) -> date:
+def horizon_end(today: date, income_days: list[int], settled: frozenset[date] = frozenset()) -> date:
     """The last day of the limit's horizon, before the limit itself is known (it needs this reserve): the horizon
     of `safe_to_spend.compute` depends only on today and the paydays."""
     from app.services import safe_to_spend as sts_svc
 
-    return sts_svc.compute(today, 0, income_days, []).until
+    return sts_svc.compute(today, 0, income_days, [], settled=settled).until
 
 
 def backfill(db: Session) -> None:

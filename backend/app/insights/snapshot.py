@@ -146,6 +146,15 @@ class Snapshot:
                 if i.pays_in(month_key(sts_svc.next_monthly(start, i.day_of_month)))]
 
     @cached_property
+    def settled_payouts(self) -> frozenset[date]:
+        """Payout dates after today whose money the user has already linked an operation to (it came early): the
+        limit's horizon and the plan run to the payout after them, and the money is not counted twice."""
+        from app.services import income_links
+
+        return frozenset(r.link.period for r in income_links.receipts(self.db, self.user)
+                         if r.link.period > self.as_of and r.income.confirmed)
+
+    @cached_property
     def planned(self) -> list[PlannedPayment]:
         return list(self.db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == self.user.id,
                                                                  PlannedPayment.cancelled.is_(False))))
@@ -390,7 +399,7 @@ class Snapshot:
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
-        end = sinking.horizon_end(self.as_of, self.pay_days)
+        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts)
         out += [(f"Копилка «{f.name}»", f.still_this_month_minor) for f in self.sinking_funds if f.due > end]
         return [(name, amount) for name, amount in out if amount]
 
@@ -402,7 +411,7 @@ class Snapshot:
     @cached_property
     def sinking_reserve_minor(self) -> int:
         """This month's contributions to the funds still to be put aside: protected like a confirmed split."""
-        end = sinking.horizon_end(self.as_of, self.pay_days)
+        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts)
         return sinking.reserve_minor(self.sinking_funds, end)
 
     def obligation_due_minor(self, o: Obligation, month: str) -> int:
@@ -443,7 +452,7 @@ class Snapshot:
 
     def _sts(self, needs) -> sts_svc.SafeToSpend:
         return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
-                               self.pay_days, self.sts_monthly(), self.sts_one_off(), needs)
+                               self.pay_days, self.sts_monthly(), self.sts_one_off(), needs, self.settled_payouts)
 
     @cached_property
     def limit_daily_minor(self) -> int | None:

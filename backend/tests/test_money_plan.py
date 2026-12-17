@@ -287,3 +287,21 @@ def test_protected_money_is_named_and_adds_up(client, h):
     out = plan(client, h)
     assert out["protected"] > 0 and sum(x["amount"] for x in out["protectedItems"]) == out["protected"]
     assert "Страховка" in out["protectedItems"][0]["name"]
+
+
+def test_a_payout_received_before_its_date_moves_the_limit_to_the_next_payout(client, h):
+    """Salary is due on the 21st, came on the 20th (today) and the user linked it: the limit no longer runs to the 21st."""
+    a = acc(client, h, balance=100_000, balanceAsOf="2026-10-19")
+    income(client, h, 21, 300_000)
+    src = client.get(f"{API}/income-sources", headers=h).json()[0]
+    before = plan(client, h)["plan"]
+    assert (before["until"], before["days"]) == ("2026-10-20", 1)
+    tx = client.post(f"{API}/transactions", headers=h, json={"accountId": a["id"], "date": "2026-10-20", "amount": 300_000,
+                                                           "merchant": "ТОО Ромашка", "kind": "income"}).json()["id"]
+    r = client.post(f"{API}/income-sources/{src['id']}/receipts", headers=h, json={"transactionId": tx})
+    assert r.status_code == 201 and r.json()["receipts"][0]["period"] == "2026-10-21"
+    after = plan(client, h)["plan"]
+    assert (after["until"], after["days"]) == ("2026-11-20", 32)
+    # unlinking brings the old horizon back
+    client.delete(f"{API}/income-sources/{src['id']}/receipts/{tx}", headers=h)
+    assert plan(client, h)["plan"]["until"] == "2026-10-20"

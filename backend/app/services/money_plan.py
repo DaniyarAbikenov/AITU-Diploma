@@ -10,6 +10,7 @@ from app.models import PlannedSettlement
 from app.services import analytics, fx, income_links
 from app.services.basis import is_everyday_payment
 from app.services.safe_to_spend import monthly_date, next_monthly
+from app.services.safe_to_spend import next_payout as sts_next_payout
 from app.services import plan_money as pm
 
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
@@ -112,7 +113,7 @@ def lowest_balance(s: Snapshot) -> int:
         if max(p.due, s.as_of) <= end:
             add(max(p.due, s.as_of), -p.amount_minor)
     for i in s.confirmed_incomes:
-        d = next_monthly(s.as_of + timedelta(days=1), i.day_of_month)
+        d = sts_next_payout(s.as_of + timedelta(days=1), i.day_of_month, s.settled_payouts)
         while d <= end:
             add(d + timedelta(days=1), pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}"))  # spent before received on the same day
             d = next_monthly(d + timedelta(days=1), i.day_of_month)
