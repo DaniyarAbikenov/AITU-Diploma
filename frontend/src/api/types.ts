@@ -1838,6 +1838,23 @@ export interface Challenge {
   choices: ChallengeChoice[];
 }
 
+// ---- «Итоги месяца»: the month as a story (backend/app/services/month_story.py)
+export interface StoryCard {
+  key: "month" | "category" | "biggest" | "reserve" | "changes" | "step";
+  title: string;
+  value: number | null;
+  unit: string | null;
+  text: string;
+  extra: Record<string, unknown>;
+}
+export interface MonthStory {
+  period: string;
+  eligible: boolean;
+  reason?: string | null;
+  coverage: number;
+  cards: StoryCard[];
+}
+
 // ---- subcategories inside a category and the short survey about them
 export interface Subcategory {
   id: string;
