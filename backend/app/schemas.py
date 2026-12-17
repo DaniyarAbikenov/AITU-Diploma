@@ -1731,3 +1731,29 @@ class PaydayLineIn(InModel):
 class PaydayApplyIn(InModel):
     lines: list[PaydayLineIn] = Field(max_length=50)
     suggested: float = Field(ge=0, le=MAX_MONEY)
+
+
+class StoryCardOut(BaseModel):
+    key: str
+    title: str
+    value: float | int | None = None
+    unit: str | None = None
+    text: str
+    extra: dict = {}
+
+
+class MonthStoryOut(BaseModel):
+    period: str
+    eligible: bool
+    reason: str | None = None
+    coverage: float = 0
+    cards: list[StoryCardOut] = []
+
+
+class StoryBannerOut(BaseModel):
+    period: str | None = None
+
+
+class StorySeenIn(InModel):
+    period: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    completed: bool = False
