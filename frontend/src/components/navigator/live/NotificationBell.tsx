@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Check } from "lucide-react";
 import { api, q } from "@/api/client";
@@ -14,6 +14,7 @@ import { parseTarget } from "../url-state";
 import { cardTab } from "../card-tab";
 
 const t = ru.notifications;
+const BELL_DELAY_MS = 600;
 /** Insights and the review queue are about now: no date under them. */
 const DATED = new Set<AppNotification["kind"]>([
   "payment_due",
@@ -34,8 +35,14 @@ export function NotificationBell({
   go: (t: Tab, extra?: Record<string, string | null>) => void;
 }) {
   const qc = useQueryClient();
-  const list = useQuery(q.notifications);
-  const feed = useQuery(q.feed);
+  // the bell is not what the screen is opened for: it asks after the screen's own data, not in the same burst
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), BELL_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const list = useQuery({ ...q.notifications, enabled: ready });
+  const feed = useQuery({ ...q.feed, enabled: ready });
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Thread | null>(null);
   const [planOpen, setPlanOpen] = useState(false);

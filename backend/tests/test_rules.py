@@ -107,3 +107,31 @@ def test_percent_of_another_item_bad_formulas_and_ownership(client):
     assert client.put(f"{API}/rules/obligation/{fee['id']}", headers=other, json={"kind": "per_day", "params": {"perDay": 1}}).status_code == 404
     assert client.put(f"{API}/overrides/obligation/{fee['id']}/2026-11", headers=other, json={"amount": 1}).status_code == 404
     assert client.delete(f"{API}/rules/obligation/{fee['id']}", headers=other).status_code == 404
+
+
+def test_amount_rules_are_read_once_per_session_and_a_save_is_seen_at_once():
+    """compute() used to run two queries per item and month (about 200 per page): now one read, dropped on any flush."""
+    from datetime import date
+    from sqlalchemy import event, select
+    from app.core.db import SessionLocal, engine
+    from app.models import AmountOverride, Obligation, User
+    from app.services import rules as svc
+
+    with SessionLocal() as db:
+        u = db.scalar(select(User).where(User.email == "demo@zapas.kz"))
+        ob = db.scalar(select(Obligation).where(Obligation.user_id == u.id))
+        seen: list[str] = []
+        listener = lambda conn, cur, stmt, *a: seen.append(stmt)  # noqa: E731
+        event.listen(engine, "before_cursor_execute", listener)
+        try:
+            for _ in range(5):
+                svc.compute(db, u, "obligation", ob.id, "2026-10", date(2026, 10, 20), refs=False)
+            assert sum("amount_rules" in s or "amount_overrides" in s for s in seen) <= 2
+            db.add(AmountOverride(user_id=u.id, target_type="obligation", target_id=ob.id, month="2026-10", amount_minor=123400))
+            db.flush()
+            c = svc.compute(db, u, "obligation", ob.id, "2026-10", date(2026, 10, 20), refs=False)
+            assert c is not None and c.overridden and c.amount == 1234
+            db.rollback()
+            assert not (svc.compute(db, u, "obligation", ob.id, "2026-10", date(2026, 10, 20), refs=False) or svc.Computed(None, "", False)).overridden
+        finally:
+            event.remove(engine, "before_cursor_execute", listener)

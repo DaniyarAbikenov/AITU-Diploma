@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from app.engine.formula import FormulaError, MissingInput, check, evaluate
@@ -117,11 +117,30 @@ def env_for(db: Session, user: User, month: str, today: date, with_refs: bool = 
     return env
 
 
+def _amount_cache(db: Session, user: User) -> dict:
+    """All amount rules and overrides of the user, read once per session. One compute() per item and month used to
+    cost two queries each (about 200 per page); any flush of the session drops the cache, so a saved rule is seen at once."""
+    cache = db.info.get("amount_cache")
+    if cache is None or cache["user"] != user.id:
+        rules: dict[tuple[str, int], list[AmountRule]] = {}
+        for r in db.scalars(select(AmountRule).where(AmountRule.user_id == user.id)
+                            .order_by(AmountRule.valid_from.desc(), AmountRule.id.desc())):
+            rules.setdefault((r.target_type, r.target_id), []).append(r)
+        overrides = {(o.target_type, o.target_id, o.month): o
+                     for o in db.scalars(select(AmountOverride).where(AmountOverride.user_id == user.id))}
+        cache = db.info["amount_cache"] = {"user": user.id, "rules": rules, "overrides": overrides}
+    return cache
+
+
+@event.listens_for(Session, "after_flush")
+@event.listens_for(Session, "after_soft_rollback")
+def _drop_amount_cache(session: Session, _ctx) -> None:
+    session.info.pop("amount_cache", None)
+
+
 def rule_for(db: Session, user: User, target_type: str, target_id: int, month: str) -> AmountRule | None:
     """The version valid in this month (latest valid_from not after it); a 'none' version means no rule."""
-    r = db.scalar(select(AmountRule).where(AmountRule.user_id == user.id, AmountRule.target_type == target_type,
-                                           AmountRule.target_id == target_id, AmountRule.valid_from <= month)
-                  .order_by(AmountRule.valid_from.desc(), AmountRule.id.desc()))
+    r = next((x for x in _amount_cache(db, user)["rules"].get((target_type, target_id), ()) if x.valid_from <= month), None)
     return None if r is None or r.kind == "none" else r
 
 
@@ -153,8 +172,7 @@ def evaluate_rule(kind: str, params: dict, expression: str, env: dict, month: st
 def compute(db: Session, user: User, target_type: str, target_id: int, month: str, today: date,
             refs: bool = True) -> Computed | None:
     """Amount of an item in a month from its override or rule; None when it has neither (the fixed amount applies)."""
-    ov = db.scalar(select(AmountOverride).where(AmountOverride.user_id == user.id, AmountOverride.target_type == target_type,
-                                                AmountOverride.target_id == target_id, AmountOverride.month == month))
+    ov = _amount_cache(db, user)["overrides"].get((target_type, target_id, month))
     if ov is not None:
         # entered in the item's currency; every computed amount is in tenge
         item = db.get(Obligation if target_type == "obligation" else PlannedPayment, target_id)

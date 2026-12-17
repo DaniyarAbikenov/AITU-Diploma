@@ -11,7 +11,9 @@ if _url.drivername == "postgresql":
     # Managed providers typically return a URL without the SQLAlchemy driver suffix.
     _url = _url.set(drivername="postgresql+psycopg")
 _connect_args = {"check_same_thread": False} if _url.get_backend_name() == "sqlite" else {}
-engine = create_engine(_url, connect_args=_connect_args)
+# a screen asks for about thirty things at once; the SQLAlchemy default (5 + 10) made the rest wait for a free connection
+_pool = {} if _url.get_backend_name() == "sqlite" else {"pool_size": 10, "max_overflow": 20, "pool_pre_ping": True}
+engine = create_engine(_url, connect_args=_connect_args, **_pool)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
