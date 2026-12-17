@@ -22,6 +22,7 @@ import { InsightsPanel } from "./LiveInsights";
 import { liveOpRows } from "./live-rows";
 import { IncomeSplitPanel } from "./MoneyPlan";
 import { StaleReminder } from "./StaleReminder";
+import { MonthStoryBanner } from "./MonthStoryEntry";
 import { ReserveCard } from "../screens/ReserveCard";
 import type { LiveProps } from "./types";
 
@@ -176,6 +177,7 @@ export function LiveHome(props: LiveProps) {
       hero={<LiveHero {...props} />}
       attention={
         <>
+          <MonthStoryBanner go={go} />
           <StaleReminder
             accounts={accounts}
             today={today}
