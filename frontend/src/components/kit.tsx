@@ -1,5 +1,4 @@
 import { Info } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 
@@ -14,9 +13,9 @@ export function EstimateNote({ asOf }: { asOf: string }) {
 
 export function Loading({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn("space-y-3", className)} aria-busy="true" aria-label="Загрузка">
+    <div className={cn("nv-skel-stack", className)} aria-busy="true" role="status" aria-label="Загрузка">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-5 w-full" style={{ width: `${90 - i * 12}%` }} />
+        <span key={i} className="nv-skel" aria-hidden style={{ height: 56 }} />
       ))}
     </div>
   );

@@ -1495,3 +1495,59 @@
   height: 20px;
   margin: 0;
 }
+
+/* Shares of the month: a donut or bars, then the list. The block keeps its size while the chart loads. */
+.nv-shares {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.nv-shares-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nv-shares-list li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto 40px;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+}
+.nv-shares-list i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.nv-share-part {
+  text-align: right;
+  font-size: 13px;
+  color: var(--nv-muted);
+}
+
+/* Loading shapes: the same size as what they stand for, so the page does not jump. */
+.nv-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--nv-track) 25%, var(--nv-soft) 50%, var(--nv-track) 75%);
+  background-size: 200% 100%;
+  animation: nv-skel 1.4s ease-in-out infinite;
+}
+@keyframes nv-skel {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-skel { animation: none; background: var(--nv-track); }
+}
+.nv-skel-stack {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.nv-skel-stack > .nv-skel {
+  width: 100%;
+}
