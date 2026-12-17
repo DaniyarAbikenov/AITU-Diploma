@@ -1,0 +1,161 @@
+/* «Итоги месяца»: a column of 390 px over the screen, soft backgrounds from the roles of tokens.css. */
+.nv-story-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--nv-ink);
+  opacity: 0.55;
+}
+.nv-story {
+  position: fixed;
+  z-index: 81;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100vw, 390px);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px 28px;
+  color: var(--nv-ink);
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+.nv-story-bg-0 {
+  background: var(--nv-ok-soft);
+}
+.nv-story-bg-1 {
+  background: var(--nv-inset);
+}
+.nv-story-bg-2 {
+  background: var(--nv-hero);
+}
+.nv-story-bg-3 {
+  background: var(--nv-soft);
+}
+@media (max-width: 430px) {
+  .nv-story {
+    left: 0;
+    transform: none;
+    width: 100vw;
+  }
+}
+.nv-story-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.nv-story-bars {
+  display: flex;
+  gap: 4px;
+  padding-right: 52px;
+}
+.nv-story-bar {
+  flex: 1;
+  height: 3px;
+  background: var(--nv-line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.nv-story-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--nv-deep);
+}
+.nv-story-count {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--nv-muted);
+}
+.nv-story-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.nv-story-zones {
+  position: absolute;
+  inset: 64px 0 0;
+  z-index: 1;
+  display: flex;
+}
+.nv-story-zones button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  height: 100%;
+}
+.nv-story-back {
+  flex: 1 1 33.333%;
+}
+.nv-story-next {
+  flex: 2 1 66.667%;
+}
+.nv-story-zones button:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -4px;
+}
+.nv-story-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.nv-story-head {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--nv-muted);
+}
+.nv-story-figure {
+  margin: 0;
+  font-size: 2.5rem;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.nv-story-text {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.nv-story-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nv-story-actions button {
+  min-height: 44px;
+}
+
+/* the plaque on the overview and the button of the operations */
+.nv-story-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nv-story-banner h2 {
+  margin: 0;
+}
+.nv-story-banner p {
+  margin: 4px 0 0;
+}
