@@ -6,4 +6,5 @@ RUN apk add --no-cache age
 # The backup service image (the default target): only pg_dump/pg_restore and age, which encrypts the dumps.
 # No server and no gosu, so nothing of the postgres image's Go binaries is shipped.
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
-RUN apk add --no-cache age postgresql17-client
+# security fixes Alpine released after the pinned base image
+RUN apk upgrade --no-cache && apk add --no-cache age postgresql17-client
