@@ -220,6 +220,7 @@ export function useUrlTab(): [Tab, (t: Tab, extra?: Record<string, string | null
         ref: null,
         section: null, // the open section of the profile belongs to the profile
         sub: null, // the «Что внутри» window of a category
+        loan: null, // the open loan window
         focus: null,
         back: null,
         ...noOperationParams,

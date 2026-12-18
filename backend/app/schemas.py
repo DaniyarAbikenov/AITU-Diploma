@@ -925,6 +925,8 @@ class ObligationOut(BaseModel):
     debtLeftOn: str | None = None
     principal: int | float | None = None  # loans: the amount borrowed
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
+    lateFee: int | float | None = None  # loans: fixed fine for a missed payment; None = not stated
+    lateRateDay: float | None = None  # loans: penalty, % of the payment per day overdue; None = not stated
     subItems: list[SubcategoryOut] | None = None  # utilities: the parts the amount is the sum of
     currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
     rate: float = 1  # tenge per unit of that currency today; rule and paid/left-by-month figures are already in tenge
@@ -955,6 +957,8 @@ class ObligationIn(InModel):
     debtLeftOn: IsoDate | None = None  # the day the debt was true; today when not sent
     principal: float | None = Field(default=None, gt=0, le=1e12)  # loans: the amount borrowed
     interestRate: float | None = Field(default=None, ge=0, le=300)
+    lateFee: float | None = Field(default=None, ge=0, le=1e12)  # loans: fixed fine for a missed payment
+    lateRateDay: float | None = Field(default=None, ge=0, le=100)  # loans: penalty, % of the payment per day overdue
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
     currency: Currency = "KZT"
     season: Season | None = None
@@ -973,6 +977,8 @@ class ObligationPatch(InModel):
     debtLeftOn: IsoDate | None = None  # the day the debt was true; a changed debt without it is true today
     principal: float | None = Field(default=None, gt=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=300)
+    lateFee: float | None = Field(default=None, ge=0, le=1e12)
+    lateRateDay: float | None = Field(default=None, ge=0, le=100)
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     currency: Currency | None = None
     season: Season | None = None
@@ -1110,6 +1116,23 @@ class LoanPaymentOut(BaseModel):
     extra: int | float  # of it: early repayment
 
 
+class LoanScheduleRow(BaseModel):
+    """One planned payment of the repayment schedule (an estimate: the bank's own schedule is not known)."""
+    n: int
+    month: str
+    date: str
+    payment: int | float
+    interest: int | float
+    principal: int | float
+    left: int | float  # the debt after this payment
+
+
+class LoanNext(BaseModel):
+    date: str
+    amount: int | float
+    overdue: bool = False  # the due day has passed and no payment of the month is linked
+
+
 class LoanOut(BaseModel):
     """A loan or an instalment (services/loans): every figure in tenge, computed by the server."""
     id: str
@@ -1131,6 +1154,12 @@ class LoanOut(BaseModel):
     extraTotal: int | float = 0  # all linked history
     endsAt: str | None = None
     closesAt: str | None = None  # projected month of the last planned payment at the current debt
+    next: LoanNext | None = None
+    schedule: list[LoanScheduleRow] = []  # empty without a debt, or when the payment does not cover the interest
+    scheduleInterest: int | float | None = None  # interest still to pay by the schedule
+    lateFee: int | float | None = None  # None = not stated
+    lateRateDay: float | None = None  # None = not stated
+    lateExample: int | float | None = None  # what 10 days of delay cost by the two numbers above; None when neither is stated
     payments: list[LoanPaymentOut] = []  # newest first, at most 24
 
 
@@ -1140,6 +1169,24 @@ class UnassignedLoanPaymentOut(BaseModel):
     merchant: str
     amount: int | float  # tenge
     loans: list[str]  # ids of the loans whose masks it fits
+
+
+class LoanPrepayIn(InModel):
+    amount: float = Field(gt=0, le=1e12)
+    afterPayments: int = Field(default=0, ge=0, le=600)  # the repayment comes after this many more planned payments
+    mode: Literal["term", "payment"] = "term"
+
+
+class LoanPrepayOut(BaseModel):
+    debtAtRepayment: int | float
+    paid: int | float
+    paymentBefore: int | float
+    paymentAfter: int | float
+    monthsBefore: int | None  # None: the payment does not cover the interest
+    monthsAfter: int | None
+    interestBefore: int | float
+    interestAfter: int | float
+    interestSaved: int | float
 
 
 class LoansOut(BaseModel):

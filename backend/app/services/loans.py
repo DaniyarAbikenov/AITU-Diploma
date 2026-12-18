@@ -263,6 +263,44 @@ def prepay(left: int, payment: int, rate_pct: float | None, months_until: int, a
                   _interest(rest, new_pay, i, after))
 
 
+@dataclass
+class Row:
+    n: int
+    on: date
+    payment: int
+    interest: int
+    principal: int
+    left: int
+
+
+def schedule(left: int, payment: int, rate_pct: float | None, first: date, day: int, limit: int = 600) -> list[Row]:
+    """The planned payments from the month of `first` on, the rules of `balance` (an instalment: equal parts; a credit:
+    a month of interest on the debt, the rest lowers it). Empty when the payment does not cover the interest. An
+    estimate: the bank's own schedule is not known."""
+    from calendar import monthrange
+
+    i = (rate_pct or 0) / 100 / 12
+    if left <= 0 or payment <= 0 or (i > 0 and payment <= left * i):
+        return []
+    rows: list[Row] = []
+    y, m = first.year, first.month
+    while left > 0 and len(rows) < limit:
+        interest = round(left * i)
+        pay = min(payment, left + interest)
+        principal = pay - interest
+        left -= principal
+        rows.append(Row(len(rows) + 1, date(y, m, min(day, monthrange(y, m)[1])), pay, interest, principal, left))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return rows
+
+
+def late_example(payment: int, fee: int | None, rate_day: float | None, days: int = 10) -> int | None:
+    """The cost of `days` of delay: the fixed fine plus the daily penalty on the payment; None when neither is stated."""
+    if fee is None and rate_day is None:
+        return None
+    return (fee or 0) + round(payment * (rate_day or 0) / 100 * days)
+
+
 def backfill_checkpoints(db: Session) -> int:
     """Debts typed before the checkpoint day existed count from the upgrade on: payments before it were already in the
     number the user typed (or not; nothing tells), payments after it lower the debt. Idempotent; commits."""

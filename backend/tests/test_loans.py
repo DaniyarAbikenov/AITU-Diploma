@@ -198,3 +198,29 @@ def test_other_obligations_keep_the_most_specific_mask(client, new_user):
     assert ok(client.get(f"{API}/loans", headers=h))["unassigned"] == []
     obs = {o["id"]: o for o in ok(client.get(f"{API}/obligations", headers=h))}
     assert (obs[a["id"]]["linkedOperations"], obs[b["id"]]["linkedOperations"]) == (1, 0)
+
+
+def test_loan_card_has_schedule_next_payment_and_penalty(client, kaspi):
+    h, phone, laptop, pay = kaspi
+    x = loan(client, h, phone)
+    assert x["lateFee"] is None and x["lateRateDay"] is None and x["lateExample"] is None  # not stated: never invented
+    assert x["next"]["date"] == "2026-10-15" or x["next"]["date"].startswith("2026-1")
+    rows = x["schedule"]
+    assert rows and rows[-1]["left"] == 0
+    assert all(r["interest"] == 0 for r in rows)  # an instalment has no interest
+    assert [r["n"] for r in rows] == list(range(1, len(rows) + 1))
+    assert sum(r["principal"] for r in rows) == x["debtLeft"]
+    ok(client.patch(f"{API}/obligations/{phone}", headers=h, json={"lateFee": 5_000, "lateRateDay": 0.5}))
+    y = loan(client, h, phone)
+    assert y["lateFee"] == 5_000 and y["lateRateDay"] == 0.5
+    assert y["lateExample"] == pytest.approx(5_000 + PHONE * 0.5 / 100 * 10, abs=1)
+    ok(client.patch(f"{API}/obligations/{phone}", headers=h, json={"lateFee": None}))
+    assert loan(client, h, phone)["lateFee"] is None
+
+
+def test_prepay_what_if_shortens_the_term(client, kaspi):
+    h, phone, laptop, pay = kaspi
+    r = ok(client.post(f"{API}/loans/{phone}/prepay", headers=h, json={"amount": 50_000}))
+    assert r["monthsAfter"] < r["monthsBefore"] and r["paid"] == 50_000
+    # a loan without a typed debt cannot be calculated
+    assert client.post(f"{API}/loans/{laptop}/prepay", headers=h, json={"amount": 1000}).status_code == 422

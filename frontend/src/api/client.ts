@@ -734,6 +734,10 @@ export const api = {
       extraThisMonth: 0,
       unassigned: [],
     })),
+  prepayLoan: (id: string, b: { amount: number; afterPayments: number; mode: "term" | "payment" }) =>
+    call<T.LoanPrepay>(`/loans/${id}/prepay`, () => {
+      throw new Error("Расчёт доступен в режиме «Мои данные»");
+    }, body("POST", b)),
   income: () => call<T.IncomeSource[]>("/income-sources", () => m.db.income),
   decideIncome: (id: string, d: T.Decision) =>
     call<T.IncomeSource>(

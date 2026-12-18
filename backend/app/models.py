@@ -358,6 +358,8 @@ class Obligation(Window, Base):
     debt_left_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     principal_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # the amount borrowed, if known
     interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # yearly percent, typed by the user
+    late_fee_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # fixed fine for a missed payment; NULL = not stated
+    late_rate_day: Mapped[float | None] = mapped_column(Float, nullable=True)  # penalty, % of the payment per day overdue; NULL = not stated
     starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
     # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.
     # NULL = one amount without a breakdown (every payment saved before the breakdown existed).
