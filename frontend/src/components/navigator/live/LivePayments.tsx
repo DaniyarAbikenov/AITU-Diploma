@@ -1,6 +1,6 @@
 import { offMonths } from "@/lib/season";
 import { useState } from "react";
-import { History, Link2, Pencil, Plus, Receipt, Trash2, Undo2, X, Ban } from "lucide-react";
+import { History, Landmark, Link2, Pencil, Plus, Receipt, Trash2, Undo2, X, Ban } from "lucide-react";
 import { api } from "@/api/client";
 import type { Account, Decision, IncomeSource, Obligation, PlannedPayment } from "@/api/types";
 import { ru } from "@/i18n/ru";
@@ -18,9 +18,11 @@ import { YearlyPresets } from "./YearlyPresets";
 import { confirmed, useWrite } from "./hooks";
 import { IconAction } from "./IconAction";
 import { LinkDialog } from "./LinkDialog";
+import { openLoan } from "./LoanDialog";
 import { MarkPaidButton, PaymentHistoryDialog } from "./PaymentHistory";
 import { ReceiptLines, ReceiptsDialog } from "./IncomeReceipts";
 import { RuleLine } from "./RuleEditor";
+import { IncomeShares, ObligationShares } from "./PlanShares";
 import { MoneyInput } from "@/components/ui/money-input";
 
 const t = ru.live.calendar;
@@ -258,6 +260,14 @@ export function ObligationsPanel({
           />
         )}
         <CloseButtons o={o} changes={changes} />
+        {!o.rejected && (o.kind === "credit" || o.kind === "installment") && (
+          <IconAction
+            icon={Landmark}
+            label={ru.debts.loanWindow}
+            tip={ru.debts.loanWindowTip}
+            onClick={() => openLoan(o.id)}
+          />
+        )}
         <IconAction
           icon={Pencil}
           label={p.edit}
@@ -288,6 +298,7 @@ export function ObligationsPanel({
         </button>
       }
     >
+      <ObligationShares obligations={obligations} />
       <FoundNote rows={active} hint={ru.paymentIcons.obligation.foundHint} />
       {active.length ? (
         <div className="nav-live-list">{active.map(row)}</div>
@@ -378,6 +389,7 @@ export function IncomesPanel({
         </button>
       }
     >
+      <IncomeShares incomes={incomes} />
       <FoundNote rows={incomes} hint={ru.paymentIcons.income.foundHint} />
       {incomes.length ? (
         <div className="nav-live-list">

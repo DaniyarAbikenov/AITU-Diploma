@@ -42,6 +42,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /savings-start/groups/{group_id}` | остаётся в v1 | — | «С чего начать экономить»: убрать группу | позже | S |
 | `GET /admin/users`<br>`PATCH /admin/users/{user_id}`<br>`GET /admin/audit` | остаётся в v1 | — | Роли (admin, operator, user, observer), блокировка, журнал действий персонала; новое в v1, место в v2 решается позже | после первого среза | M |
 | `GET /admin/users/{user_id}`<br>`POST /admin/users/{user_id}/password`<br>`POST /admin/users/{user_id}/logout`<br>`POST /admin/users/{user_id}/impersonate`<br>`POST /admin/users/{user_id}/erase`<br>`GET /admin/imports`<br>`GET /admin/alerts`<br>`GET /admin/health`<br>`GET /admin/audit/actions`<br>`GET /admin/audit/export` | остаётся в v1 | — | Инструменты администратора: карточка пользователя, пароль, вход от его имени, удаление данных, ошибки импорта, оповещения, состояние системы, журнал | после первого среза | M |
+| `GET /admin/errors`<br>`GET /admin/errors/groups`<br>`GET /admin/errors/{error_id}`<br>`POST /admin/errors/prune`<br>`GET /admin/mail`<br>`PUT /admin/mail`<br>`POST /admin/mail/test`<br>`GET /admin/mail/outbox` | остаётся в v1 | — | Журнал ошибок для администратора (стек, запрос, пользователь, контекст; без тел запросов и секретов) и настройка отправки писем | после первого среза | M |
 | `GET /system/variables`<br>`GET /system/variables/{key}`<br>`GET /system/variables/{key}/versions`<br>`PUT /admin/variables/{key}` | остаётся в v1 | — | Реестр системных переменных с версиями (налоги, ставки, ликвидность, пороги); читают расчёты | после первого среза | M |
 | `GET /system/scenarios`<br>`POST /admin/scenarios/validate`<br>`POST /admin/scenarios/import`<br>`PATCH /admin/scenarios/{scenario_id}` | остаётся в v1 | — | Справочник сценариев и событий, загрузка JSON с отчётом об ошибках | после первого среза | M |
 | `GET /shares`<br>`POST /shares`<br>`DELETE /shares/{share_id}`<br>`GET /shared/accounts`<br>`GET /shared/accounts/{account_id}/transactions` | остаётся в v1 | — | Доступ наблюдателя к выбранным счетам: выдать, отозвать, читать | после первого среза | M |
@@ -114,6 +115,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /obligations/dti-history` | `GET /debts/dti-history` | implemented | единицы, обёртка meta | позже | S |
 | `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
 | `GET /loans` | `GET /debts/loans` | partial | кредиты и рассрочки (SoT-014): остаток долга, плановая и досрочная части платежей, платежи, ждущие выбора кредита; суммы в тенге, без обёртки meta | позже | M |
+| `POST /loans/{ob_id}/prepay` | — | нет | «что если погасить досрочно» в окне кредита, ничего не сохраняет | позже | S |
 | `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
 | `POST /obligations/match-preview` | `POST /recurring-rules/match-preview` | implemented | единицы, обёртка meta | 3 | S |
 | `GET /savings-masks` | `GET /savings-masks` | implemented | обёртка meta | 3 | S |

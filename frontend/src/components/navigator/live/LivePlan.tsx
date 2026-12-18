@@ -1,3 +1,4 @@
+import { Skel } from "../Skel";
 import { useQuery } from "@tanstack/react-query";
 import { useFreshness } from "./freshness";
 import { q } from "@/api/client";
@@ -47,7 +48,12 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
   if (plan.isPending || basis.isPending || operations.isPending || totalsQ.isPending)
     return (
       <Panel>
-        <p className="nav-small">{ru.common.loading}</p>
+        <div className="nv-skel-stack" aria-busy="true" role="status" aria-label={ru.common.loading}>
+          <Skel h={132} />
+          <Skel h={72} />
+          <Skel h={72} />
+          <Skel h={72} />
+        </div>
       </Panel>
     );
   const p = plan.data?.plan ?? null,

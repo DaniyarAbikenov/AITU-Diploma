@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { confirmed, useWrite } from "./hooks";
 import { RuleEditor } from "./RuleEditor";
 import { ruleStateFrom, type RuleState } from "./rule-state";
-import { api, q } from "@/api/client";
+import { api, q, type ApiError } from "@/api/client";
 import type {
   Account,
   Currency,
@@ -55,10 +55,22 @@ async function applyRule(
 
 export function FormError({ error }: { error: Error | null | undefined | string }) {
   if (!error) return null;
+  const debug = typeof error === "string" ? undefined : (error as ApiError).debug;
   return (
-    <p className="nav-error" role="alert">
-      {typeof error === "string" ? error : `${error.message}. ${c.networkKeep}`}
-    </p>
+    <>
+      <p className="nav-error" role="alert">
+        {typeof error === "string" ? error : `${error.message}. ${c.networkKeep}`}
+      </p>
+      {debug && (
+        <details className="nav-small">
+          <summary>
+            {debug.type} · {debug.route ?? ""} · #{debug.id}
+          </summary>
+          {debug.message && <p className="adm-mono">{debug.message}</p>}
+          {debug.stack && <pre className="adm-mono nav-stack">{debug.stack}</pre>}
+        </details>
+      )}
+    </>
   );
 }
 
@@ -712,6 +724,8 @@ function ObligationDialogBody({
           : {}),
         principal: kind === "credit" || kind === "installment" ? num(f.get("principal")) : null,
         interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
+        lateFee: kind === "credit" || kind === "installment" ? num(f.get("lateFee")) : null,
+        lateRateDay: kind === "credit" || kind === "installment" ? num(f.get("lateRateDay")) : null,
       };
       if (kind !== "savings" && kind !== "credit" && kind !== "installment") {
         const base = items.length || !current || rule.on ? o.amount : (usual ?? 0);
@@ -901,6 +915,29 @@ function ObligationDialogBody({
                   defaultValue={current?.principal ?? ""}
                 />
               </label>
+            )}
+            {(kind === "credit" || kind === "installment") && (
+              <>
+                <label className="nav-field">
+                  {amountLabel(p.lateFee, currency)}
+                  <MoneyInput
+                    name="lateFee"
+                    min={0}
+                    step={step}
+                    defaultValue={current?.lateFee ?? ""}
+                  />
+                </label>
+                <label className="nav-field">
+                  {p.lateRateDay}
+                  <NumberInput
+                    name="lateRateDay"
+                    min={0}
+                    max={100}
+                    step="any"
+                    defaultValue={current?.lateRateDay ?? ""}
+                  />
+                </label>
+              </>
             )}
             {kind === "credit" && (
               <label className="nav-field">
