@@ -1,3 +1,4 @@
+import { Skel } from "../Skel";
 import { anchorId } from "@/lib/nav-target";
 import { AssistantChat } from "./AssistantChat";
 import { HomeUpcoming, HomeWeek } from "./HomeGlance";
@@ -220,7 +221,7 @@ export function LiveHome(props: LiveProps) {
             <h2>{next ? "Следующий шаг" : "Мой путь"}</h2>
             <p>
               {!path
-                ? ru.common.loading
+                ? <Skel h={20} w="70%" />
                 : next
                   ? `${next.label} · +${next.xp} XP`
                   : `Все станции пройдены · уровень ${path.level}`}
