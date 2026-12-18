@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 from pydantic import Field
 from sqlalchemy.orm import Session
 
+from app.core import errorlog
 from app.core.db import get_db
 from app.core.ratelimit import client_ip, hit
 from app.core.security import SESSION_COOKIE, session_of
@@ -45,7 +46,13 @@ def client_error(body: ClientErrorIn, request: Request, authorization: Annotated
         "platform": "javascript", "level": "error", "tags": {"source": "frontend", "page": body.page},
         "exception": {"values": [{"type": body.name, "stacktrace": {"frames": frames}}]},
     }
-    if uid := _user_id(db, request, authorization):
+    uid = _user_id(db, request, authorization)
+    if uid:
         event["user"] = {"id": str(uid)}
     sentry_sdk.capture_event(event)  # does nothing without SENTRY_DSN
+    # the administrator's own log: the same few facts, nothing the page could add in free text
+    where = "; ".join(f"{f.filename}:{f.lineno}:{f.colno} {f.function}" for f in body.frames[:30])
+    errorlog.record({"state": {"request_id": getattr(request.state, "request_id", None), "actor": {"id": uid, "role": None} if uid else {}},
+                     "path": body.page, "method": "GET"}, None, 500, source="frontend", error_type=body.name,
+                    message=f"страница {body.page}", stack=where or None)
     return Response(status_code=204)

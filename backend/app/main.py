@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app import models  # noqa: F401  (registers tables)
-from app.core import monitoring
+from app.core import errorlog, monitoring
 from app.core.activity import ActivityMiddleware
 from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
@@ -17,6 +17,7 @@ from app.core.respcache import ResponseCacheMiddleware
 from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.routers import (
     admin,
+    admin_ops,
     assets,
     auth,
     assistant,
@@ -43,7 +44,7 @@ from app.routers import (
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, loans, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
+from app.services import admin_bootstrap, gap_radar, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
 from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
@@ -96,6 +97,26 @@ async def _reminders_loop() -> None:
         await asyncio.sleep(3600)
 
 
+def _send_mail() -> None:
+    with SessionLocal() as db:
+        mail.process(db)
+
+
+async def _mail_loop() -> None:
+    ticks = 0
+    while True:
+        try:
+            await asyncio.to_thread(_send_mail)
+            ticks += 1
+            if ticks % 4320 == 0:  # about once a day
+                with SessionLocal() as db:
+                    mail.prune(db)
+                    errorlog.prune(db, errorlog.keep_days())
+        except Exception:
+            log.exception("sending mail failed")
+        await asyncio.sleep(20)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     check_settings()
@@ -121,11 +142,14 @@ async def lifespan(_: FastAPI):
         nudges.ensure_variables(db)  # nudge.*, payday.*: thresholds of the proactive savings
         savings_start.ensure_variables(db)  # savings_start.*
         assistant_svc.ensure_variables(db)  # assistant.llm: the admin turns the local model off
+        mail.ensure_variables(db)  # mail.enabled = off until the administrator turns it on
+        errorlog.ensure_variables(db)  # errors.keep_days
+        errorlog.prune(db, errorlog.keep_days())
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
         resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
     tasks = [asyncio.create_task(loop()) for enabled, loop in
              ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
-              (bool(settings.vapid_private_key), _reminders_loop)) if enabled]
+              (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop)) if enabled]
     yield
     for task in tasks:
         task.cancel()
@@ -144,7 +168,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

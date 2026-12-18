@@ -27,6 +27,14 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
       VAPID_SUBJECT: https://${PUBLIC_HOST}
+      SMTP_HOST: ${SMTP_HOST:-}  # empty: no e-mail is sent (docs/deployment.md, "Почта")
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Financial Life Navigator}
+      APP_URL: https://${PUBLIC_HOST}
     volumes:  # read only: the admin's health page shows when the last dump was made
       - ${BACKUP_DIR:-/var/backups/aitu-diploma}:/backups:ro
 
