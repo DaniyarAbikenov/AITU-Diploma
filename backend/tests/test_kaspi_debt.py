@@ -70,7 +70,7 @@ def test_preview_writes_nothing_and_confirming_updates_the_loans(client, new_use
     buy, card, closed = cert["contracts"]
     assert (buy["loanId"], buy["matchedBy"], buy["debt"]) == (ob["id"], "limit", 214_281.5)
     assert card["loanId"] is None and closed["closed"]
-    assert cert["loans"][0]["debtLeft"] == 240_000
+    assert (cert["loans"][0]["debtLeft"], cert["loans"][0]["dayOfMonth"]) == (240_000, 15)
     assert "Тестов" not in str(pre) and "000000000000" not in str(pre)
     ok(client.post(f"{API}/imports", headers=h, files=files, data={"bank": ""}), 422)
     assert ok(client.get(f"{API}/loans", headers=h))["items"][0]["debtLeft"] == 240_000  # nothing written yet

@@ -76,6 +76,7 @@ def preview(db: Session, user: User, parsed: ParsedStatement) -> dict:
     return {"issuedOn": parsed.issued_on.isoformat(), "contracts": contracts, "loans": [
         {"id": str(o.id), "name": o.name,
          "payment": to_major(loans.due_minor(db, user, o, month) or pm.ob_minor(db, o, month)),
+         "dayOfMonth": o.day_of_month,
          "debtLeft": None if now[o.id] is None else to_major(now[o.id]),
          "debtTypedOn": o.debt_left_on.isoformat() if o.debt_left_on else None} for o in obs]}
 

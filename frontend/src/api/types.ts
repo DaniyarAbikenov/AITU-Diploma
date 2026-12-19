@@ -414,6 +414,7 @@ export interface Certificate {
     id: string;
     name: string;
     payment: number;
+    dayOfMonth: number;
     debtLeft?: number | null;
     debtTypedOn?: string | null;
   }[];

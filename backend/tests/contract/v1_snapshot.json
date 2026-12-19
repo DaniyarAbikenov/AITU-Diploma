@@ -453,6 +453,7 @@
    "updated": "integer"
   },
   "CertificateLoanOut": {
+   "dayOfMonth": "integer",
    "debtLeft": "integer | null | number?",
    "debtTypedOn": "null | string?",
    "id": "string",

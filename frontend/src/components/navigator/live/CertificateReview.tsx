@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { api } from "@/api/client";
 import type { Certificate, CertificateContract, CertificateItem } from "@/api/types";
-import { MoneyInput } from "@/components/ui/money-input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Select } from "@/components/ui/select";
 import { ru } from "@/i18n/ru";
-import { certificateItems, firstChoices, type Choice } from "@/lib/certificate";
+import {
+  certificateItems,
+  firstChoices,
+  knownDay,
+  MAX_TERM,
+  TERMS,
+  termPayment,
+  type Choice,
+} from "@/lib/certificate";
 import { formatDay } from "@/lib/navigator-live";
 import { money } from "../model";
 import { FormError } from "./forms";
@@ -75,14 +82,11 @@ function Contract({
   const loan = certificate.loans.find((l) => l.id === choice.action);
   const older = !!loan?.debtTypedOn && loan.debtTypedOn > certificate.issuedOn;
   const diff = loan?.debtLeft == null ? null : Math.round((c.debt - loan.debtLeft) * 100) / 100;
+  const title = c.mask ? `${c.title} ${c.mask}` : c.title;
+  const day = knownDay(certificate.loans);
   return (
-    <fieldset className="nav-note">
-      <legend>
-        <strong>
-          {c.title}
-          {c.mask ? ` ${c.mask}` : ""}
-        </strong>
-      </legend>
+    <div className="nav-contract" role="group" aria-label={title}>
+      <strong>{title}</strong>
       <p className="nav-small">
         {c.closed
           ? t.closed(c.closedOn ? formatDay(c.closedOn) : null)
@@ -143,15 +147,7 @@ function Contract({
               <option value="credit">{ru.debts.loanKind.credit}</option>
             </Select>
           </label>
-          <label className="nav-field">
-            {t.payment}
-            <MoneyInput
-              value={choice.payment}
-              min={1}
-              disabled={disabled}
-              onValueChange={(v) => onChange({ payment: v })}
-            />
-          </label>
+          <Term contract={c} choice={choice} disabled={disabled} onChange={onChange} />
           <label className="nav-field">
             {t.day}
             <NumberInput
@@ -161,9 +157,80 @@ function Contract({
               disabled={disabled}
               onChange={(e) => onChange({ day: e.target.value })}
             />
+            {day != null && choice.day === String(day) && (
+              <span className="nav-small">
+                {certificate.loans.every((l) => l.dayOfMonth === day) ? t.dayKnown : t.dayOneOf}
+              </span>
+            )}
           </label>
         </>
       )}
-    </fieldset>
+    </div>
+  );
+}
+
+/** The months of a new loan instead of its payment: usual terms or an own number, the payment is counted below. */
+function Term({
+  contract,
+  choice,
+  disabled,
+  onChange,
+}: {
+  contract: CertificateContract;
+  choice: Choice;
+  disabled: boolean;
+  onChange: (p: Partial<Choice>) => void;
+}) {
+  const result = termPayment(contract, choice.term);
+  // the label does not depend on the term: any valid one tells whether the whole loan or the debt left is divided
+  const label = termPayment(contract, "1")?.whole ? t.term : t.termLeft;
+  return (
+    <div className="nav-field" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div className="nav-terms">
+        {TERMS.map((n) => {
+          const on = !choice.customTerm && choice.term === String(n);
+          return (
+            <button
+              key={n}
+              type="button"
+              className={on ? "active" : undefined}
+              aria-pressed={on}
+              disabled={disabled}
+              onClick={() => onChange({ term: String(n), customTerm: false })}
+            >
+              {n}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={choice.customTerm ? "active" : undefined}
+          aria-pressed={choice.customTerm}
+          disabled={disabled}
+          onClick={() => !choice.customTerm && onChange({ term: "", customTerm: true })}
+        >
+          {t.termOther}
+        </button>
+      </div>
+      {choice.customTerm && (
+        <NumberInput
+          aria-label={t.termOwn}
+          placeholder={t.termOwn}
+          value={choice.term}
+          min={1}
+          max={MAX_TERM}
+          disabled={disabled}
+          onChange={(e) => onChange({ term: e.target.value })}
+        />
+      )}
+      {result && (
+        <span className="nav-small" role="status">
+          {t.payment(money(result.payment), money(result.sum), choice.term)}
+          {result.whole ? ` ${t.paymentsLeft(result.left)}` : ""}
+          {choice.kind === "credit" ? ` ${t.noInterest}` : ""}
+        </span>
+      )}
+    </div>
   );
 }
