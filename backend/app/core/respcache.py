@@ -48,13 +48,25 @@ _store: dict[tuple, tuple[float, list[dict], int | None]] = {}  # key -> (valid 
 _building: dict[tuple, asyncio.Lock] = {}
 
 
+_global_gen = 0
+_user_gen: dict[int, int] = {}
+
+
+def generation(user_id: int) -> tuple[int, int]:
+    """Changes whenever this person's data (or shared data) change; other readers' writes do not move it. Lets a
+    heavy check that only looks at data (the XP sync) know that nothing happened since its last run."""
+    return _global_gen, _user_gen.get(user_id, 0)
+
+
 def clear(user_id: int | None = None) -> None:
     """Drops the answers of one reader, or of everybody without an id."""
-    global _version
+    global _version, _global_gen
     _version += 1
     if user_id is None:
+        _global_gen += 1
         _store.clear()
         return
+    _user_gen[user_id] = _user_gen.get(user_id, 0) + 1
     for k in [k for k, (_, _, uid) in _store.items() if uid == user_id or uid is None]:
         del _store[k]
 
