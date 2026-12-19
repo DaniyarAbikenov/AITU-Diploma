@@ -63,6 +63,12 @@ export function ReserveCard({
           <dt>{t.savings}</dt>
           <dd>{reserve.savings === null ? ru.common.unknown : money(reserve.savings)}</dd>
         </div>
+        {!!reserve.onGoals && (
+          <div>
+            <dt>{t.onGoals}</dt>
+            <dd>{money(reserve.onGoals)}</dd>
+          </div>
+        )}
         {!!reserve.earmarked && (
           <div>
             <dt>{t.earmarked}</dt>

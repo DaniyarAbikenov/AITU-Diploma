@@ -2226,12 +2226,13 @@ export const ru = {
     targetMark: "цель",
     savings: "Накопления",
     earmarked: "Отложено под платежи",
+    onGoals: "На цели (не в запасе)",
     essential: "Обязательные расходы в месяц",
     how: "Как это работает",
     notRunOut: "Это не «когда закончатся все деньги».",
     formula: (savings: string, essential: string, days: string) =>
       `${savings} ÷ ${essential} × 30 = ${days}, дни округляем вниз.`,
-    notIncluded: "Не входят: карта и наличные, замороженные депозиты, имущество.",
+    notIncluded: "Не входят: карта и наличные, замороженные депозиты, деньги на целях, имущество.",
   },
   site: {
     maintenance: "Идут технические работы",
@@ -2470,6 +2471,8 @@ export const ru = {
       // planning the future (SoT-013): every number below comes from the goal's projection in the API
       why: "Назначение цели (необязательно)",
       whyPlaceholder: "Например: первоначальный взнос за квартиру",
+      reserveLabel: "Это моя подушка безопасности",
+      reserveHint: "Деньги этой цели останутся в «Запасе спокойствия». Без отметки они считаются отложенными под цель.",
       whyHint: "Видно только вам. Не попадает в отчёт для банка, наблюдателям и в подсказки.",
       whyEdit: "Изменить назначение",
       whyAdd: "Указать назначение",

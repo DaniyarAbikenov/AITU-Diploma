@@ -194,14 +194,14 @@ def reserve_days(s: Snapshot, _: str | None) -> Trace:
     missing = tuple(m for m, bad in (("savings", sav is None), ("needs", ess is None or ess <= 0)) if bad)
     if missing:
         return Trace(None, "days", missing)
-    accounts = [a for a in s.usable_accounts if a.kind in ("savings", "deposit")]
+    accounts = s.reserve_accounts
     e = s.essential
     notes = [{"manual": "Обязательные расходы заданы вручную.", "fallback": "Автоматический расчёт неполный, взято введённое значение."}
              .get(e.source, "Обязательные расходы посчитаны автоматически из платежей, плановых статей и нужд.")]
     inputs = [
         line("savings", "Накопления (доступная часть)", "plus", sav,
              [item(f"{a.bank} · {a.name}", s.available_kzt_minor(a), to=ref("account", a.id)) for a in accounts],
-             note="замороженные депозиты не входят"),
+             note="замороженные депозиты и деньги целей не входят"),
         *([line("earmarked", "Отложено под платежи", "minus", s.earmarked_savings_minor,
                 [item(e.name, e.amount_minor) for e in s.earmarks],
                 note="деньги уже назначены на конкретный платёж")] if s.earmarked_savings_minor else []),

@@ -60,7 +60,7 @@ export function GoalForm({
             monthly: Number(f.get("monthly") || 0),
             deadline: String(f.get("deadline")),
             why: String(f.get("why") ?? "").trim() || null,
-            ...(accountId ? { accountId } : {}),
+            ...(accountId ? { accountId, isReserve: f.get("isReserve") === "on" } : {}),
           });
         }}
       >
@@ -94,6 +94,7 @@ export function GoalForm({
           <MonthInput name="deadline" required min={today.slice(0, 7)} />
         </label>
         <WhyField />
+        {accountId && <ReserveField />}
         <div className="nav-actions">
           <button className="nav-primary" disabled={add.isPending}>
             {ru.common.save}
@@ -130,19 +131,30 @@ function WhyField({ defaultValue = "" }: { defaultValue?: string }) {
   );
 }
 
+/** «Это моя подушка»: the goal's account stays in the calm reserve instead of being set aside for the goal. */
+function ReserveField({ defaultChecked = false }: { defaultChecked?: boolean }) {
+  return (
+    <label className="nav-checkbox">
+      <input type="checkbox" name="isReserve" defaultChecked={defaultChecked} />
+      {t.reserveLabel}
+      <small className="nav-small">{t.reserveHint}</small>
+    </label>
+  );
+}
+
 /** Change or clear the «зачем» of an existing goal (an empty field clears it). */
 export function GoalWhyForm({
   goal,
   notify,
   onDone,
 }: {
-  goal: { id: string; why?: string | null };
+  goal: { id: string; why?: string | null; linked?: boolean; isReserve?: boolean };
   notify: (m: string) => void;
   onDone: () => void;
 }) {
   const qc = useQueryClient();
   const save = useMutation({
-    mutationFn: (why: string | null) => api.updateGoal(goal.id, { why }),
+    mutationFn: (v: { why: string | null; isReserve?: boolean }) => api.updateGoal(goal.id, v),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["goals"] });
       notify(t.whySaved);
@@ -154,10 +166,15 @@ export function GoalWhyForm({
       className="nav-form"
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate(String(new FormData(e.currentTarget).get("why") ?? "").trim() || null);
+        const f = new FormData(e.currentTarget);
+        save.mutate({
+          why: String(f.get("why") ?? "").trim() || null,
+          ...(goal.linked ? { isReserve: f.get("isReserve") === "on" } : {}),
+        });
       }}
     >
       <WhyField defaultValue={goal.why ?? ""} />
+      {goal.linked && <ReserveField defaultChecked={!!goal.isReserve} />}
       <div className="nav-actions">
         <button className="nav-primary" disabled={save.isPending}>
           {ru.common.save}

@@ -956,7 +956,7 @@ def goal_out(db: Session, g: Goal, u: User, personal: bool = False) -> GoalOut:
                   monthly=to_major(g.monthly_minor), deadline=g.deadline,
                   projection=projection_out(g, o),
                   contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month),
-                  why=g.why if personal else None)
+                  why=g.why if personal else None, isReserve=bool(g.is_reserve))
     if g.planned_id is not None and (p := db.get(PlannedPayment, g.planned_id)) is not None:
         c = sinking.contribution(g.target_minor, max(0, saved - this_month), today, p.due_on)  # as the limit reads it
         out.plannedId = str(p.id)
@@ -989,7 +989,8 @@ def goals(request: Request, u: User = Depends(current_user), db: Session = Depen
 def add_goal(body: GoalIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     acc = _goal_account(db, u, body.accountId)
     g = Goal(user_id=u.id, name=body.name, target_minor=to_minor(body.target), saved_minor=to_minor(body.saved),
-             monthly_minor=to_minor(body.monthly), deadline=body.deadline, why=_why(body.why))
+             monthly_minor=to_minor(body.monthly), deadline=body.deadline, why=_why(body.why),
+             is_reserve=body.isReserve)
     db.add(g)
     db.flush()
     if acc is not None:
@@ -1021,6 +1022,8 @@ def update_goal(request: Request, goal_id: PathId, body: GoalPatch, u: User = De
         g.deadline = body.deadline
     if "why" in sent:
         g.why = _why(body.why)
+    if body.isReserve is not None:
+        g.is_reserve = body.isReserve
     db.commit()
     return goal_out(db, g, u, own_reader(request, u))
 

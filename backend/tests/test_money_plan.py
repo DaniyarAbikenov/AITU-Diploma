@@ -274,7 +274,7 @@ def test_reserve_matches_the_reserve_days_and_its_explanation(client, h):
     acc(client, h, "Копилка", 630_000, kind="savings")
     assert client.patch(f"{API}/me", headers=h, json={"essentialExpenses": 300_000}).status_code == 200
     a = plan(client, h)["accounts"]
-    assert a["reserve"] == {"days": 63, "earmarked": None, "savings": 630_000, "essentialMonth": 300_000, "targetDays": 90, "missingToTarget": 270_000}
+    assert a["reserve"] == {"days": 63, "earmarked": None, "onGoals": None, "savings": 630_000, "essentialMonth": 300_000, "targetDays": 90, "missingToTarget": 270_000}
     assert a["reserveDays"] == 63
     assert client.get(f"{API}/explain/reserve_days", headers=h).json()["value"] == 63
 
