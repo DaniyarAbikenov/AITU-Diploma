@@ -110,6 +110,7 @@ describe("a date opens the operations of its day", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Предыдущий месяц" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
     fireEvent.click(await screen.findByRole("button", { name: /в других месяцах/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "По дате" }));
     const button = (
       await screen.findAllByRole("button", { name: /\d{4}: операции за день/ })
     )[0] as HTMLElement;

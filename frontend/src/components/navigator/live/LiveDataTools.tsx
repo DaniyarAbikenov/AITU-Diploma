@@ -8,7 +8,7 @@ import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { coverageNotes, coverageRows, type CoverageKind, type CoverageRow } from "@/lib/coverage";
 import { compareMonths } from "@/lib/month-compare";
-import { groupByCategory, hintText, reviewReasonText } from "@/lib/review";
+import { groupByMerchant, hintText, reviewReasonText } from "@/lib/review";
 import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
@@ -70,7 +70,7 @@ export function ReviewPanel({
     },
   );
   if (all.isPending) return bare ? <p className="nav-small">{ru.common.loading}</p> : null;
-  const groups = groupByCategory(rows, nameOf);
+  const groups = groupByMerchant(rows);
   const row = (x: Transaction) => (
     <ReviewRow
       key={x.id}
@@ -105,7 +105,7 @@ export function ReviewPanel({
         <>
           <div className="nv-switch" role="group" aria-label={t.reviewViewLabel}>
             <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>
-              {t.reviewByCategory}
+              {t.reviewByMerchant}
             </button>
             <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>
               {t.reviewByDate}
@@ -114,7 +114,7 @@ export function ReviewPanel({
           {grouped ? (
             groups.map((g) => (
               <ReviewGroup
-                key={g.categoryId}
+                key={g.key}
                 name={g.name}
                 rows={g.rows}
                 only={groups.length === 1}
@@ -160,7 +160,7 @@ function ReviewList({ rows, row }: { rows: Transaction[]; row: (x: Transaction) 
   );
 }
 
-/** One category of the queue, folded: the headings alone show which categories are the most frequent. */
+/** One payment name of the queue, folded: the headings alone show which payments are the most frequent. */
 function ReviewGroup({
   name,
   rows,
@@ -169,7 +169,7 @@ function ReviewGroup({
 }: {
   name: string;
   rows: Transaction[];
-  /** The only category left: nothing to compare, so it starts open. */
+  /** The only payment left: nothing to compare, so it starts open. */
   only: boolean;
   row: (x: Transaction) => ReactNode;
 }) {

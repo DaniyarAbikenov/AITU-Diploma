@@ -1613,7 +1613,7 @@ export const ru = {
     reviewTitle: (n: number) => `Проверьте категории (${n})`,
     reviewEmpty: "Всё проверено. Новые сомнительные операции появятся после следующей выписки.",
     reviewViewLabel: "Порядок операций на проверке",
-    reviewByCategory: "По категориям",
+    reviewByMerchant: "По названию",
     reviewByDate: "По дате",
     reviewGroupCount: (n: number) => `${n} ${plural(n, "операция", "операции", "операций")}`,
     applyAll: "Применить ко всем",
