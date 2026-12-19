@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog import KEYWORDS, MERCHANT_SEED
 from app.core.config import RESERVED_EMAILS
-from app.models import (CategoryPref, MerchantHintDismissal, MerchantRegistry, MerchantRule, MerchantVote,
+from app.models import (CategoryPref, MerchantAdminRule, MerchantHintDismissal, MerchantRegistry, MerchantRule, MerchantVote,
                         Transaction, User)
 from app.services import accounts as acc_svc
 
@@ -211,7 +211,7 @@ def forget(db: Session, user: User) -> None:
 class Hint:
     category_id: str
     share: float | None  # people: share of the leader, rounded to 10 %; catalog: None (nobody's share)
-    basis: str = "people"  # people (enough people agree) | catalog (the seed, people do not disagree)
+    basis: str = "people"  # people (enough people agree) | catalog (the seed, people do not disagree) | admin
 
 
 def _top(rows: list[tuple[str, int]]) -> tuple[str, float] | None:
@@ -225,6 +225,29 @@ def _top(rows: list[tuple[str, int]]) -> tuple[str, float] | None:
     return (cat, top / total) if top >= MIN_SHARE * total else None
 
 
+def admin_rules(db: Session, keys: set[str]) -> dict[str, str]:
+    """Merchant key -> the category the administrator decided on (for "keep": the default they confirmed)."""
+    if not keys:
+        return {}
+    return dict(db.execute(select(MerchantAdminRule.key, MerchantAdminRule.category_id)
+                           .where(MerchantAdminRule.key.in_(keys))).all())
+
+
+def all_admin_rules(db: Session) -> dict[str, str]:
+    """Every decision (a short table): the import reads it once per statement."""
+    return dict(db.execute(select(MerchantAdminRule.key, MerchantAdminRule.category_id)).all())
+
+
+def reference(db: Session, k: str, rows: list[tuple[str, int]]) -> tuple[str, str]:
+    """(category, where it comes from) the people are measured against: the administrator's decision, else the
+    catalog seed, else what most of them chose."""
+    if (a := admin_rules(db, {k}).get(k)) is not None:
+        return a, "admin"
+    if k in SEED:
+        return SEED[k], "catalog"
+    return max(rows, key=lambda r: (r[1], r[0]))[0], "people"
+
+
 def leader(db: Session, keys: set[str]) -> dict[str, Hint]:
     """Merchant key -> hint. People decide when enough of them agree; until then the seed counts as five votes,
     so a seeded merchant has a hint at once and enough people who disagree take it away."""
@@ -234,9 +257,12 @@ def leader(db: Session, keys: set[str]) -> dict[str, Hint]:
                                            MerchantRegistry.weight_milli).where(MerchantRegistry.key.in_(keys))):
             by_key.setdefault(k, []).append((cat, w))
     out = {}
+    decided = admin_rules(db, keys)
     for k in keys:
         rows = by_key.get(k, [])
-        if (people := _top(rows)) is not None:
+        if k in decided:  # the administrator's decision is the default; a person still changes it for themselves
+            out[k] = Hint(decided[k], None, "admin")
+        elif (people := _top(rows)) is not None:
             out[k] = Hint(people[0], round(people[1], 1))
         elif k in SEED and (mixed := _top(rows + [(SEED[k], int(MIN_WEIGHT * FULL))])) is not None:
             out[k] = Hint(mixed[0], None, "catalog")

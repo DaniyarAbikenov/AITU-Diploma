@@ -1,6 +1,7 @@
 {
  "routes": {
   "DELETE /accounts/{account_id}": "200 AccountDeleteOut",
+  "DELETE /admin/merchant-defaults/{key}": "200 Ok",
   "DELETE /assets/{asset_id}": "200 Ok",
   "DELETE /auth/sessions/{session_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
@@ -44,6 +45,7 @@
   "GET /admin/imports": "200 ImportsOut",
   "GET /admin/mail": "200 MailStatusOut",
   "GET /admin/mail/outbox": "200 [OutboxOut]",
+  "GET /admin/merchant-defaults": "200 [MerchantDefaultOut]",
   "GET /admin/users": "200 [StaffUserOut]",
   "GET /admin/users/{user_id}": "200 UserCardOut",
   "GET /allocation-rules": "200 any",
@@ -221,6 +223,7 @@
   "POST /transfers/pair": "200 [TransactionOut]",
   "PUT /admin/features/{key}": "200 [AdminFeatureOut]",
   "PUT /admin/mail": "200 MailStatusOut",
+  "PUT /admin/merchant-defaults/{key}": "200 MerchantDefaultOut",
   "PUT /admin/variables/{key}": "200 VariableOut",
   "PUT /allocation-rules": "200 any",
   "PUT /assistant/nudges": "200 FeedOut",
@@ -299,7 +302,7 @@
   },
   "AdminFeatureOut": {
    "about": "string",
-   "choices": "[ChoiceOut]",
+   "choices": "[app__routers__features__ChoiceOut]",
    "group": "string",
    "groupTitle": "string",
    "hasAudience": "boolean",
@@ -499,10 +502,6 @@
    "balance": "integer | number",
    "id": "string",
    "source": "enum(manual,statement)"
-  },
-  "ChoiceOut": {
-   "id": "string",
-   "title": "string"
   },
   "CityPriceOut": {
    "asOf": "string",
@@ -970,6 +969,18 @@
    "id": "string",
    "operations": "integer?",
    "pattern": "string"
+  },
+  "MerchantDefaultOut": {
+   "choices": "[app__routers__merchant_defaults__ChoiceOut]",
+   "decidedAt": "null | string?",
+   "decision": "null | string?",
+   "defaultFrom": "string",
+   "defaultId": "string",
+   "defaultName": "string",
+   "disagree": "integer",
+   "disagreeShare": "number",
+   "key": "string",
+   "people": "integer"
   },
   "MerchantRuleOut": {
    "categoryId": "string",
@@ -1639,6 +1650,15 @@
    "loans": "[IdeaLoanOut]?",
    "points": "[BalancePointOut]",
    "result": "IdeaMetricsOut"
+  },
+  "app__routers__features__ChoiceOut": {
+   "id": "string",
+   "title": "string"
+  },
+  "app__routers__merchant_defaults__ChoiceOut": {
+   "categoryId": "string",
+   "name": "string",
+   "people": "integer"
   }
  }
 }

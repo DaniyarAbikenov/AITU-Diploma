@@ -328,6 +328,18 @@ class MerchantRegistry(Base):
     voters: Mapped[int] = mapped_column(Integer)
 
 
+class MerchantAdminRule(Base):
+    """The administrator's decision for a merchant of the shared registry: the default category (decision "set") or
+    "the default is right" (decision "keep", category_id = the default then). Shared like the registry: no person, amount
+    or date (services/merchant_hints.py, routers/merchant_defaults.py)."""
+    __tablename__ = "merchant_admin_rules"
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    category_id: Mapped[str] = mapped_column(String(40))
+    decision: Mapped[str] = mapped_column(String(8), default="set")  # set | keep
+    decided_by: Mapped[int | None] = mapped_column(Integer, nullable=True)  # administrator id, no FK: never blocks erasure
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class MerchantHintDismissal(Base):
     """The person's answer to the registry hint for a merchant: «Не то» (accepted = false, the hint is not shown
     again) or «Принять» (accepted = true, category_id = the hinted category: choosing it is not the person's own vote,

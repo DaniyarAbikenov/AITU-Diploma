@@ -25,7 +25,7 @@ from app.models import (
 )
 from app.parsers.base import ParsedStatement
 from app.parsers.kaspi import is_deposit_move
-from app.services import fx, matching, statement_links
+from app.services import fx, matching, merchant_hints, statement_links
 from app.services.accounts import add_checkpoint, guess_kind, latest_checkpoint
 
 
@@ -295,6 +295,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     dates = []
     # a fixed demo date (APP_AS_OF) must not turn the real days of a statement into "future"
     today = max(app_today(user), date.today())
+    decided = merchant_hints.all_admin_rules(db)
     for n, row in enumerate(parsed.rows, 1):
         problem = row_problem(row, today)
         if problem:
@@ -313,7 +314,9 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
             continue
         merchant = fit(row.merchant or "Без описания", Transaction.merchant)
         cat = categorize(merchant, rules)
-        if row.category and cat.source != "user":
+        if cat.source != "user" and decided and (k := merchant_hints.key(merchant)) in decided:
+            cat = Categorized(decided[k], "model", False)  # the administrator's default beats the dictionary
+        elif row.category and cat.source != "user":
             cat = Categorized(row.category, "model", False)
         db.add(Transaction(user_id=user.id, account_id=acc.id, batch_id=batch.id, booked_on=row.booked_on,
                            amount_minor=row.amount_minor, currency=row.currency, merchant=merchant,

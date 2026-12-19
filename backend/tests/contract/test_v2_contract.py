@@ -72,7 +72,8 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /radar",
                # switches of functions: what is open for the person and the administrator's panel
                "GET /features", "GET /features/public", "GET /admin/features", "PUT /admin/features/{key}",
-               "GET /admin/features/{key}/versions", "POST /admin/features/{key}/rollback"}
+               "GET /admin/features/{key}/versions", "POST /admin/features/{key}/rollback",
+               "GET /admin/merchant-defaults", "PUT /admin/merchant-defaults/{key}", "DELETE /admin/merchant-defaults/{key}"}
 
 
 def _v1_routes():

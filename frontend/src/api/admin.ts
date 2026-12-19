@@ -13,6 +13,18 @@ export interface StaffUser {
   lastSeenAt: string | null;
   operations: number;
 }
+export interface MerchantDefault {
+  key: string;
+  defaultId: string;
+  defaultName: string;
+  defaultFrom: "admin" | "catalog" | "people";
+  decision: "set" | "keep" | null;
+  people: number;
+  disagree: number;
+  disagreeShare: number;
+  choices: { categoryId: string; name: string; people: number }[];
+  decidedAt: string | null;
+}
 export interface FeatureState {
   on: boolean;
   audience: "all" | "admins" | "users";
@@ -267,6 +279,17 @@ export const adminApi = {
     http<FeatureVersion[]>(`/admin/features/${encodeURIComponent(key)}/versions`),
   rollbackFeature: (key: string, b: { to: number; version: number; password?: string }) =>
     http<AdminFeature[]>(`/admin/features/${encodeURIComponent(key)}/rollback`, json("POST", b)),
+  merchantDefaults: (status: "open" | "decided") =>
+    http<MerchantDefault[]>(`/admin/merchant-defaults?status=${status}`),
+  decideMerchant: (key: string, categoryId: string | null) =>
+    http<MerchantDefault>(
+      `/admin/merchant-defaults/${encodeURIComponent(key)}`,
+      json("PUT", { categoryId }),
+    ),
+  revokeMerchant: (key: string) =>
+    http<{ ok: boolean }>(`/admin/merchant-defaults/${encodeURIComponent(key)}`, {
+      method: "DELETE",
+    }),
   mail: () => http<MailStatus>("/admin/mail"),
   mailSwitch: (enabled: boolean) => http<MailStatus>("/admin/mail", json("PUT", { enabled })),
   mailTest: (to: string, lang: string) =>
