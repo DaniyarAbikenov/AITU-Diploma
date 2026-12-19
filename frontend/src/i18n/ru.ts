@@ -862,6 +862,7 @@ export const ru = {
       untilMonthEnd: (date: string, days: string) => `до ${date} · ${days}`,
       needsTile: "из них на нужды",
       perDayUnit: "в день",
+      chanceLine: (pct: string) => `Шанс, что хватит до зарплаты: ${pct}`,
       onlyNeeds: "в день, только на нужды",
       coverTile: "остаётся на платежи",
       shortTile: "не хватает на платежи",
