@@ -25,3 +25,22 @@ def test_server_timing_header_is_off_by_default_and_on_by_switch(client, new_use
     monkeypatch.setenv("SERVER_TIMING", "1")
     value = client.get(f"{API}/accounts", headers=new_user).headers["server-timing"]
     assert "app;dur=" in value and "db;dur=" in value and "peers" in value
+
+
+def test_a_get_that_changes_data_is_named_in_the_log(client, new_user, caplog):
+    """A read that writes empties the memory of its reader on every open: the log says which one and what it wrote."""
+    from app.core import respcache
+    from app.core.timing import _Meter, _current
+    from app.core.db import SessionLocal
+    from app.models import Goal, User
+    from sqlalchemy import select
+
+    me = client.get(f"{API}/me", headers=new_user).json()
+    token = _current.set(_Meter("GET", "/api/v1/probe"))
+    try:
+        with caplog.at_level(logging.WARNING, logger="app.core.respcache"), SessionLocal() as db:
+            db.add(Goal(user_id=me["id"], name="x", target_minor=1, saved_minor=0, monthly_minor=0, deadline="2030-01"))
+            db.commit()
+    finally:
+        _current.reset(token)
+    assert any("/api/v1/probe" in r.getMessage() and "Goal" in r.getMessage() for r in caplog.records)

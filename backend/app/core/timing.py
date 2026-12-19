@@ -31,10 +31,16 @@ def header_on() -> bool:
 
 
 class _Meter:
-    __slots__ = ("db", "queries")
+    __slots__ = ("db", "queries", "method", "path")
 
-    def __init__(self):
-        self.db, self.queries = 0.0, 0
+    def __init__(self, method="", path=""):
+        self.db, self.queries, self.method, self.path = 0.0, 0, method, path
+
+
+def request_now() -> tuple[str, str] | None:
+    """(method, path) of the request this code runs for, when there is one."""
+    m = _current.get()
+    return (m.method, m.path) if m is not None else None
 
 
 @event.listens_for(engine, "before_cursor_execute")
@@ -58,7 +64,7 @@ class TimingMiddleware:
         global _inflight
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
-        meter, started, status = _Meter(), time.perf_counter(), 0
+        meter, started, status = _Meter(scope.get("method", ""), route_of(scope)), time.perf_counter(), 0
         _inflight += 1
         peers = _inflight - 1
         token = _current.set(meter)
