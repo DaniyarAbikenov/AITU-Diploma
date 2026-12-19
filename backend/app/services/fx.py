@@ -8,10 +8,11 @@ Two rules, one owner (docs/architecture/sources-of-truth.md, SoT-002):
 - a state now (a balance, a plan item still ahead) is worth tenge at the latest rate: `now_kzt`.
 Both answer None when the currency has no rate at all: the caller decides what "unknown" means for it, never 0."""
 import logging
+from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from app.core.config import as_of, settings
@@ -59,6 +60,13 @@ def store(db: Session, published: date, rates: dict[str, float]) -> None:
 def latest(db: Session, currency: str) -> Rate | None:
     if currency == "KZT":
         return Rate("KZT", 1.0, as_of(), None, "fixed")
+    cache = db.info.setdefault("fx_latest", {})  # asked for every foreign-currency item; a miss is cached too
+    if currency not in cache:
+        cache[currency] = _latest(db, currency)
+    return cache[currency]
+
+
+def _latest(db: Session, currency: str) -> Rate | None:
     row = db.get(FxRate, currency)
     if row is not None:
         return Rate(row.currency, row.rate, row.rate_date, row.fetched_at, row.source)
@@ -73,13 +81,32 @@ def all_rates(db: Session) -> list[Rate]:
     return [r for c in SUPPORTED if c != "KZT" and (r := latest(db, c)) is not None]
 
 
+def _history(db: Session, currency: str) -> tuple[list[date], list[float]]:
+    """All published rates of a currency, oldest first, read once per session: an overview asks for the rate of
+    every operation's day, hundreds of times per request, and each ask used to be a query of its own."""
+    cache = db.info.setdefault("fx_history", {})
+    got = cache.get(currency)
+    if got is None:
+        rows = db.execute(select(FxRateHistory.rate_date, FxRateHistory.rate)
+                          .where(FxRateHistory.currency == currency).order_by(FxRateHistory.rate_date)).all()
+        got = cache[currency] = ([r[0] for r in rows], [r[1] for r in rows])
+    return got
+
+
+@event.listens_for(Session, "after_flush")
+def _forget_history(session, _ctx) -> None:
+    if any(isinstance(o, (FxRateHistory, FxRate, MacroSeries)) for o in (*session.new, *session.dirty, *session.deleted)):
+        session.info.pop("fx_history", None)
+        session.info.pop("fx_latest", None)
+
+
 def rate_on(db: Session, currency: str, day: date) -> float | None:
     """Official rate on a day (the last publication on or before it), or None when history does not reach back."""
     if currency == "KZT":
         return 1.0
-    row = db.scalar(select(FxRateHistory).where(FxRateHistory.currency == currency, FxRateHistory.rate_date <= day)
-                    .order_by(FxRateHistory.rate_date.desc()))
-    return row.rate if row else None
+    days, rates = _history(db, currency)
+    i = bisect_right(days, day)
+    return rates[i - 1] if i else None
 
 
 def factor_on(db: Session, currency: str, day: date) -> float | None:

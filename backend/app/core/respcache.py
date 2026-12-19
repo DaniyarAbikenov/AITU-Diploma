@@ -37,9 +37,9 @@ from app.core.db import engine
 log = logging.getLogger(__name__)
 
 CACHED = ("/api/v1/money-plan", "/api/v1/insights", "/api/v1/insights/smart", "/api/v1/forecast/balance",
-          "/api/v1/forecast/month-end", "/api/v1/resilience", "/api/v1/smart", "/api/v1/obligations",
-          "/api/v1/savings-start", "/api/v1/notifications", "/api/v1/messages", "/api/v1/plan", "/api/v1/capital",
-          "/api/v1/goals", "/api/v1/challenge", "/api/v1/banner")
+          "/api/v1/forecast/month-end", "/api/v1/resilience", "/api/v1/obligations",
+          "/api/v1/savings-start", "/api/v1/notifications", "/api/v1/assistant/messages", "/api/v1/assistant/plan", "/api/v1/capital",
+          "/api/v1/goals", "/api/v1/challenge", "/api/v1/stories/banner")
 # POSTs the screen sends on every open that only pay XP (ProgressAward): they change none of the answers above
 QUIET_POSTS = ("/api/v1/path/event", "/api/v1/path/sync")
 MAX_ENTRIES = 300
