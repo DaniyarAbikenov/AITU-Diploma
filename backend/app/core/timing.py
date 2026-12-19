@@ -11,6 +11,7 @@ from contextvars import ContextVar
 
 from sqlalchemy import event
 
+from app.core import logs
 from app.core.db import engine
 from app.core.monitoring import route_of
 
@@ -88,6 +89,12 @@ class TimingMiddleware:
             _inflight -= 1
             _current.reset(token)
             total = (time.perf_counter() - started) * 1000
+            actor = (scope.get("state") or {}).get("actor") or {}
+            logs.ACCESS.info("%s %s %s %.0f ms", scope.get("method"), route_of(scope) or scope["path"], status, total,
+                             extra={"route": route_of(scope) or scope["path"], "method": scope.get("method"), "status": status,
+                                    "ms": round(total), "db_ms": round(meter.db * 1000), "queries": meter.queries,
+                                    "cache": cache.decode() or None, "user_id": actor.get("id"),
+                                    "request_id": (scope.get("state") or {}).get("request_id")})
             if total >= slow_ms():
                 log.warning("slow %s %s -> %s: total %.0f ms, db %.0f ms in %d queries, python+wait %.0f ms, "
                             "%d other requests in flight, cache %s", scope.get("method"), route_of(scope) or scope["path"],

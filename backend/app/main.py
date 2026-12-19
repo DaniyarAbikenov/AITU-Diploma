@@ -52,6 +52,8 @@ from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
 
+from app.core import logs
+
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)
 
@@ -59,6 +61,7 @@ log = logging.getLogger(__name__)
 def _refresh_rates() -> None:
     with SessionLocal() as db:
         rate = nbk.refresh(db)
+    logs.event("job_rates", job="nbk_rates", ok=True)
     log.info("USD/KZT from nationalbank.kz: %s", rate)
 
 
@@ -75,6 +78,7 @@ def _refresh_prices() -> None:
     with SessionLocal() as db:
         for name, (ok, message) in price_stats.refresh(db).items():
             log.log(logging.INFO if ok else logging.ERROR, "prices from stat.gov.kz, %s: %s", name, message)
+            logs.event("job_prices", job=f"prices:{name}", ok=bool(ok))
 
 
 async def _prices_loop() -> None:
@@ -89,6 +93,7 @@ async def _prices_loop() -> None:
 def _remind() -> None:
     with SessionLocal() as db:
         push.remind(db)
+    logs.event("job_reminders", job="push_reminders", ok=True)
 
 
 async def _reminders_loop() -> None:
@@ -122,11 +127,13 @@ async def _mail_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    logs.configure(settings.production)
     check_settings()
     monitoring.init()
     with startup_lock():
         _prepare_database()
     leader = become_leader()  # periodic jobs run in one worker only
+    log.info("started: production=%s leader=%s", settings.production, leader)
     tasks = [asyncio.create_task(loop()) for enabled, loop in
              ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
               (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop)) if enabled and leader]

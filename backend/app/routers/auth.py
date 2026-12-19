@@ -12,6 +12,7 @@ from app.core.config import RESERVED_EMAILS, demo_account_off, pinned_today, set
 from app.core.db import Base, get_db
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
+from app.core import logs
 from app.core.ratelimit import clear, client_ip, hit
 from app.core.security import (
     BACK_COOKIE,
@@ -142,9 +143,12 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
         if u:
             db.add(AuditLog(actor_id=None, actor_role="anonymous", action="login_failed", subject_id=u.id))
             db.commit()
+        logs.event("login_failed", reason="inactive" if u and ok else "bad_credentials" if u else "unknown_email")
         raise ApiError(401, "Неверный email или пароль")
     clear(db, "login", email, ip)
     request.state.actor = {"id": u.id, "role": u.role}
+    logs.user_id.set(u.id)
+    logs.event("login", actor_role=u.role)
     return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
 
 
