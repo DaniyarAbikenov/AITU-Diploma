@@ -32,6 +32,7 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "PUT /money-plan/strategy",  # the picked spending strategy (SoT-015): no v2 place yet
                "POST /income-sources/{inc_id}/late",  # the answer about a payout that did not come: no v2 place yet
                "PUT /money-plan/windfall",  # a one-off income: all of it in the limit or a part aside: no v2 place yet
+               "POST /refresh",  # the button «Обновить данные»: the server forgets the kept values of the person
                # subcategories inside a category and the optional survey about them (2026-12-16): no v2 place yet
                "GET /subcategories", "POST /subcategories/custom", "PATCH /subcategories/custom/{sub_id}",
                "DELETE /subcategories/custom/{sub_id}", "GET /subcategories/survey/next",

@@ -8,6 +8,7 @@ import { PlusMenu, type PlusActions } from "./PlusMenu";
 import { ALL_OPEN, useFeatures, type FeatureView } from "@/lib/features";
 import { useFocusTarget } from "./url-state";
 import { RateWidget } from "./RateWidget";
+import { RefreshButton } from "./RefreshButton";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
@@ -236,6 +237,7 @@ export function NavigatorFrame({
       <div className="nav-workspace">
         <header className="nav-modebar">
           {features.on("rates_widget") && <RateWidget />}
+          {mode === "live" && <RefreshButton />}
           {bell}
           {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
           {demoEnabled() && (

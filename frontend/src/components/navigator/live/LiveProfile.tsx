@@ -24,7 +24,7 @@ import { StaffLink } from "./SharingPanel";
 import { SecurityPanel } from "./SecurityPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
 import { FormError } from "./forms";
-import { confirmed, useWrite } from "./hooks";
+import { confirmed, refreshMoney, useWrite } from "./hooks";
 import type { LiveGoal, LiveProps } from "./types";
 import { AccountGoal } from "./AccountGoal";
 import { CountTopups, SavingsMasks } from "./SavingsRules";
@@ -198,9 +198,7 @@ function AccountRow({
     [moving, setMoving] = useState(false),
     [removing, setRemoving] = useState(false);
   const done = () => {
-    qc.invalidateQueries({ queryKey: ["accounts"] });
-    qc.invalidateQueries({ queryKey: ["resilience"] });
-    qc.invalidateQueries({ queryKey: ["balance"] });
+    refreshMoney(qc);
     notify(t.saved);
   };
   const patch = useMutation({
@@ -356,8 +354,7 @@ function AccountRow({
         open={removing}
         onClose={() => setRemoving(false)}
         onDeleted={(m) => {
-          for (const k of ["accounts", "resilience", "balance", "transactions"])
-            qc.invalidateQueries({ queryKey: [k] });
+          refreshMoney(qc);
           notify(m);
         }}
       />
@@ -547,9 +544,7 @@ export function NewAccount({
   const create = useMutation({
     mutationFn: api.createAccount,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["accounts"] });
-      qc.invalidateQueries({ queryKey: ["resilience"] });
-      qc.invalidateQueries({ queryKey: ["balance"] });
+      refreshMoney(qc);
       setOpen(false);
       setFormKey((k) => k + 1); // an always-open form starts empty for the next account
       notify(t.saved);

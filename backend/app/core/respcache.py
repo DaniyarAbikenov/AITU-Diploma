@@ -1,4 +1,12 @@
-"""A few seconds of memory for the heavy read-only answers of a screen.
+"""Memory for the heavy read-only answers of a screen: kept until something changes, not for a few seconds.
+
+An answer lives until the end of the reader's own day (their time zone) or until the reader's data change: any commit
+that touches rows of this person (an operation, a daily need, a payment…) drops only their answers; a change of shared
+data (rates, system variables) drops everybody's. A new day makes a new answer by itself, and `POST /refresh` is the
+button «Обновить данные». The store is the memory of this process (one uvicorn process in production); `get`/`put`/`drop`
+are the whole interface, so another store can replace it.
+
+Older notes, still true:
 
 One screen asks for about thirty things at once and again after every focus or change of tab; each heavy answer
 (money plan, cards, forecast, obligations) rebuilds the whole picture from the database. The same person with the same
@@ -13,12 +21,15 @@ shared store each worker has its own memory, which only makes the delay per work
 import asyncio
 import os
 import time
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
 CACHED = ("/api/v1/money-plan", "/api/v1/insights", "/api/v1/insights/smart", "/api/v1/forecast/balance",
-          "/api/v1/obligations", "/api/v1/savings-start")
+          "/api/v1/forecast/month-end", "/api/v1/resilience", "/api/v1/smart", "/api/v1/obligations",
+          "/api/v1/savings-start")
 MAX_ENTRIES = 300
 
 # read per call, not at import: tests and the admin can change it
@@ -30,19 +41,34 @@ def seconds() -> float:
 
 
 _version = 0
-_store: dict[tuple, tuple[float, list[dict]]] = {}
+_store: dict[tuple, tuple[float, list[dict], int | None]] = {}  # key -> (valid until, answer, reader)
 _building: dict[tuple, asyncio.Lock] = {}
 
 
-def clear() -> None:
+def clear(user_id: int | None = None) -> None:
+    """Drops the answers of one reader, or of everybody without an id."""
     global _version
     _version += 1
-    _store.clear()
+    if user_id is None:
+        _store.clear()
+        return
+    for k in [k for k, (_, _, uid) in _store.items() if uid == user_id or uid is None]:
+        del _store[k]
+
+
+def until_midnight(tz: str | None) -> float:
+    """Seconds to the end of the reader's day: the answer of a day is not kept into the next one."""
+    try:
+        now = datetime.now(ZoneInfo(tz or "Asia/Almaty"))
+    except Exception:
+        now = datetime.now(ZoneInfo("Asia/Almaty"))
+    end = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return max(1.0, (end - now).total_seconds())
 
 
 # what a read may store on its own without changing any answer of the list above: the forecast saves its run and the
 # month score, the savings stream creates its messages, a sign-in notes when the person was last seen
-SELF_WRITES = {"ForecastRun", "ResilienceSnapshot", "AssistantMessage"}
+SELF_WRITES = {"ForecastRun", "ResilienceSnapshot", "AssistantMessage", "AuditLog"}
 
 
 def _matters(obj) -> bool:
@@ -55,16 +81,29 @@ def _matters(obj) -> bool:
     return True
 
 
+def _owner(obj) -> int | None:
+    """Whose data a row is; None for shared data (rates, variables, features): that drops everybody's answers."""
+    if type(obj).__name__ == "User":
+        return obj.id
+    uid = getattr(obj, "user_id", None)
+    return uid if isinstance(uid, int) else None
+
+
 @event.listens_for(Session, "after_flush")
 def _flushed(session, _ctx) -> None:
-    if any(_matters(o) for o in (*session.new, *session.dirty, *session.deleted)):
-        session.info["respcache_dirty"] = True
+    for o in (*session.new, *session.dirty, *session.deleted):
+        if _matters(o):
+            session.info.setdefault("respcache_dirty", set()).add(_owner(o))
 
 
 @event.listens_for(Session, "after_commit")
 def _committed(session) -> None:
-    if session.info.pop("respcache_dirty", False):
-        clear()
+    owners = session.info.pop("respcache_dirty", None)
+    if owners:
+        if None in owners:
+            clear()
+        for uid in owners:
+            clear(uid)
 
 
 @event.listens_for(Session, "after_soft_rollback")
@@ -83,8 +122,9 @@ class ResponseCacheMiddleware:
         if method not in ("GET", "HEAD", "OPTIONS"):
             try:
                 await self.app(scope, receive, send)
-            finally:
-                clear()  # also when the write failed half way
+            finally:  # also when the write failed half way
+                who = scope.get("state", {}).get("principal")
+                clear(getattr(who, "id", None))
             return
         ttl = seconds()
         headers = {k: v for k, v in scope["headers"]}
@@ -122,11 +162,13 @@ class ResponseCacheMiddleware:
                  and all(k.lower() != b"set-cookie" for k, _ in start.get("headers", ())))
         if plain and started == _version:
             now = time.monotonic()
-            for k in [k for k, (until, _) in _store.items() if until <= now]:
+            who = scope.get("state", {}).get("principal")
+            for k in [k for k, (until, _, _) in _store.items() if until <= now]:
                 del _store[k]
             if len(_store) >= MAX_ENTRIES:
                 _store.pop(next(iter(_store)))
-            _store[key] = (now + ttl, [{**m, "headers": list(m["headers"])} if "headers" in m else m for m in messages])
+            kept = [{**m, "headers": list(m["headers"])} if "headers" in m else m for m in messages]
+            _store[key] = (now + until_midnight(getattr(who, "timezone", None)), kept, getattr(who, "id", None))
         _building.pop(key, None)
         for message in messages:
             await send(message)

@@ -71,3 +71,34 @@ def test_off_when_the_setting_is_zero(client, new_user, monkeypatch):
     client.get(f"{API}/money-plan", headers=new_user)
     _, n = _statements(client, "/money-plan", new_user)
     assert n > 0
+
+
+def test_a_write_of_one_person_keeps_the_answers_of_another(client, new_user, on):
+    from tests.conftest import DEMO
+
+    other = client.post(f"{API}/auth/login", json=DEMO)
+    h2 = {"Authorization": f"Bearer {other.cookies['session']}"}
+    _warm(client, new_user)
+    _warm(client, h2)
+    client.get(f"{API}/money-plan", headers=new_user)
+    client.get(f"{API}/money-plan", headers=h2)
+    client.post(f"{API}/daily-needs", headers=new_user, json={"name": "Еда", "amount": 3000})
+    _, mine = _statements(client, "/money-plan", new_user)
+    _, theirs = _statements(client, "/money-plan", h2)
+    assert mine > 0 and theirs == 0
+
+
+def test_the_answer_is_kept_for_the_rest_of_the_day_and_refresh_drops_it(client, new_user, on):
+    _warm(client, new_user)
+    client.get(f"{API}/money-plan", headers=new_user)
+    (until, _, _), = [v for v in respcache._store.values()][:1]
+    import time
+    assert until - time.monotonic() > 60  # not the old few seconds
+    assert client.post(f"{API}/refresh", headers=new_user).status_code == 200
+    _, n = _statements(client, "/money-plan", new_user)
+    assert n > 0
+
+
+def test_midnight_is_the_readers_own():
+    assert 0 < respcache.until_midnight("Asia/Almaty") <= 86400
+    assert 0 < respcache.until_midnight("Not/AZone") <= 86400

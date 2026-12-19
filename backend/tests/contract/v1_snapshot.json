@@ -194,6 +194,7 @@
   "POST /planned-payments": "201 PlannedPaymentOut",
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /push/subscriptions": "200 Ok",
+  "POST /refresh": "200 Ok",
   "POST /rules/preview": "200 RulePreviewOut",
   "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /savings-start/done": "200 object",

@@ -578,6 +578,8 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  /** «Обновить данные»: the server forgets what it kept for this person; the screens then ask again. */
+  refresh: () => call("/refresh", () => ({ ok: true }), body("POST", {})),
   setWindfall: (transactionId: string, include: boolean) =>
     call("/money-plan/windfall", () => ({ ok: true }), body("PUT", { transactionId, include })),
   setSpendStrategy: (strategy: T.SpendStrategyId | null) =>
@@ -961,6 +963,10 @@ export const api = {
     ),
 };
 
+/** The heavy values are calculated when something changes (a write, a new day, the refresh button), not at every
+ * opening of a screen or return to the window: they stay as they are until `invalidateQueries`. */
+const KEPT = { staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false } as const;
+
 export const q = {
   navigator: queryOptions({
     queryKey: ["navigator"],
@@ -1044,11 +1050,11 @@ export const q = {
   coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),
   /** Under "transactions": an import or its undo refreshes the list. */
   imports: queryOptions({ queryKey: ["transactions", "imports"], queryFn: api.imports }),
-  monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd }),
+  monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd, ...KEPT }),
   balance: (days: number) =>
-    queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days) }),
-  insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights }),
-  obligations: queryOptions({ queryKey: ["obligations"], queryFn: api.obligations }),
+    queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days), ...KEPT }),
+  insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights, ...KEPT }),
+  obligations: queryOptions({ queryKey: ["obligations"], queryFn: api.obligations, ...KEPT }),
   paymentCandidates: (id: string, query: string, limit: number) =>
     queryOptions({
       queryKey: ["obligations", id, "candidates", query, limit],
@@ -1076,7 +1082,7 @@ export const q = {
       queryFn: () => api.receiptCandidates(id, query, limit),
       placeholderData: keepPreviousData,
     }),
-  resilience: queryOptions({ queryKey: ["resilience"], queryFn: api.resilience }),
+  resilience: queryOptions({ queryKey: ["resilience"], queryFn: api.resilience, ...KEPT }),
   resilienceHistory: queryOptions({
     queryKey: ["resilienceHistory"],
     queryFn: api.resilienceHistory,
@@ -1107,8 +1113,8 @@ export const q = {
       queryKey: ["moneyPlan", "basis", month ?? ""],
       queryFn: () => api.planBasis(month),
     }),
-  moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan }),
-  savingsStart: queryOptions({ queryKey: ["savingsStart"], queryFn: () => api.savingsStart() }),
+  moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan, ...KEPT }),
+  savingsStart: queryOptions({ queryKey: ["savingsStart"], queryFn: () => api.savingsStart(), ...KEPT }),
   path: queryOptions({ queryKey: ["path"], queryFn: api.path }),
   explain: (id: string, ref?: string | null, log = false) =>
     queryOptions({

@@ -206,6 +206,13 @@ def put_windfall(body: WindfallIn, u: User = Depends(current_user), db: Session 
     return Ok()
 
 
+@router.post("/refresh", response_model=Ok)
+def refresh(u: User = Depends(current_user)):
+    """«Обновить данные»: the answers kept for this person are dropped (the middleware does it after any write), so the
+    next read of the limit, the forecast and the cards is calculated again. It changes nothing in the data."""
+    return Ok()
+
+
 def _money(minor: int | None):
     return None if minor is None else to_major(minor)
 

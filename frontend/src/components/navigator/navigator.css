@@ -1726,3 +1726,17 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.navigator .nav-refreshing svg {
+  animation: nav-spin 0.9s linear infinite;
+}
+@keyframes nav-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigator .nav-refreshing svg {
+    animation: none;
+  }
+}
