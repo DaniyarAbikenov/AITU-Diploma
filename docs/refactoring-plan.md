@@ -10,7 +10,7 @@
 | № | Вопрос | Предложение |
 |---|---|---|
 | R1 | `openapi.json` в репозитории нет. Есть `docs/api/openapi-v2.yaml` (контракт v2, который не реализован) и снимок форм v1 в `backend/tests/contract/v1_snapshot.json` | Генерировать `docs/api/openapi-v1.json` из FastAPI, проверять тестом, типы фронтенда получать из него. v2 не трогать |
-| R2 | Эндпоинты, которые не вызывает интерфейс (раздел 4.2) | Удалить 6 из первой группы, остальные оставить. Это изменение API, без согласия не делаем |
+| R2 | Эндпоинты, которые не вызывает интерфейс (раздел 4.2) | Удалить 4 из первой группы, остальные оставить. Это изменение API, без согласия не делаем |
 | R3 | Ветки `auto-analyst` и `protected-label` опережают `dev` на 1 коммит, другие потоки продолжают вливать в `dev` | Влить или отложить их до шага 4; крупные фичи на время шагов 4–9 не начинать, иначе конфликты |
 | R4 | Миграции: Alembic нет, схема растёт через `create_all` и `add_missing_columns` | Оставить механизм и дополнить его индексами; Alembic вынести в отдельную задачу |
 | R5 | Режим «Демо» (`tabs/`, `mock*.ts`, `navigator-store.ts`, зеркало лимита в TS) | Оставить: это поведение. Переложить в `features/demo` |
@@ -92,9 +92,9 @@ CI не запускает ruff, eslint и tsc, поэтому замечани�
 
 | Группа | Адреса | Предложение |
 |---|---|---|
-| Не нужны | `POST /scenarios/run`, `GET /macro/series/{code}`, `GET /insights/knowledge-base`, `GET /system/variables/{key}`, `GET /obligations/calendar`, `GET /macro/overview` | удалить вместе с тестами, если логику не проверяет только этот тест |
+| Не нужны | `GET /macro/series/{code}`, `GET /system/variables/{key}`, `GET /obligations/calendar`, `GET /macro/overview` | удалить вместе с тестами, если логику не проверяет только этот тест |
 | Есть в клиенте или в API, но без кнопки | цены по городу, `DELETE /savings-start/groups/{id}` | решить владельцу, по умолчанию оставить |
-| Служебные | `GET /radar`, `POST /admin/errors/prune`, `GET /healthz` | оставить |
+| Оставлены сознательно или служебные | `POST /scenarios/run` (SoT-018), `GET /insights/knowledge-base` (описан в `docs/insights/review-notes.md`), `GET /radar`, `POST /admin/errors/prune`, `GET /healthz` | оставить |
 
 У 19 операций в схеме нет описанного ответа: типы для них из контракта не получить, нужны модели ответа (формат JSON тот же).
 
