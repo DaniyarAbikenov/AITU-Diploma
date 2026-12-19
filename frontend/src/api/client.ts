@@ -445,6 +445,7 @@ export const api = {
       enough: false,
     })),
   monthEnd: () => call<T.MonthEndForecast>("/forecast/month-end", m.monthEnd),
+  scenarioPresets: () => call<T.ScenarioPreset[]>("/scenarios/presets", () => []),
   balance: (days: number) =>
     call<T.BalanceForecast>(`/forecast/balance?days=${days}`, () => m.balance(days)),
   insights: () => call<T.Insight[]>("/insights", m.insights),
@@ -1061,6 +1062,7 @@ export const q = {
   imports: queryOptions({ queryKey: ["transactions", "imports"], queryFn: api.imports }),
   importLinks: queryOptions({ queryKey: ["transactions", "importLinks"], queryFn: api.importLinks }),
   monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd, ...KEPT }),
+  scenarioPresets: queryOptions({ queryKey: ["scenarioPresets"], queryFn: api.scenarioPresets, ...KEPT }),
   balance: (days: number) =>
     queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days), ...KEPT }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights, ...KEPT }),

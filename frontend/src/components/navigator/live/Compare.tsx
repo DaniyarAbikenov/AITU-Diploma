@@ -139,6 +139,7 @@ export function Compare({ today, incomes }: { today: string; incomes: IncomeSour
         )}
       </div>
       {scenario === "usd" && <p className="nav-small">{t.usdHint}</p>}
+      {scenario === "own" && <LaborReference />}
       {scenario === "own" && (
         <div className="nav-compare-own">
           {([0, 1] as const).map((i) => (
@@ -369,5 +370,30 @@ function Own({
         )}
       </div>
     </fieldset>
+  );
+}
+
+/** Published labour-market numbers beside the "loss of income" idea: a reference, with period and source. */
+function LaborReference() {
+  const presets = useQuery(q.scenarioPresets);
+  const rows = presets.data?.find((p) => p.shocks.some((s) => s.type === "jobloss"))?.reference ?? [];
+  if (!rows.length) return null;
+  const l = t.labor;
+  return (
+    <details className="nav-small">
+      <summary>{l.title}</summary>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.label}>
+            {r.label}: <b>{r.value}</b>, {r.period},{" "}
+            <a href={r.url} target="_blank" rel="noreferrer">
+              {r.source}
+            </a>
+            {r.old ? ` (${l.old})` : ""}. {r.note}
+          </li>
+        ))}
+      </ul>
+      <p>{l.note}</p>
+    </details>
   );
 }

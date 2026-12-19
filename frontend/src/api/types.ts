@@ -947,6 +947,17 @@ export interface ScenarioPreset {
   name: string;
   description: string;
   shocks: Shock[];
+  /** published numbers beside the scenario (labour market for a loss of work): never an input */
+  reference?: ReferenceNumber[];
+}
+export interface ReferenceNumber {
+  label: string;
+  value: string;
+  period: string;
+  source: string;
+  url: string;
+  old: boolean;
+  note: string;
 }
 export interface ScenarioResult extends Forecasted {
   base: BalancePoint[];
