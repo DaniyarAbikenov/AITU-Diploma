@@ -144,3 +144,11 @@ def test_the_answer_says_whether_memory_served_it(client, new_user, on):
     second = client.get(f"{API}/money-plan", headers=new_user)
     assert first.headers["x-cache"] == "miss" and second.headers["x-cache"] == "hit"
     assert "x-cache" not in client.get(f"{API}/accounts", headers=new_user).headers
+
+
+def test_every_cached_address_is_a_real_route():
+    """A typo in the list means an endpoint is silently never kept (the assistant and the banner once were)."""
+    from app.main import app
+
+    routes = {path for path, ops in app.openapi()["paths"].items() if "get" in ops}
+    assert [p for p in respcache.CACHED if p not in routes] == []
