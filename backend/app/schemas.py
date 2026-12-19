@@ -616,12 +616,26 @@ class ImportPreviewOut(BaseModel):
     openingBalance: int | float | None = None
     closingBalance: int | float | None = None
     suggestedAccountId: str | None = None
-    matchedBy: Literal["number", "name"] | None = None
+    matchedBy: Literal["number", "name", "saved"] | None = None
     # true when the account could not be identified by number: the user must pick an account or "new"
     needsChoice: bool
     accounts: list[ImportAccountOption]
     warnings: list[str] = []
     certificate: "CertificateOut | None" = None  # a debt certificate instead of a statement: POST /loans/certificate
+
+
+class StatementLinkOut(BaseModel):
+    """A remembered answer: statements with this key go to this account."""
+    id: str
+    bank: str
+    label: str  # "*1234" or the name from the statement header
+    currency: str | None = None
+    accountId: str
+    accountName: str
+
+
+class StatementLinkIn(InModel):
+    accountId: str
 
 
 class MoveOperationsIn(InModel):

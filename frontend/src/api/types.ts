@@ -379,7 +379,7 @@ export interface ImportPreview {
   openingBalance?: number | null;
   closingBalance?: number | null;
   suggestedAccountId?: string | null;
-  matchedBy?: "number" | "name" | null;
+  matchedBy?: "number" | "name" | "saved" | null;
   /** true: the account could not be identified by its number — the user picks one or "new". */
   needsChoice: boolean;
   accounts: {
@@ -2150,4 +2150,14 @@ export interface SiteState {
   announcement: string | null;
   maintenance: string | null;
   registration: string | null;
+}
+
+/** A remembered answer «statements of this card go to this account» (chosen by hand in an import). */
+export interface StatementLink {
+  id: string;
+  bank: string;
+  label: string;
+  currency?: string | null;
+  accountId: string;
+  accountName: string;
 }

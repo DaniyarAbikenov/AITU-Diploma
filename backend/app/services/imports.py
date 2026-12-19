@@ -25,7 +25,7 @@ from app.models import (
 )
 from app.parsers.base import ParsedStatement
 from app.parsers.kaspi import is_deposit_move
-from app.services import fx, matching
+from app.services import fx, matching, statement_links
 from app.services.accounts import add_checkpoint, guess_kind, latest_checkpoint
 
 
@@ -45,7 +45,11 @@ def user_rules(db: Session, user: User) -> dict[str, str]:
 
 def match_account(db: Session, user: User, parsed: ParsedStatement) -> tuple[Account | None, str | None]:
     """The user's account this statement belongs to and how it was found: by the number from the header (reliable),
-    by the header name (no number printed: needs the user's confirmation in the preview), or none."""
+    by the header name (no number printed: needs the user's confirmation in the preview), or none. An answer the
+    person gave earlier for this very statement ("saved") comes first and needs no confirmation."""
+    saved = statement_links.account_for(db, user, fit(parsed.statement_key, Account.statement_key), parsed.currency)
+    if saved is not None:
+        return saved, "saved"
     # accounts in different currencies may share the last 4 digits
     same_currency = [Account.currency == parsed.currency] if parsed.currency else []
     key = fit(parsed.statement_key, Account.statement_key)
@@ -270,6 +274,8 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     """Idempotent: re-importing the same statement adds no rows (dedup on date, amount, document number or
     merchant, occurrence #)."""
     trace: dict = {}
+    explicit = target not in ("auto", "new")
+    found = match_account(db, user, parsed)[0] if explicit else None  # what the program alone would have chosen
     acc = get_or_create_account(db, user, parsed, target, trace)
     if not trace.get("created") and (trace.get("key"), trace.get("mask")) == (acc.statement_key, acc.number_mask):
         trace = {}  # the account is as it was ({} and not NULL: NULL marks an import made before this was recorded)
@@ -277,6 +283,11 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
                         account_before=trace)
     db.add(batch)
     db.flush()
+    link_key = fit(parsed.statement_key, Account.statement_key)
+    if explicit and (found is None or found.id != acc.id):
+        statement_links.remember(db, user, link_key, parsed.currency, acc, batch.id)  # the next statement goes here alone
+    elif target == "new":
+        statement_links.forget(db, user, link_key, parsed.currency)  # "this is a new card": the old answer is out of date
     rules = user_rules(db, user)
     kind_rules = user_kind_rules(db, user)
     seen: Counter = Counter()

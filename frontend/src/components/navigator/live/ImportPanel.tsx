@@ -430,8 +430,14 @@ function ItemBody({
           <option value="new">{t.newAccount}</option>
         </Select>
       </label>
-      <p className={p.matchedBy === "number" ? "nav-small" : "nav-warning"}>
-        {p.matchedBy === "number" ? t.byNumber : p.matchedBy === "name" ? t.byName : t.noMatch}
+      <p className={p.matchedBy === "number" || p.matchedBy === "saved" ? "nav-small" : "nav-warning"}>
+        {p.matchedBy === "number"
+          ? t.byNumber
+          : p.matchedBy === "saved"
+            ? t.bySaved
+            : p.matchedBy === "name"
+              ? t.byName
+              : t.noMatch}
       </p>
       {sameNewAccount(item, items) && <p className="nav-small">{t.sameNew}</p>}
       {p.warnings?.map((w) => (

@@ -16,7 +16,7 @@ from app.core import config
 from app.core.config import as_of, settings
 from app.core.db import SessionLocal
 from app.main import app
-from app.models import AssistantMessage, Account, AuthSession, ImportBatch, TransferRequest, User, SpendTarget
+from app.models import AssistantMessage, StatementLink, Account, AuthSession, ImportBatch, TransferRequest, User, SpendTarget
 from app.parsers import sandbox
 from tests.conftest import API
 
@@ -219,6 +219,10 @@ def pair(client):
             db.add(imp)
             db.commit()
             x["imp"] = str(imp.id)
+            link = StatementLink(user_id=owner, statement_key=f"K|*{1000 if who == 'a' else 2000}", currency="KZT", account_id=int(x["acc"]))
+            db.add(link)
+            db.commit()
+            x["link"] = str(link.id)
             note = AssistantMessage(user_id=owner, kind="missed", dedupe_key="test", facts={"name": f"MARK-{who}"})
             db.add(note)
             db.commit()
@@ -242,10 +246,10 @@ def pair(client):
 
 
 PARAM = {"group_id": "group", "spend_target_id": "spend", "message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
-         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp",
+         "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp", "link_id": "link",
          "sub_id": "sub", "category": "cat"}
 BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
-        "PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
+        "PATCH /accounts/{account_id}": {"name": "x"}, "PATCH /imports/links/{link_id}": {"accountId": "B.acc"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
         "POST /income-sources/{inc_id}/late": {"period": "2026-10-01", "answer": "ended"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /categories/{category_id}": {"hidden": True},

@@ -61,7 +61,7 @@ def test_without_a_number_the_user_choice_wins(client):
         assert b.account_id == int(own["id"])
         assert db.get(Account, b.account_id).statement_key == "Kaspi Bank|name:Kaspi Gold"
         acc, how = imports.match_account(db, u, _st(day=3))
-        assert acc.id == int(own["id"]) and how == "name"  # remembered, but still marked as a name match
+        assert acc.id == int(own["id"]) and how == "saved"  # the choice is remembered: no new question
         new = imports.import_statement(db, u, _st(day=4), "pdf", target="new")
         assert new.account_id != int(own["id"])
         other, other_email = _user(client)

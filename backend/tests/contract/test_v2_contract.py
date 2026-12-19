@@ -28,7 +28,8 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "DELETE /auth/sessions/{session_id}", "PUT /categories/order", "GET /explain", "GET /explain/{number_id}",
                # roles, system variables, scenario reference, sharing with observers, export and consent: new in v1, no v2 place yet
                "GET /coverage",  # statement coverage by account (DP-23)
-               "GET /imports", "GET /imports/{import_id}/undo", "DELETE /imports/{import_id}",  # undo an import (SoT-017)
+               "GET /imports", "GET /imports/{import_id}/undo", "DELETE /imports/{import_id}",
+               "GET /imports/links", "PATCH /imports/links/{link_id}", "DELETE /imports/links/{link_id}",  # remembered statement -> account  # undo an import (SoT-017)
                "PUT /money-plan/strategy",  # the picked spending strategy (SoT-015): no v2 place yet
                "POST /income-sources/{inc_id}/late",  # the answer about a payout that did not come: no v2 place yet
                "PUT /money-plan/windfall",  # a one-off income: all of it in the limit or a part aside: no v2 place yet

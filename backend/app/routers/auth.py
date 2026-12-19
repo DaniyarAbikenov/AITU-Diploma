@@ -78,6 +78,7 @@ from app.models import (AssistantEvent, AssistantMessage, Challenge, EmailOutbox
     ResilienceSnapshot,
     SavedScenario,
     SavingsMask,
+    StatementLink,
     Transaction,
     TransactionEdit,
     TransferRequest,
@@ -318,7 +319,7 @@ def _erase(db: Session, u: User) -> None:
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, Goal, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
-                  AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
+                  AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
                   AssistantMessage, AssistantEvent, StoryView, EmailOutbox):

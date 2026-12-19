@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Undo2, Upload } from "lucide-react";
 import { api, q } from "@/api/client";
 import type { ImportItem } from "@/api/types";
+import { Select } from "@/components/ui/select";
 import { DialogActions } from "@/components/ui/dialog";
 import { bankName, ru } from "@/i18n/ru";
 import { undoLines } from "@/lib/import-undo";
@@ -82,6 +83,7 @@ export function ImportsPanel({
           {t.more(rows.length - limit)}
         </button>
       )}
+      <StatementLinks notify={notify} />
       {picked && (
         <UndoDialog
           item={picked}
@@ -94,6 +96,68 @@ export function ImportsPanel({
         />
       )}
     </Panel>
+  );
+}
+
+/** Which account each card's statements go to, as the person chose it; changing or resetting takes one click. */
+function StatementLinks({ notify }: { notify: (m: string) => void }) {
+  const links = useQuery(q.importLinks);
+  const accounts = useQuery(q.accounts);
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ["transactions", "importLinks"] });
+  const change = useWrite(
+    (a: { id: string; accountId: string }) => api.changeImportLink(a.id, a.accountId),
+    () => {
+      refresh();
+      notify(t.linkDone);
+    },
+  );
+  const reset = useWrite(
+    (id: string) => api.resetImportLink(id),
+    () => {
+      refresh();
+      notify(t.linkGone);
+    },
+  );
+  const rows = links.data ?? [];
+  if (!rows.length) return null;
+  return (
+    <div className="nv-import-links">
+      <h3>{t.linksTitle}</h3>
+      <p className="nav-small">{t.linksHint}</p>
+      <div className="nav-live-list">
+        {rows.map((l) => (
+          <div className="nav-live-row nv-import-row" key={l.id}>
+            <div>
+              <strong>{t.linkRow(bankName(l.bank), l.label)}</strong>
+            </div>
+            <Select
+              aria-label={t.linkChange}
+              value={l.accountId}
+              disabled={change.isPending}
+              onChange={(e) => change.mutate({ id: l.id, accountId: e.target.value })}
+            >
+              {(accounts.data ?? [])
+                .filter((a) => !l.currency || a.currency === l.currency)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+            </Select>
+            <button
+              type="button"
+              className="nav-secondary"
+              title={t.linkResetTip}
+              disabled={reset.isPending}
+              onClick={() => reset.mutate(l.id)}
+            >
+              {t.linkReset}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

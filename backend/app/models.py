@@ -109,6 +109,21 @@ class Account(Base):
     # the type or the goal link once.
 
 
+class StatementLink(Base):
+    """The person's own answer to «which account does this statement go to»: the key of a statement (bank and last digits
+    of the card, or the header name; never a full number) -> one of their accounts. Kept per user and currency. It wins
+    over the automatic match, so one answer is enough for every later statement of the same card."""
+    __tablename__ = "statement_links"
+    __table_args__ = (UniqueConstraint("user_id", "statement_key", "currency", name="uq_statement_link"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    statement_key: Mapped[str] = mapped_column(String(160))
+    currency: Mapped[str] = mapped_column(String(3), default="")
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    batch_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the import that made it: undoing it takes it back
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class AuthSession(Base):
     """A signed-in session: a token works only while its row is here and not revoked."""
     __tablename__ = "auth_sessions"

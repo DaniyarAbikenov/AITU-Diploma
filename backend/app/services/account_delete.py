@@ -32,7 +32,7 @@ from app.models import (
 )
 from app.schemas import AccountDeleteOut, AccountUsageOut
 from app.services import goals as goals_svc
-from app.services import matching, savings
+from app.services import matching, savings, statement_links
 
 
 def usage(db: Session, a: Account) -> AccountUsageOut:
@@ -115,6 +115,9 @@ def remove(db: Session, u: User, a: Account, mode: str | None, move_to: Account 
 
     db.execute(delete(AccountCheckpoint).where(AccountCheckpoint.account_id == a.id))
     db.execute(delete(AccountShare).where(AccountShare.account_id == a.id))
+    if mode == "move":
+        statement_links.retarget(db, a.id, move_to.id)  # the cards it caught now go to the account that took its place
+    statement_links.drop_for_account(db, a.id)
     db.execute(update(PlannedPayment).where(PlannedPayment.account_id == a.id).values(account_id=None))
     db.flush()
     db.delete(a)
