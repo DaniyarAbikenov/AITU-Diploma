@@ -65,7 +65,7 @@ export function LivePlanPayments({
   );
 }
 
-const INCOME_KINDS: IncomeKind[] = ["salary", "family_help", "rental", "other"];
+const INCOME_KINDS: IncomeKind[] = ["salary", "family_help", "rental", "alimony", "other"];
 const num = (v: FormDataEntryValue | null) => (v === null || v === "" ? null : Number(v));
 
 export function IncomeDialog({
@@ -159,6 +159,7 @@ export function IncomeDialog({
             </Select>
           </label>
           <p className="nav-small">{ru.incomeKind.familyHint}</p>
+          <p className="nav-small">{ru.incomeKind.alimonyHint}</p>
           <label className="nav-field">
             {ru.scenarios.currency}
             <Select

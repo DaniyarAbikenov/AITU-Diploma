@@ -10,6 +10,7 @@ from app.insights.snapshot import Snapshot
 from app.models import PlannedSettlement, Transaction
 from app.services import analytics, fx, income_links
 from app.services.basis import is_everyday_payment
+from app.services.ledger import add_months
 from app.services.safe_to_spend import monthly_date, next_monthly
 from app.services.safe_to_spend import next_payout as sts_next_payout
 from app.services import plan_money as pm
@@ -32,7 +33,7 @@ def covered_days(s: Snapshot, start: date, end: date) -> set[date]:
 def everyday_ops(s: Snapshot, start: date, end: date,
                  only: set[str] | None = None, want: Callable[[Transaction], bool] | None = None) -> list[tuple[date, int | None, str]]:
     """Everyday spending operations as (day, tenge minor or None without a rate, currency): no housing, loans, confirmed
-    payments, paid planned items and moves between own accounts. Spending by the rule of the month totals
+    payments, paid planned items, one-off expenses the user marked («внеплановый») and moves between own accounts. Spending by the rule of the month totals
     (services/analytics.spending): the type the user set wins over the sign, so a refund marked "expense" counts
     negative. Foreign money by the official rate of that day, else by the current one. `only`: these categories only
     (the spending strategies read the necessary ones, SoT-015); `want`: these operations only (the limit's needs)."""
@@ -44,7 +45,7 @@ def everyday_ops(s: Snapshot, start: date, end: date,
     out = []
     for t in s.transactions:
         d, m = s.day(t), t.merchant.lower()
-        if not (start <= d <= end) or s.is_own_transfer(t) or t.category_id in NOT_DAILY or t.id in paid:
+        if not (start <= d <= end) or s.is_own_transfer(t) or t.category_id in NOT_DAILY or t.id in paid or t.unplanned:
             continue
         if (only is not None and t.category_id not in only) or (want is not None and not want(t)):
             continue
@@ -151,6 +152,27 @@ def late_payouts(s: Snapshot) -> list[tuple]:
     return out
 
 
+def unproven_alimony(s: Snapshot) -> list:
+    """Alimony the limit does not wait for: the last two payouts in a row are not seen on the accounts."""
+    grace = int(s.limit_settings["income.grace_days"])
+    picked, out = income_links.by_payout(s.db, s.user), []
+    for i in s.confirmed_incomes:
+        if i.kind != "alimony":
+            continue
+        dates = [monthly_date(m.year, m.month, i.day_of_month) for m in (add_months(s.as_of.replace(day=1), -k) for k in range(4))]
+        due = [d for d in dates if d + timedelta(days=grace) < s.as_of][:2]
+        if not all(picked.get((i.id, d)) or any(_is_alimony(s, t, i, d) for t in s.cashflow_any(
+                d - timedelta(days=7), d + timedelta(days=15))) for d in due):
+            out.append(i)
+    return out
+
+
+def _is_alimony(s: Snapshot, t: Transaction, i, d: date) -> bool:
+    """By the payer's name or an amount near the expected one: a salary is bigger and is not it."""
+    low, got = pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}"), s.tenge(t) or 0
+    return _is_payout(s, t, i, d) and (t.merchant.strip().lower() == i.name.strip().lower() or 2 * got <= 3 * low)
+
+
 def _is_payout(s: Snapshot, t: Transaction, i, d: date) -> bool:
     """An income operation that looks like the payout of `d`: by its name, or by at least half of its lower bound."""
     got = s.tenge(t) or 0
@@ -210,7 +232,7 @@ def deficit_with_expected(s: Snapshot, expected: list[dict]) -> int:
     """For the wording only: would the payments and needs of the limit's horizon still be short if the expected money
     arrived on its dates? A day's spending comes before that day's income. The limit itself stays as computed."""
     st = s.sts
-    free = s.liquid_minor - s.protected_minor
+    free = s.liquid_minor - s.limit_held_minor
     low, needs = 0, Fraction(0)
     for k in range(st.days):
         d = s.as_of + timedelta(days=k)

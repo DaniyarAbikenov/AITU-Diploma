@@ -69,6 +69,7 @@ class SafeToSpend:
     runway_days: int | None = None  # full days the money lasts with no income; None: to the next payout at least
     payments_cover_minor: int = 0  # of the payments: what the money left after the needs covers
     payment_order: list[OrderedPayment] = field(default_factory=list)
+    skipped: list[Payment] = field(default_factory=list)  # payments by choice the money does not reach: not counted
 
     @property
     def committed_minor(self) -> int:
@@ -183,10 +184,21 @@ def compute(today: date, balance_minor: int, income_days: list[int],
             monthly: list[tuple[int, int, str, str, str | None, dict[str, int | None] | None]],
             one_off: list[Payment] = (), needs: Callable[[date], Fraction] | None = None,
             settled: frozenset[date] = frozenset(), *, no_income_days: int = NO_INCOME_DAYS,
-            levels: dict[str, int] | None = None) -> SafeToSpend:
+            levels: dict[str, int] | None = None, flexible: frozenset[str] = frozenset()) -> SafeToSpend:
     """monthly: (day of month, amount, name, ref, endsAt YYYY-MM or None, amounts by YYYY-MM from rules or None).
     settled: payout dates already received (see `next_payout`): the horizon runs to the one after them.
+    flexible: refs of payments by choice (a debt to a person without a schedule). They count after the needs and the
+    payments: when something is short they are the first to go, all of them, and are named in `skipped`.
     levels: payment ref -> its level when the money does not cover everything (services/limit_inputs.level)."""
+    if flexible:
+        rest = dict(income_days=income_days, needs=needs, settled=settled, no_income_days=no_income_days, levels=levels)
+        r = compute(today, balance_minor, monthly=monthly, one_off=one_off, **rest)
+        by_choice = [p for p in r.payments if p.ref in flexible]
+        if r.deficit_minor and by_choice:
+            r = compute(today, balance_minor, monthly=[m for m in monthly if m[3] not in flexible],
+                        one_off=[p for p in one_off if p.ref not in flexible], **rest)
+            r.skipped = by_choice
+        return r
     levels = levels or {}
     # strictly after today: money expected today is not counted as received, and the next payout is a later one
     nxt = min((next_payout(today + timedelta(days=1), d, settled) for d in income_days), default=None)

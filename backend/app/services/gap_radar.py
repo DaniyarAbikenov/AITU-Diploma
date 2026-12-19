@@ -28,6 +28,7 @@ from app.core.errors import ApiError
 from app.core.money import to_major
 from app.insights.snapshot import Snapshot
 from app.models import SystemVariable
+from app.services import limit_inputs
 from app.services import plan_money as pm
 from app.services import safe_to_spend as sts_svc
 from app.services import sysvars
@@ -136,14 +137,15 @@ def build(s: Snapshot) -> Radar | None:
         calclog.step("radar", None, note="нет текущих счетов с известным остатком")
         return None
     with calclog.group("radar", note="services/gap_radar.build") as g:
-        incomes = s.confirmed_incomes
+        incomes = s.counted_incomes
         days2 = paydays(s.as_of, s.pay_days, settled=s.settled_payouts)
         start2 = first.until + timedelta(days=1)
         income_on_start2 = sum(pm.inc_low(s.db, i, f"{start2.year}-{start2.month:02d}") for i in incomes
                                if sts_svc.next_payout(s.as_of + timedelta(days=1), i.day_of_month, s.settled_payouts) == start2)
         one_off = [p for p in s.sts_one_off() if p.due >= start2]
         second = sts_svc.compute(start2, 0, s.pay_days, s.sts_monthly(), one_off,
-                                 s.limit_need_on, s.settled_payouts, no_income_days=s.no_income_days)
+                                 s.limit_need_on, s.settled_payouts, no_income_days=s.no_income_days,
+                                 flexible=limit_inputs.flexible(s))
         balance = s.liquid_minor - s.protected_minor
         due = list(first.due) + list(second.due)
         income = [0] * len(due)

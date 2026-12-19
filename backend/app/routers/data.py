@@ -154,7 +154,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
                           needsReview=t.needs_review, reviewReason=reason, reviewCandidates=candidates,
                           internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
-                          voided=t.voided, original=original, transferGroup=t.transfer_group,
+                          voided=t.voided, unplanned=bool(t.unplanned), original=original, transferGroup=t.transfer_group,
                           counterAccountId=str(other) if other else None,
                           obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
                           goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None,
@@ -165,7 +165,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
 def _snapshot(t: Transaction) -> dict:
     o = tx_out(t)
     return {"date": o.date, "amount": o.amount, "merchant": o.merchant, "category": o.categoryId, "note": o.note,
-            "account": o.accountId, "kind": o.kind, "voided": o.voided}
+            "account": o.accountId, "kind": o.kind, "voided": o.voided, "unplanned": o.unplanned}
 
 
 def _audit(db: Session, t: Transaction, action: str, before: dict | None) -> None:
@@ -314,6 +314,8 @@ def _apply_availability(a: Account, body, sent: set[str]) -> None:
         a.interest_rate = body.interestRate
     if "earlyWithdrawal" in sent:
         a.early_withdrawal = body.earlyWithdrawal
+    if "creditLimit" in sent:
+        a.credit_limit_minor = None if body.creditLimit is None else to_minor(body.creditLimit)
 
 
 def _cp_out(c: AccountCheckpoint) -> CheckpointOut:
@@ -466,7 +468,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
     t = Transaction(user_id=u.id, account_id=acc.id, booked_on=_parse_day(body.date, u), amount_minor=amount,
                     currency=acc.currency, merchant=body.merchant.strip(), category_id=category, category_source="user",
                     needs_review=False, internal=body.kind == "transfer_own", user_kind=body.kind, source="manual",
-                    user_note=(body.note or "").strip() or None, dedup_key="manual-" + uuid.uuid4().hex)
+                    user_note=(body.note or "").strip() or None, unplanned=body.unplanned, dedup_key="manual-" + uuid.uuid4().hex)
     db.add(t)
     db.flush()
     _audit(db, t, "create", None)
@@ -503,6 +505,8 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
             t.user_booked_on = None if d == t.booked_on else d
     if "note" in sent:
         t.user_note = (body.note or "").strip() or None
+    if body.unplanned is not None:
+        t.unplanned = body.unplanned
     if t.source == "manual":
         if body.merchant:
             t.merchant = body.merchant.strip()

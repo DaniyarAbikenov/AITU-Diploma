@@ -578,6 +578,8 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  setWindfall: (transactionId: string, include: boolean) =>
+    call("/money-plan/windfall", () => ({ ok: true }), body("PUT", { transactionId, include })),
   setSpendStrategy: (strategy: T.SpendStrategyId | null) =>
     call("/money-plan/strategy", () => m.setSpendStrategy(strategy), body("PUT", { strategy })),
   explain: (id: string, ref?: string | null, log = false) => {
@@ -759,10 +761,17 @@ export const api = {
       extraThisMonth: 0,
       unassigned: [],
     })),
-  prepayLoan: (id: string, b: { amount: number; afterPayments: number; mode: "term" | "payment" }) =>
-    call<T.LoanPrepay>(`/loans/${id}/prepay`, () => {
-      throw new Error("Расчёт доступен в режиме «Мои данные»");
-    }, body("POST", b)),
+  prepayLoan: (
+    id: string,
+    b: { amount: number; afterPayments: number; mode: "term" | "payment" },
+  ) =>
+    call<T.LoanPrepay>(
+      `/loans/${id}/prepay`,
+      () => {
+        throw new Error("Расчёт доступен в режиме «Мои данные»");
+      },
+      body("POST", b),
+    ),
   income: () => call<T.IncomeSource[]>("/income-sources", () => m.db.income),
   decideIncome: (id: string, d: T.Decision) =>
     call<T.IncomeSource>(

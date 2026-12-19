@@ -45,6 +45,8 @@ class User(Base):
     planned_income_override: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     planned_income_set_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     work_hours_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # people the user supports; the daily limit reads it only while there is no spending history (services/limit_inputs)
+    dependents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
@@ -93,6 +95,9 @@ class Account(Base):
     frozen_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     frozen_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # % a year, for information
+    # a credit card: the limit the bank shows inside the balance, in the account currency. It is the bank's money: what
+    # the user owns is the balance over it, what is missing under it is a debt (services/accounts.own_minor)
+    credit_limit_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     early_withdrawal: Mapped[str | None] = mapped_column(String(20), nullable=True)  # yes | no | lose_interest
     # true for every account now: added by hand or created by an import (imports confirm at once since 2026-12-12)
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
@@ -251,6 +256,10 @@ class Transaction(Base):
     user_note: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # cancelled by the user: kept for history, excluded from every calculation
     voided: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # a big one-off expense by the user's word (treatment, repairs): the money is spent, but it is not a habit
+    unplanned: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # a big one-off income: True = the user wants all of it in the daily limit, otherwise a part waits for a decision
+    windfall_include: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # both legs of a move between the user's own accounts share this id (manual transfer or confirmed pair)
     transfer_group: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     # id of a currency conversion (request number and rate), the same on both of its legs
@@ -345,7 +354,7 @@ class Obligation(Window, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility | tax | education | savings
+    kind: Mapped[str] = mapped_column(String(20))  # credit | installment | rent | subscription | utility | tax | education | savings | alimony | private
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     day_of_month: Mapped[int] = mapped_column(Integer)
     ends_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM
@@ -365,6 +374,8 @@ class Obligation(Window, Base):
     contract_ref: Mapped[str | None] = mapped_column(String(120), nullable=True)
     late_fee_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # fixed fine for a missed payment; NULL = not stated
     late_rate_day: Mapped[float | None] = mapped_column(Float, nullable=True)  # penalty, % of the payment per day overdue; NULL = not stated
+    # the user's own place of the payment when the money does not cover all (1 first .. 5 last); NULL = by its kind
+    limit_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
     starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there
     # utilities only: the parts of the payment, [{"name": str, "amount_minor": int}]; amount_minor is their sum.
     # NULL = one amount without a breakdown (every payment saved before the breakdown existed).
@@ -468,7 +479,7 @@ class IncomeSource(Window, Base):
     # The amount varies from payout to payout: cautious plans use the lower bound (FR-29).
     amount_min_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     amount_max_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
-    # salary | family_help | rental | other. Help from relatives is an income only when the user marks it.
+    # salary | family_help | rental | alimony | other. Help from relatives is an income only when the user marks it.
     kind: Mapped[str] = mapped_column(String(20), default="salary", server_default="salary")
     # the currency of the amounts (a salary paid in dollars is entered in dollars); calculations read it in tenge
     currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import ApiError
-from app.core.inputs import Month, PathId
+from app.core.inputs import Month, PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
@@ -70,7 +70,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return {
         "asOf": s.as_of.isoformat(),
         "liquid": None if s.liquid_minor is None else to_major(s.liquid_minor), "liquidForeign": to_major(foreign),
-        "protected": to_major(s.protected_minor),
+        "protected": to_major(s.limit_held_minor),
         "liquidAccounts": _liquid_accounts(s),
         "protectedItems": [{"name": name, "amount": to_major(amount)} for name, amount in s.protected_items()],
         "plan": None if st is None else {
@@ -88,6 +88,10 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             "paymentOrder": [{"date": x.payment.due.isoformat(), "name": x.payment.name,
                               "amount": to_major(x.payment.amount_minor), "level": x.level, "covered": x.covered}
                              for x in st.payment_order],
+            "skipped": [{"name": p.name, "amount": to_major(p.amount_minor)} for p in st.skipped],
+            "dependents": s.limit_needs.dependents,
+            "windfall": None if s.windfall is None else {
+                "id": str(s.windfall[0].id), "held": to_major(s.windfall[1]), "include": s.windfall[0].windfall_include},
             "tags": list(tags), "message": limit_messages.message(s, tags)},
         # money on the accounts as the overview shows it: the screens read these, they do not add up accounts
         "accounts": {"savings": _money(s.savings_available_minor), "total": _money(s.total_minor),
@@ -169,10 +173,26 @@ def _strategies(s: Snapshot) -> dict | None:
                        "goal": goal(p)} for p in out.presets]}
 
 
+class WindfallIn(InModel):
+    transactionId: str = Field(max_length=20)
+    include: bool
+
+
 @router.put("/money-plan/strategy", response_model=Ok)
 def put_strategy(body: StrategyIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """The strategy the user picked; null = none. It changes no figure: the paces are computed the same either way."""
     u.spend_strategy = body.strategy
+    db.commit()
+    return Ok()
+
+
+@router.put("/money-plan/windfall", response_model=Ok)
+def put_windfall(body: WindfallIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A big one-off income: take all of it into the daily limit, or keep a part aside until a decision again."""
+    t = db.get(Transaction, n) if (n := parse_id(body.transactionId)) else None
+    if t is None or t.user_id != u.id:
+        raise ApiError(404, "Операция не найдена")
+    t.windfall_include = body.include
     db.commit()
     return Ok()
 

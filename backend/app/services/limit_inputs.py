@@ -16,6 +16,7 @@ from sqlalchemy import select
 from app.core.errors import ApiError
 from app.models import Obligation, SystemVariable
 from app.services import analytics, basis, fx, sysvars
+from app.services import accounts as acc_svc
 from app.services import plan_money as pm
 from app.services import safe_to_spend as sts_svc
 from app.services.ledger import add_months, month_key
@@ -37,6 +38,9 @@ VARIABLES: dict[str, tuple[float, str, str | None, float, float]] = {
     "limit.gap_share": (0.15, "Дневной лимит: неподтверждённые поступления, доля всех", None, 0, 1),
     "limit.windfall_share": (0.5, "Дневной лимит: разовая сумма, доля месячного дохода", None, 0, 10),
     "limit.rate_gap_pp": (5, "Дневной лимит: кредит дороже вклада на столько п. п.", "п. п.", 0, 100),
+    "limit.windfall_live": (0.3, "Дневной лимит: доля разовой суммы, которая идёт в лимит", None, 0, 1),
+    "limit.dependent_share": (1.0, "Дневной лимит: нужды иждивенца, доля прожиточного минимума", None, 0, 2),
+    "limit.credit_spend_share": (0.2, "Дневной лимит: жизнь в долг, доля трат с кредитной карты", None, 0, 1),
     "income.grace_days": (3, "Дневной лимит: сколько ждать выплату после срока", "дн.", 0, 30),
     "fx.buffer": (0.03, "Дневной лимит: запас на курс для платежей в валюте", None, 0, 1),
 }
@@ -91,6 +95,7 @@ class Needs:
     source: str  # stated | history | minimum | payments (everyday spending is kept as payments only)
     per_day: Fraction  # minor units; for `stated` the day's own amount is read from the snapshot
     days: int = 0  # days with data behind the history
+    dependents: int = 0  # people counted on top of the user: only with the minimum, the history already has them
 
 
 def everyday_refs(s) -> set[str]:
@@ -111,7 +116,8 @@ def needs(s) -> Needs:
     start, end = s.as_of - timedelta(days=WINDOW_DAYS), s.as_of - timedelta(days=1)
     days = len(money_plan.covered_days(s, start, end))
     if days < ENOUGH_DAYS:
-        return Needs("minimum", minimum, days)
+        n = s.user.dependents or 0
+        return Needs("minimum", minimum * (1 + n * Fraction(str(cfg["limit.dependent_share"]))), days, n)
     total = sum(v or 0 for _, v, _ in money_plan.everyday_ops(
         s, start, end, want=lambda t: t.category_id in NEED_CATEGORIES or MOBILE.search(t.merchant) is not None))
     floor = minimum * Fraction(str(cfg["limit.floor_pm_share"]))
@@ -130,8 +136,10 @@ def _loan_level(name: str) -> int:
 
 def level(o: Obligation) -> int:
     """The place of a payment when the money does not cover all of them (0 is given by `levels`)."""
+    if o.limit_level:  # the user's own order wins
+        return o.limit_level
     n = o.name.lower()
-    if o.kind in ("rent", "utility", "tax") or "алимент" in n or "исполнительн" in n:
+    if o.kind in ("rent", "utility", "tax", "alimony") or "алимент" in n or "исполнительн" in n:
         return 1
     if o.kind in ("credit", "installment"):
         return _loan_level(n)
@@ -142,6 +150,11 @@ def levels(s) -> dict[str, int]:
     out = {f"ob_{o.id}": level(o) for o in s.obligations}
     out |= {f"pl_{p.id}": 3 if p.mandatory else 5 for p in s.planned}
     return out | dict.fromkeys(everyday_refs(s), 0)
+
+
+def flexible(s) -> frozenset[str]:
+    """Payments by choice: a debt to a person without a schedule."""
+    return frozenset(f"ob_{o.id}" for o in s.obligations if o.confirmed and o.kind == "private")
 
 
 def with_buffer(s, minor: int, currency: str | None) -> int:
@@ -209,11 +222,13 @@ def find(s) -> dict[str, dict]:
     if s.late_incomes:
         source, on = s.late_incomes[0]
         out["income_late"] = {"late_name": ("text", source.name), "late_on": ("on", on)}
+    elif s.unproven_alimony:
+        out["alimony_wait"] = {"alimony_name": ("text", s.unproven_alimony[0].name)}
     out |= _payment_tags(s, st, cfg)
     minus = min((a for a in s.usable_accounts if a.kind == "current"), key=s.available_kzt_minor, default=None)
     if minus is not None and s.available_kzt_minor(minus) < 0:
         out["on_credit"] = {"overdraft_name": ("text", minus.name), "overdraft": ("minor", -s.available_kzt_minor(minus))}
-    for tag, figures in (("data_gap", _data_gap(s, cfg)), ("windfall", _windfall(s, cfg)),
+    for tag, figures in (("data_gap", _data_gap(s, cfg)), ("windfall", _windfall_figures(s)), ("credit_spend", _credit_spend(s, cfg)), ("unplanned", _unplanned(s)),
                          ("savings_vs_debt", _savings_vs_debt(s, cfg))):
         if figures:
             out[tag] = figures
@@ -276,7 +291,7 @@ def _data_gap(s, cfg) -> dict | None:
     return None
 
 
-def _windfall(s, cfg) -> dict | None:
+def _find_windfall(s, cfg):
     """A big one-off income of the last 30 days: not linked to a source, not named like one, far from the paydays, and
     nothing came from that payer in the months before."""
     from app.services import income_links
@@ -297,8 +312,68 @@ def _windfall(s, cfg) -> dict | None:
              and s.tenge(t) >= cfg["limit.windfall_share"] * floor]
     if not found:
         return None
-    t = max(found, key=s.tenge)
-    return {"windfall": ("minor", s.tenge(t)), "windfall_on": ("on", s.day(t))}
+    return max(found, key=s.tenge)
+
+
+def windfall(s) -> tuple | None:
+    """(the operation, minor units of it the limit holds back until the user decides). The money first closes what is
+    short without it (overdue debt included), then fills the cushion; of the rest a share goes to the limit. What the
+    user has already moved to own savings is taken off the held part. Nothing is held when the user asked so."""
+    cfg = s.limit_settings
+    t = None if s.liquid_minor is None else _find_windfall(s, cfg)
+    if t is None or t.windfall_include:
+        return None if t is None else (t, 0)
+    got = s.tenge(t)
+    liquid = {a.id for a in s.usable_accounts if acc_svc.is_liquid(a, s.goal_account_ids)}
+    moved = max(0, -sum(s.tenge(x) or 0 for x in s.transactions if x.account_id in liquid and s.day(x) >= s.day(t)
+                        and (x.savings_topup or s.is_own_transfer(x))))
+    base = s._sts(without_minor=max(0, got - moved))
+    pool = max(0, got - base.deficit_minor)
+    saved = sum(s.available_kzt_minor(a) for a in s.usable_accounts
+                if acc_svc.is_saving(a) and not acc_svc.for_goal(a, s.goal_account_ids))
+    cushion = min(pool, max(0, CUSHION_MONTHS * 30 * base.needs_daily_minor - max(0, saved - moved)))
+    live = round((pool - cushion) * Fraction(str(cfg["limit.windfall_live"])))
+    return t, max(0, pool - live - moved)
+
+
+def _windfall_figures(s) -> dict | None:
+    if s.windfall is None:
+        return None
+    t, held = s.windfall
+    out = {"windfall": ("minor", s.tenge(t)), "windfall_on": ("on", s.day(t))}
+    if t.windfall_include:
+        return out | {"windfall_all": ("minor", s.tenge(t))}
+    if not held:
+        return None  # it went to what was short, or the user has put it aside
+    out["windfall_held"] = ("minor", held)
+    return out | ({"windfall_in": ("minor", s.tenge(t) - held)} if s.tenge(t) > held else {})
+
+
+def _credit_spend(s, cfg) -> dict | None:
+    """A visible part of the last 30 days was paid with the bank's money: spending from cards with a debt on them."""
+    debts = {a.id: s.kzt_minor(round(s.account_views[a.id].creditDebt * 100), a.currency) or 0 for a in s.usable_accounts
+             if s.account_views[a.id].creditDebt}
+    if not debts:
+        return None
+    total, by = 0, dict.fromkeys(debts, 0)
+    for t in s.cashflow_any(s.as_of - timedelta(days=30), s.as_of):
+        v = analytics.spending(t.user_kind, s.tenge(t) or 0, t.savings_topup)
+        total += v
+        if t.account_id in by:
+            by[t.account_id] += v
+    borrowed = sum(min(max(0, v), debts[a]) for a, v in by.items())
+    if total <= 0 or borrowed <= cfg["limit.credit_spend_share"] * total:
+        return None
+    return {"credit_spent": ("minor", borrowed)}
+
+
+def _unplanned(s) -> dict | None:
+    """The biggest expense of the last two weeks the user marked as a one-off."""
+    found = [t for t in s.cashflow_any(s.as_of - timedelta(days=14), s.as_of) if t.unplanned and (s.tenge(t) or 0) < 0]
+    if not found:
+        return None
+    t = min(found, key=s.tenge)
+    return {"unplanned_name": ("text", t.merchant), "unplanned_sum": ("minor", -s.tenge(t))}
 
 
 def _savings_vs_debt(s, cfg) -> dict | None:

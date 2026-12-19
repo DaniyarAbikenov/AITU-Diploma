@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
+import { api } from "@/api/client";
 import * as mock from "@/api/mock";
 import { accounts, db } from "@/api/mock";
 import { signIn, signOut } from "@/lib/auth";
@@ -124,6 +125,46 @@ describe("the limit on the overview", () => {
       .spyOn(mock, "moneyPlan")
       .mockReturnValue({ ...real, plan: { ...real.plan!, ...patch } } as never);
   };
+
+  it("a windfall waits for a decision made by one button", async () => {
+    const spy = withMode({
+      windfall: { id: "t1", held: 140_000, include: false },
+      tags: ["windfall"],
+      message: {
+        id: "windfall",
+        tag: "windfall",
+        title: "Пришла разовая сумма",
+        text: "Часть отложена.",
+        action: { label: "Открыть цели", target: "goals" },
+        disclaimer: null,
+      },
+    });
+    const put = vi.spyOn(api, "setWindfall");
+    const restore = await setup();
+    try {
+      fireEvent.click(within(hero()).getByRole("button", { name: "Учесть всё в лимите" }));
+      await waitFor(() => expect(put).toHaveBeenCalledWith("t1", true));
+    } finally {
+      restore();
+      spy.mockRestore();
+      put.mockRestore();
+    }
+  });
+
+  it("the decision about a windfall can be taken back even when another message is shown", async () => {
+    const spy = withMode({ windfall: { id: "t1", held: 0, include: true } });
+    const put = vi.spyOn(api, "setWindfall");
+    const restore = await setup();
+    try {
+      fireEvent.click(within(hero()).getByRole("button", { name: /на счетах/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Отложить часть разовой суммы" }));
+      await waitFor(() => expect(put).toHaveBeenCalledWith("t1", false));
+    } finally {
+      restore();
+      spy.mockRestore();
+      put.mockRestore();
+    }
+  });
 
   it("shows the needs and what is missing for the payments, with the order of the payments", async () => {
     const spy = withMode({

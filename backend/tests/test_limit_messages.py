@@ -13,11 +13,12 @@ from tests.test_signals import K, T, w  # noqa: F401 (fixture)
 
 MESSAGES = limit_messages.catalog()["messages"]
 TAGS = {None, "overdue", "income_late", "payments_heavy", "housing_heavy", "on_credit", "many_small", "data_gap", "windfall",
-        "savings_vs_debt", "irregular", "no_income", "tight"}
+        "savings_vs_debt", "irregular", "no_income", "tight", "alimony_wait", "credit_spend", "unplanned"}
 KNOWN = {"until", "days", "limit", "free", "needs", "deficit", "deficit_on", "runway", "liquid", "overdue", "overdue_name",
          "overdue_on", "late_name", "late_on", "pay_share", "top_name", "top_amount", "housing_share", "overdraft_name",
          "overdraft", "peak_from", "peak_to", "peak_count", "peak_sum", "extra_income", "overspend", "windfall",
-         "windfall_on", "loan_name", "loan_rate", "deposit_rate", "rate_base", "rate_cost"}
+         "windfall_on", "windfall_in", "windfall_held", "windfall_all", "alimony_name", "credit_spent", "unplanned_name",
+         "unplanned_sum", "loan_name", "loan_rate", "deposit_rate", "rate_base", "rate_cost"}
 
 
 def snap(w):  # noqa: F811
@@ -63,6 +64,7 @@ def test_order_and_missing_figures():
     known = dict.fromkeys(KNOWN, "1")
     assert limit_messages.pick(["tight", "payments_heavy", "overdue"], "normal", known)["id"] == "overdue"
     assert limit_messages.pick(["tight", "overdue"], "normal", {**{k: "1" for k in KNOWN if k != "overdue_on"}})["id"] == "tight"
+    assert limit_messages.pick(["data_gap", "payments_heavy", "windfall"], "normal", known)["id"] == "windfall"  # it changed the figure
     assert limit_messages.pick(["data_gap"], "normal", {k: "1" for k in KNOWN if k != "extra_income"})["id"] == "data_gap_spend"
 
 

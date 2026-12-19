@@ -63,7 +63,7 @@ def _ops(s: Snapshot, start: date, end: date) -> list[tuple]:
         d = s.day(t)
         if not (start <= d <= end) or s.is_own_transfer(t) or t.category_id in out_of:
             continue
-        spent = analytics.spending(t.user_kind, s.amount(t), t.savings_topup)
+        spent = 0 if t.unplanned else analytics.spending(t.user_kind, s.amount(t), t.savings_topup)
         kzt = fx.event_kzt(s.db, spent, t.currency, d) if spent else None
         if kzt:
             out.append((t, d, kzt))

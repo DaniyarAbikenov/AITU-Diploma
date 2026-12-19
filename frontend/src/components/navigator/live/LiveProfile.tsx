@@ -257,6 +257,14 @@ function AccountRow({
               : ""}
           </p>
         )}
+        {a.creditLimit != null && (
+          <p className="nav-small">
+            {ru.dep.rowCredit(
+              moneyIn(a.creditLimit, a.currency),
+              moneyIn(a.creditDebt ?? 0, a.currency),
+            )}
+          </p>
+        )}
         {a.revaluationKzt != null && a.revaluationKzt !== 0 && (
           <p className="nav-small">{ru.fx.revaluation(money(a.revaluationKzt))}</p>
         )}

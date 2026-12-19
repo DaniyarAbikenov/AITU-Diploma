@@ -250,3 +250,157 @@ def test_admin_cannot_break_a_variable(person):
     sysvars.put(db, "fx.buffer", "много", None)
     assert limit_inputs.settings(db)["fx.buffer"] == 0.03
     db.rollback()
+
+
+# ---- step 1b: dependents, alimony, a debt to a person, a credit card, a one-off expense, a windfall
+def pay(client, h, **kw):
+    r = client.post(f"{API}/obligations", headers=h, json={"name": "Платёж", "kind": "rent", "amount": 10_000, "dayOfMonth": 25} | kw)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_dependents_count_only_without_a_history(person):
+    client, h, db, u, acc = person
+    assert client.patch(f"{API}/me", headers=h, json={"dependents": 2}).json()["dependents"] == 2
+    p = plan(client, h)
+    assert (p["needsSource"], p["needsDaily"], p["dependents"]) == ("minimum", 5085, 2)  # 3 × 50 851 ÷ 30
+    for n in range(1, 21):
+        op(db, u, acc, D - timedelta(days=n), -3000)
+    db.commit()
+    p = plan(client, h)
+    assert (p["needsDaily"], p["dependents"]) == (3000, 0)  # the statements already have the family
+
+
+def test_a_voluntary_payment_goes_first_when_money_is_short():
+    items = lambda debt: [Payment(T + timedelta(days=9), 30_000_00, "Другу", "ob_f"),  # noqa: E731
+                          Payment(T + timedelta(days=9), debt * 100, "Аренда", "ob_r")]
+    go = lambda debt: compute(T, 120_000_00, [], [], items(debt), lambda _d: Fraction(2000_00),  # noqa: E731
+                              no_income_days=10, flexible=frozenset({"ob_f"}))
+    r = go(1)
+    assert (r.mode, len(r.payments), r.skipped) == ("normal", 2, [])
+    r = go(90_000)
+    assert (r.mode, r.safe_daily_minor, [p.ref for p in r.payments], [p.name for p in r.skipped]) == (
+        "normal", 1000_00, ["ob_r"], ["Другу"])
+    r = go(130_000)  # still short without it: the shortage does not count the voluntary part
+    assert (r.mode, r.deficit_minor) == ("needs", 30_000_00)
+
+
+def test_a_private_debt_is_by_choice_and_keeps_its_amount(person):
+    client, h, db, u, acc = person
+    o = pay(client, h, name="Айгерим", kind="private", debtLeft=100_000, amount=30_000)
+    assert o["debtLeft"] == 100_000 and plan(client, h)["committed"] == 30_000
+    pay(client, h, name="Аренда", amount=240_000)
+    p = plan(client, h)
+    assert [x["name"] for x in p["skipped"]] == ["Айгерим"] and p["committed"] == 240_000 and p["mode"] == "normal"
+
+
+def test_alimony_is_paid_first_and_the_order_can_be_changed(person):
+    client, h, db, u, acc = person
+    pay(client, h, name="На ребёнка", kind="alimony")
+    tv = pay(client, h, name="Интернет", kind="subscription")
+    level = lambda: {x["name"]: x["level"] for x in plan(client, h)["paymentOrder"]}  # noqa: E731
+    assert level() == {"На ребёнка": 1, "Интернет": 5}
+    assert client.patch(f"{API}/obligations/{tv['id']}", headers=h, json={"limitLevel": 1}).json()["limitLevel"] == 1
+    assert level()["Интернет"] == 1
+    client.patch(f"{API}/obligations/{tv['id']}", headers=h, json={"limitLevel": None})
+    assert level()["Интернет"] == 5
+    assert client.patch(f"{API}/obligations/{tv['id']}", headers=h, json={"limitLevel": 0}).status_code == 422
+
+
+def test_received_alimony_counts_after_two_payouts_in_a_row(person):
+    client, h, db, u, acc = person
+    assert client.post(f"{API}/income-sources", headers=h, json={"name": "Алименты", "amount": 60_000, "dayOfMonth": 12,
+                                                                 "kind": "alimony"}).status_code == 201
+    op(db, u, acc, date(2026, 10, 12), 400_000, "income", "ТОО Ромашка")  # a salary is not it
+    op(db, u, acc, date(2026, 9, 12), 60_000, "income", "Перевод")
+    db.commit()
+    p = plan(client, h)
+    assert p["horizon"] == "fixed" and p["message"]["id"] == "alimony_wait"
+    op(db, u, acc, date(2026, 10, 13), 60_000, "income", "Перевод")
+    db.commit()
+    p = plan(client, h)
+    assert p["horizon"] == "income" and "alimony_wait" not in p["tags"]
+
+
+def test_the_credit_limit_is_not_money(person):
+    client, h, db, u, acc = person
+    r = client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Кредитка", "kind": "current",
+                                                        "balance": 220_000, "balanceAsOf": "2026-10-19", "creditLimit": 250_000}).json()
+    assert (r["creditLimit"], r["creditDebt"], r["availableBalance"], r["currentBalance"]) == (250_000, 30_000, 0, 220_000)
+    d = client.get(f"{API}/money-plan", headers=h).json()
+    assert d["liquid"] == 300_000 and d["accounts"]["total"] == 270_000  # the debt lowers the capital, not the money of today
+    op(db, u, acc, D - timedelta(days=3), -50_000)
+    op(db, u, int(r["id"]), D - timedelta(days=3), -40_000, "shopping", "Техника")
+    db.commit()
+    m = plan(client, h)["message"]
+    assert m["id"] == "credit_spend" and "30 000 ₸ в долг" in m["text"]  # no more than the debt
+    r = client.patch(f"{API}/accounts/{r['id']}", headers=h, json={"creditLimit": 200_000}).json()
+    assert (r["creditDebt"], r["availableBalance"]) == (0, 20_000)
+    assert client.patch(f"{API}/accounts/{r['id']}", headers=h, json={"creditLimit": None}).json()["availableBalance"] == 220_000
+
+
+def test_a_one_off_expense_is_not_a_habit(person):
+    client, h, db, u, acc = person
+    for n in range(1, 21):
+        op(db, u, acc, D - timedelta(days=n), -3000)
+    db.commit()
+    t = client.post(f"{API}/transactions", headers=h, json={"accountId": str(acc), "date": "2026-10-18", "amount": -100_000,
+                                                            "merchant": "Поминки", "category": "food"}).json()
+    assert plan(client, h)["needsDaily"] == 8000
+    assert client.patch(f"{API}/transactions/{t['id']}", headers=h, json={"unplanned": True}).json()["unplanned"] is True
+    p = plan(client, h)
+    assert p["needsDaily"] == 3000 and p["message"]["id"] == "unplanned" and "100 000 ₸" in p["message"]["text"]
+
+
+@pytest.fixture()
+def bonus(person):
+    """100 000 of own money and a bonus of 200 000 on 10 October; the cushion is full."""
+    client, h, db, u, acc = person
+    assert client.post(f"{API}/income-sources", headers=h, json={"name": "Зарплата", "amount": 300_000, "dayOfMonth": 25}).status_code == 201
+    r = client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Запас", "kind": "savings",
+                                                        "balance": 1_000_000, "balanceAsOf": "2026-10-19"})
+    op(db, u, acc, date(2026, 10, 10), 200_000, "income", "Премия")
+    db.commit()
+    return client, h, db, u, acc, int(r.json()["id"])
+
+
+def test_a_windfall_waits_for_a_decision(bonus):
+    client, h, db, u, acc, _sav = bonus
+    d = client.get(f"{API}/money-plan", headers=h).json()
+    w = d["plan"]["windfall"]
+    assert (w["held"], w["include"], d["protected"]) == (140_000, False, 140_000)
+    assert d["protected"] == sum(x["amount"] for x in d["protectedItems"])
+    assert d["plan"]["message"]["id"] == "windfall" and "60 000 ₸" in d["plan"]["message"]["text"]
+    less = d["plan"]["limitDaily"]
+    assert client.put(f"{API}/money-plan/windfall", headers=h, json={"transactionId": w["id"], "include": True}).status_code == 200
+    d = client.get(f"{API}/money-plan", headers=h).json()
+    assert d["protected"] == 0 and d["plan"]["limitDaily"] > less and d["plan"]["message"]["id"] == "windfall_all"
+    assert client.put(f"{API}/money-plan/windfall", headers=h, json={"transactionId": "999999", "include": True}).status_code == 404
+
+
+def test_a_windfall_closes_the_shortage_first(bonus):
+    client, h, db, u, acc, _sav = bonus
+    pay(client, h, amount=240_000, dayOfMonth=22)
+    p = plan(client, h)
+    needs = p["needs"]
+    assert p["mode"] == "normal" and p["windfall"]["held"] == pytest.approx(0.7 * (200_000 - (240_000 + needs - 100_000)), abs=1)
+
+
+def test_a_windfall_fills_an_empty_cushion_before_the_limit(bonus):
+    client, h, db, u, acc, sav = bonus
+    db.get(Account, sav).balance_minor = 0
+    db.commit()
+    p = plan(client, h)
+    cushion = 90 * p["needsDaily"]
+    assert p["windfall"]["held"] == pytest.approx(cushion + 0.7 * (200_000 - cushion), abs=100)
+
+
+def test_what_was_moved_to_savings_is_not_held_twice(bonus):
+    client, h, db, u, acc, sav = bonus
+    for a, v in ((acc, -140_000), (sav, 140_000)):
+        db.add(Transaction(user_id=u.id, account_id=a, booked_on=date(2026, 10, 12), amount_minor=v * 100, currency="KZT",
+                           merchant="Перевод на вклад", category_id="transfers", internal=True, dedup_key=uuid.uuid4().hex))
+    db.get(Account, acc).balance_minor = 160_000_00
+    db.commit()
+    p = plan(client, h)
+    assert p["windfall"]["held"] == 0 and p["message"] is None

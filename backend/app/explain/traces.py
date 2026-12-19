@@ -119,10 +119,13 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
         needs.append(item(n.name, round(total), note=f"{num(round(per_day))} ₸ в день × {_plural_days(st.days)}",
                           to=ref("need", n.id)))
 
-    free = liquid - s.protected_minor
+    if s.windfall_held_minor:
+        held.append(item("Из разовой суммы, до вашего решения", s.windfall_held_minor, to=ref("transaction", s.windfall[0].id)))
+
+    free = liquid - s.limit_held_minor
     inputs = [
         line("liquid", "Текущие счета и наличные", "plus", liquid, liquid_items, note="только доступные деньги"),
-        line("held", "Отложено", "minus", s.protected_minor, held),
+        line("held", "Отложено", "minus", s.limit_held_minor, held),
         line("payments", "Подтверждённые платежи в горизонте", "minus", st.committed_minor, payments),
     ]
     if not s.needs and st.needs_minor:

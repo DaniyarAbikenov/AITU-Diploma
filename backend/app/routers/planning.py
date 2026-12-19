@@ -87,7 +87,7 @@ from app.services.safe_to_spend import monthly_date
 router = APIRouter(tags=["planning"])
 
 
-SEASONAL_KINDS = ("rent", "subscription", "utility", "tax", "education")
+SEASONAL_KINDS = ("rent", "subscription", "utility", "tax", "education", "alimony")
 
 
 def _monthly(item, month: str, amount) -> dict[str, int | float]:
@@ -126,7 +126,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                          principal=None if o.principal_minor is None else to_major(o.principal_minor),
                          interestRate=o.interest_rate, currency=o.currency or "KZT",
                          lateFee=None if o.late_fee_minor is None else to_major(o.late_fee_minor), lateRateDay=o.late_rate_day,
-                         rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
+                         limitLevel=o.limit_level, rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
                                                                 for i in o.sub_items],
                          accountId=None if o.account_id is None else str(o.account_id),
@@ -175,10 +175,12 @@ def _tidy_debt(o: Obligation) -> None:
     if o.kind != "credit":
         o.interest_rate = None
     if o.kind not in ("credit", "installment"):
-        o.debt_left_minor = o.debt_left_on = o.principal_minor = None
+        o.principal_minor = None
+        if o.kind != "private":  # a debt to a person has what is left of it, as typed
+            o.debt_left_minor = o.debt_left_on = None
         o.certificate_on = o.overdue_minor = o.contract_ref = None
         o.late_fee_minor = o.late_rate_day = None
-    elif o.debt_left_minor is None:
+    if o.debt_left_minor is None:
         o.debt_left_on = None
 
 
@@ -281,7 +283,7 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
                    debt_left_on=None if body.debtLeft is None else _debt_day(u, body.debtLeftOn),
                    principal_minor=None if body.principal is None else to_minor(body.principal),
                    interest_rate=body.interestRate, sub_items=parts,
-                   late_fee_minor=None if body.lateFee is None else to_minor(body.lateFee), late_rate_day=body.lateRateDay)
+                   late_fee_minor=None if body.lateFee is None else to_minor(body.lateFee), late_rate_day=body.lateRateDay, limit_level=body.limitLevel)
     if parts:
         o.amount_minor = sum(i["amount_minor"] for i in parts)
     _tidy_debt(o)
@@ -344,6 +346,8 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.late_fee_minor = None if body.lateFee is None else to_minor(body.lateFee)
     if "lateRateDay" in sent:
         o.late_rate_day = body.lateRateDay
+    if "limitLevel" in sent:
+        o.limit_level = body.limitLevel
     if sent & {"kind", "debtLeft", "debtLeftOn", "principal", "interestRate", "lateFee", "lateRateDay"}:
         _tidy_debt(o)
     _apply_decision(o, body)
@@ -579,7 +583,7 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
             return to_major(sum(pm.ob_minor(db, o, key) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
-                                 regular=by(("rent", "utility", "subscription", "tax", "education", "savings"))))
+                                 regular=by(("rent", "utility", "subscription", "tax", "education", "savings", "alimony", "private"))))
     return ObligationsCalendarOut(months=out, income=_monthly_income(db, u))
 
 

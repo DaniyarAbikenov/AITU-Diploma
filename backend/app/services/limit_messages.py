@@ -1,6 +1,6 @@
 """What the limit says (layer 3 of research/safe-limit/spec-v2.md): one message with one next step.
 
-The words are in limit_messages.json, in the order of importance: the first message whose tag is set, whose mode is the
+The words are in limit_messages.json, in the order of importance (what lowered the figure comes before what only comments on it): the first message whose tag is set, whose mode is the
 current one and whose every {figure} is known is shown. A figure comes from `facts`; nothing here changes the limit and no
 model writes the text. No legal advice, no products, no judgement (tests/test_limit_messages.py keeps the list)."""
 import json

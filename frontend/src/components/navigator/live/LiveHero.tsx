@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { q } from "@/api/client";
+import { api, q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDayShort } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
@@ -15,6 +15,8 @@ import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { incomeStatus } from "./income-status";
 import { PaydayPlanButton } from "./PaydayPlan";
 import { Missing } from "./common";
+import { FormError } from "./forms";
+import { useWrite } from "./hooks";
 import { NumberRef } from "../explain/NumberRef";
 import { SpendStrategy } from "./SpendStrategy";
 import { SPEND_STRATEGY_ENABLED } from "@/lib/spend-strategy";
@@ -30,6 +32,10 @@ export function LiveHero(props: LiveProps) {
   const { data, isPending, error } = useQuery(q.moneyPlan);
   const [confirming, setConfirming] = useState(false);
   const [morePayments, setMorePayments] = useState(false);
+  const windfall = useWrite(
+    (v: { id: string; include: boolean }) => api.setWindfall(v.id, v.include),
+    () => props.notify(ru.crud.saved),
+  );
   const p = data?.plan;
   const title = t.title;
   if (!data || !p)
@@ -164,6 +170,14 @@ export function LiveHero(props: LiveProps) {
                   close();
                   go("profile", { section: "finance", focus: "accounts" });
                 }}
+                onSplit={
+                  p.windfall?.include
+                    ? () => {
+                        close();
+                        windfall.mutate({ id: p.windfall!.id, include: false });
+                      }
+                    : undefined
+                }
               />
             )}
           >
@@ -204,6 +218,19 @@ export function LiveHero(props: LiveProps) {
                 {message.action.label}
               </button>
             )}
+            {message.tag === "windfall" && p.windfall && (
+              <button
+                type="button"
+                className="nav-text-button"
+                disabled={windfall.isPending}
+                onClick={() =>
+                  windfall.mutate({ id: p.windfall!.id, include: !p.windfall!.include })
+                }
+              >
+                {p.windfall.include ? f.windfallPart : f.windfallAll}
+              </button>
+            )}
+            <FormError error={windfall.error} />
             {message.disclaimer && <small className="nav-small">{message.disclaimer}</small>}
           </>
         )

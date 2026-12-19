@@ -54,6 +54,7 @@ class UserOut(BaseModel):
     plannedIncome: int | float | None = None
     essentialExpenses: int | float | None = None
     workHours: int | None = None
+    dependents: int | None = None  # people the user supports
     role: str = "user"
     mustChangePassword: bool = False
     consentAt: str | None = None
@@ -94,6 +95,7 @@ class ProfilePatch(InModel):
     plannedIncome: float | None = Field(default=None, ge=0, le=1e12)
     essentialExpenses: float | None = Field(default=None, ge=0, le=1e12)
     workHours: int | None = Field(default=None, ge=1, le=744)
+    dependents: int | None = Field(default=None, ge=0, le=20)
     tourDone: Literal[True] | None = None  # only ever set: replaying the tour changes nothing on the server
     phone: str | None = Field(default=None, max_length=32)
     language: Literal["ru", "kk", "en"] | None = None
@@ -253,6 +255,8 @@ class AccountOut(BaseModel):
     frozenKzt: int | float | None = None
     availableKzt: int | float | None = None
     interestRate: float | None = None
+    creditLimit: int | float | None = None  # the bank's limit inside the balance, in the account currency
+    creditDebt: int | float | None = None  # what of that limit is used now
     earlyWithdrawal: Early | None = None
     numberMask: str | None = None  # last digits of the card/account number from statements
 
@@ -265,6 +269,7 @@ class AccountIn(InModel):
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
+    creditLimit: float | None = Field(default=None, gt=0, le=1e12)
     earlyWithdrawal: Early | None = None
     balance: float | None = Field(default=None, ge=-1e12, le=1e12)
     balanceAsOf: IsoDate | None = None
@@ -283,6 +288,7 @@ class AccountPatch(InModel):
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
+    creditLimit: float | None = Field(default=None, gt=0, le=1e12)
     earlyWithdrawal: Early | None = None
 
 
@@ -383,6 +389,7 @@ class TransactionOut(BaseModel):
     source: Literal["import", "manual"] = "import"
     note: str | None = None
     voided: bool = False
+    unplanned: bool = False  # a one-off expense: not a habit
     transferGroup: str | None = None
     counterAccountId: str | None = None  # the account on the other side of the transfer, when it is known
     obligationId: str | None = None  # the payment this operation is linked to by a mask
@@ -416,6 +423,7 @@ class TransactionIn(InModel):
     category: str | None = None
     kind: TxKind | None = None
     note: str | None = Field(default=None, max_length=200)
+    unplanned: bool = False
 
 
 class TxKindIn(InModel):
@@ -432,6 +440,7 @@ class RecategorizeIn(InModel):
     amount: float | None = Field(default=None, ge=-1e12, le=1e12)
     merchant: str | None = Field(default=None, min_length=1, max_length=200)
     note: str | None = Field(default=None, max_length=200)
+    unplanned: bool | None = None
 
 
 class BulkCategorizeIn(InModel):
@@ -950,7 +959,8 @@ class SubItemIn(InModel):
 
 
 # savings: a monthly top-up of the user's own savings account (a housing savings deposit), not a debt
-ObligationKind = Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education", "savings"]
+ObligationKind = Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education", "savings",
+                         "alimony", "private"]  # private: a debt to a person without a schedule, paid by choice
 
 
 class SubcategoryOut(BaseModel):
@@ -982,6 +992,7 @@ class ObligationOut(BaseModel):
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     lateFee: int | float | None = None  # loans: fixed fine for a missed payment; None = not stated
     lateRateDay: float | None = None  # loans: penalty, % of the payment per day overdue; None = not stated
+    limitLevel: int | None = None  # the user's own place when the money does not cover all; None = by its kind
     subItems: list[SubcategoryOut] | None = None  # utilities: the parts the amount is the sum of
     currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
     rate: float = 1  # tenge per unit of that currency today; rule and paid/left-by-month figures are already in tenge
@@ -1017,6 +1028,7 @@ class ObligationIn(InModel):
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
     currency: Currency = "KZT"
     season: Season | None = None
+    limitLevel: int | None = Field(default=None, ge=1, le=5)
 
 
 class ObligationPatch(InModel):
@@ -1037,6 +1049,7 @@ class ObligationPatch(InModel):
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     currency: Currency | None = None
     season: Season | None = None
+    limitLevel: int | None = Field(default=None, ge=1, le=5)
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -1271,7 +1284,7 @@ class IncomeReceiptOut(BaseModel):
     period: str  # the payout date it answers
 
 
-IncomeKind = Literal["salary", "family_help", "rental", "other"]
+IncomeKind = Literal["salary", "family_help", "rental", "alimony", "other"]
 
 
 class IncomeSourceOut(BaseModel):

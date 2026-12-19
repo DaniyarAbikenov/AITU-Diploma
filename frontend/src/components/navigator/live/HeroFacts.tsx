@@ -13,7 +13,15 @@ const t = ru.plan.hero;
 type Plan = NonNullable<MoneyPlan["plan"]>;
 
 /** What lies behind «на счетах»: the accounts of the limit with their available money. */
-export function AccountsFact({ data, onOpen }: { data: MoneyPlan; onOpen: () => void }) {
+export function AccountsFact({
+  data,
+  onOpen,
+  onSplit,
+}: {
+  data: MoneyPlan;
+  onOpen: () => void;
+  /** a one-off income is whole in the limit: keep a part aside again */ onSplit?: () => void;
+}) {
   return (
     <>
       <FactRows
@@ -28,6 +36,11 @@ export function AccountsFact({ data, onOpen }: { data: MoneyPlan; onOpen: () => 
         ]}
       />
       <p className="nav-small">{t.notIncluded}</p>
+      {onSplit && (
+        <button type="button" className="nav-text-button" onClick={onSplit}>
+          {t.windfallBack}
+        </button>
+      )}
       <button type="button" className="nav-text-button" onClick={onOpen}>
         {t.openAccounts}
       </button>
@@ -67,6 +80,11 @@ export function PaymentsFact({
   return (
     <>
       {p.tags.includes("currency") && <p className="nav-small">{t.currency}</p>}
+      {!!p.skipped?.length && (
+        <p className="nav-small">
+          {t.skipped(p.skipped.map((x) => `${x.name}, ${money(x.amount)}`).join("; "))}
+        </p>
+      )}
       {p.mode !== "normal" && <PaymentOrder p={p} />}
       {p.mode !== "normal" && p.paymentOrder.length ? null : inside.length ? (
         <FactRows
@@ -147,6 +165,7 @@ export function NeedsFact({ data, p, onOpen }: { data: MoneyPlan; p: Plan; onOpe
           ]}
         />
       )}
+      {!!p.dependents && <p className="nav-small">{t.dependents(p.dependents)}</p>}
       <button type="button" className="nav-text-button" onClick={onOpen}>
         {data.needs.length ? t.editNeeds : ru.plan.addNeeds}
       </button>

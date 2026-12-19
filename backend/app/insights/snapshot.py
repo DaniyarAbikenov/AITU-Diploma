@@ -142,9 +142,20 @@ class Snapshot:
     def pay_days(self) -> list[int]:
         """The days of the confirmed payouts whose next date brings money (not ended, not a month off)."""
         start = self.as_of + timedelta(days=1)
-        late = {i.id for i, _ in self.late_incomes}  # it did not come last time: not waited for until the user says
-        return [i.day_of_month for i in self.confirmed_incomes if i.id not in late
-                and i.pays_in(month_key(sts_svc.next_monthly(start, i.day_of_month)))]
+        return [i.day_of_month for i in self.counted_incomes if i.pays_in(month_key(sts_svc.next_monthly(start, i.day_of_month)))]
+
+    @cached_property
+    def counted_incomes(self) -> list[IncomeSource]:
+        """The confirmed payouts the limit waits for: without one that did not come last time (until the user says) and
+        without alimony that did not come two months in a row."""
+        out = {i.id for i, _ in self.late_incomes} | {i.id for i in self.unproven_alimony}
+        return [i for i in self.confirmed_incomes if i.id not in out]
+
+    @cached_property
+    def unproven_alimony(self) -> list[IncomeSource]:
+        from app.services import money_plan
+
+        return money_plan.unproven_alimony(self) if self.confirmed_incomes else []
 
     @cached_property
     def late_incomes(self) -> list[tuple]:
@@ -346,7 +357,8 @@ class Snapshot:
     def total_minor(self) -> int | None:
         """All money on usable accounts in tenge, frozen deposits included; None when there is no usable account."""
         accs = self.usable_accounts
-        return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in accs) if accs else None
+        return sum(to_minor(self.account_views[a.id].currentBalanceKzt) - self.kzt_minor(a.credit_limit_minor or 0, a.currency)
+                   for a in accs) if accs else None
 
     @cached_property
     def on_goal_accounts_minor(self) -> int:
@@ -445,7 +457,7 @@ class Snapshot:
                 + self.sinking_reserve_minor + self.earmarked_liquid_minor)
 
     def protected_items(self) -> list[tuple[str, int]]:
-        """What `protected_minor` is made of, by name; the amounts add up to it."""
+        """What `protected_minor` is made of, by name, and the waiting part of a windfall: adds up to `limit_held_minor`."""
         out = [("Неприкосновенный остаток", int(self.th.bufferMinor))]
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
@@ -457,7 +469,26 @@ class Snapshot:
         liquid = {a.id for a in self.usable_accounts if acc_svc.is_liquid(a, self.goal_account_ids)}
         out += [(f"Отложено под «{names.get(e.planned_id, e.name)}»", e.amount_minor)
                 for e in self.earmarks if e.account_id in liquid]
+        if self.windfall_held_minor:
+            out.append(("Из разовой суммы, до вашего решения", self.windfall_held_minor))
         return [(name, amount) for name, amount in out if amount]
+
+    @cached_property
+    def windfall(self) -> tuple | None:
+        """A big one-off income of the last month and the part of it the limit holds back (services/limit_inputs)."""
+        from app.services import limit_inputs
+
+        return limit_inputs.windfall(self)
+
+    @property
+    def windfall_held_minor(self) -> int:
+        return self.windfall[1] if self.windfall else 0
+
+    @property
+    def limit_held_minor(self) -> int:
+        """What the daily limit leaves out of the spendable money: the money set aside and the waiting part of a windfall.
+        Only the limit: the radar and «Предлагаем отложить» see that part as free money."""
+        return self.protected_minor + self.windfall_held_minor
 
     @cached_property
     def sinking_funds(self) -> list[sinking.Fund]:
@@ -516,12 +547,15 @@ class Snapshot:
             g["output"] = to_major(st.safe_daily_minor)
         return st
 
-    def _sts(self) -> sts_svc.SafeToSpend:
+    def _sts(self, without_minor: int | None = None) -> sts_svc.SafeToSpend:
+        """without_minor: the limit as if this money had not come (limit_inputs.windfall asks it); None = the real one."""
         from app.services import limit_inputs
 
-        return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
+        held = self.limit_held_minor if without_minor is None else self.protected_minor + without_minor
+        return sts_svc.compute(self.as_of, self.liquid_minor - held,
                                self.pay_days, self.sts_monthly(), self.sts_one_off(), self.limit_need_on,
-                               self.settled_payouts, no_income_days=self.no_income_days, levels=limit_inputs.levels(self))
+                               self.settled_payouts, no_income_days=self.no_income_days, levels=limit_inputs.levels(self),
+                               flexible=limit_inputs.flexible(self))
 
     @property
     def limit_daily_minor(self) -> int | None:
@@ -576,7 +610,7 @@ class Snapshot:
                                                "confirmed" if p.ref.startswith("ob_") else "manual") for p in st.payments})
         calclog.step("needs_total", to_major(st.needs_minor))
         calclog.step("due_by_day", [to_major(x) for x in st.due], note="всё, что наступает в каждый день горизонта")
-        tight = sts_svc.tightest_day(self.liquid_minor - self.protected_minor, st.due)
+        tight = sts_svc.tightest_day(self.liquid_minor - self.limit_held_minor, st.due)
         if tight is not None:
             i, left = tight
             calclog.step("tightest_day", {"date": self.as_of + timedelta(days=i), "day": i + 1, "left": to_major(left),
