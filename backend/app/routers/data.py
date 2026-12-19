@@ -1,4 +1,5 @@
 import re
+import time
 import uuid
 from datetime import date, timedelta
 
@@ -7,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, object_session
 from starlette.datastructures import UploadFile
 
+from app.core import logs
 from app.core.config import as_of, demo_allowed
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -16,6 +18,7 @@ from app.core.ratelimit import hit
 from app.core.security import current_user
 from app.models import (
     Account,
+    StatementLink,
     AccountCheckpoint,
     Category,
     Goal,
@@ -34,6 +37,8 @@ from app.parsers import sandbox, synthetic
 from app.schemas import (
     TxTotalsOut,
     AccountCoverageOut,
+    StatementLinkIn,
+    StatementLinkOut,
     AccountDeleteOut,
     AccountIn,
     AccountOut,
@@ -71,7 +76,7 @@ from app.schemas import (
     TxKindIn,
 )
 from app.services import subcategories
-from app.services import account_delete, analytics, coverage, debt_certificate, import_undo, imports, matching, merchant_hints, regular_topup
+from app.services import account_delete, analytics, coverage, debt_certificate, import_undo, imports, matching, merchant_hints, regular_topup, statement_links
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -780,10 +785,53 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
         operations=len(parsed.rows),
         openingBalance=None if parsed.opening_balance_minor is None else to_major(parsed.opening_balance_minor),
         closingBalance=None if parsed.closing_balance_minor is None else to_major(parsed.closing_balance_minor),
-        suggestedAccountId=str(acc.id) if acc else None, matchedBy=how, needsChoice=how != "number",
+        suggestedAccountId=str(acc.id) if acc else None, matchedBy=how,
+        needsChoice=how not in ("number", "saved"),
         accounts=[ImportAccountOption(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency,
                                       numberMask=a.number_mask) for a in own],
         warnings=parsed.warnings)
+
+
+def _link_out(db: Session, link: StatementLink) -> StatementLinkOut:
+    acc = db.get(Account, link.account_id)
+    bank, _, rest = link.statement_key.partition("|")
+    return StatementLinkOut(id=str(link.id), bank=bank, label=rest.removeprefix("name:"), currency=link.currency or None,
+                            accountId=str(acc.id), accountName=acc.name)
+
+
+def _own_link(db: Session, u: User, link_id: int) -> StatementLink:
+    link = db.get(StatementLink, link_id)
+    if not link or link.user_id != u.id:
+        raise ApiError(404, "Привязка не найдена")
+    return link
+
+
+@router.get("/imports/links", response_model=list[StatementLinkOut], dependencies=[Depends(gate("imports"))])
+def list_statement_links(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The accounts the person chose by hand for a statement: later statements with the same card go there alone."""
+    rows = db.scalars(select(StatementLink).where(StatementLink.user_id == u.id).order_by(StatementLink.id)).all()
+    return [_link_out(db, link) for link in rows if db.get(Account, link.account_id)]
+
+
+@router.patch("/imports/links/{link_id}", response_model=StatementLinkOut, dependencies=[Depends(gate("imports"))])
+def change_statement_link(link_id: PathId, body: StatementLinkIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    link = _own_link(db, u, link_id)
+    acc = _own_account(db, u, n) if (n := parse_id(body.accountId)) else None
+    if acc is None:
+        raise ApiError(404, "Счёт не найден")
+    if link.currency and acc.currency != link.currency:
+        raise ApiError(422, "Счёт в другой валюте, чем выписка")
+    link.account_id = acc.id
+    db.commit()
+    return _link_out(db, link)
+
+
+@router.delete("/imports/links/{link_id}", response_model=Ok, dependencies=[Depends(gate("imports"))])
+def reset_statement_link(link_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Forget the answer: the next statement is matched by its number again, or asks."""
+    db.delete(_own_link(db, u, link_id))
+    db.commit()
+    return Ok()
 
 
 @router.post("/accounts/{account_id}/move-operations", response_model=Ok)
@@ -805,6 +853,7 @@ def move_operations(account_id: PathId, body: MoveOperationsIn, u: User = Depend
         _audit(db, t, "update", before)
     for b in db.scalars(select(ImportBatch).where(ImportBatch.user_id == u.id, ImportBatch.account_id == src.id)):
         b.account_id = dst.id
+    statement_links.retarget(db, src.id, dst.id)
     if src.statement_key and dst.statement_key is None:
         dst.statement_key, dst.number_mask = src.statement_key, src.number_mask
         src.statement_key, src.number_mask = None, None
@@ -865,10 +914,14 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
         parsed, form = await _parse_upload(request, db, u)
         if parsed.contracts:
             raise ApiError(422, "Это справка о задолженности, а не выписка: проверьте остатки и подтвердите их")
+        began = time.perf_counter()
         try:
             batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
         except LookupError as e:
+            logs.event("import_failed", reason="account_not_found")
             raise ApiError(404, str(e)) from None
+        logs.event("import_done", bank=batch.bank, count=batch.parsed, skipped=batch.skipped, duplicates=batch.duplicates,
+                   review=batch.needs_review, duration_ms=round((time.perf_counter() - began) * 1000))
         return report(batch, parsed.warnings, db, parsed.notes)
     if not demo_allowed():  # the JSON form generates made-up operations: never in production
         raise ApiError(404, "Не найдено")

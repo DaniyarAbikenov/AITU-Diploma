@@ -9,6 +9,7 @@ from fastapi import Request
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core import logs
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.models import RateCounter
@@ -52,6 +53,7 @@ def hit(db: Session, limits: list[tuple[int, tuple[str, ...]]]) -> None:
         db.flush()
     db.commit()
     if retry:
+        logs.event("rate_limited", reason=str(limits[0][1][0]))
         raise ApiError(429, "Слишком много попыток. Попробуйте позже.", headers={"Retry-After": str(retry)})
 
 

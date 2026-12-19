@@ -47,6 +47,8 @@ class User(Base):
     work_hours_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # people the user supports; the daily limit reads it only while there is no spending history (services/limit_inputs)
     dependents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    index_payments: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # forecast: payments (not loans) grow by official inflation
+    index_income: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # forecast: incomes grow by official inflation
     # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
@@ -107,6 +109,21 @@ class Account(Base):
     # the account (Goal.account_id); see services/accounts.py. The old flag «для целей» (column accounts.for_goals)
     # is gone from the model; an old database keeps the column, `core/migrate.retire_for_goals` turns its marks into
     # the type or the goal link once.
+
+
+class StatementLink(Base):
+    """The person's own answer to «which account does this statement go to»: the key of a statement (bank and last digits
+    of the card, or the header name; never a full number) -> one of their accounts. Kept per user and currency. It wins
+    over the automatic match, so one answer is enough for every later statement of the same card."""
+    __tablename__ = "statement_links"
+    __table_args__ = (UniqueConstraint("user_id", "statement_key", "currency", name="uq_statement_link"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    statement_key: Mapped[str] = mapped_column(String(160))
+    currency: Mapped[str] = mapped_column(String(3), default="")
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    batch_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the import that made it: undoing it takes it back
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class AuthSession(Base):
@@ -311,6 +328,18 @@ class MerchantRegistry(Base):
     category_id: Mapped[str] = mapped_column(String(40), primary_key=True)
     weight_milli: Mapped[int] = mapped_column(Integer)
     voters: Mapped[int] = mapped_column(Integer)
+
+
+class MerchantAdminRule(Base):
+    """The administrator's decision for a merchant of the shared registry: the default category (decision "set") or
+    "the default is right" (decision "keep", category_id = the default then). Shared like the registry: no person, amount
+    or date (services/merchant_hints.py, routers/merchant_defaults.py)."""
+    __tablename__ = "merchant_admin_rules"
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    category_id: Mapped[str] = mapped_column(String(40))
+    decision: Mapped[str] = mapped_column(String(8), default="set")  # set | keep
+    decided_by: Mapped[int | None] = mapped_column(Integer, nullable=True)  # administrator id, no FK: never blocks erasure
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class MerchantHintDismissal(Base):

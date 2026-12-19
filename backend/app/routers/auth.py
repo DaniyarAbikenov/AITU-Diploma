@@ -12,6 +12,7 @@ from app.core.config import RESERVED_EMAILS, demo_account_off, pinned_today, set
 from app.core.db import Base, get_db
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
+from app.core import logs
 from app.core.ratelimit import clear, client_ip, hit
 from app.core.security import (
     BACK_COOKIE,
@@ -77,6 +78,7 @@ from app.models import (AssistantEvent, AssistantMessage, Challenge, EmailOutbox
     ResilienceSnapshot,
     SavedScenario,
     SavingsMask,
+    StatementLink,
     Transaction,
     TransactionEdit,
     TransferRequest,
@@ -99,7 +101,7 @@ def user_out(db: Session, u: User) -> UserOut:
     return UserOut(id=str(u.id), email=u.email, name=u.name, city=u.city, timezone=u.timezone or "Asia/Almaty",
                    pinnedToday=p.isoformat() if (p := pinned_today(u)) else None,
                    plannedIncome=_major(basis.income(snap)["valueMinor"]), essentialExpenses=_major(snap.essential_minor),
-                   workHours=u.work_hours_month, dependents=u.dependents, role=u.role, mustChangePassword=bool(u.must_change_password),
+                   workHours=u.work_hours_month, dependents=u.dependents, indexPayments=bool(u.index_payments), indexIncome=bool(u.index_income), role=u.role, mustChangePassword=bool(u.must_change_password),
                    consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version,
                    tourDone=u.tour_seen_at is not None, shareCategoryVotes=bool(u.share_category_votes),
                    phone=u.phone, language=u.language or "ru", avatar=u.avatar)
@@ -142,9 +144,12 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
         if u:
             db.add(AuditLog(actor_id=None, actor_role="anonymous", action="login_failed", subject_id=u.id))
             db.commit()
+        logs.event("login_failed", reason="inactive" if u and ok else "bad_credentials" if u else "unknown_email")
         raise ApiError(401, "Неверный email или пароль")
     clear(db, "login", email, ip)
     request.state.actor = {"id": u.id, "role": u.role}
+    logs.user_id.set(u.id)
+    logs.event("login", actor_role=u.role)
     return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=user_out(db, u), onboarded=onboarded(db, u))
 
 
@@ -288,6 +293,9 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
         u.work_hours_month = body.workHours
     if "dependents" in sent:
         u.dependents = body.dependents
+    for field, attr in (("indexPayments", "index_payments"), ("indexIncome", "index_income")):
+        if field in sent:
+            setattr(u, attr, bool(getattr(body, field)))
     if "phone" in sent:
         phone = (body.phone or "").strip()
         if phone and not re.fullmatch(r"\+?[0-9 ()\-]{6,24}", phone):
@@ -314,7 +322,7 @@ def _erase(db: Session, u: User) -> None:
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, Goal, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
-                  AccountCheckpoint, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
+                  AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
                   AssistantMessage, AssistantEvent, StoryView, EmailOutbox):

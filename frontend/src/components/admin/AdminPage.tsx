@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth";
 import { ErrorsTab } from "./ErrorsTab";
 import { FeaturesTab } from "./FeaturesTab";
 import { MailTab } from "./MailTab";
+import { MerchantDefaultsTab } from "./MerchantDefaultsTab";
 import { Monitor } from "./Monitor";
 import { UserCardPanel } from "./UserCardPanel";
 import "./admin.css";
@@ -19,6 +20,7 @@ const t = rolesRu.admin;
 const TABS = [
   "users",
   "features",
+  "merchants",
   "monitor",
   "errors",
   "mail",
@@ -64,6 +66,7 @@ export function AdminPage() {
       {tab === "monitor" && role === "admin" && <Monitor />}
       {tab === "errors" && role === "admin" && <ErrorsTab />}
       {tab === "features" && role === "admin" && <FeaturesTab />}
+      {tab === "merchants" && role === "admin" && <MerchantDefaultsTab />}
       {tab === "mail" && role === "admin" && <MailTab />}
       {tab === "vars" && role === "admin" && <Variables />}
       {tab === "scenarios" && role === "admin" && <Scenarios />}

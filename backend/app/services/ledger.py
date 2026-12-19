@@ -108,6 +108,9 @@ class Context:
     spend_model: str = spend_models.DEFAULT  # the everyday-spending method (engine/spend_models.py)
     recurring: list = field(default_factory=list)  # regular payments outside the plan with their days (engine/recurring.py)
     macro: object | None = None  # published inflation and dollar rate for the spending methods (engine/external.py)
+    index_payments: float = 0.0  # annual % the plan's payments (not loans) grow by in the forecast, 0 = off (task 5.3)
+    index_income: float = 0.0  # the same for the income sources
+    macro_used: object | None = None  # what the macro feed gave and what it left out (services/macro_feed.py)
     unpriced: int = 0  # operations in a currency without any rate: not in `txs` (unknown in tenge, not 0)
     calibrate: bool = True  # widen and centre the bands by the backtest's factors (engine/calibration.py)
 
@@ -211,6 +214,16 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
         txs=txs, cat_names=categories.names(db, user.id), cat_fx={c.id: c.fx_sensitivity for c in cats},
         cpi_now=cpi.value if cpi else 9.0, payouts=payouts, unpriced=unpriced,
     )
+    from app.services import macro_feed
+
+    macro, ctx.macro_used = macro_feed.prepare(db, as_of)
+    if (u_pay := bool(getattr(user, "index_payments", False))) or getattr(user, "index_income", False):
+        rate = ctx.macro_used.cpi if ctx.macro_used and ctx.macro_used.cpi_used else None  # fresh official figure only
+        if rate is not None:
+            ctx.index_payments, ctx.index_income = (rate if u_pay else 0.0), (rate if user.index_income else 0.0)
+            ctx.macro_used.index_rate = rate
+    if macro is not None:  # switched on and fresh: inflation and the dollar move the level of everyday spending
+        ctx.macro, ctx.spend_model = macro, "ext_both"
     _fill_variable_spend(ctx)
     ctx.uncovered_fixed = uncovered_fixed(ctx)
     if DATED_EXTRAS:

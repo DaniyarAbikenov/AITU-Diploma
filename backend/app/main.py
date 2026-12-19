@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import date, datetime, timezone
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -31,6 +32,7 @@ from app.routers import (
     finance,
     hidden,
     macro,
+    merchant_defaults,
     money_plan,
     savings_start as savings_start_router,
     stories,
@@ -47,10 +49,12 @@ from app.routers import (
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
+from app.services import admin_bootstrap, gap_radar, key_rate, labor_stats, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
 from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
+
+from app.core import logs
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)
@@ -59,7 +63,24 @@ log = logging.getLogger(__name__)
 def _refresh_rates() -> None:
     with SessionLocal() as db:
         rate = nbk.refresh(db)
+    logs.event("job_rates", job="nbk_rates", ok=True)
     log.info("USD/KZT from nationalbank.kz: %s", rate)
+    _refresh_key_rate()
+
+
+def _refresh_key_rate() -> None:
+    """The base rate changes a few times a year: the page is read once a day, a failure keeps the stored decisions."""
+    try:
+        with SessionLocal() as db:
+            if key_rate.sysvars.get(db, "rate.checked") == date.today().isoformat():
+                return
+            d = key_rate.refresh(db)
+        logs.event("job_rates", job="key_rate", ok=True)
+        log.info("base rate from nationalbank.kz: %s from %s", d.rate, d.on)
+    except Exception:  # noqa: BLE001 (a page change must not stop the dollar rate; the stored decisions stay)
+        key_rate.last_run.update(at=datetime.now(timezone.utc), ok=False)
+        logs.event("job_rates", job="key_rate", ok=False)
+        log.exception("base rate refresh from nationalbank.kz failed")
 
 
 async def _rates_loop() -> None:
@@ -71,10 +92,22 @@ async def _rates_loop() -> None:
         await asyncio.sleep(settings.nbk_rates_interval)
 
 
+def _refresh_labor() -> None:
+    try:
+        with SessionLocal() as db:
+            labor_stats.load(db)
+        logs.event("job_prices", job="labor", ok=True)
+    except Exception:  # noqa: BLE001 (a page change keeps the previous numbers)
+        logs.event("job_prices", job="labor", ok=False)
+        log.exception("labour stats refresh from stat.gov.kz failed")
+
+
 def _refresh_prices() -> None:
+    _refresh_labor()
     with SessionLocal() as db:
         for name, (ok, message) in price_stats.refresh(db).items():
             log.log(logging.INFO if ok else logging.ERROR, "prices from stat.gov.kz, %s: %s", name, message)
+            logs.event("job_prices", job=f"prices:{name}", ok=bool(ok))
 
 
 async def _prices_loop() -> None:
@@ -89,6 +122,7 @@ async def _prices_loop() -> None:
 def _remind() -> None:
     with SessionLocal() as db:
         push.remind(db)
+    logs.event("job_reminders", job="push_reminders", ok=True)
 
 
 async def _reminders_loop() -> None:
@@ -122,11 +156,13 @@ async def _mail_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    logs.configure(settings.production)
     check_settings()
     monitoring.init()
     with startup_lock():
         _prepare_database()
     leader = become_leader()  # periodic jobs run in one worker only
+    log.info("started: production=%s leader=%s", settings.production, leader)
     tasks = [asyncio.create_task(loop()) for enabled, loop in
              ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
               (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop)) if enabled and leader]
@@ -156,6 +192,7 @@ def _prepare_database() -> None:
         catalog_loader.load_at_startup(db)
         spend_strategy.ensure_variables(db)  # strategy.* defaults, visible in /admin (SoT-015)
         limit_inputs.ensure_variables(db)  # limit.*, income.grace_days, fx.buffer: the inputs of the daily limit
+        macro_feed.ensure_variables(db)  # macro.*: the forecast's use of inflation and the dollar rate
         gap_radar.ensure_variables(db)  # radar.* thresholds of a gap's depth, visible in /admin
         subcategories_svc.ensure_variables(db)  # sub.* weights and thresholds of the breakdown, visible in /admin
         nudges.ensure_variables(db)  # nudge.*, payday.*: thresholds of the proactive savings
@@ -180,7 +217,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router, features.router):
+for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router, features.router, merchant_defaults.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

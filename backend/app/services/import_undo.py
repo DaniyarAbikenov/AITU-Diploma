@@ -39,7 +39,7 @@ from app.models import (
     TransactionEdit,
     User,
 )
-from app.services import account_delete, matching, savings
+from app.services import account_delete, matching, savings, statement_links
 from app.services import goals as goals_svc
 
 
@@ -178,6 +178,7 @@ def undo(db: Session, u: User, b: ImportBatch, confirm: int | None) -> Impact:
     later = acc is not None and db.scalar(select(ImportBatch.id).where(
         ImportBatch.account_id == acc.id, ImportBatch.id > b.id).limit(1)) is not None
     bank = b.bank
+    statement_links.drop_for_batch(db, u, b.id)  # the answer given with this upload was a mistake, or is gone with it
     db.delete(b)
     db.flush()
     if acc is not None:

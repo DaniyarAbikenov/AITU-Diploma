@@ -55,6 +55,8 @@ class UserOut(BaseModel):
     essentialExpenses: int | float | None = None
     workHours: int | None = None
     dependents: int | None = None  # people the user supports
+    indexPayments: bool = False
+    indexIncome: bool = False
     role: str = "user"
     mustChangePassword: bool = False
     consentAt: str | None = None
@@ -96,6 +98,8 @@ class ProfilePatch(InModel):
     essentialExpenses: float | None = Field(default=None, ge=0, le=1e12)
     workHours: int | None = Field(default=None, ge=1, le=744)
     dependents: int | None = Field(default=None, ge=0, le=20)
+    indexPayments: bool | None = None  # forecast: payments (not loans) grow by official inflation; off by default
+    indexIncome: bool | None = None
     tourDone: Literal[True] | None = None  # only ever set: replaying the tour changes nothing on the server
     phone: str | None = Field(default=None, max_length=32)
     language: Literal["ru", "kk", "en"] | None = None
@@ -616,12 +620,26 @@ class ImportPreviewOut(BaseModel):
     openingBalance: int | float | None = None
     closingBalance: int | float | None = None
     suggestedAccountId: str | None = None
-    matchedBy: Literal["number", "name"] | None = None
+    matchedBy: Literal["number", "name", "saved"] | None = None
     # true when the account could not be identified by number: the user must pick an account or "new"
     needsChoice: bool
     accounts: list[ImportAccountOption]
     warnings: list[str] = []
     certificate: "CertificateOut | None" = None  # a debt certificate instead of a statement: POST /loans/certificate
+
+
+class StatementLinkOut(BaseModel):
+    """A remembered answer: statements with this key go to this account."""
+    id: str
+    bank: str
+    label: str  # "*1234" or the name from the statement header
+    currency: str | None = None
+    accountId: str
+    accountName: str
+
+
+class StatementLinkIn(InModel):
+    accountId: str
 
 
 class MoveOperationsIn(InModel):
@@ -787,6 +805,20 @@ class PlanSummaryOut(BaseModel):
     dti: float | None = None
 
 
+class MacroUseOut(BaseModel):
+    """Which official facts the forecast's spending level took (services/macro_feed.py) and why one was left out."""
+    enabled: bool
+    cpiUsed: bool
+    fxUsed: bool
+    cpiMonth: str | None = None
+    cpiPublished: str | None = None
+    cpi: float | None = None  # headline inflation, % to a year ago
+    fxDate: str | None = None
+    fx: float | None = None  # tenge per dollar
+    indexRate: float | None = None  # annual % the plan's payments and incomes were indexed by (the user's switch)
+    reasons: list[str] = []
+
+
 class BalanceForecastOut(BaseModel):
     as_of: str
     model_version: str
@@ -803,6 +835,7 @@ class BalanceForecastOut(BaseModel):
     shortHistory: bool = False  # spending from history shorter than 30 days: a rough forecast, bands hold less often
     historyRiskDays: list[RiskDay] | None = None  # risk days at the pace of the last months
     summary: PlanSummaryOut | None = None
+    macro: MacroUseOut | None = None
 
 
 class InsightOut(BaseModel):
@@ -1425,11 +1458,23 @@ class Shock(InModel):
     value: float = Field(ge=0, le=100)
 
 
+class ReferenceNumberOut(BaseModel):
+    """A published number shown beside a scenario: what it is, the period, where it comes from (never an input)."""
+    label: str
+    value: str
+    period: str
+    source: str
+    url: str
+    old: bool = False
+    note: str
+
+
 class ScenarioPresetOut(BaseModel):
     id: str
     name: str
     description: str
     shocks: list[Shock]
+    reference: list[ReferenceNumberOut] = []  # published numbers beside the scenario (labour market for loss of work)
 
 
 class ScenarioRunIn(InModel):

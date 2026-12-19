@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Category, CityPrice, MacroSeries
+from app.services import key_rate
 from app.services.ledger import Context
 
 
@@ -51,11 +52,20 @@ def overview(db: Session, ctx: Context) -> list[dict]:
         out.append({"code": "cpi", "name": "Инфляция, год к году", "value": f"{_ru(cpi[-1])}%", "change": f"{_sign(d)} п.п.",
                     "trend": _trend(d), "series": cpi,
                     "why": "Средний рост цен по стране. Ваша личная инфляция отличается: смотрите блок ниже."})
-    if rate:
+    now = key_rate.current(db, ctx.as_of)
+    if rate or now:
         d = rate[-1] - rate[-2] if len(rate) > 1 else 0.0
-        out.append({"code": "rate", "name": "Базовая ставка НБРК", "value": f"{_ru(rate[-1], 2)}%",
-                    "change": "без изменений" if d == 0 else f"{_sign(d, 2)} п.п.", "trend": _trend(d), "series": rate,
-                    "why": "От неё зависят ставки по депозитам и новым кредитам. Сравните доходность депозита с инфляцией."})
+        value = now["value"] if now else rate[-1]
+        change = "без изменений" if d == 0 else f"{_sign(d, 2)} п.п."
+        if now:  # the decision itself and its date, never a figure without them
+            when = date.fromisoformat(now["asOf"]).strftime("%d.%m.%Y")
+            change = f"решение от {when}" + (", введено вручную" if now["source"] == "manual" else ", данные могли устареть" if now["stale"] else "")
+        why = "От неё зависят ставки по депозитам и новым кредитам. Сравните доходность депозита с инфляцией."
+        if cpi:
+            gap = key_rate.real_rate(value, cpi[-1])
+            why += f" Сейчас ставка {'выше' if gap > 0 else 'ниже'} инфляции на {_ru(abs(gap))} п.п."
+        out.append({"code": "rate", "name": "Базовая ставка НБРК", "value": f"{_ru(value, 2)}%", "change": change,
+                    "trend": _trend(d), "series": rate or [value], "why": why})
     if food:
         d = food[-1] - food[-2] if len(food) > 1 else 0.0
         share = f" (у вас {food_share}% трат)" if food_share else ""

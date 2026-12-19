@@ -21,7 +21,7 @@ import numpy as np
 
 from app.engine import montecarlo as mc
 from app.engine.income_model import CONFIRMED, Payout
-from app.services import expected_income, income_links, limit_inputs
+from app.services import expected_income, fx_vol, income_links, limit_inputs
 from app.services import safe_to_spend as sts_svc
 from app.services.ledger import Context, Due, add_months, month_key
 
@@ -37,6 +37,7 @@ class Chance:
     chance: float  # of the simple limit lasting to the next payout (the end of the horizon without one)
     alpha: float
     delays_known: bool  # every awaited payout has enough history
+    delays_vary: bool  # some awaited payout came on different days in the past: the date is a real risk
 
 
 def payout_delays(s) -> dict[int, tuple[int, ...]]:
@@ -112,7 +113,8 @@ def compute(s, n: int = PATHS) -> Chance | None:
     alpha = float(cfg["limit.alpha"])
     return Chance(limit_daily_minor=max(0, int(np.quantile(x, alpha, method="lower"))) * 100,
                   chance=float((x >= st.limit_daily_minor / 100).mean()), alpha=alpha,
-                  delays_known=all(i.id in delays for i in s.counted_incomes))
+                  delays_known=all(i.id in delays for i in s.counted_incomes),
+                  delays_vary=any(len(set(v)) > 1 for v in delays.values()))
 
 
 def _next_day(p: Payout, delays: tuple[int, ...]) -> Payout:
@@ -132,7 +134,10 @@ def _rate_gain(s, payments, days: int, n: int, seed: int) -> np.ndarray | float:
     if not items:
         return 0.0
     cfg = s.limit_settings
-    steps = np.random.default_rng(seed + 104729).normal(0.0, cfg["limit.fx_daily_sd"], (n, days))
+    sd = cfg["limit.fx_daily_sd"]
+    if cfg.get("limit.fx_vol_auto"):  # the estimate from published rates, when there are enough of them (services/fx_vol.py)
+        sd = fx_vol.daily_sd(s.db, s.as_of) or sd
+    steps = np.random.default_rng(seed + 104729).normal(0.0, sd, (n, days))
     steps[:, 0] = 0.0  # today's rate is known
     rate = np.exp(np.cumsum(steps, axis=1))
     out = np.zeros((n, days))

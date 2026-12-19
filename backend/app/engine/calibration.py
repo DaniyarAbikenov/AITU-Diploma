@@ -107,12 +107,20 @@ def _load_general() -> dict[str, Calibration]:
 
 GENERAL: dict[str, Calibration] = _load_general()
 
+# methods that only move the level of the base method by official macro facts keep the base method's factors
+# (the backtest of task 8 measured them equal within noise: evaluation/results/2026-12-09-task8-external-*.md)
+CALIBRATED_AS = {"ext_cpi": "oneoff_unc", "ext_fx": "oneoff_unc", "ext_both": "oneoff_unc"}
+
+
+def general_for(method: str) -> Calibration | None:
+    return GENERAL.get(method) or GENERAL.get(CALIBRATED_AS.get(method, ""))
+
 
 def quality_of(method: str) -> dict | None:
     """What the backtest says about the method as the app runs it, for the API (ADR-0008): the error of the 30-day sum
     next to the old method's and how often the 80% band of the balance held the truth, on held-out synthetic lives.
     None when the method has no measured calibration."""
-    cal = GENERAL.get(method)
+    cal = general_for(method)
     if not cal or not cal.quality:
         return None
     q = cal.quality

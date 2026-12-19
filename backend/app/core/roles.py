@@ -3,6 +3,7 @@ no own data) and the `require` dependency below for the staff endpoints."""
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
+from app.core import logs
 from app.core.errors import ApiError
 from app.core.security import principal
 from app.models import AuditLog, User
@@ -25,3 +26,4 @@ def audit(db: Session, who: User, action: str, subject_id: int | None = None, de
     """Adds a row; the caller commits together with its own change."""
     db.add(AuditLog(actor_id=who.id, actor_role=who.role, action=action, subject_id=subject_id,
                     detail=(detail or None) and detail[:400]))
+    logs.event("staff_audit", actor_role=who.role, subject_id=subject_id, reason=action)

@@ -4,6 +4,7 @@ import uuid
 
 from starlette.datastructures import MutableHeaders
 
+from app.core import logs
 from app.core.config import settings
 from app.core.errors import SERVER_ERROR_TEXT, failure, problem
 from app.core.monitoring import route_of
@@ -33,6 +34,7 @@ class GuardMiddleware:
         path = scope["path"]
         rid, started = uuid.uuid4().hex[:16], False
         scope.setdefault("state", {})["request_id"] = rid
+        logs.request_id.set(rid)
 
         async def send_guarded(message):
             nonlocal started

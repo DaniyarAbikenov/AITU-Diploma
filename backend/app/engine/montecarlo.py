@@ -32,6 +32,15 @@ def fx_mult(shocks: Shocks) -> float:
     return 1.0 + shocks.fx / 100
 
 
+FIXED_NOMINAL = ("credit", "installment")  # a loan's payment is fixed in the contract: official inflation does not move it
+
+
+def indexed(ctx: Context, rate: float, d: date) -> float:
+    """Growth of a plan amount by official inflation from the forecast day to d (a smooth annual compound; 1.0 when the
+    person has not switched indexation on or no fresh inflation figure exists: `rate` is then 0)."""
+    return (1.0 + rate / 100) ** (max(0, (d - ctx.as_of).days) / 365) if rate else 1.0
+
+
 def obligation_flow(ctx: Context, d: date, shocks: Shocks | None = None) -> float:
     """Payments of the day (negative). A payment in a foreign currency follows the shocked rate."""
     k = fx_mult(shocks) if shocks else 1.0
@@ -40,7 +49,8 @@ def obligation_flow(ctx: Context, d: date, shocks: Shocks | None = None) -> floa
         if ob.ends_at and month_key(d) > ob.ends_at:
             continue
         if d.day == clamp_day(d.year, d.month, ob.day):
-            total -= ob.due(month_key(d)) * (k if ob.currency != "KZT" else 1.0)
+            up = indexed(ctx, ctx.index_payments, d) if ob.kind not in FIXED_NOMINAL else 1.0
+            total -= ob.due(month_key(d)) * up * (k if ob.currency != "KZT" else 1.0)
     return total
 
 
@@ -97,7 +107,9 @@ def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | Non
             for i in range(-max(0, max(p.delays)), days - min(0, min(p.delays))):  # a date outside may arrive inside
                 d = ctx.as_of + timedelta(days=i + 1)
                 if d.day == clamp_day(d.year, d.month, p.day) and (b := p.bounds(f"{d.year}-{d.month:02d}")):
-                    amount, col = b[0] + (b[1] - b[0]) * rng.random(n), i + late
+                    amount, col = (b[0] + (b[1] - b[0]) * rng.random(n)) * indexed(ctx, ctx.index_income, d), i + late
+                    if i >= 0:  # not here yet: an earlier draw means tomorrow at the soonest, it does not vanish into the past
+                        col = np.maximum(col, 0)
                     ok = exists & (col >= 0) & (col < days)
                     out[np.flatnonzero(ok), col[ok]] += amount[ok] * kk
         elif p.monthly:
@@ -106,7 +118,7 @@ def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | Non
                 if d.day == clamp_day(d.year, d.month, p.day) and (b := p.bounds(f"{d.year}-{d.month:02d}")):
                     lo, hi = b
                     amount = lo + (hi - lo) * rng.random(n) if hi > lo else np.full(n, lo)
-                    out[:, i] += np.where(exists, amount, 0.0) * kk
+                    out[:, i] += np.where(exists, amount, 0.0) * kk * indexed(ctx, ctx.index_income, d)
         else:
             first = (p.on - ctx.as_of).days
             span = (p.on_to - p.on).days if p.on_to else 0
@@ -155,7 +167,7 @@ def draw_spend(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
             if len(pool):
                 out[:, i] = pool[np.minimum((u[:, i] * len(pool)).astype(int), len(pool) - 1)]
     if ctx.planned_daily is None and ctx.calibrate:
-        cal = calibration.GENERAL.get(ctx.spend_model)
+        cal = calibration.general_for(ctx.spend_model)
         if cal is not None:
             out = calibration.apply(out, cal, known_outflow(ctx, days))
     return out

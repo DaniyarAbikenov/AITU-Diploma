@@ -63,7 +63,7 @@ def test_late_payouts_lower_it_by_the_days_to_wait(person):  # noqa: F811
     assert sorted(next(iter(limit_chance.payout_delays(s).values()))) == [0, 0, 4, 4]
     r = limit_chance.compute(s)
     assert s.sts.limit_daily_minor == 60_000_00  # the main figure does not move
-    assert r.limit_daily_minor == 33_333_00 and r.delays_known  # nine days
+    assert r.limit_daily_minor == 33_333_00 and r.delays_known and r.delays_vary  # nine days
     assert r.chance == pytest.approx(0.5, abs=0.05)
     sysvars.put(db, "limit.alpha", 0.5, None)
     assert limit_chance.compute(snap(db, u)).limit_daily_minor in (33_333_00, 60_000_00)
@@ -153,7 +153,7 @@ def test_the_screen_gets_it_next_to_the_limit_and_lives_without_it(person, monke
     client, h, db, u, acc = person
     salary(client, h, 25)
     p = plan(client, h)
-    assert p["odds"] == {"limitDaily": p["limitDaily"], "chance": 1.0, "confidence": 0.9, "delaysKnown": False}
+    assert p["odds"] == {"limitDaily": p["limitDaily"], "chance": 1.0, "confidence": 0.9, "delaysKnown": False, "delaysVary": False}
 
     def broken(*_a, **_k):
         raise RuntimeError
@@ -172,3 +172,11 @@ def test_delays_do_not_move_the_other_draws():
     day = (date(2026, 11, 10) - D).days - 1
     assert np.allclose(base[:, day], late[:, day + 3]) and not late[:, day].any()
     assert np.allclose(np.delete(base, [day, day + 3], 1), np.delete(late, [day, day + 3], 1))
+
+
+def test_an_early_draw_of_a_payout_that_has_not_come_lands_tomorrow():
+    """A payout due tomorrow whose past ones came 3 days early has not come today: it arrives tomorrow, not never."""
+    ctx = Context(D, 0, [], [], [], {}, {}, payouts=[Payout("А", "confirmed", 100, 100, 1.0, day=(D + timedelta(days=1)).day,
+                                                             source=1, delays=(-3, 0))])
+    inc = mc.draw_income(ctx, 5, 400, 4)
+    assert (inc[:, 0] > 0).any() and ((inc > 0).sum(axis=1) == 1).all()  # every draw has it once, none lost

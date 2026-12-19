@@ -47,7 +47,7 @@ from app.models import (
 from app.routers.auth import _erase, onboarded, user_out
 from app.schemas import AuthOut, InModel, Ok
 from app.services import scenario_reference as scn
-from app.services import gap_radar, limit_inputs, nudges, price_stats, spend_strategy, sysvars
+from app.services import gap_radar, key_rate, limit_inputs, macro_feed, nudges, price_stats, spend_strategy, sysvars
 
 router = APIRouter(tags=["admin"])
 MAX_SCENARIO_FILE = 2 * 1024 * 1024  # the general limit of a request body is 256 KB; this route has its own (middleware)
@@ -297,7 +297,7 @@ class AlertOut(BaseModel):
 
 
 class HealthItemOut(BaseModel):
-    key: str  # version | nbk | prices | cpi | backup
+    key: str  # version | nbk | rate | prices | cpi | backup
     ok: bool | None  # None: nothing to judge (development, or not switched on)
     value: str | None
     at: str | None
@@ -370,6 +370,11 @@ def health(_: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
     cpi = db.scalar(select(func.max(MacroSeries.as_of)).where(MacroSeries.code == "cpi", MacroSeries.source != "demo-seed"))
     items.append(HealthItemOut(key="cpi", ok=None if cpi is None else now.date() - cpi <= timedelta(days=75),
                                value=cpi and cpi.isoformat(), at=None))
+
+    kr = key_rate.current(db, now.date())
+    items.append(HealthItemOut(key="rate", ok=None if kr is None and not settings.nbk_rates else bool(kr and not kr["stale"]),
+                               value=kr and f'{kr["value"]}% с {kr["asOf"]} ({"вручную" if kr["source"] == "manual" else "nbk"})',
+                               at=_iso(key_rate.last_run.get("at"))))
 
     folder = os.getenv("BACKUP_STATUS_DIR")
     # .dump: made before the dumps were encrypted
@@ -543,6 +548,8 @@ def set_variable(key: str, body: VariableIn, who: User = Depends(require(ADMIN))
     spend_strategy.check_variable(db, key, body.value)  # strategy.* — range of the window and the threshold (SoT-015)
     nudges.check_variable(db, key, body.value)
     limit_inputs.check_variable(db, key, body.value)  # limit.*, income.grace_days, fx.buffer
+    macro_feed.check_variable(db, key, body.value)  # macro.*
+    key_rate.check_variable(db, key, body.value)  # rate.manual
     gap_radar.check_variable(db, key, body.value)  # radar.* — 0 < small < deep ≤ 100
     v = sysvars.put(db, key, body.value, who.id, category=body.category, title_ru=body.titleRu, unit=body.unit, note=body.note)
     audit(db, who, "set_variable", None, f"{key} v{v.version}")

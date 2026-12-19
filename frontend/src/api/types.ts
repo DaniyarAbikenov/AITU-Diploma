@@ -30,6 +30,9 @@ export interface User {
   language?: "ru" | "kk" | "en";
   avatar?: string | null;
   /** the person's category choices help others as anonymous hints */ shareCategoryVotes?: boolean;
+  /** forecast: payments (not loans) and incomes grow by official inflation; off by default */
+  indexPayments?: boolean;
+  indexIncome?: boolean;
 }
 export type ProfilePatch = Partial<
   Pick<
@@ -46,6 +49,8 @@ export type ProfilePatch = Partial<
     | "avatar"
     | "tourDone"
     | "shareCategoryVotes"
+    | "indexPayments"
+    | "indexIncome"
   >
 >;
 /** One place where the person is signed in; `current` is this browser. */
@@ -379,7 +384,7 @@ export interface ImportPreview {
   openingBalance?: number | null;
   closingBalance?: number | null;
   suggestedAccountId?: string | null;
-  matchedBy?: "number" | "name" | null;
+  matchedBy?: "number" | "name" | "saved" | null;
   /** true: the account could not be identified by its number — the user picks one or "new". */
   needsChoice: boolean;
   accounts: {
@@ -460,7 +465,22 @@ export interface BalancePoint {
   p75: number;
   p90: number;
 }
+/** Which official facts the forecast took and why one was left out (backend services/macro_feed.py). */
+export interface MacroUse {
+  enabled: boolean;
+  cpiUsed: boolean;
+  fxUsed: boolean;
+  cpiMonth?: string | null;
+  cpiPublished?: string | null;
+  cpi?: number | null;
+  fxDate?: string | null;
+  fx?: number | null;
+  indexRate?: number | null;
+  reasons: string[];
+}
 export interface BalanceForecast extends Forecasted {
+  /** null when neither the macro switch nor indexation is on */
+  macro?: MacroUse | null;
   days: BalancePoint[];
   riskDays: { date: string; reason: string; pBelowZero: number }[];
   /** `confirmed: false`: found in the statements, not confirmed yet; the forecast still counts it. */
@@ -927,6 +947,17 @@ export interface ScenarioPreset {
   name: string;
   description: string;
   shocks: Shock[];
+  /** published numbers beside the scenario (labour market for a loss of work): never an input */
+  reference?: ReferenceNumber[];
+}
+export interface ReferenceNumber {
+  label: string;
+  value: string;
+  period: string;
+  source: string;
+  url: string;
+  old: boolean;
+  note: string;
 }
 export interface ScenarioResult extends Forecasted {
   base: BalancePoint[];
@@ -1275,6 +1306,9 @@ export interface MoneyPlan {
     windfall?: { id: string; held: number; include: boolean } | null;
     /** Payouts that did not come on their day: the user is asked, the limit waits for the next one as usual. */
     late?: { id: string; name: string; date: string; amount: number }[];
+    /** The limit with a probability, an experiment next to the simple one: `chance` is the share of futures where the
+     * simple limit lasts to the next payout; `delaysKnown` = every awaited payout has enough history behind its delay. */
+    odds?: { limitDaily: number; chance: number; confidence: number; delaysKnown: boolean; delaysVary: boolean } | null;
     /** They choose words, never figures. */
     tags: string[];
     /** The one message of the limit with one next step, worded by the server (limit_messages.json). `tag` is null for
@@ -2150,4 +2184,14 @@ export interface SiteState {
   announcement: string | null;
   maintenance: string | null;
   registration: string | null;
+}
+
+/** A remembered answer «statements of this card go to this account» (chosen by hand in an import). */
+export interface StatementLink {
+  id: string;
+  bank: string;
+  label: string;
+  currency?: string | null;
+  accountId: string;
+  accountName: string;
 }

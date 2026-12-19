@@ -4,6 +4,7 @@ stored. Reads, previews and calculations are not actions. Staff endpoints write 
 import asyncio
 import logging
 
+from app.core import logs
 from app.core.db import SessionLocal
 from app.models import AuditLog
 
@@ -29,6 +30,7 @@ def _write(actor: dict, action: str, detail: str | None) -> None:
             db.add(AuditLog(actor_id=actor["id"], actor_role=actor["role"], impersonator_id=actor.get("imp"),
                             action=action, detail=detail))
             db.commit()
+        logs.event("audit", actor_role=actor["role"], reason=action)
     except Exception:  # the journal must never break the request it describes
         log.exception("could not write the journal row for %s", action)
 

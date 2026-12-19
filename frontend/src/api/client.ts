@@ -402,6 +402,15 @@ export const api = {
   },
   /** Uploaded statements, newest first (the mock has none: demo data is not imported). */
   imports: () => call<T.ImportItem[]>("/imports", () => []),
+  /** Statement -> account answers the person gave by hand; later statements of that card go there alone. */
+  importLinks: () => call<T.StatementLink[]>("/imports/links", () => []),
+  changeImportLink: (id: string, accountId: string) =>
+    call<T.StatementLink>(`/imports/links/${id}`, () => ({}) as T.StatementLink, {
+      method: "PATCH",
+      body: JSON.stringify({ accountId }),
+    }),
+  resetImportLink: (id: string) =>
+    call<{ ok: boolean }>(`/imports/links/${id}`, () => ({ ok: true }), { method: "DELETE" }),
   importUndoPreview: (id: string) =>
     call<T.ImportUndo>(`/imports/${id}/undo`, () => ({
       operations: 0,
@@ -436,6 +445,7 @@ export const api = {
       enough: false,
     })),
   monthEnd: () => call<T.MonthEndForecast>("/forecast/month-end", m.monthEnd),
+  scenarioPresets: () => call<T.ScenarioPreset[]>("/scenarios/presets", () => []),
   balance: (days: number) =>
     call<T.BalanceForecast>(`/forecast/balance?days=${days}`, () => m.balance(days)),
   insights: () => call<T.Insight[]>("/insights", m.insights),
@@ -1050,7 +1060,9 @@ export const q = {
   coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),
   /** Under "transactions": an import or its undo refreshes the list. */
   imports: queryOptions({ queryKey: ["transactions", "imports"], queryFn: api.imports }),
+  importLinks: queryOptions({ queryKey: ["transactions", "importLinks"], queryFn: api.importLinks }),
   monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd, ...KEPT }),
+  scenarioPresets: queryOptions({ queryKey: ["scenarioPresets"], queryFn: api.scenarioPresets, ...KEPT }),
   balance: (days: number) =>
     queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days), ...KEPT }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights, ...KEPT }),
