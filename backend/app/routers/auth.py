@@ -7,12 +7,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core import passwords
+from app.core import logs, passwords
 from app.core.config import RESERVED_EMAILS, demo_account_off, pinned_today, settings
 from app.core.db import Base, get_db
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
-from app.core import logs
 from app.core.ratelimit import clear, client_ip, hit
 from app.core.security import (
     BACK_COOKIE,
@@ -32,7 +31,7 @@ from app.core.security import (
     verify_password,
 )
 from app.insights.snapshot import Snapshot
-from app.models import (AssistantEvent, AssistantMessage, Challenge, EmailOutbox, PushSubscription, StoryView,
+from app.models import (
     Account,
     AccountCheckpoint,
     AccountShare,
@@ -40,33 +39,29 @@ from app.models import (AssistantEvent, AssistantMessage, Challenge, EmailOutbox
     AmountOverride,
     AmountRule,
     Asset,
+    AssistantEvent,
+    AssistantMessage,
     AuditLog,
     AuthSession,
     Category,
     CategoryPref,
+    Challenge,
     DailyNeed,
+    EmailOutbox,
     ForecastRun,
     Goal,
     GoalContribution,
     ImportBatch,
-    MerchantHintDismissal,
-    MerchantSub,
-    MerchantVote,
-    SubcategoryAnswer,
-    SubcategorySkip,
-    MerchantAlias,
-    SavingsSkip,
-    SpendGroup,
-    SpendTarget,
-    SubscriptionDecision,
-    TxSub,
-    UserSubcategory,
     IncomeAllocation,
     IncomeLink,
     IncomeSource,
     InsightDismissal,
     InsightState,
+    MerchantAlias,
+    MerchantHintDismissal,
     MerchantRule,
+    MerchantSub,
+    MerchantVote,
     Obligation,
     ObligationAmount,
     ObligationLink,
@@ -75,16 +70,37 @@ from app.models import (AssistantEvent, AssistantMessage, Challenge, EmailOutbox
     PlannedPayment,
     PlannedSettlement,
     ProgressAward,
+    PushSubscription,
     ResilienceSnapshot,
     SavedScenario,
     SavingsMask,
+    SavingsSkip,
+    SpendGroup,
+    SpendTarget,
     StatementLink,
+    StoryView,
+    SubcategoryAnswer,
+    SubcategorySkip,
+    SubscriptionDecision,
     Transaction,
     TransactionEdit,
     TransferRequest,
+    TxSub,
     User,
+    UserSubcategory,
 )
-from app.schemas import AuthOut, CsrfOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, SessionOut, UserOut
+from app.schemas import (
+    AuthOut,
+    CsrfOut,
+    LoginIn,
+    Ok,
+    PasswordChangeIn,
+    PasswordIn,
+    ProfilePatch,
+    RegisterIn,
+    SessionOut,
+    UserOut,
+)
 from app.services import basis, features, merchant_hints
 
 router = APIRouter(tags=["auth"])

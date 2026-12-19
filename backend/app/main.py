@@ -1,29 +1,29 @@
 import asyncio
 import logging
-from datetime import date, datetime, timezone
 from contextlib import asynccontextmanager, suppress
+from datetime import date, datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app import models  # noqa: F401  (registers tables)
-from app.core import errorlog, monitoring
+from app.core import errorlog, logs, monitoring
 from app.core.activity import ActivityMiddleware
 from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.errors import ApiError, install_error_handlers
-from app.core.middleware import GuardMiddleware
 from app.core.leader import become_leader, resign, startup_lock
+from app.core.middleware import GuardMiddleware
+from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.core.respcache import ResponseCacheMiddleware
 from app.core.timing import TimingMiddleware
-from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.routers import (
     admin,
     admin_ops,
     assets,
-    auth,
     assistant,
+    auth,
     challenge,
     client_errors,
     data,
@@ -34,27 +34,44 @@ from app.routers import (
     macro,
     merchant_defaults,
     money_plan,
-    savings_start as savings_start_router,
-    stories,
-    nudge_feed,
     notifications,
+    nudge_feed,
     path,
     planned,
     planning,
     rules,
     shared,
     smart,
+    stories,
     subcategories,
     transfers,
 )
+from app.routers import (
+    savings_start as savings_start_router,
+)
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, key_rate, labor_stats, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
+from app.services import (
+    admin_bootstrap,
+    gap_radar,
+    key_rate,
+    labor_stats,
+    limit_inputs,
+    loans,
+    macro_feed,
+    mail,
+    matching,
+    nbk,
+    nudges,
+    price_stats,
+    push,
+    savings_start,
+    sinking,
+    spend_strategy,
+)
 from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
-
-from app.core import logs
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)

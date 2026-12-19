@@ -16,8 +16,7 @@ from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction, User
 from app.schemas import InModel, Ok
-from app.services import analytics, basis
-from app.services import limit_chance, limit_inputs, limit_messages, spend_strategy
+from app.services import analytics, basis, limit_chance, limit_inputs, limit_messages, spend_strategy
 from app.services import money_plan as svc
 from app.services import plan_money as pm
 from app.services.accounts import is_liquid

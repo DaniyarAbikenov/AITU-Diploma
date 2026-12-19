@@ -46,8 +46,8 @@ from app.models import (
 )
 from app.routers.auth import _erase, onboarded, user_out
 from app.schemas import AuthOut, InModel, Ok
-from app.services import scenario_reference as scn
 from app.services import gap_radar, key_rate, limit_inputs, macro_feed, nudges, price_stats, spend_strategy, sysvars
+from app.services import scenario_reference as scn
 
 router = APIRouter(tags=["admin"])
 MAX_SCENARIO_FILE = 2 * 1024 * 1024  # the general limit of a request body is 256 KB; this route has its own (middleware)

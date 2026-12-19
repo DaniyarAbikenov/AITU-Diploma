@@ -21,7 +21,7 @@ import numpy as np
 
 from app.engine import montecarlo as mc
 from app.engine.income_model import CONFIRMED, Payout
-from app.services import expected_income, fx_vol, income_links, limit_inputs
+from app.services import expected_income, fx_vol, income_links
 from app.services import safe_to_spend as sts_svc
 from app.services.ledger import Context, Due, add_months, month_key
 

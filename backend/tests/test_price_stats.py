@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.core.db import Base
 from app.models import CityPrice, MacroSeries, SystemVariable, SystemVariableVersion
-from app.services import macro, price_stats as ps, sysvars
+from app.services import macro, sysvars
+from app.services import price_stats as ps
 
 
 def xlsx(book: dict[str, list[list]]) -> bytes:

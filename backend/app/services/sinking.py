@@ -26,7 +26,8 @@ from sqlalchemy.orm import Session
 from app.core import calclog
 from app.core.money import to_major
 from app.models import Goal, GoalContribution, PlannedPayment, User
-from app.services import fx, goals as goal_svc
+from app.services import fx
+from app.services import goals as goal_svc
 from app.services.ledger import month_key
 
 # the common yearly payments offered as checkboxes on «Платежи и доходы» (frontend lib/sinking-presets.ts) carry

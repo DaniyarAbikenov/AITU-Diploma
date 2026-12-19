@@ -244,9 +244,8 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
 def _planned_dues(snap) -> list[Due]:
     """Planned expenses still to be paid, as the daily limit counts them: the current occurrence by what is left of it,
     later occurrences of a yearly item in full (a year or so ahead, more than any forecast looks)."""
-    from app.routers.planned import _next_year
-
     from app.models import Goal
+    from app.routers.planned import _next_year
 
     until = snap.as_of + timedelta(days=400)
     # the money of a sinking fund on its own account lies outside the pool the forecast starts from (a goal's account is

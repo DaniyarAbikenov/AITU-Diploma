@@ -19,9 +19,9 @@ from app.engine import resilience as res
 from app.models import ForecastRun, InsightDismissal, ResilienceSnapshot, SavedScenario, User
 from app.schemas import (
     BalanceForecastOut,
-    DashboardSummaryOut,
     CompareIn,
     CompareOut,
+    DashboardSummaryOut,
     InsightOut,
     MonthEndForecastOut,
     Ok,
@@ -38,8 +38,8 @@ from app.services import analytics, decisions, fx, labor_stats, plan_summary
 from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
-from app.services.ledger import Context, add_months, build_context, month_key
 from app.services.features import gate
+from app.services.ledger import Context, add_months, build_context, month_key
 
 router = APIRouter(tags=["finance"])
 MODEL = settings.model_version

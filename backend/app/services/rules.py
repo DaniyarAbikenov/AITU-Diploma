@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session
 
 from app.engine.formula import FormulaError, MissingInput, check, evaluate
 from app.models import AmountOverride, AmountRule, IncomeSource, Obligation, PlannedPayment, User
-from app.services.ledger import add_months, month_key
 from app.services import analytics, fx
 from app.services import plan_money as pm
+from app.services.ledger import add_months, month_key
 
 VARIABLES = {
     "days_in_month": "дней в месяце (28–31)",

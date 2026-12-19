@@ -3,10 +3,10 @@ from datetime import timedelta
 
 from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
+from app.services import plan_money as pm
 from app.services.gap_radar import about, day_words
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date, next_monthly
-from app.services import plan_money as pm
 
 
 def _paydays(s: Snapshot):

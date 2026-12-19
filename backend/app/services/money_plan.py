@@ -9,11 +9,11 @@ from sqlalchemy import select
 from app.insights.snapshot import Snapshot
 from app.models import PlannedSettlement, Transaction
 from app.services import analytics, fx, income_links
+from app.services import plan_money as pm
 from app.services.basis import is_everyday_payment
 from app.services.ledger import add_months
 from app.services.safe_to_spend import monthly_date, next_monthly
 from app.services.safe_to_spend import next_payout as sts_next_payout
-from app.services import plan_money as pm
 
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
 NOT_DAILY = {"housing", "credit", "savings"}

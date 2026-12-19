@@ -305,7 +305,7 @@ def test_levels_by_kind_and_name():
 
 def test_admin_cannot_break_a_variable(person):
     _c, _h, db, _u, _acc = person
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         limit_inputs.check_variable(db, "fx.buffer", 3)
     sysvars.put(db, "fx.buffer", "много", None)
     assert limit_inputs.settings(db)["fx.buffer"] == 0.03

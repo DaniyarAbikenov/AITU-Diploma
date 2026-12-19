@@ -3,7 +3,7 @@ from datetime import date
 
 from app.core.db import SessionLocal
 from app.models import MacroSeries, SystemVariable, SystemVariableVersion
-from app.services import key_rate, macro as macro_svc
+from app.services import key_rate
 
 ROW = '<tr><td>{d}</td><td>{r}</td><td>{c}</td><td>&nbsp;</td></tr>'
 PAGE = "<table><tr><th>Дата</th><th>Размер</th><th>Коридор</th></tr>" + "".join(

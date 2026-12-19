@@ -3,8 +3,6 @@ changes a figure (research/safe-limit/spec-v2.md). «Today» is 2026-10-20."""
 import re
 from datetime import date, timedelta
 
-import pytest
-
 from app.insights.snapshot import Snapshot
 from app.models import Account, DailyNeed
 from app.services import limit_inputs, limit_messages

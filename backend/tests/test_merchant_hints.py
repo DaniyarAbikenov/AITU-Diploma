@@ -19,7 +19,8 @@ from sqlalchemy import inspect, select
 from app.core.db import SessionLocal, engine
 from app.models import MerchantRegistry, MerchantVote, Transaction, User
 from app.parsers.base import ParsedRow, ParsedStatement
-from app.services import analytics, merchant_hints as mh
+from app.services import analytics
+from app.services import merchant_hints as mh
 from app.services.imports import import_statement
 from tests.conftest import API
 

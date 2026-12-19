@@ -3,7 +3,6 @@ from datetime import date
 
 from app.insights.snapshot import Snapshot
 from app.models import PlannedPayment
-from app.services import earmark
 from app.stress import service as stress
 from tests.test_signals import K, T, we  # noqa: F401
 

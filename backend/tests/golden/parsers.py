@@ -7,8 +7,16 @@ FILE = Path(__file__).with_name("parsers.json")
 
 
 def files() -> dict:
-    from tests import (deposit_fixture, forte_fixture, freedom_fixture, halyk_fixture, kaspi_business_fixture,
-                       kaspi_debt_fixture, kaspi_fixture, otbasy_fixture)
+    from tests import (
+        deposit_fixture,
+        forte_fixture,
+        freedom_fixture,
+        halyk_fixture,
+        kaspi_business_fixture,
+        kaspi_debt_fixture,
+        kaspi_fixture,
+        otbasy_fixture,
+    )
 
     return {
         "kaspi_gold": kaspi_fixture.build_pdf,

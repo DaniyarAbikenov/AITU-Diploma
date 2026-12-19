@@ -13,8 +13,9 @@ from app.core.money import to_major, to_minor
 from app.engine import forecast as fc
 from app.engine import montecarlo as mc
 from app.insights.snapshot import Snapshot
-from app.models import AssistantEvent, AssistantMessage, GoalContribution, PlannedPayment, User
-from app.services import fx, goals as goal_svc, nudges, payday_plan, sinking
+from app.models import AssistantEvent, AssistantMessage, PlannedPayment, User
+from app.services import fx, nudges, payday_plan, sinking
+from app.services import goals as goal_svc
 
 log = logging.getLogger(__name__)
 

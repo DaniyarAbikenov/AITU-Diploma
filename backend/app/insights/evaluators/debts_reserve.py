@@ -7,6 +7,7 @@ from app.services import dti
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date
 
+
 def _debts(s: Snapshot):
     return [o for o in s.obligations if o.kind in ("credit", "installment") and o.confirmed
             and o.active_in(s.month)]

@@ -9,6 +9,7 @@ from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.models import Transaction, User
 from app.schemas import (
+    CatSubOut,
     MerchantSubIn,
     Ok,
     SubAnswerIn,
@@ -16,7 +17,6 @@ from app.schemas import (
     SubCardOut,
     SubCategoryGroupOut,
     SubIn,
-    CatSubOut,
     SubLineOut,
     SubNextOut,
     SubNotThisIn,

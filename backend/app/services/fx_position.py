@@ -11,7 +11,6 @@ costs more. So the position of a currency is, in tenge at the latest official ra
 
 Everything else is tenge. Spending in tenge on imported goods follows the rate only by the share the person sets
 (`pass_through`); by default the expert share by spending category is used (app/catalog.py, `fx_sensitivity`)."""
-from collections import defaultdict
 from dataclasses import dataclass, field
 
 from app.engine import income_model

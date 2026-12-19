@@ -163,7 +163,7 @@ def _by_day(today: date, days: int, payments: list[Payment]) -> list[int]:
 
 
 def _add(a: list[int], b: list[int]) -> list[int]:
-    return [x + y for x, y in zip(a, b)]
+    return [x + y for x, y in zip(a, b, strict=False)]
 
 
 def cover(pool_minor: int, payments: list[Payment], levels: dict[str, int]) -> list[OrderedPayment]:

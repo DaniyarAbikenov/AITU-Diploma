@@ -6,7 +6,8 @@ from sqlalchemy import select
 from app.core import calclog
 from app.insights.snapshot import Snapshot
 from app.models import Goal, PlannedPayment
-from app.services import gap_radar, goals as goal_svc, sinking
+from app.services import gap_radar, sinking
+from app.services import goals as goal_svc
 from tests.conftest import API
 from tests.test_signals import K, w  # noqa: F401 (fixture)
 
@@ -64,7 +65,7 @@ def test_a_yearly_mandatory_payment_gets_a_fund_and_the_limit_protects_its_contr
     goal_svc.contribute(w.db, g, 100_000 * K, TODAY)  # put aside a part this month
     assert snap(w).sinking_reserve_minor == 123_000 * K
     with calclog.collect() as lg:
-        snap(w).sts
+        snap(w).sts  # noqa: B018
     names = [x["name"] for x in lg.last("safe_to_spend")["steps"]]
     assert "sinking_reserve" in names
 

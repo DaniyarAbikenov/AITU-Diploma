@@ -16,7 +16,16 @@ from app.core import config
 from app.core.config import as_of, settings
 from app.core.db import SessionLocal
 from app.main import app
-from app.models import AssistantMessage, StatementLink, Account, AuthSession, ImportBatch, TransferRequest, User, SpendTarget
+from app.models import (
+    Account,
+    AssistantMessage,
+    AuthSession,
+    ImportBatch,
+    SpendTarget,
+    StatementLink,
+    TransferRequest,
+    User,
+)
 from app.parsers import sandbox
 from tests.conftest import API
 

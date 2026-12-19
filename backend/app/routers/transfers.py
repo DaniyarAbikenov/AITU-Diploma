@@ -18,9 +18,8 @@ from app.models import Account, Goal, Transaction, TransactionEdit, TransferRequ
 from app.routers.data import tx_out
 from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn, TransferPairIn
 from app.services import accounts as acc_svc
+from app.services import fx, matching
 from app.services import goals as goals_svc
-from app.services import matching
-from app.services import fx
 from app.services.imports import transfer_candidates
 
 router = APIRouter(tags=["data"])

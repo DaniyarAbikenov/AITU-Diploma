@@ -14,7 +14,7 @@ P = est.Params()
 
 def _subs(levels=(None, None, None), medians=(150_000, 650_000, 1_200_000)):
     return [est.Sub(n, m, share, level) for n, m, share, level in
-            zip(("coffee", "delivery", "restaurant"), medians, (0.5, 0.3, 0.1), levels)]
+            zip(("coffee", "delivery", "restaurant"), medians, (0.5, 0.3, 0.1), levels, strict=False)]
 
 
 def _ops(*amounts, fact=None):

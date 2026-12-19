@@ -18,7 +18,6 @@ from app.core.ratelimit import hit
 from app.core.security import current_user
 from app.models import (
     Account,
-    StatementLink,
     AccountCheckpoint,
     Category,
     Goal,
@@ -29,16 +28,14 @@ from app.models import (
     Obligation,
     ObligationLink,
     PlannedSettlement,
+    StatementLink,
     Transaction,
     TransactionEdit,
     User,
 )
 from app.parsers import sandbox, synthetic
 from app.schemas import (
-    TxTotalsOut,
     AccountCoverageOut,
-    StatementLinkIn,
-    StatementLinkOut,
     AccountDeleteOut,
     AccountIn,
     AccountOut,
@@ -56,27 +53,41 @@ from app.schemas import (
     CheckpointOut,
     CoverageOut,
     CoverageSpan,
-    ImportAccountOption,
-    ImportJsonIn,
     GoalProposalOut,
-    ImportPreviewOut,
+    ImportAccountOption,
     ImportItemOut,
+    ImportJsonIn,
+    ImportPreviewOut,
     ImportReportOut,
     ImportUndoOut,
-    TopupPaymentOut,
     MerchantRuleOut,
     MoveOperationsIn,
     Ok,
     RecategorizeIn,
+    StatementLinkIn,
+    StatementLinkOut,
+    TopupPaymentOut,
     TransactionEditOut,
     TransactionIn,
     TransactionOut,
     TxGoalIn,
     TxHintIn,
     TxKindIn,
+    TxTotalsOut,
 )
-from app.services import subcategories
-from app.services import account_delete, analytics, coverage, debt_certificate, import_undo, imports, matching, merchant_hints, regular_topup, statement_links
+from app.services import (
+    account_delete,
+    analytics,
+    coverage,
+    debt_certificate,
+    import_undo,
+    imports,
+    matching,
+    merchant_hints,
+    regular_topup,
+    statement_links,
+    subcategories,
+)
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc

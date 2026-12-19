@@ -3,11 +3,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.core.money import to_major
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import AssistantMessage, User
-from app.schemas import (FeedOut, MessageActionIn, MessageOut, NudgesIn, Ok, PaydayApplyIn, PaydayOut)
+from app.schemas import FeedOut, MessageActionIn, MessageOut, NudgesIn, Ok, PaydayApplyIn, PaydayOut
 from app.services import nudge_feed, payday_plan
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])

@@ -11,9 +11,9 @@ from datetime import date
 from fractions import Fraction
 
 from app.models import DailyNeed, User
+from app.services import plan_money as pm
 from app.services import rules as rule_svc
 from app.services.ledger import add_months
-from app.services import plan_money as pm
 
 EVERYDAY = {"food", "cafe", "transport", "health"}
 

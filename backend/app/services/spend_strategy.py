@@ -23,14 +23,13 @@ from fractions import Fraction
 
 from sqlalchemy import select
 
-from app.insights.snapshot import GoalView, Snapshot
 from app.core.errors import ApiError
+from app.insights.snapshot import GoalView, Snapshot
 from app.models import IncomeAllocation, SystemVariable
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
-from app.services import money_plan
+from app.services import money_plan, sysvars
 from app.services import safe_to_spend as sts_svc
-from app.services import sysvars
 
 STRATEGIES = ("save", "normal", "max")
 # The window and the "мало данных" threshold are system variables (the admin changes them in /admin); these are their

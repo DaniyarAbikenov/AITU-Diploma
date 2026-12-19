@@ -28,8 +28,7 @@ from app.core.money import to_major
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
-from app.services import features, savings_start
-from app.services import gap_radar
+from app.services import features, gap_radar, savings_start
 from app.services import plan_money as pm
 from app.services.ledger import add_months, month_key
 from app.services.safe_to_spend import monthly_date

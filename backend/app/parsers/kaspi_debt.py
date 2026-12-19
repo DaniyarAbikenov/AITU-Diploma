@@ -63,7 +63,7 @@ def _fields(block: str) -> dict[str, int]:
     if len(out) < len(found):
         row = [v for at, v in money if at >= found[-1][1]]
         if len(row) == len(found):
-            out = {key: v for (_s, _e, key), v in zip(found, row)}
+            out = {key: v for (_s, _e, key), v in zip(found, row, strict=False)}
     return out
 
 

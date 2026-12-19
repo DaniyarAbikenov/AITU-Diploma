@@ -8,9 +8,9 @@ from app.parsers.forte import ForteParser
 from app.parsers.forte_deposit import ForteDepositParser
 from app.parsers.freedom import FreedomParser
 from app.parsers.halyk import HalykParser
-from app.parsers.kaspi_debt import KaspiDebtParser
 from app.parsers.kaspi import KaspiParser
 from app.parsers.kaspi_business import KaspiBusinessParser
+from app.parsers.kaspi_debt import KaspiDebtParser
 from app.parsers.otbasy import OtbasyParser
 
 PARSERS = {"kaspi": KaspiParser, "freedom": FreedomParser, "halyk": HalykParser, "kaspi_business": KaspiBusinessParser,

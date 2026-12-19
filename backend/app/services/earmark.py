@@ -12,8 +12,6 @@ and an account that is not usable. The sum on one account never exceeds its avai
 """
 from dataclasses import dataclass
 
-from app.models import PlannedPayment
-
 
 @dataclass(frozen=True)
 class Earmark:

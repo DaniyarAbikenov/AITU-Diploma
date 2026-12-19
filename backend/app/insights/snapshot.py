@@ -26,12 +26,11 @@ from app.models import (
 )
 from app.services import accounts as acc_svc
 from app.services import basis as basis_svc
-from app.services import fx, matching
+from app.services import fx, matching, sinking
+from app.services import plan_money as pm
 from app.services import rules as rule_svc
 from app.services import safe_to_spend as sts_svc
-from app.services import sinking
 from app.services.ledger import month_key
-from app.services import plan_money as pm
 
 HISTORY_DAYS = 120
 

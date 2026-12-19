@@ -1,7 +1,6 @@
 """The base rate against inflation (K220 / A020): two official numbers and what they mean for the money lying on the
 person's current accounts without interest. Only published facts are read; nothing is forecast and no product is
 advised. Silent when either number is missing or too old (the reason is the same limit the forecast uses)."""
-from datetime import timedelta
 
 from app.insights.signals import Signal, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot

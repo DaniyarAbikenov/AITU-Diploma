@@ -29,11 +29,10 @@ def test_server_timing_header_is_off_by_default_and_on_by_switch(client, new_use
 
 def test_a_get_that_changes_data_is_named_in_the_log(client, new_user, caplog):
     """A read that writes empties the memory of its reader on every open: the log says which one and what it wrote."""
-    from app.core import respcache
-    from app.core.timing import _Meter, _current
+
     from app.core.db import SessionLocal
-    from app.models import Goal, User
-    from sqlalchemy import select
+    from app.core.timing import _current, _Meter
+    from app.models import Goal
 
     me = client.get(f"{API}/me", headers=new_user).json()
     token = _current.set(_Meter("GET", "/api/v1/probe"))

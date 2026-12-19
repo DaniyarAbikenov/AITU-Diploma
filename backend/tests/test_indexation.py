@@ -2,14 +2,12 @@
 loans stay nominal, needs a fresh official figure."""
 from datetime import date
 
-import numpy as np
-
 from app.core.db import SessionLocal
 from app.engine import montecarlo as mc
+from app.engine.income_model import monthly_payout
 from app.models import FxRateHistory, MacroSeries
 from app.services import macro_feed
 from app.services.ledger import Context, Ob
-from app.engine.income_model import monthly_payout
 
 AS_OF = date(2026, 10, 20)
 
