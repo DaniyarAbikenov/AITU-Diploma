@@ -98,6 +98,8 @@ def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | Non
                 d = ctx.as_of + timedelta(days=i + 1)
                 if d.day == clamp_day(d.year, d.month, p.day) and (b := p.bounds(f"{d.year}-{d.month:02d}")):
                     amount, col = b[0] + (b[1] - b[0]) * rng.random(n), i + late
+                    if i >= 0:  # not here yet: an earlier draw means tomorrow at the soonest, it does not vanish into the past
+                        col = np.maximum(col, 0)
                     ok = exists & (col >= 0) & (col < days)
                     out[np.flatnonzero(ok), col[ok]] += amount[ok] * kk
         elif p.monthly:

@@ -172,3 +172,11 @@ def test_delays_do_not_move_the_other_draws():
     day = (date(2026, 11, 10) - D).days - 1
     assert np.allclose(base[:, day], late[:, day + 3]) and not late[:, day].any()
     assert np.allclose(np.delete(base, [day, day + 3], 1), np.delete(late, [day, day + 3], 1))
+
+
+def test_an_early_draw_of_a_payout_that_has_not_come_lands_tomorrow():
+    """A payout due tomorrow whose past ones came 3 days early has not come today: it arrives tomorrow, not never."""
+    ctx = Context(D, 0, [], [], [], {}, {}, payouts=[Payout("А", "confirmed", 100, 100, 1.0, day=(D + timedelta(days=1)).day,
+                                                             source=1, delays=(-3, 0))])
+    inc = mc.draw_income(ctx, 5, 400, 4)
+    assert (inc[:, 0] > 0).any() and ((inc > 0).sum(axis=1) == 1).all()  # every draw has it once, none lost
