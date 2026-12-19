@@ -451,7 +451,7 @@ docker compose -f docker-compose.prod.yml exec backend python -m app.mail_cli te
 В production каждая строка — JSON (`LOG_FORMAT=json`, локально текст). Уровень — `LOG_LEVEL` (по умолчанию INFO). Поля: `ts`, `level`, `logger`, `msg`, `request_id`, `user_id` и числовые поля события. Суммы, описания, email, IP, тела запросов и токены не пишутся.
 
 - `app.access` — одна строка на запрос (маршрут без id, статус, мс, мс в БД, число запросов). Выключить: `ACCESS_LOG=0`.
-- `app.events` — события: `login`, `login_failed`, `rate_limited`, `audit` и `staff_audit` (действия пользователей и персонала; само действие — в поле `reason`), `job_*` (курсы, цены, напоминания).
+- `app.events` — события: `login`, `login_failed`, `rate_limited`, `audit` и `staff_audit` (действия пользователей и персонала; само действие — в поле `reason`), `import_done` и `import_failed` (банк, число операций, пропущено, повторов, время; без содержимого), `job_*` (курсы, цены, напоминания).
 - `app.slow` — запрос медленнее `SLOW_REQUEST_MS`.
 
 ```bash

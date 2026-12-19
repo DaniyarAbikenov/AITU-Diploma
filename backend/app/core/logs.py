@@ -20,7 +20,7 @@ ACCESS = logging.getLogger("app.access")
 EVENTS = logging.getLogger("app.events")
 # attributes a caller may attach with `extra=`; anything else is ignored
 FIELDS = ("route", "method", "status", "ms", "db_ms", "queries", "action", "actor_role", "subject_id", "job", "ok",
-          "duration_ms", "bank", "count", "skipped", "reason", "cache")
+          "duration_ms", "bank", "count", "skipped", "duplicates", "review", "reason", "cache")
 _BASE = set(vars(logging.makeLogRecord({}))) | {"message", "asctime"}
 
 

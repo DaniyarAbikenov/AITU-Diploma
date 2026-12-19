@@ -1,4 +1,5 @@
 import re
+import time
 import uuid
 from datetime import date, timedelta
 
@@ -7,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, object_session
 from starlette.datastructures import UploadFile
 
+from app.core import logs
 from app.core.config import as_of, demo_allowed
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -865,10 +867,14 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
         parsed, form = await _parse_upload(request, db, u)
         if parsed.contracts:
             raise ApiError(422, "Это справка о задолженности, а не выписка: проверьте остатки и подтвердите их")
+        began = time.perf_counter()
         try:
             batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
         except LookupError as e:
+            logs.event("import_failed", reason="account_not_found")
             raise ApiError(404, str(e)) from None
+        logs.event("import_done", bank=batch.bank, count=batch.parsed, skipped=batch.skipped, duplicates=batch.duplicates,
+                   review=batch.needs_review, duration_ms=round((time.perf_counter() - began) * 1000))
         return report(batch, parsed.warnings, db, parsed.notes)
     if not demo_allowed():  # the JSON form generates made-up operations: never in production
         raise ApiError(404, "Не найдено")
