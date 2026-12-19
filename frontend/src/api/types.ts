@@ -30,6 +30,9 @@ export interface User {
   language?: "ru" | "kk" | "en";
   avatar?: string | null;
   /** the person's category choices help others as anonymous hints */ shareCategoryVotes?: boolean;
+  /** forecast: payments (not loans) and incomes grow by official inflation; off by default */
+  indexPayments?: boolean;
+  indexIncome?: boolean;
 }
 export type ProfilePatch = Partial<
   Pick<
@@ -46,6 +49,8 @@ export type ProfilePatch = Partial<
     | "avatar"
     | "tourDone"
     | "shareCategoryVotes"
+    | "indexPayments"
+    | "indexIncome"
   >
 >;
 /** One place where the person is signed in; `current` is this browser. */
@@ -460,7 +465,22 @@ export interface BalancePoint {
   p75: number;
   p90: number;
 }
+/** Which official facts the forecast took and why one was left out (backend services/macro_feed.py). */
+export interface MacroUse {
+  enabled: boolean;
+  cpiUsed: boolean;
+  fxUsed: boolean;
+  cpiMonth?: string | null;
+  cpiPublished?: string | null;
+  cpi?: number | null;
+  fxDate?: string | null;
+  fx?: number | null;
+  indexRate?: number | null;
+  reasons: string[];
+}
 export interface BalanceForecast extends Forecasted {
+  /** null when neither the macro switch nor indexation is on */
+  macro?: MacroUse | null;
   days: BalancePoint[];
   riskDays: { date: string; reason: string; pBelowZero: number }[];
   /** `confirmed: false`: found in the statements, not confirmed yet; the forecast still counts it. */

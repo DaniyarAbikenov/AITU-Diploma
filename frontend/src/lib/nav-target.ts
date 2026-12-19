@@ -20,6 +20,7 @@ export const ANCHORS = [
   "assets",
   "bank-report",
   "insight-settings",
+  "forecast-macro",
   // Operations
   "import",
   "coverage",

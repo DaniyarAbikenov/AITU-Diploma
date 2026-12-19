@@ -176,4 +176,4 @@ def test_health(client, monkeypatch, tmp_path):
     (tmp_path / "diploma-2026-01-01.dump.age").write_bytes(b"x")
     monkeypatch.setenv("BACKUP_STATUS_DIR", str(tmp_path))
     items = {i["key"]: i for i in client.get(f"{API}/admin/health", headers=admin["h"]).json()}
-    assert set(items) == {"version", "nbk", "prices", "cpi", "backup"} and items["backup"]["ok"] is True
+    assert set(items) == {"version", "nbk", "rate", "prices", "cpi", "backup"} and items["backup"]["ok"] is True

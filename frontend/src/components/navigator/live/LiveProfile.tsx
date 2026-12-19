@@ -23,6 +23,7 @@ import { useUrlParam } from "../url-state";
 import { StaffLink } from "./SharingPanel";
 import { SecurityPanel } from "./SecurityPanel";
 import { InsightSettingsPanel } from "./InsightSettingsPanel";
+import { ForecastMacroPanel } from "./ForecastMacroPanel";
 import { FormError } from "./forms";
 import { confirmed, refreshMoney, useWrite } from "./hooks";
 import type { LiveGoal, LiveProps } from "./types";
@@ -171,6 +172,7 @@ function FinanceSection({ accounts, goals, today, notify }: LiveProps) {
       <AssetsPanel assets={assetsQ.data ?? []} today={today} notify={notify} />
       <BankReportPanel />
       <InsightSettingsPanel notify={notify} />
+      <ForecastMacroPanel />
     </>
   );
 }
