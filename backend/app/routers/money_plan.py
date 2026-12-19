@@ -10,15 +10,16 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import ApiError
-from app.core.inputs import Month, PathId
+from app.core.inputs import Month, PathId, parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction, User
 from app.schemas import InModel, Ok
 from app.services import analytics, basis
-from app.services import spend_strategy
+from app.services import limit_chance, limit_inputs, limit_messages, spend_strategy
 from app.services import money_plan as svc
+from app.services import plan_money as pm
 from app.services.accounts import is_liquid
 
 router = APIRouter(tags=["planning"])
@@ -60,7 +61,9 @@ def _items(items: list[dict]) -> list[dict]:
 @router.get("/money-plan")
 def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     s = Snapshot(db, u)
+    tags = limit_inputs.find(s)
     ev = svc.everyday_fact(s)
+    odds = limit_chance.safe(s)
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
     week = svc.last_week(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
@@ -69,7 +72,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return {
         "asOf": s.as_of.isoformat(),
         "liquid": None if s.liquid_minor is None else to_major(s.liquid_minor), "liquidForeign": to_major(foreign),
-        "protected": to_major(s.protected_minor),
+        "protected": to_major(s.limit_held_minor),
         "liquidAccounts": _liquid_accounts(s),
         "protectedItems": [{"name": name, "amount": to_major(amount)} for name, amount in s.protected_items()],
         "plan": None if st is None else {
@@ -79,7 +82,26 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             # the whole daily budget (needs included) and what of it is free over the needs
             "limitDaily": to_major(s.limit_daily_minor), "freeDaily": to_major(st.safe_daily_minor),
             "payments": [{"date": p.due.isoformat(), "name": p.name, "amount": to_major(p.amount_minor)}
-                         for p in st.payments]},
+                         for p in st.payments],
+            # the mode and what it needs on the screen (services/safe_to_spend): the screens do not work it out again
+            "mode": st.mode, "needsDaily": to_major(st.needs_daily_minor), "needsSource": s.limit_needs.source,
+            "deficitDate": st.first_deficit_day.isoformat() if st.first_deficit_day else None,
+            "runwayDays": st.runway_days, "paymentsCover": to_major(st.payments_cover_minor),
+            "paymentOrder": [{"date": x.payment.due.isoformat(), "name": x.payment.name,
+                              "amount": to_major(x.payment.amount_minor), "level": x.level, "covered": x.covered}
+                             for x in st.payment_order],
+            "skipped": [{"name": p.name, "amount": to_major(p.amount_minor)} for p in st.skipped],
+            "dependents": s.limit_needs.dependents,
+            "windfall": None if s.windfall is None else {
+                "id": str(s.windfall[0].id), "held": to_major(s.windfall[1]), "include": s.windfall[0].windfall_include},
+            # the limit with a probability, next to the simple one (an experiment): the main figure stays `limitDaily`
+            "odds": None if odds is None else {"limitDaily": to_major(odds.limit_daily_minor),
+                                               "chance": round(odds.chance, 3), "confidence": round(1 - odds.alpha, 3),
+                                               "delaysKnown": odds.delays_known},
+            # payouts that did not come: the screen asks what happened, the limit changes only by the answer
+            "late": [{"id": str(i.id), "name": i.name, "date": d.isoformat(),
+                      "amount": to_major(pm.inc_low(db, i, f"{d.year}-{d.month:02d}"))} for i, d in s.late_incomes],
+            "tags": list(tags), "message": limit_messages.message(s, tags)},
         # money on the accounts as the overview shows it: the screens read these, they do not add up accounts
         "accounts": {"savings": _money(s.savings_available_minor), "total": _money(s.total_minor),
                      "onGoalAccounts": to_major(s.on_goal_accounts_minor), "frozen": to_major(s.frozen_total_minor),
@@ -160,10 +182,26 @@ def _strategies(s: Snapshot) -> dict | None:
                        "goal": goal(p)} for p in out.presets]}
 
 
+class WindfallIn(InModel):
+    transactionId: str = Field(max_length=20)
+    include: bool
+
+
 @router.put("/money-plan/strategy", response_model=Ok)
 def put_strategy(body: StrategyIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """The strategy the user picked; null = none. It changes no figure: the paces are computed the same either way."""
     u.spend_strategy = body.strategy
+    db.commit()
+    return Ok()
+
+
+@router.put("/money-plan/windfall", response_model=Ok)
+def put_windfall(body: WindfallIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A big one-off income: take all of it into the daily limit, or keep a part aside until a decision again."""
+    t = db.get(Transaction, n) if (n := parse_id(body.transactionId)) else None
+    if t is None or t.user_id != u.id:
+        raise ApiError(404, "Операция не найдена")
+    t.windfall_include = body.include
     db.commit()
     return Ok()
 

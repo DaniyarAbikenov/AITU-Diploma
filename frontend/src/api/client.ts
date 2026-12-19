@@ -178,6 +178,8 @@ export const api = {
     if (f.bank) p.set("bank", f.bank);
     if (f.unassigned) p.set("unassigned", "true");
     if (f.q) p.set("q", f.q);
+    if (f.category) p.set("category", f.category);
+    if (f.subcategory) p.set("subcategory", f.subcategory);
     return call<T.Transaction[]>("/transactions?" + p, () => m.filterTransactions(f));
   },
   transactionTotals: (f: T.TxQuery) => {
@@ -380,6 +382,12 @@ export const api = {
       body: form,
     });
   },
+  applyCertificate: (issuedOn: string, items: T.CertificateItem[]) =>
+    call<{ updated: number; created: number }>(
+      "/loans/certificate",
+      () => ({ updated: 0, created: 0 }),
+      body("POST", { issuedOn, items }),
+    ),
   /** accountId: "auto" | "new" | an account id chosen in the preview. */
   importStatement: (bank: string, file?: File, accountId = "auto") => {
     let init = body("POST", { bank });
@@ -570,6 +578,8 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  setWindfall: (transactionId: string, include: boolean) =>
+    call("/money-plan/windfall", () => ({ ok: true }), body("PUT", { transactionId, include })),
   setSpendStrategy: (strategy: T.SpendStrategyId | null) =>
     call("/money-plan/strategy", () => m.setSpendStrategy(strategy), body("PUT", { strategy })),
   explain: (id: string, ref?: string | null, log = false) => {
@@ -751,10 +761,17 @@ export const api = {
       extraThisMonth: 0,
       unassigned: [],
     })),
-  prepayLoan: (id: string, b: { amount: number; afterPayments: number; mode: "term" | "payment" }) =>
-    call<T.LoanPrepay>(`/loans/${id}/prepay`, () => {
-      throw new Error("Расчёт доступен в режиме «Мои данные»");
-    }, body("POST", b)),
+  prepayLoan: (
+    id: string,
+    b: { amount: number; afterPayments: number; mode: "term" | "payment" },
+  ) =>
+    call<T.LoanPrepay>(
+      `/loans/${id}/prepay`,
+      () => {
+        throw new Error("Расчёт доступен в режиме «Мои данные»");
+      },
+      body("POST", b),
+    ),
   income: () => call<T.IncomeSource[]>("/income-sources", () => m.db.income),
   decideIncome: (id: string, d: T.Decision) =>
     call<T.IncomeSource>(
@@ -803,6 +820,8 @@ export const api = {
       () => m.pickReceipt(id, transactionId, period),
       body("POST", { transactionId, ...(period ? { period } : {}) }),
     ),
+  answerLate: (id: string, v: { period: string; answer: "delayed" | "ended"; until?: string }) =>
+    call(`/income-sources/${id}/late`, () => ({ ok: true }), body("POST", v)),
   unlinkReceipt: (id: string, txId: string) =>
     call<T.IncomeSource>(
       `/income-sources/${id}/receipts/${txId}`,

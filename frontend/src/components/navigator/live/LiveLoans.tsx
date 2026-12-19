@@ -16,6 +16,19 @@ import { Select } from "@/components/ui/select";
 
 const t = ru.debts;
 
+/** What the bank's debt certificate said about the loan. */
+function CertificateLine({ loan }: { loan: Loan }) {
+  if (!loan.certificateOn) return null;
+  return (
+    <span className={loan.overdue ? "nav-small nav-danger" : "nav-small"}>
+      {ru.cert.onLoan(formatDay(loan.certificateOn))}
+      {loan.overdue == null
+        ? ""
+        : `: ${loan.overdue > 0 ? ru.cert.overdue(money(loan.overdue)) : ru.cert.noOverdue}`}
+    </span>
+  );
+}
+
 /** One loan as a card: the window with the calendar, the schedule, the penalties and «what if» opens on a click. */
 function LoanCard({ loan, onOpen }: { loan: Loan; onOpen: () => void }) {
   const share = repaidShare(loan);
@@ -43,6 +56,7 @@ function LoanCard({ loan, onOpen }: { loan: Loan; onOpen: () => void }) {
           : t.loanPayment(money(loan.payment), loan.dayOfMonth)}
         {loan.next?.overdue ? ` · ${t.loanNextOverdue}` : ""}
       </span>
+      <CertificateLine loan={loan} />
     </button>
   );
 }

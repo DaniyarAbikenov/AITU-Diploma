@@ -42,7 +42,10 @@ from app.schemas import (
     IncomeSourceIn,
     IncomeSourceOut,
     IncomeSourcePatch,
+    LateAnswerIn,
     LinkCandidatesOut,
+    CertificateDoneOut,
+    CertificateIn,
     LoanNext,
     LoanOut,
     LoanPrepayIn,
@@ -71,6 +74,7 @@ from app.schemas import (
     UnassignedLoanPaymentOut,
 )
 from app.services import dti as dti_svc
+from app.services import debt_certificate
 from app.services import loans as loans_svc
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
@@ -84,7 +88,7 @@ from app.services.safe_to_spend import monthly_date
 router = APIRouter(tags=["planning"])
 
 
-SEASONAL_KINDS = ("rent", "subscription", "utility", "tax", "education")
+SEASONAL_KINDS = ("rent", "subscription", "utility", "tax", "education", "alimony")
 
 
 def _monthly(item, month: str, amount) -> dict[str, int | float]:
@@ -123,7 +127,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
                          principal=None if o.principal_minor is None else to_major(o.principal_minor),
                          interestRate=o.interest_rate, currency=o.currency or "KZT",
                          lateFee=None if o.late_fee_minor is None else to_major(o.late_fee_minor), lateRateDay=o.late_rate_day,
-                         rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
+                         limitLevel=o.limit_level, rate=1 if db is None else fx.factor(db, o.currency or "KZT") or 0,
                          subItems=None if not o.sub_items else [{"name": i["name"], "amount": to_major(i["amount_minor"])}
                                                                 for i in o.sub_items],
                          accountId=None if o.account_id is None else str(o.account_id),
@@ -172,9 +176,12 @@ def _tidy_debt(o: Obligation) -> None:
     if o.kind != "credit":
         o.interest_rate = None
     if o.kind not in ("credit", "installment"):
-        o.debt_left_minor = o.debt_left_on = o.principal_minor = None
+        o.principal_minor = None
+        if o.kind != "private":  # a debt to a person has what is left of it, as typed
+            o.debt_left_minor = o.debt_left_on = None
+        o.certificate_on = o.overdue_minor = o.contract_ref = None
         o.late_fee_minor = o.late_rate_day = None
-    elif o.debt_left_minor is None:
+    if o.debt_left_minor is None:
         o.debt_left_on = None
 
 
@@ -277,7 +284,7 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
                    debt_left_on=None if body.debtLeft is None else _debt_day(u, body.debtLeftOn),
                    principal_minor=None if body.principal is None else to_minor(body.principal),
                    interest_rate=body.interestRate, sub_items=parts,
-                   late_fee_minor=None if body.lateFee is None else to_minor(body.lateFee), late_rate_day=body.lateRateDay)
+                   late_fee_minor=None if body.lateFee is None else to_minor(body.lateFee), late_rate_day=body.lateRateDay, limit_level=body.limitLevel)
     if parts:
         o.amount_minor = sum(i["amount_minor"] for i in parts)
     _tidy_debt(o)
@@ -340,6 +347,8 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.late_fee_minor = None if body.lateFee is None else to_minor(body.lateFee)
     if "lateRateDay" in sent:
         o.late_rate_day = body.lateRateDay
+    if "limitLevel" in sent:
+        o.limit_level = body.limitLevel
     if sent & {"kind", "debtLeft", "debtLeftOn", "principal", "interestRate", "lateFee", "lateRateDay"}:
         _tidy_debt(o)
     _apply_decision(o, body)
@@ -575,7 +584,7 @@ def calendar(months: int = 12, u: User = Depends(current_user), db: Session = De
             return to_major(sum(pm.ob_minor(db, o, key) for o in active if o.kind in kinds))
 
         out.append(CalendarMonth(month=key, credit=by(("credit",)), installment=by(("installment",)),
-                                 regular=by(("rent", "utility", "subscription", "tax", "education", "savings"))))
+                                 regular=by(("rent", "utility", "subscription", "tax", "education", "savings", "alimony", "private"))))
     return ObligationsCalendarOut(months=out, income=_monthly_income(db, u))
 
 
@@ -646,6 +655,8 @@ def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
             interestRate=o.interest_rate, debtTyped=None if b.checkpoint is None else to_major(b.checkpoint),
             debtTypedOn=None if b.checkpoint_on is None else b.checkpoint_on.isoformat(),
             debtLeft=None if b.value is None else to_major(b.value), debtEstimated=b.estimated,
+            certificateOn=o.certificate_on.isoformat() if o.certificate_on else None,
+            overdue=None if o.overdue_minor is None else to_major(fx.kzt(db, o.overdue_minor, o.currency)),
             plannedPaid=to_major(b.planned_paid), extraPaid=to_major(b.extra_paid), interest=to_major(b.interest),
             extraThisMonth=to_major(this_month), extraTotal=to_major(sum(p.extra for p in mine)), endsAt=o.ends_at,
             closesAt=closes, next=nxt, lateFee=None if o.late_fee_minor is None else to_major(o.late_fee_minor),
@@ -666,6 +677,15 @@ def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
                for x in sorted(loans_svc.unassigned(db, u), key=lambda x: (tx_date(x.transaction), x.transaction.id), reverse=True)]
     return LoansOut(items=items, debtLeft=to_major(total) if known else None, known=known,
                     extraThisMonth=to_major(extra_month), unassigned=waiting)
+
+
+@router.post("/loans/certificate", response_model=CertificateDoneOut)
+def apply_certificate(body: CertificateIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Save the debts the person confirmed from a bank's certificate (the preview of POST /imports/preview). The file
+    is not sent again and not kept."""
+    updated, created = debt_certificate.apply(db, u, body.issuedOn, body.items)
+    db.commit()
+    return CertificateDoneOut(updated=updated, created=created)
 
 
 @router.post("/loans/{ob_id}/prepay", response_model=LoanPrepayOut)
@@ -808,6 +828,29 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
         i.season = _season(None, body.season)
     _check_range(i)
     _apply_decision(i, body)
+    db.commit()
+    return inc_out(i, db, u)
+
+
+@router.post("/income-sources/{inc_id}/late", response_model=IncomeSourceOut)
+def answer_late(inc_id: PathId, body: LateAnswerIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The answer to «the payout did not come»: only the user takes an income out of the limit, never the app."""
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    today, period = as_of(u), date.fromisoformat(body.period)
+    if not i.confirmed or i.rejected or not 0 <= (today - period).days <= income_links.MAX_SHIFT_DAYS \
+            or period != monthly_date(period.year, period.month, i.day_of_month):
+        raise ApiError(422, "Это не дата выплаты этого дохода за последний месяц")
+    if body.answer == "delayed":
+        until = date.fromisoformat(body.until) if body.until else None
+        if until is None or not 1 <= (until - today).days <= income_links.MAX_SHIFT_DAYS:
+            raise ApiError(422, "Выберите новую дату: с завтрашнего дня и не дальше месяца")
+        i.late_period, i.late_until = period, until
+    else:
+        last = month_key(add_months(period.replace(day=1), -1))
+        if i.starts_at and i.starts_at > last:  # it never paid
+            i.rejected, i.confirmed = True, False
+        else:
+            i.ends_at = last
     db.commit()
     return inc_out(i, db, u)
 

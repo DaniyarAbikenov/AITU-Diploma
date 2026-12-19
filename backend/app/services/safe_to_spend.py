@@ -1,8 +1,16 @@
 """Safe-to-Spend (ТЗ BR-10–BR-13) on the server, integer minor units. Same rules as frontend/src/lib/safe-to-spend.ts;
 both are pinned to the control example of the spec by tests (C=100 000, payment 90 000 on day 2, D=10 → 1 000).
 
-Horizon: today (day 1) to the day before the nearest confirmed income after today, else to the month end.
-F(d) = C − payments due on days 1..d; SafeDaily = floor(max(0, min F(d)/d)); deficit = max(0, −min F(d))."""
+Horizon: today (day 1) to the day before the nearest confirmed income after today, else a fixed number of days (30; 14
+when the income is irregular).
+F(d) = C − payments due on days 1..d; SafeDaily = floor(max(0, min F(d)/d)); deficit = max(0, −min F(d)).
+
+Modes (research/safe-limit/spec-v2.md): the same arithmetic runs a second time with the needs only (payments of level 0,
+like food kept as a payment, are needs too).
+  normal    no deficit in the full run: the limit is the needs and what is free over them
+  needs     a deficit in the full run, none with the needs only: the limit is the needs, the shortage is said apart
+  survival  a deficit even with the needs only: the money spread over the days, and how many days it lasts
+A limit is never negative: what is missing is always in `deficit_minor`."""
 import calendar
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -32,13 +40,22 @@ class Payment:
     amount_minor: int
     name: str = ""
     ref: str = ""
+    overdue: bool = False  # already late: due today and first of its level
+
+
+@dataclass
+class OrderedPayment:
+    """A payment of the horizon in the order the money covers them. The order is a heuristic, not a legal one."""
+    payment: Payment
+    level: int  # 0 needs, 1 housing and court, 2 secured, 3 bank loans, 4 microloans, 5 the rest
+    covered: bool
 
 
 @dataclass
 class SafeToSpend:
     days: int
     until: date
-    horizon: str  # income | month-end
+    horizon: str  # income | fixed
     next_income: date | None
     safe_daily_minor: int
     deficit_minor: int
@@ -46,6 +63,13 @@ class SafeToSpend:
     payments: list[Payment] = field(default_factory=list)
     needs_minor: int = 0
     due: list[int] = field(default_factory=list)  # everything due on each day of the horizon (payments and needs)
+    mode: str = "normal"  # normal | needs | survival
+    limit_daily_minor: int = 0  # the whole daily budget of the mode, needs included
+    needs_daily_minor: int = 0  # the needs a day, the average of the horizon
+    runway_days: int | None = None  # full days the money lasts with no income; None: to the next payout at least
+    payments_cover_minor: int = 0  # of the payments: what the money left after the needs covers
+    payment_order: list[OrderedPayment] = field(default_factory=list)
+    skipped: list[Payment] = field(default_factory=list)  # payments by choice the money does not reach: not counted
 
     @property
     def committed_minor(self) -> int:
@@ -91,18 +115,19 @@ def next_payout(start: date, day: int, settled: frozenset[date] = frozenset()) -
     return d
 
 
-def compute(today: date, balance_minor: int, income_days: list[int],
-            monthly: list[tuple[int, int, str, str, str | None, dict[str, int | None] | None]],
-            one_off: list[Payment] = (), needs: Callable[[date], Fraction] | None = None,
-            settled: frozenset[date] = frozenset()) -> SafeToSpend:
-    """monthly: (day of month, amount, name, ref, endsAt YYYY-MM or None, amounts by YYYY-MM from rules or None).
-    settled: payout dates already received (see `next_payout`): the horizon runs to the one after them."""
-    # strictly after today: money expected today is not counted as received, and the next payout is a later one
-    nxt = min((next_payout(today + timedelta(days=1), d, settled) for d in income_days), default=None)
-    until = nxt - timedelta(days=1) if nxt else monthly_date(today.year, today.month, 31)
-    days = (until - today).days + 1
-    due = [0] * days
-    inside: list[Payment] = []
+NO_INCOME_DAYS = 30  # the horizon without a confirmed payout
+RUNWAY_DAYS = 180  # how far "the money lasts for N days" looks when no payout is known
+DEFAULT_LEVEL = 5
+
+
+def _whole(minor: int | Fraction) -> int:
+    """Down to whole tenge, never negative."""
+    return max(0, int(minor // 100)) * 100
+
+
+def _payments(today: date, days: int, monthly, one_off) -> list[Payment]:
+    until = today + timedelta(days=days - 1)
+    out: list[Payment] = []
     for day, amount, name, ref, ends_at, by_month in monthly:
         d = next_monthly(today, day)
         while d <= until:
@@ -111,23 +136,102 @@ def compute(today: date, balance_minor: int, income_days: list[int],
                 a = (by_month or {}).get(key)
                 a = amount if a is None else a
                 if a > 0:  # already paid by linked operations
-                    due[(d - today).days] += a
-                    inside.append(Payment(d, a, name, ref))
+                    out.append(Payment(d, a, name, ref))
             d = next_monthly(d + timedelta(days=1), day)
     for p in one_off:
         d = max(p.due, today)
         if d <= until and p.amount_minor > 0:
-            due[(d - today).days] += p.amount_minor
-            inside.append(Payment(d, p.amount_minor, p.name, p.ref))
-    needs_total = 0
+            out.append(Payment(d, p.amount_minor, p.name, p.ref, p.overdue))
+    return out
+
+
+def _needs(today: date, days: int, needs: Callable[[date], Fraction] | None) -> list[int]:
+    out, done = [0] * days, Fraction(0)
     if needs is not None:  # cumulative rounding: a monthly need never loses tiyn over the days
-        done = Fraction(0)
         for i in range(days):
             before = round(done)
             done += needs(today + timedelta(days=i))
-            due[i] += round(done) - before
-        needs_total = round(done)
-    daily, deficit, first_neg = safe_daily(balance_minor, due)
-    return SafeToSpend(days, until, "income" if nxt else "month-end", nxt, daily, deficit,
+            out[i] = round(done) - before
+    return out
+
+
+def _by_day(today: date, days: int, payments: list[Payment]) -> list[int]:
+    out = [0] * days
+    for p in payments:
+        out[(p.due - today).days] += p.amount_minor
+    return out
+
+
+def _add(a: list[int], b: list[int]) -> list[int]:
+    return [x + y for x, y in zip(a, b)]
+
+
+def cover(pool_minor: int, payments: list[Payment], levels: dict[str, int]) -> list[OrderedPayment]:
+    """Which payments the money covers: by level, inside a level the overdue and the earliest first; one that does not
+    fit whole is passed over, so a smaller one after it can still be closed. The last level (subscriptions, savings) waits while anything above it is
+    short: the money left there belongs to the rent or the loan."""
+    level = lambda p: levels.get(p.ref, DEFAULT_LEVEL)  # noqa: E731
+    out, left, short = [], max(0, pool_minor), False
+    for p in sorted(payments, key=lambda p: (level(p), not p.overdue, p.due, p.amount_minor)):
+        fits = p.amount_minor <= left and not (short and level(p) >= DEFAULT_LEVEL)
+        short = short or not fits
+        left -= p.amount_minor if fits else 0
+        out.append(OrderedPayment(p, level(p), fits))
+    return out
+
+
+def compute(today: date, balance_minor: int, income_days: list[int],
+            monthly: list[tuple[int, int, str, str, str | None, dict[str, int | None] | None]],
+            one_off: list[Payment] = (), needs: Callable[[date], Fraction] | None = None,
+            settled: frozenset[date] = frozenset(), *, no_income_days: int = NO_INCOME_DAYS,
+            levels: dict[str, int] | None = None, flexible: frozenset[str] = frozenset(),
+            delayed: frozenset[date] = frozenset()) -> SafeToSpend:
+    """monthly: (day of month, amount, name, ref, endsAt YYYY-MM or None, amounts by YYYY-MM from rules or None).
+    settled: payout dates already received (see `next_payout`): the horizon runs to the one after them.
+    delayed: new dates of payouts the user said are late: the horizon ends before the nearest one too.
+    flexible: refs of payments by choice (a debt to a person without a schedule). They count after the needs and the
+    payments: when something is short they are the first to go, all of them, and are named in `skipped`.
+    levels: payment ref -> its level when the money does not cover everything (services/limit_inputs.level)."""
+    if flexible:
+        rest = dict(income_days=income_days, needs=needs, settled=settled, no_income_days=no_income_days, levels=levels,
+                    delayed=delayed)
+        r = compute(today, balance_minor, monthly=monthly, one_off=one_off, **rest)
+        by_choice = [p for p in r.payments if p.ref in flexible]
+        if r.deficit_minor and by_choice:
+            r = compute(today, balance_minor, monthly=[m for m in monthly if m[3] not in flexible],
+                        one_off=[p for p in one_off if p.ref not in flexible], **rest)
+            r.skipped = by_choice
+        return r
+    levels = levels or {}
+    # strictly after today: money expected today is not counted as received, and the next payout is a later one
+    nxt = min([next_payout(today + timedelta(days=1), d, settled) for d in income_days]
+              + [d for d in delayed if d > today], default=None)
+    days = (nxt - today).days if nxt else no_income_days
+    until = today + timedelta(days=days - 1)
+    inside = _payments(today, days, monthly, one_off)
+    pay_due, need_due = _by_day(today, days, inside), _needs(today, days, needs)
+    due = _add(pay_due, need_due)
+    free, deficit, first_neg = safe_daily(balance_minor, due)
+    needs_total = sum(need_due)
+
+    everyday = [p for p in inside if levels.get(p.ref) == 0]  # needs kept as payments
+    living = needs_total + sum(p.amount_minor for p in everyday)
+    if not deficit:
+        mode, limit = "normal", safe_daily(balance_minor, pay_due)[0]
+    elif not safe_daily(balance_minor, _add(need_due, _by_day(today, days, everyday)))[1]:
+        mode, limit = "needs", _whole(Fraction(living, days))
+    else:
+        mode, limit = "survival", _whole(Fraction(min(living, balance_minor), days))
+
+    runway = first_neg
+    if runway is None and nxt is None:
+        ahead = _add(_by_day(today, RUNWAY_DAYS, _payments(today, RUNWAY_DAYS, monthly, one_off)),
+                     _needs(today, RUNWAY_DAYS, needs))
+        runway = safe_daily(balance_minor, ahead)[2]
+    return SafeToSpend(days, until, "income" if nxt else "fixed", nxt, free, deficit,
                        today + timedelta(days=first_neg) if first_neg is not None else None,
-                       sorted(inside, key=lambda p: p.due), needs_total, due)
+                       sorted(inside, key=lambda p: p.due), needs_total, due,
+                       mode=mode, limit_daily_minor=limit, needs_daily_minor=_whole(Fraction(needs_total, days)),
+                       runway_days=runway,
+                       payments_cover_minor=min(max(0, balance_minor - needs_total), sum(p.amount_minor for p in inside)),
+                       payment_order=cover(balance_minor - needs_total, inside, levels))

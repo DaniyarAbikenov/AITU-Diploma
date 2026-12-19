@@ -13,7 +13,15 @@ const t = ru.plan.hero;
 type Plan = NonNullable<MoneyPlan["plan"]>;
 
 /** What lies behind «на счетах»: the accounts of the limit with their available money. */
-export function AccountsFact({ data, onOpen }: { data: MoneyPlan; onOpen: () => void }) {
+export function AccountsFact({
+  data,
+  onOpen,
+  onSplit,
+}: {
+  data: MoneyPlan;
+  onOpen: () => void;
+  /** a one-off income is whole in the limit: keep a part aside again */ onSplit?: () => void;
+}) {
   return (
     <>
       <FactRows
@@ -28,6 +36,11 @@ export function AccountsFact({ data, onOpen }: { data: MoneyPlan; onOpen: () => 
         ]}
       />
       <p className="nav-small">{t.notIncluded}</p>
+      {onSplit && (
+        <button type="button" className="nav-text-button" onClick={onSplit}>
+          {t.windfallBack}
+        </button>
+      )}
       <button type="button" className="nav-text-button" onClick={onOpen}>
         {t.openAccounts}
       </button>
@@ -66,7 +79,14 @@ export function PaymentsFact({
   const after = inside.length ? [] : later(props, p.until);
   return (
     <>
-      {inside.length ? (
+      {p.tags.includes("currency") && <p className="nav-small">{t.currency}</p>}
+      {!!p.skipped?.length && (
+        <p className="nav-small">
+          {t.skipped(p.skipped.map((x) => `${x.name}, ${money(x.amount)}`).join("; "))}
+        </p>
+      )}
+      {p.mode !== "normal" && <PaymentOrder p={p} />}
+      {p.mode !== "normal" && p.paymentOrder.length ? null : inside.length ? (
         <FactRows
           rows={[
             ...inside.map((x): [string, string] => [
@@ -96,6 +116,30 @@ export function PaymentsFact({
   );
 }
 
+/** The money does not cover every payment: which ones it does, in the server's order. */
+function PaymentOrder({ p }: { p: Plan }) {
+  if (!p.paymentOrder.length) return null;
+  return (
+    <>
+      <h3>{t.orderTitle}</h3>
+      <p className="nav-small">{t.order(money(p.paymentsCover), money(p.committed))}</p>
+      <FactRows
+        rows={[
+          ...p.paymentOrder.map((x): [React.ReactNode, string] => [
+            <>
+              {formatDate(x.date)} · {x.name}
+              <small className="nav-small"> · {x.covered ? t.covered : t.notCovered}</small>
+            </>,
+            money(x.amount),
+          ]),
+          [t.total, money(p.committed)],
+        ]}
+      />
+      <p className="nav-small">{t.orderNote}</p>
+    </>
+  );
+}
+
 export function NeedsFact({ data, p, onOpen }: { data: MoneyPlan; p: Plan; onOpen: () => void }) {
   return (
     <>
@@ -113,9 +157,15 @@ export function NeedsFact({ data, p, onOpen }: { data: MoneyPlan; p: Plan; onOpe
             [t.forPeriod(formatDay(p.until)), money(p.needs)],
           ]}
         />
-      ) : (
-        <p>{ru.plan.needsMissing}</p>
+      ) : p.needsSource === "stated" ? null : (
+        <FactRows
+          rows={[
+            [t.needsFrom[p.needsSource], t.aDay(money(p.needsDaily))],
+            [t.forPeriod(formatDay(p.until)), money(p.needs)],
+          ]}
+        />
       )}
+      {!!p.dependents && <p className="nav-small">{t.dependents(p.dependents)}</p>}
       <button type="button" className="nav-text-button" onClick={onOpen}>
         {data.needs.length ? t.editNeeds : ru.plan.addNeeds}
       </button>
@@ -128,7 +178,7 @@ export function FreeFact({ data, p }: { data: MoneyPlan; p: Plan }) {
   const rows: [string, string][] = [[t.onAccounts, money(data.liquid ?? 0)]];
   if (data.protected > 0) rows.push([ru.plan.protected, `−${money(data.protected)}`]);
   rows.push([t.payments, p.committed ? `−${money(p.committed)}` : money(0)]);
-  if (data.needs.length)
+  if (p.needs > 0)
     rows.push([ru.plan.needs(formatDay(p.until)), p.needs ? `−${money(p.needs)}` : money(0)]);
   rows.push([t.left, money(left)]);
   rows.push([t.days, ru.common.days(p.days)]);
@@ -138,7 +188,9 @@ export function FreeFact({ data, p }: { data: MoneyPlan; p: Plan }) {
       <FactRows rows={rows} />
       <p className="nav-small">{ru.live.home.formula}</p>
       <p className="nav-small">
-        {p.horizon === "income" ? ru.live.home.safeIncome : ru.live.home.safeMonthEnd}
+        {p.horizon === "income"
+          ? ru.live.home.safeIncome
+          : ru.live.home.safeFixed(ru.common.days(p.days))}
       </p>
       {data.liquidForeign > 0 && (
         <p className="nav-small">{ru.plan.foreign(money(data.liquidForeign))}</p>

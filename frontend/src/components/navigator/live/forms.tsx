@@ -290,6 +290,7 @@ export function TxDialog({
       date: str(f.get("date")),
       category: str(f.get("category")) || undefined,
       note: str(f.get("note")) || null,
+      ...(f.has("unplannedShown") ? { unplanned: f.get("unplanned") === "on" } : {}),
     };
     if (!tx && kind === "transfer_own") {
       const from = str(f.get("account")),
@@ -554,6 +555,13 @@ export function TxDialog({
             {c.tx.note}
             <input name="note" maxLength={200} defaultValue={tx?.note ?? ""} />
           </label>
+          {kind === "expense" && (
+            <label className="nav-checkbox">
+              <input type="hidden" name="unplannedShown" value="1" />
+              <input type="checkbox" name="unplanned" defaultChecked={!!tx?.unplanned} />
+              {c.tx.unplanned}
+            </label>
+          )}
           {tx && (
             <label className="nav-checkbox">
               <input type="checkbox" name="rule" />
@@ -672,6 +680,8 @@ function ObligationDialogBody({
     current?.season ? amountsOf(current.season, usual ?? 0) : null,
   );
   const [kind, setKind] = useState<Obligation["kind"]>(current?.kind ?? "rent");
+  const loan = kind === "credit" || kind === "installment";
+  const debt = loan || kind === "private"; // what is left to give back is known
   const [currency, setCurrency] = useState<Currency>(current?.currency ?? "KZT");
   const step = currency === "KZT" ? 1 : ("any" as const);
   const [parts, setParts] = useState<{ name: string; amount: string }[]>(() =>
@@ -717,17 +727,16 @@ function ObligationDialogBody({
         startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
         category,
-        debtLeft: kind === "credit" || kind === "installment" ? num(f.get("debtLeft")) : null,
+        debtLeft: debt ? num(f.get("debtLeft")) : null,
         // the day the debt was true: sent only when typed, a changed debt without it is true today (services/loans)
-        ...((kind === "credit" || kind === "installment") && str(f.get("debtLeftOn"))
-          ? { debtLeftOn: str(f.get("debtLeftOn")) }
-          : {}),
+        ...(debt && str(f.get("debtLeftOn")) ? { debtLeftOn: str(f.get("debtLeftOn")) } : {}),
         principal: kind === "credit" || kind === "installment" ? num(f.get("principal")) : null,
         interestRate: kind === "credit" ? num(f.get("interestRate")) : null,
         lateFee: kind === "credit" || kind === "installment" ? num(f.get("lateFee")) : null,
+        limitLevel: kind === "private" ? null : num(f.get("limitLevel")),
         lateRateDay: kind === "credit" || kind === "installment" ? num(f.get("lateRateDay")) : null,
       };
-      if (kind !== "savings" && kind !== "credit" && kind !== "installment") {
+      if (kind !== "savings" && kind !== "private" && !loan) {
         const base = items.length || !current || rule.on ? o.amount : (usual ?? 0);
         o.season = season ? seasonOf(season, base) : null;
         if (o.season?.some((m) => m > 5)) throw new Error(ru.season.tooBig);
@@ -877,14 +886,15 @@ function ObligationDialogBody({
               {p.endsAt}
               <MonthInput name="endsAt" defaultValue={current?.endsAt ?? ""} />
             </label>
-            {kind !== "savings" && kind !== "credit" && kind !== "installment" && (
+            {kind !== "savings" && kind !== "private" && !loan && (
               <SeasonAmounts
                 value={season}
                 base={total > 0 && kind === "utility" ? total : Number(amount) || 0}
                 onChange={setSeason}
               />
             )}
-            {(kind === "credit" || kind === "installment") && (
+            {kind === "private" && <p className="nav-small">{p.privateHint}</p>}
+            {debt && (
               <label className="nav-field">
                 {amountLabel(p.debtLeft, currency)}
                 <MoneyInput
@@ -896,12 +906,16 @@ function ObligationDialogBody({
                 />
               </label>
             )}
-            {(kind === "credit" || kind === "installment") && (
+            {debt && (
               <label className="nav-field">
                 {p.debtLeftOn}
                 <DateInput name="debtLeftOn" max={todayIn()} />
                 {current?.debtLeftOn && (
-                  <span className="nav-small">{p.debtLeftOnNow(current.debtLeftOn)}</span>
+                  <span className="nav-small">
+                    {kind === "private"
+                      ? formatDay(current.debtLeftOn)
+                      : p.debtLeftOnNow(current.debtLeftOn)}
+                  </span>
                 )}
               </label>
             )}
@@ -949,6 +963,18 @@ function ObligationDialogBody({
                   step="any"
                   defaultValue={current?.interestRate ?? ""}
                 />
+              </label>
+            )}
+            {kind !== "private" && kind !== "savings" && (
+              <label className="nav-field">
+                {p.limitLevel}
+                <Select name="limitLevel" defaultValue={String(current?.limitLevel ?? "")}>
+                  {["", "1", "2", "3", "4", "5"].map((k) => (
+                    <option key={k} value={k}>
+                      {p.limitLevels[k]}
+                    </option>
+                  ))}
+                </Select>
               </label>
             )}
           </>

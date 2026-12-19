@@ -51,7 +51,7 @@ def snap(w):  # noqa: F811
     return Snapshot(w.db, w.u, TODAY)
 
 
-def test_a_yearly_mandatory_payment_gets_a_fund_and_the_limit_protects_its_contribution(w):  # noqa: F811
+def test_a_yearly_mandatory_payment_gets_a_fund_and_the_limit_protects_its_contribution(w, no_estimated_needs):  # noqa: F811
     w.account(balance=500_000)
     w.income(19, 300_000)
     before = snap(w).sts.safe_daily_minor
@@ -111,7 +111,7 @@ def test_radar_reports_a_fund_that_will_not_be_full_in_time(w):  # noqa: F811
     assert gap_radar.build(snap(w)).funds == []
 
 
-def test_radar_calendar_takes_next_months_contribution(w):  # noqa: F811
+def test_radar_calendar_takes_next_months_contribution(w, no_estimated_needs):  # noqa: F811
     w.account(balance=200_000)
     w.income(19, 100_000)
     yearly(w, 1_800_000, date(2027, 9, 1))  # 200 000 a month

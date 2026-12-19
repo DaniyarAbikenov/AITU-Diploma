@@ -13,6 +13,7 @@ import { batchProposals } from "@/lib/regular-topup";
 import { moneyIn } from "../model";
 import { Panel, Progress } from "../shared";
 import { accountTypeLabel } from "./account-label";
+import { CertificateReview } from "./CertificateReview";
 import { confirmed } from "./hooks";
 import { TopupProposal } from "./TopupProposal";
 import type { LiveProps } from "./types";
@@ -106,7 +107,9 @@ export function ImportPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per file; add() is a fresh closure every render
   }, [initialFile]);
 
-  const ready = items.filter((i) => i.state === "ready");
+  // a debt certificate is confirmed on its own, loan by loan
+  const ready = items.filter((i) => i.state === "ready" && !i.preview?.certificate);
+  const waiting = items.some((i) => i.state === "ready" && i.preview?.certificate);
   const importAll = async () => {
     setImporting(true);
     const reports: ImportReport[] = [];
@@ -165,7 +168,7 @@ export function ImportPanel({
     const id = setTimeout(() => setSlow(true), 8000);
     return () => clearTimeout(id);
   }, [busy]);
-  const finished = items.length > 0 && !busy && !ready.length;
+  const finished = items.length > 0 && !busy && !ready.length && !waiting;
   const pick = (files: FileList | null | undefined) => add(Array.from(files ?? []));
 
   return (
@@ -204,6 +207,7 @@ export function ImportPanel({
                     return a ? accountTypeLabel(a) : null;
                   }}
                   setTarget={(target) => patch(item.key, { target })}
+                  setSaved={(saved) => patch(item.key, { state: "done", saved })}
                 />
               </div>
             </li>
@@ -320,8 +324,10 @@ function ItemBody({
   locked,
   typeOf,
   setTarget,
+  setSaved,
   go,
 }: {
+  setSaved: (saved: NonNullable<ImportItem["saved"]>) => void;
   go?: LiveProps["go"];
   item: ImportItem;
   items: ImportItem[];
@@ -374,8 +380,21 @@ function ItemBody({
       </div>
     );
   }
+  if (item.state === "done" && item.saved)
+    return <p role="status">{ru.cert.done(item.saved.updated, item.saved.created)}</p>;
   const p = item.preview;
   if (!p) return null;
+  if (p.certificate)
+    return (
+      <>
+        <CertificateReview certificate={p.certificate} onSaved={setSaved} />
+        {p.warnings?.map((w) => (
+          <p key={w} className="nav-small nav-danger">
+            {w}
+          </p>
+        ))}
+      </>
+    );
   return (
     <>
       <p className="nav-small">

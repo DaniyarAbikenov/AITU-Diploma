@@ -36,10 +36,12 @@ export function PayHero({
   action,
   state,
   amount,
+  unit = "в день",
   period,
   tiles,
   formula,
   alert,
+  message,
   notice,
   note,
   stops = [],
@@ -53,11 +55,15 @@ export function PayHero({
   /** Shown instead of the figures: loading, an error or the data that is missing. */
   state?: ReactNode;
   amount?: ReactNode;
+  /** What the figure is measured in, next to it. */
+  unit?: string;
   period?: ReactNode;
   /** The parts of the figure, each opening its own window. */
   tiles?: ReactNode;
   formula?: ReactNode;
   alert?: string;
+  /** What the figure means now, with one next step. */
+  message?: ReactNode;
   /** A neutral status with its action, e.g. income waiting to be confirmed. */
   notice?: ReactNode;
   note?: ReactNode;
@@ -80,12 +86,13 @@ export function PayHero({
       ) : (
         <>
           <p className="nv-hero-amount">
-            <strong>{amount}</strong> <span>в день</span>
+            <strong>{amount}</strong> <span>{unit}</span>
           </p>
           <p className="nv-hero-period">{period}</p>
           {tiles && <div className="nv-tiles">{tiles}</div>}
           {formula && <div className="nv-formula">{formula}</div>}
           {alert && <p className="nv-hero-alert">{alert}</p>}
+          {message && <div className="nv-hero-status">{message}</div>}
           {notice && <div className="nv-hero-status">{notice}</div>}
           {note && <div className="nv-hero-note">{note}</div>}
           {stops.length > 0 && (

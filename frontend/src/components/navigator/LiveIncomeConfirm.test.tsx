@@ -12,9 +12,18 @@ const plan = {
   limitDaily: 0,
   freeDaily: 0,
   deficit: 107_190,
+  mode: "needs" as const,
+  needsDaily: 0,
+  needsSource: "stated" as const,
+  deficitDate: null,
+  runwayDays: null,
+  paymentsCover: 0,
+  paymentOrder: [],
+  tags: [],
+  message: null,
 };
 const data = (expected: MoneyPlan["expected"]) =>
-  ({ asOf: "2026-12-01", plan, expected }) as MoneyPlan;
+  ({ asOf: "2026-12-01", plan, expected }) as unknown as MoneyPlan;
 const income = (id: string, dayOfMonth: number, confirmed: boolean): IncomeSource => ({
   id,
   name: "Зарплата",
@@ -41,7 +50,7 @@ describe("wording of a shortage while income is not confirmed", () => {
     const due = { ...salary, type: "due" as const, date: "2026-12-01" };
     const s = incomeStatus(data({ deficit: 0, items: [due] }), plan, [income("1", 1, true)]);
     expect(s.alert).toBeUndefined();
-    expect(s.notice?.title).toBe("Плановый доход не подтверждён");
+    expect(s.notice?.title).toBe("Ждём выплату");
     expect(s.action).toBe("receive");
   });
   it("stays red when even the expected money is not enough", () => {
@@ -58,7 +67,7 @@ describe("wording of a shortage while income is not confirmed", () => {
     expect(s.action).toBeUndefined();
   });
   it("offers to enter a payout when there is none at all", () => {
-    const month = { ...plan, horizon: "month-end" as const, until: "2026-12-31" };
+    const month = { ...plan, horizon: "fixed" as const, until: "2026-12-31" };
     expect(incomeStatus(data({ deficit: 107_190, items: [] }), month, []).action).toBe("add");
   });
   it("sends a covering one-off planned income to the dates: there is nothing to confirm", () => {

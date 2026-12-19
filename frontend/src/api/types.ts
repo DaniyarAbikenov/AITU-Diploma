@@ -17,6 +17,8 @@ export interface User {
   plannedIncome?: number | null;
   essentialExpenses?: number | null;
   workHours?: number | null;
+  /** People the user supports; the limit reads it while there is no spending history. */
+  dependents?: number | null;
   /** admin | operator | user | observer; consentAt = when the consent to data processing was given. */
   role?: "admin" | "operator" | "user" | "observer";
   consentAt?: string | null;
@@ -38,6 +40,7 @@ export type ProfilePatch = Partial<
     | "plannedIncome"
     | "essentialExpenses"
     | "workHours"
+    | "dependents"
     | "phone"
     | "language"
     | "avatar"
@@ -88,6 +91,9 @@ export interface Account {
   frozenKzt?: number | null;
   availableKzt?: number | null;
   interestRate?: number | null;
+  /** A credit card: the bank's limit inside the balance, and how much of it is used (account currency). */
+  creditLimit?: number | null;
+  creditDebt?: number | null;
   earlyWithdrawal?: "yes" | "no" | "lose_interest" | null;
   /** Last digits of the card/account number from statements ("*1234"). */
   numberMask?: string | null;
@@ -103,7 +109,7 @@ export interface Account {
   currentBalance?: number | null;
 }
 export type Availability = Partial<
-  Pick<Account, "frozenUntil" | "interestRate" | "earlyWithdrawal">
+  Pick<Account, "frozenUntil" | "interestRate" | "earlyWithdrawal" | "creditLimit">
 > & { frozenAmount?: number | null };
 export interface SavingsMask {
   id: string;
@@ -203,6 +209,7 @@ export interface Transaction {
   source?: "import" | "manual";
   note?: string | null;
   voided?: boolean;
+  /** a one-off expense by the user's word: not a habit */ unplanned?: boolean;
   transferGroup?: string | null;
   counterAccountId?: string | null;
   obligationId?: string | null;
@@ -218,9 +225,10 @@ export interface TransactionIn {
   category?: string | null;
   kind?: TxKind | null;
   note?: string | null;
+  unplanned?: boolean;
 }
 export type TransactionPatch = Partial<
-  Pick<TransactionIn, "accountId" | "date" | "amount" | "merchant" | "note">
+  Pick<TransactionIn, "accountId" | "date" | "amount" | "merchant" | "note" | "unplanned">
 > & { category?: string };
 export interface TransactionEdit {
   action: "create" | "update" | "void" | "restore" | "delete";
@@ -278,6 +286,8 @@ export interface TxQuery {
   bank?: string;
   q?: string;
   unassigned?: boolean;
+  category?: string;
+  /** with `category` only; "none" = operations whose subcategory is not known */ subcategory?: string;
 }
 /** What is tied to an account: shown before it is deleted. */
 export interface AccountUsage {
@@ -380,6 +390,45 @@ export interface ImportPreview {
     numberMask?: string | null;
   }[];
   warnings?: string[];
+  /** A debt certificate instead of a statement: compared with the loans and saved by POST /loans/certificate. */
+  certificate?: Certificate | null;
+}
+
+export interface CertificateContract {
+  key: string;
+  title: string;
+  mask?: string | null;
+  signedOn?: string | null;
+  limit?: number | null;
+  overdue?: number | null;
+  debt: number;
+  closed: boolean;
+  closedOn?: string | null;
+  loanId?: string | null;
+  matchedBy?: "contract" | "limit" | "debt" | null;
+}
+export interface Certificate {
+  issuedOn: string;
+  contracts: CertificateContract[];
+  loans: {
+    id: string;
+    name: string;
+    payment: number;
+    debtLeft?: number | null;
+    debtTypedOn?: string | null;
+  }[];
+}
+export interface CertificateItem {
+  key: string;
+  action: "update" | "create";
+  loanId?: string;
+  name?: string;
+  kind?: "credit" | "installment";
+  payment?: number;
+  dayOfMonth?: number;
+  debt: number;
+  overdue?: number | null;
+  closedOn?: string | null;
 }
 
 export interface Forecasted {
@@ -583,7 +632,10 @@ export interface Obligation {
     | "utility"
     | "tax"
     | "education"
-    | "savings";
+    | "savings"
+    | "alimony"
+    /** a debt to a person without a schedule: paid by choice */
+    | "private";
   currency?: Currency;
   rate?: number;
   subItems?: { name: string; amount: number }[] | null;
@@ -600,7 +652,10 @@ export interface Obligation {
   principal?: number | null;
   interestRate?: number | null;
   /** loans: fixed fine for a missed payment; null = not stated */ lateFee?: number | null;
-  /** loans: penalty, % of the payment per day overdue; null = not stated */ lateRateDay?: number | null;
+  /** loans: penalty, % of the payment per day overdue; null = not stated */ lateRateDay?:
+    number | null;
+  /** the user's own place (1 first .. 5 last) when the money does not cover all; null = by its kind */
+  limitLevel?: number | null;
   /** savings: the own account it tops up (its top-ups pay the month) */ accountId?: string | null;
   /** the amount was guessed from irregular top-ups: «уточните сумму» */ amountEstimated?: boolean;
   /** this month's amount without the season */ stepAmount?: number;
@@ -621,6 +676,7 @@ export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfM
   lateRateDay?: number | null;
   subItems?: { name: string; amount: number }[] | null;
   season?: number[] | null;
+  limitLevel?: number | null;
 };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 export interface ObligationsCalendar {
@@ -674,6 +730,9 @@ export interface Loan {
   debtTypedOn?: string | null;
   debtLeft?: number | null;
   debtEstimated?: boolean;
+  /** The day of the bank's debt certificate; overdue on that day, 0 = none. */
+  certificateOn?: string | null;
+  overdue?: number | null;
   plannedPaid: number;
   extraPaid: number;
   interest: number;
@@ -686,7 +745,8 @@ export interface Loan {
   scheduleInterest?: number | null;
   lateFee?: number | null;
   lateRateDay?: number | null;
-  /** 10 days of delay by the two numbers above; null when neither is stated */ lateExample?: number | null;
+  /** 10 days of delay by the two numbers above; null when neither is stated */ lateExample?:
+    number | null;
   payments: LoanPayment[];
 }
 export interface LoanScheduleRow {
@@ -770,7 +830,7 @@ export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & {
 };
 
 /** Type of an income: help from relatives counts only when the user marks it. */
-export type IncomeKind = "salary" | "family_help" | "rental" | "other";
+export type IncomeKind = "salary" | "family_help" | "rental" | "alimony" | "other";
 
 export type AssetKind = "property" | "vehicle" | "other";
 /** Property the user owns: counts in capital, never in the liquid money. `equity` = value minus the lien. */
@@ -1160,6 +1220,15 @@ export interface Reserve {
   targetDays: number;
   missingToTarget: number | null;
 }
+export interface LimitMessage {
+  id: string;
+  tag: string | null;
+  title: string;
+  text: string;
+  /** `target` is an address inside the app: «payments#loans» (lib/nav-target.ts). */
+  action: { label: string; target: string };
+  disclaimer: string | null;
+}
 export interface MoneyPlan {
   asOf: string;
   liquid: number | null;
@@ -1168,7 +1237,8 @@ export interface MoneyPlan {
   plan: {
     days: number;
     until: string;
-    horizon: "income" | "month-end";
+    /** To the day before the nearest confirmed payout, or a fixed number of days when none is ahead. */
+    horizon: "income" | "fixed";
     committed: number;
     needs: number;
     safeDaily: number;
@@ -1178,6 +1248,32 @@ export interface MoneyPlan {
     freeDaily: number;
     /** The confirmed payments inside the horizon, by date: they add up to `committed`. */
     payments?: { date: string; name: string; amount: number }[];
+    /** The server picks the mode: "needs" = the money covers the needs but not every payment, "survival" = not even the
+     * needs. The screen never works it out. */
+    mode: "normal" | "needs" | "survival";
+    needsDaily: number;
+    /** Where the needs come from; "minimum" is the subsistence minimum, "payments" = food is kept as a payment. */
+    needsSource: "stated" | "history" | "minimum" | "payments";
+    deficitDate: string | null;
+    /** Full days the money lasts with no income; null = past the next payout (or further than half a year). */
+    runwayDays: number | null;
+    /** How much of `committed` the money left after the needs covers. */
+    paymentsCover: number;
+    /** The payments in the order the money covers them. */
+    paymentOrder: { date: string; name: string; amount: number; level: number; covered: boolean }[];
+    /** Payments by choice (a debt to a person) the money does not reach: not in `committed`. */
+    skipped?: { name: string; amount: number }[];
+    /** People counted in the needs on top of the user: only with the subsistence minimum. */
+    dependents?: number;
+    /** A big one-off income: how much of it waits outside the limit, and whether the user took all of it in. */
+    windfall?: { id: string; held: number; include: boolean } | null;
+    /** Payouts that did not come on their day: the user is asked, the limit waits for the next one as usual. */
+    late?: { id: string; name: string; date: string; amount: number }[];
+    /** They choose words, never figures. */
+    tags: string[];
+    /** The one message of the limit with one next step, worded by the server (limit_messages.json). `tag` is null for
+     * the plain message of the mode. */
+    message: LimitMessage | null;
   } | null;
   /** The accounts behind `liquid`: the available part of each, their tenge add up to it. */
   liquidAccounts: LiquidAccount[];

@@ -54,6 +54,7 @@ class UserOut(BaseModel):
     plannedIncome: int | float | None = None
     essentialExpenses: int | float | None = None
     workHours: int | None = None
+    dependents: int | None = None  # people the user supports
     role: str = "user"
     mustChangePassword: bool = False
     consentAt: str | None = None
@@ -94,6 +95,7 @@ class ProfilePatch(InModel):
     plannedIncome: float | None = Field(default=None, ge=0, le=1e12)
     essentialExpenses: float | None = Field(default=None, ge=0, le=1e12)
     workHours: int | None = Field(default=None, ge=1, le=744)
+    dependents: int | None = Field(default=None, ge=0, le=20)
     tourDone: Literal[True] | None = None  # only ever set: replaying the tour changes nothing on the server
     phone: str | None = Field(default=None, max_length=32)
     language: Literal["ru", "kk", "en"] | None = None
@@ -253,6 +255,8 @@ class AccountOut(BaseModel):
     frozenKzt: int | float | None = None
     availableKzt: int | float | None = None
     interestRate: float | None = None
+    creditLimit: int | float | None = None  # the bank's limit inside the balance, in the account currency
+    creditDebt: int | float | None = None  # what of that limit is used now
     earlyWithdrawal: Early | None = None
     numberMask: str | None = None  # last digits of the card/account number from statements
 
@@ -265,6 +269,7 @@ class AccountIn(InModel):
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
+    creditLimit: float | None = Field(default=None, gt=0, le=1e12)
     earlyWithdrawal: Early | None = None
     balance: float | None = Field(default=None, ge=-1e12, le=1e12)
     balanceAsOf: IsoDate | None = None
@@ -283,6 +288,7 @@ class AccountPatch(InModel):
     frozenUntil: IsoDate | None = None
     frozenAmount: float | None = Field(default=None, ge=0, le=1e12)
     interestRate: float | None = Field(default=None, ge=0, le=100)
+    creditLimit: float | None = Field(default=None, gt=0, le=1e12)
     earlyWithdrawal: Early | None = None
 
 
@@ -383,6 +389,7 @@ class TransactionOut(BaseModel):
     source: Literal["import", "manual"] = "import"
     note: str | None = None
     voided: bool = False
+    unplanned: bool = False  # a one-off expense: not a habit
     transferGroup: str | None = None
     counterAccountId: str | None = None  # the account on the other side of the transfer, when it is known
     obligationId: str | None = None  # the payment this operation is linked to by a mask
@@ -416,6 +423,7 @@ class TransactionIn(InModel):
     category: str | None = None
     kind: TxKind | None = None
     note: str | None = Field(default=None, max_length=200)
+    unplanned: bool = False
 
 
 class TxKindIn(InModel):
@@ -432,6 +440,7 @@ class RecategorizeIn(InModel):
     amount: float | None = Field(default=None, ge=-1e12, le=1e12)
     merchant: str | None = Field(default=None, min_length=1, max_length=200)
     note: str | None = Field(default=None, max_length=200)
+    unplanned: bool | None = None
 
 
 class BulkCategorizeIn(InModel):
@@ -540,6 +549,60 @@ class ImportAccountOption(BaseModel):
     numberMask: str | None = None
 
 
+class CertificateLoanOut(BaseModel):
+    """A loan of the user a contract of the certificate may be: what the app knows now, to compare."""
+    id: str
+    name: str
+    payment: int | float
+    debtLeft: int | float | None = None  # now, by the app; None = not stated
+    debtTypedOn: str | None = None
+
+
+class CertificateContractOut(BaseModel):
+    key: str
+    title: str
+    mask: str | None = None
+    signedOn: str | None = None
+    limit: int | float | None = None
+    overdue: int | float | None = None
+    debt: int | float
+    closed: bool = False
+    closedOn: str | None = None
+    loanId: str | None = None  # the suggested loan of this contract
+    matchedBy: Literal["contract", "limit", "debt"] | None = None
+
+
+class CertificateOut(BaseModel):
+    issuedOn: str
+    contracts: list[CertificateContractOut]
+    loans: list[CertificateLoanOut]
+
+
+class CertificateItemIn(InModel):
+    """What the person confirmed for one contract. "update" writes the certificate into the chosen loan, "create"
+    adds a loan; the monthly payment and its day are the person's: the certificate does not state them."""
+    key: str = Field(min_length=1, max_length=120)
+    action: Literal["update", "create"]
+    loanId: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    kind: Literal["credit", "installment"] | None = None
+    payment: float | None = Field(default=None, gt=0, le=1e12)
+    dayOfMonth: int | None = Field(default=None, ge=1, le=31)
+    debt: float = Field(ge=0, le=1e12)
+    overdue: float | None = Field(default=None, ge=0, le=1e12)
+    closedOn: IsoDate | None = None
+
+
+class CertificateIn(InModel):
+    issuedOn: IsoDate
+    items: list[CertificateItemIn] = Field(min_length=1, max_length=50)
+
+
+class CertificateDoneOut(BaseModel):
+    updated: int
+    created: int
+
+
 class ImportPreviewOut(BaseModel):
     """What the statement is and which account it would go to. Nothing is written yet."""
     bank: str
@@ -557,6 +620,7 @@ class ImportPreviewOut(BaseModel):
     needsChoice: bool
     accounts: list[ImportAccountOption]
     warnings: list[str] = []
+    certificate: "CertificateOut | None" = None  # a debt certificate instead of a statement: POST /loans/certificate
 
 
 class MoveOperationsIn(InModel):
@@ -895,7 +959,8 @@ class SubItemIn(InModel):
 
 
 # savings: a monthly top-up of the user's own savings account (a housing savings deposit), not a debt
-ObligationKind = Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education", "savings"]
+ObligationKind = Literal["credit", "installment", "rent", "subscription", "utility", "tax", "education", "savings",
+                         "alimony", "private"]  # private: a debt to a person without a schedule, paid by choice
 
 
 class SubcategoryOut(BaseModel):
@@ -927,6 +992,7 @@ class ObligationOut(BaseModel):
     interestRate: float | None = None  # % a year, typed by the user; used by the debt payoff plan
     lateFee: int | float | None = None  # loans: fixed fine for a missed payment; None = not stated
     lateRateDay: float | None = None  # loans: penalty, % of the payment per day overdue; None = not stated
+    limitLevel: int | None = None  # the user's own place when the money does not cover all; None = by its kind
     subItems: list[SubcategoryOut] | None = None  # utilities: the parts the amount is the sum of
     currency: Currency = "KZT"  # the currency of amount, baseAmount, amountHistory and debtLeft
     rate: float = 1  # tenge per unit of that currency today; rule and paid/left-by-month figures are already in tenge
@@ -962,6 +1028,7 @@ class ObligationIn(InModel):
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # utilities: amount = their sum
     currency: Currency = "KZT"
     season: Season | None = None
+    limitLevel: int | None = Field(default=None, ge=1, le=5)
 
 
 class ObligationPatch(InModel):
@@ -982,6 +1049,7 @@ class ObligationPatch(InModel):
     subItems: list[SubItemIn] | None = Field(default=None, max_length=MAX_SUB_ITEMS)  # [] or null drops the breakdown
     currency: Currency | None = None
     season: Season | None = None
+    limitLevel: int | None = Field(default=None, ge=1, le=5)
     confirmed: bool | None = None
     rejected: bool | None = None
 
@@ -1147,6 +1215,8 @@ class LoanOut(BaseModel):
     debtTypedOn: str | None = None
     debtLeft: int | float | None = None  # now; None without a checkpoint
     debtEstimated: bool = False  # interest estimated from the rate
+    certificateOn: str | None = None  # the day of the bank's debt certificate the loan was checked against
+    overdue: int | float | None = None  # overdue debt on that day in tenge; 0 = none, None = not known
     plannedPaid: int | float = 0  # since the checkpoint
     extraPaid: int | float = 0  # since the checkpoint
     interest: int | float = 0  # estimated interest since the checkpoint
@@ -1214,7 +1284,7 @@ class IncomeReceiptOut(BaseModel):
     period: str  # the payout date it answers
 
 
-IncomeKind = Literal["salary", "family_help", "rental", "other"]
+IncomeKind = Literal["salary", "family_help", "rental", "alimony", "other"]
 
 
 class IncomeSourceOut(BaseModel):
@@ -1240,6 +1310,13 @@ class IncomeSourceOut(BaseModel):
 class PickReceiptIn(InModel):
     transactionId: str = Field(max_length=20)
     period: IsoDate | None = None  # the payout date; empty = the one closest to the operation
+
+
+class LateAnswerIn(InModel):
+    """What the user says about a payout that did not come: it is delayed until a date, or this income is over."""
+    period: IsoDate  # the payout date the question is about
+    answer: Literal["delayed", "ended"]
+    until: IsoDate | None = None
 
 
 class IncomeSourceIn(InModel):

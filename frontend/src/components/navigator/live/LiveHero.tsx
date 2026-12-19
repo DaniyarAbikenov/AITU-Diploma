@@ -1,19 +1,23 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { q } from "@/api/client";
+import { api, q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDayShort } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
-import { dayCount, money } from "../model";
+import { dayCount, money, type Tab } from "../model";
+import { parseTarget } from "../url-state";
 import { PayHero } from "../screens/PayHero";
 import { liveStops } from "./live-stops";
 import { FactChip, FactSheet } from "../screens/FactChip";
 import { AccountsFact, FreeFact, NeedsFact, PaymentsFact, ProtectedFact } from "./HeroFacts";
 import { addDays } from "@/lib/safe-to-spend";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
+import { DelayButton, LateAnswers, type Payout } from "./LateIncome";
 import { incomeStatus } from "./income-status";
 import { PaydayPlanButton } from "./PaydayPlan";
 import { Missing } from "./common";
+import { FormError } from "./forms";
+import { useWrite } from "./hooks";
 import { NumberRef } from "../explain/NumberRef";
 import { SpendStrategy } from "./SpendStrategy";
 import { SPEND_STRATEGY_ENABLED } from "@/lib/spend-strategy";
@@ -28,9 +32,13 @@ export function LiveHero(props: LiveProps) {
   const { snap, go } = props;
   const { data, isPending, error } = useQuery(q.moneyPlan);
   const [confirming, setConfirming] = useState(false);
+  const [arrived, setArrived] = useState<Payout | null>(null); // the late payout the user says has come
   const [morePayments, setMorePayments] = useState(false);
+  const windfall = useWrite(
+    (v: { id: string; include: boolean }) => api.setWindfall(v.id, v.include),
+    () => props.notify(ru.crud.saved),
+  );
   const p = data?.plan;
-  const hasNeeds = !!data?.needs.length;
   const title = t.title;
   if (!data || !p)
     return (
@@ -59,9 +67,24 @@ export function LiveHero(props: LiveProps) {
   const repeated = new Set([
     h.expected.uncounted,
     ...(data.expected?.items ?? []).map((x) =>
-      h.expected.item(x.name, money(x.amount), formatDay(x.date)),
+      x.type === "due" ? "" : h.expected.item(x.name, money(x.amount), formatDay(x.date)),
     ),
   ]);
+  const openPayments = (close: () => void) => () => {
+    close();
+    go("payments", { focus: "obligations" });
+  };
+  const short = p.mode !== "normal";
+  const survival = p.mode === "survival";
+  const lasts = p.runwayDays ?? 0;
+  // one message at a time: when the expected money covers the shortage, that is said instead of the plain words of the
+  // mode; the server's message already names the shortage, so the red line stays only for what it does not know
+  const covered = p.deficit > 0 && !status.alert;
+  // the expected payout covers the shortage: no plain words about it and no advice to spend less
+  const message = covered && (!p.message?.tag || p.message.tag === "trim") ? null : p.message;
+  const alert = message && !data.expected?.items.length ? undefined : status.alert;
+  const late = message?.tag === "income_late" ? p.late?.[0] : undefined;
+  const due = data.expected?.items.find((x) => x.type === "due");
   const button = status.action && (
     <button
       type="button"
@@ -70,7 +93,7 @@ export function LiveHero(props: LiveProps) {
     >
       {
         {
-          receive: h.expected.confirm,
+          receive: h.late.arrived,
           confirm: h.expected.confirm,
           add: h.expected.add,
           dates: h.expected.openDates,
@@ -80,37 +103,64 @@ export function LiveHero(props: LiveProps) {
   );
   const hero = (
     <PayHero
-      title={title}
-      amount={money(p.limitDaily)}
-      period={<span>{f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}</span>}
+      title={survival ? f.survivalTitle : title}
+      amount={survival ? dayCount(lasts) : money(p.limitDaily)}
+      unit={survival ? (lasts ? f.lasts : f.lastsToday) : short ? f.onlyNeeds : f.perDayUnit}
+      period={
+        <span>
+          {survival ? f.lastsHow : f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}
+        </span>
+      }
       tiles={
-        hasNeeds && (
+        (p.needsDaily > 0 || short) && (
           <>
-            <FactChip
-              className="nv-tile"
-              title={f.needsTitle}
-              sheet={(close) => (
-                <NeedsFact
-                  data={data}
-                  p={p}
-                  onOpen={() => {
-                    close();
-                    go("payments", { focus: "needs" });
-                  }}
-                />
-              )}
-            >
-              <span>{f.needsTile}</span>
-              <strong>{money(p.limitDaily - p.freeDaily)}</strong>
-            </FactChip>
-            <FactChip
-              className="nv-tile"
-              title={f.freeTitle}
-              sheet={() => <FreeFact data={data} p={p} />}
-            >
-              <span>{f.freeTile}</span>
-              <strong>{money(p.freeDaily)}</strong>
-            </FactChip>
+            {p.mode === "needs" ? (
+              <FactChip
+                className="nv-tile"
+                title={f.paymentsTitle(formatDay(p.until))}
+                sheet={(close) => <PaymentsFact props={props} p={p} onOpen={openPayments(close)} />}
+              >
+                <span>{f.coverTile}</span>
+                <strong>{money(p.paymentsCover)}</strong>
+              </FactChip>
+            ) : (
+              <FactChip
+                className="nv-tile"
+                title={f.needsTitle}
+                sheet={(close) => (
+                  <NeedsFact
+                    data={data}
+                    p={p}
+                    onOpen={() => {
+                      close();
+                      go("payments", { focus: "needs" });
+                    }}
+                  />
+                )}
+              >
+                <span>{survival ? f.stretch(formatDay(p.until)) : f.needsTile}</span>
+                <strong>{money(p.limitDaily - p.freeDaily)}</strong>
+              </FactChip>
+            )}
+            {short ? (
+              <FactChip
+                className="nv-tile"
+                title={f.paymentsTitle(formatDay(p.until))}
+                sheet={(close) => <PaymentsFact props={props} p={p} onOpen={openPayments(close)} />}
+              >
+                <span>{survival ? f.shortAllTile : f.shortTile}</span>
+                <strong>{money(p.deficit)}</strong>
+              </FactChip>
+            ) : (
+              <FactChip
+                className="nv-tile"
+                title={f.freeTitle}
+                sheet={() => <FreeFact data={data} p={p} />}
+              >
+                <span>{f.freeTile}</span>
+                <strong>{money(p.freeDaily)}</strong>
+              </FactChip>
+            )}
           </>
         )
       }
@@ -125,6 +175,14 @@ export function LiveHero(props: LiveProps) {
                   close();
                   go("profile", { section: "finance", focus: "accounts" });
                 }}
+                onSplit={
+                  p.windfall?.include
+                    ? () => {
+                        close();
+                        windfall.mutate({ id: p.windfall!.id, include: false });
+                      }
+                    : undefined
+                }
               />
             )}
           >
@@ -133,16 +191,7 @@ export function LiveHero(props: LiveProps) {
           <span aria-hidden="true">−</span>
           <FactChip
             title={f.paymentsTitle(formatDay(p.until))}
-            sheet={(close) => (
-              <PaymentsFact
-                props={props}
-                p={p}
-                onOpen={() => {
-                  close();
-                  go("payments", { focus: "obligations" });
-                }}
-              />
-            )}
+            sheet={(close) => <PaymentsFact props={props} p={p} onOpen={openPayments(close)} />}
           >
             {f.chipPayments(money(p.committed))}
           </FactChip>
@@ -156,7 +205,50 @@ export function LiveHero(props: LiveProps) {
           )}
         </>
       }
-      alert={status.alert}
+      alert={alert}
+      message={
+        message && (
+          <>
+            <strong>{message.title}</strong>
+            <p>{message.text}</p>
+            {late && (
+              <LateAnswers
+                key={late.id}
+                item={late}
+                asOf={data.asOf}
+                onArrived={() => setArrived(late)}
+                notify={props.notify}
+              />
+            )}
+            {!button && !late && (
+              <button
+                type="button"
+                className="nav-text-button"
+                onClick={() => {
+                  const { tab, extra } = parseTarget(message.action.target);
+                  go(tab as Tab, extra);
+                }}
+              >
+                {message.action.label}
+              </button>
+            )}
+            {message.tag === "windfall" && p.windfall && (
+              <button
+                type="button"
+                className="nav-text-button"
+                disabled={windfall.isPending}
+                onClick={() =>
+                  windfall.mutate({ id: p.windfall!.id, include: !p.windfall!.include })
+                }
+              >
+                {p.windfall.include ? f.windfallPart : f.windfallAll}
+              </button>
+            )}
+            <FormError error={windfall.error} />
+            {message.disclaimer && <small className="nav-small">{message.disclaimer}</small>}
+          </>
+        )
+      }
       notice={
         (status.notice || button) && (
           <>
@@ -170,7 +262,12 @@ export function LiveHero(props: LiveProps) {
                   ))}
               </>
             )}
-            {button}
+            <div className="nav-actions">
+              {button}
+              {due && (
+                <DelayButton key={due.id} item={due} asOf={data.asOf} notify={props.notify} />
+              )}
+            </div>
           </>
         )
       }
@@ -180,9 +277,9 @@ export function LiveHero(props: LiveProps) {
           <button type="button" className="nav-text-button" onClick={() => go("savings")}>
             {ru.savingsStart.where_cut}
           </button>
-          {!data.everydayKnown && (
+          {(p.needsSource === "history" || p.needsSource === "minimum") && (
             <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
-              {t.needsMissing}
+              {t.needsMissing[p.needsSource]}
             </Missing>
           )}
           {snap.confirmedPayments.length === 0 && (
@@ -208,24 +305,24 @@ export function LiveHero(props: LiveProps) {
         onOpenChange={setMorePayments}
         title={f.paymentsTitle(formatDay(p.until))}
       >
-        <PaymentsFact
-          props={props}
-          p={p}
-          onOpen={() => {
-            setMorePayments(false);
-            go("payments", { focus: "obligations" });
-          }}
-        />
+        <PaymentsFact props={props} p={p} onOpen={openPayments(() => setMorePayments(false))} />
       </FactSheet>
       {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
-      {confirming && status.action === "receive" && (
+      {(arrived || (confirming && status.action === "receive")) && (
         <ReceiveIncomeDialog
-          items={data.expected!.items.filter((x) => x.type === "due")}
+          items={
+            arrived
+              ? [{ ...arrived, type: "due" }]
+              : data.expected!.items.filter((x) => x.type === "due")
+          }
           accounts={snap.usable.filter(
             (a) => a.currency === "KZT" && (a.kind === "current" || a.kind === "cash"),
           )}
           asOf={data.asOf}
-          onClose={() => setConfirming(false)}
+          onClose={() => {
+            setConfirming(false);
+            setArrived(null);
+          }}
           notify={props.notify}
         />
       )}

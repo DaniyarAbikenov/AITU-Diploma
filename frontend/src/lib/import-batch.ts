@@ -12,6 +12,8 @@ export interface ImportItem {
   target: string;
   error?: string;
   report?: ImportReport;
+  /** A debt certificate that was confirmed: how many loans it updated and added. */
+  saved?: { updated: number; created: number };
 }
 
 /** What the server is told for one file of a batch. "New account" for a statement the server could not match is sent

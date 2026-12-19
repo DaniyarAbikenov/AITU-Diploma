@@ -363,7 +363,7 @@ function Result({
         ) : p ? (
           <>
             <p className="nav-large">
-              {money(p.safeDaily)} <span className="nav-small">{t.perDay}</span>
+              {money(p.limitDaily)} <span className="nav-small">{t.perDay}</span>
             </p>
             <p className="nav-small">{t.perDayUntil(formatDate(p.until), p.days)}</p>
             {plan?.liquid != null && (

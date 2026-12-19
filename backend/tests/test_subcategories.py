@@ -229,3 +229,21 @@ def test_the_number_explains_itself(client):
     other, _ = _user(client)
     mine = client.post(f"{API}/categories", headers=h, json={"name": "Кошка"}).json()["id"]
     assert client.get(f"{API}/explain/subcategory_breakdown?ref={mine}", headers=other).status_code == 404
+
+
+def test_operations_are_filtered_by_category_and_subcategory(client):
+    h, _, acc, wolt = _cafe(client)
+    _spend(client, h, acc, "Magnum", 4000, "2026-10-20", category="food")
+
+    def ids(**params):
+        r = client.get(f"{API}/transactions", headers=h, params=params)
+        assert r.status_code == 200, r.text
+        return {x["id"] for x in r.json()}
+
+    everything = ids(category="cafe")
+    assert len(everything) == 12
+    delivery = ids(category="cafe", subcategory="cafe.delivery")
+    assert delivery == {x["id"] for x in wolt}
+    assert ids(category="cafe", subcategory="none") == everything - delivery
+    assert len(ids(category="cafe", subcategory="none", limit=4)) == 4
+    assert client.get(f"{API}/transactions", headers=h, params={"subcategory": "cafe.delivery"}).status_code == 422

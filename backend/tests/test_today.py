@@ -17,16 +17,16 @@ def plan(today, incomes):
 @pytest.mark.parametrize("today,incomes,until,horizon", [
     ("2026-11-29", [1, 15], "2026-11-30", "income"),       # next payout 1 December
     ("2026-11-29", [15, 20], "2026-12-14", "income"),      # both November payouts are in the past
-    ("2026-11-29", [], "2026-11-30", "month-end"),
+    ("2026-11-29", [], "2026-12-28", "fixed"),
     ("2026-11-29", [29], "2026-12-28", "income"),          # payout today: the next one is in December
     ("2026-11-15", [1, 15], "2026-11-30", "income"),       # payout today and another one later
     ("2026-11-30", [1], "2026-11-30", "income"),           # one day
-    ("2026-11-30", [], "2026-11-30", "month-end"),
+    ("2026-11-30", [], "2026-12-29", "fixed"),
     ("2026-12-31", [1], "2026-12-31", "income"),           # across the year
     ("2026-02-27", [31], "2026-02-27", "income"),          # 31st is 28 February
     ("2026-02-28", [31], "2026-03-30", "income"),          # payout today, next on 31 March
     ("2028-02-28", [30], "2028-02-28", "income"),          # leap year: 29 February
-    ("2026-02-10", [], "2026-02-28", "month-end"),
+    ("2026-02-10", [], "2026-03-11", "fixed"),
 ])
 def test_horizon_starts_today_and_ends_before_the_next_future_payout(today, incomes, until, horizon):
     r = plan(today, incomes)
@@ -74,7 +74,7 @@ def test_money_plan_calendar_and_forecast_use_the_real_date_of_a_real_user(clien
                        json={"balance": 100_000, "asOf": "2026-11-29", "source": "manual"}).status_code == 201
     client.post(f"{API}/daily-needs", headers=h, json={"name": "Еда", "amount": 1000})
     p = client.get(f"{API}/money-plan", headers=h).json()
-    assert p["asOf"] == "2026-11-29" and p["plan"]["until"] == "2026-11-30" and p["plan"]["needs"] == 2000
+    assert p["asOf"] == "2026-11-29" and p["plan"]["until"] == "2026-12-28" and p["plan"]["needs"] == 30_000
     for d in (1, 15):
         client.post(f"{API}/income-sources", headers=h, json={"name": f"ЗП{d}", "amount": 300_000, "dayOfMonth": d})
     p = client.get(f"{API}/money-plan", headers=h).json()

@@ -119,18 +119,27 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
         needs.append(item(n.name, round(total), note=f"{num(round(per_day))} ₸ в день × {_plural_days(st.days)}",
                           to=ref("need", n.id)))
 
-    free = liquid - s.protected_minor
+    if s.windfall_held_minor:
+        held.append(item("Из разовой суммы, до вашего решения", s.windfall_held_minor, to=ref("transaction", s.windfall[0].id)))
+
+    free = liquid - s.limit_held_minor
     inputs = [
         line("liquid", "Текущие счета и наличные", "plus", liquid, liquid_items, note="только доступные деньги"),
-        line("held", "Отложено", "minus", s.protected_minor, held),
+        line("held", "Отложено", "minus", s.limit_held_minor, held),
         line("payments", "Подтверждённые платежи в горизонте", "minus", st.committed_minor, payments),
     ]
-    if s.needs:
+    if not s.needs and st.needs_minor:
+        src = s.limit_needs
+        needs.append(item("Еда, транспорт и связь" if src.source == "history" else "Прожиточный минимум", st.needs_minor,
+                          note=(f"в среднем за {_plural_days(src.days)} с данными, " if src.source == "history"
+                                else "своих нужд вы не указали, а истории трат мало, ")
+                          + f"{num(st.needs_daily_minor)} ₸ в день"))
+    if needs:
         inputs.append(line("needs", "Ежедневные нужды", "minus", st.needs_minor, needs))
     inputs.append(line("horizon", "Горизонт", "info", unit="text",
                        text=f"{_plural_days(st.days)}, до {st.until.strftime('%d.%m.%Y')} включительно",
                        note=("до дня перед ближайшей подтверждённой выплатой" if st.horizon == "income"
-                             else "подтверждённых выплат нет, считаем до конца месяца")))
+                             else f"подтверждённых выплат впереди нет, считаем на {_plural_days(st.days)}")))
 
     steps = [step("Свободные деньги", free, expr="счета − отложено")]
     tight = sts_svc.tightest_day(free, st.due)
@@ -141,6 +150,9 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
                           f"день {i + 1} из {st.days}", left, expr="свободные деньги − платежи и нужды до этого дня"))
         steps.append(step("Делим на число дней до него", max(0, left) // (i + 1), expr=f"{num(left)} ÷ {i + 1}"))
     steps.append(step("Округляем вниз до целого тенге — это лимит в день", st.safe_daily_minor))
+    notes.append({"normal": f"Вместе с нуждами на день приходится {num(st.limit_daily_minor)} ₸.",
+                  "needs": f"Режим «Только нужды»: на них хватает, {num(st.limit_daily_minor)} ₸ в день.",
+                  "survival": "Денег не хватает даже на нужды: вместо лимита показываем, на сколько дней их хватит."}[st.mode])
     if st.deficit_minor:
         notes.append(f"Денег не хватает на {num(st.deficit_minor)} ₸: платежи и нужды больше свободных денег"
                      + (f", первый день дефицита — {st.first_deficit_day.strftime('%d.%m')}." if st.first_deficit_day else "."))

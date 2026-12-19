@@ -32,14 +32,16 @@ export function incomeStatus(data: MoneyPlan, p: Plan, incomes: IncomeSource[]):
   const items = data.expected?.items ?? [];
   const left = data.expected?.deficit ?? p.deficit;
   const until = formatDay(p.until);
-  const lines = items.map((x) => e.item(x.name, money(x.amount), formatDay(x.date)));
+  const lines = items.map((x) =>
+    (x.type === "due" ? e.dueItem : e.item)(x.name, money(x.amount), formatDay(x.date)),
+  );
   // money that may already be here comes first; then a payout the user has not decided on
   const action = items.some((x) => x.type === "due")
     ? "receive"
     : pending.length
       ? "confirm"
       : undefined;
-  const title = action ? e.unconfirmed : e.notReceived;
+  const title = action === "receive" ? e.due : action ? e.unconfirmed : e.notReceived;
   if (p.deficit > 0 && left <= 0)
     return {
       notice: { title, lines: [e.covered(money(p.deficit), until), ...lines] },
@@ -53,7 +55,7 @@ export function incomeStatus(data: MoneyPlan, p: Plan, incomes: IncomeSource[]):
         ? e.shortAnyway(money(left), until)
         : p.horizon === "income"
           ? e.shortBeforeFixed(money(p.deficit), until, formatDay(addDays(p.until, 1)))
-          : t.deficit(money(p.deficit));
+          : (p.mode === "survival" ? t.deficitAll : t.deficit)(money(p.deficit), until);
   if (action)
     return {
       alert,

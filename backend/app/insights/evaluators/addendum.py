@@ -12,7 +12,8 @@ def a001(s: Snapshot) -> Signal:
     """pace7 = variable spending of the last 7 days / 7; the ceiling is not a target (BR-13)."""
     if s.sts is None:
         return not_ready("A001", "нет подтверждённых текущих счетов")
-    if s.sts.safe_daily_minor <= 0:
+    ceiling = s.limit_daily_minor  # the whole day, needs included, as the pace is
+    if s.sts.mode != "normal" or ceiling <= 0:
         return Signal("A001", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="ceiling")
     # every currency in tenge at the rate of its day, a refund lowers the spending (services/analytics)
     spent = [v for t in s.cashflow_any(s.as_of - timedelta(days=7), s.as_of - timedelta(days=1))
@@ -20,10 +21,10 @@ def a001(s: Snapshot) -> Signal:
     if not any(v > 0 for v in spent):
         return not_ready("A001", "нет трат за 7 дней")
     pace = max(0, sum(spent)) // 7
-    hit = pace >= 0.9 * s.sts.safe_daily_minor
+    hit = pace >= 0.9 * ceiling
     return Signal("A001", ready=True, triggered=hit, evidence_valid=True,
-                  values={"pace7": money(pace), "ceiling": money(s.sts.safe_daily_minor)},
-                  summary=f"За последние 7 дней в среднем {tenge(pace)} в день при потолке {tenge(s.sts.safe_daily_minor)} "
+                  values={"pace7": money(pace), "ceiling": money(ceiling)},
+                  summary=f"За последние 7 дней в среднем {tenge(pace)} в день при потолке {tenge(ceiling)} "
                           f"до {s.sts.until.strftime('%d.%m.%Y')}." if hit else None,
                   entity="liquid", period=s.month, root_cause="ceiling", effort=0.1, urgency=0.3)
 

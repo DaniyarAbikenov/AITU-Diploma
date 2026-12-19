@@ -265,7 +265,7 @@ export function filterTransactions(f: TxQuery): Transaction[] {
   const bankOf = (id: string) => accounts.find((a) => a.id === id)?.bank;
   return db.transactions
     .filter((t) => (!f.from || t.date >= f.from) && (!f.to || t.date <= f.to) && (!f.account || t.accountId === f.account)
-      && (!f.bank || bankOf(t.accountId ?? "") === f.bank) && (!f.unassigned || t.accountId === null) && (!f.q || t.merchant.toLowerCase().includes(f.q.toLowerCase())))
+      && (!f.bank || bankOf(t.accountId ?? "") === f.bank) && (!f.unassigned || t.accountId === null) && (!f.category || t.categoryId === f.category) && (!f.q || t.merchant.toLowerCase().includes(f.q.toLowerCase())))
     .map((t) => ({ ...t, kind: t.kind ?? autoKind(t), kindSource: t.kindSource ?? "auto" }));
 }
 export function setTxKind(id: string, kind: TxKind | null, saveRule: boolean): Transaction {
@@ -361,7 +361,7 @@ export function calendar(): ObligationsCalendar {
     const d = new Date(Date.UTC(2026, 10 + i, 1)); const mk = iso(d).slice(0, 7);
     const active = (o: Obligation) => !o.endsAt || mk <= o.endsAt;
     const by = (k: Obligation["kind"][]) => db.obligations.filter((o) => k.includes(o.kind) && active(o)).reduce((s, o) => s + o.amount, 0);
-    return { month: mk, credit: by(["credit"]), installment: by(["installment"]), regular: by(["rent", "utility", "subscription", "education", "savings"]) };
+    return { month: mk, credit: by(["credit"]), installment: by(["installment"]), regular: by(["rent", "utility", "subscription", "education", "savings", "alimony", "private"]) };
   });
   return { months, income: 800_000 };
 }
@@ -694,8 +694,10 @@ export function moneyPlan(): MoneyPlan {
   const perDay = db.needs.reduce((a, n) => a + (n.period === "day" ? n.amount : n.amount / 31), 0);
   return {
     asOf: AS_OF, liquid: s.liquid, liquidForeign: 0, protected: 0, accounts: s.accounts, liquidAccounts: s.liquidAccounts, protectedItems: [],
-    plan: s.sts && { days: s.sts.days, until: s.sts.until, horizon: s.sts.horizon, committed: s.sts.committed, needs: perDay * s.sts.days,
-      safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), limitDaily: s.sts.safeDaily, freeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit, payments: s.sts.payments.map((p) => ({ ...p, name: p.name ?? "" })) },
+    plan: s.sts && { days: s.sts.days, until: s.sts.until, horizon: s.sts.horizon === "income" ? "income" : "fixed", committed: s.sts.committed, needs: perDay * s.sts.days,
+      safeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), limitDaily: s.sts.safeDaily, freeDaily: Math.max(0, Math.floor(s.sts.safeDaily - perDay)), deficit: s.sts.deficit, payments: s.sts.payments.map((p) => ({ ...p, name: p.name ?? "" })),
+      mode: s.sts.deficit > 0 ? "needs" : "normal", needsDaily: perDay, needsSource: db.needs.length ? "stated" : "minimum", deficitDate: null, runwayDays: null,
+      paymentsCover: s.sts.deficit > 0 ? 0 : s.sts.committed, paymentOrder: s.sts.payments.map((p) => ({ date: p.date, amount: p.amount, name: p.name ?? "", level: 5, covered: s.sts!.deficit <= 0 })), tags: [], message: null },
     // the mock has no day-by-day run: it reports no expected money
     expected: s.sts && { deficit: s.sts.deficit, items: [] },
     needs: db.needs.map((n) => ({ ...n, perDay: n.period === "day" ? n.amount : Math.round(n.amount / 31), perMonth: n.period === "day" ? n.amount * 31 : n.amount })), needToday: db.needs.length ? perDay : null, suggestedDaily: 8_000,

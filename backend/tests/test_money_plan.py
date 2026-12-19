@@ -71,7 +71,7 @@ def test_database_with_the_former_perimeter_column_still_works():
 def test_needs_reduce_the_limit_and_are_not_deducted_twice(client, h):
     acc(client, h, balance=240_000)
     income(client, h, 1, 400_000)  # horizon 20–31 October: 12 days
-    assert plan(client, h)["plan"]["safeDaily"] == 20_000 and plan(client, h)["needToday"] is None
+    assert plan(client, h)["plan"]["limitDaily"] == 20_000 and plan(client, h)["needToday"] is None
     need(client, h)
     p = plan(client, h)["plan"]
     assert p["needs"] == 60_000 and p["safeDaily"] == 15_000
@@ -159,7 +159,7 @@ def test_erasure_removes_rules_needs_and_insight_states(client, h):
             assert db.query(m).filter(m.user_id == uid).count() == 0, m
 
 
-def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, h):
+def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, h, no_estimated_needs):
     """30 000 on hand, rent 100 000 on the 25th, a confirmed payout on 1 November, a detected one waiting."""
     acc(client, h, balance=30_000)
     income(client, h, 1, 400_000)
@@ -169,7 +169,9 @@ def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, 
     add = {"name": "Подработка", "direction": "income", "amount": 90_000}
     item = client.post(f"{API}/planned-payments", headers=h, json={**add, "dueOn": "2026-10-23"}).json()
     got = plan(client, h)
-    assert got["plan"] == before["plan"]  # the limit does not count it
+    main = lambda p: {k: v for k, v in p["plan"].items() if k != "odds"}  # noqa: E731
+    assert main(got) == main(before)  # the limit does not count it; the odds (services/limit_chance) do
+    assert got["plan"]["odds"]["limitDaily"] == 0 and got["plan"]["odds"]["chance"] >= before["plan"]["odds"]["chance"]
     assert got["expected"]["deficit"] == 0 and got["expected"]["items"][0]["date"] == "2026-10-23"
     client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-25"})
     assert plan(client, h)["expected"]["deficit"] == 70_000  # same day: the payment comes first
@@ -177,7 +179,7 @@ def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, 
     assert plan(client, h)["expected"]["deficit"] == 20_000
 
 
-def test_payout_due_today_is_awaited_until_an_income_operation_arrives(client, h):
+def test_payout_due_today_is_awaited_until_an_income_operation_arrives(client, h, no_estimated_needs):
     """Tests run on 20 October: a payout of the 20th is neither on the accounts nor inside the horizon."""
     a = acc(client, h, balance=30_000, balanceAsOf="2026-10-19")
     income(client, h, 20, 300_000, low=200_000)
@@ -240,7 +242,7 @@ def test_limit_counts_needs_and_free_apart(client, h):
     acc(client, h, balance=25_290)
     income(client, h, 23, 400_000)
     p = plan(client, h)["plan"]
-    assert (p["days"], p["limitDaily"], p["safeDaily"], p["freeDaily"]) == (3, 8430, 8430, 8430)  # no needs: equal
+    assert (p["days"], p["limitDaily"], p["safeDaily"], p["freeDaily"]) == (3, 8430, 6734, 6734)  # no needs stated: the minimum, 50 851 ÷ 30 a day
     need(client, h, 7000)
     p = plan(client, h)["plan"]
     assert (p["limitDaily"], p["safeDaily"], p["freeDaily"]) == (8430, 1430, 1430)

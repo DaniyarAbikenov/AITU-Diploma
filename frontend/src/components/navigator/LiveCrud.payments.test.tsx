@@ -54,6 +54,30 @@ describe("obligations and planned items", () => {
     );
   });
 
+  it("a debt to a person is paid by choice: no rate, no place in the queue, what is left is kept", async () => {
+    await openPayments();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);
+    const d = within(dialog());
+    const queue = "Очередь, если денег не хватит на все платежи";
+    expect(d.queryByLabelText(queue)).not.toBeNull();
+    choose(d.getByLabelText("Тип"), "private");
+    expect(d.queryByLabelText(queue)).toBeNull();
+    expect(dialog()).toHaveTextContent("лимит уберёт этот платёж первым");
+    fireEvent.change(d.getByLabelText("Название"), { target: { value: "Айгерим" } });
+    fireEvent.change(d.getByLabelText("Сумма, ₸"), { target: { value: "10000" } });
+    fireEvent.change(d.getByLabelText("День месяца"), { target: { value: "10" } });
+    fireEvent.change(d.getByLabelText("Остаток долга, ₸ (если известен)"), {
+      target: { value: "100000" },
+    });
+    fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(db.obligations.find((o) => o.name === "Айгерим")).toMatchObject({
+        kind: "private",
+        debtLeft: 100000,
+      }),
+    );
+  });
+
   it("adds, edits and deletes a monthly obligation", async () => {
     await openPayments();
     fireEvent.click((await screen.findAllByRole("button", { name: "Добавить платёж" }))[0]);

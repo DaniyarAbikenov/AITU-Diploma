@@ -68,16 +68,21 @@ def account_out(db: Session, a: Account) -> AccountOut:
         then = fx.rate_on(db, a.currency, date.fromisoformat(as_of)) if a.currency != "KZT" else 1.0
         if then is not None:
             out.revaluationKzt = to_major(round(a.balance_minor * (r.rate - then)))
+    out.creditLimit = None if a.credit_limit_minor is None else to_major(a.credit_limit_minor)
     out.interestRate, out.earlyWithdrawal, out.numberMask = a.interest_rate, a.early_withdrawal, a.number_mask
     if a.frozen_until is not None:
         out.frozenUntil = a.frozen_until.isoformat()
     if known:
         now_minor = to_minor(current)
         frozen = frozen_minor(a, now_minor)
-        out.frozenAmount, out.availableBalance = to_major(frozen), to_major(now_minor - frozen)
+        free = now_minor - frozen
+        if a.credit_limit_minor:  # the limit is not money; the debt on the card is paid by its own payment
+            own = own_minor(a, now_minor)
+            free, out.creditDebt = max(0, own - frozen), to_major(max(0, -own))
+        out.frozenAmount, out.availableBalance = to_major(frozen), to_major(free)
         if r is not None:
             out.frozenKzt = to_major(round(frozen * r.rate))
-            out.availableKzt = to_major(round((now_minor - frozen) * r.rate))
+            out.availableKzt = to_major(round(free * r.rate))
     return out
 
 
@@ -116,6 +121,11 @@ def frozen_minor(a: Account, balance_minor: int, today: date | None = None) -> i
     if a.frozen_until is None or a.frozen_until <= today or balance_minor <= 0:
         return 0
     return balance_minor if a.frozen_minor is None else min(a.frozen_minor, balance_minor)
+
+
+def own_minor(a: Account, balance_minor: int) -> int:
+    """The user's part of a balance: a credit card shows the bank's limit inside it. Below zero it is the debt on the card."""
+    return balance_minor - (a.credit_limit_minor or 0)
 
 
 def effective_kind(t: Transaction) -> str:

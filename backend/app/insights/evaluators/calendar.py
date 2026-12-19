@@ -16,7 +16,7 @@ def _paydays(s: Snapshot):
 
 def _until_first(s: Snapshot) -> tuple[int, int]:
     """Money free now and everything that goes out before the next payout: the limit's own run, as the radar reads it."""
-    return s.liquid_minor - s.protected_minor, sum(s.sts.due)
+    return s.liquid_minor - s.limit_held_minor, sum(s.sts.due)
 
 
 @signal("R181")

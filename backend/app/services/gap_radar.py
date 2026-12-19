@@ -6,7 +6,7 @@ Owner of nothing new in the arithmetic: the first stretch (today → the day bef
 is `safe_to_spend.compute` again with the same payments, planned items and needs, and the running balance is
 `safe_to_spend.safe_daily` over both stretches with the payday's income added. Income is counted by its lower bound
 (`plan_money.inc_low`), as a cautious plan does; only confirmed incomes count. Without a confirmed income the two
-stretches are the rest of this month and the next month.
+stretches are the fixed horizon of the limit (30 days, 14 with an irregular income), twice.
 
 Depth of a gap, against what the stretch it falls in asks for (payments and needs of that stretch):
   small  < radar.small_pct % (default 10)
@@ -28,6 +28,7 @@ from app.core.errors import ApiError
 from app.core.money import to_major
 from app.insights.snapshot import Snapshot
 from app.models import SystemVariable
+from app.services import limit_inputs
 from app.services import plan_money as pm
 from app.services import safe_to_spend as sts_svc
 from app.services import sysvars
@@ -136,18 +137,20 @@ def build(s: Snapshot) -> Radar | None:
         calclog.step("radar", None, note="нет текущих счетов с известным остатком")
         return None
     with calclog.group("radar", note="services/gap_radar.build") as g:
-        incomes = s.confirmed_incomes
-        days2 = paydays(s.as_of, s.pay_days, settled=s.settled_payouts)
+        incomes = s.counted_incomes
+        days2 = sorted({*paydays(s.as_of, s.pay_days, settled=s.settled_payouts), *s.delayed_days})[:2]
         start2 = first.until + timedelta(days=1)
         income_on_start2 = sum(pm.inc_low(s.db, i, f"{start2.year}-{start2.month:02d}") for i in incomes
                                if sts_svc.next_payout(s.as_of + timedelta(days=1), i.day_of_month, s.settled_payouts) == start2)
+        income_on_start2 += sum(pm.inc_low(s.db, i, f"{i.late_period:%Y-%m}") for i, d in s.delayed_payouts if d == start2)
         one_off = [p for p in s.sts_one_off() if p.due >= start2]
         second = sts_svc.compute(start2, 0, s.pay_days, s.sts_monthly(), one_off,
-                                 s.need_on if s.needs else None, s.settled_payouts)
+                                 s.limit_need_on, s.settled_payouts, no_income_days=s.no_income_days, delayed=s.delayed_days,
+                                 flexible=limit_inputs.flexible(s))
         balance = s.liquid_minor - s.protected_minor
         due = list(first.due) + list(second.due)
         income = [0] * len(due)
-        if incomes:
+        if incomes or s.delayed_days:
             income[len(first.due)] = income_on_start2
         _add_contributions(s, due)
         calclog.step("calendar", {"from": s.as_of, "until": second.until, "paydays": days2,
@@ -159,7 +162,7 @@ def build(s: Snapshot) -> Radar | None:
         _, _, first_neg = sts_svc.safe_daily(balance, [d - x for d, x in zip(due, income)])
         gap = None
         if first_neg is not None:
-            gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(incomes))
+            gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(s.pay_days or s.delayed_days))
         radar = Radar(s.as_of, second.until, days2, balance, due, income, gap, first.until, _behind(s))
         g["output"] = None if gap is None else {"day": gap.day, "shortfall": to_major(gap.shortfall_minor),
                                                 "level": gap.level}
@@ -226,7 +229,7 @@ def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, b
     day = s.as_of + timedelta(days=first_neg)
     on_day = sorted((p for p in stretch.payments if p.due == day), key=lambda p: -p.amount_minor)
     top = on_day[0] if on_day else None
-    nxt = next((d for d in paydays(s.as_of, s.pay_days, 3, s.settled_payouts) if d > day), None)
+    nxt = next((d for d in sorted({*paydays(s.as_of, s.pay_days, 3, s.settled_payouts), *s.delayed_days}) if d > day), None)
     kinds = {i.kind for i in s.confirmed_incomes
              if nxt is not None and sts_svc.next_monthly(day, i.day_of_month) == nxt}
     calclog.step("gap", to_major(shortfall), inputs={

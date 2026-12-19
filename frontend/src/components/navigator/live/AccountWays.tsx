@@ -87,14 +87,23 @@ export function AccountEditForm({
 }) {
   const qc = useQueryClient();
   const save = useMutation({
-    mutationFn: async (v: { bank: string; name: string; balance: number | null }) => {
-      await api.updateAccount(a.id, { bank: v.bank, name: v.name });
+    mutationFn: async (v: {
+      bank: string;
+      name: string;
+      balance: number | null;
+      creditLimit?: number | null;
+    }) => {
+      await api.updateAccount(a.id, {
+        bank: v.bank,
+        name: v.name,
+        ...(v.creditLimit !== undefined ? { creditLimit: v.creditLimit } : {}),
+      });
       const known = a.balanceKnown !== false;
       if (v.balance !== null && (!known || v.balance !== a.balance))
         await api.addCheckpoint(a.id, { balance: v.balance, asOf: today });
     },
     onSuccess: () => {
-      for (const k of ["accounts", "resilience", "balance"])
+      for (const k of ["accounts", "resilience", "balance", "moneyPlan"])
         qc.invalidateQueries({ queryKey: [k] });
       onDone();
     },
@@ -111,6 +120,7 @@ export function AccountEditForm({
           bank: String(f.get("bank")).trim(),
           name: String(f.get("name")).trim(),
           balance: raw === "" ? null : Number(raw),
+          ...(f.has("creditLimit") ? { creditLimit: Number(f.get("creditLimit")) || null } : {}),
         });
       }}
     >
@@ -131,6 +141,13 @@ export function AccountEditForm({
           placeholder={ru.common.unknown}
         />
       </label>
+      {a.kind === "current" && (
+        <label className="nav-field">
+          {ru.dep.creditLimit}
+          <MoneyInput name="creditLimit" min={0} step={0.01} defaultValue={a.creditLimit ?? ""} />
+          <span className="nav-small">{ru.dep.creditLimitHint}</span>
+        </label>
+      )}
       <div className="nav-actions">
         <button className="nav-primary" disabled={save.isPending}>
           {ru.common.save}

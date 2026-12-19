@@ -71,7 +71,7 @@ from app.schemas import (
     TxKindIn,
 )
 from app.services import subcategories
-from app.services import account_delete, analytics, coverage, import_undo, imports, matching, merchant_hints, regular_topup
+from app.services import account_delete, analytics, coverage, debt_certificate, import_undo, imports, matching, merchant_hints, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -154,7 +154,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
                           needsReview=t.needs_review, reviewReason=reason, reviewCandidates=candidates,
                           internal=t.internal, kind=acc_svc.effective_kind(t),
                           kindSource="user" if t.user_kind else "auto", source=t.source, note=t.user_note,
-                          voided=t.voided, original=original, transferGroup=t.transfer_group,
+                          voided=t.voided, unplanned=bool(t.unplanned), original=original, transferGroup=t.transfer_group,
                           counterAccountId=str(other) if other else None,
                           obligationId=str(ob[0]) if ob else None, obligationName=ob[1] if ob else None,
                           goalId=str(goal[0]) if goal else None, goalName=goal[1] if goal else None,
@@ -165,7 +165,7 @@ def tx_out(t: Transaction, links: dict[int, tuple[int, str]] | None = None, goal
 def _snapshot(t: Transaction) -> dict:
     o = tx_out(t)
     return {"date": o.date, "amount": o.amount, "merchant": o.merchant, "category": o.categoryId, "note": o.note,
-            "account": o.accountId, "kind": o.kind, "voided": o.voided}
+            "account": o.accountId, "kind": o.kind, "voided": o.voided, "unplanned": o.unplanned}
 
 
 def _audit(db: Session, t: Transaction, action: str, before: dict | None) -> None:
@@ -314,6 +314,8 @@ def _apply_availability(a: Account, body, sent: set[str]) -> None:
         a.interest_rate = body.interestRate
     if "earlyWithdrawal" in sent:
         a.early_withdrawal = body.earlyWithdrawal
+    if "creditLimit" in sent:
+        a.credit_limit_minor = None if body.creditLimit is None else to_minor(body.creditLimit)
 
 
 def _cp_out(c: AccountCheckpoint) -> CheckpointOut:
@@ -414,6 +416,7 @@ def transaction_totals(date_from: date | None = None, date_to: date | None = Non
 
 @router.get("/transactions", response_model=list[TransactionOut])
 def transactions(date_from: date | None = None, date_to: date | None = None, category: str | None = None,
+                 subcategory: str | None = Query(default=None, max_length=60),
                  account: PathId | None = None, unassigned: bool = False, bank: str | None = None, q: str | None = Query(default=None, max_length=200),
                  limit: int = Query(default=5000, ge=1, le=10000),
                  offset: int = Query(default=0, ge=0, le=10**9), u: User = Depends(current_user), db: Session = Depends(get_db)):
@@ -431,9 +434,17 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
     if unassigned:  # operations whose account was deleted
         stmt = stmt.where(Transaction.account_id.is_(None))
     stmt = stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc())
-    if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
-        key = matching.search_key(q)
-        rows = [t for t in db.scalars(stmt) if matching.matches(key, matching.normalize(t.merchant))][offset:offset + limit]
+    if subcategory and not category:
+        raise ApiError(422, "Подкатегория выбирается вместе с категорией")
+    if q or subcategory:  # both are decided in Python, so the page is cut after them
+        found = list(db.scalars(stmt))
+        if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
+            key = matching.search_key(q)
+            found = [t for t in found if matching.matches(key, matching.normalize(t.merchant))]
+        if subcategory:  # "none" = the operations of the category whose subcategory is not known
+            known = subcategories.of_operations(db, u, category, found)
+            found = [t for t in found if known[t.id] == (None if subcategory == "none" else subcategory)]
+        rows = found[offset:offset + limit]
     else:
         rows = list(db.scalars(stmt.limit(limit).offset(offset)))
     links = _linked(db, u.id)
@@ -457,7 +468,7 @@ def create_transaction(body: TransactionIn, u: User = Depends(current_user), db:
     t = Transaction(user_id=u.id, account_id=acc.id, booked_on=_parse_day(body.date, u), amount_minor=amount,
                     currency=acc.currency, merchant=body.merchant.strip(), category_id=category, category_source="user",
                     needs_review=False, internal=body.kind == "transfer_own", user_kind=body.kind, source="manual",
-                    user_note=(body.note or "").strip() or None, dedup_key="manual-" + uuid.uuid4().hex)
+                    user_note=(body.note or "").strip() or None, unplanned=body.unplanned, dedup_key="manual-" + uuid.uuid4().hex)
     db.add(t)
     db.flush()
     _audit(db, t, "create", None)
@@ -494,6 +505,8 @@ def update_transaction(tx_id: PathId, body: RecategorizeIn, u: User = Depends(cu
             t.user_booked_on = None if d == t.booked_on else d
     if "note" in sent:
         t.user_note = (body.note or "").strip() or None
+    if body.unplanned is not None:
+        t.unplanned = body.unplanned
     if t.source == "manual":
         if body.merchant:
             t.merchant = body.merchant.strip()
@@ -750,6 +763,11 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
     """Parse a PDF without saving anything: which bank and account (number mask from the header), how many operations,
     and which of the user's accounts it would go to. The user confirms or picks another account before importing."""
     parsed, _ = await _parse_upload(request, db, u)
+    if parsed.contracts:  # a debt certificate: no account and no operations, the person compares it with the loans
+        issued = parsed.issued_on.isoformat()
+        return ImportPreviewOut(bank=parsed.bank, accountName=parsed.account_name, currency="KZT", periodFrom=issued,
+                                periodTo=issued, operations=0, needsChoice=False, accounts=[], warnings=parsed.warnings,
+                                certificate=debt_certificate.preview(db, u, parsed))
     acc, how = imports.match_account(db, u, parsed)
     own = db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)).all()
     dates = [r.booked_on for r in parsed.rows]
@@ -844,6 +862,8 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request, db, u)
+        if parsed.contracts:
+            raise ApiError(422, "Это справка о задолженности, а не выписка: проверьте остатки и подтвердите их")
         try:
             batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
         except LookupError as e:

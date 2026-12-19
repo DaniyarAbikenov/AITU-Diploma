@@ -9,6 +9,7 @@ import { FormError } from "./forms";
 import { CityPicker } from "../CityPicker";
 import { InstallButton } from "../InstallPrompt";
 import { useInstallWay } from "@/lib/pwa";
+import { NumberInput } from "@/components/ui/number-input";
 import { Select } from "@/components/ui/select";
 
 const t = ru.live.profile;
@@ -47,6 +48,7 @@ export function GeneralSection({ me, notify }: { me: User; notify: (m: string) =
     mutationFn: (patch: ProfilePatch) => api.updateMe(patch),
     onSuccess: (u) => {
       qc.setQueryData(["me"], u);
+      qc.invalidateQueries({ queryKey: ["moneyPlan"] });
       updateSession({ user: { name: u.name, city: u.city } });
       notify(t.saved);
     },
@@ -65,6 +67,7 @@ export function GeneralSection({ me, notify }: { me: User; notify: (m: string) =
               language: String(f.get("language")) as User["language"],
               city: String(f.get("city")).trim(),
               timezone: String(f.get("timezone")),
+              dependents: f.get("dependents") ? Number(f.get("dependents")) : null,
             });
           }}
         >
@@ -108,6 +111,11 @@ export function GeneralSection({ me, notify }: { me: User; notify: (m: string) =
                 <option key={z}>{z}</option>
               ))}
             </Select>
+          </label>
+          <label className="nav-field">
+            {p.dependents}
+            <NumberInput name="dependents" min={0} max={20} defaultValue={me.dependents ?? ""} />
+            <span className="nav-small">{p.dependentsHint}</span>
           </label>
           <button className="nav-primary" disabled={save.isPending}>
             {ru.common.save}

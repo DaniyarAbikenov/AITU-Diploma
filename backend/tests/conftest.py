@@ -52,6 +52,18 @@ def new_user(client):
     return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
+@pytest.fixture()
+def no_estimated_needs(monkeypatch):
+    """The limit takes the needs from the history or the subsistence minimum when none are stated (services/limit_inputs;
+    tests/test_limit_modes.py). Tests of dates, payments and funds with round figures switch that estimate off."""
+    from fractions import Fraction
+
+    from app.services import limit_inputs
+
+    real = limit_inputs.needs
+    monkeypatch.setattr(limit_inputs, "needs", lambda s: real(s) if s.needs else limit_inputs.Needs("minimum", Fraction(0)))
+
+
 # Exchange rates are global (not per user) and the database is shared by every test of a worker, so a rate one test
 # stores would change the tenge of another test's operations depending on the order the tests run in (pytest -n
 # spreads them over workers differently from run to run). Every test starts from the rates the session started with.

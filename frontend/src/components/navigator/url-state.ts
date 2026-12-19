@@ -83,7 +83,17 @@ export function datesViewFromUrl(): DatesView | null {
 }
 
 /** Filters and the open item of the operations screen: they belong to that screen and are dropped with it. */
-export const OPERATION_PARAMS = ["month", "bank", "account", "kind", "q", "review", "op"] as const;
+export const OPERATION_PARAMS = [
+  "month",
+  "bank",
+  "account",
+  "kind",
+  "category",
+  "subcategory",
+  "q",
+  "review",
+  "op",
+] as const;
 const noOperationParams = Object.fromEntries(OPERATION_PARAMS.map((k) => [k, null])) as Record<
   string,
   null

@@ -167,10 +167,12 @@
   "POST /imports/preview": "200 ImportPreviewOut",
   "POST /income-allocations/{tx_id}": "200 Ok",
   "POST /income-sources": "201 IncomeSourceOut",
+  "POST /income-sources/{inc_id}/late": "200 IncomeSourceOut",
   "POST /income-sources/{inc_id}/receipts": "201 IncomeSourceOut",
   "POST /insights/smart/hide": "200 Ok",
   "POST /insights/smart/snooze": "200 Ok",
   "POST /insights/{insight_id}/dismiss": "200 Ok",
+  "POST /loans/certificate": "200 CertificateDoneOut",
   "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
@@ -216,6 +218,7 @@
   "PUT /daily-needs/{need_id}": "200 Ok",
   "PUT /merchant-subs": "200 Ok",
   "PUT /money-plan/strategy": "200 Ok",
+  "PUT /money-plan/windfall": "200 Ok",
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
@@ -256,6 +259,8 @@
    "bank": "string",
    "confirmed": "boolean?",
    "countTopups": "boolean?",
+   "creditDebt": "integer | null | number?",
+   "creditLimit": "integer | null | number?",
    "currency": "enum(EUR,KZT,RUB,USD)",
    "currentBalance": "integer | null | number?",
    "currentBalanceKzt": "integer | null | number?",
@@ -407,6 +412,35 @@
    "name": "string",
    "system": "boolean?",
    "used": "integer?"
+  },
+  "CertificateContractOut": {
+   "closed": "boolean?",
+   "closedOn": "null | string?",
+   "debt": "integer | number",
+   "key": "string",
+   "limit": "integer | null | number?",
+   "loanId": "null | string?",
+   "mask": "null | string?",
+   "matchedBy": "enum(contract,debt,limit) | null?",
+   "overdue": "integer | null | number?",
+   "signedOn": "null | string?",
+   "title": "string"
+  },
+  "CertificateDoneOut": {
+   "created": "integer",
+   "updated": "integer"
+  },
+  "CertificateLoanOut": {
+   "debtLeft": "integer | null | number?",
+   "debtTypedOn": "null | string?",
+   "id": "string",
+   "name": "string",
+   "payment": "integer | number"
+  },
+  "CertificateOut": {
+   "contracts": "[CertificateContractOut]",
+   "issuedOn": "string",
+   "loans": "[CertificateLoanOut]"
   },
   "ChallengeChoiceOut": {
    "category": "string",
@@ -692,6 +726,7 @@
    "accountName": "string",
    "accounts": "[ImportAccountOption]",
    "bank": "string",
+   "certificate": "CertificateOut | null?",
    "closingBalance": "integer | null | number?",
    "currency": "string",
    "matchedBy": "enum(name,number) | null?",
@@ -752,7 +787,7 @@
    "detected": "boolean?",
    "endsAt": "null | string?",
    "id": "string",
-   "kind": "enum(family_help,other,rental,salary)?",
+   "kind": "enum(alimony,family_help,other,rental,salary)?",
    "monthly": "map<integer | number> | null?",
    "name": "string",
    "rate": "number?",
@@ -779,6 +814,7 @@
    "overdue": "boolean?"
   },
   "LoanOut": {
+   "certificateOn": "null | string?",
    "closesAt": "null | string?",
    "confirmed": "boolean",
    "dayOfMonth": "integer",
@@ -799,6 +835,7 @@
    "lateRateDay": "null | number?",
    "name": "string",
    "next": "LoanNext | null?",
+   "overdue": "integer | null | number?",
    "payment": "integer | number",
    "payments": "[LoanPaymentOut]?",
    "plannedPaid": "integer | number?",
@@ -952,10 +989,11 @@
    "endsAt": "null | string?",
    "id": "string",
    "interestRate": "null | number?",
-   "kind": "enum(credit,education,installment,rent,savings,subscription,tax,utility)",
+   "kind": "enum(alimony,credit,education,installment,private,rent,savings,subscription,tax,utility)",
    "lateFee": "integer | null | number?",
    "lateRateDay": "null | number?",
    "leftByMonth": "map<integer | number>?",
+   "limitLevel": "integer | null?",
    "linkedOperations": "integer?",
    "markedPaid": "[string]?",
    "matchRules": "[MatchRuleOut]?",
@@ -1467,6 +1505,7 @@
    "reviewReason": "enum(ambiguous,unknown) | null?",
    "source": "enum(import,manual)?",
    "transferGroup": "null | string?",
+   "unplanned": "boolean?",
    "voided": "boolean?"
   },
   "TransferCandidate": {
@@ -1500,6 +1539,7 @@
    "consentAt": "null | string?",
    "consentVersion": "null | string?",
    "currency": "enum(KZT)?",
+   "dependents": "integer | null?",
    "email": "string",
    "essentialExpenses": "integer | null | number?",
    "id": "string",

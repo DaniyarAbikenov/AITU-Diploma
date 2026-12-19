@@ -67,6 +67,8 @@ export function LiveTransactions({
     [bank, setBank] = useUrlParam("bank"),
     [account, setAccount] = useUrlParam("account"),
     [kindParam, setKind] = useUrlParam("kind"),
+    [categoryParam, setCategory] = useUrlParam("category"),
+    [subParam, setSubcategory] = useUrlParam("subcategory"),
     [search, setSearch] = useUrlParam("q"),
     [review, setReview] = useUrlParam("review"),
     [opId, setOpId] = useUrlParam("op"),
@@ -100,7 +102,7 @@ export function LiveTransactions({
         arrival?.to === "uploads" ||
         (view === "operations" &&
           typeof window !== "undefined" &&
-          /[?&](bank|account|kind|q|review|op)=/.test(window.location.search)),
+          /[?&](bank|account|kind|category|subcategory|q|review|op)=/.test(window.location.search)),
     ),
     [historyView, setHistoryView] = useState<HistoryView>(
       arrival?.to === "uploads" ? "uploads" : "operations",
@@ -176,9 +178,37 @@ export function LiveTransactions({
       }
     : monthly;
   const banks = [...new Set(accounts.map((a) => a.bank))];
+  // an unknown value in the address is ignored once the lists that could name it are loaded
+  const cats = useQuery(q.categories).data;
+  const category = !cats || cats.some((c) => c.id === categoryParam) ? categoryParam : "";
+  const groups = useQuery({ ...q.subcategories, enabled: !!category }).data;
+  const subs = (groups?.find((g) => g.category === category)?.subcategories ?? []).filter(
+    (x) => !x.hidden,
+  );
+  const subcategory =
+    category && (!groups || subParam === "none" || subs.some((x) => x.id === subParam))
+      ? subParam
+      : "";
+  // which operations belong to a subcategory only the server knows (marks, places, the catalogue)
+  const subQ = useQuery({
+    ...q.transactionsFor({
+      ...(everything ? {} : monthRange(month)),
+      bank: bank || undefined,
+      account: account || undefined,
+      category,
+      subcategory,
+    }),
+    enabled: !!subcategory,
+  });
+  const inSub = new Set(subQ.data?.map((x) => x.id));
+  // an archived category is offered only while the shown operations still carry it
+  const used = new Set(query.data?.map((x) => x.categoryId));
+  const offered = (cats ?? []).filter((c) => !c.hidden || used.has(c.id) || c.id === category);
   const rows = (query.data ?? []).filter(
     (x) =>
       (!kind || (kind === "transfers" ? isTransfer(txKind(x)) : txKind(x) === kind)) &&
+      (!category || x.categoryId === category) &&
+      (!subcategory || inSub.has(x.id)) &&
       (!review || (x.needsReview && !x.voided)) &&
       matchesMask(search, x.merchant),
   );
@@ -365,6 +395,36 @@ export function LiveTransactions({
                 </option>
               ))}
             </Select>
+            <Select
+              aria-label={t.category}
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setSubcategory("");
+              }}
+            >
+              <option value="">{t.allCategories}</option>
+              {offered.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+            {subs.length > 0 && (
+              <Select
+                aria-label={t.subcategory}
+                value={subcategory}
+                onChange={(e) => setSubcategory(e.target.value)}
+              >
+                <option value="">{t.allSubcategories}</option>
+                {subs.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.label}
+                  </option>
+                ))}
+                <option value="none">{t.noSubcategory}</option>
+              </Select>
+            )}
             {review && (
               <span className="nv-chip">
                 {t.reviewOnly}
@@ -377,11 +437,11 @@ export function LiveTransactions({
         }
         rows={chosenRows}
         state={
-          query.isPending ? (
+          query.isPending || (subcategory && subQ.isPending) ? (
             <p className="nav-small">{ru.common.loading}</p>
-          ) : query.isError ? (
+          ) : query.isError || (subcategory && subQ.isError) ? (
             <p className="nav-error" role="alert">
-              {query.error?.message}
+              {(query.error ?? subQ.error)?.message}
             </p>
           ) : undefined
         }

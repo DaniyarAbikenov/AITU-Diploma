@@ -30,7 +30,7 @@ def test_planned_item_in_dollars(client, new_user):
                     json={"name": "Курс", "amount": 100, "currency": "USD", "dueOn": due}).json()
     assert (p["amount"], p["currency"], p["rate"], p["left"]) == (100, "USD", 470.0, 100)
     plan = client.get(f"{API}/money-plan", headers=h).json()
-    assert plan["plan"]["committed"] == 47_000
+    assert plan["plan"]["committed"] == 48_410  # 3 % over the rate (fx.buffer)
 
     r = client.post(f"{API}/planned-payments/{p['id']}/settle", headers=h, json={"amount": 40, "accountId": acc})
     assert r.status_code == 200, r.text

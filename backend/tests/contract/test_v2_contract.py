@@ -30,6 +30,8 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /coverage",  # statement coverage by account (DP-23)
                "GET /imports", "GET /imports/{import_id}/undo", "DELETE /imports/{import_id}",  # undo an import (SoT-017)
                "PUT /money-plan/strategy",  # the picked spending strategy (SoT-015): no v2 place yet
+               "POST /income-sources/{inc_id}/late",  # the answer about a payout that did not come: no v2 place yet
+               "PUT /money-plan/windfall",  # a one-off income: all of it in the limit or a part aside: no v2 place yet
                # subcategories inside a category and the optional survey about them (2026-12-16): no v2 place yet
                "GET /subcategories", "POST /subcategories/custom", "PATCH /subcategories/custom/{sub_id}",
                "DELETE /subcategories/custom/{sub_id}", "GET /subcategories/survey/next",
@@ -41,6 +43,7 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /stories/month", "GET /stories/banner", "POST /stories/month/seen",  # the month story: v1 only
                "GET /push/key", "POST /push/subscriptions", "DELETE /push/subscriptions",
                "POST /loans/{ob_id}/prepay",  # «что если погасить досрочно» in the loan window: v1 only
+               "POST /loans/certificate",  # save the debts of a bank's certificate: v1 only
                "POST /plan/compare",  # «Сравнить два варианта», decisions on the forecast (SoT-018): no v2 place yet
                "POST /notifications/read",  # read marks of the notification centre: no v2 place yet
                "GET /assistant/messages", "POST /assistant/messages/{message_id}/actions", "PUT /assistant/nudges",

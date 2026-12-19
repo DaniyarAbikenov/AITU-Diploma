@@ -107,6 +107,8 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /merchant-rules/{rule_id}` | `DELETE /merchant-rules/{id}` | implemented | единицы, обёртка meta, expectedVersion | 2 | S |
 | `GET /money-plan` | `GET /readiness`<br>`GET /set-aside`<br>`GET /daily-needs`<br>`GET /everyday-spending`<br>`GET /safe-to-spend` | partial<br>implemented | есть отдельные признаки (missing, source), единого статуса нет; нет списка вычетов, плана, выбора горизонта; floor в тенге. С 2026-12-10 в v1 есть `strategies` — три темпа трат поверх лимита (SoT-015; `windowDays` и `enoughDays` — окно и порог «мало данных» из системных переменных), в v2 места пока нет | 3 | L |
 | `PUT /money-plan/strategy` | остаётся в v1 | — | выбранная стратегия трат («Жёстко экономить», «Нормальный темп», «Шиковать»; null — не выбрана), ни одно число от неё не меняется (SoT-015, 2026-12-10) | позже | S |
+| `POST /income-sources/{inc_id}/late` | остаётся в v1 | — | ответ о непришедшей выплате: задерживается до даты или доход закончился (`services/money_plan.late_payouts`) |
+| `PUT /money-plan/windfall` | остаётся в v1 | — | разовая сумма: вся в дневной лимит или часть отложена до решения (`services/limit_inputs.windfall`) |
 | `GET /notifications` | `GET /notifications` | partial | без курсора и лимита; уведомления собираются из данных при запросе (платежи на 3 дня вперёд и до 5 дней просрочки, важные умные карточки, очередь проверки, выписки за 7 дней), хранится только список прочитанных; факты в `facts`, слова на клиенте (`lib/notifications.ts`) | 6 | M |
 | `POST /notifications/read` | — | partial | отметка «прочитано» по id или всех сразу; id содержит факт (платёж и месяц, отпечаток карточки), изменившийся факт снова непрочитан | 6 | S |
 | `GET /obligations` | `GET /recurring-rules` | partial | две сущности; нет startDate и accountId | 3 | M |
@@ -116,6 +118,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
 | `GET /loans` | `GET /debts/loans` | partial | кредиты и рассрочки (SoT-014): остаток долга, плановая и досрочная части платежей, платежи, ждущие выбора кредита; суммы в тенге, без обёртки meta | позже | M |
 | `POST /loans/{ob_id}/prepay` | — | нет | «что если погасить досрочно» в окне кредита, ничего не сохраняет | позже | S |
+| `POST /loans/certificate` | — | нет | сохраняет подтверждённые остатки из справки Kaspi о задолженности (разбор и сверка в `POST /imports/preview`, поле `certificate`); суммы в тенге | позже | S |
 | `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
 | `POST /obligations/match-preview` | `POST /recurring-rules/match-preview` | implemented | единицы, обёртка meta | 3 | S |
 | `GET /savings-masks` | `GET /savings-masks` | implemented | обёртка meta | 3 | S |
