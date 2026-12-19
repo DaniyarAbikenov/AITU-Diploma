@@ -101,7 +101,7 @@ def user_out(db: Session, u: User) -> UserOut:
     return UserOut(id=str(u.id), email=u.email, name=u.name, city=u.city, timezone=u.timezone or "Asia/Almaty",
                    pinnedToday=p.isoformat() if (p := pinned_today(u)) else None,
                    plannedIncome=_major(basis.income(snap)["valueMinor"]), essentialExpenses=_major(snap.essential_minor),
-                   workHours=u.work_hours_month, dependents=u.dependents, role=u.role, mustChangePassword=bool(u.must_change_password),
+                   workHours=u.work_hours_month, dependents=u.dependents, indexPayments=bool(u.index_payments), indexIncome=bool(u.index_income), role=u.role, mustChangePassword=bool(u.must_change_password),
                    consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version,
                    tourDone=u.tour_seen_at is not None, shareCategoryVotes=bool(u.share_category_votes),
                    phone=u.phone, language=u.language or "ru", avatar=u.avatar)
@@ -293,6 +293,9 @@ def update_me(body: ProfilePatch, u: User = Depends(current_user), db: Session =
         u.work_hours_month = body.workHours
     if "dependents" in sent:
         u.dependents = body.dependents
+    for field, attr in (("indexPayments", "index_payments"), ("indexIncome", "index_income")):
+        if field in sent:
+            setattr(u, attr, bool(getattr(body, field)))
     if "phone" in sent:
         phone = (body.phone or "").strip()
         if phone and not re.fullmatch(r"\+?[0-9 ()\-]{6,24}", phone):

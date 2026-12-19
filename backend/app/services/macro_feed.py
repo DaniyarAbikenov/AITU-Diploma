@@ -40,13 +40,14 @@ class Used:
     fx_date: date | None = None
     fx: float | None = None  # tenge per dollar
     fx_used: bool = False
+    index_rate: float | None = None  # annual % the plan's payments and incomes were indexed by (the user's switch)
     reasons: list[str] = field(default_factory=list)
 
     def api(self) -> dict:
         return {"enabled": self.enabled, "cpiUsed": self.cpi_used, "fxUsed": self.fx_used,
                 "cpiMonth": self.cpi_month.isoformat() if self.cpi_month else None,
                 "cpiPublished": self.cpi_published.isoformat() if self.cpi_published else None, "cpi": self.cpi,
-                "fxDate": self.fx_date.isoformat() if self.fx_date else None, "fx": self.fx, "reasons": self.reasons}
+                "indexRate": self.index_rate, "fxDate": self.fx_date.isoformat() if self.fx_date else None, "fx": self.fx, "reasons": self.reasons}
 
 
 def settings(db: Session) -> dict[str, float]:

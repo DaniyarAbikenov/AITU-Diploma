@@ -55,6 +55,8 @@ class UserOut(BaseModel):
     essentialExpenses: int | float | None = None
     workHours: int | None = None
     dependents: int | None = None  # people the user supports
+    indexPayments: bool = False
+    indexIncome: bool = False
     role: str = "user"
     mustChangePassword: bool = False
     consentAt: str | None = None
@@ -96,6 +98,8 @@ class ProfilePatch(InModel):
     essentialExpenses: float | None = Field(default=None, ge=0, le=1e12)
     workHours: int | None = Field(default=None, ge=1, le=744)
     dependents: int | None = Field(default=None, ge=0, le=20)
+    indexPayments: bool | None = None  # forecast: payments (not loans) grow by official inflation; off by default
+    indexIncome: bool | None = None
     tourDone: Literal[True] | None = None  # only ever set: replaying the tour changes nothing on the server
     phone: str | None = Field(default=None, max_length=32)
     language: Literal["ru", "kk", "en"] | None = None
@@ -811,6 +815,7 @@ class MacroUseOut(BaseModel):
     cpi: float | None = None  # headline inflation, % to a year ago
     fxDate: str | None = None
     fx: float | None = None  # tenge per dollar
+    indexRate: float | None = None  # annual % the plan's payments and incomes were indexed by (the user's switch)
     reasons: list[str] = []
 
 

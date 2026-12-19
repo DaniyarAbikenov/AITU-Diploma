@@ -47,6 +47,8 @@ class User(Base):
     work_hours_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # people the user supports; the daily limit reads it only while there is no spending history (services/limit_inputs)
     dependents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    index_payments: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # forecast: payments (not loans) grow by official inflation
+    index_income: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # forecast: incomes grow by official inflation
     # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
     insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
