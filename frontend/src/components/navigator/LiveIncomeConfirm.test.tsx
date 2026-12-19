@@ -20,6 +20,7 @@ const plan = {
   paymentsCover: 0,
   paymentOrder: [],
   tags: [],
+  message: null,
 };
 const data = (expected: MoneyPlan["expected"]) =>
   ({ asOf: "2026-12-01", plan, expected }) as unknown as MoneyPlan;

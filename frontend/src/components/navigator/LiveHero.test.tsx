@@ -172,4 +172,29 @@ describe("the limit on the overview", () => {
       spy.mockRestore();
     }
   });
+
+  it("says one message of the server with its step instead of the red line", async () => {
+    const spy = withMode({
+      mode: "survival",
+      deficit: 35_000,
+      runwayDays: 12,
+      message: {
+        id: "income_late_survival",
+        tag: "income_late",
+        title: "Выплата не пришла",
+        text: "Она задерживается или больше не придёт?",
+        action: { label: "Уточнить выплату", target: "payments#incomes" },
+        disclaimer: "Расчёт приблизительный.",
+      },
+    });
+    try {
+      await open();
+      await screen.findByText("Выплата не пришла");
+      expect(screen.getByRole("heading", { name: "На сколько хватит денег" })).toBeInTheDocument();
+      expect(hero().querySelector(".nv-hero-alert")).toBeNull();
+      expect(hero()).toHaveTextContent("Расчёт приблизительный.");
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

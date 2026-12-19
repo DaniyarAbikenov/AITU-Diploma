@@ -4,7 +4,8 @@ import { q } from "@/api/client";
 import { ru } from "@/i18n/ru";
 import { formatDayShort } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
-import { dayCount, money } from "../model";
+import { dayCount, money, type Tab } from "../model";
+import { parseTarget } from "../url-state";
 import { PayHero } from "../screens/PayHero";
 import { liveStops } from "./live-stops";
 import { FactChip, FactSheet } from "../screens/FactChip";
@@ -68,6 +69,11 @@ export function LiveHero(props: LiveProps) {
   const short = p.mode !== "normal";
   const survival = p.mode === "survival";
   const lasts = p.runwayDays ?? 0;
+  // one message at a time: when the expected money covers the shortage, that is said instead of the plain words of the
+  // mode; the server's message already names the shortage, so the red line stays only for what it does not know
+  const covered = p.deficit > 0 && !status.alert;
+  const message = covered && p.message?.tag === null ? null : p.message;
+  const alert = message && !data.expected?.items.length ? undefined : status.alert;
   const button = status.action && (
     <button
       type="button"
@@ -86,7 +92,7 @@ export function LiveHero(props: LiveProps) {
   );
   const hero = (
     <PayHero
-      title={title}
+      title={survival ? f.survivalTitle : title}
       amount={survival ? dayCount(lasts) : money(p.limitDaily)}
       unit={survival ? (lasts ? f.lasts : f.lastsToday) : short ? f.onlyNeeds : f.perDayUnit}
       period={
@@ -180,7 +186,28 @@ export function LiveHero(props: LiveProps) {
           )}
         </>
       }
-      alert={status.alert}
+      alert={alert}
+      message={
+        message && (
+          <>
+            <strong>{message.title}</strong>
+            <p>{message.text}</p>
+            {!button && (
+              <button
+                type="button"
+                className="nav-text-button"
+                onClick={() => {
+                  const { tab, extra } = parseTarget(message.action.target);
+                  go(tab as Tab, extra);
+                }}
+              >
+                {message.action.label}
+              </button>
+            )}
+            {message.disclaimer && <small className="nav-small">{message.disclaimer}</small>}
+          </>
+        )
+      }
       notice={
         (status.notice || button) && (
           <>

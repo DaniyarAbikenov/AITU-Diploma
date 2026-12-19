@@ -1204,6 +1204,15 @@ export interface Reserve {
   targetDays: number;
   missingToTarget: number | null;
 }
+export interface LimitMessage {
+  id: string;
+  tag: string | null;
+  title: string;
+  text: string;
+  /** `target` is an address inside the app: «payments#loans» (lib/nav-target.ts). */
+  action: { label: string; target: string };
+  disclaimer: string | null;
+}
 export interface MoneyPlan {
   asOf: string;
   liquid: number | null;
@@ -1238,6 +1247,9 @@ export interface MoneyPlan {
     paymentOrder: { date: string; name: string; amount: number; level: number; covered: boolean }[];
     /** They choose words, never figures. */
     tags: string[];
+    /** The one message of the limit with one next step, worded by the server (limit_messages.json). `tag` is null for
+     * the plain message of the mode. */
+    message: LimitMessage | null;
   } | null;
   /** The accounts behind `liquid`: the available part of each, their tenge add up to it. */
   liquidAccounts: LiquidAccount[];

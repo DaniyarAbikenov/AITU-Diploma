@@ -66,6 +66,7 @@ export function PaymentsFact({
   const after = inside.length ? [] : later(props, p.until);
   return (
     <>
+      {p.tags.includes("currency") && <p className="nav-small">{t.currency}</p>}
       {p.mode !== "normal" && <PaymentOrder p={p} />}
       {p.mode !== "normal" && p.paymentOrder.length ? null : inside.length ? (
         <FactRows

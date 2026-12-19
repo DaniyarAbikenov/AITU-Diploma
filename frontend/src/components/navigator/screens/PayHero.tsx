@@ -41,6 +41,7 @@ export function PayHero({
   tiles,
   formula,
   alert,
+  message,
   notice,
   note,
   stops = [],
@@ -61,6 +62,8 @@ export function PayHero({
   tiles?: ReactNode;
   formula?: ReactNode;
   alert?: string;
+  /** What the figure means now, with one next step. */
+  message?: ReactNode;
   /** A neutral status with its action, e.g. income waiting to be confirmed. */
   notice?: ReactNode;
   note?: ReactNode;
@@ -89,6 +92,7 @@ export function PayHero({
           {tiles && <div className="nv-tiles">{tiles}</div>}
           {formula && <div className="nv-formula">{formula}</div>}
           {alert && <p className="nv-hero-alert">{alert}</p>}
+          {message && <div className="nv-hero-status">{message}</div>}
           {notice && <div className="nv-hero-status">{notice}</div>}
           {note && <div className="nv-hero-note">{note}</div>}
           {stops.length > 0 && (

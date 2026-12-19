@@ -16,6 +16,7 @@ from sqlalchemy import select
 from app.core.errors import ApiError
 from app.models import Obligation, SystemVariable
 from app.services import analytics, basis, fx, sysvars
+from app.services import plan_money as pm
 from app.services import safe_to_spend as sts_svc
 from app.services.ledger import add_months, month_key
 
@@ -33,6 +34,9 @@ VARIABLES: dict[str, tuple[float, str, str | None, float, float]] = {
     "limit.housing_warn": (0.4, "Дневной лимит: тяжёлое жильё, доля дохода", None, 0, 5),
     "limit.irregular_cv": (0.4, "Дневной лимит: нерегулярный доход, разброс за 6 месяцев больше", None, 0, 10),
     "limit.irregular_days": (14, "Дневной лимит: срок при нерегулярном доходе", "дн.", 7, 30),
+    "limit.gap_share": (0.15, "Дневной лимит: неподтверждённые поступления, доля всех", None, 0, 1),
+    "limit.windfall_share": (0.5, "Дневной лимит: разовая сумма, доля месячного дохода", None, 0, 10),
+    "limit.rate_gap_pp": (5, "Дневной лимит: кредит дороже вклада на столько п. п.", "п. п.", 0, 100),
     "income.grace_days": (3, "Дневной лимит: сколько ждать выплату после срока", "дн.", 0, 30),
     "fx.buffer": (0.03, "Дневной лимит: запас на курс для платежей в валюте", None, 0, 1),
 }
@@ -181,28 +185,135 @@ def no_income_days(s) -> int:
     return int(s.limit_settings["limit.irregular_days"]) if irregular(s) else sts_svc.NO_INCOME_DAYS
 
 
-# ---- tags: they choose the words and never change a number
+# ---- tags: they choose the words (services/limit_messages) and never change a number
+CUSHION_MONTHS = 3  # savings below this many months of needs are a cushion, not spare money
+
+
 def tags(s) -> list[str]:
+    return list(find(s))
+
+
+def find(s) -> dict[str, dict]:
+    """The tags that are on, each with the figures its message names: name -> (kind, value), kinds in
+    limit_messages.words."""
     st, cfg = s.sts, s.limit_settings
     if st is None:
-        return []
-    out = []
-    if any(p.overdue for p in st.payments):
-        out.append("overdue")
+        return {}
+    out: dict[str, dict] = {}
+    late = max((p for p in st.payments if p.overdue), key=lambda p: p.amount_minor, default=None)
+    if late:
+        loan = next(o for o in s.obligations if f"ob_{o.id}" == late.ref)
+        out["overdue"] = {"overdue": ("minor", late.amount_minor), "overdue_name": ("text", loan.name)}
+        if loan.certificate_on:
+            out["overdue"]["overdue_on"] = ("on", loan.certificate_on)
     if s.late_incomes:
-        out.append("income_late")
+        source, on = s.late_incomes[0]
+        out["income_late"] = {"late_name": ("text", source.name), "late_on": ("on", on)}
+    out |= _payment_tags(s, st, cfg)
+    minus = min((a for a in s.usable_accounts if a.kind == "current"), key=s.available_kzt_minor, default=None)
+    if minus is not None and s.available_kzt_minor(minus) < 0:
+        out["on_credit"] = {"overdraft_name": ("text", minus.name), "overdraft": ("minor", -s.available_kzt_minor(minus))}
+    for tag, figures in (("data_gap", _data_gap(s, cfg)), ("windfall", _windfall(s, cfg)),
+                         ("savings_vs_debt", _savings_vs_debt(s, cfg))):
+        if figures:
+            out[tag] = figures
+    if st.horizon == "fixed" and not s.late_incomes:
+        out["irregular" if st.days != sts_svc.NO_INCOME_DAYS else "no_income"] = {}
+    if any((o.currency or "KZT") != "KZT" and f"ob_{o.id}" in {p.ref for p in st.payments} for o in s.obligations) or any(
+            (p.currency or "KZT") != "KZT" and f"pl_{p.id}" in {x.ref for x in st.payments} for p in s.planned):
+        out["currency"] = {}  # no message: a line in the window of the payments
+    if st.mode == "normal" and st.safe_daily_minor < cfg["limit.tight_share"] * st.needs_daily_minor:
+        out["tight"] = {}
+    return out
+
+
+def _payment_tags(s, st, cfg) -> dict[str, dict]:
     income = s.income_floor_minor
     obs = [o for o in s.obligations if o.confirmed and o.active_in(s.month)]
     month = {o.id: s.obligation_month_minor(o, month_key(s.as_of)) for o in obs}
-    if income:
-        if sum(month.values()) >= cfg["limit.pay_heavy"] * income:
-            out.append("payments_heavy")
-        home = sum(month[o.id] for o in obs if o.kind == "rent" or (o.kind == "credit" and _loan_level(o.name) == 1))
-        if home >= cfg["limit.housing_warn"] * income:
-            out.append("housing_heavy")
-        small = [o for o in obs if 0 < month[o.id] < income / 10]
-        if len(small) >= 5 or sum(o.kind in ("credit", "installment") for o in small) >= 3:
-            out.append("many_small")
-    if st.mode == "normal" and st.safe_daily_minor < cfg["limit.tight_share"] * st.needs_daily_minor:
-        out.append("tight")
+    if not income or not obs:
+        return {}
+    out, total = {}, sum(month.values())
+    if total >= cfg["limit.pay_heavy"] * income:
+        top = max(obs, key=lambda o: month[o.id])
+        out["payments_heavy"] = {"pay_share": ("share", total / income), "top_name": ("text", top.name),
+                                 "top_amount": ("minor", month[top.id])}
+    home = sum(month[o.id] for o in obs if o.kind == "rent" or (o.kind == "credit" and _loan_level(o.name) == 1))
+    if home and home >= cfg["limit.housing_warn"] * income:
+        out["housing_heavy"] = {"housing_share": ("share", home / income)}
+    small = [o for o in obs if 0 < month[o.id] < income / 10]
+    if len(small) >= 5 or sum(o.kind in ("credit", "installment") for o in small) >= 3:
+        out["many_small"] = _peak(st)
     return out
+
+
+def _peak(st) -> dict:
+    """The three days in a row with the most money to pay, when at least two payments fall on them."""
+    best = max(([p for p in st.payments if 0 <= (p.due - first.due).days <= 2] for first in st.payments),
+               key=lambda w: sum(p.amount_minor for p in w), default=[])
+    if len(best) < 2 or best[0].due == best[-1].due:
+        return {}
+    return {"peak_from": ("on", best[0].due), "peak_to": ("on", best[-1].due), "peak_count": ("text", len(best)),
+            "peak_sum": ("minor", sum(p.amount_minor for p in best))}
+
+
+def _data_gap(s, cfg) -> dict | None:
+    """Three full months: income beyond the confirmed sources, or spending above all the income."""
+    if not s.confirmed_incomes:
+        return None
+    first = s.as_of.replace(day=1)
+    rows = analytics.months(s.db, s.user, {month_key(add_months(first, -k)) for k in (1, 2, 3)}).values()
+    if not all(m.income for m in rows):
+        return None  # a month without data says nothing
+    got = [analytics.received_income(s.db, s.user, a, add_months(a, 1) - timedelta(days=1))
+           for a in (add_months(first, -k) for k in (1, 2, 3))]
+    planned = sum(pm.inc_minor(s.db, i, s.month) for i in s.confirmed_incomes)
+    extra = sum(got) - 3 * planned
+    if extra > 0 and extra >= cfg["limit.gap_share"] * sum(got):
+        return {"extra_income": ("minor", extra // 3)}
+    if all(m.expense >= 1.1 * m.income for m in rows):
+        return {"overspend": ("minor", sum(m.expense - m.income for m in rows) // 3)}
+    return None
+
+
+def _windfall(s, cfg) -> dict | None:
+    """A big one-off income of the last 30 days: not linked to a source, not named like one, far from the paydays, and
+    nothing came from that payer in the months before."""
+    from app.services import income_links
+
+    floor = s.income_floor_minor
+    if not floor:
+        return None
+    start = s.as_of - timedelta(days=30)
+    linked = {r.link.transaction_id for r in income_links.receipts(s.db, s.user)}
+    names = {i.name.strip().lower() for i in s.incomes}
+    earned = [t for t in s.cashflow_any(start - timedelta(days=90), s.as_of)
+              if analytics.is_received_income(t.user_kind, t.category_id, s.tenge(t) or 0)]
+    before = {t.merchant.strip().lower() for t in earned if s.day(t) < start}
+    near = lambda d, n: min(abs(d.day - n), 31 - abs(d.day - n)) <= 7  # noqa: E731
+    found = [t for t in earned if s.day(t) >= start and t.id not in linked
+             and t.merchant.strip().lower() not in names | before
+             and not any(near(s.day(t), i.day_of_month) for i in s.confirmed_incomes)
+             and s.tenge(t) >= cfg["limit.windfall_share"] * floor]
+    if not found:
+        return None
+    t = max(found, key=s.tenge)
+    return {"windfall": ("minor", s.tenge(t)), "windfall_on": ("on", s.day(t))}
+
+
+def _savings_vs_debt(s, cfg) -> dict | None:
+    """Savings over the cushion next to a dearer loan. Only with both rates typed by the user: none is guessed."""
+    saved = [a for a in s.usable_accounts if a.kind in ("savings", "deposit") and a.id not in s.goal_account_ids]
+    rated = [a for a in saved if a.interest_rate is not None]
+    loans_ = [(o, left) for o in s.obligations if o.confirmed and o.kind == "credit" and o.interest_rate
+              and (left := pm.debt_left_minor(s.db, o))]
+    if not saved or len(rated) != len(saved) or not loans_:
+        return None
+    spare = sum(s.available_kzt_minor(a) for a in saved) - CUSHION_MONTHS * 30 * s.sts.needs_daily_minor
+    deposit = max(a.interest_rate for a in rated)
+    loan, left = max(loans_, key=lambda x: x[0].interest_rate)
+    if spare <= 0 or loan.interest_rate - deposit < cfg["limit.rate_gap_pp"]:
+        return None
+    base = min(spare, left)
+    return {"loan_name": ("text", loan.name), "loan_rate": ("rate", loan.interest_rate), "deposit_rate": ("rate", deposit),
+            "rate_base": ("minor", base), "rate_cost": ("minor", round(base * (loan.interest_rate - deposit) / 100))}
