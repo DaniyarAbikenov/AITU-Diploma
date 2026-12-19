@@ -9,7 +9,6 @@ import type {
   BalancePoint,
   Category,
   ContributionIn,
-  CityPrice,
   DashboardSummary,
   DtiPoint,
   Goal,
@@ -18,7 +17,6 @@ import type {
   ImportReport,
   IncomeSource,
   Insight,
-  MacroIndicator,
   MerchantRule,
   LinkCandidates,
   SavingsMask,
@@ -28,13 +26,9 @@ import type {
   BalanceForecast,
   Obligation,
   ObligationPayment,
-  ObligationsCalendar,
   PersonalInflation,
   Resilience,
   SavedScenario,
-  ScenarioPreset,
-  ScenarioResult,
-  Shock,
   Transaction,
   User,
   AccountIn,
@@ -816,33 +810,6 @@ export function balance(days: number): BalanceForecast {
   }
   return { as_of: AS_OF, model_version: MODEL_VERSION, days: pts, riskDays, payments };
 }
-
-export function calendar(): ObligationsCalendar {
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(Date.UTC(2026, 10 + i, 1));
-    const mk = iso(d).slice(0, 7);
-    const active = (o: Obligation) => !o.endsAt || mk <= o.endsAt;
-    const by = (k: Obligation["kind"][]) =>
-      db.obligations
-        .filter((o) => k.includes(o.kind) && active(o))
-        .reduce((s, o) => s + o.amount, 0);
-    return {
-      month: mk,
-      credit: by(["credit"]),
-      installment: by(["installment"]),
-      regular: by([
-        "rent",
-        "utility",
-        "subscription",
-        "education",
-        "savings",
-        "alimony",
-        "private",
-      ]),
-    };
-  });
-  return { months, income: 800_000 };
-}
 export function dtiHistory(): DtiPoint[] {
   if (db.dti) return db.dti;
   const vals = [0.12, 0.13, 0.13, 0.19, 0.2, 0.21, 0.25, 0.26, 0.24, 0.25, 0.27, 0.268];
@@ -918,98 +885,6 @@ export function resilienceHistory() {
   }));
 }
 
-export const presets: ScenarioPreset[] = [
-  {
-    id: "fx15",
-    name: "Тенге −15%",
-    description: "Импортные товары и техника дорожают",
-    shocks: [{ type: "fx", value: 15 }],
-  },
-  {
-    id: "inf15",
-    name: "Инфляция 15%",
-    description: "Цены на продукты и услуги растут быстрее",
-    shocks: [{ type: "inflation", value: 15 }],
-  },
-  {
-    id: "inc20",
-    name: "Доход −20%",
-    description: "Сокращение премии или часов",
-    shocks: [{ type: "income", value: 20 }],
-  },
-  {
-    id: "job3",
-    name: "Потеря работы на 3 месяца",
-    description: "Доход 0 на время поиска",
-    shocks: [{ type: "jobloss", value: 3 }],
-  },
-];
-
-export function runScenario(shocks: Shock[], days = 90): ScenarioResult {
-  const base = fan(START_BALANCE, days, -19_500, 26_000);
-  let extraDrift = 0;
-  let incomeCut = 0;
-  let jobDays = 0;
-  let vol = 26_000;
-  for (const s of shocks) {
-    if (s.type === "fx") {
-      extraDrift -= 600 * s.value * 0.4;
-      vol *= 1 + s.value / 100;
-    }
-    if (s.type === "inflation") {
-      extraDrift -= 600 * Math.max(0, s.value - 8);
-      vol *= 1.05;
-    }
-    if (s.type === "income") incomeCut = s.value / 100;
-    if (s.type === "jobloss") jobDays = s.value * 30;
-  }
-  const scenario = fan(START_BALANCE, days, -19_500 + extraDrift, vol, (i, date) => {
-    const dom = Number(date.slice(8));
-    const inc = dom === 5 ? 620_000 : dom === 20 ? 180_000 : 0;
-    return -(i <= jobDays ? inc : inc * incomeCut);
-  });
-  const minB = Math.min(...base.map((p) => p.p50));
-  const minS = Math.min(...scenario.map((p) => p.p50));
-  const endB = base[base.length - 1].p50;
-  const endS = scenario[scenario.length - 1].p50;
-  const pB = base.filter((p) => p.p10 < 0).length / base.length;
-  const pS = scenario.filter((p) => p.p10 < 0).length / scenario.length;
-  const st = (v: number): "ok" | "warn" | "risk" => (v < 0 ? "risk" : v < 100_000 ? "warn" : "ok");
-  const fmt = (n: number) =>
-    (n < 0 ? "−" : "") +
-    Math.round(Math.abs(n))
-      .toString()
-      .replace(/\B(?=(\d{3})+(?!\d))/g, " ") +
-    " ₸";
-  return {
-    as_of: AS_OF,
-    model_version: MODEL_VERSION,
-    base,
-    scenario,
-    deltas: [
-      {
-        label: `Баланс через ${days} дней`,
-        base: fmt(endB),
-        scenario: fmt(endS),
-        status: st(endS),
-      },
-      { label: "Минимальный баланс", base: fmt(minB), scenario: fmt(minS), status: st(minS) },
-      {
-        label: "Дней с риском разрыва",
-        base: `${Math.round(pB * days)}`,
-        scenario: `${Math.round(pS * days)}`,
-        status: pS > 0.2 ? "risk" : pS > 0.05 ? "warn" : "ok",
-      },
-      {
-        label: "Индекс устойчивости",
-        base: "62",
-        scenario: `${Math.max(8, Math.round(62 - (endB - endS) / 40_000))}`,
-        status: endB - endS > 800_000 ? "risk" : endB - endS > 200_000 ? "warn" : "ok",
-      },
-    ],
-  };
-}
-
 export function insights(): Insight[] {
   return (
     [
@@ -1048,56 +923,6 @@ export function insights(): Insight[] {
     ] as Insight[]
   ).filter((i) => !db.dismissed.has(i.id));
 }
-
-export function macro(): MacroIndicator[] {
-  return [
-    {
-      code: "usdkzt",
-      name: "USD/KZT",
-      value: "512,4 ₸",
-      change: "+3,1% за месяц",
-      trend: "up",
-      why: "Техника, лекарства и часть продуктов импортные: при росте доллара ваши покупки на Kaspi дорожают через 1–3 месяца.",
-      series: [478, 481, 486, 490, 488, 494, 497, 499, 503, 506, 509, 512],
-    },
-    {
-      code: "brent",
-      name: "Нефть Brent",
-      value: "$78,2",
-      change: "−2,4% за месяц",
-      trend: "down",
-      why: "Нефть — главный экспорт Казахстана. Её цена влияет на курс тенге и бюджет, а значит на зарплаты в госсекторе.",
-      series: [84, 83, 85, 82, 80, 81, 79, 80, 82, 80, 79, 78],
-    },
-    {
-      code: "cpi",
-      name: "Инфляция, год к году",
-      value: "8,7%",
-      change: "−0,3 п.п.",
-      trend: "down",
-      why: "Средний рост цен. Ваша личная инфляция отличается — смотрите блок ниже.",
-      series: [9.8, 9.6, 9.5, 9.4, 9.3, 9.2, 9.1, 9.0, 9.0, 8.9, 9.0, 8.7],
-    },
-    {
-      code: "rate",
-      name: "Базовая ставка НБРК",
-      value: "14,25%",
-      change: "без изменений",
-      trend: "flat",
-      why: "От неё зависят ставки по депозитам и новым кредитам. Сейчас депозит может защитить подушку от инфляции.",
-      series: [15.25, 15.25, 15, 15, 14.75, 14.75, 14.5, 14.5, 14.25, 14.25, 14.25, 14.25],
-    },
-    {
-      code: "food",
-      name: "Продукты, год к году",
-      value: "10,2%",
-      change: "+0,4 п.п.",
-      trend: "up",
-      why: "Продукты — ваша крупнейшая категория (22% трат), поэтому этот рост вы почувствуете сильнее всего.",
-      series: [8.9, 9.1, 9.3, 9.2, 9.4, 9.6, 9.7, 9.8, 9.9, 9.8, 9.8, 10.2],
-    },
-  ];
-}
 export function personalInflation(): PersonalInflation {
   const row = (category: string, categoryId: string, share: number, rate: number) => ({
     category,
@@ -1123,27 +948,6 @@ export function personalInflation(): PersonalInflation {
       row("Подписки и сервисы", "subscriptions", 0.02, 8.4),
     ],
   };
-}
-export function cityPrices(city: string): CityPrice[] {
-  // like the server: a city without price data gets an empty list
-  const FACTORS: Record<string, number> = { Алматы: 1.06, Астана: 1.04, Шымкент: 1, Караганда: 1 };
-  const k = FACTORS[city];
-  if (k === undefined) return [];
-  return [
-    ["Хлеб пшеничный", "кг", 380, 0.07],
-    ["Молоко 2,5%", "л", 520, 0.09],
-    ["Говядина", "кг", 3950, 0.12],
-    ["Яйца", "10 шт", 720, 0.15],
-    ["Картофель", "кг", 260, -0.04],
-    ["Рис", "кг", 640, 0.06],
-    ["Бензин АИ-92", "л", 245, 0.11],
-    ["Проезд в автобусе", "поездка", 150, 0.25],
-  ].map(([item, unit, p, c]) => ({
-    item: item as string,
-    unit: unit as string,
-    price: Math.round((p as number) * k),
-    change: c as number,
-  }));
 }
 
 /** Demo only (the working mode reads the server's projection): the demo has no history, so the pace is the plan. */
@@ -2067,326 +1871,6 @@ export function cushion(): import("./types").Cushion {
     level: months >= 6 ? "ok" : months >= 3 ? "warn" : "risk",
   };
 }
-export function stressCatalog(): import("./types").StressCatalog {
-  return {
-    source: "default",
-    status: "temporary",
-    note: "Временные значения.",
-    version: "mock",
-    defaultsUsed: [],
-    skipped: [],
-    scenarios: [
-      {
-        id: "job_loss",
-        title: "Потеря работы",
-        description: "Доход пропадает полностью на несколько месяцев.",
-        needsVerification: "",
-        effects: ["Нет дохода: −100%, 6 мес."],
-      },
-      {
-        id: "illness",
-        title: "Болезнь",
-        description: "Доход частично падает, нужны деньги на лечение.",
-        needsVerification: "",
-        effects: ["Лечение: 100 000–400 000 ₸, разово"],
-      },
-    ],
-  };
-}
-export function stressRun(id: string): import("./types").StressRun {
-  const c = cushion(),
-    sc = stressCatalog().scenarios.find((s) => s.id === id) ?? stressCatalog().scenarios[0];
-  const base = {
-    id: sc.id,
-    title: sc.title,
-    description: sc.description,
-    asOf: AS_OF,
-    source: "default",
-    status: "temporary",
-    version: "mock",
-    modelVersion: "mock",
-    effects: sc.effects,
-    needsVerification: "",
-    horizonMonths: 12,
-    draws: 0,
-    notes: ["Это демонстрационный расчёт: настоящий считает сервер."],
-  };
-  if (c.missing.length) return { ...base, missing: c.missing };
-  return {
-    ...base,
-    missing: [],
-    cushionMonths: { base: c.monthsCash!, stress: Math.max(0, c.monthsCash! - 1) },
-    runwayMonths: { base: null, stress: 5 },
-    gapProbability: { base: 0, stress: 0.6 },
-    limit: { base: 8_000, stress: 5_000 },
-    level: "warn",
-  };
-}
-// The catalogue of scenarios in the mock: a few records that cover the cases of the screen (the real list is served by the backend)
-const SC = (
-  no: number,
-  title: string,
-  kind: import("./types").ScenarioKind,
-  over: Partial<import("./types").ScenarioItem> = {},
-): import("./types").ScenarioItem => ({
-  id: `cat-${String(no).padStart(3, "0")}`,
-  no,
-  title,
-  kind,
-  categoryNo: 1,
-  requires: [],
-  conditions: "Условие",
-  impact: [{ area: "income", dir: "up" }],
-  impactText: "Доход ↑",
-  prevalence: "common",
-  prevalenceText: "Распространённый",
-  needsSpecialist: false,
-  specialist: [],
-  investment: false,
-  overlaps: [],
-  hasCalc: false,
-  ...over,
-});
-const SC_LIST = [
-  SC(1, "Повышение заработной платы", "opportunity", {
-    requires: ["job"],
-    hasCalc: true,
-    overlaps: ["cat-002"],
-  }),
-  SC(2, "Повышение в должности", "opportunity", { requires: ["job"], overlaps: ["cat-001"] }),
-  SC(18, "Увольнение или сокращение", "shock", {
-    requires: ["job"],
-    hasCalc: true,
-    impact: [{ area: "income", dir: "down" }],
-  }),
-  SC(101, "Подработка в такси", "opportunity", {
-    categoryNo: 5,
-    requires: ["car"],
-    conditions: "Автомобиль, водительские права",
-    impact: [
-      { area: "income", dir: "up" },
-      { area: "expense", dir: "up" },
-    ],
-  }),
-  SC(58, "Юридические консультации", "opportunity", {
-    categoryNo: 3,
-    requires: ["prof_skills"],
-    needsSpecialist: true,
-    specialist: ["legal", "tax"],
-  }),
-  SC(334, "Покупка акций", "decision", {
-    categoryNo: 17,
-    requires: ["savings"],
-    needsSpecialist: true,
-    specialist: ["financial"],
-    investment: true,
-    prevalence: "common",
-    impact: [{ area: "assets", dir: "both" }],
-  }),
-  SC(495, "Ускорение инфляции", "macro", {
-    categoryNo: 28,
-    impact: [{ area: "expense", dir: "up" }],
-    prevalence: "mass",
-  }),
-];
-export function scenarioCatalog(): import("./types").ScenarioCatalog {
-  return {
-    version: 1,
-    prevalenceNote: "Распространённость — экспертная оценка, не вероятность.",
-    categories: [
-      { no: 1, title: "Основная работа и заработная плата", note: "" },
-      { no: 3, title: "Фриланс и профессиональные навыки", note: "" },
-      { no: 5, title: "Автомобиль", note: "Автомобиль — актив и источник расходов." },
-      {
-        no: 17,
-        title: "Накопления, депозиты и финансовые активы",
-        note: "Это варианты для моделирования.",
-      },
-      { no: 28, title: "Макроэкономические события", note: "" },
-    ],
-    tags: [
-      { id: "job", label: "Есть работа", auto: true },
-      { id: "car", label: "Автомобиль", auto: true },
-      { id: "prof_skills", label: "Профессиональные навыки", auto: false },
-      { id: "savings", label: "Свободные деньги или накопления", auto: true },
-    ],
-    scenarios: SC_LIST,
-  };
-}
-export function scenarioProfile() {
-  return { autoTags: [{ tag: "job", reason: "есть подтверждённый доход «зарплата»" }] };
-}
-const SC_PARAMS: Record<string, import("./types").ScenarioDetail["calc"]> = {
-  "cat-001": {
-    params: [
-      {
-        key: "raise",
-        label: "Прибавка к зарплате, ₸ в месяц",
-        unit: "kzt",
-        min: 0,
-        max: 1e9,
-        required: true,
-        hint: null,
-      },
-      {
-        key: "delay",
-        label: "Через сколько месяцев начнётся",
-        unit: "months",
-        min: 0,
-        max: 60,
-        required: false,
-        hint: "Пусто: с этого месяца",
-      },
-    ],
-    assumptions: ["Прибавка идёт до конца расчёта."],
-  },
-  "cat-018": {
-    params: [
-      {
-        key: "months",
-        label: "Сколько месяцев без работы",
-        unit: "months",
-        min: 1,
-        max: 60,
-        required: true,
-        hint: null,
-      },
-    ],
-    assumptions: ["Весь доход пропадает на срок."],
-  },
-};
-export function scenarioDetail(id: string): import("./types").ScenarioDetail {
-  const s = SC_LIST.find((x) => x.id === id);
-  if (!s) throw new Error("Такого сценария нет");
-  return { ...s, calc: SC_PARAMS[id] ?? null };
-}
-export function scenarioRun(
-  id: string,
-  params: Record<string, number>,
-): import("./types").ScenarioRun {
-  const d = scenarioDetail(id);
-  if (!d.calc) throw new Error("Для этого сценария расчёта нет");
-  for (const p of d.calc.params)
-    if (p.required && params[p.key] === undefined) throw new Error(`Заполните поле «${p.label}»`);
-  return {
-    ...stressRun("job_loss"),
-    id,
-    title: d.title,
-    effects: [`Эффект: ${JSON.stringify(params)}`],
-    params,
-    assumptions: d.calc.assumptions,
-    kind: d.kind,
-    needsSpecialist: d.needsSpecialist,
-    specialist: d.specialist,
-    investment: d.investment,
-  };
-}
-export function scenarioCompare(
-  items: { id: string; params: Record<string, number> }[],
-): import("./types").ScenarioCompare {
-  if (items.length < 2) throw new Error("Для сравнения нужно хотя бы два сценария");
-  const base = stressRun("job_loss");
-  const runs = items.map((i) => scenarioRun(i.id, i.params));
-  return {
-    ...base,
-    id: "combo",
-    title: runs.map((r) => r.title).join(" + "),
-    items: runs.map((r) => ({
-      id: r.id,
-      title: r.title,
-      params: r.params,
-      effects: r.effects,
-      cushionMonths: r.cushionMonths,
-      runwayMonths: r.runwayMonths,
-      gapProbability: r.gapProbability,
-      limit: r.limit,
-      level: r.level,
-      missing: r.missing,
-    })),
-    scenarios: runs.map((r) => ({
-      id: r.id,
-      title: r.title,
-      assumptions: r.assumptions,
-      needsSpecialist: r.needsSpecialist,
-      specialist: r.specialist,
-      investment: r.investment,
-    })),
-  };
-}
-export function debtPlan(extra: number): import("./types").DebtPlan {
-  const debts = db.obligations.filter(
-    (o) => o.confirmed && (o.kind === "credit" || o.kind === "installment") && o.debtLeft != null,
-  );
-  const rows = debts.map((o) => ({
-    id: o.id,
-    name: o.name,
-    balance: o.debtLeft!,
-    payment: o.amount,
-    rate: o.interestRate ?? null,
-    rateKnown: o.interestRate != null,
-    estimated: false,
-  }));
-  const total = rows.reduce((s, d) => s + d.balance, 0),
-    pay = rows.reduce((s, d) => s + d.payment, 0) + extra;
-  const months = pay ? Math.ceil(total / pay) : null;
-  const plan = (strategy: import("./types").DebtStrategy) => ({
-    strategy,
-    months,
-    debtFreeDate: null,
-    interest: 0,
-    paid: total,
-    never: [],
-    debts: rows.map((d) => ({
-      id: d.id,
-      name: d.name,
-      closedMonth: months,
-      closedDate: null,
-      interest: 0,
-      paid: d.balance,
-      freedMonthly: d.payment,
-      limitGainDaily: Math.floor(d.payment / 30),
-      cushionMonthsAfter: null,
-    })),
-  });
-  return {
-    asOf: AS_OF,
-    modelVersion: "mock",
-    extra,
-    skipped: [],
-    debts: rows,
-    plans: rows.length
-      ? { minimum: plan("minimum"), avalanche: plan("avalanche"), snowball: plan("snowball") }
-      : {},
-    notes: [],
-    limitChangeNow: extra ? -Math.floor(extra / 30) : 0,
-  };
-}
-export function assetOptions(): import("./types").AssetOptions {
-  const c = cushion();
-  return {
-    asOf: AS_OF,
-    source: "default",
-    status: "temporary",
-    missing: c.missing,
-    cushionMonthsNow: c.monthsCash,
-    capMonths: 120,
-    notes: [],
-    assets: db.assets.map((a) => ({
-      ...assetRow(a),
-      variants: [
-        {
-          id: "sell" as const,
-          title: "Продать",
-          assumptions: ["Срок и скидка — временные значения."],
-          check: ["Проверить цену по объявлениям."],
-          oneOff: { low: assetRow(a).netLow, high: assetRow(a).netHigh },
-          monthly: null,
-          cushionMonthsAfter: null,
-        },
-      ],
-    })),
-  };
-}
 
 // «Мой путь» in the mock: the same five stations and rewards as the server (backend/app/services/path.py), two conditions
 const PATH_STATIONS = [
@@ -2484,22 +1968,4 @@ export function pathReset() {
   pathAwards.clear();
   pathHidden = false;
   pathVisited = false;
-}
-
-export function decisionTree(
-  req: import("./types").DecisionTreeRequest,
-): import("./types").DecisionTree {
-  return {
-    asOf: AS_OF,
-    shock: { id: req.shockId, title: "" },
-    missing: ["cash"],
-    horizonMonths: 12,
-    cash: null,
-    moves: [],
-    waiting: [],
-    tree: null,
-    best: [],
-    selected: null,
-    assumptions: [],
-  };
 }

@@ -149,13 +149,6 @@ export interface TransferCandidate {
   outId: string;
   inIds: string[];
 }
-export interface Checkpoint {
-  id: string;
-  accountId: string;
-  balance: number;
-  asOf: string;
-  source: "manual" | "statement";
-}
 export type TxKind =
   | "expense"
   | "income"
@@ -700,10 +693,6 @@ export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfM
   limitLevel?: number | null;
 };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
-export interface ObligationsCalendar {
-  months: { month: string; credit: number; installment: number; regular: number }[];
-  income: number;
-}
 /** dti is null when the month has no usable income (no income, or far below the confirmed expected one). */
 export interface DtiPoint {
   month: string;
@@ -959,26 +948,11 @@ export interface ReferenceNumber {
   old: boolean;
   note: string;
 }
-export interface ScenarioResult extends Forecasted {
-  base: BalancePoint[];
-  scenario: BalancePoint[];
-  deltas: { label: string; base: string; scenario: string; status: Status }[];
-}
 export interface SavedScenario {
   id: string;
   name: string;
   shocks: Shock[];
   createdAt: string;
-}
-
-export interface MacroIndicator {
-  code: string;
-  name: string;
-  value: string;
-  change: string;
-  trend: "up" | "down" | "flat";
-  why: string;
-  series: number[];
 }
 export interface PersonalInflation extends Forecasted {
   /** null = no spending to count from: never the national figure in its place. */
@@ -994,14 +968,6 @@ export interface PersonalInflation extends Forecasted {
     rate: number;
     pp: number;
   }[];
-}
-export interface CityPrice {
-  item: string;
-  unit: string;
-  price: number;
-  change: number | null;
-  asOf?: string;
-  source?: string;
 }
 
 export interface GoalContribution {
@@ -1568,297 +1534,7 @@ export interface Cushion {
   margin: number | null;
   level: ReserveLevel | null;
 }
-export interface StressCatalog {
-  source: string;
-  status: string;
-  note: string;
-  version: string;
-  defaultsUsed: string[];
-  skipped: { id: string; reason: string }[];
-  scenarios: {
-    id: string;
-    title: string;
-    description: string;
-    needsVerification: string;
-    effects: string[];
-  }[];
-}
-export interface Before<T> {
-  base: T;
-  stress: T;
-}
-export interface IncomeBasis {
-  confirmedLow: number | null;
-  confirmedHigh: number | null;
-  expectedMonthly: number;
-  expected: {
-    name: string;
-    status: "expected" | "planned";
-    probability: number;
-    low: number;
-    high: number;
-    expectedValue: number;
-    monthly: boolean;
-    date: string | null;
-  }[];
-}
-export interface StressRun {
-  id: string;
-  title: string;
-  description: string;
-  asOf: string;
-  source: string;
-  status: string;
-  version: string;
-  modelVersion: string;
-  effects: string[];
-  needsVerification: string;
-  missing: string[];
-  horizonMonths: number;
-  draws: number;
-  notes: string[];
-  incomeBasis?: IncomeBasis;
-  cushionMonths?: Before<number>;
-  runwayMonths?: Before<number | null>;
-  gapProbability?: Before<number>;
-  limit?: Before<number | null>;
-  level?: ReserveLevel;
-}
-/** The built-in catalogue of scenarios (backend/app/scenario_catalog). Prevalence is an expert estimate, never a probability. */
-export type ScenarioKind = "opportunity" | "shock" | "decision" | "macro";
-export type ImpactArea = "income" | "expense" | "liquidity" | "debt" | "assets" | "other";
-export type Specialist = "legal" | "tax" | "financial";
-export interface ScenarioItem {
-  id: string;
-  no: number;
-  title: string;
-  kind: ScenarioKind;
-  categoryNo: number;
-  requires: string[];
-  conditions: string;
-  impact: { area: ImpactArea; dir: "up" | "down" | "both" | null }[];
-  impactText: string;
-  prevalence: "mass" | "common" | "niche";
-  prevalenceText: string;
-  needsSpecialist: boolean;
-  specialist: Specialist[];
-  investment: boolean;
-  overlaps: string[];
-  hasCalc: boolean;
-}
-export interface ScenarioCatalog {
-  version: number;
-  prevalenceNote: string;
-  categories: { no: number; title: string; note: string }[];
-  tags: { id: string; label: string; auto: boolean }[];
-  scenarios: ScenarioItem[];
-}
 export type Currency = "KZT" | "USD" | "EUR" | "RUB";
-/** default and defaultReason come from the person's own data (never invented): the reason says where the number is from. */
-export interface ScenarioParam {
-  key: string;
-  label: string;
-  unit: "kzt" | "percent" | "months";
-  min: number | null;
-  max: number | null;
-  required: boolean;
-  hint: string | null;
-  default?: number | null;
-  defaultReason?: string | null;
-}
-export interface ScenarioChoices {
-  currencies: Currency[];
-  incomes: { id: string; name: string; currency: Currency; confirmed: boolean; monthly: number }[];
-  accounts: {
-    id: string;
-    name: string;
-    currency: Currency;
-    kind: string;
-    available: number | null;
-    availableKzt: number;
-    saving: boolean;
-  }[];
-}
-export interface ScenarioCondition {
-  tag: string;
-  label: string;
-  auto: boolean;
-  met: boolean;
-  reason: string | null;
-}
-export interface ScenarioDetail extends ScenarioItem {
-  calc: {
-    params: ScenarioParam[];
-    assumptions: string[];
-    scope?: ("income" | "account")[];
-    money?: boolean;
-    fx?: boolean;
-  } | null;
-  choices?: ScenarioChoices;
-  applicability?: ScenarioCondition[];
-}
-/** What the person typed and chose for one scenario: the same body for a run and for a comparison. */
-export interface ScenarioRequest {
-  params: Record<string, number>;
-  currency?: Currency;
-  incomeId?: string;
-  accountId?: string;
-  tags?: string[];
-}
-export interface ScenarioRun extends StressRun {
-  params: Record<string, number>;
-  assumptions: string[];
-  kind: ScenarioKind;
-  needsSpecialist: boolean;
-  specialist: Specialist[];
-  investment: boolean;
-  currency?: Currency;
-  incomeName?: string | null;
-  accountName?: string | null;
-  applicability?: ScenarioCondition[];
-}
-export type TreeStatus = "plus" | "holds" | "gap";
-export interface TreeNode {
-  move: string | null;
-  path: string[];
-  status: TreeStatus;
-  flow: number;
-  gapMonth: number | null;
-  endCash: number;
-  children: TreeNode[];
-}
-export interface TreeMove {
-  id: string;
-  title: string;
-  monthly: number;
-  once: number;
-  start: number;
-  months: number | null;
-  note: string;
-  temporary: boolean;
-  specialist: boolean;
-  irreversible: boolean;
-}
-export interface DecisionTreeRequest {
-  shockId: string;
-  params: Record<string, number>;
-  tags: string[];
-  inputs: Record<string, number>;
-  depth: number;
-  path?: string[];
-  starts: Record<string, number>;
-}
-export interface DecisionTree {
-  asOf: string;
-  shock: { id: string; title: string };
-  missing: string[];
-  horizonMonths: number;
-  cash: number | null;
-  moves: TreeMove[];
-  waiting: { id: string; title: string; why: string; inputs: string[] }[];
-  tree: TreeNode | null;
-  best: string[];
-  selected: {
-    path: string[];
-    status: TreeStatus;
-    flow: number;
-    shock: { from: number; to: number };
-    steps: { id: string; start: number; earliest: number; end: number }[];
-    money: { without: number[]; with: number[] };
-    gapWithout: number | null;
-    gapWith: number | null;
-  } | null;
-  assumptions: string[];
-}
-export type ScenarioMetrics = Pick<
-  StressRun,
-  "cushionMonths" | "runwayMonths" | "gapProbability" | "limit" | "level" | "missing"
->;
-export interface ScenarioCompare extends StressRun {
-  items: (ScenarioMetrics & {
-    id: string;
-    title: string;
-    currency?: Currency;
-    incomeName?: string | null;
-    accountName?: string | null;
-    params: Record<string, number>;
-    effects: string[];
-  })[];
-  scenarios: {
-    id: string;
-    title: string;
-    assumptions: string[];
-    needsSpecialist: boolean;
-    specialist: Specialist[];
-    investment: boolean;
-  }[];
-}
-/** The net foreign-currency position in tenge (GET /fx-position); the money fields are whole tenge. */
-export interface FxPosition {
-  [k: string]: unknown;
-}
-export type DebtStrategy = "minimum" | "avalanche" | "snowball";
-export interface DebtPlanRow {
-  id: string;
-  name: string;
-  closedMonth: number | null;
-  closedDate: string | null;
-  interest: number;
-  paid: number;
-  freedMonthly: number | null;
-  limitGainDaily: number | null;
-  cushionMonthsAfter: number | null;
-}
-export interface DebtPlanVariant {
-  strategy: DebtStrategy;
-  months: number | null;
-  debtFreeDate: string | null;
-  interest: number;
-  paid: number;
-  debts: DebtPlanRow[];
-  never: string[];
-  monthsSaved?: number | null;
-  interestSaved?: number;
-}
-export interface DebtPlan {
-  asOf: string;
-  modelVersion: string;
-  extra: number;
-  skipped: { id: string; name: string; reason: string }[];
-  debts: {
-    id: string;
-    name: string;
-    balance: number;
-    payment: number;
-    rate: number | null;
-    rateKnown: boolean;
-    estimated: boolean;
-  }[];
-  plans: Partial<Record<DebtStrategy, DebtPlanVariant>>;
-  notes: string[];
-  cushionMonthsNow?: number | null;
-  limitNow?: number | null;
-  limitChangeNow?: number;
-}
-export interface AssetVariant {
-  id: "sell" | "rent" | "gig";
-  title: string;
-  assumptions: string[];
-  check: string[];
-  oneOff: { low: number; high: number } | null;
-  monthly: { low: number; high: number } | null;
-  cushionMonthsAfter: number | null;
-}
-export interface AssetOptions {
-  asOf: string;
-  source: string;
-  status: string;
-  missing: string[];
-  cushionMonthsNow: number | null;
-  capMonths: number;
-  assets: (AssetRow & { variants: AssetVariant[] })[];
-  notes: string[];
-}
 
 /** «Мой путь» on the server: XP and level, five stations, whether the companion is hidden. */
 export interface PathStation {

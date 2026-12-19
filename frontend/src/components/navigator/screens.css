@@ -1338,14 +1338,6 @@
   padding-top: 24px;
   border-top: 2px solid var(--nv-ink);
 }
-.navigator .nav-section-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-}
 
 /* ---- operations: the paired leg of a transfer and the filter that was set from a link */
 .navigator .nv-op-cell {
@@ -1674,10 +1666,10 @@
 
 /* ---- list rows: one set of rules for every "name, amount, buttons" line. Long names wrap inside their own column
    and nothing widens the page. */
-.navigator :is(.nav-live-list, .sc-list) {
+.navigator .nav-live-list {
   grid-template-columns: minmax(0, 1fr);
 }
-.navigator :is(.nav-live-row, .nav-account, .nv-rows > li, .rs-asset, .sc-item) {
+.navigator :is(.nav-live-row, .nav-account, .nv-rows > li) {
   min-width: 0;
   overflow-wrap: anywhere;
 }

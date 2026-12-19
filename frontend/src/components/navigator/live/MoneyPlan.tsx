@@ -5,7 +5,7 @@ import { api, q } from "@/api/client";
 import type { AllocationRule, DailyNeed, DailyNeedIn, Obligation, SplitItem } from "@/api/types";
 import { ru } from "@/i18n/ru";
 import { formatDay } from "@/lib/navigator-live";
-import { money, type Tab } from "../model";
+import { money } from "../model";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { EstimateNote } from "@/components/kit";
 import { DEMO_DATE, calendarMonth, navMetrics, type NavigatorState } from "@/lib/navigator";
 import { DatesScreen, MonthGrid, type CalendarCell } from "../screens/DatesScreen";

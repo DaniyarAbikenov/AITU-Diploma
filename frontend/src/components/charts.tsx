@@ -330,38 +330,6 @@ export function FanChart({
   );
 }
 
-export function Sparkline({
-  data,
-  height = 48,
-  color,
-}: {
-  data: number[];
-  height?: number;
-  color?: string;
-}) {
-  return (
-    <Chart
-      height={height}
-      label={`Динамика: от ${data[0]} до ${data[data.length - 1]}`}
-      option={(p) => ({
-        grid: { left: 0, right: 0, top: 4, bottom: 4 },
-        xAxis: { type: "category", show: false, data: data.map((_, i) => i) },
-        yAxis: { type: "value", show: false, scale: true },
-        series: [
-          {
-            type: "line",
-            data,
-            symbol: "none",
-            smooth: true,
-            lineStyle: { color: color ? p[color] : p.primary, width: 2 },
-            areaStyle: { color: alpha(color ? p[color] : p.primary, 0.12) },
-          },
-        ],
-      })}
-    />
-  );
-}
-
 /** «Сравнить два варианта»: the most likely balance of each on one time line. `high` is the second variant at the
  * other end of an exchange rate range. */
 export function CompareChart({

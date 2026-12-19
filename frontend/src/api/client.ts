@@ -459,16 +459,6 @@ export const api = {
       { method: "POST" },
     ),
   obligations: () => call<T.Obligation[]>("/obligations", () => m.db.obligations),
-  confirmObligation: (id: string, confirmed: boolean) =>
-    call(
-      "/obligations/" + id,
-      () => {
-        const o = m.db.obligations.find((x) => x.id === id);
-        if (o) o.confirmed = confirmed;
-        return o;
-      },
-      body("PATCH", { confirmed }),
-    ),
   addObligation: (o: T.ObligationIn) =>
     call<T.Obligation>(
       "/obligations",
@@ -761,7 +751,6 @@ export const api = {
       () => m.decide(m.db.obligations, id, d),
       body("PATCH", d),
     ),
-  calendar: () => call<T.ObligationsCalendar>("/obligations/calendar?months=12", m.calendar),
   dti: () => call<T.DtiPoint[]>("/obligations/dti-history", m.dtiHistory),
   dtiPayments: (month: string) =>
     call<T.DtiPayment[]>(`/obligations/dti-payments?month=${month}`, () => []),
@@ -840,16 +829,6 @@ export const api = {
       () => m.unlinkReceipt(id, txId),
       { method: "DELETE" },
     ),
-  confirmIncome: (id: string, confirmed: boolean) =>
-    call(
-      "/income-sources/" + id,
-      () => {
-        const o = m.db.income.find((x) => x.id === id);
-        if (o) o.confirmed = confirmed;
-        return o;
-      },
-      body("PATCH", { confirmed }),
-    ),
   resilience: () => call<T.Resilience>("/resilience", m.resilience),
   resilienceHistory: () =>
     call<{ month: string; score: number }[]>("/resilience/history", m.resilienceHistory),
@@ -899,13 +878,8 @@ export const api = {
   pushKey: () => call<{ key: string | null }>("/push/key", () => ({ key: null })),
   subscribePush: (endpoint: string) =>
     call<{ ok: boolean }>("/push/subscriptions", () => ({ ok: true }), body("POST", { endpoint })),
-  macro: () => call<T.MacroIndicator[]>("/macro/overview", m.macro),
   personalInflation: () =>
     call<T.PersonalInflation>("/macro/personal-inflation", m.personalInflation),
-  cityPrices: (city: string) =>
-    call<T.CityPrice[]>(`/macro/city-prices?city=${encodeURIComponent(city)}`, () =>
-      m.cityPrices(city),
-    ),
   goals: () =>
     call<(T.Goal & { projection: T.GoalProjection })[]>("/goals", () =>
       m.db.goals.map((g) => m.goalView(g)),
@@ -1095,7 +1069,6 @@ export const q = {
       queryKey: ["obligations", id, "payments"],
       queryFn: () => api.obligationPayments(id),
     }),
-  calendar: queryOptions({ queryKey: ["calendar"], queryFn: api.calendar }),
   dti: queryOptions({ queryKey: ["dti"], queryFn: api.dti }),
   loans: queryOptions({ queryKey: ["loans"], queryFn: api.loans }),
   income: queryOptions({ queryKey: ["income"], queryFn: api.income }),
@@ -1110,13 +1083,10 @@ export const q = {
     queryKey: ["resilienceHistory"],
     queryFn: api.resilienceHistory,
   }),
-  macro: queryOptions({ queryKey: ["macro"], queryFn: api.macro }),
   personalInflation: queryOptions({
     queryKey: ["personalInflation"],
     queryFn: api.personalInflation,
   }),
-  cityPrices: (city: string) =>
-    queryOptions({ queryKey: ["cityPrices", city], queryFn: () => api.cityPrices(city) }),
   goals: queryOptions({ queryKey: ["goals"], queryFn: api.goals }),
   assets: queryOptions({ queryKey: ["assets"], queryFn: api.assets }),
   capital: queryOptions({ queryKey: ["capital"], queryFn: api.capital }),

@@ -197,14 +197,6 @@
 .navigator .nav-subnav button.within {
   font-weight: 600;
 }
-.navigator .nav-subnav-more {
-  display: flex;
-  flex-wrap: wrap;
-  flex-basis: 100%;
-  gap: 2px;
-  padding-top: 3px;
-  border-top: 1px solid var(--nv-line);
-}
 
 .navigator .nav-bar,
 .navigator .nav-back {

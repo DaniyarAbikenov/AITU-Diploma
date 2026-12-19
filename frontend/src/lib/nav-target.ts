@@ -55,7 +55,6 @@ export const ANCHORS = [
   "savings-start",
   "profile-security",
 ] as const;
-export type Anchor = (typeof ANCHORS)[number];
 
 /** A block that names one object: account-12, goal-4 (an id from the server, digits or a uuid). */
 const OBJECT_ANCHOR = /^(account|goal|income|obligation|planned|asset|loan)-[A-Za-z0-9-]{1,40}$/;
@@ -127,9 +126,6 @@ export function backTab(back: string): string {
   const q = back.split("?")[1] ?? "";
   return new URLSearchParams(q).get("tab") ?? "home";
 }
-
-/** The `id` attribute of a block, for elements that are not a <Panel>: `<div {...anchorProps("goal-4")}>`. */
-export const anchorProps = (anchor: string) => ({ id: anchorId(anchor) });
 
 /** A row of one object: «goal-4», «obligation-12». */
 export const objectAnchor = (

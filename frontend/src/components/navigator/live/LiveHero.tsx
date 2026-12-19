@@ -10,7 +10,6 @@ import { PayHero } from "../screens/PayHero";
 import { liveStops } from "./live-stops";
 import { FactChip, FactSheet } from "../screens/FactChip";
 import { AccountsFact, FreeFact, NeedsFact, PaymentsFact, ProtectedFact } from "./HeroFacts";
-import { addDays } from "@/lib/safe-to-spend";
 import { chancePercent, lateLimit } from "@/lib/limit-chance";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { DelayButton, LateAnswers, type Payout } from "./LateIncome";

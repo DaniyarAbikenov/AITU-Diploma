@@ -38,7 +38,6 @@ async function open(tab?: string) {
   // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
   if (tab === "Профиль") fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
 }
-const panel = (el: HTMLElement) => el.closest("section") as HTMLElement;
 
 beforeEach(() => {
   cleanup();

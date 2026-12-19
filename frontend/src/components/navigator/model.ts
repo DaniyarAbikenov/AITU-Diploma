@@ -1,19 +1,12 @@
 import {
   CalendarDays,
-  CreditCard,
-  GitBranch,
-  Globe2,
-  Car,
   CircleHelp,
   Ellipsis,
-  Home,
   LayoutDashboard,
   PiggyBank,
   Leaf,
   Route,
   Settings2,
-  Shuffle,
-  ShieldCheck,
   Target,
   TrendingUp,
   Wallet,
@@ -97,8 +90,6 @@ export type Modal =
   | { type: "delete"; entry: NavTransaction }
   | { type: "reset" }
   | null;
-export const goalIcon = (kind: NavGoal["kind"]) =>
-  kind === "home" ? Home : kind === "car" ? Car : kind === "reserve" ? ShieldCheck : Target;
 /** Everything a demo tab needs from the Navigator shell. */
 export type DemoTabProps = {
   s: NavigatorState;

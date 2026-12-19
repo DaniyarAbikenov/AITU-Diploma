@@ -2,7 +2,6 @@
 import { addDays, daysBetween, monthlyDate, nextMonthly, safeDailyFromDays } from "./safe-to-spend";
 
 export const DEMO_DATE = "2026-11-27";
-export const NAV_MODEL = "navigator-demo-v1";
 export type NavGoal = {
   id: string;
   name: string;

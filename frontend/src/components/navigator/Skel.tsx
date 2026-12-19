@@ -20,14 +20,3 @@ export function Skel({
     />
   );
 }
-
-/** The lines of a list while it loads: `rows` lines of `rowHeight` px, as tall as the loaded list will be. */
-export function SkelRows({ rows = 3, rowHeight = 56 }: { rows?: number; rowHeight?: number }) {
-  return (
-    <div className="nv-skel-stack" aria-busy="true" role="status" aria-label="Загрузка">
-      {Array.from({ length: rows }, (_, i) => (
-        <Skel key={i} h={rowHeight} />
-      ))}
-    </div>
-  );
-}

@@ -5,7 +5,7 @@ import type { BasisSource, ProfilePatch } from "@/api/types";
 import type { LiveProps } from "./types";
 import { ru } from "@/i18n/ru";
 import { formatDate, formatMonth } from "@/lib/format";
-import { money, type Tab } from "../model";
+import { money } from "../model";
 import { Panel } from "../shared";
 import { Missing } from "./common";
 import { FormError } from "./forms";

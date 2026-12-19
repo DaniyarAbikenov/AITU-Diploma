@@ -5,7 +5,7 @@ import { api, q } from "@/api/client";
 import type { Transaction } from "@/api/types";
 import { Chart, baseAxis } from "@/components/charts";
 import { ru } from "@/i18n/ru";
-import { formatDay, formatMonth } from "@/lib/navigator-live";
+import { formatDay } from "@/lib/navigator-live";
 import { coverageNotes, coverageRows, type CoverageKind, type CoverageRow } from "@/lib/coverage";
 import { compareMonths } from "@/lib/month-compare";
 import { groupByMerchant, hintText, reviewReasonText } from "@/lib/review";

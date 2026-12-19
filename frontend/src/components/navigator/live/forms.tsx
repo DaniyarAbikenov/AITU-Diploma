@@ -23,10 +23,10 @@ import {
   DialogTitle,
   DialogActions,
 } from "@/components/ui/dialog";
-import { bankName, ru } from "@/i18n/ru";
+import { ru } from "@/i18n/ru";
 import { formatDay, txKind } from "@/lib/navigator-live";
 import { addDays, todayIn } from "@/lib/safe-to-spend";
-import { money, moneyIn } from "../model";
+import { moneyIn } from "../model";
 import { accountLabel } from "./account-label";
 import { MoneyInput } from "@/components/ui/money-input";
 import { DateInput, MonthInput } from "@/components/ui/date-input";

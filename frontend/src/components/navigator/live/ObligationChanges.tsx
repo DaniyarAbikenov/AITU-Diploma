@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { amountLabel } from "@/lib/plan-currency";
 import { DialogActions } from "@/components/ui/dialog";
-import { Banknote, CalendarClock, Plus, RotateCcw } from "lucide-react";
+import { Banknote, CalendarClock, RotateCcw } from "lucide-react";
 import { api } from "@/api/client";
 import type { Obligation } from "@/api/types";
 import { ru } from "@/i18n/ru";
 import { formatMonth } from "@/lib/navigator-live";
-import { enteredAmount, owedIn, todayIn } from "@/lib/safe-to-spend";
+import { todayIn } from "@/lib/safe-to-spend";
 import { moneyIn } from "../model";
-import { Panel } from "../shared";
-import { FormError, ObligationDialog, Shell } from "./forms";
+import { FormError, Shell } from "./forms";
 import { useWrite } from "./hooks";
 import { IconAction } from "./IconAction";
 import { MoneyInput } from "@/components/ui/money-input";

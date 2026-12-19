@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { api } from "@/api/client";
 import { db } from "@/api/mock";
 import { dialog, open, openPayments, resetLiveCrudBeforeEach } from "@/test/live-crud";
 import { choose, optionTexts } from "@/test/choose";

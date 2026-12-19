@@ -92,14 +92,6 @@
   background: var(--nv-surface);
   color: var(--nv-ink);
 }
-.nav-mini-circle {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--nv-ok-soft);
-  width: 17px;
-  height: 17px;
-}
 .nav-between {
   display: flex;
   justify-content: space-between;
@@ -113,12 +105,6 @@
   color: var(--nv-ok-ink);
   font-weight: 600;
   font-size: 12px !important;
-}
-.nav-goal-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 17px;
-  margin-bottom: 19px;
 }
 .nav-icon {
   width: 41px;
@@ -476,14 +462,6 @@
 .nav-empty svg {
   margin: 0 auto 10px;
 }
-.nav-budget-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 25px 45px;
-}
-.nav-budget-grid .nav-between {
-  font-size: 12px;
-}
 .nav-simulation {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -557,11 +535,6 @@
   .nav-simulation {
     grid-template-columns: 270px 1fr;
   }
-  .nav-budget-grid .nav-between {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 2px;
-  }
 }
 @media (max-width: 900px) {
   .nav-simulation {
@@ -574,9 +547,6 @@
 @media (max-width: 650px) {
   .navigator {
     font-size: 14px;
-  }
-  .nav-goal-grid {
-    grid-template-columns: 1fr;
   }
   .nav-text-button {
     font-size: 12px !important;
@@ -598,14 +568,6 @@
   }
   .nav-actions {
     flex-wrap: wrap;
-  }
-  .nav-budget-grid {
-    grid-template-columns: 1fr;
-    gap: 23px;
-  }
-  .nav-budget-grid .nav-between {
-    flex-direction: row;
-    font-size: 12px;
   }
   .nav-filters {
     flex-direction: column;
@@ -667,7 +629,6 @@
   font-size: 16px;
 }
 .nav-field,
-.nav-budget-grid .nav-between,
 .nav-account {
   font-size: 14px;
 }
@@ -961,24 +922,6 @@
   border-color: var(--nv-progress);
   color: var(--nv-on-deep);
 }
-.nav-choice-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin: 16px 0;
-}
-.nav-choice-grid button {
-  border: 1px solid var(--nv-line);
-  background: var(--nv-surface);
-  border-radius: 8px;
-  padding: 10px;
-  color: var(--nv-ink);
-}
-.nav-choice-grid button.active {
-  border-color: var(--nv-progress);
-  background: var(--nv-ok-soft);
-  font-weight: 700;
-}
 .nav-dropzone {
   border: 2px dashed var(--nv-control);
   border-radius: 12px;
@@ -1004,9 +947,6 @@
   }
   .nav-landing h1 {
     font-size: 32px;
-  }
-  .nav-choice-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -1037,9 +977,6 @@
 }
 
 /* ---- city picker: quick buttons, search box, list of the rest */
-.nav-city .nav-choice-grid {
-  margin-bottom: 12px;
-}
 .nav-city-list {
   list-style: none;
   margin: 4px 0 8px;
@@ -1352,11 +1289,6 @@
 }
 
 /* «Проверить идею» */
-.nav-ideas {
-  display: grid;
-  gap: 12px;
-  margin: 12px 0;
-}
 .nav-idea {
   border-radius: 12px;
   padding: 12px 14px;
@@ -1366,12 +1298,6 @@
 }
 .nav-idea.off {
   opacity: 0.55;
-}
-.nav-idea-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
 }
 .nav-idea-fields {
   display: grid;

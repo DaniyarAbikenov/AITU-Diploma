@@ -3,14 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, Check, Pencil, Plus, Snowflake, Trash2 } from "lucide-react";
 import { api, q } from "@/api/client";
-import type {
-  Account,
-  AccountCurrency,
-  AccountKind,
-  Availability,
-  ProfilePatch,
-} from "@/api/types";
-import { updateSession } from "@/lib/auth";
+import type { Account, AccountCurrency, AccountKind, Availability } from "@/api/types";
 import { devLogsAllowed, devLogsOn, setDevLogs } from "@/lib/calc-log";
 import { bankName, ru } from "@/i18n/ru";
 import { formatDate } from "@/lib/format";
@@ -36,7 +29,6 @@ import { IconAction } from "./IconAction";
 import { OrphanOperations } from "./OrphanOperations";
 import { BankReportPanel } from "./BankReport";
 import { MoneyInput } from "@/components/ui/money-input";
-import { CityPicker } from "../CityPicker";
 import { DateInput } from "@/components/ui/date-input";
 import { Select } from "@/components/ui/select";
 import { NumberInput } from "@/components/ui/number-input";
@@ -44,14 +36,6 @@ import { NumberInput } from "@/components/ui/number-input";
 const t = ru.live.profile;
 const KINDS = Object.keys(ru.accountKind) as AccountKind[];
 const CURRENCIES: AccountCurrency[] = ["KZT", "USD", "EUR", "RUB"];
-const ZONES = [
-  "Asia/Almaty",
-  "Asia/Aqtobe",
-  "Asia/Aqtau",
-  "Asia/Oral",
-  "Asia/Qyzylorda",
-  "Asia/Atyrau",
-];
 /** Empty input = unknown (null), never 0. */
 const opt = (v: FormDataEntryValue | null) =>
   v === null || String(v).trim() === "" ? null : Number(v);

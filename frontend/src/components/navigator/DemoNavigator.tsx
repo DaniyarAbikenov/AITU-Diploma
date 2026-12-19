@@ -13,7 +13,7 @@ import { ReactionLayer } from "./screens/ReactionLayer";
 import { NavigatorDialog } from "./NavigatorDialog";
 import { NavigatorFrame, type NavMode } from "./NavigatorFrame";
 import { MoreScreen } from "./MoreScreen";
-import { type Go, type Modal, type Tab } from "./model";
+import { type Go, type Modal } from "./model";
 import { useUrlTab } from "./url-state";
 import { FaqTab } from "./FaqTab";
 import { DemoDates } from "./tabs/DemoDates";

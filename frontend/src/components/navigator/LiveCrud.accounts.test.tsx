@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/api/client";
 import { accounts, db } from "@/api/mock";
-import { dialog, open, planNav, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { dialog, open, resetLiveCrudBeforeEach } from "@/test/live-crud";
 import { choose } from "@/test/choose";
 vi.mock("@/components/charts", () => ({
   Chart: () => <div>График</div>,

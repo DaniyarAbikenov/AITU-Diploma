@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { PencilLine, Plus, Upload } from "lucide-react";
 import { ru } from "@/i18n/ru";
 
