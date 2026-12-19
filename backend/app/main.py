@@ -49,7 +49,7 @@ from app.routers import (
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, key_rate, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
+from app.services import admin_bootstrap, gap_radar, key_rate, labor_stats, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
 from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
@@ -92,7 +92,18 @@ async def _rates_loop() -> None:
         await asyncio.sleep(settings.nbk_rates_interval)
 
 
+def _refresh_labor() -> None:
+    try:
+        with SessionLocal() as db:
+            labor_stats.load(db)
+        logs.event("job_prices", job="labor", ok=True)
+    except Exception:  # noqa: BLE001 (a page change keeps the previous numbers)
+        logs.event("job_prices", job="labor", ok=False)
+        log.exception("labour stats refresh from stat.gov.kz failed")
+
+
 def _refresh_prices() -> None:
+    _refresh_labor()
     with SessionLocal() as db:
         for name, (ok, message) in price_stats.refresh(db).items():
             log.log(logging.INFO if ok else logging.ERROR, "prices from stat.gov.kz, %s: %s", name, message)

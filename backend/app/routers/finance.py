@@ -34,7 +34,7 @@ from app.schemas import (
     ScenarioRunIn,
     TopCategory,
 )
-from app.services import analytics, decisions, fx, plan_summary
+from app.services import analytics, decisions, fx, labor_stats, plan_summary
 from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
@@ -143,8 +143,10 @@ def resilience_history(u: User = Depends(current_user), db: Session = Depends(ge
 
 
 @router.get("/scenarios/presets", response_model=list[ScenarioPresetOut])
-def presets(_: User = Depends(current_user)):
-    return PRESETS
+def presets(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The presets; the loss-of-work one carries the published labour-market numbers (services/labor_stats.py)."""
+    rows = labor_stats.reference(db, as_of(u))
+    return [{**p, "reference": rows if any(s["type"] == "jobloss" for s in p["shocks"]) else []} for p in PRESETS]
 
 
 @router.post("/scenarios/run", response_model=ScenarioResultOut)

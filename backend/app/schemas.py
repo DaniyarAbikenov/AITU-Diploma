@@ -1458,11 +1458,23 @@ class Shock(InModel):
     value: float = Field(ge=0, le=100)
 
 
+class ReferenceNumberOut(BaseModel):
+    """A published number shown beside a scenario: what it is, the period, where it comes from (never an input)."""
+    label: str
+    value: str
+    period: str
+    source: str
+    url: str
+    old: bool = False
+    note: str
+
+
 class ScenarioPresetOut(BaseModel):
     id: str
     name: str
     description: str
     shocks: list[Shock]
+    reference: list[ReferenceNumberOut] = []  # published numbers beside the scenario (labour market for loss of work)
 
 
 class ScenarioRunIn(InModel):
