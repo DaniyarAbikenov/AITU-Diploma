@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Trash2, X } from "lucide-react";
 import { api, q } from "@/api/client";
@@ -8,7 +8,7 @@ import { ru } from "@/i18n/ru";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { coverageNotes, coverageRows, type CoverageKind, type CoverageRow } from "@/lib/coverage";
 import { compareMonths } from "@/lib/month-compare";
-import { hintText, reviewReasonText } from "@/lib/review";
+import { groupByCategory, hintText, reviewReasonText } from "@/lib/review";
 import { compact, money, moneyIn } from "../model";
 import { DayButton } from "../screens/DayButton";
 import { Panel } from "../shared";
@@ -34,7 +34,7 @@ export function ReviewPanel({
 }) {
   const all = useQuery(q.transactions);
   const cats = useQuery(q.categories);
-  const [limit, setLimit] = useState(20);
+  const [grouped, setGrouped] = useState(true);
   const waiting = (all.data ?? []).filter((x) => x.needsReview && !x.voided);
   const rows = month === "all" ? waiting : waiting.filter((x) => x.date.startsWith(month));
   const elsewhere = waiting.length - rows.length;
@@ -70,49 +70,59 @@ export function ReviewPanel({
     },
   );
   if (all.isPending) return bare ? <p className="nav-small">{ru.common.loading}</p> : null;
+  const groups = groupByCategory(rows, nameOf);
+  const row = (x: Transaction) => (
+    <ReviewRow
+      key={x.id}
+      tx={x}
+      cats={cats.data ?? []}
+      busy={one.isPending || bulk.isPending || hint.isPending}
+      onHint={(accept) =>
+        hint.mutate(
+          { id: x.id, accept },
+          {
+            onSuccess: () =>
+              accept && x.hint && setOffer({ merchant: x.merchant, c: x.hint.categoryId }),
+          },
+        )
+      }
+      onOne={(c) =>
+        one.mutate({ id: x.id, c }, { onSuccess: () => setOffer({ merchant: x.merchant, c }) })
+      }
+      onConfirm={() =>
+        one.mutate(
+          { id: x.id, c: x.categoryId },
+          { onSuccess: () => setOffer({ merchant: x.merchant, c: x.categoryId }) },
+        )
+      }
+    />
+  );
   return (
     <Panel anchor="review" title={t.reviewTitle(rows.length)} bare={bare}>
       {rows.length === 0 ? (
         <p className="nav-small">{elsewhere ? ru.opsTools.monthReviewEmpty : t.reviewEmpty}</p>
       ) : (
         <>
-          <div className="nav-live-list">
-            {rows.slice(0, limit).map((x: Transaction) => (
-              <ReviewRow
-                key={x.id}
-                tx={x}
-                cats={cats.data ?? []}
-                busy={one.isPending || bulk.isPending || hint.isPending}
-                onHint={(accept) =>
-                  hint.mutate(
-                    { id: x.id, accept },
-                    {
-                      onSuccess: () =>
-                        accept &&
-                        x.hint &&
-                        setOffer({ merchant: x.merchant, c: x.hint.categoryId }),
-                    },
-                  )
-                }
-                onOne={(c) =>
-                  one.mutate(
-                    { id: x.id, c },
-                    { onSuccess: () => setOffer({ merchant: x.merchant, c }) },
-                  )
-                }
-                onConfirm={() =>
-                  one.mutate(
-                    { id: x.id, c: x.categoryId },
-                    { onSuccess: () => setOffer({ merchant: x.merchant, c: x.categoryId }) },
-                  )
-                }
-              />
-            ))}
-          </div>
-          {rows.length > limit && (
-            <button className="nav-secondary" onClick={() => setLimit(limit + 20)}>
-              {t.more(rows.length - limit)}
+          <div className="nv-switch" role="group" aria-label={t.reviewViewLabel}>
+            <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>
+              {t.reviewByCategory}
             </button>
+            <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>
+              {t.reviewByDate}
+            </button>
+          </div>
+          {grouped ? (
+            groups.map((g) => (
+              <ReviewGroup
+                key={g.categoryId}
+                name={g.name}
+                rows={g.rows}
+                only={groups.length === 1}
+                row={row}
+              />
+            ))
+          ) : (
+            <ReviewList rows={rows} row={row} />
           )}
         </>
       )}
@@ -132,6 +142,49 @@ export function ReviewPanel({
         />
       )}
     </Panel>
+  );
+}
+
+/** Operations to check, twenty at a time. */
+function ReviewList({ rows, row }: { rows: Transaction[]; row: (x: Transaction) => ReactNode }) {
+  const [limit, setLimit] = useState(20);
+  return (
+    <>
+      <div className="nav-live-list">{rows.slice(0, limit).map(row)}</div>
+      {rows.length > limit && (
+        <button className="nav-secondary" onClick={() => setLimit(limit + 20)}>
+          {t.more(rows.length - limit)}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** One category of the queue, folded: the headings alone show which categories are the most frequent. */
+function ReviewGroup({
+  name,
+  rows,
+  only,
+  row,
+}: {
+  name: string;
+  rows: Transaction[];
+  /** The only category left: nothing to compare, so it starts open. */
+  only: boolean;
+  row: (x: Transaction) => ReactNode;
+}) {
+  const [open, setOpen] = useState(only);
+  return (
+    <details
+      className="nv-review-group"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>
+        {name} · {t.reviewGroupCount(rows.length)}
+      </summary>
+      {open && <ReviewList rows={rows} row={row} />}
+    </details>
   );
 }
 

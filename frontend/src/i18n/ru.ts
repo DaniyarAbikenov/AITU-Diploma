@@ -743,8 +743,7 @@ export const ru = {
     loanPenaltyRate: "Пеня в день",
     loanPenaltyRateValue: (r: number) => `${r} % от платежа`,
     loanPenaltyExample: (sum: string) => `Просрочка на 10 дней обойдётся примерно в ${sum}.`,
-    loanPenaltyHint:
-      "Условия есть в договоре. Приложение их не знает и ничего не придумывает.",
+    loanPenaltyHint: "Условия есть в договоре. Приложение их не знает и ничего не придумывает.",
     loanEdit: "Изменить условия",
     loanEditPenalty: "Указать штрафы",
     loanWhatIf: "Что если погасить досрочно",
@@ -1604,6 +1603,10 @@ export const ru = {
     backTo: (place: string) => `Вернуться: ${place}`,
     reviewTitle: (n: number) => `Проверьте категории (${n})`,
     reviewEmpty: "Всё проверено. Новые сомнительные операции появятся после следующей выписки.",
+    reviewViewLabel: "Порядок операций на проверке",
+    reviewByCategory: "По категориям",
+    reviewByDate: "По дате",
+    reviewGroupCount: (n: number) => `${n} ${plural(n, "операция", "операции", "операций")}`,
     applyAll: "Применить ко всем",
     applyAllLabel: (category: string, merchant: string) =>
       `Применить категорию «${category}» ко всем операциям «${merchant}»`,

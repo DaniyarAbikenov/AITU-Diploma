@@ -29,3 +29,23 @@ export function hintText(
     tip: ru.tools.hintTip(Math.round(tx.hint.share * 100)),
   };
 }
+
+export type ReviewGroup<T> = { categoryId: string; name: string; rows: T[] };
+
+/** The queue by the category each operation stands in now, the most frequent category first (equal ones by name);
+ * inside a group the order of the queue is kept. */
+export function groupByCategory<T extends Pick<Transaction, "categoryId">>(
+  rows: T[],
+  nameOf: (categoryId: string) => string,
+): ReviewGroup<T>[] {
+  const groups = new Map<string, ReviewGroup<T>>();
+  for (const x of rows) {
+    const g = groups.get(x.categoryId);
+    if (g) g.rows.push(x);
+    else
+      groups.set(x.categoryId, { categoryId: x.categoryId, name: nameOf(x.categoryId), rows: [x] });
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name, "ru"),
+  );
+}

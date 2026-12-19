@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hintText, reviewReasonText } from "./review";
+import { groupByCategory, hintText, reviewReasonText } from "./review";
 
 const names: Record<string, string> = { food: "Продукты", health: "Здоровье" };
 const nameOf = (id: string) => names[id] ?? id;
@@ -46,5 +46,22 @@ describe("hintText", () => {
     expect(
       hintText({ needsReview: false, hint: { categoryId: "food", share: 1 } }, nameOf),
     ).toBeNull();
+  });
+});
+
+describe("groupByCategory", () => {
+  it("puts the most frequent category first, equal ones by name, and keeps the order inside", () => {
+    const rows = [
+      { id: 1, categoryId: "health" },
+      { id: 2, categoryId: "food" },
+      { id: 3, categoryId: "other" },
+      { id: 4, categoryId: "other" },
+    ];
+    const groups = groupByCategory(rows, (id) => (id === "other" ? "Другое" : nameOf(id)));
+    expect(groups.map((g) => [g.name, g.rows.map((x) => x.id)])).toEqual([
+      ["Другое", [3, 4]],
+      ["Здоровье", [1]],
+      ["Продукты", [2]],
+    ]);
   });
 });
