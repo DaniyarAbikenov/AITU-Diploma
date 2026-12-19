@@ -38,6 +38,10 @@ class Payout:
     # monthly sources whose money depends on the month (an end date, a season): "YYYY-MM" -> (lo, hi), a month
     # without an entry pays nothing. None = lo and hi every month
     schedule: dict | None = None
+    source: int | None = None  # IncomeSource.id of a monthly source
+    # days its past payouts came after the calendar date (negative: early); a draw picks one. () = on the date.
+    # Filled by services/limit_chance only: the balance forecast keeps the calendar dates it was measured with
+    delays: tuple[int, ...] = ()
 
     @property
     def monthly(self) -> bool:

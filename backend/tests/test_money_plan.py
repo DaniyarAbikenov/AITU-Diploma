@@ -169,7 +169,9 @@ def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, 
     add = {"name": "Подработка", "direction": "income", "amount": 90_000}
     item = client.post(f"{API}/planned-payments", headers=h, json={**add, "dueOn": "2026-10-23"}).json()
     got = plan(client, h)
-    assert got["plan"] == before["plan"]  # the limit does not count it
+    main = lambda p: {k: v for k, v in p["plan"].items() if k != "odds"}  # noqa: E731
+    assert main(got) == main(before)  # the limit does not count it; the odds (services/limit_chance) do
+    assert got["plan"]["odds"]["limitDaily"] == 0 and got["plan"]["odds"]["chance"] >= before["plan"]["odds"]["chance"]
     assert got["expected"]["deficit"] == 0 and got["expected"]["items"][0]["date"] == "2026-10-23"
     client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-25"})
     assert plan(client, h)["expected"]["deficit"] == 70_000  # same day: the payment comes first

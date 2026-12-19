@@ -17,7 +17,7 @@ from app.insights.snapshot import Snapshot
 from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction, User
 from app.schemas import InModel, Ok
 from app.services import analytics, basis
-from app.services import limit_inputs, limit_messages, spend_strategy
+from app.services import limit_chance, limit_inputs, limit_messages, spend_strategy
 from app.services import money_plan as svc
 from app.services.accounts import is_liquid
 
@@ -62,6 +62,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     s = Snapshot(db, u)
     tags = limit_inputs.find(s)
     ev = svc.everyday_fact(s)
+    odds = limit_chance.safe(s)
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
     week = svc.last_week(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
@@ -92,6 +93,10 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             "dependents": s.limit_needs.dependents,
             "windfall": None if s.windfall is None else {
                 "id": str(s.windfall[0].id), "held": to_major(s.windfall[1]), "include": s.windfall[0].windfall_include},
+            # the limit with a probability, next to the simple one (an experiment): the main figure stays `limitDaily`
+            "odds": None if odds is None else {"limitDaily": to_major(odds.limit_daily_minor),
+                                               "chance": round(odds.chance, 3), "confidence": round(1 - odds.alpha, 3),
+                                               "delaysKnown": odds.delays_known},
             "tags": list(tags), "message": limit_messages.message(s, tags)},
         # money on the accounts as the overview shows it: the screens read these, they do not add up accounts
         "accounts": {"savings": _money(s.savings_available_minor), "total": _money(s.total_minor),

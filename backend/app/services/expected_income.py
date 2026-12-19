@@ -25,9 +25,9 @@ MONTHS_AHEAD = 24
 
 
 def _payout(db: Session, i: IncomeSource, month: str) -> Payout:
-    return monthly_payout(i.name, pm.inc_minor(db, i, month) / 100, i.day_of_month, i.confirmed, i.detected,
+    return replace(monthly_payout(i.name, pm.inc_minor(db, i, month) / 100, i.day_of_month, i.confirmed, i.detected,
                           pm.inc_low(db, i, month) / 100 if i.amount_min_minor else None,
-                          pm.inc_high(db, i, month) / 100 if i.amount_max_minor else None, i.currency or "KZT")
+                          pm.inc_high(db, i, month) / 100 if i.amount_max_minor else None, i.currency or "KZT"), source=i.id)
 
 
 def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[Payout]:

@@ -73,6 +73,14 @@ def uncovered_on(ctx: Context, d: date) -> float:
     return dated + max(0.0, ctx.uncovered_fixed - monthly) * 12 / 365
 
 
+def draw_delays(delays: tuple[int, ...], n: int, seed: int, source: int | None) -> np.ndarray:
+    """(n,) days a payout of the source is late in each draw, picked from its past ones. Own random numbers, so a source
+    with delays does not move the draws of the others; the same source always gets the same draws."""
+    if not delays:
+        return np.zeros(n, dtype=int)
+    return np.random.default_rng([seed, 15485863, source or 0]).choice(np.array(delays, dtype=int), n)
+
+
 def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None) -> np.ndarray:
     """(n, days) matrix of income arrivals; column i is day as_of + i + 1. Confirmed payouts always arrive, within their
     range; expected and planned ones exist in a draw with their probability (see engine/income_model.py). The draws
@@ -84,7 +92,15 @@ def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | Non
     for p in ctx.income_payouts:
         exists = rng.random(n) < p.prob if p.prob < 1 else np.ones(n, dtype=bool)
         kk = k if p.currency != "KZT" else 1.0
-        if p.monthly:
+        if p.monthly and p.delays:
+            late = draw_delays(p.delays, n, seed, p.source)
+            for i in range(-max(0, max(p.delays)), days - min(0, min(p.delays))):  # a date outside may arrive inside
+                d = ctx.as_of + timedelta(days=i + 1)
+                if d.day == clamp_day(d.year, d.month, p.day) and (b := p.bounds(f"{d.year}-{d.month:02d}")):
+                    amount, col = b[0] + (b[1] - b[0]) * rng.random(n), i + late
+                    ok = exists & (col >= 0) & (col < days)
+                    out[np.flatnonzero(ok), col[ok]] += amount[ok] * kk
+        elif p.monthly:
             for i in range(days):
                 d = ctx.as_of + timedelta(days=i + 1)
                 if d.day == clamp_day(d.year, d.month, p.day) and (b := p.bounds(f"{d.year}-{d.month:02d}")):
@@ -145,10 +161,12 @@ def draw_spend(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
     return out
 
 
-def simulate(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None) -> np.ndarray:
-    """Return (n, days + 1) balance paths; column 0 is today's balance."""
+def simulate(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None,
+             variable_spend: bool = True) -> np.ndarray:
+    """Return (n, days + 1) balance paths; column 0 is today's balance. variable_spend=False: everyday spending is left
+    out, because it is what the person chooses (services/limit_chance)."""
     shocks = shocks or Shocks()
-    spend = draw_spend(ctx, days, n, seed)
+    spend = draw_spend(ctx, days, n, seed) if variable_spend else np.zeros((n, days))
     paths = np.empty((n, days + 1))
     paths[:, 0] = ctx.balance
     income_mult = 1.0 - shocks.income_cut / 100
