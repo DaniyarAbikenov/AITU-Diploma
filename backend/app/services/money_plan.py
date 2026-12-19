@@ -134,22 +134,32 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
     (source, date). The limit counts them nowhere: the money is not on the accounts and the horizon already runs to
     the next payout. An operation the user linked to the payout settles it; otherwise one matches by the payout's name
     or by at least half of its lower bound."""
-    return _unmatched(s, 0, AWAITED_DAYS, AWAITED_DAYS)
+    return [(i, d) for i, d in _unmatched(s, 0, AWAITED_DAYS, AWAITED_DAYS)
+            if not (i.late_period == d and i.late_until and i.late_until > s.as_of)]
 
 
 def late_payouts(s: Snapshot) -> list[tuple]:
     """Confirmed payouts that did not come: more than `income.grace_days` days late. Said only when the data can know it:
     statements cover the date and the days of grace after it, and the previous payout of the source is seen on the
     accounts (a salary paid to a bank that is not loaded here is never «late»). Money that came up to a week early
-    settles it. The limit stops waiting for such a source."""
+    settles it. It is a question to the user: the limit keeps the next payout of the source until they answer. A payout
+    they said is delayed is not asked about until its new date and the days of grace pass."""
     grace = int(s.limit_settings["income.grace_days"])
     out = []
     for i, d in _unmatched(s, grace + 1, 31, 7):
+        if i.late_period == d and i.late_until and (s.as_of - i.late_until).days <= grace:
+            continue
         loaded = all(any(b.status == "done" and b.period_from and b.period_to and b.period_from <= x <= b.period_to
                          for b in s.batches) for x in (d + timedelta(days=n) for n in range(grace + 1)))
         if loaded and any(_is_payout(s, t, i, d) for t in s.cashflow_any(d - timedelta(days=45), d - timedelta(days=15))):
             out.append((i, d))
     return out
+
+
+def delayed_payouts(s: Snapshot) -> list[tuple]:
+    """Payouts the user said will come later, as (source, new date), while the date is ahead and the money is not seen."""
+    return [(i, i.late_until) for i, d in _unmatched(s, 0, 31, 7)
+            if i.late_period == d and i.late_until and i.late_until > s.as_of]
 
 
 def unproven_alimony(s: Snapshot) -> list:

@@ -126,6 +126,46 @@ describe("the limit on the overview", () => {
       .mockReturnValue({ ...real, plan: { ...real.plan!, ...patch } } as never);
   };
 
+  it("asks what happened to a payout that did not come, and sends the answer", async () => {
+    const spy = withMode({
+      late: [{ id: "i1", name: "Зарплата", date: "2026-10-05", amount: 400_000 }],
+      tags: ["income_late"],
+      message: {
+        id: "income_late",
+        tag: "income_late",
+        title: "Выплата не пришла",
+        text: "Что с ней?",
+        action: { label: "Уточнить выплату", target: "payments#incomes" },
+        disclaimer: null,
+      },
+    });
+    const post = vi.spyOn(api, "answerLate");
+    const restore = await setup();
+    try {
+      const click = (name: string) => fireEvent.click(within(hero()).getByRole("button", { name }));
+      expect(within(hero()).queryByRole("button", { name: "Уточнить выплату" })).toBeNull();
+      click("Уже пришла");
+      expect(screen.getByRole("dialog")).toHaveTextContent("Выбрать из операций");
+      close();
+      click("Задерживается");
+      expect(screen.getByRole("dialog")).toHaveTextContent("Когда ждёте эту выплату?");
+      close();
+      vi.stubGlobal("confirm", () => false);
+      click("Больше не придёт");
+      await Promise.resolve();
+      expect(post).not.toHaveBeenCalled(); // asked first
+      vi.stubGlobal("confirm", () => true);
+      click("Больше не придёт");
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith("i1", { period: "2026-10-05", answer: "ended" }),
+      );
+    } finally {
+      restore();
+      spy.mockRestore();
+      post.mockRestore();
+    }
+  });
+
   it("a windfall waits for a decision made by one button", async () => {
     const spy = withMode({
       windfall: { id: "t1", held: 140_000, include: false },

@@ -42,6 +42,7 @@ from app.schemas import (
     IncomeSourceIn,
     IncomeSourceOut,
     IncomeSourcePatch,
+    LateAnswerIn,
     LinkCandidatesOut,
     CertificateDoneOut,
     CertificateIn,
@@ -827,6 +828,29 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
         i.season = _season(None, body.season)
     _check_range(i)
     _apply_decision(i, body)
+    db.commit()
+    return inc_out(i, db, u)
+
+
+@router.post("/income-sources/{inc_id}/late", response_model=IncomeSourceOut)
+def answer_late(inc_id: PathId, body: LateAnswerIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The answer to «the payout did not come»: only the user takes an income out of the limit, never the app."""
+    i = _own(db, IncomeSource, inc_id, u, "Источник дохода")
+    today, period = as_of(u), date.fromisoformat(body.period)
+    if not i.confirmed or i.rejected or not 0 <= (today - period).days <= income_links.MAX_SHIFT_DAYS \
+            or period != monthly_date(period.year, period.month, i.day_of_month):
+        raise ApiError(422, "Это не дата выплаты этого дохода за последний месяц")
+    if body.answer == "delayed":
+        until = date.fromisoformat(body.until) if body.until else None
+        if until is None or not 1 <= (until - today).days <= income_links.MAX_SHIFT_DAYS:
+            raise ApiError(422, "Выберите новую дату: с завтрашнего дня и не дальше месяца")
+        i.late_period, i.late_until = period, until
+    else:
+        last = month_key(add_months(period.replace(day=1), -1))
+        if i.starts_at and i.starts_at > last:  # it never paid
+            i.rejected, i.confirmed = True, False
+        else:
+            i.ends_at = last
     db.commit()
     return inc_out(i, db, u)
 

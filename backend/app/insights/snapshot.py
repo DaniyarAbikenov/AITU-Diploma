@@ -146,9 +146,9 @@ class Snapshot:
 
     @cached_property
     def counted_incomes(self) -> list[IncomeSource]:
-        """The confirmed payouts the limit waits for: without one that did not come last time (until the user says) and
-        without alimony that did not come two months in a row."""
-        out = {i.id for i, _ in self.late_incomes} | {i.id for i in self.unproven_alimony}
+        """The confirmed payouts the limit waits for: without alimony that did not come two months in a row. A payout
+        that did not come last time stays: the user is asked about it (services/money_plan.late_payouts)."""
+        out = {i.id for i in self.unproven_alimony}
         return [i for i in self.confirmed_incomes if i.id not in out]
 
     @cached_property
@@ -162,6 +162,17 @@ class Snapshot:
         from app.services import money_plan
 
         return money_plan.late_payouts(self) if self.confirmed_incomes else []
+
+    @cached_property
+    def delayed_payouts(self) -> list[tuple]:
+        from app.services import money_plan
+
+        return money_plan.delayed_payouts(self) if self.confirmed_incomes else []
+
+    @property
+    def delayed_days(self) -> frozenset[date]:
+        """New dates of delayed payouts: the limit's horizon may end at one of them."""
+        return frozenset(d for _, d in self.delayed_payouts)
 
     @cached_property
     def limit_settings(self) -> dict[str, float]:
@@ -462,7 +473,7 @@ class Snapshot:
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
-        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts, self.no_income_days)
+        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts, self.no_income_days, self.delayed_days)
         out += [(f"Копилка «{f.name}»: осталось отложить", f.still_this_month_minor)
                 for f in self.sinking_funds if f.due > end]
         names = {p.id: p.name for p in self.planned}
@@ -499,7 +510,7 @@ class Snapshot:
     @cached_property
     def sinking_reserve_minor(self) -> int:
         """This month's contributions to the funds still to be put aside: protected like a confirmed split."""
-        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts, self.no_income_days)
+        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts, self.no_income_days, self.delayed_days)
         return sinking.reserve_minor(self.sinking_funds, end)
 
     def obligation_due_minor(self, o: Obligation, month: str) -> int:
@@ -554,7 +565,7 @@ class Snapshot:
         held = self.limit_held_minor if without_minor is None else self.protected_minor + without_minor
         return sts_svc.compute(self.as_of, self.liquid_minor - held,
                                self.pay_days, self.sts_monthly(), self.sts_one_off(), self.limit_need_on,
-                               self.settled_payouts, no_income_days=self.no_income_days, levels=limit_inputs.levels(self),
+                               self.settled_payouts, no_income_days=self.no_income_days, delayed=self.delayed_days, levels=limit_inputs.levels(self),
                                flexible=limit_inputs.flexible(self))
 
     @property
@@ -585,7 +596,7 @@ class Snapshot:
             rules=["подтверждённые распределения выплат (AllocationRule → IncomeAllocation) до отметки «сделано»",
                    "взносы копилок годовых обязательных платежей, ещё не отложенные в этом месяце (services/sinking.py)"])
         calclog.step("free", to_major(self.liquid_minor - self.protected_minor), note="liquid − protected")
-        calclog.step("incomes", self.pay_days, inputs={
+        calclog.step("incomes", self.pay_days, inputs={"delayed": calclog.inp(sorted(self.delayed_days), "manual")} | {
             f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month}, "confirmed") for i in self.confirmed_incomes},
             note="граница горизонта — день перед ближайшей подтверждённой выплатой после сегодня")
         calclog.step("needs", None, inputs={

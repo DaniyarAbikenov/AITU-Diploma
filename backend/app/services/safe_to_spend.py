@@ -184,14 +184,17 @@ def compute(today: date, balance_minor: int, income_days: list[int],
             monthly: list[tuple[int, int, str, str, str | None, dict[str, int | None] | None]],
             one_off: list[Payment] = (), needs: Callable[[date], Fraction] | None = None,
             settled: frozenset[date] = frozenset(), *, no_income_days: int = NO_INCOME_DAYS,
-            levels: dict[str, int] | None = None, flexible: frozenset[str] = frozenset()) -> SafeToSpend:
+            levels: dict[str, int] | None = None, flexible: frozenset[str] = frozenset(),
+            delayed: frozenset[date] = frozenset()) -> SafeToSpend:
     """monthly: (day of month, amount, name, ref, endsAt YYYY-MM or None, amounts by YYYY-MM from rules or None).
     settled: payout dates already received (see `next_payout`): the horizon runs to the one after them.
+    delayed: new dates of payouts the user said are late: the horizon ends before the nearest one too.
     flexible: refs of payments by choice (a debt to a person without a schedule). They count after the needs and the
     payments: when something is short they are the first to go, all of them, and are named in `skipped`.
     levels: payment ref -> its level when the money does not cover everything (services/limit_inputs.level)."""
     if flexible:
-        rest = dict(income_days=income_days, needs=needs, settled=settled, no_income_days=no_income_days, levels=levels)
+        rest = dict(income_days=income_days, needs=needs, settled=settled, no_income_days=no_income_days, levels=levels,
+                    delayed=delayed)
         r = compute(today, balance_minor, monthly=monthly, one_off=one_off, **rest)
         by_choice = [p for p in r.payments if p.ref in flexible]
         if r.deficit_minor and by_choice:
@@ -201,7 +204,8 @@ def compute(today: date, balance_minor: int, income_days: list[int],
         return r
     levels = levels or {}
     # strictly after today: money expected today is not counted as received, and the next payout is a later one
-    nxt = min((next_payout(today + timedelta(days=1), d, settled) for d in income_days), default=None)
+    nxt = min([next_payout(today + timedelta(days=1), d, settled) for d in income_days]
+              + [d for d in delayed if d > today], default=None)
     days = (nxt - today).days if nxt else no_income_days
     until = today + timedelta(days=days - 1)
     inside = _payments(today, days, monthly, one_off)

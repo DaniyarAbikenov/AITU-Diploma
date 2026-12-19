@@ -1493,6 +1493,8 @@ export const ru = {
     empty: "Поступлений с таким описанием нет.",
     none: "Поступлений пока нет: загрузите выписку или добавьте операцию.",
     pick: "Это эта выплата",
+    farDate: (date: string, period: string) =>
+      `Деньги пришли ${date}, а выплата ${period}. Возможно, это другая выплата. Всё равно привязать?`,
     mine: "привязана к этой выплате",
     taken: (name: string) => `привязана к «${name}»`,
     linked: "Привязанные операции",
@@ -2233,12 +2235,29 @@ export const ru = {
       deficit: (amount: string, until: string) => `Не хватает ${amount} на платежи по ${until}.`,
       deficitAll: (amount: string, until: string) =>
         `Не хватает ${amount} на нужды и платежи по ${until}.`,
+      late: {
+        arrived: "Уже пришла",
+        delay: "Задерживается",
+        end: "Больше не придёт",
+        endConfirm: (name: string) =>
+          `«${name}» больше не придёт? Лимит перестанет её ждать. Вернуть доход можно в «Платежах и доходах».`,
+        ended: "Доход закрыт, лимит пересчитан",
+        delayTitle: (name: string) => `Задерживается: ${name}`,
+        delayHint: "Когда ждёте эту выплату? До этой даты и посчитаем лимит.",
+        newDate: "Новая дата",
+        effect: (until: string) =>
+          `Лимит пересчитается по ${until}, если другая выплата не придёт раньше. Не придёт в срок, спросим снова.`,
+        delayed: "Дата сохранена, лимит пересчитан",
+      },
       expected: {
+        due: "Ждём выплату",
+        dueItem: (name: string, amount: string, date: string) =>
+          `Выплата «${name}», +${amount}, ${date}. На счетах её ещё нет.`,
         unconfirmed: "Плановый доход не подтверждён",
         notReceived: "Ожидаемый доход ещё не пришёл",
         uncounted: "Пока он не учтён в расчёте.",
         covered: (amount: string, until: string) =>
-          `Без него на платежи по ${until} не хватает ${amount}. Ожидаемый доход (прогноз) покрывает эту сумму.`,
+          `Без ожидаемого дохода на платежи и нужды по ${until} не хватает ${amount}. С ним денег хватит (прогноз).`,
         shortAnyway: (amount: string, until: string) =>
           `Не хватает ${amount} на платежи по ${until} даже с ожидаемым доходом (прогноз).`,
         shortBeforeFixed: (amount: string, until: string, next: string) =>

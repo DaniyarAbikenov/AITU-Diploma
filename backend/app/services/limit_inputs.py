@@ -234,7 +234,7 @@ def find(s) -> dict[str, dict]:
                          ("savings_vs_debt", _savings_vs_debt(s, cfg))):
         if figures:
             out[tag] = figures
-    if st.horizon == "fixed" and not s.late_incomes:
+    if st.horizon == "fixed":
         out["irregular" if st.days != sts_svc.NO_INCOME_DAYS else "no_income"] = {}
     if any((o.currency or "KZT") != "KZT" and f"ob_{o.id}" in {p.ref for p in st.payments} for o in s.obligations) or any(
             (p.currency or "KZT") != "KZT" and f"pl_{p.id}" in {x.ref for x in st.payments} for p in s.planned):

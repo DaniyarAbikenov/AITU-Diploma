@@ -167,6 +167,7 @@
   "POST /imports/preview": "200 ImportPreviewOut",
   "POST /income-allocations/{tx_id}": "200 Ok",
   "POST /income-sources": "201 IncomeSourceOut",
+  "POST /income-sources/{inc_id}/late": "200 IncomeSourceOut",
   "POST /income-sources/{inc_id}/receipts": "201 IncomeSourceOut",
   "POST /insights/smart/hide": "200 Ok",
   "POST /insights/smart/snooze": "200 Ok",

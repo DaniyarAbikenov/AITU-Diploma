@@ -1267,6 +1267,8 @@ export interface MoneyPlan {
     dependents?: number;
     /** A big one-off income: how much of it waits outside the limit, and whether the user took all of it in. */
     windfall?: { id: string; held: number; include: boolean } | null;
+    /** Payouts that did not come on their day: the user is asked, the limit waits for the next one as usual. */
+    late?: { id: string; name: string; date: string; amount: number }[];
     /** They choose words, never figures. */
     tags: string[];
     /** The one message of the limit with one next step, worded by the server (limit_messages.json). `tag` is null for

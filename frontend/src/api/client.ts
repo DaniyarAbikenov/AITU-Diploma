@@ -820,6 +820,8 @@ export const api = {
       () => m.pickReceipt(id, transactionId, period),
       body("POST", { transactionId, ...(period ? { period } : {}) }),
     ),
+  answerLate: (id: string, v: { period: string; answer: "delayed" | "ended"; until?: string }) =>
+    call(`/income-sources/${id}/late`, () => ({ ok: true }), body("POST", v)),
   unlinkReceipt: (id: string, txId: string) =>
     call<T.IncomeSource>(
       `/income-sources/${id}/receipts/${txId}`,

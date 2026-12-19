@@ -483,6 +483,9 @@ class IncomeSource(Window, Base):
     kind: Mapped[str] = mapped_column(String(20), default="salary", server_default="salary")
     # the currency of the amounts (a salary paid in dollars is entered in dollars); calculations read it in tenge
     currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")
+    # the user's answer about a payout that did not come: the payout of `late_period` is expected on `late_until`
+    late_period: Mapped[date | None] = mapped_column(Date, nullable=True)
+    late_until: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class Asset(Base):

@@ -138,18 +138,19 @@ def build(s: Snapshot) -> Radar | None:
         return None
     with calclog.group("radar", note="services/gap_radar.build") as g:
         incomes = s.counted_incomes
-        days2 = paydays(s.as_of, s.pay_days, settled=s.settled_payouts)
+        days2 = sorted({*paydays(s.as_of, s.pay_days, settled=s.settled_payouts), *s.delayed_days})[:2]
         start2 = first.until + timedelta(days=1)
         income_on_start2 = sum(pm.inc_low(s.db, i, f"{start2.year}-{start2.month:02d}") for i in incomes
                                if sts_svc.next_payout(s.as_of + timedelta(days=1), i.day_of_month, s.settled_payouts) == start2)
+        income_on_start2 += sum(pm.inc_low(s.db, i, f"{i.late_period:%Y-%m}") for i, d in s.delayed_payouts if d == start2)
         one_off = [p for p in s.sts_one_off() if p.due >= start2]
         second = sts_svc.compute(start2, 0, s.pay_days, s.sts_monthly(), one_off,
-                                 s.limit_need_on, s.settled_payouts, no_income_days=s.no_income_days,
+                                 s.limit_need_on, s.settled_payouts, no_income_days=s.no_income_days, delayed=s.delayed_days,
                                  flexible=limit_inputs.flexible(s))
         balance = s.liquid_minor - s.protected_minor
         due = list(first.due) + list(second.due)
         income = [0] * len(due)
-        if incomes:
+        if incomes or s.delayed_days:
             income[len(first.due)] = income_on_start2
         _add_contributions(s, due)
         calclog.step("calendar", {"from": s.as_of, "until": second.until, "paydays": days2,
@@ -161,7 +162,7 @@ def build(s: Snapshot) -> Radar | None:
         _, _, first_neg = sts_svc.safe_daily(balance, [d - x for d, x in zip(due, income)])
         gap = None
         if first_neg is not None:
-            gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(s.pay_days))
+            gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(s.pay_days or s.delayed_days))
         radar = Radar(s.as_of, second.until, days2, balance, due, income, gap, first.until, _behind(s))
         g["output"] = None if gap is None else {"day": gap.day, "shortfall": to_major(gap.shortfall_minor),
                                                 "level": gap.level}
@@ -228,7 +229,7 @@ def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, b
     day = s.as_of + timedelta(days=first_neg)
     on_day = sorted((p for p in stretch.payments if p.due == day), key=lambda p: -p.amount_minor)
     top = on_day[0] if on_day else None
-    nxt = next((d for d in paydays(s.as_of, s.pay_days, 3, s.settled_payouts) if d > day), None)
+    nxt = next((d for d in sorted({*paydays(s.as_of, s.pay_days, 3, s.settled_payouts), *s.delayed_days}) if d > day), None)
     kinds = {i.kind for i in s.confirmed_incomes
              if nxt is not None and sts_svc.next_monthly(day, i.day_of_month) == nxt}
     calclog.step("gap", to_major(shortfall), inputs={

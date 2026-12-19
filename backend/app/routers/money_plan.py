@@ -19,6 +19,7 @@ from app.schemas import InModel, Ok
 from app.services import analytics, basis
 from app.services import limit_chance, limit_inputs, limit_messages, spend_strategy
 from app.services import money_plan as svc
+from app.services import plan_money as pm
 from app.services.accounts import is_liquid
 
 router = APIRouter(tags=["planning"])
@@ -97,6 +98,9 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             "odds": None if odds is None else {"limitDaily": to_major(odds.limit_daily_minor),
                                                "chance": round(odds.chance, 3), "confidence": round(1 - odds.alpha, 3),
                                                "delaysKnown": odds.delays_known},
+            # payouts that did not come: the screen asks what happened, the limit changes only by the answer
+            "late": [{"id": str(i.id), "name": i.name, "date": d.isoformat(),
+                      "amount": to_major(pm.inc_low(db, i, f"{d.year}-{d.month:02d}"))} for i, d in s.late_incomes],
             "tags": list(tags), "message": limit_messages.message(s, tags)},
         # money on the accounts as the overview shows it: the screens read these, they do not add up accounts
         "accounts": {"savings": _money(s.savings_available_minor), "total": _money(s.total_minor),

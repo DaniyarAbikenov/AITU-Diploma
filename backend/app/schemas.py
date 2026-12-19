@@ -1312,6 +1312,13 @@ class PickReceiptIn(InModel):
     period: IsoDate | None = None  # the payout date; empty = the one closest to the operation
 
 
+class LateAnswerIn(InModel):
+    """What the user says about a payout that did not come: it is delayed until a date, or this income is over."""
+    period: IsoDate  # the payout date the question is about
+    answer: Literal["delayed", "ended"]
+    until: IsoDate | None = None
+
+
 class IncomeSourceIn(InModel):
     name: str = Field(min_length=1, max_length=200)
     amount: float = Field(gt=0, le=1e12)

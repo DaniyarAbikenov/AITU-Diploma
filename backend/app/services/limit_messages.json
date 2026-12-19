@@ -12,15 +12,15 @@
 
     {"id": "income_late_survival", "tag": "income_late", "modes": ["survival"],
      "title": "Выплата не пришла",
-     "text": "«{late_name}» ждали {late_on}, но в выписках её нет. Без неё денег хватит на {runway}. Она задерживается или больше не придёт?",
+     "text": "Выплату «{late_name}» ждали {late_on}, но в операциях её нет. Без неё денег хватит на {runway}. Что с ней?",
      "action": {"label": "Уточнить выплату", "target": "payments#incomes"}},
     {"id": "income_late_needs", "tag": "income_late", "modes": ["needs"],
      "title": "Выплата не пришла",
-     "text": "«{late_name}» ждали {late_on}, но в выписках её нет. Без неё на еду, проезд и связь хватает {needs} в день, на платежи не хватает {deficit}. Она задерживается или больше не придёт?",
+     "text": "Выплату «{late_name}» ждали {late_on}, но в операциях её нет. Без неё на еду, проезд и связь хватает {needs} в день, на платежи не хватает {deficit}. Что с ней?",
      "action": {"label": "Уточнить выплату", "target": "payments#incomes"}},
     {"id": "income_late", "tag": "income_late", "modes": ["normal", "needs", "survival"],
      "title": "Выплата не пришла",
-     "text": "«{late_name}» ждали {late_on}, но в выписках её нет. Пока считаем без неё. Она задерживается или больше не придёт?",
+     "text": "Выплату «{late_name}» ждали {late_on}, но в операциях её нет. Этих денег в лимите нет, следующую выплату ждём по графику. Что с ней?",
      "action": {"label": "Уточнить выплату", "target": "payments#incomes"}},
 
     {"id": "survival", "tag": null, "modes": ["survival"],

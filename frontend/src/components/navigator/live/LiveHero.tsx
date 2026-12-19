@@ -12,6 +12,7 @@ import { FactChip, FactSheet } from "../screens/FactChip";
 import { AccountsFact, FreeFact, NeedsFact, PaymentsFact, ProtectedFact } from "./HeroFacts";
 import { addDays } from "@/lib/safe-to-spend";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
+import { DelayButton, LateAnswers, type Payout } from "./LateIncome";
 import { incomeStatus } from "./income-status";
 import { PaydayPlanButton } from "./PaydayPlan";
 import { Missing } from "./common";
@@ -31,6 +32,7 @@ export function LiveHero(props: LiveProps) {
   const { snap, go } = props;
   const { data, isPending, error } = useQuery(q.moneyPlan);
   const [confirming, setConfirming] = useState(false);
+  const [arrived, setArrived] = useState<Payout | null>(null); // the late payout the user says has come
   const [morePayments, setMorePayments] = useState(false);
   const windfall = useWrite(
     (v: { id: string; include: boolean }) => api.setWindfall(v.id, v.include),
@@ -65,7 +67,7 @@ export function LiveHero(props: LiveProps) {
   const repeated = new Set([
     h.expected.uncounted,
     ...(data.expected?.items ?? []).map((x) =>
-      h.expected.item(x.name, money(x.amount), formatDay(x.date)),
+      x.type === "due" ? "" : h.expected.item(x.name, money(x.amount), formatDay(x.date)),
     ),
   ]);
   const openPayments = (close: () => void) => () => {
@@ -80,6 +82,8 @@ export function LiveHero(props: LiveProps) {
   const covered = p.deficit > 0 && !status.alert;
   const message = covered && p.message?.tag === null ? null : p.message;
   const alert = message && !data.expected?.items.length ? undefined : status.alert;
+  const late = message?.tag === "income_late" ? p.late?.[0] : undefined;
+  const due = data.expected?.items.find((x) => x.type === "due");
   const button = status.action && (
     <button
       type="button"
@@ -88,7 +92,7 @@ export function LiveHero(props: LiveProps) {
     >
       {
         {
-          receive: h.expected.confirm,
+          receive: h.late.arrived,
           confirm: h.expected.confirm,
           add: h.expected.add,
           dates: h.expected.openDates,
@@ -206,7 +210,16 @@ export function LiveHero(props: LiveProps) {
           <>
             <strong>{message.title}</strong>
             <p>{message.text}</p>
-            {!button && (
+            {late && (
+              <LateAnswers
+                key={late.id}
+                item={late}
+                asOf={data.asOf}
+                onArrived={() => setArrived(late)}
+                notify={props.notify}
+              />
+            )}
+            {!button && !late && (
               <button
                 type="button"
                 className="nav-text-button"
@@ -248,7 +261,12 @@ export function LiveHero(props: LiveProps) {
                   ))}
               </>
             )}
-            {button}
+            <div className="nav-actions">
+              {button}
+              {due && (
+                <DelayButton key={due.id} item={due} asOf={data.asOf} notify={props.notify} />
+              )}
+            </div>
           </>
         )
       }
@@ -289,14 +307,21 @@ export function LiveHero(props: LiveProps) {
         <PaymentsFact props={props} p={p} onOpen={openPayments(() => setMorePayments(false))} />
       </FactSheet>
       {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
-      {confirming && status.action === "receive" && (
+      {(arrived || (confirming && status.action === "receive")) && (
         <ReceiveIncomeDialog
-          items={data.expected!.items.filter((x) => x.type === "due")}
+          items={
+            arrived
+              ? [{ ...arrived, type: "due" }]
+              : data.expected!.items.filter((x) => x.type === "due")
+          }
           accounts={snap.usable.filter(
             (a) => a.currency === "KZT" && (a.kind === "current" || a.kind === "cash"),
           )}
           asOf={data.asOf}
-          onClose={() => setConfirming(false)}
+          onClose={() => {
+            setConfirming(false);
+            setArrived(null);
+          }}
           notify={props.notify}
         />
       )}

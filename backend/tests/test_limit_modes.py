@@ -9,8 +9,8 @@ import pytest
 
 from app.core.db import SessionLocal
 from app.insights.snapshot import Snapshot
-from app.models import Account, ImportBatch, Obligation, Transaction, User
-from app.services import limit_inputs, sysvars
+from app.models import Account, ImportBatch, IncomeSource, Obligation, Transaction, User
+from app.services import gap_radar, limit_inputs, sysvars
 from app.services.safe_to_spend import Payment, compute, safe_daily
 from tests.conftest import API
 
@@ -205,20 +205,80 @@ def salary(client, h, day=10):
     assert client.post(f"{API}/income-sources", headers=h, json={"name": "Зарплата", "amount": 400_000, "dayOfMonth": day}).status_code == 201
 
 
-def test_a_late_salary_is_not_waited_for_only_when_the_data_says_so(person):
+def late_salary(client, h, db, u, acc):
+    """Due on 10 October, seen in September, statements loaded to the 19th: asked about."""
+    salary(client, h)
+    op(db, u, acc, date(2026, 9, 10), 400_000, "income", "Зарплата")
+    statement(db, u, acc, date(2026, 9, 1), date(2026, 10, 19))
+    db.commit()
+    return client.get(f"{API}/income-sources", headers=h).json()[0]["id"]
+
+
+def answer(client, h, i, **kw):
+    return client.post(f"{API}/income-sources/{i}/late", headers=h, json={"period": "2026-10-10"} | kw)
+
+
+def test_a_late_salary_is_asked_about_and_never_dropped_by_the_app(person):
     client, h, db, u, acc = person
     salary(client, h)
     op(db, u, acc, date(2026, 9, 10), 400_000, "income", "Зарплата")
     db.commit()
-    assert plan(client, h)["horizon"] == "income"  # no statement after the 10th: nobody knows
+    before = plan(client, h)
+    assert before["horizon"] == "income" and before["late"] == []  # no statement after the 10th: nobody knows
     statement(db, u, acc, date(2026, 9, 1), date(2026, 10, 19))
     db.commit()
     p = plan(client, h)
-    assert (p["horizon"], p["days"]) == ("fixed", 30) and "income_late" in p["tags"]
-    op(db, u, acc, date(2026, 10, 9), 400_000, "income", "Зарплата")
+    assert "income_late" in p["tags"] and [(x["name"], x["date"], x["amount"]) for x in p["late"]] == [("Зарплата", "2026-10-10", 400_000)]
+    assert (p["days"], p["until"], p["limitDaily"]) == (before["days"], before["until"], before["limitDaily"])
+    op(db, u, acc, date(2026, 10, 12), 400_000, "income", "Зарплата")
     db.commit()
     p = plan(client, h)
-    assert p["horizon"] == "income" and "income_late" not in p["tags"]
+    assert p["late"] == [] and "income_late" not in p["tags"]
+
+
+def test_delayed_the_limit_runs_to_the_new_date(person):
+    client, h, db, u, acc = person
+    i = late_salary(client, h, db, u, acc)
+    for bad in ({"answer": "delayed"}, {"answer": "delayed", "until": "2026-10-20"}, {"answer": "delayed", "until": "2026-12-20"},
+                {"answer": "ended", "period": "2026-10-11"}, {"answer": "ended", "period": "2026-11-10"}):
+        assert answer(client, h, i, **bad).status_code == 422, bad
+    assert answer(client, h, i, answer="delayed", until="2026-10-25").status_code == 200
+    p = plan(client, h)
+    assert (p["until"], p["days"], p["horizon"], p["late"]) == ("2026-10-24", 5, "income", [])
+    assert p["odds"]["limitDaily"] == p["limitDaily"]
+    assert client.get(f"{API}/radar", headers=h).status_code == 200
+    op(db, u, acc, date(2026, 10, 19), 400_000, "income", "Зарплата")  # it came before the new date
+    db.commit()
+    assert plan(client, h)["until"] == "2026-11-09"
+
+
+def test_a_new_date_that_passes_is_asked_about_again(person):
+    client, h, db, u, acc = person
+    i = late_salary(client, h, db, u, acc)
+    for until, asked in ((D - timedelta(days=3), False), (D - timedelta(days=4), True)):
+        row = db.get(IncomeSource, int(i))
+        row.late_period, row.late_until = date(2026, 10, 10), until
+        db.commit()
+        assert bool(plan(client, h)["late"]) is asked
+
+
+def test_ended_only_by_the_user(person):
+    client, h, db, u, acc = person
+    i = late_salary(client, h, db, u, acc)
+    r = answer(client, h, i, answer="ended")
+    assert r.json()["endsAt"] == "2026-09"
+    p = plan(client, h)
+    assert (p["horizon"], p["days"], p["late"]) == ("fixed", 30, [])
+
+
+def test_the_radar_gets_the_delayed_money_on_its_new_date(person):
+    client, h, db, u, acc = person
+    i = late_salary(client, h, db, u, acc)
+    pay(client, h, amount=350_000, dayOfMonth=28)
+    answer(client, h, i, answer="delayed", until="2026-10-25")
+    db.expire_all()
+    r = gap_radar.build(Snapshot(db, u))
+    assert r.gap is None and r.paydays[0] == date(2026, 10, 25)
 
 
 def test_a_salary_never_seen_on_the_accounts_is_not_late(person):

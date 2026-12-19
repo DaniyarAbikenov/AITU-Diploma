@@ -246,6 +246,7 @@ PARAM = {"group_id": "group", "spend_target_id": "spend", "message_id": "msg", "
          "sub_id": "sub", "category": "cat"}
 BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
         "PATCH /accounts/{account_id}": {"name": "x"}, "POST /accounts/{account_id}/checkpoints": {"balance": 1, "asOf": "D"},
+        "POST /income-sources/{inc_id}/late": {"period": "2026-10-01", "answer": "ended"},
         "POST /accounts/{account_id}/move-operations": {"targetAccountId": "B.acc"}, "PATCH /transactions/{tx_id}": {"category": "food"},
         "PATCH /categories/{category_id}": {"hidden": True},
         "PATCH /subcategories/custom/{sub_id}": {"label": "x"}, "PUT /transactions/{tx_id}/sub": {"subId": None},

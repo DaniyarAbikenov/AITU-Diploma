@@ -7,11 +7,13 @@ import { formatDate } from "@/lib/format";
 import { formatDay } from "@/lib/navigator-live";
 import { moneyIn } from "../model";
 import { FormError, Shell } from "./forms";
-import { useWrite } from "./hooks";
+import { addDays } from "@/lib/safe-to-spend";
+import { confirmed, useWrite } from "./hooks";
 
 const t = ru.receipts;
 const PAGE = 20,
-  MAX = 100;
+  MAX = 100,
+  FAR_DAYS = 7; // an operation further from the payout date is probably another payout
 
 /** Income operations that already happened: pick the one that is this payout. Nothing new is booked. */
 export function PickReceipt({
@@ -74,7 +76,12 @@ export function PickReceipt({
                     type="button"
                     className={x.linked ? "nav-text-button" : "nav-secondary"}
                     disabled={pick.isPending}
-                    onClick={() =>
+                    onClick={async () =>
+                      (x.linked ||
+                        !period ||
+                        (x.date >= addDays(period, -FAR_DAYS) &&
+                          x.date <= addDays(period, FAR_DAYS)) ||
+                        (await confirmed(t.farDate(formatDay(x.date), formatDay(period))))) &&
                       pick.mutate(
                         { tx: x.transactionId, linked: !!x.linked },
                         { onSuccess: () => onPicked(!x.linked) },

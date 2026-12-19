@@ -78,6 +78,9 @@ def _arrivals(s, delays, n: int, seed: int) -> np.ndarray | None:
         day = (sts_svc.next_payout(start, i.day_of_month, s.settled_payouts) - s.as_of).days
         a = np.maximum(1, day + mc.draw_delays(delays.get(i.id, ()), n, seed, i.id))
         out = a if out is None else np.minimum(out, a)
+    for _, d in s.delayed_payouts:  # the date the user gave is taken as it is
+        a = np.full(n, (d - s.as_of).days)
+        out = a if out is None else np.minimum(out, a)
     return out
 
 
