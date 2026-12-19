@@ -152,3 +152,15 @@ def test_every_cached_address_is_a_real_route():
 
     routes = {path for path, ops in app.openapi()["paths"].items() if "get" in ops}
     assert [p for p in respcache.CACHED if p not in routes] == []
+
+
+def test_other_cookies_do_not_split_the_memory(client, new_user, on):
+    """A cookie that changes on every visit (not the session) must not give each visit its own cache key."""
+    token = new_user["Authorization"].split(" ", 1)[1]
+    client.cookies.set("session", token)
+    _warm(client, new_user)
+    seen = []
+    for i in range(3):
+        r = client.get(f"{API}/money-plan", headers={"Cookie": f"session={token}; _ga=visit{i}"})
+        seen.append(r.headers.get("x-cache"))
+    assert seen == ["miss", "hit", "hit"], seen

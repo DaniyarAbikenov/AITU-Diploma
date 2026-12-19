@@ -192,13 +192,13 @@ def _tagged(message: dict, how: bytes) -> dict:
     return {**message, "headers": [*message["headers"], (b"x-cache", how)]}
 
 
-def _reader(headers) -> int | None:
-    """The user id a request claims (the `sub` of its token, not verified here): which counters to compare."""
-    token = None
+def _token(headers) -> str | None:
+    """The credential of a request: a bearer token or the session cookie. Other cookies (they may change on every
+    visit) are not part of who is asking."""
     auth = headers.get(b"authorization")
     if auth and auth[:7].lower() == b"bearer ":
-        token = auth[7:].decode("latin-1")
-    elif headers.get(b"cookie"):
+        return auth[7:].decode("latin-1")
+    if headers.get(b"cookie"):
         jar = SimpleCookie()
         try:
             jar.load(headers[b"cookie"].decode("latin-1"))
@@ -206,8 +206,13 @@ def _reader(headers) -> int | None:
             return None
         for name in ("__Host-session", "session"):
             if name in jar:
-                token = jar[name].value
-                break
+                return jar[name].value
+    return None
+
+
+def _reader(headers) -> int | None:
+    """The user id a request claims (the `sub` of its token, not verified here): which counters to compare."""
+    token = _token(headers)
     try:
         body = token.split(".")[1]
         return int(json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["sub"])
@@ -237,7 +242,10 @@ class ResponseCacheMiddleware:
         if (method != "GET" or ttl <= 0 or scope["path"] not in CACHED or b"x-view-as" in headers
                 or not (headers.get(b"cookie") or headers.get(b"authorization"))):
             return await self.app(scope, receive, send)
-        key = (scope["path"], scope.get("query_string", b""), headers.get(b"cookie"), headers.get(b"authorization"))
+        token = _token(headers)
+        if token is None:
+            return await self.app(scope, receive, send)
+        key = (scope["path"], scope.get("query_string", b""), token)
         reader = _reader(headers)  # unverified, only to pick the counters; the answer is kept only if it proves right
         hit = await self._hit(key)
         if hit is None:
