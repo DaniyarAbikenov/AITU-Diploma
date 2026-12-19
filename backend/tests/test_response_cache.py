@@ -136,3 +136,11 @@ def test_a_change_of_shared_data_drops_everybodys_answers(client, new_user, on):
     respcache._bump([None])
     _, n = _statements(client, "/money-plan", new_user)
     assert n > 0
+
+
+def test_the_answer_says_whether_memory_served_it(client, new_user, on):
+    _warm(client, new_user)
+    first = client.get(f"{API}/money-plan", headers=new_user)
+    second = client.get(f"{API}/money-plan", headers=new_user)
+    assert first.headers["x-cache"] == "miss" and second.headers["x-cache"] == "hit"
+    assert "x-cache" not in client.get(f"{API}/accounts", headers=new_user).headers

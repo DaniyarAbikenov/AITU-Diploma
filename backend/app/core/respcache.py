@@ -178,6 +178,13 @@ def _rolled_back(session, _prev) -> None:
     session.info.pop("respcache_dirty", None)
 
 
+def _tagged(message: dict, how: bytes) -> dict:
+    """The answer with `X-Cache: hit|miss`: the network tab of the browser shows at once whether memory served it."""
+    if message.get("type") != "http.response.start":
+        return message
+    return {**message, "headers": [*message["headers"], (b"x-cache", how)]}
+
+
 def _reader(headers) -> int | None:
     """The user id a request claims (the `sub` of its token, not verified here): which counters to compare."""
     token = None
@@ -233,7 +240,7 @@ class ResponseCacheMiddleware:
                 if hit is None:
                     return await self._build(scope, receive, send, key, ttl, reader)
         for message in hit:
-            await send({**message, "headers": list(message["headers"])} if "headers" in message else message)
+            await send(_tagged(message, b"hit"))
 
     @staticmethod
     async def _hit(key):
@@ -268,4 +275,4 @@ class ResponseCacheMiddleware:
                            counters)
         _building.pop(key, None)
         for message in messages:
-            await send(message)
+            await send(_tagged(message, b"miss"))
