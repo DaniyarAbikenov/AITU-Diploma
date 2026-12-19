@@ -53,7 +53,7 @@ export function incomeStatus(data: MoneyPlan, p: Plan, incomes: IncomeSource[]):
         ? e.shortAnyway(money(left), until)
         : p.horizon === "income"
           ? e.shortBeforeFixed(money(p.deficit), until, formatDay(addDays(p.until, 1)))
-          : t.deficit(money(p.deficit));
+          : (p.mode === "survival" ? t.deficitAll : t.deficit)(money(p.deficit), until);
   if (action)
     return {
       alert,

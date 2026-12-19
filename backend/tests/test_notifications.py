@@ -156,7 +156,7 @@ def test_hidden_insight_leaves_the_centre(client):
     assert insight["id"] not in {i["id"] for i in _get(client, h)["items"]}
 
 
-def test_gap_ahead_from_the_radar_replaces_the_same_smart_card(client):
+def test_gap_ahead_from_the_radar_replaces_the_same_smart_card(client, no_estimated_needs):
     h = _user(client)
     client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Gold", "kind": "current",
                                                     "balance": 5_000, "balanceAsOf": "2026-10-19"})

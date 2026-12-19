@@ -82,7 +82,7 @@ def test_without_needs_and_goals_max_is_the_daily_limit_and_the_paces_come_from_
     p = strategies(client, h)
     s = p["strategies"]
     assert [x["id"] for x in s["items"]] == ["save", "normal", "max"]
-    assert item(p, "max")["daily"] == p["plan"]["safeDaily"] and item(p, "max")["source"] == "limit"
+    assert item(p, "max")["daily"] == p["plan"]["limitDaily"] and item(p, "max")["source"] == "limit"
     # 89 days: groceries 3 000 every day, a cafe 6 000 on 30 of them -> (267 000 + 180 000) / 89 = 5 022.47
     assert item(p, "normal")["daily"] == 5_022 and item(p, "save")["daily"] == 3_000
     assert s["historyDays"] == 89 and not s["lowData"] and s["days"] == HORIZON

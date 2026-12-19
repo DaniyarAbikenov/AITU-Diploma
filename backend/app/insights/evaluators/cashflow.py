@@ -87,8 +87,8 @@ def r025(s: Snapshot) -> Signal:
     if nr:
         return nr
     return Signal("R025", ready=True, triggered=False, evidence_valid=True,
-                  values={"extraPerDay": money(st.safe_daily_minor), "days": st.days},
-                  summary=f"Потолок трат: не больше {tenge(st.safe_daily_minor)} в день до {st.until.strftime('%d.%m.%Y')}.",
+                  values={"extraPerDay": money(st.limit_daily_minor), "days": st.days},
+                  summary=f"Потолок трат: не больше {tenge(st.limit_daily_minor)} в день до {st.until.strftime('%d.%m.%Y')}.",
                   entity="liquid", period=s.month, root_cause="ceiling")
 
 

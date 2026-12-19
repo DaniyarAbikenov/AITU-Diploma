@@ -142,8 +142,37 @@ class Snapshot:
     def pay_days(self) -> list[int]:
         """The days of the confirmed payouts whose next date brings money (not ended, not a month off)."""
         start = self.as_of + timedelta(days=1)
-        return [i.day_of_month for i in self.confirmed_incomes
-                if i.pays_in(month_key(sts_svc.next_monthly(start, i.day_of_month)))]
+        late = {i.id for i, _ in self.late_incomes}  # it did not come last time: not waited for until the user says
+        return [i.day_of_month for i in self.confirmed_incomes if i.id not in late
+                and i.pays_in(month_key(sts_svc.next_monthly(start, i.day_of_month)))]
+
+    @cached_property
+    def late_incomes(self) -> list[tuple]:
+        from app.services import money_plan
+
+        return money_plan.late_payouts(self) if self.confirmed_incomes else []
+
+    @cached_property
+    def limit_settings(self) -> dict[str, float]:
+        from app.services import limit_inputs
+
+        return limit_inputs.settings(self.db)
+
+    @cached_property
+    def limit_needs(self):
+        """The needs a day the limit takes off and where they come from (services/limit_inputs.needs)."""
+        from app.services import limit_inputs
+
+        return limit_inputs.needs(self)
+
+    def limit_need_on(self, day: date) -> Fraction:
+        return self.need_on(day) if self.needs else self.limit_needs.per_day
+
+    @cached_property
+    def no_income_days(self) -> int:
+        from app.services import limit_inputs
+
+        return limit_inputs.no_income_days(self)
 
     @cached_property
     def settled_payouts(self) -> frozenset[date]:
@@ -421,7 +450,7 @@ class Snapshot:
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
-        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts)
+        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts, self.no_income_days)
         out += [(f"Копилка «{f.name}»: осталось отложить", f.still_this_month_minor)
                 for f in self.sinking_funds if f.due > end]
         names = {p.id: p.name for p in self.planned}
@@ -439,7 +468,7 @@ class Snapshot:
     @cached_property
     def sinking_reserve_minor(self) -> int:
         """This month's contributions to the funds still to be put aside: protected like a confirmed split."""
-        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts)
+        end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts, self.no_income_days)
         return sinking.reserve_minor(self.sinking_funds, end)
 
     def obligation_due_minor(self, o: Obligation, month: str) -> int:
@@ -453,18 +482,25 @@ class Snapshot:
         return self.obligation_month_minor(o, month)
 
     def sts_monthly(self) -> list[tuple]:
+        from app.services import limit_inputs
+
         months = rule_svc.months_ahead(self.as_of, 4)
-        return [(o.day_of_month, pm.ob_minor(self.db, o, self.month), o.name, f"ob_{o.id}", o.ends_at,
-                 {m: self.obligation_due_minor(o, m) for m in months}) for o in self.obligations if o.confirmed]
+        buf = limit_inputs.with_buffer
+        return [(o.day_of_month, buf(self, pm.ob_minor(self.db, o, self.month), o.currency), o.name, f"ob_{o.id}", o.ends_at,
+                 {m: buf(self, self.obligation_due_minor(o, m), o.currency) for m in months}) for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:
         """Planned expenses on their dates; a yearly payment with a sinking fund takes from the current accounts only
-        what the fund does not cover."""
+        what the fund does not cover. Overdue loan debt is due today; foreign money has a reserve for the rate."""
+        from app.services import limit_inputs
+
         saved = {f.planned_id: f.saved_minor for f in self.sinking_funds}
         for e in self.earmarks:  # money put aside for the payment on the user's own account covers it as a fund does
             saved[e.planned_id] = saved.get(e.planned_id, 0) + e.amount_minor
-        return [sts_svc.Payment(p.due_on, max(0, self.planned_left_minor(p) - saved.get(p.id, 0)), p.name, f"pl_{p.id}")
-                for p in self.planned if p.direction == "expense"]
+        return limit_inputs.overdue(self) + [
+            sts_svc.Payment(p.due_on, max(0, limit_inputs.with_buffer(self, self.planned_left_minor(p), p.currency)
+                                          - saved.get(p.id, 0)), p.name, f"pl_{p.id}")
+            for p in self.planned if p.direction == "expense"]
 
     @cached_property
     def sts(self) -> sts_svc.SafeToSpend | None:
@@ -474,24 +510,24 @@ class Snapshot:
         with calclog.group("safe_to_spend", note="services/safe_to_spend.compute") as g:
             if calclog.on():
                 self._log_sts_inputs()
-            st = self._sts(self.need_on if self.needs else None)
+            st = self._sts()
             if calclog.on():
                 self._log_sts_result(st)
             g["output"] = to_major(st.safe_daily_minor)
         return st
 
-    def _sts(self, needs) -> sts_svc.SafeToSpend:
-        return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
-                               self.pay_days, self.sts_monthly(), self.sts_one_off(), needs, self.settled_payouts)
+    def _sts(self) -> sts_svc.SafeToSpend:
+        from app.services import limit_inputs
 
-    @cached_property
+        return sts_svc.compute(self.as_of, self.liquid_minor - self.protected_minor,
+                               self.pay_days, self.sts_monthly(), self.sts_one_off(), self.limit_need_on,
+                               self.settled_payouts, no_income_days=self.no_income_days, levels=limit_inputs.levels(self))
+
+    @property
     def limit_daily_minor(self) -> int | None:
-        """The whole daily budget, everyday needs included: the limit's arithmetic with no needs taken off. `sts` is
-        what is left over the needs; the two are equal when no needs are stated."""
-        st = self.sts
-        if st is None:
-            return None
-        return self._sts(None).safe_daily_minor if self.needs else st.safe_daily_minor
+        """The whole daily budget of the limit's mode, everyday needs included; `sts.safe_daily_minor` is what is left
+        over the needs."""
+        return None if self.sts is None else self.sts.limit_daily_minor
 
     # ---- calculation log of the limit (core/calclog.py): only when a log is collected, never otherwise
     def checkpoint_source(self, a: Account) -> str:
@@ -520,7 +556,8 @@ class Snapshot:
             note="граница горизонта — день перед ближайшей подтверждённой выплатой после сегодня")
         calclog.step("needs", None, inputs={
             f"{n.name} (#{n.id})": calclog.inp({"amount": to_major(n.amount_minor), "period": n.period,
-                                                "covered": self._covered(n)}, "manual") for n in self.needs},
+                                                "covered": self._covered(n)}, "manual") for n in self.needs}
+            or {"perDay": calclog.inp(to_major(round(self.limit_needs.per_day)), self.limit_needs.source)},
             rules=["нужда, уже входящая в платёж или плановую статью (covered_by), не вычитается второй раз"])
         calclog.step("planned", None, inputs={
             f"{p.name} (#{p.id})": calclog.inp({"left": to_major(self.planned_left_minor(p)), "due": p.due_on,
@@ -546,4 +583,7 @@ class Snapshot:
                                           "perDay": to_major(max(0, left) // (i + 1))},
                          note="min F(d)/d; округление вниз до целого тенге")
         calclog.step("deficit", to_major(st.deficit_minor), inputs={"firstDeficitDay": calclog.inp(st.first_deficit_day)})
+        calclog.step("mode", st.mode, inputs={"limitDaily": calclog.inp(to_major(st.limit_daily_minor)),
+                                              "needsDaily": calclog.inp(to_major(st.needs_daily_minor)),
+                                              "runwayDays": calclog.inp(st.runway_days)})
         calclog.step("safe_daily", to_major(st.safe_daily_minor), note="floor(max(0, min F(d)/d)) до целого тенге")

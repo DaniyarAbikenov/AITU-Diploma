@@ -36,6 +36,7 @@ export function PayHero({
   action,
   state,
   amount,
+  unit = "в день",
   period,
   tiles,
   formula,
@@ -53,6 +54,8 @@ export function PayHero({
   /** Shown instead of the figures: loading, an error or the data that is missing. */
   state?: ReactNode;
   amount?: ReactNode;
+  /** What the figure is measured in, next to it. */
+  unit?: string;
   period?: ReactNode;
   /** The parts of the figure, each opening its own window. */
   tiles?: ReactNode;
@@ -80,7 +83,7 @@ export function PayHero({
       ) : (
         <>
           <p className="nv-hero-amount">
-            <strong>{amount}</strong> <span>в день</span>
+            <strong>{amount}</strong> <span>{unit}</span>
           </p>
           <p className="nv-hero-period">{period}</p>
           {tiles && <div className="nv-tiles">{tiles}</div>}

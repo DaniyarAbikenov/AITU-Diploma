@@ -6,7 +6,7 @@ Owner of nothing new in the arithmetic: the first stretch (today → the day bef
 is `safe_to_spend.compute` again with the same payments, planned items and needs, and the running balance is
 `safe_to_spend.safe_daily` over both stretches with the payday's income added. Income is counted by its lower bound
 (`plan_money.inc_low`), as a cautious plan does; only confirmed incomes count. Without a confirmed income the two
-stretches are the rest of this month and the next month.
+stretches are the fixed horizon of the limit (30 days, 14 with an irregular income), twice.
 
 Depth of a gap, against what the stretch it falls in asks for (payments and needs of that stretch):
   small  < radar.small_pct % (default 10)
@@ -143,7 +143,7 @@ def build(s: Snapshot) -> Radar | None:
                                if sts_svc.next_payout(s.as_of + timedelta(days=1), i.day_of_month, s.settled_payouts) == start2)
         one_off = [p for p in s.sts_one_off() if p.due >= start2]
         second = sts_svc.compute(start2, 0, s.pay_days, s.sts_monthly(), one_off,
-                                 s.need_on if s.needs else None, s.settled_payouts)
+                                 s.limit_need_on, s.settled_payouts, no_income_days=s.no_income_days)
         balance = s.liquid_minor - s.protected_minor
         due = list(first.due) + list(second.due)
         income = [0] * len(due)
@@ -159,7 +159,7 @@ def build(s: Snapshot) -> Radar | None:
         _, _, first_neg = sts_svc.safe_daily(balance, [d - x for d, x in zip(due, income)])
         gap = None
         if first_neg is not None:
-            gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(incomes))
+            gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(s.pay_days))
         radar = Radar(s.as_of, second.until, days2, balance, due, income, gap, first.until, _behind(s))
         g["output"] = None if gap is None else {"day": gap.day, "shortfall": to_major(gap.shortfall_minor),
                                                 "level": gap.level}

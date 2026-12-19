@@ -66,7 +66,8 @@ export function PaymentsFact({
   const after = inside.length ? [] : later(props, p.until);
   return (
     <>
-      {inside.length ? (
+      {p.mode !== "normal" && <PaymentOrder p={p} />}
+      {p.mode !== "normal" && p.paymentOrder.length ? null : inside.length ? (
         <FactRows
           rows={[
             ...inside.map((x): [string, string] => [
@@ -96,6 +97,30 @@ export function PaymentsFact({
   );
 }
 
+/** The money does not cover every payment: which ones it does, in the server's order. */
+function PaymentOrder({ p }: { p: Plan }) {
+  if (!p.paymentOrder.length) return null;
+  return (
+    <>
+      <h3>{t.orderTitle}</h3>
+      <p className="nav-small">{t.order(money(p.paymentsCover), money(p.committed))}</p>
+      <FactRows
+        rows={[
+          ...p.paymentOrder.map((x): [React.ReactNode, string] => [
+            <>
+              {formatDate(x.date)} · {x.name}
+              <small className="nav-small"> · {x.covered ? t.covered : t.notCovered}</small>
+            </>,
+            money(x.amount),
+          ]),
+          [t.total, money(p.committed)],
+        ]}
+      />
+      <p className="nav-small">{t.orderNote}</p>
+    </>
+  );
+}
+
 export function NeedsFact({ data, p, onOpen }: { data: MoneyPlan; p: Plan; onOpen: () => void }) {
   return (
     <>
@@ -113,8 +138,13 @@ export function NeedsFact({ data, p, onOpen }: { data: MoneyPlan; p: Plan; onOpe
             [t.forPeriod(formatDay(p.until)), money(p.needs)],
           ]}
         />
-      ) : (
-        <p>{ru.plan.needsMissing}</p>
+      ) : p.needsSource === "stated" ? null : (
+        <FactRows
+          rows={[
+            [t.needsFrom[p.needsSource], t.aDay(money(p.needsDaily))],
+            [t.forPeriod(formatDay(p.until)), money(p.needs)],
+          ]}
+        />
       )}
       <button type="button" className="nav-text-button" onClick={onOpen}>
         {data.needs.length ? t.editNeeds : ru.plan.addNeeds}
@@ -128,7 +158,7 @@ export function FreeFact({ data, p }: { data: MoneyPlan; p: Plan }) {
   const rows: [string, string][] = [[t.onAccounts, money(data.liquid ?? 0)]];
   if (data.protected > 0) rows.push([ru.plan.protected, `−${money(data.protected)}`]);
   rows.push([t.payments, p.committed ? `−${money(p.committed)}` : money(0)]);
-  if (data.needs.length)
+  if (p.needs > 0)
     rows.push([ru.plan.needs(formatDay(p.until)), p.needs ? `−${money(p.needs)}` : money(0)]);
   rows.push([t.left, money(left)]);
   rows.push([t.days, ru.common.days(p.days)]);
@@ -138,7 +168,9 @@ export function FreeFact({ data, p }: { data: MoneyPlan; p: Plan }) {
       <FactRows rows={rows} />
       <p className="nav-small">{ru.live.home.formula}</p>
       <p className="nav-small">
-        {p.horizon === "income" ? ru.live.home.safeIncome : ru.live.home.safeMonthEnd}
+        {p.horizon === "income"
+          ? ru.live.home.safeIncome
+          : ru.live.home.safeFixed(ru.common.days(p.days))}
       </p>
       {data.liquidForeign > 0 && (
         <p className="nav-small">{ru.plan.foreign(money(data.liquidForeign))}</p>

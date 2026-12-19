@@ -17,7 +17,7 @@ from app.insights.snapshot import Snapshot
 from app.models import AllocationRule, DailyNeed, IncomeAllocation, Transaction, User
 from app.schemas import InModel, Ok
 from app.services import analytics, basis
-from app.services import spend_strategy
+from app.services import limit_inputs, spend_strategy
 from app.services import money_plan as svc
 from app.services.accounts import is_liquid
 
@@ -79,7 +79,15 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             # the whole daily budget (needs included) and what of it is free over the needs
             "limitDaily": to_major(s.limit_daily_minor), "freeDaily": to_major(st.safe_daily_minor),
             "payments": [{"date": p.due.isoformat(), "name": p.name, "amount": to_major(p.amount_minor)}
-                         for p in st.payments]},
+                         for p in st.payments],
+            # the mode and what it needs on the screen (services/safe_to_spend): the screens do not work it out again
+            "mode": st.mode, "needsDaily": to_major(st.needs_daily_minor), "needsSource": s.limit_needs.source,
+            "deficitDate": st.first_deficit_day.isoformat() if st.first_deficit_day else None,
+            "runwayDays": st.runway_days, "paymentsCover": to_major(st.payments_cover_minor),
+            "paymentOrder": [{"date": x.payment.due.isoformat(), "name": x.payment.name,
+                              "amount": to_major(x.payment.amount_minor), "level": x.level, "covered": x.covered}
+                             for x in st.payment_order],
+            "tags": limit_inputs.tags(s)},
         # money on the accounts as the overview shows it: the screens read these, they do not add up accounts
         "accounts": {"savings": _money(s.savings_available_minor), "total": _money(s.total_minor),
                      "onGoalAccounts": to_major(s.on_goal_accounts_minor), "frozen": to_major(s.frozen_total_minor),

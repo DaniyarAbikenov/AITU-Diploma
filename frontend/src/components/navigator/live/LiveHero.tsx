@@ -30,7 +30,6 @@ export function LiveHero(props: LiveProps) {
   const [confirming, setConfirming] = useState(false);
   const [morePayments, setMorePayments] = useState(false);
   const p = data?.plan;
-  const hasNeeds = !!data?.needs.length;
   const title = t.title;
   if (!data || !p)
     return (
@@ -62,6 +61,13 @@ export function LiveHero(props: LiveProps) {
       h.expected.item(x.name, money(x.amount), formatDay(x.date)),
     ),
   ]);
+  const openPayments = (close: () => void) => () => {
+    close();
+    go("payments", { focus: "obligations" });
+  };
+  const short = p.mode !== "normal";
+  const survival = p.mode === "survival";
+  const lasts = p.runwayDays ?? 0;
   const button = status.action && (
     <button
       type="button"
@@ -81,36 +87,63 @@ export function LiveHero(props: LiveProps) {
   const hero = (
     <PayHero
       title={title}
-      amount={money(p.limitDaily)}
-      period={<span>{f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}</span>}
+      amount={survival ? dayCount(lasts) : money(p.limitDaily)}
+      unit={survival ? (lasts ? f.lasts : f.lastsToday) : short ? f.onlyNeeds : f.perDayUnit}
+      period={
+        <span>
+          {survival ? f.lastsHow : f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}
+        </span>
+      }
       tiles={
-        hasNeeds && (
+        (p.needsDaily > 0 || short) && (
           <>
-            <FactChip
-              className="nv-tile"
-              title={f.needsTitle}
-              sheet={(close) => (
-                <NeedsFact
-                  data={data}
-                  p={p}
-                  onOpen={() => {
-                    close();
-                    go("payments", { focus: "needs" });
-                  }}
-                />
-              )}
-            >
-              <span>{f.needsTile}</span>
-              <strong>{money(p.limitDaily - p.freeDaily)}</strong>
-            </FactChip>
-            <FactChip
-              className="nv-tile"
-              title={f.freeTitle}
-              sheet={() => <FreeFact data={data} p={p} />}
-            >
-              <span>{f.freeTile}</span>
-              <strong>{money(p.freeDaily)}</strong>
-            </FactChip>
+            {p.mode === "needs" ? (
+              <FactChip
+                className="nv-tile"
+                title={f.paymentsTitle(formatDay(p.until))}
+                sheet={(close) => <PaymentsFact props={props} p={p} onOpen={openPayments(close)} />}
+              >
+                <span>{f.coverTile}</span>
+                <strong>{money(p.paymentsCover)}</strong>
+              </FactChip>
+            ) : (
+              <FactChip
+                className="nv-tile"
+                title={f.needsTitle}
+                sheet={(close) => (
+                  <NeedsFact
+                    data={data}
+                    p={p}
+                    onOpen={() => {
+                      close();
+                      go("payments", { focus: "needs" });
+                    }}
+                  />
+                )}
+              >
+                <span>{survival ? f.stretch(formatDay(p.until)) : f.needsTile}</span>
+                <strong>{money(p.limitDaily - p.freeDaily)}</strong>
+              </FactChip>
+            )}
+            {short ? (
+              <FactChip
+                className="nv-tile"
+                title={f.paymentsTitle(formatDay(p.until))}
+                sheet={(close) => <PaymentsFact props={props} p={p} onOpen={openPayments(close)} />}
+              >
+                <span>{survival ? f.shortAllTile : f.shortTile}</span>
+                <strong>{money(p.deficit)}</strong>
+              </FactChip>
+            ) : (
+              <FactChip
+                className="nv-tile"
+                title={f.freeTitle}
+                sheet={() => <FreeFact data={data} p={p} />}
+              >
+                <span>{f.freeTile}</span>
+                <strong>{money(p.freeDaily)}</strong>
+              </FactChip>
+            )}
           </>
         )
       }
@@ -133,16 +166,7 @@ export function LiveHero(props: LiveProps) {
           <span aria-hidden="true">−</span>
           <FactChip
             title={f.paymentsTitle(formatDay(p.until))}
-            sheet={(close) => (
-              <PaymentsFact
-                props={props}
-                p={p}
-                onOpen={() => {
-                  close();
-                  go("payments", { focus: "obligations" });
-                }}
-              />
-            )}
+            sheet={(close) => <PaymentsFact props={props} p={p} onOpen={openPayments(close)} />}
           >
             {f.chipPayments(money(p.committed))}
           </FactChip>
@@ -180,9 +204,9 @@ export function LiveHero(props: LiveProps) {
           <button type="button" className="nav-text-button" onClick={() => go("savings")}>
             {ru.savingsStart.where_cut}
           </button>
-          {!data.everydayKnown && (
+          {(p.needsSource === "history" || p.needsSource === "minimum") && (
             <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
-              {t.needsMissing}
+              {t.needsMissing[p.needsSource]}
             </Missing>
           )}
           {snap.confirmedPayments.length === 0 && (
@@ -208,14 +232,7 @@ export function LiveHero(props: LiveProps) {
         onOpenChange={setMorePayments}
         title={f.paymentsTitle(formatDay(p.until))}
       >
-        <PaymentsFact
-          props={props}
-          p={p}
-          onOpen={() => {
-            setMorePayments(false);
-            go("payments", { focus: "obligations" });
-          }}
-        />
+        <PaymentsFact props={props} p={p} onOpen={openPayments(() => setMorePayments(false))} />
       </FactSheet>
       {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
       {confirming && status.action === "receive" && (

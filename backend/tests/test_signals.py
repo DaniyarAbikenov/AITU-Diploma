@@ -172,7 +172,7 @@ def test_r020_currency_mismatch(w):
     assert w.sig("R020").triggered
 
 
-def test_cashflow_r021_to_r025(w):
+def test_cashflow_r021_to_r025(w, no_estimated_needs):
     assert w.sig("R021").ready is False  # unknown balance is not 0
     w.account(balance=100_000)
     assert w.sig("R021").values["C_free"]["value_minor"] == 100_000 * K and w.sig("R021").triggered is False

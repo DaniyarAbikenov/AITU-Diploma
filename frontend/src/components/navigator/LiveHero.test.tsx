@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
+import * as mock from "@/api/mock";
 import { accounts, db } from "@/api/mock";
 import { signIn, signOut } from "@/lib/auth";
 vi.mock("@/components/charts", () => ({
@@ -114,6 +115,61 @@ describe("the limit on the overview", () => {
       ).toBe(true);
     } finally {
       restore();
+    }
+  });
+
+  const withMode = (patch: object) => {
+    const real = mock.moneyPlan();
+    return vi
+      .spyOn(mock, "moneyPlan")
+      .mockReturnValue({ ...real, plan: { ...real.plan!, ...patch } } as never);
+  };
+
+  it("shows the needs and what is missing for the payments, with the order of the payments", async () => {
+    const spy = withMode({
+      mode: "needs",
+      limitDaily: 2_000,
+      safeDaily: 0,
+      freeDaily: 0,
+      needsDaily: 2_000,
+      deficit: 90_000,
+      committed: 280_000,
+      paymentsCover: 190_000,
+      paymentOrder: [
+        { date: "2026-10-25", name: "Аренда", amount: 150_000, level: 1, covered: true },
+        { date: "2026-10-22", name: "Кредит", amount: 130_000, level: 3, covered: false },
+      ],
+    });
+    try {
+      await open();
+      await screen.findByText("в день, только на нужды");
+      expect(hero()).toHaveTextContent(/2\s000 ₸ в день, только на нужды/);
+      fireEvent.click(within(hero()).getByRole("button", { name: /не хватает на платежи/ }));
+      const text = screen.getByRole("dialog").textContent!;
+      expect(text.indexOf("Аренда")).toBeLessThan(text.indexOf("Кредит"));
+      expect(text).toMatch(/190\s000 ₸ из 280\s000 ₸/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("shows days instead of a daily figure when the money does not cover the needs", async () => {
+    const spy = withMode({
+      mode: "survival",
+      limitDaily: 1_333,
+      safeDaily: 0,
+      freeDaily: 0,
+      needsDaily: 2_000,
+      deficit: 35_000,
+      runwayDays: 12,
+    });
+    try {
+      await open();
+      await screen.findByText("хватит денег");
+      expect(hero()).toHaveTextContent("12 дней хватит денег");
+      expect(hero()).toHaveTextContent(/чтобы дотянуть до.*1\s333 ₸/);
+    } finally {
+      spy.mockRestore();
     }
   });
 });

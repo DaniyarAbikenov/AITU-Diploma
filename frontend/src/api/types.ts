@@ -1212,7 +1212,8 @@ export interface MoneyPlan {
   plan: {
     days: number;
     until: string;
-    horizon: "income" | "month-end";
+    /** To the day before the nearest confirmed payout, or a fixed number of days when none is ahead. */
+    horizon: "income" | "fixed";
     committed: number;
     needs: number;
     safeDaily: number;
@@ -1222,6 +1223,21 @@ export interface MoneyPlan {
     freeDaily: number;
     /** The confirmed payments inside the horizon, by date: they add up to `committed`. */
     payments?: { date: string; name: string; amount: number }[];
+    /** The server picks the mode: "needs" = the money covers the needs but not every payment, "survival" = not even the
+     * needs. The screen never works it out. */
+    mode: "normal" | "needs" | "survival";
+    needsDaily: number;
+    /** Where the needs come from; "minimum" is the subsistence minimum, "payments" = food is kept as a payment. */
+    needsSource: "stated" | "history" | "minimum" | "payments";
+    deficitDate: string | null;
+    /** Full days the money lasts with no income; null = past the next payout (or further than half a year). */
+    runwayDays: number | null;
+    /** How much of `committed` the money left after the needs covers. */
+    paymentsCover: number;
+    /** The payments in the order the money covers them. */
+    paymentOrder: { date: string; name: string; amount: number; level: number; covered: boolean }[];
+    /** They choose words, never figures. */
+    tags: string[];
   } | null;
   /** The accounts behind `liquid`: the available part of each, their tenge add up to it. */
   liquidAccounts: LiquidAccount[];

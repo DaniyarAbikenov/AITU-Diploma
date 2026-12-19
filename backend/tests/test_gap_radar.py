@@ -36,7 +36,7 @@ def test_control_example_small_gap_before_payday(w):  # noqa: F811
     assert gap_radar.message(g) == "18 декабря не хватит около 2 000 ₸ на платежи и ежедневные нужды, а зарплата придёт 19-го"
 
 
-def test_gap_after_the_payday_names_the_payment_and_the_next_income(w):  # noqa: F811
+def test_gap_after_the_payday_names_the_payment_and_the_next_income(w, no_estimated_needs):  # noqa: F811
     w.account(balance=10_000)
     w.income(19, 300_000)
     w.obligation(20, 295_000)
@@ -56,7 +56,7 @@ def test_gap_after_the_payday_names_the_payment_and_the_next_income(w):  # noqa:
     assert n["kind"] == "gap_ahead" and n["level"] == "warn" and n["id"] == "gap:2027-01-16:40000"
 
 
-def test_gap_that_outlasts_the_payday_is_deep(w):  # noqa: F811
+def test_gap_that_outlasts_the_payday_is_deep(w, no_estimated_needs):  # noqa: F811
     w.account(balance=1_000)
     w.income(19, 100_000)
     w.obligation(15, 200_000)
@@ -66,10 +66,10 @@ def test_gap_that_outlasts_the_payday_is_deep(w):  # noqa: F811
     assert gap_radar.notification(gap_radar.of(s))["level"] == "danger" and REGISTRY["R023"](s).critical
 
 
-def test_without_income_the_calendar_runs_to_the_end_of_next_month(w):  # noqa: F811
+def test_without_income_the_calendar_runs_for_two_fixed_horizons(w, no_estimated_needs):  # noqa: F811
     w.account(balance=50_000)
     r = gap_radar.build(snap(w))
-    assert r.paydays == [] and r.until == date(2027, 1, 31) and r.gap is None
+    assert r.paydays == [] and r.until == date(2027, 2, 11) and r.gap is None
     assert REGISTRY["R023"](snap(w)).triggered is False
     w.obligation(10, 60_000)
     g = gap_radar.build(snap(w)).gap
@@ -110,7 +110,7 @@ def test_radar_writes_its_steps_to_the_log(w):  # noqa: F811
     assert lg.steps[0]["name"] == "safe_to_spend"  # the first stretch is the limit itself
 
 
-def test_radar_endpoint_and_its_log(client, new_user, monkeypatch):
+def test_radar_endpoint_and_its_log(client, new_user, monkeypatch, no_estimated_needs):
     h = new_user
     client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi Bank", "name": "Gold", "kind": "current",
                                                     "balance": 5_000, "balanceAsOf": "2026-10-19"})
@@ -124,7 +124,7 @@ def test_radar_endpoint_and_its_log(client, new_user, monkeypatch):
     assert "log" not in client.get(f"{API}/radar", headers=h, params={"log": "1"}).json()
 
 
-def test_k023_card_on_the_overview_for_a_gap_after_the_payday(w):  # noqa: F811
+def test_k023_card_on_the_overview_for_a_gap_after_the_payday(w, no_estimated_needs):  # noqa: F811
     from app.insights import engine
 
     w.account(balance=10_000)
