@@ -21,7 +21,7 @@ def _warm(client, h):
 
 def _statements(client, path, headers):
     seen: list[str] = []
-    listener = lambda conn, cur, stmt, *a: seen.append(stmt)  # noqa: E731
+    listener = lambda conn, cur, stmt, *a: "cache_versions" in stmt or seen.append(stmt)  # noqa: E731  (the counters are the price of a hit)
     event.listen(engine, "before_cursor_execute", listener)
     try:
         r = client.get(f"{API}{path}", headers=headers)
@@ -88,10 +88,10 @@ def test_a_write_of_one_person_keeps_the_answers_of_another(client, new_user, on
     assert mine > 0 and theirs == 0
 
 
-def test_the_answer_is_kept_for_the_rest_of_the_day_and_refresh_drops_it(client, new_user, on):
+def test_the_answer_is_kept_for_hours_not_seconds_and_refresh_drops_it(client, new_user, on):
     _warm(client, new_user)
     client.get(f"{API}/money-plan", headers=new_user)
-    (until, _, _), = [v for v in respcache._store.values()][:1]
+    until = [v for v in respcache._store.values()][0][0]
     import time
     assert until - time.monotonic() > 60  # not the old few seconds
     assert client.post(f"{API}/refresh", headers=new_user).status_code == 200
@@ -114,3 +114,25 @@ def test_opening_the_overview_does_not_drop_the_memory(client, new_user, on):
     for path in ("/money-plan", "/notifications"):
         _, n = _statements(client, path, new_user)
         assert n == 0, path
+
+
+def test_a_write_seen_by_another_worker_drops_the_answer_here(client, new_user, on):
+    """Each worker has its own memory: the counters in the database tell this one that the answer is stale."""
+    _warm(client, new_user)
+    client.get(f"{API}/money-plan", headers=new_user)
+    _, n = _statements(client, "/money-plan", new_user)
+    assert n == 0
+    me = client.get(f"{API}/me", headers=new_user).json()
+    respcache._bump([me["id"]])  # what another process does after its commit; this one's memory is untouched
+    _, n = _statements(client, "/money-plan", new_user)
+    assert n > 0
+    _, n = _statements(client, "/money-plan", new_user)
+    assert n == 0
+
+
+def test_a_change_of_shared_data_drops_everybodys_answers(client, new_user, on):
+    _warm(client, new_user)
+    client.get(f"{API}/money-plan", headers=new_user)
+    respcache._bump([None])
+    _, n = _statements(client, "/money-plan", new_user)
+    assert n > 0

@@ -694,6 +694,15 @@ class ProgressAward(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class CacheVersion(Base):
+    """A counter per reader ("u<id>") and one for shared data ("g"), moved by every change that matters for the memory
+    of answers (app/core/respcache.py). Every web worker keeps its own memory; they agree on what is stale through this
+    table, so a write seen by one worker drops the answers of all of them."""
+    __tablename__ = "cache_versions"
+    key: Mapped[str] = mapped_column(String(24), primary_key=True)
+    version: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
 class InsightState(Base):
     """Hidden or snoozed smart insight: `key` = entry + root cause + entity + period; `fingerprint` of the evidence
     values brings it back early when the facts change materially."""

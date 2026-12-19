@@ -13,6 +13,7 @@ from app.core.config import check_settings, settings
 from app.core.db import Base, SessionLocal, engine
 from app.core.errors import ApiError, install_error_handlers
 from app.core.middleware import GuardMiddleware
+from app.core.leader import become_leader, resign, startup_lock
 from app.core.respcache import ResponseCacheMiddleware
 from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.routers import (
@@ -122,6 +123,21 @@ async def _mail_loop() -> None:
 async def lifespan(_: FastAPI):
     check_settings()
     monitoring.init()
+    with startup_lock():
+        _prepare_database()
+    leader = become_leader()  # periodic jobs run in one worker only
+    tasks = [asyncio.create_task(loop()) for enabled, loop in
+             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
+              (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop)) if enabled and leader]
+    yield
+    for task in tasks:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+    resign()
+
+
+def _prepare_database() -> None:
     Base.metadata.create_all(engine)
     add_missing_columns(engine)
     with SessionLocal() as db:
@@ -149,14 +165,6 @@ async def lifespan(_: FastAPI):
         errorlog.prune(db, errorlog.keep_days())
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
         resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
-    tasks = [asyncio.create_task(loop()) for enabled, loop in
-             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
-              (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop)) if enabled]
-    yield
-    for task in tasks:
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
 
 
 app = FastAPI(title="Financial Resilience API", version="0.1.0", lifespan=lifespan,
