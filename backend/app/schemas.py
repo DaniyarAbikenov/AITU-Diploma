@@ -1511,6 +1511,7 @@ class GoalIn(InModel):
     deadline: Month
     accountId: str | None = Field(default=None, max_length=20)  # where the money lies: saved = its balance
     why: str | None = Field(default=None, max_length=140)  # «зачем эта цель», personal, empty = not given
+    isReserve: bool = False  # «это моя подушка»: the account stays in the calm reserve
 
 
 class GoalPatch(InModel):
@@ -1521,6 +1522,7 @@ class GoalPatch(InModel):
     deadline: Month | None = None
     accountId: str | None = Field(default=None, max_length=20)
     why: str | None = Field(default=None, max_length=140)  # null or "" clears it
+    isReserve: bool | None = None
 
 
 class GoalProjectionOut(BaseModel):
@@ -1587,6 +1589,7 @@ class GoalOut(BaseModel):
     why: str | None = None  # the user's own words, personal
     plannedId: str | None = None  # a sinking fund of this yearly mandatory payment: target and month follow it
     fund: GoalFundOut | None = None
+    isReserve: bool = False
 
 
 class PathSettingsIn(InModel):

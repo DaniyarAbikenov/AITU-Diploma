@@ -52,6 +52,7 @@ class GoalView:
     account: object | None = None
     balance_as_of: str | None = None
     outlook: object | None = None  # services/goals.Outlook: pace, date and monthly amount, the same as /goals (SoT-013)
+    is_reserve: bool = False  # the goal is the user's own calm reserve: its account stays in «Запас спокойствия»
 
 
 @dataclass
@@ -225,7 +226,7 @@ class Snapshot:
                                 deadline=g.deadline, recorded_minor=g.saved_minor,
                                 account_id=lk.account.id if lk is not None else None,
                                 account=lk.account if lk is not None else None,
-                                balance_as_of=lk.as_of if known else None))
+                                balance_as_of=lk.as_of if known else None, is_reserve=bool(g.is_reserve)))
         return out
 
     def rule_amount_minor(self, target_type: str, target_id: int, month: str) -> int | None:
@@ -355,14 +356,39 @@ class Snapshot:
         return sum(g.monthly_minor for g in self.goals if g.saved_minor < g.target_minor)
 
     @cached_property
+    def reserve_goal_account_ids(self) -> set[int]:
+        """Accounts of goals the user marked «это моя подушка»: that money is the calm reserve, not a goal's."""
+        return {g.account_id for g in self.goals if g.is_reserve and g.account_id is not None}
+
+    @cached_property
+    def reserve_accounts(self) -> list[Account]:
+        """Savings and deposits that make the calm reserve: all of them except the accounts of goals (money for a goal is
+        spoken for), unless the goal itself is marked as the reserve."""
+        return [a for a in self.usable_accounts if acc_svc.is_saving(a)
+                and (not acc_svc.for_goal(a, self.goal_account_ids) or a.id in self.reserve_goal_account_ids)]
+
+    @cached_property
     def savings_available_minor(self) -> int | None:
-        accs = [a for a in self.usable_accounts if acc_svc.is_saving(a)]
+        accs = self.reserve_accounts
         return sum(self.available_kzt_minor(a) for a in accs) if accs else None
 
     @cached_property
     def savings_total_minor(self) -> int | None:
+        accs = self.reserve_accounts
+        return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in accs) if accs else None
+
+    @cached_property
+    def savings_all_minor(self) -> int | None:
+        """Every savings and deposit account, goal accounts included: what goals can be backed by (R018)."""
         accs = [a for a in self.usable_accounts if acc_svc.is_saving(a)]
         return sum(to_minor(self.account_views[a.id].currentBalanceKzt) for a in accs) if accs else None
+
+    @cached_property
+    def goals_available_minor(self) -> int:
+        """Savings and deposits of goals that are not the reserve: shown apart, not counted in the calm reserve."""
+        ids = {a.id for a in self.reserve_accounts}
+        return sum(self.available_kzt_minor(a) for a in self.usable_accounts
+                   if acc_svc.is_saving(a) and acc_svc.for_goal(a, self.goal_account_ids) and a.id not in ids)
 
     @cached_property
     def total_minor(self) -> int | None:
@@ -421,7 +447,7 @@ class Snapshot:
 
     @cached_property
     def earmarked_savings_minor(self) -> int:
-        return self.earmarked_on(a for a in self.usable_accounts if acc_svc.is_saving(a))
+        return self.earmarked_on(self.reserve_accounts)
 
     def reserve_days(self, early: bool = False) -> int | None:
         """How many days the available savings cover the essential expenses (BR-14): savings × 30 ÷ essential

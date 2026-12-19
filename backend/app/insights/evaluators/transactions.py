@@ -56,10 +56,10 @@ def r018(s: Snapshot) -> Signal:
     account by definition: it is left out, and so is its account's money when the account is a savings one."""
     free = [g for g in s.goals if g.account_id is None]
     saved = sum(g.saved_minor for g in free)
-    if not free or s.savings_total_minor is None:
+    if not free or s.savings_all_minor is None:
         return not_ready("R018", "нет целей или подтверждённых накопительных счетов")
     taken = sum(g.saved_minor for g in s.goals if g.account is not None and acc_svc.is_saving(g.account))
-    pool = max(0, s.savings_total_minor - taken)
+    pool = max(0, s.savings_all_minor - taken)
     over = max(0, saved - pool)
     return Signal("R018", ready=True, triggered=over > 0, evidence_valid=True,
                   values={"overallocated": money(over), "goalsSaved": money(saved),

@@ -1004,6 +1004,8 @@ export interface Goal {
   /** A sinking fund («копилка») of this yearly mandatory payment: its target and month follow the payment. */
   plannedId?: string | null;
   fund?: GoalFund | null;
+  /** «Это моя подушка»: the account of the goal stays in «Запас спокойствия». */
+  isReserve?: boolean;
 }
 /** backend services/sinking.py: `contribution` is what to put aside this month. */
 export interface GoalFund {
@@ -1015,6 +1017,7 @@ export interface GoalFund {
 export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & {
   accountId?: string | null;
   why?: string | null;
+  isReserve?: boolean;
 };
 export interface ContributionIn {
   amount: number;
@@ -1217,6 +1220,8 @@ export interface Reserve {
   savings: number | null;
   /** Part of the savings set aside for named payments: not counted in `days`. */
   earmarked?: number | null;
+  /** Savings and deposits of goals: shown apart, not counted in `days`. */
+  onGoals?: number | null;
   essentialMonth: number | null;
   targetDays: number;
   missingToTarget: number | null;

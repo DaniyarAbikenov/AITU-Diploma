@@ -653,6 +653,8 @@ class Goal(Base):
     # a sinking fund («копилка») of a yearly mandatory payment: the payment owns the target and the month
     # (app/services/sinking.py); NULL for an ordinary goal
     planned_id: Mapped[int | None] = mapped_column(ForeignKey("planned_payments.id"), nullable=True, index=True)
+    # «Это моя подушка»: the account of this goal stays in the calm reserve (Snapshot.reserve_accounts)
+    is_reserve: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class GoalContribution(Base):

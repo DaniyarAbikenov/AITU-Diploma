@@ -29,7 +29,10 @@ from sqlalchemy.orm import Session
 
 CACHED = ("/api/v1/money-plan", "/api/v1/insights", "/api/v1/insights/smart", "/api/v1/forecast/balance",
           "/api/v1/forecast/month-end", "/api/v1/resilience", "/api/v1/smart", "/api/v1/obligations",
-          "/api/v1/savings-start")
+          "/api/v1/savings-start", "/api/v1/notifications", "/api/v1/messages", "/api/v1/plan", "/api/v1/capital",
+          "/api/v1/goals", "/api/v1/challenge", "/api/v1/banner")
+# POSTs the screen sends on every open that only pay XP (ProgressAward): they change none of the answers above
+QUIET_POSTS = ("/api/v1/path/event", "/api/v1/path/sync")
 MAX_ENTRIES = 300
 
 # read per call, not at import: tests and the admin can change it
@@ -68,7 +71,7 @@ def until_midnight(tz: str | None) -> float:
 
 # what a read may store on its own without changing any answer of the list above: the forecast saves its run and the
 # month score, the savings stream creates its messages, a sign-in notes when the person was last seen
-SELF_WRITES = {"ForecastRun", "ResilienceSnapshot", "AssistantMessage", "AuditLog"}
+SELF_WRITES = {"ForecastRun", "ResilienceSnapshot", "AssistantMessage", "AuditLog", "ProgressAward"}
 
 
 def _matters(obj) -> bool:
@@ -120,6 +123,8 @@ class ResponseCacheMiddleware:
             return await self.app(scope, receive, send)
         method = scope["method"]
         if method not in ("GET", "HEAD", "OPTIONS"):
+            if scope["path"] in QUIET_POSTS:
+                return await self.app(scope, receive, send)
             try:
                 await self.app(scope, receive, send)
             finally:  # also when the write failed half way

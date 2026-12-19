@@ -691,6 +691,7 @@
    "deadline": "string",
    "fund": "GoalFundOut | null?",
    "id": "string",
+   "isReserve": "boolean?",
    "linked": "boolean?",
    "monthly": "integer | number",
    "name": "string",

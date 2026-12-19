@@ -151,3 +151,41 @@ def test_a_yearly_payment_with_a_fund_counts_the_set_aside_money_as_saved(we):
     after = _snap(we)
     assert after.sinking_funds[0].contribution.monthly_minor == 0 and after.sinking_funds[0].still_this_month_minor == 0
     assert after.earmarks and after.earmarks[0].amount_minor == 120_000 * K
+
+
+def _goal(we, acc, **kw):
+    from app.models import Goal
+    g = Goal(user_id=we.u.id, name="Квартира", target_minor=5_000_000 * K, saved_minor=0, monthly_minor=0,
+             deadline="2030-01", account_id=acc.id, **kw)
+    we.db.add(g)
+    return g
+
+
+def test_money_of_a_goal_is_not_the_calm_reserve(we):
+    we.account(name="Текущий", balance=100_000)
+    free = we.account(name="Накопительный", kind="savings", balance=200_000)
+    goal_acc = we.account(name="Отбасы", kind="savings", balance=900_000)
+    before = _snap(we)
+    assert before.savings_available_minor == 1_100_000 * K and before.goals_available_minor == 0
+    g = _goal(we, goal_acc)
+    after = _snap(we)
+    assert after.savings_available_minor == 200_000 * K  # only the free savings
+    assert after.goals_available_minor == 900_000 * K  # the goal's money is shown apart
+    assert after.reserve_days() < before.reserve_days()
+    assert [a.id for a in after.reserve_accounts] == [free.id]
+    g.is_reserve = True  # «это моя подушка»: the account stays in the reserve
+    marked = _snap(we)
+    assert marked.savings_available_minor == 1_100_000 * K and marked.goals_available_minor == 0
+    assert marked.reserve_days() == before.reserve_days()
+
+
+def test_api_marks_a_goal_as_the_reserve(client, new_user):
+    acc = client.post("/api/v1/accounts", headers=new_user,
+                      json={"bank": "Test", "name": "Накопительный", "kind": "savings", "currency": "KZT", "balance": 500000})
+    r = client.post("/api/v1/goals", headers=new_user, json={"name": "Подушка", "target": 900000, "deadline": "2030-01",
+                                                             "accountId": str(acc.json()["id"]), "isReserve": True})
+    assert r.status_code == 201, r.text
+    g = client.get("/api/v1/goals", headers=new_user).json()[0]
+    assert g["isReserve"] is True
+    g = client.patch(f"/api/v1/goals/{g['id']}", headers=new_user, json={"isReserve": False}).json()
+    assert g["isReserve"] is False
