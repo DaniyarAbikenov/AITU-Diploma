@@ -168,3 +168,16 @@ def test_forecast_pays_a_fund_payment_from_the_fund_and_takes_only_the_rest_from
     assert ctx.balance == 40_000  # a goal's account is not in the pool
     assert [d.amount for d in ctx.planned if d.on == date(2027, 1, 5)] == [22_000]
     assert [d.amount for d in ctx.planned if d.on == date(2028, 1, 5)] == [100_000]  # next year in full
+
+
+def test_protected_part_of_a_fund_is_the_contribution_minus_what_is_already_put_aside(w, no_estimated_needs):  # noqa: F811
+    """The overview chip shows what the limit holds back: the month's contribution less what was put aside."""
+    w.account(balance=140_000)
+    w.income(19, 300_000)
+    p = yearly(w, 1_200_000, date(2027, 12, 1))
+    g = fund(w, p)
+    monthly = g.monthly_minor
+    goal_svc.contribute(w.db, g, 3_230 * K, TODAY)
+    s = snap(w)
+    assert s.protected_minor == monthly - 3_230 * K
+    assert dict(s.protected_items())[f"Копилка «{g.name}»: осталось отложить"] == monthly - 3_230 * K
