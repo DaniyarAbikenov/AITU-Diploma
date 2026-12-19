@@ -153,3 +153,18 @@ def test_paying_the_yearly_payment_starts_the_next_cycle_from_zero(client, new_u
     assert r.json()["dueOn"] == "2027-11-15"
     f = next(g for g in client.get(f"{API}/goals", headers=h).json() if g["id"] == f["id"])
     assert f["saved"] == 0 and f["deadline"] == "2027-11" and f["fund"]["contribution"] == 5_000
+
+
+def test_forecast_pays_a_fund_payment_from_the_fund_and_takes_only_the_rest_from_the_pool(w, no_estimated_needs):  # noqa: F811
+    from app.services.ledger import build_context
+
+    w.account(balance=40_000)
+    saving = w.account(name="Копилка", kind="savings", balance=78_000)
+    p = yearly(w, 100_000, date(2027, 1, 5), name="ИПН")
+    g = fund(w, p)
+    g.account_id = saving.id
+    w.db.commit()
+    ctx = build_context(w.db, w.u, TODAY)
+    assert ctx.balance == 40_000  # a goal's account is not in the pool
+    assert [d.amount for d in ctx.planned if d.on == date(2027, 1, 5)] == [22_000]
+    assert [d.amount for d in ctx.planned if d.on == date(2028, 1, 5)] == [100_000]  # next year in full
