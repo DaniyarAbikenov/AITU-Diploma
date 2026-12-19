@@ -62,7 +62,7 @@ def test_reading_as_somebody_else_and_other_addresses_are_never_kept(client, new
         _, n = _statements(client, "/money-plan", {**new_user, "X-View-As": "1"})
         assert n > 0
     for _ in range(2):
-        _, n = _statements(client, "/goals", new_user)
+        _, n = _statements(client, "/accounts", new_user)
         assert n > 0  # not on the list of heavy answers
 
 
@@ -102,3 +102,15 @@ def test_the_answer_is_kept_for_the_rest_of_the_day_and_refresh_drops_it(client,
 def test_midnight_is_the_readers_own():
     assert 0 < respcache.until_midnight("Asia/Almaty") <= 86400
     assert 0 < respcache.until_midnight("Not/AZone") <= 86400
+
+
+def test_opening_the_overview_does_not_drop_the_memory(client, new_user, on):
+    """The screen posts /path/event and /path/sync on every open; they only pay XP and must not throw answers away."""
+    _warm(client, new_user)
+    client.get(f"{API}/money-plan", headers=new_user)
+    client.get(f"{API}/notifications", headers=new_user)
+    assert client.post(f"{API}/path/event", headers=new_user, json={"type": "visit"}).status_code == 200
+    assert client.post(f"{API}/path/sync", headers=new_user).status_code == 200
+    for path in ("/money-plan", "/notifications"):
+        _, n = _statements(client, path, new_user)
+        assert n == 0, path
