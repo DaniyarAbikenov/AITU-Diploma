@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.db import engine
+from app.core.timing import request_now
 
 log = logging.getLogger(__name__)
 
@@ -159,13 +160,18 @@ def _flushed(session, _ctx) -> None:
     for o in (*session.new, *session.dirty, *session.deleted):
         if _matters(o):
             session.info.setdefault("respcache_dirty", set()).add(_owner(o))
+            session.info.setdefault("respcache_types", set()).add(type(o).__name__)
 
 
 @event.listens_for(Session, "after_commit")
 def _committed(session) -> None:
     global _version
     owners = session.info.pop("respcache_dirty", None)
+    types = session.info.pop("respcache_types", None)
     if owners:
+        now = request_now()
+        if now is not None and now[0] == "GET":  # a read that changes data empties the memory of its reader on every open
+            log.warning("a GET %s changed data and dropped the memory of its reader: %s", now[1], sorted(types or ()))
         _version += 1
         everyone = None in owners
         _bump([None] if everyone else owners)
@@ -176,6 +182,7 @@ def _committed(session) -> None:
 @event.listens_for(Session, "after_soft_rollback")
 def _rolled_back(session, _prev) -> None:
     session.info.pop("respcache_dirty", None)
+    session.info.pop("respcache_types", None)
 
 
 def _tagged(message: dict, how: bytes) -> dict:

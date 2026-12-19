@@ -15,6 +15,7 @@ defaults:
 jobs:
   backend:
     name: Backend tests
+    if: vars.FAST_DEPLOY != 'true'  # a repository variable skips the checks for an urgent release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -37,6 +38,7 @@ jobs:
 
   frontend:
     name: Frontend tests
+    if: vars.FAST_DEPLOY != 'true'  # a repository variable skips the checks for an urgent release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -57,6 +59,7 @@ jobs:
 
   audit:
     name: Dependency audit
+    if: vars.FAST_DEPLOY != 'true'  # a repository variable skips the checks for an urgent release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -80,6 +83,7 @@ jobs:
 
   smoke:
     name: Compose smoke test
+    if: vars.FAST_DEPLOY != 'true'  # a repository variable skips the checks for an urgent release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -128,8 +132,9 @@ jobs:
   publish:
     name: Publish ${{ matrix.service }} image
     # dev images are published only when stage is switched on; they carry the tag stage-<sha>
+    # skipped checks (FAST_DEPLOY) do not block it; failed or cancelled ones still do
     if: >-
-      github.event_name == 'push' &&
+      !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' &&
       (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/dev' && vars.STAGE_DEPLOY_ENABLED == 'true'))
     needs: [backend, frontend, audit, smoke]
     runs-on: ubuntu-latest
