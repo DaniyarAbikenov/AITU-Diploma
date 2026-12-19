@@ -97,7 +97,7 @@ def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
             # the limit with a probability, next to the simple one (an experiment): the main figure stays `limitDaily`
             "odds": None if odds is None else {"limitDaily": to_major(odds.limit_daily_minor),
                                                "chance": round(odds.chance, 3), "confidence": round(1 - odds.alpha, 3),
-                                               "delaysKnown": odds.delays_known},
+                                               "delaysKnown": odds.delays_known, "delaysVary": odds.delays_vary},
             # payouts that did not come: the screen asks what happened, the limit changes only by the answer
             "late": [{"id": str(i.id), "name": i.name, "date": d.isoformat(),
                       "amount": to_major(pm.inc_low(db, i, f"{d.year}-{d.month:02d}"))} for i, d in s.late_incomes],

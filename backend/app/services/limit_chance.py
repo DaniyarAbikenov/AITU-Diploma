@@ -37,6 +37,7 @@ class Chance:
     chance: float  # of the simple limit lasting to the next payout (the end of the horizon without one)
     alpha: float
     delays_known: bool  # every awaited payout has enough history
+    delays_vary: bool  # some awaited payout came on different days in the past: the date is a real risk
 
 
 def payout_delays(s) -> dict[int, tuple[int, ...]]:
@@ -112,7 +113,8 @@ def compute(s, n: int = PATHS) -> Chance | None:
     alpha = float(cfg["limit.alpha"])
     return Chance(limit_daily_minor=max(0, int(np.quantile(x, alpha, method="lower"))) * 100,
                   chance=float((x >= st.limit_daily_minor / 100).mean()), alpha=alpha,
-                  delays_known=all(i.id in delays for i in s.counted_incomes))
+                  delays_known=all(i.id in delays for i in s.counted_incomes),
+                  delays_vary=any(len(set(v)) > 1 for v in delays.values()))
 
 
 def _next_day(p: Payout, delays: tuple[int, ...]) -> Payout:

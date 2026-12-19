@@ -11,7 +11,7 @@ import { liveStops } from "./live-stops";
 import { FactChip, FactSheet } from "../screens/FactChip";
 import { AccountsFact, FreeFact, NeedsFact, PaymentsFact, ProtectedFact } from "./HeroFacts";
 import { addDays } from "@/lib/safe-to-spend";
-import { chancePercent } from "@/lib/limit-chance";
+import { chancePercent, lateLimit } from "@/lib/limit-chance";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "./ConfirmIncome";
 import { DelayButton, LateAnswers, type Payout } from "./LateIncome";
 import { incomeStatus } from "./income-status";
@@ -83,6 +83,7 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
   const survival = mode === "survival";
   const lasts = p.runwayDays ?? 0;
   const chance = fixed ? null : chancePercent(p.odds, mode, p.horizon);
+  const lateSum = fixed ? null : lateLimit(p.odds, p.limitDaily, mode, p.horizon);
   // one message at a time: when the expected money covers the shortage, that is said instead of the plain words of the
   // mode; the server's message already names the shortage, so the red line stays only for what it does not know
   const covered = p.deficit > 0 && !status.alert;
@@ -118,6 +119,7 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
             {survival ? f.lastsHow : f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}
           </span>
           {chance !== null && <span className="nv-hero-chance"> · {f.chanceLine(`${chance}%`)}</span>}
+          {lateSum !== null && <span className="nv-hero-chance"> · {f.lateLine(money(lateSum))}</span>}
         </>
       }
       tiles={

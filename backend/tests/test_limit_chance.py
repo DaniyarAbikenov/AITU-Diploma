@@ -63,7 +63,7 @@ def test_late_payouts_lower_it_by_the_days_to_wait(person):  # noqa: F811
     assert sorted(next(iter(limit_chance.payout_delays(s).values()))) == [0, 0, 4, 4]
     r = limit_chance.compute(s)
     assert s.sts.limit_daily_minor == 60_000_00  # the main figure does not move
-    assert r.limit_daily_minor == 33_333_00 and r.delays_known  # nine days
+    assert r.limit_daily_minor == 33_333_00 and r.delays_known and r.delays_vary  # nine days
     assert r.chance == pytest.approx(0.5, abs=0.05)
     sysvars.put(db, "limit.alpha", 0.5, None)
     assert limit_chance.compute(snap(db, u)).limit_daily_minor in (33_333_00, 60_000_00)
@@ -153,7 +153,7 @@ def test_the_screen_gets_it_next_to_the_limit_and_lives_without_it(person, monke
     client, h, db, u, acc = person
     salary(client, h, 25)
     p = plan(client, h)
-    assert p["odds"] == {"limitDaily": p["limitDaily"], "chance": 1.0, "confidence": 0.9, "delaysKnown": False}
+    assert p["odds"] == {"limitDaily": p["limitDaily"], "chance": 1.0, "confidence": 0.9, "delaysKnown": False, "delaysVary": False}
 
     def broken(*_a, **_k):
         raise RuntimeError
