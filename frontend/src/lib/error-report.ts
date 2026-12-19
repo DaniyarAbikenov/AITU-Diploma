@@ -19,7 +19,9 @@ export function frames(stack: string): Frame[] {
       /^\s*at (?:(?:async |new )?([\w.$<>[\] ]+?) \()?https?:\/\/[^/\s]+(\/[\w./-]+)(?:\?[^:\s]*)?:(\d+):(\d+)\)?\s*$/.exec(
         line,
       ) ??
-      /^\s*([\w.$<>]*)(?:\/<)*@https?:\/\/[^/\s]+(\/[\w./-]+)(?:\?[^:\s]*)?:(\d+):(\d+)\s*$/.exec(line);
+      /^\s*([\w.$<>]*)(?:\/<)*@https?:\/\/[^/\s]+(\/[\w./-]+)(?:\?[^:\s]*)?:(\d+):(\d+)\s*$/.exec(
+        line,
+      );
     if (m)
       out.push({
         function: (m[1] || "?").slice(0, 80),
@@ -46,7 +48,8 @@ export function describe(error: unknown, path: string) {
 export function reportError(error: unknown) {
   if (typeof window === "undefined" || !isProduction() || sent.size >= MAX_PER_VISIT) return;
   // a refusal or a lost connection is an answer, not a crash; the server reports its own failures
-  if (error instanceof Error && (error.constructor.name === "ApiError" || "status" in error)) return;
+  if (error instanceof Error && (error.constructor.name === "ApiError" || "status" in error))
+    return;
   const report = describe(error, window.location.pathname);
   const key = JSON.stringify(report);
   if (sent.has(key)) return;

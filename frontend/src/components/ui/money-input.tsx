@@ -71,7 +71,10 @@ export function MoneyInput({
         onChange={(e) => {
           const text = e.target.value;
           const next = cleanAmount(text, rules);
-          const before = cleanAmount(text.slice(0, e.target.selectionStart ?? text.length), rules).length;
+          const before = cleanAmount(
+            text.slice(0, e.target.selectionStart ?? text.length),
+            rules,
+          ).length;
           caret.current = caretIn(formatAmount(next), before);
           if (value === undefined) setOwn(next);
           onValueChange?.(next);

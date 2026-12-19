@@ -41,7 +41,10 @@ const realLocation = window.location;
 
 beforeEach(() => {
   reload = vi.fn();
-  Object.defineProperty(window, "location", { value: { ...realLocation, reload }, configurable: true });
+  Object.defineProperty(window, "location", {
+    value: { ...realLocation, reload },
+    configurable: true,
+  });
   vi.useFakeTimers();
 });
 
@@ -145,7 +148,10 @@ describe("«Назад» in an installed window", () => {
     const assign = vi.fn();
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     const length = vi.spyOn(window.history, "length", "get");
-    Object.defineProperty(window, "location", { value: { ...location, assign }, configurable: true });
+    Object.defineProperty(window, "location", {
+      value: { ...location, assign },
+      configurable: true,
+    });
     try {
       length.mockReturnValue(1);
       goBack();

@@ -90,25 +90,22 @@ function Row({
           </button>
         ) : (
           <>
-            <Select
-              aria-label={t.choose}
-              value={pick}
-              onChange={(e) => setPick(e.target.value)}
-            >
+            <Select aria-label={t.choose} value={pick} onChange={(e) => setPick(e.target.value)}>
               {others.map((c) => (
                 <option key={c.categoryId} value={c.categoryId}>
                   {c.name} ({c.people})
                 </option>
               ))}
             </Select>
-            <button
-              type="button"
-              disabled={busy || !pick}
-              onClick={() => onDecide(pick)}
-            >
+            <button type="button" disabled={busy || !pick} onClick={() => onDecide(pick)}>
               {t.choose}
             </button>
-            <button type="button" className="nav-secondary" disabled={busy} onClick={() => onDecide(null)}>
+            <button
+              type="button"
+              className="nav-secondary"
+              disabled={busy}
+              onClick={() => onDecide(null)}
+            >
               {t.keep}
             </button>
           </>

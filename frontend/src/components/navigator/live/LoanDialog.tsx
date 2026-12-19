@@ -32,8 +32,7 @@ export function openLoan(id: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-const daysTo = (iso: string) =>
-  Math.round((Date.parse(iso) - Date.parse(todayIn())) / DAY);
+const daysTo = (iso: string) => Math.round((Date.parse(iso) - Date.parse(todayIn())) / DAY);
 
 /** Share of the amount borrowed that is already repaid, 0..1; null when the amount or the debt is unknown. */
 export const repaidShare = (l: Pick<Loan, "principal" | "debtLeft">) =>
@@ -75,7 +74,12 @@ function ScheduleChart({ loan }: { loan: Loan }) {
       option={(p) => ({
         grid: { left: 8, right: 8, top: 24, bottom: 8, containLabel: true },
         textStyle: { fontFamily: "Onest", color: p["muted-foreground"] },
-        legend: { top: 0, textStyle: { color: p["muted-foreground"] }, itemWidth: 10, itemHeight: 10 },
+        legend: {
+          top: 0,
+          textStyle: { color: p["muted-foreground"] },
+          itemWidth: 10,
+          itemHeight: 10,
+        },
         tooltip: {
           trigger: "axis",
           backgroundColor: p.card,
@@ -88,13 +92,36 @@ function ScheduleChart({ loan }: { loan: Loan }) {
           axisLabel: { hideOverlap: true },
         },
         yAxis: [
-          { type: "value", axisLabel: { formatter: (v: number) => formatMoneyShort(v) }, splitLine: { lineStyle: { color: p.border } } },
+          {
+            type: "value",
+            axisLabel: { formatter: (v: number) => formatMoneyShort(v) },
+            splitLine: { lineStyle: { color: p.border } },
+          },
           { type: "value", show: false, min: 0 },
         ],
         series: [
-          { name: t.loanPrincipalPart, type: "bar", stack: "pay", data: rows.map((r) => r.principal), itemStyle: { color: alpha(p.primary, 0.85) } },
-          { name: t.loanInterestPart, type: "bar", stack: "pay", data: rows.map((r) => r.interest), itemStyle: { color: p["muted-foreground"] } },
-          { name: t.loanLeftSeries, type: "line", yAxisIndex: 1, data: rows.map((r) => r.left), symbol: "none", lineStyle: { color: p.foreground, width: 2 } },
+          {
+            name: t.loanPrincipalPart,
+            type: "bar",
+            stack: "pay",
+            data: rows.map((r) => r.principal),
+            itemStyle: { color: alpha(p.primary, 0.85) },
+          },
+          {
+            name: t.loanInterestPart,
+            type: "bar",
+            stack: "pay",
+            data: rows.map((r) => r.interest),
+            itemStyle: { color: p["muted-foreground"] },
+          },
+          {
+            name: t.loanLeftSeries,
+            type: "line",
+            yAxisIndex: 1,
+            data: rows.map((r) => r.left),
+            symbol: "none",
+            lineStyle: { color: p.foreground, width: 2 },
+          },
         ],
       })}
     />
@@ -167,7 +194,9 @@ function Penalty({ loan, onEdit }: { loan: Loan; onEdit: () => void }) {
         <dt>{t.loanPenaltyFee}</dt>
         <dd>{loan.lateFee != null ? money(loan.lateFee) : t.loanPenaltyNone}</dd>
         <dt>{t.loanPenaltyRate}</dt>
-        <dd>{loan.lateRateDay != null ? t.loanPenaltyRateValue(loan.lateRateDay) : t.loanPenaltyNone}</dd>
+        <dd>
+          {loan.lateRateDay != null ? t.loanPenaltyRateValue(loan.lateRateDay) : t.loanPenaltyNone}
+        </dd>
       </dl>
       {loan.lateExample != null && (
         <p className="nav-small">{t.loanPenaltyExample(money(loan.lateExample))}</p>
@@ -189,7 +218,9 @@ function Result({ r }: { r: LoanPrepay }) {
       {r.paymentAfter !== r.paymentBefore && (
         <p>{t.loanWhatIfPay2(money(r.paymentBefore), money(r.paymentAfter))}</p>
       )}
-      <p>{r.interestSaved > 0 ? t.loanWhatIfSaved(money(r.interestSaved)) : t.loanWhatIfNoSaving}</p>
+      <p>
+        {r.interestSaved > 0 ? t.loanWhatIfSaved(money(r.interestSaved)) : t.loanWhatIfNoSaving}
+      </p>
     </div>
   );
 }
@@ -260,7 +291,10 @@ export function LoanDialog({
   return (
     <>
       <Dialog open={open && !editing} onOpenChange={(v) => !v && onClose()}>
-        <DialogContent className="navigator nav-dialog nav-loan-dialog" aria-describedby={undefined}>
+        <DialogContent
+          className="navigator nav-dialog nav-loan-dialog"
+          aria-describedby={undefined}
+        >
           <DialogHeader>
             <DialogTitle>{loan ? loan.name : t.loansTitle}</DialogTitle>
             <DialogDescription>
@@ -276,9 +310,7 @@ export function LoanDialog({
                   <>
                     <span className="nav-small">{t.loanLeft}</span>
                     <strong className="nav-large">{money(loan.debtLeft)}</strong>
-                    {loan.debtEstimated && (
-                      <span className="nav-small">{t.loanLeftEstimated}</span>
-                    )}
+                    {loan.debtEstimated && <span className="nav-small">{t.loanLeftEstimated}</span>}
                   </>
                 ) : (
                   <span className="nav-small">{t.loanLeftUnknown}</span>
@@ -313,7 +345,12 @@ export function LoanDialog({
                 <WhatIf loan={loan} />
               </Section>
               <DialogActions>
-                <button type="button" className="nav-secondary" onClick={() => setEditing(true)} disabled={!edit}>
+                <button
+                  type="button"
+                  className="nav-secondary"
+                  onClick={() => setEditing(true)}
+                  disabled={!edit}
+                >
                   {t.loanEdit}
                 </button>
                 <button type="button" className="nav-primary" onClick={onClose}>

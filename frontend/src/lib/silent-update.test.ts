@@ -19,7 +19,8 @@ describe("safe moment for a new version", () => {
   it("is safe only with no dialog, no field in use, nothing typed and no save on its way", () => {
     const calm = { dialogOpen: false, editing: false, typed: false, writing: false };
     expect(safeMoment(calm)).toBe(true);
-    for (const k of Object.keys(calm) as Array<keyof typeof calm>) expect(safeMoment({ ...calm, [k]: true })).toBe(false);
+    for (const k of Object.keys(calm) as Array<keyof typeof calm>)
+      expect(safeMoment({ ...calm, [k]: true })).toBe(false);
   });
   it("reads open dialogs and bottom sheets", () => {
     document.body.innerHTML = '<div role="alertdialog"></div>';
@@ -48,9 +49,13 @@ describe("safe moment for a new version", () => {
     expect(readMoment().writing).toBe(false);
   });
   it("a screen is the page and its view; filters and search stay on the same screen", () => {
-    expect(screenKey("/navigator?tab=transactions&q=ко")).toBe(screenKey("/navigator?tab=transactions&month=2026-11"));
+    expect(screenKey("/navigator?tab=transactions&q=ко")).toBe(
+      screenKey("/navigator?tab=transactions&month=2026-11"),
+    );
     expect(screenKey("/navigator?tab=transactions")).not.toBe(screenKey("/navigator?tab=plan"));
-    expect(screenKey("/navigator?tab=profile&section=general")).not.toBe(screenKey("/navigator?tab=profile&section=security"));
+    expect(screenKey("/navigator?tab=profile&section=general")).not.toBe(
+      screenKey("/navigator?tab=profile&section=security"),
+    );
     expect(screenKey("/navigator")).not.toBe(screenKey("/admin"));
   });
 });

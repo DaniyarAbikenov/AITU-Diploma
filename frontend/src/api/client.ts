@@ -975,7 +975,11 @@ export const api = {
 
 /** The heavy values are calculated when something changes (a write, a new day, the refresh button), not at every
  * opening of a screen or return to the window: they stay as they are until `invalidateQueries`. */
-const KEPT = { staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false } as const;
+const KEPT = {
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const;
 
 export const q = {
   navigator: queryOptions({
@@ -1060,9 +1064,16 @@ export const q = {
   coverage: queryOptions({ queryKey: ["transactions", "coverage"], queryFn: api.coverage }),
   /** Under "transactions": an import or its undo refreshes the list. */
   imports: queryOptions({ queryKey: ["transactions", "imports"], queryFn: api.imports }),
-  importLinks: queryOptions({ queryKey: ["transactions", "importLinks"], queryFn: api.importLinks }),
+  importLinks: queryOptions({
+    queryKey: ["transactions", "importLinks"],
+    queryFn: api.importLinks,
+  }),
   monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd, ...KEPT }),
-  scenarioPresets: queryOptions({ queryKey: ["scenarioPresets"], queryFn: api.scenarioPresets, ...KEPT }),
+  scenarioPresets: queryOptions({
+    queryKey: ["scenarioPresets"],
+    queryFn: api.scenarioPresets,
+    ...KEPT,
+  }),
   balance: (days: number) =>
     queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days), ...KEPT }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights, ...KEPT }),
@@ -1126,7 +1137,11 @@ export const q = {
       queryFn: () => api.planBasis(month),
     }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan, ...KEPT }),
-  savingsStart: queryOptions({ queryKey: ["savingsStart"], queryFn: () => api.savingsStart(), ...KEPT }),
+  savingsStart: queryOptions({
+    queryKey: ["savingsStart"],
+    queryFn: () => api.savingsStart(),
+    ...KEPT,
+  }),
   path: queryOptions({ queryKey: ["path"], queryFn: api.path }),
   explain: (id: string, ref?: string | null, log = false) =>
     queryOptions({

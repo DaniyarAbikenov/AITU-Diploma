@@ -47,7 +47,10 @@ export function ForecastMacroPanel() {
       {on && macro && (
         <p className="nav-small">
           {macro.indexRate != null
-            ? t.applied(String(macro.indexRate).replace(".", ","), macro.cpiMonth?.slice(0, 7) ?? "")
+            ? t.applied(
+                String(macro.indexRate).replace(".", ","),
+                macro.cpiMonth?.slice(0, 7) ?? "",
+              )
             : t.notApplied}
         </p>
       )}

@@ -93,11 +93,19 @@ export function ReserveCard({
                 <FactRows
                   rows={[
                     [t.savings, money(reserve.savings)],
-                    ...(reserve.earmarked ? [[t.earmarked, money(reserve.earmarked)] as [string, string]] : []),
+                    ...(reserve.earmarked
+                      ? [[t.earmarked, money(reserve.earmarked)] as [string, string]]
+                      : []),
                     [t.essential, money(reserve.essentialMonth)],
                   ]}
                 />
-                <p>{t.formula(money((reserve.savings ?? 0) - (reserve.earmarked ?? 0)), money(reserve.essentialMonth), String(d))}</p>
+                <p>
+                  {t.formula(
+                    money((reserve.savings ?? 0) - (reserve.earmarked ?? 0)),
+                    money(reserve.essentialMonth),
+                    String(d),
+                  )}
+                </p>
               </>
             )}
             <p className="nav-small">{t.notIncluded}</p>

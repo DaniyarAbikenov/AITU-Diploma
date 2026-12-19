@@ -118,8 +118,12 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
           <span>
             {survival ? f.lastsHow : f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}
           </span>
-          {chance !== null && <span className="nv-hero-chance"> · {f.chanceLine(`${chance}%`)}</span>}
-          {lateSum !== null && <span className="nv-hero-chance"> · {f.lateLine(money(lateSum))}</span>}
+          {chance !== null && (
+            <span className="nv-hero-chance"> · {f.chanceLine(`${chance}%`)}</span>
+          )}
+          {lateSum !== null && (
+            <span className="nv-hero-chance"> · {f.lateLine(money(lateSum))}</span>
+          )}
         </>
       }
       tiles={

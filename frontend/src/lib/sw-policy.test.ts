@@ -4,7 +4,11 @@ import { isServerPath, routeOf, staleCaches, storable } from "../../sw/policy.js
 const ORIGIN = "https://navigator.example";
 const req = (
   path: string,
-  { method = "GET", mode = "cors", auth = false }: { method?: string; mode?: string; auth?: boolean } = {},
+  {
+    method = "GET",
+    mode = "cors",
+    auth = false,
+  }: { method?: string; mode?: string; auth?: boolean } = {},
 ) => ({
   url: path.startsWith("http") ? path : ORIGIN + path,
   method,
@@ -49,8 +53,12 @@ describe("service worker: what is kept and what is not touched", () => {
     expect(routeOf(req("/navigator", { method: "PUT", mode: "navigate" }), ORIGIN)).toBeNull();
   });
   it("only POST /share-target of our own origin is a shared file", () => {
-    expect(routeOf(req("/share-target", { method: "POST", mode: "navigate" }), ORIGIN)).toBe("share");
-    expect(routeOf(req("https://other.example/share-target", { method: "POST" }), ORIGIN)).toBeNull();
+    expect(routeOf(req("/share-target", { method: "POST", mode: "navigate" }), ORIGIN)).toBe(
+      "share",
+    );
+    expect(
+      routeOf(req("https://other.example/share-target", { method: "POST" }), ORIGIN),
+    ).toBeNull();
   });
   it("stores only complete answers of our own server", () => {
     expect(storable({ status: 200, type: "basic" })).toBe(true);
@@ -63,7 +71,13 @@ describe("service worker: what is kept and what is not touched", () => {
   it("removes our caches of other versions and nothing else", () => {
     expect(
       staleCaches(
-        ["navigator-shell-1", "navigator-assets-1", "navigator-shell-2", "navigator-assets-2", "other"],
+        [
+          "navigator-shell-1",
+          "navigator-assets-1",
+          "navigator-shell-2",
+          "navigator-assets-2",
+          "other",
+        ],
         ["navigator-shell-2", "navigator-assets-2"],
       ),
     ).toEqual(["navigator-shell-1", "navigator-assets-1"]);

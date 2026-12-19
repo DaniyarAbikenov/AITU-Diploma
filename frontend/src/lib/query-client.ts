@@ -15,7 +15,16 @@ export function createQueryClient() {
     // the heavy values stay as they are until something changes (api/client.ts, KEPT): any saved change asks for them again
     mutationCache: new MutationCache({
       onSuccess: () => {
-        for (const key of ["moneyPlan", "balance", "monthEnd", "resilience", "insights", "smart", "obligations", "savingsStart"])
+        for (const key of [
+          "moneyPlan",
+          "balance",
+          "monthEnd",
+          "resilience",
+          "insights",
+          "smart",
+          "obligations",
+          "savingsStart",
+        ])
           void client.invalidateQueries({ queryKey: [key] });
       },
     }),

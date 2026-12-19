@@ -48,7 +48,12 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
   if (plan.isPending || basis.isPending || operations.isPending || totalsQ.isPending)
     return (
       <Panel>
-        <div className="nv-skel-stack" aria-busy="true" role="status" aria-label={ru.common.loading}>
+        <div
+          className="nv-skel-stack"
+          aria-busy="true"
+          role="status"
+          aria-label={ru.common.loading}
+        >
           <Skel h={132} />
           <Skel h={72} />
           <Skel h={72} />

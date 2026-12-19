@@ -6,9 +6,12 @@ const load = async () => {
   return import("./auth");
 };
 const answer = (status: number, body: unknown = {}) =>
-  Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+  Promise.resolve(
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }),
+  );
 const me = { id: "7", email: "a@b.kz", name: "Имя", city: "Алматы", currency: "KZT" };
-const calls = () => vi.mocked(fetch).mock.calls.map(([url, init]) => [String(url), init ?? {}] as const);
+const calls = () =>
+  vi.mocked(fetch).mock.calls.map(([url, init]) => [String(url), init ?? {}] as const);
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_MODE", "real");
@@ -23,7 +26,9 @@ afterEach(() => {
 
 describe("sign-in by cookie", () => {
   it("keeps no token, only who signed in and the CSRF token", async () => {
-    vi.mocked(fetch).mockReturnValueOnce(answer(200, { token: null, csrf: "c1", user: me, onboarded: true }));
+    vi.mocked(fetch).mockReturnValueOnce(
+      answer(200, { token: null, csrf: "c1", user: me, onboarded: true }),
+    );
     const auth = await load();
     await auth.signIn("a@b.kz", "pw");
     const [url, init] = calls()[0];
@@ -53,7 +58,10 @@ describe("sign-in by cookie", () => {
   });
 
   it("a tab signed in before the cookie moves its token into the cookie once", async () => {
-    sessionStorage.setItem("fs_session", JSON.stringify({ token: "old-jwt", user: me, onboarded: true }));
+    sessionStorage.setItem(
+      "fs_session",
+      JSON.stringify({ token: "old-jwt", user: me, onboarded: true }),
+    );
     vi.mocked(fetch)
       .mockReturnValueOnce(answer(200, { csrf: "c3" }))
       .mockReturnValueOnce(answer(200, { csrf: "c3", user: me, onboarded: true }));
@@ -77,7 +85,10 @@ describe("sign-in by cookie", () => {
   });
 
   it("an administrator in someone's account goes back through the server", async () => {
-    sessionStorage.setItem("fs_session", JSON.stringify({ csrf: "c5", user: me, onboarded: true, back: true }));
+    sessionStorage.setItem(
+      "fs_session",
+      JSON.stringify({ csrf: "c5", user: me, onboarded: true, back: true }),
+    );
     const admin = { ...me, id: "1", role: "admin" };
     vi.mocked(fetch).mockReturnValueOnce(answer(200, { csrf: "c6", user: admin, onboarded: true }));
     const auth = await load();
@@ -105,9 +116,17 @@ describe("sign-in by cookie", () => {
 });
 
 describe("a tab whose session another tab replaced", () => {
-  const stale = () => answer(403, { status: 403, detail: "Страница устарела: обновите её и повторите", code: "csrf" });
+  const stale = () =>
+    answer(403, {
+      status: 403,
+      detail: "Страница устарела: обновите её и повторите",
+      code: "csrf",
+    });
   const start = async () => {
-    sessionStorage.setItem("fs_session", JSON.stringify({ csrf: "old", user: me, onboarded: true }));
+    sessionStorage.setItem(
+      "fs_session",
+      JSON.stringify({ csrf: "old", user: me, onboarded: true }),
+    );
     vi.resetModules();
     const { http } = await import("@/api/client");
     return { http, auth: await import("./auth") };
@@ -131,7 +150,9 @@ describe("a tab whose session another tab replaced", () => {
   it("someone else signed in: nothing is repeated and the tab keeps its own session", async () => {
     vi.mocked(fetch)
       .mockReturnValueOnce(stale())
-      .mockReturnValueOnce(answer(200, { csrf: "theirs", user: { ...me, id: "8" }, onboarded: true }));
+      .mockReturnValueOnce(
+        answer(200, { csrf: "theirs", user: { ...me, id: "8" }, onboarded: true }),
+      );
     const { http, auth } = await start();
     await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({
       status: 403,
@@ -147,14 +168,18 @@ describe("a tab whose session another tab replaced", () => {
       .mockReturnValueOnce(answer(200, { csrf: "new", user: me, onboarded: true }))
       .mockReturnValueOnce(stale());
     const { http } = await start();
-    await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({ status: 403 });
+    await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({
+      status: 403,
+    });
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
   it("another 403 does not ask for the session", async () => {
     vi.mocked(fetch).mockReturnValueOnce(answer(403, { detail: "Нет доступа" }));
     const { http, auth } = await start();
-    await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({ status: 403 });
+    await expect(http("/me", { method: "PATCH", body: "{}" })).rejects.toMatchObject({
+      status: 403,
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(auth.getSession()?.csrf).toBe("old");
   });

@@ -41,7 +41,9 @@ describe("MerchantDefaultsTab", () => {
 
   it("sets the chosen category and can keep the default", async () => {
     vi.spyOn(adminApi, "merchantDefaults").mockResolvedValue([row]);
-    const decide = vi.spyOn(adminApi, "decideMerchant").mockResolvedValue({ ...row, decision: "keep" });
+    const decide = vi
+      .spyOn(adminApi, "decideMerchant")
+      .mockResolvedValue({ ...row, decision: "keep" });
     show();
     await screen.findByText("coffee lab");
     fireEvent.click(screen.getByRole("button", { name: "Сделать по умолчанию" }));

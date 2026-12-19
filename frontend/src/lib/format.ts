@@ -12,10 +12,16 @@ export function groupDigits(n: number): string {
 }
 
 /** formatMoney(1080000) -> "1 080 000 ₸"; withCode adds the ISO code for tables. */
-export function formatMoney(amount: number, currency: Currency = "KZT", opts: { withCode?: boolean; signed?: boolean } = {}): string {
+export function formatMoney(
+  amount: number,
+  currency: Currency = "KZT",
+  opts: { withCode?: boolean; signed?: boolean } = {},
+): string {
   const base = groupDigits(amount);
   const signed = opts.signed && amount > 0 ? "+" + base : base;
-  return opts.withCode ? `${signed} ${SYMBOL[currency]} ${currency}` : `${signed} ${SYMBOL[currency]}`;
+  return opts.withCode
+    ? `${signed} ${SYMBOL[currency]} ${currency}`
+    : `${signed} ${SYMBOL[currency]}`;
 }
 
 /** Compact: 1 080 000 -> "1,08 млн ₸", 45 000 -> "45 тыс ₸". */
@@ -32,9 +38,48 @@ export function formatPercent(v: number, digits = 0, signed = false): string {
   return (signed && v > 0 ? "+" : "") + s + "%";
 }
 
-const MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
-const MONTHS_NOM = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
-const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const MONTHS_GEN = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
+];
+const MONTHS_NOM = [
+  "январь",
+  "февраль",
+  "март",
+  "апрель",
+  "май",
+  "июнь",
+  "июль",
+  "август",
+  "сентябрь",
+  "октябрь",
+  "ноябрь",
+  "декабрь",
+];
+const MONTHS_SHORT = [
+  "янв",
+  "фев",
+  "мар",
+  "апр",
+  "май",
+  "июн",
+  "июл",
+  "авг",
+  "сен",
+  "окт",
+  "ноя",
+  "дек",
+];
 
 /** "2026-10-31" -> "31 октября" */
 export function formatDate(iso: string, withYear = false): string {

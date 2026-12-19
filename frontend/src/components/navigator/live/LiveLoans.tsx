@@ -33,7 +33,12 @@ function CertificateLine({ loan }: { loan: Loan }) {
 function LoanCard({ loan, onOpen }: { loan: Loan; onOpen: () => void }) {
   const share = repaidShare(loan);
   return (
-    <button type="button" className="nav-loan-card" id={anchorId(`loan-${loan.id}`)} onClick={onOpen}>
+    <button
+      type="button"
+      className="nav-loan-card"
+      id={anchorId(`loan-${loan.id}`)}
+      onClick={onOpen}
+    >
       <span className="nav-loan-head">
         <strong>{loan.name}</strong>
         <span className="nav-small">{t.loanKind[loan.kind]}</span>

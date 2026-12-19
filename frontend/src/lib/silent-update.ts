@@ -33,7 +33,8 @@ export type Moment = {
   writing: boolean;
 };
 
-export const safeMoment = (m: Moment): boolean => !m.dialogOpen && !m.editing && !m.typed && !m.writing;
+export const safeMoment = (m: Moment): boolean =>
+  !m.dialogOpen && !m.editing && !m.typed && !m.writing;
 
 const DIALOGS = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog[open]';
 
@@ -44,7 +45,17 @@ function editable(el: Element | null): boolean {
   if (tag === "TEXTAREA" || tag === "SELECT") return true;
   if (tag !== "INPUT") return false;
   const type = (el as HTMLInputElement).type;
-  return !["button", "submit", "reset", "checkbox", "radio", "range", "color", "image", "hidden"].includes(type);
+  return ![
+    "button",
+    "submit",
+    "reset",
+    "checkbox",
+    "radio",
+    "range",
+    "color",
+    "image",
+    "hidden",
+  ].includes(type);
 }
 
 export function readMoment(doc: Document = document): Moment {

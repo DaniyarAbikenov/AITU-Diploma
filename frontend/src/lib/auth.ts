@@ -94,11 +94,15 @@ export function refreshCsrf(): Promise<"same" | "other" | "none"> {
   if (refreshing) return refreshing;
   const asked = (async () => {
     try {
-      const res = await fetch(BASE + "/auth/session", { credentials: "include", cache: "no-store" });
+      const res = await fetch(BASE + "/auth/session", {
+        credentials: "include",
+        cache: "no-store",
+      });
       if (!res.ok) return "none" as const;
       const fresh = toSession(await res.json());
       const mine = read();
-      if (!mine || fresh.user.id !== mine.user.id || !!fresh.back !== !!mine.back) return "other" as const;
+      if (!mine || fresh.user.id !== mine.user.id || !!fresh.back !== !!mine.back)
+        return "other" as const;
       write({ ...mine, ...fresh, user: { ...mine.user, ...fresh.user } });
       return "same" as const;
     } catch {
@@ -118,7 +122,11 @@ export const csrfHeader = (): Record<string, string> => {
   return t ? { "X-CSRF-Token": t } : {};
 };
 
-async function authCall(path: string, payload: unknown, headers: Record<string, string> = {}): Promise<Session> {
+async function authCall(
+  path: string,
+  payload: unknown,
+  headers: Record<string, string> = {},
+): Promise<Session> {
   const res = await fetch(BASE + path, {
     method: "POST",
     credentials: "include",
@@ -138,7 +146,12 @@ export async function signIn(email: string, password = "", name = "Айгери�
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: true });
 }
-export async function register(email: string, name: string, password = "", opts: { consent?: boolean } = {}) {
+export async function register(
+  email: string,
+  name: string,
+  password = "",
+  opts: { consent?: boolean } = {},
+) {
   if (REAL) {
     write(await authCall("/auth/register", { email, name, password, consent: !!opts.consent }));
     return;
@@ -179,14 +192,18 @@ export async function signOut() {
   const headers = csrfHeader();
   write(null);
   if (REAL && s) {
-    await fetch(BASE + "/auth/logout", { method: "POST", credentials: "include", headers, keepalive: true }).catch(
-      () => undefined,
-    );
+    await fetch(BASE + "/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers,
+      keepalive: true,
+    }).catch(() => undefined);
   }
 }
 /** The server no longer accepts the session. */
 export const dropSession = () => {
-  if (read()?.back) void returnToAdmin(); // the 30 minutes are over
+  if (read()?.back)
+    void returnToAdmin(); // the 30 minutes are over
   else write(null);
 };
 export async function changePassword(current: string, next: string) {

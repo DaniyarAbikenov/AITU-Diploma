@@ -376,7 +376,8 @@ function Own({
 /** Published labour-market numbers beside the "loss of income" idea: a reference, with period and source. */
 function LaborReference() {
   const presets = useQuery(q.scenarioPresets);
-  const rows = presets.data?.find((p) => p.shocks.some((s) => s.type === "jobloss"))?.reference ?? [];
+  const rows =
+    presets.data?.find((p) => p.shocks.some((s) => s.type === "jobloss"))?.reference ?? [];
   if (!rows.length) return null;
   const l = t.labor;
   return (

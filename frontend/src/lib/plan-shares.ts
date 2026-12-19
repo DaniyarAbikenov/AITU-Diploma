@@ -15,8 +15,10 @@ const withParts = (rows: Omit<Share, "part">[]): Share[] => {
 export const obligationMonth = (o: Obligation) =>
   o.rule ? (o.rule.amountThisMonth ?? 0) : inTenge(o, o.amount);
 
-const live = (month: string, o: { rejected?: boolean; endsAt?: string | null; startsAt?: string | null }) =>
-  !o.rejected && (!o.endsAt || o.endsAt >= month) && (!o.startsAt || o.startsAt <= month);
+const live = (
+  month: string,
+  o: { rejected?: boolean; endsAt?: string | null; startsAt?: string | null },
+) => !o.rejected && (!o.endsAt || o.endsAt >= month) && (!o.startsAt || o.startsAt <= month);
 
 /** The mandatory payments of the month by kind (rent, credit, ...). Proposals nobody confirmed yet are not counted. */
 export function obligationShares(

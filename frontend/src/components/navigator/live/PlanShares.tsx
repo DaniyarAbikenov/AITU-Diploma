@@ -6,14 +6,19 @@ import { todayIn } from "@/lib/safe-to-spend";
 import { money } from "../model";
 
 const SHADES = [1, 0.75, 0.55, 0.4, 0.28, 0.2, 0.14];
-const shade = (p: Record<string, string>, i: number) => alpha(p.primary, SHADES[Math.min(i, SHADES.length - 1)]);
+const shade = (p: Record<string, string>, i: number) =>
+  alpha(p.primary, SHADES[Math.min(i, SHADES.length - 1)]);
 
 function List({ rows, sign }: { rows: Share[]; sign: string }) {
   return (
     <ul className="nv-shares-list">
       {rows.map((r, i) => (
         <li key={r.key}>
-          <i style={{ background: `color-mix(in oklch, var(--primary) ${Math.round(SHADES[Math.min(i, SHADES.length - 1)] * 100)}%, transparent)` }} />
+          <i
+            style={{
+              background: `color-mix(in oklch, var(--primary) ${Math.round(SHADES[Math.min(i, SHADES.length - 1)] * 100)}%, transparent)`,
+            }}
+          />
           <span>{r.label}</span>
           <strong>
             {sign}
@@ -45,12 +50,24 @@ export function ObligationShares({ obligations }: { obligations: Obligation[] })
               center: ["50%", "50%"],
               label: { show: false },
               itemStyle: { borderColor: p.card, borderWidth: 2 },
-              data: rows.map((r, i) => ({ name: r.label, value: r.amount, itemStyle: { color: shade(p, i) } })),
+              data: rows.map((r, i) => ({
+                name: r.label,
+                value: r.amount,
+                itemStyle: { color: shade(p, i) },
+              })),
             },
           ],
           graphic: {
-            type: "text", left: "center", top: "middle",
-            style: { text: `${money(Math.round(total))}\nв месяц`, textAlign: "center", fill: p.foreground, fontSize: 15, lineHeight: 20 },
+            type: "text",
+            left: "center",
+            top: "middle",
+            style: {
+              text: `${money(Math.round(total))}\nв месяц`,
+              textAlign: "center",
+              fill: p.foreground,
+              fontSize: 15,
+              lineHeight: 20,
+            },
           },
         })}
       />

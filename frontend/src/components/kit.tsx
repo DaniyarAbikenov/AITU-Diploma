@@ -13,7 +13,12 @@ export function EstimateNote({ asOf }: { asOf: string }) {
 
 export function Loading({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn("nv-skel-stack", className)} aria-busy="true" role="status" aria-label="Загрузка">
+    <div
+      className={cn("nv-skel-stack", className)}
+      aria-busy="true"
+      role="status"
+      aria-label="Загрузка"
+    >
       {Array.from({ length: rows }, (_, i) => (
         <span key={i} className="nv-skel" aria-hidden style={{ height: 56 }} />
       ))}

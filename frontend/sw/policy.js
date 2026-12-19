@@ -18,7 +18,8 @@ export const ASSETS_MAX = 150;
 export const CACHE_PREFIX = "navigator-";
 
 /** /assets/index-B4x9_kQz.js: a built file with a content hash in its name, never changed under the same name. */
-const HASHED_ASSET = /^\/assets\/[^/]*[-.][A-Za-z0-9_-]{8,}\.(?:js|mjs|css|woff2?|png|svg|jpe?g|webp|avif|ico)$/;
+const HASHED_ASSET =
+  /^\/assets\/[^/]*[-.][A-Za-z0-9_-]{8,}\.(?:js|mjs|css|woff2?|png|svg|jpe?g|webp|avif|ico)$/;
 
 /** Addresses the worker leaves to the browser whatever the request is: the API, the health check. */
 export function isServerPath(pathname) {

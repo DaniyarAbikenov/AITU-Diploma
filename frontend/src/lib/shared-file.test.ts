@@ -30,13 +30,24 @@ const pdf = (at = NOW) => ({
 describe("a statement shared from another app: what the worker takes", () => {
   it("takes a PDF up to 10 MB", () => {
     expect(shareProblem({ name: "Выписка.PDF", type: "", size: 1000 }, PDF)).toBeNull();
-    expect(shareProblem({ name: "x", type: "application/pdf", size: SHARE_MAX_BYTES }, PDF)).toBeNull();
+    expect(
+      shareProblem({ name: "x", type: "application/pdf", size: SHARE_MAX_BYTES }, PDF),
+    ).toBeNull();
   });
   it("refuses another type, a file named .pdf that is not one, a big or an empty file", () => {
-    expect(shareProblem({ name: "list.csv", type: "text/csv", size: 10 }, [0x61, 0x2c, 0x62, 0x0a, 0x31])).toBe("type");
-    expect(shareProblem({ name: "fake.pdf", type: "application/pdf", size: 10 }, [0x50, 0x4b, 3, 4, 0])).toBe("type");
+    expect(
+      shareProblem(
+        { name: "list.csv", type: "text/csv", size: 10 },
+        [0x61, 0x2c, 0x62, 0x0a, 0x31],
+      ),
+    ).toBe("type");
+    expect(
+      shareProblem({ name: "fake.pdf", type: "application/pdf", size: 10 }, [0x50, 0x4b, 3, 4, 0]),
+    ).toBe("type");
     expect(shareProblem({ name: "photo.jpg", type: "image/jpeg", size: 10 }, PDF)).toBe("type");
-    expect(shareProblem({ name: "big.pdf", type: "application/pdf", size: SHARE_MAX_BYTES + 1 }, PDF)).toBe("size");
+    expect(
+      shareProblem({ name: "big.pdf", type: "application/pdf", size: SHARE_MAX_BYTES + 1 }, PDF),
+    ).toBe("size");
     expect(shareProblem({ name: "empty.pdf", type: "application/pdf", size: 0 }, PDF)).toBe("none");
     expect(shareProblem(null)).toBe("none");
     expect(shareProblem("text")).toBe("none");

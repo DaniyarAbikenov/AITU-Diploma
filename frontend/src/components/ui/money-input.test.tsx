@@ -21,7 +21,12 @@ function Form({ onSubmit }: { onSubmit: (v: FormDataEntryValue | null) => void }
 }
 
 const type = (box: HTMLElement, value: string, caret?: number) =>
-  fireEvent.change(box, { target: { value, ...(caret === undefined ? {} : { selectionStart: caret, selectionEnd: caret }) } });
+  fireEvent.change(box, {
+    target: {
+      value,
+      ...(caret === undefined ? {} : { selectionStart: caret, selectionEnd: caret }),
+    },
+  });
 
 describe("MoneyInput", () => {
   it("shows the default grouped and submits the plain number", () => {

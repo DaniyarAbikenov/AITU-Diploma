@@ -1,6 +1,17 @@
 import { offMonths } from "@/lib/season";
 import { useState } from "react";
-import { History, Landmark, Link2, Pencil, Plus, Receipt, Trash2, Undo2, X, Ban } from "lucide-react";
+import {
+  History,
+  Landmark,
+  Link2,
+  Pencil,
+  Plus,
+  Receipt,
+  Trash2,
+  Undo2,
+  X,
+  Ban,
+} from "lucide-react";
 import { api } from "@/api/client";
 import type { Account, Decision, IncomeSource, Obligation, PlannedPayment } from "@/api/types";
 import { ru } from "@/i18n/ru";
