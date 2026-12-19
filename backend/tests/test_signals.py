@@ -513,9 +513,10 @@ def test_a011_money_on_a_deposit_not_tied_to_the_payment_it_may_be_for(we):
 
 
 def test_a020_rate_against_inflation(w):
-    from app.models import MacroSeries
+    from app.models import MacroSeries, SystemVariable
     from app.services import sysvars
 
+    w.db.query(SystemVariable).filter(SystemVariable.key.like("rate.%")).delete()  # left by other tests of the worker
     assert w.sig("A020").ready is False  # no rate, no inflation
     sysvars.put(w.db, "rate.decisions", [{"on": "2026-09-01", "rate": 16.5}], None, category="other", title_ru="t")
     sysvars.put(w.db, "rate.checked", T.isoformat(), None, category="other", title_ru="t")
