@@ -290,3 +290,21 @@ def test_saved_needs_yesterdays_operations_and_ignores_savings(client, h):
     client.post(f"{API}/income-sources", headers=h, json={"name": "Зарплата", "amount": 400_000, "dayOfMonth": 5})
     top = acc(client, h, balance=2_000_000, on="2026-10-19")
     assert top and done(sync(client, h))["saved"] == 2
+
+
+def test_unchanged_data_does_not_build_a_snapshot_again_and_a_change_does(client, h, monkeypatch):
+    from app.services import path as path_svc
+
+    builds = []
+    real = path_svc.Snapshot
+    monkeypatch.setattr(path_svc, "Snapshot", lambda *a, **k: builds.append(1) or real(*a, **k))
+    sync(client, h)
+    assert len(builds) == 1
+    again = sync(client, h)
+    ev = client.post(f"{API}/path/event", headers=h, json={"type": "visit"})
+    assert ev.status_code == 200
+    assert len(builds) == 1 and again["new"] == []  # the check is skipped, the visit is paid without a snapshot
+    assert [a["id"] for a in ev.json()["newActions"]] == ["visit"]
+    acc(client, h)  # a change of the person's data
+    p = sync(client, h)
+    assert len(builds) == 2 and status(p)["accounts"] == "done"

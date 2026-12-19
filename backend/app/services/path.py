@@ -8,12 +8,14 @@ data (an account removed, a balance gone stale) does not take XP away, there are
 Daily actions work the same way with a day in the key (`act:<id>:<date>`): each pays once a day, all of them together
 not more than CAP_XP a day. Only «visit» is taken on the client's word; the rest are read from the user's data.
 """
+import threading
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import distinct, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core import respcache
 from app.core.config import as_of, today_in
 from app.insights.snapshot import Snapshot
 from app.models import (AccountCheckpoint, AuditLog, GoalContribution, ImportBatch, ProgressAward, Transaction,
@@ -216,9 +218,53 @@ def _pay(db: Session, u: User, awards: dict[str, ProgressAward], key: str, xp: i
     return True
 
 
+# What the last full check of a person saw: (their day, data generation). While neither moved, the stations and the
+# actions read from data cannot have changed, so the check (which builds a whole Snapshot, seconds on a big account)
+# is skipped. The overview asks twice on every open (sync and event), and only «visit» comes from the client.
+_checked: dict[int, tuple[date, tuple[int, int]]] = {}
+_locks: dict[int, threading.Lock] = {}
+
+
+def _unchanged(u: User, day: date, gen: tuple[int, int]) -> bool:
+    return _checked.get(u.id) == (day, gen)
+
+
+def _empty(db: Session, u: User, awards: dict[str, ProgressAward] | None = None) -> dict:
+    out = state(db, u, awards)
+    out["new"], out["newActions"], out["levelUp"] = [], [], False
+    return out
+
+
+def _visit_only(db: Session, u: User, day: date) -> dict:
+    """Only «the overview was opened»: no data to read, so no Snapshot."""
+    awards = awards_of(db, u)
+    key = _action_key("visit", day)
+    done: list[dict] = []
+    if key not in awards:
+        paid = sum(x.xp for k, x in awards.items() if k.startswith("act:") and x.awarded_on == day)
+        xp = min(1, max(0, CAP_XP - paid))
+        if _pay(db, u, awards, key, xp, day):
+            done.append({"id": "visit", "label": "Заглянули", "xp": xp})
+            db.commit()
+    out = _empty(db, u, awards)
+    out["newActions"] = done
+    return out
+
+
 def sync(db: Session, u: User, visit: bool = False) -> dict:
     """Pays for every station and every action of today that is met and was not paid yet. Safe to call as often as
     you like. `visit`: the user opened the overview."""
+    day = as_of(u)
+    with _locks.setdefault(u.id, threading.Lock()):  # the second of two parallel asks waits and then finds nothing to do
+        gen = respcache.generation(u.id)
+        if _unchanged(u, day, gen):
+            return _visit_only(db, u, day) if visit else _empty(db, u)
+        out = _full(db, u, visit)
+        _checked[u.id] = (day, gen)
+        return out
+
+
+def _full(db: Session, u: User, visit: bool) -> dict:
     awards = awards_of(db, u)
     before_level = level_of(sum(a.xp for a in awards.values()))[0]
     snap = Snapshot(db, u)
