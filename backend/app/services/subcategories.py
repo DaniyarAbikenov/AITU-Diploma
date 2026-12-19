@@ -287,6 +287,12 @@ def facts(db: Session, user: User, ops: list[Spent], subs: list[Item]) -> list[K
     return out
 
 
+def of_operations(db: Session, user: User, category: str, rows: list[Transaction]) -> dict[int, str | None]:
+    """The known subcategory of each operation (mark, place or catalogue); None where only an estimate could tell."""
+    ops = [Spent(t.id, 0, t.merchant or "", stamp(t), t.category_id) for t in rows]
+    return {o.tx_id: k.fact for o, k in zip(ops, facts(db, user, ops, items(db, user, category)))}
+
+
 def answers(db: Session, user: User, category: str) -> dict[str, SubcategoryAnswer]:
     return {a.sub_id: a for a in db.scalars(select(SubcategoryAnswer).where(
         SubcategoryAnswer.user_id == user.id, SubcategoryAnswer.category_key == category))}

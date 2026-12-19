@@ -265,7 +265,7 @@ export function filterTransactions(f: TxQuery): Transaction[] {
   const bankOf = (id: string) => accounts.find((a) => a.id === id)?.bank;
   return db.transactions
     .filter((t) => (!f.from || t.date >= f.from) && (!f.to || t.date <= f.to) && (!f.account || t.accountId === f.account)
-      && (!f.bank || bankOf(t.accountId ?? "") === f.bank) && (!f.unassigned || t.accountId === null) && (!f.q || t.merchant.toLowerCase().includes(f.q.toLowerCase())))
+      && (!f.bank || bankOf(t.accountId ?? "") === f.bank) && (!f.unassigned || t.accountId === null) && (!f.category || t.categoryId === f.category) && (!f.q || t.merchant.toLowerCase().includes(f.q.toLowerCase())))
     .map((t) => ({ ...t, kind: t.kind ?? autoKind(t), kindSource: t.kindSource ?? "auto" }));
 }
 export function setTxKind(id: string, kind: TxKind | null, saveRule: boolean): Transaction {

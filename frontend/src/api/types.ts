@@ -278,6 +278,8 @@ export interface TxQuery {
   bank?: string;
   q?: string;
   unassigned?: boolean;
+  category?: string;
+  /** with `category` only; "none" = operations whose subcategory is not known */ subcategory?: string;
 }
 /** What is tied to an account: shown before it is deleted. */
 export interface AccountUsage {

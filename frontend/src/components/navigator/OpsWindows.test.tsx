@@ -188,3 +188,18 @@ describe("operations: the month, the categories window and the import window (mo
     ).toBe(true);
   });
 });
+
+describe("operations: the filter by category and subcategory", () => {
+  it("keeps the choice in the address and offers subcategories of the chosen category", async () => {
+    await open("/navigator?tab=transactions&mode=live&month=all&category=cafe");
+    const history = await screen.findByRole("dialog", { name: /История операций/ });
+    const category = within(history).getByRole("combobox", { name: "Категория" });
+    const sub = await within(history).findByRole("combobox", { name: "Подкатегория" });
+    choose(sub, "cafe.coffee");
+    expect(params().get("subcategory")).toBe("cafe.coffee");
+    choose(category, "");
+    expect(params().get("category")).toBeNull();
+    expect(params().get("subcategory")).toBeNull();
+    expect(within(history).queryByRole("combobox", { name: "Подкатегория" })).toBeNull();
+  });
+});

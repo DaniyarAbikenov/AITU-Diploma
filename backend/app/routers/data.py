@@ -414,6 +414,7 @@ def transaction_totals(date_from: date | None = None, date_to: date | None = Non
 
 @router.get("/transactions", response_model=list[TransactionOut])
 def transactions(date_from: date | None = None, date_to: date | None = None, category: str | None = None,
+                 subcategory: str | None = Query(default=None, max_length=60),
                  account: PathId | None = None, unassigned: bool = False, bank: str | None = None, q: str | None = Query(default=None, max_length=200),
                  limit: int = Query(default=5000, ge=1, le=10000),
                  offset: int = Query(default=0, ge=0, le=10**9), u: User = Depends(current_user), db: Session = Depends(get_db)):
@@ -431,9 +432,17 @@ def transactions(date_from: date | None = None, date_to: date | None = None, cat
     if unassigned:  # operations whose account was deleted
         stmt = stmt.where(Transaction.account_id.is_(None))
     stmt = stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc())
-    if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
-        key = matching.search_key(q)
-        rows = [t for t in db.scalars(stmt) if matching.matches(key, matching.normalize(t.merchant))][offset:offset + limit]
+    if subcategory and not category:
+        raise ApiError(422, "Подкатегория выбирается вместе с категорией")
+    if q or subcategory:  # both are decided in Python, so the page is cut after them
+        found = list(db.scalars(stmt))
+        if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
+            key = matching.search_key(q)
+            found = [t for t in found if matching.matches(key, matching.normalize(t.merchant))]
+        if subcategory:  # "none" = the operations of the category whose subcategory is not known
+            known = subcategories.of_operations(db, u, category, found)
+            found = [t for t in found if known[t.id] == (None if subcategory == "none" else subcategory)]
+        rows = found[offset:offset + limit]
     else:
         rows = list(db.scalars(stmt.limit(limit).offset(offset)))
     links = _linked(db, u.id)

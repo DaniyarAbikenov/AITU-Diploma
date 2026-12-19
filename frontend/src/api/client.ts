@@ -178,6 +178,8 @@ export const api = {
     if (f.bank) p.set("bank", f.bank);
     if (f.unassigned) p.set("unassigned", "true");
     if (f.q) p.set("q", f.q);
+    if (f.category) p.set("category", f.category);
+    if (f.subcategory) p.set("subcategory", f.subcategory);
     return call<T.Transaction[]>("/transactions?" + p, () => m.filterTransactions(f));
   },
   transactionTotals: (f: T.TxQuery) => {
