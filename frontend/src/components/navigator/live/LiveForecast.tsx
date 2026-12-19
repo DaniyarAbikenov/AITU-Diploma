@@ -7,6 +7,7 @@ import { initialPace, summaryText, type Pace } from "@/lib/plan-summary";
 import { Chart, FanChart } from "@/components/charts";
 import { EstimateNote } from "@/components/kit";
 import { ru } from "@/i18n/ru";
+import { useFeature } from "@/lib/features";
 import { formatPercent } from "@/lib/format";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { money } from "../model";
@@ -22,6 +23,7 @@ const pill = (s: string) => (s === "ok" ? "ok" : s === "warn" ? "warn" : "off");
 /** Forecast and decisions: the summary in words, the balance fan with the day it goes below zero, risk days, and «Сравнить два варианта». */
 export function LiveForecast({ snap, go, today, incomes }: LiveProps) {
   const ready = snap.usable.length > 0;
+  const comparing = useFeature("compare");
   if (!ready)
     return (
       <Panel title={t.title}>
@@ -36,7 +38,7 @@ export function LiveForecast({ snap, go, today, incomes }: LiveProps) {
   return (
     <>
       <Balance />
-      <Compare today={today} incomes={incomes} />
+      {comparing && <Compare today={today} incomes={incomes} />}
       <Resilience />
     </>
   );

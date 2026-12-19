@@ -18,8 +18,9 @@ from app.routers.money_plan import money_plan
 from app.schemas import AssistantAnswerOut, AssistantAskIn, AssistantOut, AssistantQuestionOut
 from app.services import assistant as svc
 from app.services import categories, challenge, decisions, subcategories
+from app.services.features import gate
 
-router = APIRouter(tags=["assistant"])
+router = APIRouter(tags=["assistant"], dependencies=[Depends(gate("assistant"))])
 money, day = svc.money, svc.day
 
 

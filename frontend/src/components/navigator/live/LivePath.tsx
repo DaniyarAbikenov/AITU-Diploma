@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, q } from "@/api/client";
 import { Loading } from "@/components/kit";
 import { ru } from "@/i18n/ru";
+import { useFeature } from "@/lib/features";
 import { readAnimations, saveAnimations } from "@/lib/navigator-effects";
 import { type Go, type Tab } from "../model";
 import { PathScreen, type PathTask } from "../screens/PathScreen";
@@ -34,6 +35,7 @@ export function LivePath({ go }: { go: Go }) {
   const qc = useQueryClient(),
     path = useQuery(q.path),
     plan = useQuery(q.moneyPlan),
+    challenge = useFeature("challenge"),
     [animations, setAnimations] = useState(readAnimations),
     hide = useMutation({
       mutationFn: (hidden: boolean) => api.setCompanionHidden(hidden),
@@ -62,7 +64,7 @@ export function LivePath({ go }: { go: Go }) {
     }));
   return (
     <>
-      <ChallengeCard />
+      {challenge && <ChallengeCard />}
       <PathScreen
         level={{ number: p.level, xp: p.levelXp, of: p.levelSize }}
         total={p.xp}

@@ -39,6 +39,7 @@ from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
 from app.services.ledger import Context, add_months, build_context, month_key
+from app.services.features import gate
 
 router = APIRouter(tags=["finance"])
 MODEL = settings.model_version
@@ -100,7 +101,7 @@ def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(curre
                               historyRiskDays=out["history_risk_days"], summary=summary)
 
 
-@router.post("/plan/compare", response_model=CompareOut)
+@router.post("/plan/compare", response_model=CompareOut, dependencies=[Depends(gate("compare"))])
 def compare_variants(body: CompareIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """«Сравнить два варианта»: each set of decisions on the same forecast (services/decisions, SoT-018)."""
     ctx = ctx_for(db, u)

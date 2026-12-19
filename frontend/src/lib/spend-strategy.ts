@@ -1,12 +1,6 @@
 import type { Category, SpendPreset, SpendStrategies, SpendStrategyId } from "@/api/types";
 import { formatMonth } from "./format";
 
-/**
- * «Стратегия трат» is temporarily hidden in the UI (owner's request, Dec 2026). Code, API and data stay;
- * set to true to bring back the block on the limit screen and the essential/optional switch in categories.
- */
-export const SPEND_STRATEGY_ENABLED = false;
-
 /** The pace shown: the user's pick, else the normal one. Display only: every figure comes from the server. */
 export function shownStrategy(s: SpendStrategies): SpendStrategyId {
   return s.chosen ?? "normal";

@@ -17,6 +17,7 @@ Sources (each item names its own screen as an address «view?params#block», lik
 An id names the fact: the payment and its month, the import, the newest operation in review, the insight and its
 fingerprint. A read id that is no longer current is forgotten; a fact that changes gets a new id and is unread.
 """
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
@@ -27,7 +28,7 @@ from app.core.money import to_major
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
-from app.services import savings_start
+from app.services import features, savings_start
 from app.services import gap_radar
 from app.services import plan_money as pm
 from app.services.ledger import add_months, month_key
@@ -180,6 +181,8 @@ def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     # one shortage, one notification: the radar's replaces the cards about the same gap
     cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith(("K023:", "K181:", "K182:")))]
     items = gaps + income_ends(s) + payments(s) + cards + weekly(db, u, s) + review(db, u, s.as_of) + imports(db, u, now)
+    closed = features.closed_tabs(db, u)  # nobody is sent to a section the administrator closed for them
+    items = [i for i in items if re.split(r"[?#]", i.target)[0] not in closed]
     return sorted(items, key=lambda i: LEVELS.index(i.level))  # stable: the order of the sources stays within a level
 
 

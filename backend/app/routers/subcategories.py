@@ -25,6 +25,7 @@ from app.schemas import (
 )
 from app.services import categories as categories_svc
 from app.services import subcategories as svc
+from app.services.features import gate
 
 router = APIRouter(tags=["subcategories"])
 
@@ -86,20 +87,20 @@ def remove(sub_id: str, u: User = Depends(current_user), db: Session = Depends(g
     return Ok()
 
 
-@router.get("/subcategories/survey/next", response_model=SubNextOut)
+@router.get("/subcategories/survey/next", response_model=SubNextOut, dependencies=[Depends(gate("survey"))])
 def next_card(shown: int = Query(0, ge=0, le=1000), u: User = Depends(current_user), db: Session = Depends(get_db)):
     """`shown` = how many cards this session has already shown."""
     category = svc.next_category(db, u, shown)
     return SubNextOut(card=None if category is None else _card(svc.card(db, u, category)))
 
 
-@router.get("/subcategories/survey/{category}", response_model=SubCardOut)
+@router.get("/subcategories/survey/{category}", response_model=SubCardOut, dependencies=[Depends(gate("survey"))])
 def card(category: str, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """The cards the person asked for themselves ("уточнить"): no limits."""
     return _card(svc.card(db, u, category))
 
 
-@router.post("/subcategories/survey/{category}/answer", response_model=Ok)
+@router.post("/subcategories/survey/{category}/answer", response_model=Ok, dependencies=[Depends(gate("survey"))])
 def answer(category: str, body: SubAnswerIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     svc.answer(db, u, category, [(c.subId, c.level, None if c.ticket is None else to_minor(c.ticket))
                                  for c in body.choices])
@@ -107,7 +108,7 @@ def answer(category: str, body: SubAnswerIn, u: User = Depends(current_user), db
     return Ok()
 
 
-@router.post("/subcategories/survey/{category}/skip", response_model=Ok)
+@router.post("/subcategories/survey/{category}/skip", response_model=Ok, dependencies=[Depends(gate("survey"))])
 def skip(category: str, u: User = Depends(current_user), db: Session = Depends(get_db)):
     svc.skip(db, u, category)
     db.commit()

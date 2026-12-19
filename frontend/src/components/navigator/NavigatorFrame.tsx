@@ -5,6 +5,7 @@ import { ru } from "@/i18n/ru";
 import { demoEnabled } from "@/lib/env";
 import { signOut, useSession } from "@/lib/auth";
 import { PlusMenu, type PlusActions } from "./PlusMenu";
+import { ALL_OPEN, useFeatures, type FeatureView } from "@/lib/features";
 import { useFocusTarget } from "./url-state";
 import { RateWidget } from "./RateWidget";
 import {
@@ -97,11 +98,23 @@ function useTyping() {
 }
 
 /** The phone's bottom bar: three sections and «Ещё», with the «+» of adding data in the middle. */
-function PhoneBar({ tab, go, plus }: { tab: Tab; go: Go; plus?: PlusActions }) {
+function PhoneBar({
+  tab,
+  go,
+  plus,
+  features,
+}: {
+  tab: Tab;
+  go: Go;
+  plus?: PlusActions;
+  features: FeatureView;
+}) {
   const [adding, setAdding] = useState(false);
   const hidden = useTyping();
   useEffect(() => setAdding(false), [tab]);
   const section = phoneSectionOf(tab);
+  const places = PHONE_SECTIONS.filter((s) => features.open(s.tab));
+  const half = Math.ceil(places.length / 2);
   const item = ({ key, name, icon: Icon, tab: target }: (typeof PHONE_SECTIONS)[number]) => {
     const active = section === key;
     return (
@@ -124,9 +137,9 @@ function PhoneBar({ tab, go, plus }: { tab: Tab; go: Go; plus?: PlusActions }) {
       className={`nav-bar${adding ? " adding" : ""}${hidden ? " typing" : ""}`}
       aria-label={ru.nav.phoneLabel}
     >
-      {PHONE_SECTIONS.slice(0, 2).map(item)}
+      {places.slice(0, half).map(item)}
       {plus && <PlusMenu actions={plus} open={adding} onOpen={setAdding} />}
-      {PHONE_SECTIONS.slice(2).map(item)}
+      {places.slice(half).map(item)}
     </nav>
   );
 }
@@ -169,6 +182,8 @@ export function NavigatorFrame({
   bell?: ReactNode;
 }) {
   useFocusTarget(); // ?focus=<anchor>: an exact address scrolls to its block once it is on the screen
+  const mine = useFeatures();
+  const features = mode === "live" ? mine : ALL_OPEN;
   const section = sectionOf(tab);
   const planButton = (view: Tab) => (
     <button
@@ -189,7 +204,7 @@ export function NavigatorFrame({
           <Brand />
         </a>
         <nav aria-label={ru.nav.railLabel}>
-          {SECTIONS.map(({ key, name: label, tab: target }) => (
+          {SECTIONS.filter((s) => features.open(s.tab)).map(({ key, name: label, tab: target }) => (
             <button
               key={key}
               className={section === key ? "active" : ""}
@@ -220,7 +235,7 @@ export function NavigatorFrame({
       </aside>
       <div className="nav-workspace">
         <header className="nav-modebar">
-          <RateWidget />
+          {features.on("rates_widget") && <RateWidget />}
           {bell}
           {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
           {demoEnabled() && (
@@ -249,7 +264,7 @@ export function NavigatorFrame({
           {children}
         </main>
       </div>
-      {!signedOut && <PhoneBar tab={tab} go={go} plus={plus} />}
+      {!signedOut && <PhoneBar tab={tab} go={go} plus={plus} features={features} />}
       {overlay}
     </div>
   );

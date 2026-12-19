@@ -13,6 +13,39 @@ export interface StaffUser {
   lastSeenAt: string | null;
   operations: number;
 }
+export interface FeatureState {
+  on: boolean;
+  audience: "all" | "admins" | "users";
+  users: string[];
+  choice: string | null;
+  text: string;
+}
+export interface AdminFeature {
+  key: string;
+  group: string;
+  groupTitle: string;
+  title: string;
+  about: string;
+  /** The administrator's password is asked for every change. */
+  risky: boolean;
+  hasAudience: boolean;
+  hasText: boolean;
+  choices: { id: string; title: string }[];
+  state: FeatureState;
+  isDefault: boolean;
+  version: number;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+export type FeatureChange = FeatureState & { version: number; password?: string };
+export interface FeatureVersion {
+  version: number;
+  words: string;
+  text: string;
+  changedAt: string;
+  changedBy: string | null;
+  note: string | null;
+}
 export interface UserCard {
   user: StaffUser;
   accounts: {
@@ -227,6 +260,13 @@ export const adminApi = {
   errors: (f: ErrorFilter = {}) => http<ErrorRow[]>("/admin/errors" + query({ ...f, limit: 200 })),
   errorGroups: (days = 7) => http<ErrorGroup[]>(`/admin/errors/groups?days=${days}`),
   errorDetail: (id: number) => http<ErrorDetail>(`/admin/errors/${id}`),
+  features: () => http<AdminFeature[]>("/admin/features"),
+  setFeature: (key: string, b: FeatureChange) =>
+    http<AdminFeature[]>(`/admin/features/${encodeURIComponent(key)}`, json("PUT", b)),
+  featureVersions: (key: string) =>
+    http<FeatureVersion[]>(`/admin/features/${encodeURIComponent(key)}/versions`),
+  rollbackFeature: (key: string, b: { to: number; version: number; password?: string }) =>
+    http<AdminFeature[]>(`/admin/features/${encodeURIComponent(key)}/rollback`, json("POST", b)),
   mail: () => http<MailStatus>("/admin/mail"),
   mailSwitch: (enabled: boolean) => http<MailStatus>("/admin/mail", json("PUT", { enabled })),
   mailTest: (to: string, lang: string) =>

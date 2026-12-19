@@ -37,6 +37,8 @@
   "GET /admin/errors": "200 [ErrorOut]",
   "GET /admin/errors/groups": "200 [ErrorGroupOut]",
   "GET /admin/errors/{error_id}": "200 ErrorDetailOut",
+  "GET /admin/features": "200 [AdminFeatureOut]",
+  "GET /admin/features/{key}/versions": "200 [FeatureVersionOut]",
   "GET /admin/health": "200 [HealthItemOut]",
   "GET /admin/imports": "200 ImportsOut",
   "GET /admin/mail": "200 MailStatusOut",
@@ -58,6 +60,8 @@
   "GET /dashboard/summary": "200 DashboardSummaryOut",
   "GET /explain": "200 any",
   "GET /explain/{number_id}": "200 any",
+  "GET /features": "200 FeaturesOut",
+  "GET /features/public": "200 SiteStateOut",
   "GET /forecast/balance": "200 BalanceForecastOut",
   "GET /forecast/month-end": "200 MonthEndForecastOut",
   "GET /goals": "200 [GoalOut]",
@@ -137,6 +141,7 @@
   "POST /accounts/{account_id}/checkpoints": "201 AccountOut",
   "POST /accounts/{account_id}/move-operations": "200 Ok",
   "POST /admin/errors/prune": "200 Ok",
+  "POST /admin/features/{key}/rollback": "200 [AdminFeatureOut]",
   "POST /admin/mail/test": "200 Ok",
   "POST /admin/scenarios/import": "200 any",
   "POST /admin/scenarios/validate": "200 any",
@@ -210,6 +215,7 @@
   "POST /transfers": "201 [TransactionOut]",
   "POST /transfers/link": "200 [TransactionOut]",
   "POST /transfers/pair": "200 [TransactionOut]",
+  "PUT /admin/features/{key}": "200 [AdminFeatureOut]",
   "PUT /admin/mail": "200 MailStatusOut",
   "PUT /admin/variables/{key}": "200 VariableOut",
   "PUT /allocation-rules": "200 any",
@@ -286,6 +292,22 @@
    "plannedPayments": "integer",
    "shares": "integer",
    "transferLegs": "integer"
+  },
+  "AdminFeatureOut": {
+   "about": "string",
+   "choices": "[ChoiceOut]",
+   "group": "string",
+   "groupTitle": "string",
+   "hasAudience": "boolean",
+   "hasText": "boolean",
+   "isDefault": "boolean",
+   "key": "string",
+   "risky": "boolean",
+   "state": "FeatureStateOut",
+   "title": "string",
+   "updatedAt": "null | string",
+   "updatedBy": "null | string",
+   "version": "integer"
   },
   "AlertOut": {
    "count": "integer",
@@ -431,6 +453,7 @@
    "updated": "integer"
   },
   "CertificateLoanOut": {
+   "dayOfMonth": "integer",
    "debtLeft": "integer | null | number?",
    "debtTypedOn": "null | string?",
    "id": "string",
@@ -472,6 +495,10 @@
    "balance": "integer | number",
    "id": "string",
    "source": "enum(manual,statement)"
+  },
+  "ChoiceOut": {
+   "id": "string",
+   "title": "string"
   },
   "CityPriceOut": {
    "asOf": "string",
@@ -603,6 +630,25 @@
    "detail": "null | string",
    "email": "null | string",
    "userId": "integer | null"
+  },
+  "FeatureStateOut": {
+   "audience": "string",
+   "choice": "null | string",
+   "on": "boolean",
+   "text": "string",
+   "users": "[string]"
+  },
+  "FeatureVersionOut": {
+   "changedAt": "string",
+   "changedBy": "null | string",
+   "note": "null | string",
+   "text": "string",
+   "version": "integer",
+   "words": "string"
+  },
+  "FeaturesOut": {
+   "on": "map<boolean>",
+   "overview": "string"
   },
   "FeedOut": {
    "enabled": "boolean",
@@ -1339,6 +1385,11 @@
   "Shock": {
    "type": "enum(fx,income,inflation,jobloss)",
    "value": "number"
+  },
+  "SiteStateOut": {
+   "announcement": "null | string",
+   "maintenance": "null | string",
+   "registration": "null | string"
   },
   "SmartCardOut": {
    "actionIntent": "enum(review_data,review_scenario)",

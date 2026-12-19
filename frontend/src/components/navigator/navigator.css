@@ -730,6 +730,42 @@
 .nav-note button {
   margin-top: 4px;
 }
+/* one contract of a debt certificate: its fields go one under another, never in a row like the text of a note */
+.nav-contract {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--nv-line);
+  overflow-wrap: anywhere;
+}
+.nav-contract > p {
+  margin: 0;
+}
+.nav-contract .nav-field .nav-small {
+  font-weight: 400;
+}
+.nav-terms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(max-content, 1.6fr);
+  gap: 6px;
+}
+.nav-terms button {
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid var(--nv-control);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font: inherit;
+  font-weight: 400;
+}
+.nav-terms button.active {
+  border-color: var(--nv-progress);
+  background: var(--nv-ok-soft);
+  font-weight: 700;
+}
 .nav-pill {
   display: inline-block;
   font-size: 11px;

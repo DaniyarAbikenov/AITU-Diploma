@@ -6,6 +6,7 @@ import { FormError } from "@/components/navigator/live/forms";
 import { rolesRu } from "@/i18n/ru-admin";
 import { useSession } from "@/lib/auth";
 import { ErrorsTab } from "./ErrorsTab";
+import { FeaturesTab } from "./FeaturesTab";
 import { MailTab } from "./MailTab";
 import { Monitor } from "./Monitor";
 import { UserCardPanel } from "./UserCardPanel";
@@ -15,7 +16,16 @@ import { Select } from "@/components/ui/select";
 import { FileInput } from "@/components/ui/file-input";
 
 const t = rolesRu.admin;
-const TABS = ["users", "monitor", "errors", "mail", "audit", "vars", "scenarios"] as const;
+const TABS = [
+  "users",
+  "features",
+  "monitor",
+  "errors",
+  "mail",
+  "audit",
+  "vars",
+  "scenarios",
+] as const;
 type Tab = (typeof TABS)[number];
 const ROLES: Role[] = ["user", "observer", "operator", "admin"];
 const when = (iso: string) => new Date(iso).toLocaleString("ru-RU");
@@ -53,6 +63,7 @@ export function AdminPage() {
       {tab === "users" && <Users admin={role === "admin"} />}
       {tab === "monitor" && role === "admin" && <Monitor />}
       {tab === "errors" && role === "admin" && <ErrorsTab />}
+      {tab === "features" && role === "admin" && <FeaturesTab />}
       {tab === "mail" && role === "admin" && <MailTab />}
       {tab === "vars" && role === "admin" && <Variables />}
       {tab === "scenarios" && role === "admin" && <Scenarios />}

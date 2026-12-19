@@ -132,6 +132,12 @@ export function useOnceParam(key: string): string | null {
   return asked;
 }
 
+/** Moves to another view in place of the one in the address, so the back button does not return to a closed one. */
+export function replaceTab(tab: Tab) {
+  writeUrl({ tab, view: null, focus: null, section: null, ...noOperationParams }, "replace");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 /** Changes the query without touching the other parameters (mode, ...); a null value removes it. */
 export function writeUrl(patch: Record<string, string | null>, how: "push" | "replace") {
   if (typeof window === "undefined") return;

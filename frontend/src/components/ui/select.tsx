@@ -241,6 +241,8 @@ export function Select({
             aria-labelledby={id ?? triggerId}
             aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
             onKeyDown={onListKey}
+            // inside a <label> the click would go on to the field's button and open the list again
+            onClick={(e) => e.preventDefault()}
           >
             {options.map((o, i) => (
               <li

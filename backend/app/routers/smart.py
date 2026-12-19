@@ -1,4 +1,5 @@
 """Smart insights from the knowledge base: catalog, cards for the user, hide and snooze."""
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends
@@ -12,6 +13,7 @@ from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import User
 from app.schemas import InModel, Ok
+from app.services import features
 
 router = APIRouter(prefix="/insights", tags=["insights"])
 
@@ -55,7 +57,8 @@ def knowledge_base(u: User = Depends(current_user)):
 @router.get("/smart", response_model=list[SmartCardOut])
 def smart(surface: Literal["dashboard", "calendar", "all"] = "dashboard", u: User = Depends(current_user),
           db: Session = Depends(get_db)):
-    cards = engine.deliver(db, u, _cards(db, u), surface)
+    closed = features.closed_tabs(db, u)
+    cards = [c for c in engine.deliver(db, u, _cards(db, u), surface) if re.split(r"[?#]", c.tab)[0] not in closed]
     return [SmartCardOut(key=c.key, entryId=c.entry_id, title=c.title, text=c.text, fact=c.fact, module=c.module,
                          tab=c.tab, actionLabel=c.action_label, actionIntent=c.action_intent, tier=c.tier,
                          tierName=engine.TIER_NAMES[c.tier], rank=c.rank, critical=c.critical, why=c.why)

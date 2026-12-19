@@ -554,6 +554,7 @@ class CertificateLoanOut(BaseModel):
     id: str
     name: str
     payment: int | float
+    dayOfMonth: int  # the usual payment day: offered for the loans the certificate adds
     debtLeft: int | float | None = None  # now, by the app; None = not stated
     debtTypedOn: str | None = None
 

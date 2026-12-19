@@ -233,13 +233,23 @@ def _planned_dues(snap) -> list[Due]:
     later occurrences of a yearly item in full (a year or so ahead, more than any forecast looks)."""
     from app.routers.planned import _next_year
 
+    from app.models import Goal
+
     until = snap.as_of + timedelta(days=400)
+    # the money of a sinking fund on its own account lies outside the pool the forecast starts from (a goal's account is
+    # not spendable), so the current occurrence is paid from it and takes from the pool only the rest
+    covered: dict[int, int] = {}
+    for f in snap.sinking_funds:
+        g = snap.db.get(Goal, f.goal_id)
+        if g is not None and g.account_id is not None:
+            covered[f.planned_id] = f.saved_minor
     out = []
     for p in snap.planned:
         if p.direction != "expense":
             continue
         if (left := snap.planned_left_minor(p)) > 0:
-            out.append(Due(p.name, p.due_on, left / 100, p.currency))
+            if (rest := left - covered.get(p.id, 0)) > 0:
+                out.append(Due(p.name, p.due_on, rest / 100, p.currency))
         if p.repeat == "yearly":
             amount, on = snap.planned_amount_minor(p) / 100, _next_year(p.due_on)
             while on <= until:

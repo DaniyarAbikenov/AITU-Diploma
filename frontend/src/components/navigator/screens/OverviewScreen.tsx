@@ -67,11 +67,12 @@ export function OverviewScreen({
   hero: ReactNode;
   /** Decisions waiting for the user, right under the answer. */
   attention?: ReactNode;
-  goals: { rows: GoalRow[]; empty: ReactNode; onAll: () => void };
+  /** Absent: the section is closed. */
+  goals?: { rows: GoalRow[]; empty: ReactNode; onAll: () => void };
   step: ReactNode;
   indicators: Indicator[];
   indicatorsNote?: ReactNode;
-  recent: { rows?: OpRow[]; empty: ReactNode; onAll: () => void };
+  recent?: { rows?: OpRow[]; empty: ReactNode; onAll: () => void };
   /** Small cards in the row with the goals. */
   glance?: ReactNode;
   extra?: ReactNode;
@@ -103,41 +104,49 @@ export function OverviewScreen({
       </div>
       <div className="nv-home-cards">
         {glance}
-        <Block anchor="home-goals" title="Цели" link={{ label: "Все цели", onClick: goals.onAll }}>
-          {goals.rows.length ? (
-            <ul className="nv-rows">
-              {goals.rows.map((g) => (
-                <li key={g.id} className="nv-goal">
-                  <div>
-                    <strong>{g.name}</strong>
-                    <Progress value={(g.saved / g.target) * 100} label={g.name} />
-                  </div>
-                  <div className="nv-end">
-                    <strong>{g.savedNode ?? money(g.saved)}</strong>
-                    <small>из {money(g.target)}</small>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            goals.empty
-          )}
-        </Block>
+        {goals && (
+          <Block
+            anchor="home-goals"
+            title="Цели"
+            link={{ label: "Все цели", onClick: goals.onAll }}
+          >
+            {goals.rows.length ? (
+              <ul className="nv-rows">
+                {goals.rows.map((g) => (
+                  <li key={g.id} className="nv-goal">
+                    <div>
+                      <strong>{g.name}</strong>
+                      <Progress value={(g.saved / g.target) * 100} label={g.name} />
+                    </div>
+                    <div className="nv-end">
+                      <strong>{g.savedNode ?? money(g.saved)}</strong>
+                      <small>из {money(g.target)}</small>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              goals.empty
+            )}
+          </Block>
+        )}
       </div>
       <div className="nv-columns">
-        <Block
-          anchor="home-operations"
-          title="Последние операции"
-          link={{ label: "Все", onClick: recent.onAll }}
-        >
-          {!recent.rows ? (
-            <p className="nav-small">Загружаем…</p>
-          ) : recent.rows.length ? (
-            <OpList rows={recent.rows} />
-          ) : (
-            recent.empty
-          )}
-        </Block>
+        {recent && (
+          <Block
+            anchor="home-operations"
+            title="Последние операции"
+            link={{ label: "Все", onClick: recent.onAll }}
+          >
+            {!recent.rows ? (
+              <p className="nav-small">Загружаем…</p>
+            ) : recent.rows.length ? (
+              <OpList rows={recent.rows} />
+            ) : (
+              recent.empty
+            )}
+          </Block>
+        )}
         <section
           className="nv-block"
           aria-label="Показатели"

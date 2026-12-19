@@ -153,6 +153,26 @@ describe("operations: the month, the categories window and the import window (mo
     );
   });
 
+  it("operations to check are folded by category, the most frequent first, and open on a click", async () => {
+    await open("/navigator?tab=transactions&view=categories&month=all&mode=live");
+    const dialog = await screen.findByRole("region", { name: "Категории и правила" });
+    await within(dialog).findByRole("button", { name: "По категориям", pressed: true });
+    const groups = [...dialog.querySelectorAll<HTMLDetailsElement>(".nv-review-group")];
+    const waiting = db.transactions.filter((x) => x.needsReview && !x.voided);
+    const counts = groups.map((g) =>
+      Number(g.querySelector("summary")!.textContent!.match(/· (\d+)/)![1]),
+    );
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(waiting.length);
+    if (!groups[0].open) {
+      groups[0].open = true;
+      fireEvent(groups[0], new Event("toggle"));
+    }
+    await waitFor(() =>
+      expect(groups[0].querySelectorAll(".nav-live-row")).toHaveLength(Math.min(20, counts[0])),
+    );
+  });
+
   it("each category change gets its own «применить ко всем» with the category's name, all can be applied at once", async () => {
     const merchants = [
       ...new Set(db.transactions.filter((x) => x.needsReview && !x.voided).map((x) => x.merchant)),
@@ -160,6 +180,7 @@ describe("operations: the month, the categories window and the import window (mo
     expect(merchants).toHaveLength(2);
     await open("/navigator?tab=transactions&view=categories&month=all&mode=live");
     const dialog = await screen.findByRole("region", { name: "Категории и правила" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "По дате" }));
     const pick = async (merchant: string, category: string) => {
       const select = (await within(dialog).findAllByLabelText(`Категория: ${merchant}`))[0];
       choose(select, category);

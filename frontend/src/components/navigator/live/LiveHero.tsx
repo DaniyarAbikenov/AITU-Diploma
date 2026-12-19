@@ -20,7 +20,7 @@ import { FormError } from "./forms";
 import { useWrite } from "./hooks";
 import { NumberRef } from "../explain/NumberRef";
 import { SpendStrategy } from "./SpendStrategy";
-import { SPEND_STRATEGY_ENABLED } from "@/lib/spend-strategy";
+import { useFeature } from "@/lib/features";
 import type { LiveProps } from "./types";
 
 const t = ru.plan,
@@ -28,8 +28,10 @@ const t = ru.plan,
   h = ru.live.home;
 
 /** The spending limit of the working mode. The figures are computed by the server only. */
-export function LiveHero(props: LiveProps) {
+export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: boolean }) {
   const { snap, go } = props;
+  const strategy = useFeature("spend_strategy"),
+    savings = useFeature("savings_start");
   const { data, isPending, error } = useQuery(q.moneyPlan);
   const [confirming, setConfirming] = useState(false);
   const [arrived, setArrived] = useState<Payout | null>(null); // the late payout the user says has come
@@ -74,8 +76,10 @@ export function LiveHero(props: LiveProps) {
     close();
     go("payments", { focus: "obligations" });
   };
-  const short = p.mode !== "normal";
-  const survival = p.mode === "survival";
+  // the static overview keeps one form for everybody; what the server says about a shortage is still told below
+  const mode = fixed ? "normal" : p.mode;
+  const short = mode !== "normal";
+  const survival = mode === "survival";
   const lasts = p.runwayDays ?? 0;
   // one message at a time: when the expected money covers the shortage, that is said instead of the plain words of the
   // mode; the server's message already names the shortage, so the red line stays only for what it does not know
@@ -114,7 +118,7 @@ export function LiveHero(props: LiveProps) {
       tiles={
         (p.needsDaily > 0 || short) && (
           <>
-            {p.mode === "needs" ? (
+            {mode === "needs" ? (
               <FactChip
                 className="nv-tile"
                 title={f.paymentsTitle(formatDay(p.until))}
@@ -274,9 +278,11 @@ export function LiveHero(props: LiveProps) {
       note={
         <>
           <PaydayPlanButton notify={props.notify} />
-          <button type="button" className="nav-text-button" onClick={() => go("savings")}>
-            {ru.savingsStart.where_cut}
-          </button>
+          {savings && (
+            <button type="button" className="nav-text-button" onClick={() => go("savings")}>
+              {ru.savingsStart.where_cut}
+            </button>
+          )}
           {(p.needsSource === "history" || p.needsSource === "minimum") && (
             <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
               {t.needsMissing[p.needsSource]}
@@ -307,7 +313,7 @@ export function LiveHero(props: LiveProps) {
       >
         <PaymentsFact props={props} p={p} onOpen={openPayments(() => setMorePayments(false))} />
       </FactSheet>
-      {SPEND_STRATEGY_ENABLED && <SpendStrategy data={data} go={go} notify={props.notify} />}
+      {strategy && <SpendStrategy data={data} go={go} notify={props.notify} />}
       {(arrived || (confirming && status.action === "receive")) && (
         <ReceiveIncomeDialog
           items={

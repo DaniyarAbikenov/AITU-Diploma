@@ -6,6 +6,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core import errorlog
 
+EXPECTED = {"feature_off", "maintenance", "password_needed"}
 SERVER_ERROR_TEXT = "Что-то пошло не так. Попробуйте ещё раз."
 
 
@@ -48,6 +49,8 @@ async def failure(scope: dict, exc: BaseException | None, status: int, title: st
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api(request: Request, exc: ApiError):
+        if exc.code in EXPECTED:  # a switch of the administrator at work, not a failure: no log row, no error code
+            return problem(exc.status, exc.title, exc.detail, exc.code)
         r = await failure(request.scope, exc, exc.status, exc.title, exc.detail, exc.code)
         r.headers.update(exc.headers or {})
         return r

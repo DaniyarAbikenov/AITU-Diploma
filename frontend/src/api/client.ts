@@ -847,6 +847,13 @@ export const api = {
       () => m.compare(until, variants.length),
       body("POST", { until, variants: variants.map((decisions) => ({ decisions })) }),
     ),
+  features: () => call<T.Features>("/features", () => ({ on: {}, overview: "smart" as const })),
+  siteState: () =>
+    call<T.SiteState>("/features/public", () => ({
+      announcement: null,
+      maintenance: null,
+      registration: null,
+    })),
   assistant: () => call<T.Assistant>("/assistant", () => ({ questions: [], model: false })),
   ask: (question: string) =>
     call<T.AssistantAnswer>(
@@ -961,6 +968,23 @@ export const q = {
     enabled: typeof window !== "undefined",
     retry: false,
     networkMode: "always",
+  }),
+  /** The switches of /admin → «Функции»: asked again on focus and every 5 minutes, so an open page follows them. */
+  features: queryOptions({
+    queryKey: ["features"],
+    queryFn: () => api.features(),
+    staleTime: 60_000,
+    refetchInterval: 300_000,
+    retryOnMount: false, // many components read it: a failed read must not restart on each of them
+    retry: false, // the screen must not wait on it: the defaults of the code apply until it answers
+  }),
+  siteState: queryOptions({
+    queryKey: ["siteState"],
+    queryFn: () => api.siteState(),
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    retryOnMount: false,
+    retry: 1,
   }),
   /** NBK publishes one official rate a day; the server re-reads it hourly, the page re-asks every 10 minutes. */
   assistant: queryOptions({ queryKey: ["assistant"], queryFn: api.assistant }),

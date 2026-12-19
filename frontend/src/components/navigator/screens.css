@@ -919,6 +919,19 @@
   font-size: 14px;
   font-weight: 500;
 }
+/* «Проверьте категорию»: one fold per category, the most frequent first */
+.navigator .nv-review-group {
+  border-bottom: 1px solid var(--nv-line);
+}
+.navigator .nv-review-group:last-of-type {
+  border-bottom: 0;
+}
+.navigator .nv-review-group summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 15px;
+  font-weight: 500;
+}
 .navigator .nv-dates li.dim,
 .nav-calendar .nv-cell-event.dim,
 .nav-calendar .done-day {

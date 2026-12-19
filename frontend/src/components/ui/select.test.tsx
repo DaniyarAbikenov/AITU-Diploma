@@ -84,3 +84,9 @@ describe("Select", () => {
     expect(proxy.validity.valid).toBe(true);
   });
 });
+
+it("keeps the click on an option from reaching the label, which would open the list again", () => {
+  render(<Fruits />);
+  fireEvent.click(screen.getByLabelText("Фрукт"));
+  expect(fireEvent.click(screen.getByRole("option", { name: "Вишня" }))).toBe(false);
+});

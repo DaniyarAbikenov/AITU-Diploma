@@ -1,0 +1,18 @@
+/* `.navigator` gives the colours and the font; the bar itself is one line of the page's flow */
+.navigator.site-notice {
+  min-height: 0;
+  padding: 10px 16px;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* the side rail is fixed to the top of the window: with a bar above the page it scrolls with it instead */
+body:has(.site-notice) .navigator .nav-rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}

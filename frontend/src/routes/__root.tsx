@@ -15,6 +15,7 @@ import { PublicFrame } from "@/components/navigator/PublicFrame";
 import appCss from "../styles.css?url";
 import { useSession } from "@/lib/auth";
 import { AnalyticsGate } from "@/components/AnalyticsGate";
+import { SiteNotices } from "@/components/SiteNotices";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
 import {
   listenForInstall,
@@ -176,7 +177,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ImpersonationBanner />
-      <Outlet />
+      <SiteNotices>
+        <Outlet />
+      </SiteNotices>
       <ConnectionBanner />
       <div className="nav-notices">
         <InstallNudge />

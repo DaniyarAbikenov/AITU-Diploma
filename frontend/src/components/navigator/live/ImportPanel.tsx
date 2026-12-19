@@ -1,3 +1,4 @@
+import { useFeature } from "@/lib/features";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Lock, X } from "lucide-react";
@@ -23,17 +24,7 @@ const t = ru.imp;
 /** The bank is detected on the server from each file; no hint is sent. */
 const NO_HINT = "";
 
-/** PDF statement import, one or several files at once: each file is read on its own → preview with the bank and the
- * target account (number from the header or the user's choice) → one confirmation for all → a report per file.
- * Nothing is written before the confirmation. Files are sent one after another: the server parses one PDF per
- * request in a separate process and limits how many a person may send. */
-export function ImportPanel({
-  onDone,
-  initialFile,
-  initialError,
-  go,
-  bare,
-}: {
+type ImportPanelProps = {
   /** In the import window: the window's title names it. */
   bare?: boolean;
   onDone?: (r: ImportReport) => void;
@@ -43,7 +34,17 @@ export function ImportPanel({
   initialFile?: File | null;
   /** Why a file sent from another app was not taken (not a PDF, too big). */
   initialError?: string | null;
-}) {
+};
+
+/** PDF statement import, one or several files at once: each file is read on its own → preview with the bank and the
+ * target account (number from the header or the user's choice) → one confirmation for all → a report per file.
+ * Nothing is written before the confirmation. Files are sent one after another: the server parses one PDF per
+ * request in a separate process and limits how many a person may send. */
+export function ImportPanel(props: ImportPanelProps) {
+  return useFeature("imports") ? <Import {...props} /> : <p>{ru.site.importsClosed}</p>;
+}
+
+function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProps) {
   const qc = useQueryClient();
   const own = useQuery(q.accounts); // the type of an account («депозит» or «обычный счёт») is not in the preview
   const [items, setItems] = useState<ImportItem[]>([]),

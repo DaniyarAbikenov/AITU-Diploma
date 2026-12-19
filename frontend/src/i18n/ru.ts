@@ -572,14 +572,23 @@ export const ru = {
     differs: (app: string, bank: string, diff: string, more: boolean) =>
       `В приложении ${app}, по справке ${bank}: на ${diff} ${more ? "больше" : "меньше"}.`,
     older: (day: string) => `В приложении остаток новее справки (от ${day}).`,
-    newHint: "Платежа и графика в справке нет: возьмите их из приложения банка.",
+    newHint: "Платежа в справке нет: выберите срок, и приложение посчитает его само.",
     name: "Название",
     kind: "Вид",
-    payment: "Платёж в месяц",
+    term: "Срок, месяцев",
+    termLeft: "За сколько месяцев погасите",
+    termOther: "Другой",
+    termOwn: "Своё число месяцев",
+    payment: (payment: string, sum: string, n: string) =>
+      `Платёж ${payment} в месяц: ${sum} на ${n} мес.`,
+    paymentsLeft: (n: number) => `Осталось платежей: примерно ${n}.`,
+    noInterest: "Проценты не учтены: точный платёж можно указать потом в «Платежах и доходах».",
     day: "День платежа",
+    dayKnown: "Как у ваших кредитов.",
+    dayOneOf: "Взят из ваших кредитов: дни у них разные, проверьте.",
     problem: {
       twice: "Один кредит выбран для двух договоров.",
-      incomplete: "Для нового кредита заполните название, платёж и день платежа.",
+      incomplete: "Для нового кредита укажите название, срок и день платежа.",
     },
     save: "Сохранить остатки",
     keeps: "Файл и ваши личные данные из него не сохраняются.",
@@ -743,8 +752,7 @@ export const ru = {
     loanPenaltyRate: "Пеня в день",
     loanPenaltyRateValue: (r: number) => `${r} % от платежа`,
     loanPenaltyExample: (sum: string) => `Просрочка на 10 дней обойдётся примерно в ${sum}.`,
-    loanPenaltyHint:
-      "Условия есть в договоре. Приложение их не знает и ничего не придумывает.",
+    loanPenaltyHint: "Условия есть в договоре. Приложение их не знает и ничего не придумывает.",
     loanEdit: "Изменить условия",
     loanEditPenalty: "Указать штрафы",
     loanWhatIf: "Что если погасить досрочно",
@@ -1604,6 +1612,10 @@ export const ru = {
     backTo: (place: string) => `Вернуться: ${place}`,
     reviewTitle: (n: number) => `Проверьте категории (${n})`,
     reviewEmpty: "Всё проверено. Новые сомнительные операции появятся после следующей выписки.",
+    reviewViewLabel: "Порядок операций на проверке",
+    reviewByCategory: "По категориям",
+    reviewByDate: "По дате",
+    reviewGroupCount: (n: number) => `${n} ${plural(n, "операция", "операции", "операций")}`,
     applyAll: "Применить ко всем",
     applyAllLabel: (category: string, merchant: string) =>
       `Применить категорию «${category}» ко всем операциям «${merchant}»`,
@@ -2215,6 +2227,13 @@ export const ru = {
     formula: (savings: string, essential: string, days: string) =>
       `${savings} ÷ ${essential} × 30 = ${days}, дни округляем вниз.`,
     notIncluded: "Не входят: карта и наличные, замороженные депозиты, имущество.",
+  },
+  site: {
+    maintenance: "Идут технические работы",
+    maintenanceOn: "Включён режим обслуживания: сайт видят только администраторы.",
+    sectionClosed: "Этот раздел сейчас закрыт",
+    importsClosed: "Загрузка выписок сейчас закрыта. Операции можно добавить вручную.",
+    registrationClosed: "Регистрация закрыта",
   },
   live: {
     home: {

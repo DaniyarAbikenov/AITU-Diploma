@@ -105,10 +105,23 @@ export function cardPosition(
 }
 
 /** A short walk over the interface: it points at places and does not explain how anything is computed. */
-export function Tour({ go, onClose }: { go: Go; onClose: () => void }) {
+export function Tour({
+  go,
+  onClose,
+  open = () => true,
+}: {
+  go: Go;
+  onClose: () => void;
+  /** A closed section has no step. */
+  open?: (tab: Tab) => boolean;
+}) {
+  const [steps] = useState(() => {
+    const shown = TOUR_STEPS.filter((s) => open(s.tab));
+    return shown.length ? shown : TOUR_STEPS.slice(0, 1);
+  });
   const [index, setIndex] = useState(0);
-  const step = TOUR_STEPS[index];
-  const last = index === TOUR_STEPS.length - 1;
+  const step = steps[index];
+  const last = index === steps.length - 1;
   const box = useTargetBox(step.targets);
   const card = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ top: GAP, left: GAP });
@@ -132,9 +145,9 @@ export function Tour({ go, onClose }: { go: Go; onClose: () => void }) {
     setPos((prev) => (prev.top === next.top && prev.left === next.left ? prev : next));
   });
   const close = () => {
-    track("tour_close", { result: index === TOUR_STEPS.length - 1 ? "completed" : "skipped" });
+    track("tour_close", { result: index === steps.length - 1 ? "completed" : "skipped" });
     onClose();
-    goRef.current("home");
+    if (open("home")) goRef.current("home");
   };
   const text = t.steps[step.key];
   return (
@@ -159,7 +172,7 @@ export function Tour({ go, onClose }: { go: Go; onClose: () => void }) {
           style={pos}
           onInteractOutside={(e) => e.preventDefault()}
         >
-          <p className="nav-small">{t.step(index + 1, TOUR_STEPS.length)}</p>
+          <p className="nav-small">{t.step(index + 1, steps.length)}</p>
           <Dialog.Title>{text.title}</Dialog.Title>
           <Dialog.Description>{text.text}</Dialog.Description>
           <div className="nv-tour-actions">

@@ -154,6 +154,7 @@ describe("operations", () => {
     try {
       await open("/navigator?tab=transactions&month=all");
       fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
+      fireEvent.click(await screen.findByRole("button", { name: "По дате" }));
       const select = await screen.findByLabelText(
         /Категория: Неясный магазин 2/,
         {},

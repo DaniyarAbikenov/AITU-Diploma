@@ -207,6 +207,10 @@ def current_session(request: Request, authorization: str | None = Header(default
 OWN_SESSION_WRITES = ("/api/v1/auth/logout", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/others")
 
 
+# works for everybody while the site is under maintenance: signing in and out, and asking what is open
+OPEN_IN_MAINTENANCE = ("/api/v1/auth/", "/api/v1/features")
+
+
 def principal(request: Request, session=Depends(current_session), db: Session = Depends(get_db)):
     """Who signed in (never the person whose data is being read)."""
     from app.models import User
@@ -215,6 +219,11 @@ def principal(request: Request, session=Depends(current_session), db: Session = 
     if user is None or not user.is_active or demo_account_off(user.email):
         raise ApiError(401, "Пользователь не найден")
     request.state.principal = user
+    if user.role != "admin" and not session.impersonator_id and not request.url.path.startswith(OPEN_IN_MAINTENANCE):
+        from app.services import features
+
+        if words := features.public(db)["maintenance"]:
+            raise ApiError(503, words, code="maintenance")
     return user
 
 
