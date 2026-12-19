@@ -5,7 +5,7 @@ import uuid
 import pytest
 
 from tests.conftest import API
-from tests.contract.v1_shape import SNAPSHOT, shape
+from tests.contract.v1_shape import OPENAPI, SNAPSHOT, openapi, shape
 
 HINT = "The v1 contract changed. If intended: python -m tests.contract.v1_shape, and describe it in docs/api."
 
@@ -14,6 +14,11 @@ def test_v1_matches_the_snapshot():
     want, got = json.loads(SNAPSHOT.read_text()), shape()
     assert got["routes"] == want["routes"], HINT
     assert got["schemas"] == want["schemas"], HINT
+
+
+@pytest.mark.skipif(not OPENAPI.exists(), reason="docs/ is not in the backend image")
+def test_openapi_file_is_up_to_date():
+    assert openapi() == json.loads(OPENAPI.read_text()), HINT
 
 
 # endpoints without a response model: their keys are pinned on a synthetic user

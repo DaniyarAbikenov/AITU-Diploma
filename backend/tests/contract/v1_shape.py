@@ -1,9 +1,17 @@
 """A compact, framework-independent picture of the /api/v1 contract: routes, response models, field types and what is
-required. Rebuild after an intended change: python -m tests.contract.v1_shape"""
+required, and the whole OpenAPI document (docs/api/openapi-v1.json), from which the frontend types are generated.
+Rebuild both after an intended change: python -m tests.contract.v1_shape"""
 import json
 from pathlib import Path
 
 SNAPSHOT = Path(__file__).with_name("v1_snapshot.json")
+OPENAPI = Path(__file__).parents[3] / "docs" / "api" / "openapi-v1.json"
+
+
+def openapi() -> dict:
+    from app.main import app
+
+    return app.openapi()
 
 
 def _type(s: dict) -> str:
@@ -50,3 +58,4 @@ def shape() -> dict:
 
 if __name__ == "__main__":
     SNAPSHOT.write_text(json.dumps(shape(), ensure_ascii=False, indent=1) + "\n")
+    OPENAPI.write_text(json.dumps(openapi(), ensure_ascii=False, indent=1, sort_keys=True) + "\n")

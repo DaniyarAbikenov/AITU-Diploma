@@ -380,6 +380,7 @@
    "historyDaily": "integer | null | number?",
    "historyDays": "integer?",
    "historyRiskDays": "[RiskDay] | null?",
+   "macro": "MacroUseOut | null?",
    "model_version": "string",
    "payments": "[PaymentOut]",
    "quality": "ForecastQualityOut | null?",
@@ -938,6 +939,18 @@
    "value": "string",
    "why": "string"
   },
+  "MacroUseOut": {
+   "cpi": "null | number?",
+   "cpiMonth": "null | string?",
+   "cpiPublished": "null | string?",
+   "cpiUsed": "boolean",
+   "enabled": "boolean",
+   "fx": "null | number?",
+   "fxDate": "null | string?",
+   "fxUsed": "boolean",
+   "indexRate": "null | number?",
+   "reasons": "[string]?"
+  },
   "MailStatusOut": {
    "configured": "boolean",
    "enabled": "boolean",
@@ -1290,6 +1303,15 @@
    "rates": "[RateOut]",
    "source": "string?"
   },
+  "ReferenceNumberOut": {
+   "label": "string",
+   "note": "string",
+   "old": "boolean?",
+   "period": "string",
+   "source": "string",
+   "url": "string",
+   "value": "string"
+  },
   "ResilienceComponentOut": {
    "action": "string",
    "explain": "string",
@@ -1365,6 +1387,7 @@
    "description": "string",
    "id": "string",
    "name": "string",
+   "reference": "[ReferenceNumberOut]?",
    "shocks": "[Shock]"
   },
   "ScenarioResultOut": {
@@ -1618,6 +1641,8 @@
    "email": "string",
    "essentialExpenses": "integer | null | number?",
    "id": "string",
+   "indexIncome": "boolean?",
+   "indexPayments": "boolean?",
    "language": "string?",
    "mustChangePassword": "boolean?",
    "name": "string",
