@@ -47,7 +47,7 @@ from app.models import (
 from app.routers.auth import _erase, onboarded, user_out
 from app.schemas import AuthOut, InModel, Ok
 from app.services import scenario_reference as scn
-from app.services import gap_radar, limit_inputs, nudges, price_stats, spend_strategy, sysvars
+from app.services import gap_radar, limit_inputs, macro_feed, nudges, price_stats, spend_strategy, sysvars
 
 router = APIRouter(tags=["admin"])
 MAX_SCENARIO_FILE = 2 * 1024 * 1024  # the general limit of a request body is 256 KB; this route has its own (middleware)
@@ -543,6 +543,7 @@ def set_variable(key: str, body: VariableIn, who: User = Depends(require(ADMIN))
     spend_strategy.check_variable(db, key, body.value)  # strategy.* — range of the window and the threshold (SoT-015)
     nudges.check_variable(db, key, body.value)
     limit_inputs.check_variable(db, key, body.value)  # limit.*, income.grace_days, fx.buffer
+    macro_feed.check_variable(db, key, body.value)  # macro.*
     gap_radar.check_variable(db, key, body.value)  # radar.* — 0 < small < deep ≤ 100
     v = sysvars.put(db, key, body.value, who.id, category=body.category, title_ru=body.titleRu, unit=body.unit, note=body.note)
     audit(db, who, "set_variable", None, f"{key} v{v.version}")

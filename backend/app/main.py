@@ -48,7 +48,7 @@ from app.routers import (
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
+from app.services import admin_bootstrap, gap_radar, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
 from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
@@ -164,6 +164,7 @@ def _prepare_database() -> None:
         catalog_loader.load_at_startup(db)
         spend_strategy.ensure_variables(db)  # strategy.* defaults, visible in /admin (SoT-015)
         limit_inputs.ensure_variables(db)  # limit.*, income.grace_days, fx.buffer: the inputs of the daily limit
+        macro_feed.ensure_variables(db)  # macro.*: the forecast's use of inflation and the dollar rate
         gap_radar.ensure_variables(db)  # radar.* thresholds of a gap's depth, visible in /admin
         subcategories_svc.ensure_variables(db)  # sub.* weights and thresholds of the breakdown, visible in /admin
         nudges.ensure_variables(db)  # nudge.*, payday.*: thresholds of the proactive savings

@@ -98,7 +98,8 @@ def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(curre
                               quality=calibration.quality_of(ctx.spend_model)
                               if out["spend_basis"] == "history" and ctx.calibrate and not out["short_history"] else None,
                               historyDays=out["history_days"], shortHistory=out["short_history"],
-                              historyRiskDays=out["history_risk_days"], summary=summary)
+                              historyRiskDays=out["history_risk_days"], summary=summary,
+                              macro=ctx.macro_used.api() if ctx.macro_used and ctx.macro_used.enabled else None)
 
 
 @router.post("/plan/compare", response_model=CompareOut, dependencies=[Depends(gate("compare"))])

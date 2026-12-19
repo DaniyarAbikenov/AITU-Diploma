@@ -157,7 +157,7 @@ def draw_spend(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
             if len(pool):
                 out[:, i] = pool[np.minimum((u[:, i] * len(pool)).astype(int), len(pool) - 1)]
     if ctx.planned_daily is None and ctx.calibrate:
-        cal = calibration.GENERAL.get(ctx.spend_model)
+        cal = calibration.general_for(ctx.spend_model)
         if cal is not None:
             out = calibration.apply(out, cal, known_outflow(ctx, days))
     return out

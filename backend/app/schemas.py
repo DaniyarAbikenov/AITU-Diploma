@@ -801,6 +801,19 @@ class PlanSummaryOut(BaseModel):
     dti: float | None = None
 
 
+class MacroUseOut(BaseModel):
+    """Which official facts the forecast's spending level took (services/macro_feed.py) and why one was left out."""
+    enabled: bool
+    cpiUsed: bool
+    fxUsed: bool
+    cpiMonth: str | None = None
+    cpiPublished: str | None = None
+    cpi: float | None = None  # headline inflation, % to a year ago
+    fxDate: str | None = None
+    fx: float | None = None  # tenge per dollar
+    reasons: list[str] = []
+
+
 class BalanceForecastOut(BaseModel):
     as_of: str
     model_version: str
@@ -817,6 +830,7 @@ class BalanceForecastOut(BaseModel):
     shortHistory: bool = False  # spending from history shorter than 30 days: a rough forecast, bands hold less often
     historyRiskDays: list[RiskDay] | None = None  # risk days at the pace of the last months
     summary: PlanSummaryOut | None = None
+    macro: MacroUseOut | None = None
 
 
 class InsightOut(BaseModel):
