@@ -41,6 +41,7 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "GET /stories/month", "GET /stories/banner", "POST /stories/month/seen",  # the month story: v1 only
                "GET /push/key", "POST /push/subscriptions", "DELETE /push/subscriptions",
                "POST /loans/{ob_id}/prepay",  # «что если погасить досрочно» in the loan window: v1 only
+               "POST /loans/certificate",  # save the debts of a bank's certificate: v1 only
                "POST /plan/compare",  # «Сравнить два варианта», decisions on the forecast (SoT-018): no v2 place yet
                "POST /notifications/read",  # read marks of the notification centre: no v2 place yet
                "GET /assistant/messages", "POST /assistant/messages/{message_id}/actions", "PUT /assistant/nudges",

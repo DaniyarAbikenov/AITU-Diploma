@@ -15,6 +15,19 @@ class ParsedRow:
     deal: str | None = None  # currency conversion id shared by both accounts' statements
 
 
+@dataclass(frozen=True)
+class DebtContract:
+    """One contract of a debt certificate (parsers/kaspi_debt.py). Sums are tenge minor; None = not stated."""
+    title: str  # «Кредит на Покупки от 14.03.2025»; «Договор» for a closed one known only by its number
+    debt_minor: int
+    overdue_minor: int | None = None
+    limit_minor: int | None = None
+    signed_on: date | None = None
+    mask: str | None = None  # «*1234»: the end of the contract number
+    closed: bool = False
+    closed_on: date | None = None
+
+
 @dataclass
 class ParsedStatement:
     bank: str
@@ -32,6 +45,10 @@ class ParsedStatement:
     account_kind: str | None = None
     regular_topup: bool = False
     notes: list[str] = field(default_factory=list)  # information for the report that is not a problem of the file
+
+    # a debt certificate is not a statement: it has contracts instead of rows and creates no operations
+    contracts: list[DebtContract] = field(default_factory=list)
+    issued_on: date | None = None
 
     @property
     def statement_key(self) -> str:

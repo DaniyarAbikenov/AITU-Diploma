@@ -116,6 +116,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /obligations/dti-payments` | `GET /debts/payments` | implemented | единицы, обёртка meta | позже | S |
 | `GET /loans` | `GET /debts/loans` | partial | кредиты и рассрочки (SoT-014): остаток долга, плановая и досрочная части платежей, платежи, ждущие выбора кредита; суммы в тенге, без обёртки meta | позже | M |
 | `POST /loans/{ob_id}/prepay` | — | нет | «что если погасить досрочно» в окне кредита, ничего не сохраняет | позже | S |
+| `POST /loans/certificate` | — | нет | сохраняет подтверждённые остатки из справки Kaspi о задолженности (разбор и сверка в `POST /imports/preview`, поле `certificate`); суммы в тенге | позже | S |
 | `DELETE /obligations/{ob_id}` | `PATCH /recurring-rules/{id}` | partial | нет даты действия изменения; удаление физическое | 3 | M |
 | `POST /obligations/match-preview` | `POST /recurring-rules/match-preview` | implemented | единицы, обёртка meta | 3 | S |
 | `GET /savings-masks` | `GET /savings-masks` | implemented | обёртка meta | 3 | S |

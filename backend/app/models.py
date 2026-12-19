@@ -358,6 +358,11 @@ class Obligation(Window, Base):
     debt_left_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     principal_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # the amount borrowed, if known
     interest_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # yearly percent, typed by the user
+    # from the bank's debt certificate (services/debt_certificate.py): its day, the overdue debt on it (0 = none) and
+    # the contract it speaks about, without the person's data («2025-03-14|Кредит на Покупки|300000», «*1234»)
+    certificate_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    overdue_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    contract_ref: Mapped[str | None] = mapped_column(String(120), nullable=True)
     late_fee_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # fixed fine for a missed payment; NULL = not stated
     late_rate_day: Mapped[float | None] = mapped_column(Float, nullable=True)  # penalty, % of the payment per day overdue; NULL = not stated
     starts_at: Mapped[str | None] = mapped_column(String(7), nullable=True)  # YYYY-MM; NULL = it was always there

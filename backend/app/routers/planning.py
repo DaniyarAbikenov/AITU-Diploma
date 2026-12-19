@@ -43,6 +43,8 @@ from app.schemas import (
     IncomeSourceOut,
     IncomeSourcePatch,
     LinkCandidatesOut,
+    CertificateDoneOut,
+    CertificateIn,
     LoanNext,
     LoanOut,
     LoanPrepayIn,
@@ -71,6 +73,7 @@ from app.schemas import (
     UnassignedLoanPaymentOut,
 )
 from app.services import dti as dti_svc
+from app.services import debt_certificate
 from app.services import loans as loans_svc
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
@@ -173,6 +176,7 @@ def _tidy_debt(o: Obligation) -> None:
         o.interest_rate = None
     if o.kind not in ("credit", "installment"):
         o.debt_left_minor = o.debt_left_on = o.principal_minor = None
+        o.certificate_on = o.overdue_minor = o.contract_ref = None
         o.late_fee_minor = o.late_rate_day = None
     elif o.debt_left_minor is None:
         o.debt_left_on = None
@@ -646,6 +650,8 @@ def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
             interestRate=o.interest_rate, debtTyped=None if b.checkpoint is None else to_major(b.checkpoint),
             debtTypedOn=None if b.checkpoint_on is None else b.checkpoint_on.isoformat(),
             debtLeft=None if b.value is None else to_major(b.value), debtEstimated=b.estimated,
+            certificateOn=o.certificate_on.isoformat() if o.certificate_on else None,
+            overdue=None if o.overdue_minor is None else to_major(fx.kzt(db, o.overdue_minor, o.currency)),
             plannedPaid=to_major(b.planned_paid), extraPaid=to_major(b.extra_paid), interest=to_major(b.interest),
             extraThisMonth=to_major(this_month), extraTotal=to_major(sum(p.extra for p in mine)), endsAt=o.ends_at,
             closesAt=closes, next=nxt, lateFee=None if o.late_fee_minor is None else to_major(o.late_fee_minor),
@@ -666,6 +672,15 @@ def loans_list(u: User = Depends(current_user), db: Session = Depends(get_db)):
                for x in sorted(loans_svc.unassigned(db, u), key=lambda x: (tx_date(x.transaction), x.transaction.id), reverse=True)]
     return LoansOut(items=items, debtLeft=to_major(total) if known else None, known=known,
                     extraThisMonth=to_major(extra_month), unassigned=waiting)
+
+
+@router.post("/loans/certificate", response_model=CertificateDoneOut)
+def apply_certificate(body: CertificateIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Save the debts the person confirmed from a bank's certificate (the preview of POST /imports/preview). The file
+    is not sent again and not kept."""
+    updated, created = debt_certificate.apply(db, u, body.issuedOn, body.items)
+    db.commit()
+    return CertificateDoneOut(updated=updated, created=created)
 
 
 @router.post("/loans/{ob_id}/prepay", response_model=LoanPrepayOut)

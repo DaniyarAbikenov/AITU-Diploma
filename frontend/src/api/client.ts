@@ -380,6 +380,12 @@ export const api = {
       body: form,
     });
   },
+  applyCertificate: (issuedOn: string, items: T.CertificateItem[]) =>
+    call<{ updated: number; created: number }>(
+      "/loans/certificate",
+      () => ({ updated: 0, created: 0 }),
+      body("POST", { issuedOn, items }),
+    ),
   /** accountId: "auto" | "new" | an account id chosen in the preview. */
   importStatement: (bank: string, file?: File, accountId = "auto") => {
     let init = body("POST", { bank });

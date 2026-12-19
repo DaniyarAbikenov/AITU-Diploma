@@ -71,7 +71,7 @@ from app.schemas import (
     TxKindIn,
 )
 from app.services import subcategories
-from app.services import account_delete, analytics, coverage, import_undo, imports, matching, merchant_hints, regular_topup
+from app.services import account_delete, analytics, coverage, debt_certificate, import_undo, imports, matching, merchant_hints, regular_topup
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
@@ -750,6 +750,11 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
     """Parse a PDF without saving anything: which bank and account (number mask from the header), how many operations,
     and which of the user's accounts it would go to. The user confirms or picks another account before importing."""
     parsed, _ = await _parse_upload(request, db, u)
+    if parsed.contracts:  # a debt certificate: no account and no operations, the person compares it with the loans
+        issued = parsed.issued_on.isoformat()
+        return ImportPreviewOut(bank=parsed.bank, accountName=parsed.account_name, currency="KZT", periodFrom=issued,
+                                periodTo=issued, operations=0, needsChoice=False, accounts=[], warnings=parsed.warnings,
+                                certificate=debt_certificate.preview(db, u, parsed))
     acc, how = imports.match_account(db, u, parsed)
     own = db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)).all()
     dates = [r.booked_on for r in parsed.rows]
@@ -844,6 +849,8 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
     ctype = request.headers.get("content-type", "")
     if ctype.startswith("multipart/"):
         parsed, form = await _parse_upload(request, db, u)
+        if parsed.contracts:
+            raise ApiError(422, "Это справка о задолженности, а не выписка: проверьте остатки и подтвердите их")
         try:
             batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
         except LookupError as e:

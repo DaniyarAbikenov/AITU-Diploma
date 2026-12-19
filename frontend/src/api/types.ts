@@ -380,6 +380,45 @@ export interface ImportPreview {
     numberMask?: string | null;
   }[];
   warnings?: string[];
+  /** A debt certificate instead of a statement: compared with the loans and saved by POST /loans/certificate. */
+  certificate?: Certificate | null;
+}
+
+export interface CertificateContract {
+  key: string;
+  title: string;
+  mask?: string | null;
+  signedOn?: string | null;
+  limit?: number | null;
+  overdue?: number | null;
+  debt: number;
+  closed: boolean;
+  closedOn?: string | null;
+  loanId?: string | null;
+  matchedBy?: "contract" | "limit" | "debt" | null;
+}
+export interface Certificate {
+  issuedOn: string;
+  contracts: CertificateContract[];
+  loans: {
+    id: string;
+    name: string;
+    payment: number;
+    debtLeft?: number | null;
+    debtTypedOn?: string | null;
+  }[];
+}
+export interface CertificateItem {
+  key: string;
+  action: "update" | "create";
+  loanId?: string;
+  name?: string;
+  kind?: "credit" | "installment";
+  payment?: number;
+  dayOfMonth?: number;
+  debt: number;
+  overdue?: number | null;
+  closedOn?: string | null;
 }
 
 export interface Forecasted {
@@ -674,6 +713,9 @@ export interface Loan {
   debtTypedOn?: string | null;
   debtLeft?: number | null;
   debtEstimated?: boolean;
+  /** The day of the bank's debt certificate; overdue on that day, 0 = none. */
+  certificateOn?: string | null;
+  overdue?: number | null;
   plannedPaid: number;
   extraPaid: number;
   interest: number;

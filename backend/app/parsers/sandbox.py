@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from app.core.config import settings
-from app.parsers.base import ParsedRow, ParsedStatement
+from app.parsers.base import DebtContract, ParsedRow, ParsedStatement
 
 log = logging.getLogger(__name__)
 TIMEOUT = settings.parse_timeout  # seconds
@@ -45,7 +45,10 @@ def _run(data: bytes, bank: str) -> dict:
 def _statement(d: dict) -> ParsedStatement:
     day = lambda v: date.fromisoformat(v) if v else None  # noqa: E731
     rows = [ParsedRow(**{**r, "booked_on": day(r["booked_on"])}) for r in d["rows"]]
-    return ParsedStatement(**{**d, "rows": rows, "period_from": day(d["period_from"]), "period_to": day(d["period_to"])})
+    contracts = [DebtContract(**{**c, "signed_on": day(c["signed_on"]), "closed_on": day(c["closed_on"])})
+                 for c in d["contracts"]]
+    return ParsedStatement(**{**d, "rows": rows, "contracts": contracts, "issued_on": day(d["issued_on"]),
+                              "period_from": day(d["period_from"]), "period_to": day(d["period_to"])})
 
 
 async def parse(data: bytes, bank: str) -> ParsedStatement:

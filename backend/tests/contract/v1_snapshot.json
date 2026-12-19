@@ -171,6 +171,7 @@
   "POST /insights/smart/hide": "200 Ok",
   "POST /insights/smart/snooze": "200 Ok",
   "POST /insights/{insight_id}/dismiss": "200 Ok",
+  "POST /loans/certificate": "200 CertificateDoneOut",
   "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
@@ -407,6 +408,35 @@
    "name": "string",
    "system": "boolean?",
    "used": "integer?"
+  },
+  "CertificateContractOut": {
+   "closed": "boolean?",
+   "closedOn": "null | string?",
+   "debt": "integer | number",
+   "key": "string",
+   "limit": "integer | null | number?",
+   "loanId": "null | string?",
+   "mask": "null | string?",
+   "matchedBy": "enum(contract,debt,limit) | null?",
+   "overdue": "integer | null | number?",
+   "signedOn": "null | string?",
+   "title": "string"
+  },
+  "CertificateDoneOut": {
+   "created": "integer",
+   "updated": "integer"
+  },
+  "CertificateLoanOut": {
+   "debtLeft": "integer | null | number?",
+   "debtTypedOn": "null | string?",
+   "id": "string",
+   "name": "string",
+   "payment": "integer | number"
+  },
+  "CertificateOut": {
+   "contracts": "[CertificateContractOut]",
+   "issuedOn": "string",
+   "loans": "[CertificateLoanOut]"
   },
   "ChallengeChoiceOut": {
    "category": "string",
@@ -692,6 +722,7 @@
    "accountName": "string",
    "accounts": "[ImportAccountOption]",
    "bank": "string",
+   "certificate": "CertificateOut | null?",
    "closingBalance": "integer | null | number?",
    "currency": "string",
    "matchedBy": "enum(name,number) | null?",
@@ -779,6 +810,7 @@
    "overdue": "boolean?"
   },
   "LoanOut": {
+   "certificateOn": "null | string?",
    "closesAt": "null | string?",
    "confirmed": "boolean",
    "dayOfMonth": "integer",
@@ -799,6 +831,7 @@
    "lateRateDay": "null | number?",
    "name": "string",
    "next": "LoanNext | null?",
+   "overdue": "integer | null | number?",
    "payment": "integer | number",
    "payments": "[LoanPaymentOut]?",
    "plannedPaid": "integer | number?",
