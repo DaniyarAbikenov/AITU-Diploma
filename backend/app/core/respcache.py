@@ -19,13 +19,22 @@ reader's answer; reading as another user (X-View-As, which is journaled on every
 while a write happened is not kept. An answer that sets a cookie or is not a plain 200 is not kept either. Without a
 shared store each worker has its own memory, which only makes the delay per worker. Off when the setting is 0."""
 import asyncio
+import base64
+import json
+import logging
 import os
 import time
+from http.cookies import SimpleCookie
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import event, inspect
+from sqlalchemy import event, inspect, text
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+from app.core.db import engine
+
+log = logging.getLogger(__name__)
 
 CACHED = ("/api/v1/money-plan", "/api/v1/insights", "/api/v1/insights/smart", "/api/v1/forecast/balance",
           "/api/v1/forecast/month-end", "/api/v1/resilience", "/api/v1/smart", "/api/v1/obligations",
@@ -34,6 +43,7 @@ CACHED = ("/api/v1/money-plan", "/api/v1/insights", "/api/v1/insights/smart", "/
 # POSTs the screen sends on every open that only pay XP (ProgressAward): they change none of the answers above
 QUIET_POSTS = ("/api/v1/path/event", "/api/v1/path/sync")
 MAX_ENTRIES = 300
+MAX_KEEP_SECONDS = 2 * 3600  # a safety net on top of the counters: nothing is kept longer than this
 
 # read per call, not at import: tests and the admin can change it
 def seconds() -> float:
@@ -44,30 +54,70 @@ def seconds() -> float:
 
 
 _version = 0
-_store: dict[tuple, tuple[float, list[dict], int | None]] = {}  # key -> (valid until, answer, reader)
+_store: dict[tuple, tuple[float, list[dict], int | None, tuple[int, int]]] = {}  # key -> (until, answer, reader, counters)
 _building: dict[tuple, asyncio.Lock] = {}
 
 
-_global_gen = 0
-_user_gen: dict[int, int] = {}
+# Several web workers each keep their own memory, so «what is stale» lives in the database: a counter per reader and
+# one for shared data. An answer is kept with the counters it was built under and served only while they are the same.
+def _vkey(user_id: int | None) -> str:
+    return "g" if user_id is None else f"u{user_id}"
+
+
+_local_counters: dict[str, int] = {}  # SQLite (local run, tests) is one process: no table, no extra writes there
+
+
+def _shared_db() -> bool:
+    return engine.dialect.name != "sqlite"
+
+
+def versions(user_id: int) -> tuple[int, int]:
+    """(shared, this reader's): moves whenever data that matter for answers change, in any worker."""
+    if not _shared_db():
+        return _local_counters.get("g", 0), _local_counters.get(_vkey(user_id), 0)
+    try:
+        with engine.connect() as conn:
+            rows = dict(conn.execute(text("SELECT key, version FROM cache_versions WHERE key IN (:g, :u)"),
+                                     {"g": _vkey(None), "u": _vkey(user_id)}).all())
+    except Exception:  # no table or no database: never claim «unchanged»
+        log.exception("respcache: cannot read versions")
+        return (-1, time.monotonic_ns())
+    return rows.get("g", 0), rows.get(_vkey(user_id), 0)
 
 
 def generation(user_id: int) -> tuple[int, int]:
-    """Changes whenever this person's data (or shared data) change; other readers' writes do not move it. Lets a
-    heavy check that only looks at data (the XP sync) know that nothing happened since its last run."""
-    return _global_gen, _user_gen.get(user_id, 0)
+    """For the checks that only look at data (the XP sync): equal twice means nothing changed in between."""
+    return versions(user_id)
+
+
+def _bump(owners) -> None:
+    if not _shared_db():
+        for uid in owners:
+            _local_counters[_vkey(uid)] = _local_counters.get(_vkey(uid), 0) + 1
+        return
+    try:
+        with engine.begin() as conn:
+            for uid in owners:
+                conn.execute(text("INSERT INTO cache_versions (key, version) VALUES (:k, 1) "
+                                  "ON CONFLICT (key) DO UPDATE SET version = cache_versions.version + 1"),
+                             {"k": _vkey(uid)})
+    except Exception:
+        log.exception("respcache: cannot move versions")  # this worker still drops its own answers below
 
 
 def clear(user_id: int | None = None) -> None:
-    """Drops the answers of one reader, or of everybody without an id."""
-    global _version, _global_gen
+    """Drops the answers of one reader, or of everybody without an id, in this worker and, by the counters, in all."""
+    global _version
     _version += 1
+    _bump([user_id])
+    _drop_local(user_id)
+
+
+def _drop_local(user_id: int | None) -> None:
     if user_id is None:
-        _global_gen += 1
         _store.clear()
         return
-    _user_gen[user_id] = _user_gen.get(user_id, 0) + 1
-    for k in [k for k, (_, _, uid) in _store.items() if uid == user_id or uid is None]:
+    for k in [k for k, e in _store.items() if e[2] == user_id or e[2] is None]:
         del _store[k]
 
 
@@ -113,17 +163,42 @@ def _flushed(session, _ctx) -> None:
 
 @event.listens_for(Session, "after_commit")
 def _committed(session) -> None:
+    global _version
     owners = session.info.pop("respcache_dirty", None)
     if owners:
-        if None in owners:
-            clear()
-        for uid in owners:
-            clear(uid)
+        _version += 1
+        everyone = None in owners
+        _bump([None] if everyone else owners)
+        for uid in ([None] if everyone else owners):
+            _drop_local(uid)
 
 
 @event.listens_for(Session, "after_soft_rollback")
 def _rolled_back(session, _prev) -> None:
     session.info.pop("respcache_dirty", None)
+
+
+def _reader(headers) -> int | None:
+    """The user id a request claims (the `sub` of its token, not verified here): which counters to compare."""
+    token = None
+    auth = headers.get(b"authorization")
+    if auth and auth[:7].lower() == b"bearer ":
+        token = auth[7:].decode("latin-1")
+    elif headers.get(b"cookie"):
+        jar = SimpleCookie()
+        try:
+            jar.load(headers[b"cookie"].decode("latin-1"))
+        except Exception:
+            return None
+        for name in ("__Host-session", "session"):
+            if name in jar:
+                token = jar[name].value
+                break
+    try:
+        body = token.split(".")[1]
+        return int(json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["sub"])
+    except Exception:
+        return None
 
 
 class ResponseCacheMiddleware:
@@ -149,26 +224,30 @@ class ResponseCacheMiddleware:
                 or not (headers.get(b"cookie") or headers.get(b"authorization"))):
             return await self.app(scope, receive, send)
         key = (scope["path"], scope.get("query_string", b""), headers.get(b"cookie"), headers.get(b"authorization"))
-        hit = self._hit(key)
+        reader = _reader(headers)  # unverified, only to pick the counters; the answer is kept only if it proves right
+        hit = await self._hit(key)
         if hit is None:
             lock = _building.setdefault(key, asyncio.Lock())
             async with lock:
-                hit = self._hit(key)  # built by the request that held the lock
+                hit = await self._hit(key)  # built by the request that held the lock
                 if hit is None:
-                    return await self._build(scope, receive, send, key, ttl)
+                    return await self._build(scope, receive, send, key, ttl, reader)
         for message in hit:
             await send({**message, "headers": list(message["headers"])} if "headers" in message else message)
 
     @staticmethod
-    def _hit(key):
+    async def _hit(key):
         entry = _store.get(key)
         if entry and entry[0] > time.monotonic():
-            return entry[1]
+            uid = entry[2]
+            if uid is not None and await run_in_threadpool(versions, uid) == entry[3]:
+                return entry[1]
         _store.pop(key, None)
         return None
 
-    async def _build(self, scope, receive, send, key, ttl):
+    async def _build(self, scope, receive, send, key, ttl, reader):
         started, messages = _version, []
+        counters = await run_in_threadpool(versions, reader) if reader is not None else None  # before the answer is built
 
         async def capture(message):
             messages.append(message)
@@ -177,15 +256,16 @@ class ResponseCacheMiddleware:
         start = messages[0] if messages else {}
         plain = (start.get("status") == 200 and not scope.get("state", {}).get("set_cookies")
                  and all(k.lower() != b"set-cookie" for k, _ in start.get("headers", ())))
-        if plain and started == _version:
+        who = scope.get("state", {}).get("principal")
+        if plain and started == _version and counters is not None and getattr(who, "id", None) == reader:
             now = time.monotonic()
-            who = scope.get("state", {}).get("principal")
-            for k in [k for k, (until, _, _) in _store.items() if until <= now]:
+            for k in [k for k, e in _store.items() if e[0] <= now]:
                 del _store[k]
             if len(_store) >= MAX_ENTRIES:
                 _store.pop(next(iter(_store)))
             kept = [{**m, "headers": list(m["headers"])} if "headers" in m else m for m in messages]
-            _store[key] = (now + until_midnight(getattr(who, "timezone", None)), kept, getattr(who, "id", None))
+            _store[key] = (now + min(until_midnight(getattr(who, "timezone", None)), MAX_KEEP_SECONDS), kept, reader,
+                           counters)
         _building.pop(key, None)
         for message in messages:
             await send(message)

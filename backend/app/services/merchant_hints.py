@@ -24,6 +24,7 @@ Privacy (docs/architecture/merchant-hints.md):
 Abuse: a young account votes with a smaller weight (a quarter in its first week, a half in its first month), more
 than DAILY_VOTES votes in 24 hours count with weight 0, demo and service accounts do not vote."""
 import re
+from functools import lru_cache
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -86,6 +87,7 @@ _PERSON = re.compile(r"^[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ][a-zа-яёәғқңөұү�
 _PERSON_FULL = re.compile(r"^([A-ZА-ЯЁӘҒҚҢӨҰҮҺІ][a-zа-яёәғқңөұүһі]+\s+){1,2}[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ][a-zа-яёәғқңөұүһі]+(ович|евич|овна|евна|улы|қызы|кызы)\s*$")
 
 
+@lru_cache(maxsize=50_000)  # pure in the name; one overview asks it for every operation of the history, many times
 def key(merchant: str | None) -> str | None:
     """The registry name of a merchant, or None when the merchant must never be in the registry."""
     raw = (merchant or "").strip()
