@@ -16,6 +16,7 @@ import { Missing } from "./common";
 import { FormError } from "./forms";
 import { confirmed, useWrite } from "./hooks";
 import { Select } from "@/components/ui/select";
+import { leaving, useHoldSpace } from "./useHoldSpace";
 
 const t = ru.tools;
 
@@ -49,6 +50,10 @@ export function ReviewPanel({
     ]);
   const drop = (merchants: string[]) =>
     setOffers((list) => list.filter((x) => !merchants.includes(x.merchant)));
+  const { hold, style: holdStyle } = useHoldSpace();
+  // the row (or its group) is about to leave the list: its height stays as space, so the screen does not jump
+  const holdRow = (id: string) =>
+    hold(leaving(document.querySelector(`[data-review-row="${CSS.escape(id)}"]`)));
   const one = useWrite(
     ({ id, c }: { id: string; c: string }) => api.recategorize(id, c),
     () => undefined,
@@ -77,24 +82,27 @@ export function ReviewPanel({
       tx={x}
       cats={cats.data ?? []}
       busy={one.isPending || bulk.isPending || hint.isPending}
-      onHint={(accept) =>
+      onHint={(accept) => {
+        holdRow(x.id);
         hint.mutate(
           { id: x.id, accept },
           {
             onSuccess: () =>
               accept && x.hint && setOffer({ merchant: x.merchant, c: x.hint.categoryId }),
           },
-        )
-      }
-      onOne={(c) =>
-        one.mutate({ id: x.id, c }, { onSuccess: () => setOffer({ merchant: x.merchant, c }) })
-      }
-      onConfirm={() =>
+        );
+      }}
+      onOne={(c) => {
+        holdRow(x.id);
+        one.mutate({ id: x.id, c }, { onSuccess: () => setOffer({ merchant: x.merchant, c }) });
+      }}
+      onConfirm={() => {
+        holdRow(x.id);
         one.mutate(
           { id: x.id, c: x.categoryId },
           { onSuccess: () => setOffer({ merchant: x.merchant, c: x.categoryId }) },
-        )
-      }
+        );
+      }}
     />
   );
   return (
@@ -111,19 +119,21 @@ export function ReviewPanel({
               {t.reviewByDate}
             </button>
           </div>
-          {grouped ? (
-            groups.map((g) => (
-              <ReviewGroup
-                key={g.key}
-                name={g.name}
-                rows={g.rows}
-                only={groups.length === 1}
-                row={row}
-              />
-            ))
-          ) : (
-            <ReviewList rows={rows} row={row} />
-          )}
+          <div className="nv-review-list" style={holdStyle}>
+            {grouped ? (
+              groups.map((g) => (
+                <ReviewGroup
+                  key={g.key}
+                  name={g.name}
+                  rows={g.rows}
+                  only={groups.length === 1}
+                  row={row}
+                />
+              ))
+            ) : (
+              <ReviewList rows={rows} row={row} />
+            )}
+          </div>
         </>
       )}
       {elsewhere > 0 && (
@@ -137,7 +147,15 @@ export function ReviewPanel({
           offers={offers}
           nameOf={nameOf}
           busy={bulk.isPending}
-          onApply={(list) => bulk.mutate(list)}
+          onApply={(list) => {
+            const names = new Set(list.map((o) => o.merchant));
+            document
+              .querySelectorAll("[data-review-merchant]")
+              .forEach(
+                (el) => names.has(el.getAttribute("data-review-merchant") ?? "") && hold(el),
+              );
+            bulk.mutate(list);
+          }}
           onClose={(merchant) => drop([merchant])}
         />
       )}
@@ -304,7 +322,7 @@ function ReviewRow({
   const why = reviewReasonText(tx, nameOf);
   const hint = hintText(tx, nameOf);
   return (
-    <div className="nav-live-row">
+    <div className="nav-live-row" data-review-row={tx.id} data-review-merchant={tx.merchant}>
       <div>
         <strong>{tx.merchant}</strong>
         <p className="nav-small">
