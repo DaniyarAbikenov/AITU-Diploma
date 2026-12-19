@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { ru } from "@/i18n/ru";
 import { useSession } from "@/lib/auth";
 import { demoEnabled } from "@/lib/env";
+import { ALL_OPEN, useFeatures } from "@/lib/features";
 import { InstallButton } from "./InstallPrompt";
 import { Avatar } from "./live/ProfileGeneral";
 import { LogoutButton, ModeSwitch, type NavMode } from "./NavigatorFrame";
@@ -21,6 +22,8 @@ export function MoreScreen({
 }) {
   const session = useSession();
   const role = session?.user.role;
+  const mine = useFeatures();
+  const features = mode === "live" ? mine : ALL_OPEN;
   const observer = mode === "live" && role === "observer";
   const row = (label: string, open: () => void) => (
     <li key={label}>
@@ -57,9 +60,9 @@ export function MoreScreen({
       {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
       {!observer && (
         <ul>
-          {row(ru.tabs.goals, () => go("goals"))}
-          {row(ru.tabs.quests, () => go("quests"))}
-          {mode === "live" && row(ru.tabs.savings, () => go("savings"))}
+          {features.open("goals") && row(ru.tabs.goals, () => go("goals"))}
+          {features.open("quests") && row(ru.tabs.quests, () => go("quests"))}
+          {mode === "live" && features.open("savings") && row(ru.tabs.savings, () => go("savings"))}
         </ul>
       )}
       {mode === "live" && (

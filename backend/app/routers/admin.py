@@ -29,6 +29,7 @@ from app.core.security import (
     session_of,
     sign_in,
 )
+from app.features import PREFIX as FEATURE_PREFIX
 from app.models import (
     Account,
     AuditLog,
@@ -491,6 +492,12 @@ class VariableIn(InModel):
     note: str | None = Field(default=None, max_length=300)
 
 
+def _not_feature(key: str) -> None:
+    """Switches of functions hold lists of people: they are read and changed only in their own panel (routers/features.py)."""
+    if key.startswith(FEATURE_PREFIX):
+        raise ApiError(404, "Переменная не найдена")
+
+
 def _var_out(v: SystemVariable) -> VariableOut:
     return VariableOut(key=v.key, category=v.category, titleRu=v.title_ru, unit=v.unit, value=v.value, version=v.version,
                        updatedAt=v.updated_at.isoformat())
@@ -498,7 +505,7 @@ def _var_out(v: SystemVariable) -> VariableOut:
 
 @router.get("/system/variables", response_model=list[VariableOut])
 def variables(category: str | None = None, _: User = Depends(principal), db: Session = Depends(get_db)):
-    stmt = select(SystemVariable).order_by(SystemVariable.category, SystemVariable.key)
+    stmt = select(SystemVariable).where(~SystemVariable.key.startswith(FEATURE_PREFIX)).order_by(SystemVariable.category, SystemVariable.key)
     if category:
         stmt = stmt.where(SystemVariable.category == category)
     return [_var_out(v) for v in db.scalars(stmt)]
@@ -506,6 +513,7 @@ def variables(category: str | None = None, _: User = Depends(principal), db: Ses
 
 @router.get("/system/variables/{key}", response_model=VariableOut)
 def variable(key: str, _: User = Depends(principal), db: Session = Depends(get_db)):
+    _not_feature(key)
     v = db.scalar(select(SystemVariable).where(SystemVariable.key == key))
     if v is None:
         raise ApiError(404, "Переменная не найдена")
@@ -514,6 +522,7 @@ def variable(key: str, _: User = Depends(principal), db: Session = Depends(get_d
 
 @router.get("/system/variables/{key}/versions", response_model=list[VariableVersionOut])
 def variable_versions(key: str, _: User = Depends(principal), db: Session = Depends(get_db)):
+    _not_feature(key)
     v = db.scalar(select(SystemVariable).where(SystemVariable.key == key))
     if v is None:
         raise ApiError(404, "Переменная не найдена")
@@ -526,6 +535,7 @@ def variable_versions(key: str, _: User = Depends(principal), db: Session = Depe
 @router.put("/admin/variables/{key}", response_model=VariableOut)
 def set_variable(key: str, body: VariableIn, who: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
     key = sysvars.check_key(key)
+    _not_feature(key)
     if body.category is not None and body.category not in sysvars.CATEGORIES:
         raise ApiError(422, f"Категория: одна из {', '.join(sysvars.CATEGORIES)}")
     if len(json.dumps(body.value, default=str)) > 20000:

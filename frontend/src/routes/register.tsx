@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
+import { q } from "@/api/client";
 import { PublicFrame } from "@/components/navigator/PublicFrame";
 import { ru } from "@/i18n/ru";
 import { track } from "@/lib/analytics";
@@ -39,6 +41,19 @@ function Register() {
     setError,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema) });
+  const closed = useQuery(q.siteState).data?.registration;
+  if (closed)
+    return (
+      <PublicFrame>
+        <div className="nav-panel nav-public-card">
+          <h1>{ru.site.registrationClosed}</h1>
+          <p>{closed}</p>
+          <p className="nav-small">
+            {t.haveAccount} <Link to="/login">{t.login}</Link>
+          </p>
+        </div>
+      </PublicFrame>
+    );
   return (
     <PublicFrame>
       <div className="nav-panel nav-public-card">

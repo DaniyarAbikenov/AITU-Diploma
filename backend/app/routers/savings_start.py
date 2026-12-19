@@ -13,8 +13,9 @@ from app.insights.snapshot import Snapshot
 from app.models import SpendGroup, SpendTarget, User
 from app.schemas import InModel, Ok
 from app.services import savings_start as svc
+from app.services.features import gate
 
-router = APIRouter(tags=["planning"], prefix="/savings-start")
+router = APIRouter(tags=["planning"], prefix="/savings-start", dependencies=[Depends(gate("savings_start"))])
 Key = Field(min_length=1, max_length=120)
 
 

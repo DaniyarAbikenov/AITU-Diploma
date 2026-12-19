@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.models import Challenge, PushSubscription, User
+from app.services import features
 
 log = logging.getLogger(__name__)
 
@@ -84,6 +85,7 @@ def remind(db: Session, now: datetime | None = None) -> int:
     """One reminder a day, in the evening, while a challenge runs, and one the day after it ends."""
     if _key() is None:
         return 0
+    challenge_state = features.state(db, "challenge")
     now = now or datetime.now(timezone.utc)
     sent = 0
     rows = db.execute(select(PushSubscription, Challenge, User)
@@ -91,6 +93,8 @@ def remind(db: Session, now: datetime | None = None) -> int:
                       .join(User, User.id == PushSubscription.user_id)).all()
     with httpx.Client(timeout=10) as client:
         for sub, challenge, user in rows:
+            if not features.sees(challenge_state, user):  # the challenge is closed for this person
+                continue
             local = now.astimezone(ZoneInfo(user.timezone or "Asia/Almaty"))
             today = local.date()
             if local.hour < SEND_HOUR or sub.last_sent == today or today > challenge.starts_on + timedelta(days=7):

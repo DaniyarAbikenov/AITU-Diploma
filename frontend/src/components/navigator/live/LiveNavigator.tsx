@@ -9,6 +9,7 @@ import { trackScreen } from "@/lib/analytics";
 import { liveSnapshot } from "@/lib/navigator-live";
 import { setProfileZone, todayIn } from "@/lib/safe-to-spend";
 import { useSession } from "@/lib/auth";
+import { useFeatures } from "@/lib/features";
 import { clearSharedFile, hasSharedFile, takeSharedFile } from "@/lib/shared-file";
 import { dataFreshness, type Freshness } from "@/lib/data-freshness";
 import { FreshnessBadge } from "./common";
@@ -17,7 +18,7 @@ import { NavigatorFrame, type NavMode } from "../NavigatorFrame";
 import { MoreScreen } from "../MoreScreen";
 import type { PlusActions } from "../PlusMenu";
 import { type Tab } from "../model";
-import { hereAddress, tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
+import { hereAddress, replaceTab, tabFromUrl, useOnceParam, useUrlTab } from "../url-state";
 import { FaqTab } from "../FaqTab";
 import { ExplainContext } from "../explain/context";
 import { ExplainView } from "../explain/ExplainView";
@@ -64,7 +65,14 @@ export function LiveNavigator({
   useEffect(() => {
     if (signedIn) trackScreen(tab); // `tab` is one of the fixed ids of model.ts
   }, [signedIn, tab]);
+  const features = useFeatures();
+  const closed = signedIn && features.ready && !features.open(tab);
+  const landing = features.first;
+  useEffect(() => {
+    if (closed) replaceTab(landing); // an old link or a section closed while it was open
+  }, [closed, landing]);
   const go = (t: Tab, extra?: Record<string, string | null>) => {
+    if (!features.open(t)) return setToast(ru.site.sectionClosed);
     setTab(t, extra);
     // a view with a block to land on (?focus=) is scrolled to that block, not to the top
     if (!extra?.focus) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -102,7 +110,11 @@ export function LiveNavigator({
   const session = useSession();
   const [shared, setShared] = useState<File | null>(null),
     [shareWaits, setShareWaits] = useState(false);
-  const canImport = !session?.back && session?.user.role !== "observer";
+  const canImport =
+    !session?.back &&
+    session?.user.role !== "observer" &&
+    features.on("imports") &&
+    features.open("transactions");
   const tourPending = tour.open || meQ.data?.tourDone === false;
   useEffect(() => {
     if (!signedIn) {
@@ -151,7 +163,11 @@ export function LiveNavigator({
         }
         mode="live"
         onMode={onMode}
-        bell={signedIn && canImport ? <NotificationBell go={go} /> : undefined}
+        bell={
+          signedIn && !session?.back && session?.user.role !== "observer" ? (
+            <NotificationBell go={go} />
+          ) : undefined
+        }
         tab={tab}
         go={go}
         name={name}
@@ -197,7 +213,7 @@ export function LiveNavigator({
         </div>
       </Panel>,
     );
-  if (results.some((r) => r.isPending))
+  if (results.some((r) => r.isPending) || !features.ready || closed)
     return frame(
       "",
       <Panel title={ru.common.loading}>
@@ -289,7 +305,7 @@ export function LiveNavigator({
         onClose={() => setTxOpen(false)}
         notify={setToast}
       />
-      {tour.open && <Tour go={go} onClose={tour.close} />}
+      {tour.open && <Tour go={go} onClose={tour.close} open={features.open} />}
     </ExplainContext.Provider>,
     <div className="nav-page-actions">
       {canImport && (

@@ -1,3 +1,4 @@
+import { useFeatures } from "@/lib/features";
 import { useEffect, useMemo, useState } from "react";
 import { PersonalInflation } from "./PersonalInflation";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +62,7 @@ export function LiveTransactions({
   /** The import has the file in memory: it is not handed over again when this screen opens next time. */
   onSharedTaken?: () => void;
 }) {
+  const features = useFeatures();
   const months = useMemo(() => recentMonths(today), [today]);
   // the filters live in the address (?month=&bank=&account=&kind=&q=&review=1): a link from a hint arrives with them set
   const [monthParam, setMonth] = useUrlParam("month", months[0]),
@@ -309,7 +311,9 @@ export function LiveTransactions({
       <OperationsScreen
         tools={
           <>
-            <MonthStoryButton month={everything ? null : month} today={today} go={go} />
+            {features.on("month_story") && (
+              <MonthStoryButton month={everything ? null : month} today={today} go={go} />
+            )}
             <button
               type="button"
               className="nav-secondary nv-categories-button"
@@ -322,7 +326,7 @@ export function LiveTransactions({
         }
         top={
           <>
-            {!importing && <SurveyPrompt notify={notify} />}
+            {!importing && features.on("survey") && <SurveyPrompt notify={notify} />}
             {!importing &&
               !everything &&
               !query.isPending &&
@@ -470,14 +474,16 @@ export function LiveTransactions({
           <>
             <CoveragePanel today={today} />
             <TransferPairsPanel notify={notify} />
-            <PersonalInflation
-              onSort={() => {
-                setCatsTab("review");
-                setMonth(ALL);
-                setView("categories");
-                window.scrollTo?.({ top: 0 });
-              }}
-            />
+            {features.on("personal_inflation") && (
+              <PersonalInflation
+                onSort={() => {
+                  setCatsTab("review");
+                  setMonth(ALL);
+                  setView("categories");
+                  window.scrollTo?.({ top: 0 });
+                }}
+              />
+            )}
           </>
         }
       />

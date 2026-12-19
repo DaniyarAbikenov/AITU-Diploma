@@ -83,7 +83,7 @@ from app.models import (AssistantEvent, AssistantMessage, Challenge, EmailOutbox
     User,
 )
 from app.schemas import AuthOut, CsrfOut, LoginIn, Ok, PasswordChangeIn, PasswordIn, ProfilePatch, RegisterIn, SessionOut, UserOut
-from app.services import basis, merchant_hints
+from app.services import basis, features, merchant_hints
 
 router = APIRouter(tags=["auth"])
 CONSENT_VERSION = "2026-12-08-ga"  # version of the consent text shown at sign-up (frontend/src/i18n/legal.ts)
@@ -112,6 +112,7 @@ def onboarded(db: Session, u: User) -> bool:
 @router.post("/auth/register", response_model=AuthOut, status_code=201)
 def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     check_origin(request)
+    features.check_registration(db)
     email = body.email.strip().lower()
     hit(db, [(10, ("register-ip", client_ip(request)))])
     if settings.require_consent and not body.consent:

@@ -2117,3 +2117,31 @@ export interface SavingsStart {
   done: { id: string; kind: SavingsStep["kind"]; name: string | null }[];
   weekly: boolean;
 }
+
+/** Switches of /admin → «Функции» (backend/app/features.py). */
+export type FeatureKey =
+  | "section.home"
+  | "section.plan"
+  | "section.transactions"
+  | "section.goals"
+  | "section.quests"
+  | "imports"
+  | "assistant"
+  | "savings_start"
+  | "challenge"
+  | "compare"
+  | "month_story"
+  | "survey"
+  | "personal_inflation"
+  | "rates_widget"
+  | "spend_strategy";
+export interface Features {
+  on: Partial<Record<FeatureKey, boolean>>;
+  overview: "smart" | "static";
+}
+/** Words for every visitor; null = nothing to say (registration: null = open). */
+export interface SiteState {
+  announcement: string | null;
+  maintenance: string | null;
+  registration: string | null;
+}

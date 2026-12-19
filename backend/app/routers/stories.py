@@ -8,8 +8,9 @@ from app.core.security import current_user
 from app.models import User
 from app.schemas import MonthStoryOut, Ok, StoryBannerOut, StorySeenIn
 from app.services import month_story
+from app.services.features import gate
 
-router = APIRouter(prefix="/stories", tags=["stories"])
+router = APIRouter(prefix="/stories", tags=["stories"], dependencies=[Depends(gate("month_story"))])
 
 
 @router.get("/month", response_model=MonthStoryOut)

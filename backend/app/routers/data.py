@@ -75,6 +75,7 @@ from app.services import account_delete, analytics, coverage, debt_certificate, 
 from app.services import accounts as acc_svc
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
+from app.services.features import gate
 
 router = APIRouter(tags=["data"])
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -758,7 +759,7 @@ def statement_coverage(u: User = Depends(current_user), db: Session = Depends(ge
         historyDays=days, needDays=coverage.HISTORY_DAYS, enough=days >= coverage.HISTORY_DAYS)
 
 
-@router.post("/imports/preview", response_model=ImportPreviewOut)
+@router.post("/imports/preview", response_model=ImportPreviewOut, dependencies=[Depends(gate("imports"))])
 async def preview_import(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Parse a PDF without saving anything: which bank and account (number mask from the header), how many operations,
     and which of the user's accounts it would go to. The user confirms or picks another account before importing."""
@@ -853,7 +854,7 @@ def undo_import(import_id: PathId, confirmCount: int | None = Query(default=None
     return _undo_out(out)
 
 
-@router.post("/imports", response_model=ImportReportOut, status_code=201)
+@router.post("/imports", response_model=ImportReportOut, status_code=201, dependencies=[Depends(gate("imports"))])
 async def import_statement(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
     `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the

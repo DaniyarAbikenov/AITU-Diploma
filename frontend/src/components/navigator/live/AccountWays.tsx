@@ -1,3 +1,4 @@
+import { useFeature } from "@/lib/features";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileUp, PenLine } from "lucide-react";
@@ -24,16 +25,19 @@ export function AccountWays({
   notify: (m: string) => void;
   balanceRequired?: boolean;
 }) {
+  const imports = useFeature("imports");
   const [way, setWay] = useState<Way>(null);
   const back = () => setWay(null);
   if (way === null)
     return (
       <div className="nav-ways" role="group" aria-label={t.group}>
-        <button type="button" className="nav-way-card" onClick={() => setWay("statement")}>
-          <FileUp aria-hidden="true" size={22} />
-          <strong>{t.statement}</strong>
-          <span className="nav-small">{t.statementText}</span>
-        </button>
+        {imports && (
+          <button type="button" className="nav-way-card" onClick={() => setWay("statement")}>
+            <FileUp aria-hidden="true" size={22} />
+            <strong>{t.statement}</strong>
+            <span className="nav-small">{t.statementText}</span>
+          </button>
+        )}
         <button type="button" className="nav-way-card" onClick={() => setWay("manual")}>
           <PenLine aria-hidden="true" size={22} />
           <strong>{t.manual}</strong>
