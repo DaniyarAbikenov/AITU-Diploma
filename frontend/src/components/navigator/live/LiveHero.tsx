@@ -80,7 +80,8 @@ export function LiveHero(props: LiveProps) {
   // one message at a time: when the expected money covers the shortage, that is said instead of the plain words of the
   // mode; the server's message already names the shortage, so the red line stays only for what it does not know
   const covered = p.deficit > 0 && !status.alert;
-  const message = covered && p.message?.tag === null ? null : p.message;
+  // the expected payout covers the shortage: no plain words about it and no advice to spend less
+  const message = covered && (!p.message?.tag || p.message.tag === "trim") ? null : p.message;
   const alert = message && !data.expected?.items.length ? undefined : status.alert;
   const late = message?.tag === "income_late" ? p.late?.[0] : undefined;
   const due = data.expected?.items.find((x) => x.type === "due");

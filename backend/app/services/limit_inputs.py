@@ -106,22 +106,31 @@ def everyday_refs(s) -> set[str]:
             | {n.covered_by for n in s.needs if s._covered(n)})
 
 
+def _need_spending(s) -> tuple[set[date], dict[date, int]]:
+    """The history behind the needs: days with data of the window and the spending on food, transport and mobile by day."""
+    from app.services import money_plan
+
+    start, end = s.as_of - timedelta(days=WINDOW_DAYS), s.as_of - timedelta(days=1)
+    by_day: dict[date, int] = {}
+    for d, v, _ in money_plan.everyday_ops(
+            s, start, end, want=lambda t: t.category_id in NEED_CATEGORIES or MOBILE.search(t.merchant) is not None):
+        by_day[d] = by_day.get(d, 0) + (v or 0)
+    return money_plan.covered_days(s, start, end), by_day
+
+
 def needs(s) -> Needs:
     if s.needs:
         return Needs("stated", s.need_on(s.as_of))
     if any(o.confirmed and o.active_in(s.month) and basis.is_everyday_payment(s, o, s.month) for o in s.obligations):
         return Needs("payments", Fraction(0))  # the same food would be taken off twice
-    from app.services import money_plan
-
     cfg = s.limit_settings
     minimum = minimum_daily(cfg, s.as_of)
-    start, end = s.as_of - timedelta(days=WINDOW_DAYS), s.as_of - timedelta(days=1)
-    days = len(money_plan.covered_days(s, start, end))
+    covered, by_day = _need_spending(s)
+    days = len(covered)
     if days < ENOUGH_DAYS:
         n = s.user.dependents or 0
         return Needs("minimum", minimum * (1 + n * Fraction(str(cfg["limit.dependent_share"]))), days, n)
-    total = sum(v or 0 for _, v, _ in money_plan.everyday_ops(
-        s, start, end, want=lambda t: t.category_id in NEED_CATEGORIES or MOBILE.search(t.merchant) is not None))
+    total = sum(by_day.values())
     floor = minimum * Fraction(str(cfg["limit.floor_pm_share"]))
     return Needs("history", max(Fraction(total, days), floor), days)
 
@@ -230,7 +239,7 @@ def find(s) -> dict[str, dict]:
     minus = min((a for a in s.usable_accounts if a.kind == "current"), key=s.available_kzt_minor, default=None)
     if minus is not None and s.available_kzt_minor(minus) < 0:
         out["on_credit"] = {"overdraft_name": ("text", minus.name), "overdraft": ("minor", -s.available_kzt_minor(minus))}
-    for tag, figures in (("data_gap", _data_gap(s, cfg)), ("windfall", _windfall_figures(s)), ("credit_spend", _credit_spend(s, cfg)), ("unplanned", _unplanned(s)),
+    for tag, figures in (("data_gap", _data_gap(s, cfg)), ("windfall", _windfall_figures(s)), ("credit_spend", _credit_spend(s, cfg)), ("unplanned", _unplanned(s)), ("trim", _trim(s, st, cfg)),
                          ("savings_vs_debt", _savings_vs_debt(s, cfg))):
         if figures:
             out[tag] = figures
@@ -242,6 +251,39 @@ def find(s) -> dict[str, dict]:
     if st.mode == "normal" and st.safe_daily_minor < cfg["limit.tight_share"] * st.needs_daily_minor:
         out["tight"] = {}
     return out
+
+
+def _trim(s, st, cfg) -> dict | None:
+    """The payments are short: would smaller needs close them? Only by the user's own history: an amount they usually
+    spend or have kept to for a whole week, and never below the subsistence minimum. Else how much of the shortage their
+    usual spending leaves. The app proposes, the needs are changed by the user."""
+    if not st.deficit_minor or s.limit_needs.source not in ("stated", "history"):
+        return None
+    covered, by_day = _need_spending(s)
+    if len(covered) < ENOUGH_DAYS:
+        return None
+    hundred = 100 * 100  # shown in whole hundreds of tenge
+    usual = round(Fraction(sum(by_day.values()), len(covered)) / hundred) * hundred
+    lowest = minimum_daily(cfg, s.as_of) * (1 + (s.user.dependents or 0) * Fraction(str(cfg["limit.dependent_share"])))
+    balance, pay = s.liquid_minor - s.limit_held_minor, [0] * st.days
+    for p in st.payments:
+        pay[(p.due - s.as_of).days] += p.amount_minor
+    to = sts_svc.safe_daily(balance, pay)[0] // hundred * hundred  # the most a day with every payment closed
+    if to >= lowest:
+        out = {"trim_to": ("minor", to)}
+        if usual <= to:
+            return out | {"trim_usual": ("minor", usual), "trim_stated": ("minor", st.needs_daily_minor)}
+        ends = [s.as_of - timedelta(days=1 + 7 * k) for k in range(WINDOW_DAYS // 7)]
+        weeks = [[e - timedelta(days=i) for i in range(7)] for e in ends]
+        weeks = [sum(by_day.get(d, 0) for d in w) for w in weeks if covered.issuperset(w)]
+        kept = sum(v <= 7 * to for v in weeks)
+        if kept:
+            return out | {"trim_above": ("minor", usual), "trim_weeks": ("text", f"{kept} из {len(weeks)}")}
+    if lowest <= usual < st.needs_daily_minor:
+        left = sts_svc.safe_daily(balance, [x + usual for x in pay])[1]
+        if 0 < left < st.deficit_minor:
+            return {"trim_part": ("minor", usual), "trim_left": ("minor", left)}
+    return None
 
 
 def _payment_tags(s, st, cfg) -> dict[str, dict]:

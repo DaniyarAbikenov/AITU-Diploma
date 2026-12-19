@@ -6,19 +6,20 @@ from datetime import date, timedelta
 import pytest
 
 from app.insights.snapshot import Snapshot
-from app.models import Account
+from app.models import Account, DailyNeed
 from app.services import limit_inputs, limit_messages
 from tests.conftest import API
 from tests.test_signals import K, T, w  # noqa: F401 (fixture)
 
 MESSAGES = limit_messages.catalog()["messages"]
 TAGS = {None, "overdue", "income_late", "payments_heavy", "housing_heavy", "on_credit", "many_small", "data_gap", "windfall",
-        "savings_vs_debt", "irregular", "no_income", "tight", "alimony_wait", "credit_spend", "unplanned"}
+        "savings_vs_debt", "irregular", "no_income", "tight", "alimony_wait", "credit_spend", "unplanned", "trim"}
 KNOWN = {"until", "days", "limit", "free", "needs", "deficit", "deficit_on", "runway", "liquid", "overdue", "overdue_name",
          "overdue_on", "late_name", "late_on", "pay_share", "top_name", "top_amount", "housing_share", "overdraft_name",
          "overdraft", "peak_from", "peak_to", "peak_count", "peak_sum", "extra_income", "overspend", "windfall",
          "windfall_on", "windfall_in", "windfall_held", "windfall_all", "alimony_name", "credit_spent", "unplanned_name",
-         "unplanned_sum", "loan_name", "loan_rate", "deposit_rate", "rate_base", "rate_cost"}
+         "unplanned_sum", "loan_name", "loan_rate", "deposit_rate", "rate_base", "rate_cost",
+         "trim_to", "trim_usual", "trim_stated", "trim_above", "trim_weeks", "trim_part", "trim_left"}
 
 
 def snap(w):  # noqa: F811
@@ -94,6 +95,61 @@ def test_needs_and_survival_name_the_shortage_and_the_days(w):  # noqa: F811
     s = snap(w)
     m = said(w)
     assert m["id"] == "survival" and limit_messages.days(s.sts.runway_days) in m["text"]
+
+
+def spent(w, a, weeks):  # noqa: F811
+    """Food a day by week, the latest week first; «today» is 20 October, the data ends yesterday."""
+    for k, v in enumerate(weeks):
+        for i in range(7):
+            w.tx(a, T - timedelta(days=1 + 7 * k + i), -v, cat="food")
+
+
+def short_of_money(w, stated=7_000, pay=60_000, balance=100_000):  # noqa: F811
+    """The payday is 2 November: 13 days, the payment on the 12th of them."""
+    a = w.account(balance=balance)
+    w.income(2, 400_000)
+    w.obligation(31, pay, kind="credit", name="Кредит")
+    if stated:
+        w.db.add(DailyNeed(user_id=w.u.id, name="Повседневные траты", amount_minor=stated * K, period="day"))
+    return a
+
+
+def test_smaller_needs_are_proposed_before_the_creditor(w):  # noqa: F811
+    a = short_of_money(w)
+    assert said(w)["id"] == "needs"  # no history: nothing to lean on
+    spent(w, a, [2_000, 2_500, 4_500, 4_600, 4_700])
+    s = snap(w)
+    m = said(w)
+    assert s.sts.mode == "needs" and s.sts.deficit_minor == 51_000 * K
+    # (100 000 − 60 000) ÷ 13 = 3 076 a day
+    assert m["id"] == "trim_week" and "до 3 000 ₸" in m["title"] and "2 из 5 последних недель" in m["text"]
+    assert m["action"]["target"] == "payments#needs"
+
+
+def test_what_is_usually_spent_is_enough(w):  # noqa: F811
+    a = short_of_money(w)
+    spent(w, a, [2_800, 2_700, 2_900])
+    m = said(w)
+    assert m["id"] == "trim_usual" and "около 2 800 ₸" in m["text"] and "в расчёте 7 000 ₸" in m["text"]
+
+
+def test_never_a_week_that_low_only_lowers_the_shortage(w):  # noqa: F811
+    a = short_of_money(w)
+    spent(w, a, [4_000, 4_000, 4_000])
+    m = said(w)
+    assert m["id"] == "trim_part" and "12 000 ₸ вместо 51 000 ₸" in m["text"] and "кредитору" in m["text"]
+
+
+def test_nothing_is_proposed_below_the_subsistence_minimum(w):  # noqa: F811
+    a = short_of_money(w, pay=85_000)  # 1 153 a day would be left
+    spent(w, a, [1_000, 1_000, 1_000])
+    assert said(w)["id"] == "needs"
+
+
+def test_needs_taken_from_the_history_can_be_smaller_too(w):  # noqa: F811
+    a = short_of_money(w, stated=None)
+    spent(w, a, [2_000, 4_500, 4_600])
+    assert said(w)["id"] == "trim_week"
 
 
 def test_overdue_comes_before_everything(w):  # noqa: F811
