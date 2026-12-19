@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByCategory, hintText, reviewReasonText } from "./review";
+import { groupByMerchant, hintText, reviewReasonText } from "./review";
 
 const names: Record<string, string> = { food: "Продукты", health: "Здоровье" };
 const nameOf = (id: string) => names[id] ?? id;
@@ -49,19 +49,18 @@ describe("hintText", () => {
   });
 });
 
-describe("groupByCategory", () => {
-  it("puts the most frequent category first, equal ones by name, and keeps the order inside", () => {
+describe("groupByMerchant", () => {
+  it("puts the most frequent payment first, equal ones by name, and keeps the order inside", () => {
     const rows = [
-      { id: 1, categoryId: "health" },
-      { id: 2, categoryId: "food" },
-      { id: 3, categoryId: "other" },
-      { id: 4, categoryId: "other" },
+      { id: 1, merchant: "Яндекс" },
+      { id: 2, merchant: "Бакка" },
+      { id: 3, merchant: "Аптека" },
+      { id: 4, merchant: "Аптека" },
     ];
-    const groups = groupByCategory(rows, (id) => (id === "other" ? "Другое" : nameOf(id)));
-    expect(groups.map((g) => [g.name, g.rows.map((x) => x.id)])).toEqual([
-      ["Другое", [3, 4]],
-      ["Здоровье", [1]],
-      ["Продукты", [2]],
+    expect(groupByMerchant(rows).map((g) => [g.name, g.rows.map((x) => x.id)])).toEqual([
+      ["Аптека", [3, 4]],
+      ["Бакка", [2]],
+      ["Яндекс", [1]],
     ]);
   });
 });

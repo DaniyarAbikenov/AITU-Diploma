@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { askConfirm } from "@/components/ui/confirm-dialog";
 
 /** Everything the money numbers depend on: refreshed after every successful write. */
@@ -38,6 +38,10 @@ const MONEY_KEYS = [
   "stress",
   "explain",
 ];
+
+/** After a change that does not go through `useWrite`: everything the money numbers depend on is asked again. */
+export const refreshMoney = (qc: QueryClient) =>
+  MONEY_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
 export function useWrite<A, R>(fn: (a: A) => Promise<R>, onDone: (r: R) => void) {
   const qc = useQueryClient();

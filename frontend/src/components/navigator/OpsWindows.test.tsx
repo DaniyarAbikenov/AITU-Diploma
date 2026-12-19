@@ -153,10 +153,10 @@ describe("operations: the month, the categories window and the import window (mo
     );
   });
 
-  it("operations to check are folded by category, the most frequent first, and open on a click", async () => {
+  it("operations to check are folded by payment name, the most frequent first, and open on a click", async () => {
     await open("/navigator?tab=transactions&view=categories&month=all&mode=live");
     const dialog = await screen.findByRole("region", { name: "Категории и правила" });
-    await within(dialog).findByRole("button", { name: "По категориям", pressed: true });
+    await within(dialog).findByRole("button", { name: "По названию", pressed: true });
     const groups = [...dialog.querySelectorAll<HTMLDetailsElement>(".nv-review-group")];
     const waiting = db.transactions.filter((x) => x.needsReview && !x.voided);
     const counts = groups.map((g) =>

@@ -30,20 +30,18 @@ export function hintText(
   };
 }
 
-export type ReviewGroup<T> = { categoryId: string; name: string; rows: T[] };
+export type ReviewGroup<T> = { key: string; name: string; rows: T[] };
 
-/** The queue by the category each operation stands in now, the most frequent category first (equal ones by name);
- * inside a group the order of the queue is kept. */
-export function groupByCategory<T extends Pick<Transaction, "categoryId">>(
+/** The queue by the payment's name (the merchant), the most frequent first (equal ones by name); inside a group the
+ * order of the queue is kept. */
+export function groupByMerchant<T extends Pick<Transaction, "merchant">>(
   rows: T[],
-  nameOf: (categoryId: string) => string,
 ): ReviewGroup<T>[] {
   const groups = new Map<string, ReviewGroup<T>>();
   for (const x of rows) {
-    const g = groups.get(x.categoryId);
+    const g = groups.get(x.merchant);
     if (g) g.rows.push(x);
-    else
-      groups.set(x.categoryId, { categoryId: x.categoryId, name: nameOf(x.categoryId), rows: [x] });
+    else groups.set(x.merchant, { key: x.merchant, name: x.merchant, rows: [x] });
   }
   return [...groups.values()].sort(
     (a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name, "ru"),
