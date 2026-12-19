@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import date, datetime, timezone
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -48,7 +49,7 @@ from app.routers import (
 )
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
+from app.services import admin_bootstrap, gap_radar, key_rate, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
 from app.services import assistant as assistant_svc
 from app.services import imports as imports_svc
 from app.services import subcategories as subcategories_svc
@@ -64,6 +65,22 @@ def _refresh_rates() -> None:
         rate = nbk.refresh(db)
     logs.event("job_rates", job="nbk_rates", ok=True)
     log.info("USD/KZT from nationalbank.kz: %s", rate)
+    _refresh_key_rate()
+
+
+def _refresh_key_rate() -> None:
+    """The base rate changes a few times a year: the page is read once a day, a failure keeps the stored decisions."""
+    try:
+        with SessionLocal() as db:
+            if key_rate.sysvars.get(db, "rate.checked") == date.today().isoformat():
+                return
+            d = key_rate.refresh(db)
+        logs.event("job_rates", job="key_rate", ok=True)
+        log.info("base rate from nationalbank.kz: %s from %s", d.rate, d.on)
+    except Exception:  # noqa: BLE001 (a page change must not stop the dollar rate; the stored decisions stay)
+        key_rate.last_run.update(at=datetime.now(timezone.utc), ok=False)
+        logs.event("job_rates", job="key_rate", ok=False)
+        log.exception("base rate refresh from nationalbank.kz failed")
 
 
 async def _rates_loop() -> None:
