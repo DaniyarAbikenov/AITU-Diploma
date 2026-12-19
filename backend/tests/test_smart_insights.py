@@ -20,7 +20,7 @@ def _user(client, synthetic=True):
 def test_knowledge_base_loads_and_is_valid():
     base = kb.load()
     assert base.version == "1.0.0" and base.addendum_version == "1.1.0"
-    assert len(base.entries) == 206 and len(base.signal_formulas) == 196  # 190 + addendum A002–A005, A010, A011
+    assert len(base.entries) == 207 and len(base.signal_formulas) == 197  # 190 + addendum A002–A005, A010, A011, A020
     raw = json.loads(kb.KB_FILE.read_text(encoding="utf-8"))
     assert kb.validate(raw) == []
     bad = copy.deepcopy(raw)

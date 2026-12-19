@@ -510,3 +510,25 @@ def test_a011_money_on_a_deposit_not_tied_to_the_payment_it_may_be_for(we):
     p = we.db.query(PlannedPayment).filter_by(user_id=we.u.id).one()
     p.reserved_account_id = dep.id  # the person said where the money lies: nothing to ask
     assert we.sig("A011").ready is False
+
+
+def test_a020_rate_against_inflation(w):
+    from app.models import MacroSeries, SystemVariable
+    from app.services import sysvars
+
+    assert w.sig("A020").ready is False  # no rate, no inflation
+    sysvars.put(w.db, "rate.decisions", [{"on": "2026-09-01", "rate": 16.5}], None, category="other", title_ru="t")
+    sysvars.put(w.db, "rate.checked", T.isoformat(), None, category="other", title_ru="t")
+    w.db.query(MacroSeries).filter_by(code="cpi").delete()  # the demo points
+    w.db.add(MacroSeries(code="cpi", as_of=date(T.year, T.month - 1, 1) if T.month > 1 else date(T.year - 1, 12, 1),
+                         value=12.0, source="stat"))
+    w.db.flush()
+    assert w.sig("A020").triggered is False  # no idle money
+    w.account(balance=1_000_000)
+    s = w.sig("A020")  # 16,5 − 12,0 = +4,5 п.п.; 1 000 000 × 12 % = 120 000
+    assert s.triggered and s.values["mode"] == "above" and "120 000 ₸" in s.summary and "+4,50 п.п." in s.summary
+    w.db.query(MacroSeries).filter_by(code="cpi").one().value = 18.0
+    s = w.sig("A020")
+    assert s.triggered and s.values["mode"] == "below" and "ниже инфляции" in s.summary
+    w.db.query(MacroSeries).filter_by(code="cpi").one().value = 15.5  # +1,0: neither worth saying
+    assert w.sig("A020").triggered is False
