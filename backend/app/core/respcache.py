@@ -254,8 +254,12 @@ class ResponseCacheMiddleware:
         entry = _store.get(key)
         if entry and entry[0] > time.monotonic():
             uid = entry[2]
-            if uid is not None and await run_in_threadpool(versions, uid) == entry[3]:
+            now = await run_in_threadpool(versions, uid) if uid is not None else None
+            if now == entry[3]:
                 return entry[1]
+            log.warning("memory dropped %s: the counters moved %s -> %s", key[0], entry[3], now)
+        elif entry:
+            log.warning("memory dropped %s: it expired", key[0])
         _store.pop(key, None)
         return None
 
@@ -271,7 +275,12 @@ class ResponseCacheMiddleware:
         plain = (start.get("status") == 200 and not scope.get("state", {}).get("set_cookies")
                  and all(k.lower() != b"set-cookie" for k, _ in start.get("headers", ())))
         who = scope.get("state", {}).get("principal")
-        if plain and started == _version and counters is not None and getattr(who, "id", None) == reader:
+        keep = plain and started == _version and counters is not None and getattr(who, "id", None) == reader
+        if not keep:
+            log.warning("answer of %s not kept: %s", key[0], "not a plain 200" if not plain else
+                        "something was written meanwhile (%s -> %s)" % (started, _version) if started != _version else
+                        "the reader is unknown (%s, principal %s)" % (reader, getattr(who, "id", None)))
+        if keep:
             now = time.monotonic()
             for k in [k for k, e in _store.items() if e[0] <= now]:
                 del _store[k]
