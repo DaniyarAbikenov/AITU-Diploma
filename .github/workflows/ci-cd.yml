@@ -175,7 +175,10 @@ jobs:
 
   deploy:
     name: Deploy to production
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    # with skipped checks (FAST_DEPLOY) the implicit success() would skip this job, so the publish result is checked
+    if: >-
+      !cancelled() && needs.publish.result == 'success' &&
+      github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -241,7 +244,9 @@ jobs:
 
   deploy-stage:
     name: Deploy to stage
-    if: github.ref == 'refs/heads/dev' && vars.STAGE_DEPLOY_ENABLED == 'true'
+    if: >-
+      !cancelled() && needs.publish.result == 'success' &&
+      github.ref == 'refs/heads/dev' && vars.STAGE_DEPLOY_ENABLED == 'true'
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
