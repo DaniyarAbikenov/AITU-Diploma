@@ -149,7 +149,7 @@ flowchart LR
 | `fx.factor_on` (`fx.py:73`) | на дату, иначе последний | `None` |
 | `fx.factor` (`fx.py:89`) | последний | `None` |
 | `fx.kzt` (`fx.py:95`) | последний | **0** |
-| `fx.to_kzt_minor` (`fx.py:85`) | переданный | `None` |
+| ~~`fx.to_kzt_minor`~~ (убрано, 2026-12-20) | переданный | `None` |
 | `fx.convert_on` (`fx.py:79`) | на дату, через тенге | `None` |
 | `analytics.in_tenge` (`analytics.py:64`) | `factor_on` | `None` → `unpriced` |
 | `ledger._tenge` (`services/ledger.py:246`) | на дату, иначе последний (копия `factor_on`) | **0**, молча |

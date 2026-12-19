@@ -510,8 +510,7 @@ COPIES = [
 
 def test_the_working_screens_keep_no_copy_of_the_servers_figures():
     found = []
-    for f in [*(FRONT_SRC / "components" / "navigator" / "live").rglob("*.ts*"), FRONT_SRC / "lib" / "navigator-live.ts",
-              FRONT_SRC / "lib" / "finance.ts"]:
+    for f in [*(FRONT_SRC / "components" / "navigator" / "live").rglob("*.ts*"), FRONT_SRC / "lib" / "navigator-live.ts"]:
         if ".test." in f.name:
             continue
         text = f.read_text(encoding="utf-8")

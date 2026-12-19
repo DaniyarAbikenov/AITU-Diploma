@@ -31,7 +31,6 @@ from app.services import goals as goal_svc
 from app.services import money_plan, sysvars
 from app.services import safe_to_spend as sts_svc
 
-STRATEGIES = ("save", "normal", "max")
 # The window and the "мало данных" threshold are system variables (the admin changes them in /admin); these are their
 # defaults, written at start-up when the variable is missing. Утверждено владельцем, SoT-015. Only this module reads them.
 WINDOW_DAYS = 90  # three months of history for the average pace

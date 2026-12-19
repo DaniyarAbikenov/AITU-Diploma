@@ -21,7 +21,6 @@ P_PLANNED = 0.8
 UNCONFIRMED_LOW = 0.8
 
 CONFIRMED, EXPECTED, PLANNED = "confirmed", "expected", "planned"
-STATUS_WORDS = {CONFIRMED: "подтверждён", EXPECTED: "ожидается, не подтверждён", PLANNED: "запланирован"}
 
 
 @dataclass(frozen=True)

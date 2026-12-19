@@ -7,7 +7,6 @@ from app.insights.snapshot import Snapshot
 
 POSITIVE_PP = 1.5  # the rate is above inflation by at least this much: a fact worth saying
 MIN_IDLE_MINOR = 100_000_00  # idle money below 100 000 ₸: the loss is too small to speak about
-RATE_MAX_AGE_DAYS = 400  # a decision of the National Bank stays in force until the next one; older means a broken loader
 
 
 def pp(v: float) -> str:

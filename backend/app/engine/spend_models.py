@@ -249,7 +249,6 @@ def level_sd(values: np.ndarray) -> float:
 
 
 SHRINK = {"payday": 10.0, "monthpart": 10.0, "holiday": 3.0}
-LONG = ("season", "holiday")  # rare days: read from the whole history, not only from the window
 
 
 class LevelShapeFit(Fit):

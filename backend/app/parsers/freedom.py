@@ -19,7 +19,6 @@ BALANCE_RE = re.compile(r"\bKZT\s+(-?[\d,]+)\.(\d{2})\s*₸")
 SUMMARY_RE = re.compile(r"^([А-Яа-я ]+?)\s+([+-]?[\d,]+\.\d{2})\s*₸$", re.M)
 PENDING = "Сумма в обработке"
 CONVERSION = "Перевод валюты"
-STOP_STARTS = ("Подлинность справки",)
 # x0 borders (pt) between date | amount | currency | operation | details
 BORDERS = (150.0, 258.0, 300.0, 372.0)
 COLUMNS = ("date", "amount", "currency", "op", "details")

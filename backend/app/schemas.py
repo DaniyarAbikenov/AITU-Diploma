@@ -459,13 +459,6 @@ class MerchantRuleOut(BaseModel):
     kind: str | None = None
 
 
-class PeriodOut(BaseModel):
-    from_: str = Field(serialization_alias="from")
-    to: str
-
-    model_config = {"populate_by_name": True}
-
-
 class RateOut(BaseModel):
     currency: str
     rate: float  # tenge per 1 unit
@@ -1089,7 +1082,6 @@ class ObligationPatch(InModel):
 
 
 PlannedStatus = Literal["planned", "partial", "paid", "cancelled"]
-DATE = r"^\d{4}-\d{2}-\d{2}$"
 
 
 class PlannedPaymentIn(InModel):
@@ -1162,12 +1154,6 @@ class PlannedPaymentOut(BaseModel):
     rule: RuleInfoOut | None = None
     reservedAccountId: str | None = None  # the account that holds money set aside for this payment
     reserved: int | float | None = None  # what is set aside in tenge: the typed part, or the whole payment left
-
-
-class ConfirmIn(InModel):
-    """confirmed=true accepts a detected item; rejected=true marks it as not real (it then leaves the plan)."""
-    confirmed: bool | None = None
-    rejected: bool | None = None
 
 
 class CalendarMonth(BaseModel):

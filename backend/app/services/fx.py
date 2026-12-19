@@ -138,10 +138,6 @@ def now_kzt(db: Session, minor: int, currency: str | None) -> int | None:
     return None if f is None else round(minor * f)
 
 
-def to_kzt_minor(amount_minor: int, rate: Rate | None) -> int | None:
-    return None if rate is None else round(amount_minor * rate.rate)
-
-
 def factor(db: Session, currency: str) -> float | None:
     """Tenge per unit of the currency: 1 for tenge, the latest official rate, None when there is none."""
     r = latest(db, currency or "KZT")
