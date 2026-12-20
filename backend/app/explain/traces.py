@@ -126,7 +126,7 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
     if s.windfall_held_minor:
         held.append(item("Из разовой суммы, до вашего решения", s.windfall_held_minor, to=ref("transaction", s.windfall[0].id)))
 
-    free = liquid - s.limit_held_minor
+    free = st.balance_minor
     inputs = [
         line("liquid", "Текущие счета и наличные", "plus", liquid, liquid_items, note="только доступные деньги"),
         line("held", "Отложено", "minus", s.limit_held_minor, held),

@@ -91,15 +91,48 @@ class SafeToSpend:
     payments_cover_minor: int = 0  # of the payments: what the money left after the needs covers
     payment_order: list[OrderedPayment] = field(default_factory=list)
     skipped: list[Payment] = field(default_factory=list)  # payments by choice the money does not reach: not counted
+    balance_minor: int = 0  # the money the run started from: spendable accounts less what the limit holds back
+    pay_due: list[int] = field(default_factory=list)  # the payments alone on each day (`due` less the needs)
 
     @property
     def net(self) -> list[int]:
         """What each day takes from the money: everything due less the planned income."""
-        return _net(self.due, self.incoming)
+        return net_by_day(self.due, self.incoming)
+
+    @property
+    def pay_net(self) -> list[int]:
+        """The same with the payments alone: what is left of the day once the needs are not counted."""
+        return net_by_day(self.pay_due, self.incoming)
+
+    @property
+    def closing_minor(self) -> int:
+        """The money on the last day of the horizon, after everything due and the planned income."""
+        return closing_balance(self.balance_minor, self.due, self.incoming)
 
     @property
     def committed_minor(self) -> int:
         return sum(p.amount_minor for p in self.payments)
+
+
+def net_by_day(due: list[int], income: list[int] | None = None) -> list[int]:
+    """What each day takes from the money: what is due less the income that can be spent that day."""
+    return list(due) if not income else [x - y for x, y in zip(due, income, strict=False)]
+
+
+def deficit(balance_minor: int, due: list[int], income: list[int] | None = None) -> int:
+    """The one rule of «the money is short»: how much is missing at the worst day (0 when the money lasts).
+    Every screen and signal that says «не хватает» takes this number, never its own subtraction."""
+    return safe_daily(balance_minor, net_by_day(due, income))[1]
+
+
+def first_deficit_index(balance_minor: int, due: list[int], income: list[int] | None = None) -> int | None:
+    """Index of the first day the money is below zero, None when it lasts."""
+    return safe_daily(balance_minor, net_by_day(due, income))[2]
+
+
+def closing_balance(balance_minor: int, due: list[int], income: list[int] | None = None) -> int:
+    """The money left after the last day of `due`, less the income that can be spent inside it."""
+    return balance_minor - sum(net_by_day(due, income))
 
 
 def safe_daily(balance_minor: int, due_by_day: list[int]) -> tuple[int, int, int | None]:
@@ -151,7 +184,7 @@ def _whole(minor: int | Fraction) -> int:
     return max(0, int(minor // 100)) * 100
 
 
-def _payments(today: date, days: int, monthly, one_off) -> list[Payment]:
+def payments_in(today: date, days: int, monthly, one_off) -> list[Payment]:
     until = today + timedelta(days=days - 1)
     out: list[Payment] = []
     for day, amount, name, ref, ends_at, by_month in monthly:
@@ -188,17 +221,13 @@ def _by_day(today: date, days: int, payments: list[Payment]) -> list[int]:
     return out
 
 
-def _income(today: date, days: int, incoming) -> list[int]:
+def income_by_day(today: date, days: int, incoming) -> list[int]:
     out = [0] * days
     for on, amount in incoming:
         k = (on - today).days + 1  # spendable from the day after it comes
         if 0 < k < days:
             out[k] += amount
     return out
-
-
-def _net(due: list[int], income: list[int]) -> list[int]:
-    return [x - y for x, y in zip(due, income, strict=False)]
 
 
 def _add(a: list[int], b: list[int]) -> list[int]:
@@ -248,31 +277,32 @@ def compute(today: date, balance_minor: int, income_days: list[int],
               + [d for d in delayed if d > today], default=None)
     days = (nxt - today).days if nxt else no_income_days
     until = today + timedelta(days=days - 1)
-    inside = _payments(today, days, monthly, one_off)
+    inside = payments_in(today, days, monthly, one_off)
     pay_due, need_due = _by_day(today, days, inside), _needs(today, days, needs)
     due = _add(pay_due, need_due)
-    income = _income(today, days, incoming)
-    free, deficit, first_neg = safe_daily(balance_minor, _net(due, income))
+    income = income_by_day(today, days, incoming)
+    free, deficit, first_neg = safe_daily(balance_minor, net_by_day(due, income))
     needs_total = sum(need_due)
 
     everyday = [p for p in inside if levels.get(p.ref) == 0]  # needs kept as payments
     living = needs_total + sum(p.amount_minor for p in everyday)
     if not deficit:
-        mode, limit = "normal", safe_daily(balance_minor, _net(pay_due, income))[0]
-    elif not safe_daily(balance_minor, _net(_add(need_due, _by_day(today, days, everyday)), income))[1]:
+        mode, limit = "normal", safe_daily(balance_minor, net_by_day(pay_due, income))[0]
+    elif not safe_daily(balance_minor, net_by_day(_add(need_due, _by_day(today, days, everyday)), income))[1]:
         mode, limit = "needs", _whole(Fraction(living, days))
     else:
         mode, limit = "survival", _whole(Fraction(min(living, balance_minor), days))
 
     runway = first_neg
     if runway is None and nxt is None:
-        ahead = _add(_by_day(today, RUNWAY_DAYS, _payments(today, RUNWAY_DAYS, monthly, one_off)),
+        ahead = _add(_by_day(today, RUNWAY_DAYS, payments_in(today, RUNWAY_DAYS, monthly, one_off)),
                      _needs(today, RUNWAY_DAYS, needs))
-        runway = safe_daily(balance_minor, _net(ahead, _income(today, RUNWAY_DAYS, incoming)))[2]
+        runway = safe_daily(balance_minor, net_by_day(ahead, income_by_day(today, RUNWAY_DAYS, incoming)))[2]
     return SafeToSpend(days, until, "income" if nxt else "fixed", nxt, free, deficit,
                        today + timedelta(days=first_neg) if first_neg is not None else None,
                        sorted(inside, key=lambda p: p.due), needs_total, due, income,
                        mode=mode, limit_daily_minor=limit, needs_daily_minor=_whole(Fraction(needs_total, days)),
                        runway_days=runway,
                        payments_cover_minor=min(max(0, balance_minor - needs_total), sum(p.amount_minor for p in inside)),
-                       payment_order=cover(balance_minor - needs_total, inside, levels))
+                       payment_order=cover(balance_minor - needs_total, inside, levels),
+                       balance_minor=balance_minor, pay_due=pay_due)

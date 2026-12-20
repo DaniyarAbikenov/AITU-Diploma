@@ -127,7 +127,7 @@ def _protected_goals(s: Snapshot) -> dict[int, int]:
 def ceiling_minor(s: Snapshot, reserve_minor: int) -> int:
     """The `max` pace: the limit's arithmetic on the limit's inputs with the needs inside the pace and the goals'
     share set aside. With no needs and no goals it is the daily limit itself."""
-    return sts_svc.compute(s.as_of, s.liquid_minor - s.limit_held_minor - reserve_minor,
+    return sts_svc.compute(s.as_of, s.limit_balance_minor - reserve_minor,
                            s.pay_days, s.sts_monthly(), s.sts_one_off(),
                            None, s.settled_payouts, no_income_days=s.no_income_days, delayed=s.delayed_days,
                            incoming=list(s.planned_income.items())).safe_daily_minor
