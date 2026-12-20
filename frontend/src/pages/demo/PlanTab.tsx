@@ -1,7 +1,7 @@
 import { EstimateNote } from "@/shared/ui/kit";
 import { DEMO_DATE, projectNavigator } from "@/shared/lib/navigator";
 import { formatDate } from "@/shared/lib/format";
-import { PlanMonthScreen } from "@/entities/plan/PlanScreens";
+import { PlanMonthScreen } from "@/entities/plan";
 import { money, type DemoTabProps } from "@/shared/model/model";
 import { december } from "./demo-december";
 

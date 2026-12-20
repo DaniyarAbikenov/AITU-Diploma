@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, q } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
-import { NumberRef } from "@/entities/explain/NumberRef";
+import { NumberRef } from "@/entities/explain";
 import { Panel } from "@/shared/ui/shared";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 
 const t = ru.forecastMacro;
 

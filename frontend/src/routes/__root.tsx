@@ -11,12 +11,12 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode, useLayoutEffect, useRef } from "react";
 
-import { PublicFrame } from "@/widgets/shell/PublicFrame";
+import { PublicFrame } from "@/widgets/shell";
 import appCss from "../styles.css?url";
 import { useSession } from "@/shared/lib/auth";
-import { AnalyticsGate } from "@/widgets/notices/AnalyticsGate";
-import { SiteNotices } from "@/widgets/notices/SiteNotices";
-import { ConnectionBanner } from "@/widgets/notices/ConnectionBanner";
+import { AnalyticsGate } from "@/widgets/notices";
+import { SiteNotices } from "@/widgets/notices";
+import { ConnectionBanner } from "@/widgets/notices";
 import {
   listenForInstall,
   noteScreenChange,
@@ -24,8 +24,8 @@ import {
   reloadOnStaleParts,
 } from "@/shared/lib/pwa";
 import { screenKey } from "@/shared/lib/silent-update";
-import { InstallNudge } from "@/features/install/InstallPrompt";
-import { ImpersonationBanner } from "@/pages/admin/ImpersonationBanner";
+import { InstallNudge } from "@/features/install";
+import { ImpersonationBanner } from "@/pages/admin";
 import { ConfirmHost } from "@/shared/ui/confirm-dialog";
 import { reportLovableError } from "@/shared/lib/lovable-error-reporting";
 import { reportError, watchErrors } from "@/shared/lib/error-report";

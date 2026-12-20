@@ -5,7 +5,7 @@ import type { Obligation } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { formatDate } from "@/shared/lib/format";
 import { moneyIn } from "@/shared/model/model";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { LinkedPayments, MatchRules } from "./MatchRules";
 

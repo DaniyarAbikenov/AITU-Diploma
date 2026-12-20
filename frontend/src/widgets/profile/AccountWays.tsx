@@ -7,8 +7,8 @@ import type { Account } from "@/shared/api/types";
 import { MoneyInput } from "@/shared/ui/money-input";
 import { ru } from "@/shared/i18n/ru";
 import { needsDecision } from "@/shared/lib/regular-topup";
-import { ImportPanel } from "@/features/import-statement/ImportPanel";
-import { NewAccount } from "./LiveProfile";
+import { ImportPanel } from "@/features/import-statement";
+import { NewAccount } from "./NewAccount";
 
 const t = ru.accountWays;
 

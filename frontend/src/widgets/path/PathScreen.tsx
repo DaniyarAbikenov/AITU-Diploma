@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { Progress } from "@/shared/ui/shared";
-import { Companion, type Mood } from "@/entities/path/Companion";
-import { PathToday, type Today } from "@/entities/path/PathToday";
+import { Companion, type Mood } from "@/entities/path";
+import { PathToday, type Today } from "@/entities/path";
 
 export type Station = { id: string; label: string; skill: string };
 export type PathTask = {

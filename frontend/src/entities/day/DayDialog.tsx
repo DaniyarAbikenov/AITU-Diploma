@@ -9,7 +9,7 @@ import {
 } from "@/shared/ui/dialog";
 import { formatDate } from "@/shared/lib/format";
 import { addDays } from "@/shared/lib/safe-to-spend";
-import { OpList, type OpRow } from "@/entities/operation/OpList";
+import { OpList, type OpRow } from "@/entities/operation";
 import { DayContext, useOpenDay } from "./day-context";
 
 export type DayEvent = {

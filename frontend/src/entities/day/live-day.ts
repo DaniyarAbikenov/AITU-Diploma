@@ -1,5 +1,5 @@
 import type { DayEvent } from "./DayDialog";
-import { monthEvents, type EventData } from "@/entities/plan/live-events";
+import { monthEvents, type EventData } from "@/entities/plan";
 
 /** What the schedule holds for one date: the same events the feed and the grid show. */
 export function liveDayEvents(date: string, data: EventData): DayEvent[] {

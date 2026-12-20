@@ -4,10 +4,10 @@ import { q } from "@/shared/api/client";
 import type { Transaction } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { money } from "@/shared/model/model";
-import { DayDialog } from "@/entities/day/DayDialog";
-import { TxDialog } from "@/features/forms/forms";
-import { liveDayEvents } from "@/entities/day/live-day";
-import { liveOpRows } from "@/entities/operation/live-rows";
+import { DayDialog } from "@/entities/day";
+import { TxDialog } from "@/features/forms";
+import { liveDayEvents } from "@/entities/day";
+import { liveOpRows } from "@/entities/operation";
 import type { LiveProps } from "@/shared/model/types";
 
 /** The day of the working mode: operations of every account from the server. A row opens its editor. */

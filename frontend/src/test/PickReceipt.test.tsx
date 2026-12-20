@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/shared/api/client";
 import type { IncomeSource } from "@/shared/api/types";
-import { PickReceipt } from "@/features/income/IncomeReceipts";
+import { PickReceipt } from "@/features/income";
 
 const op = (id: string, date: string) => ({
   transactionId: id,

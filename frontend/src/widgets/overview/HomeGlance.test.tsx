@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { HomeUpcoming, HomeWeek } from "./HomeGlance";
-import type { EventData } from "@/entities/plan/live-events";
+import type { EventData } from "@/entities/plan";
 
 afterEach(cleanup);
 

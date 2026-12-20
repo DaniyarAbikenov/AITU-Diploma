@@ -1,4 +1,4 @@
-import { EndField, OffMonthsField } from "@/features/forms/SeasonFields";
+import { EndField, OffMonthsField } from "@/features/forms";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
@@ -13,9 +13,11 @@ import {
 } from "@/shared/ui/dialog";
 import { ru } from "@/shared/i18n/ru";
 import { amountLabel } from "@/shared/lib/plan-currency";
-import { PlanBasisPanel } from "@/features/plan-edit/PlanBasis";
-import { NeedsPanel, PayoutRulesPanel } from "@/widgets/money-plan/MoneyPlan";
-import { IncomesPanel, ObligationsPanel, PlannedPanel } from "./LivePayments";
+import { PlanBasisPanel } from "@/features/plan-edit";
+import { NeedsPanel, PayoutRulesPanel } from "@/widgets/money-plan";
+import { IncomesPanel } from "./IncomesPanel";
+import { ObligationsPanel } from "./ObligationsPanel";
+import { PlannedPanel } from "./PlannedPanel";
 import { DebtLoad } from "./DebtLoad";
 import { LiveLoans } from "./LiveLoans";
 import type { LiveProps } from "@/shared/model/types";

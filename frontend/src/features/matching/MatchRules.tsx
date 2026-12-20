@@ -6,7 +6,7 @@ import { ru } from "@/shared/i18n/ru";
 import { formatDay, formatMonth } from "@/shared/lib/navigator-live";
 import { maskTooShort } from "@/shared/lib/match-mask";
 import { moneyIn } from "@/shared/model/model";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 
 const t = ru.match;

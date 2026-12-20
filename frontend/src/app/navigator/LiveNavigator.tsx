@@ -14,9 +14,9 @@ import { clearSharedFile, hasSharedFile, takeSharedFile } from "@/shared/lib/sha
 import { dataFreshness, type Freshness } from "@/shared/lib/data-freshness";
 import { FreshnessBadge } from "@/shared/ui/common";
 import { FreshnessContext } from "@/shared/ui/freshness";
-import { NavigatorFrame, type NavMode } from "@/widgets/shell/NavigatorFrame";
-import { MoreScreen } from "@/pages/more/MoreScreen";
-import type { PlusActions } from "@/widgets/shell/PlusMenu";
+import { NavigatorFrame, type NavMode } from "@/widgets/shell";
+import { MoreScreen } from "@/pages/more";
+import type { PlusActions } from "@/widgets/shell";
 import { type Tab } from "@/shared/model/model";
 import {
   hereAddress,
@@ -25,31 +25,31 @@ import {
   useOnceParam,
   useUrlTab,
 } from "@/shared/routing/url-state";
-import { FaqTab } from "@/pages/faq/FaqTab";
-import { ExplainContext } from "@/entities/explain/context";
-import { ExplainView } from "@/widgets/explain/ExplainView";
+import { FaqTab } from "@/pages/faq";
+import { ExplainContext } from "@/entities/explain";
+import { ExplainView } from "@/widgets/explain";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { DayOutlet } from "@/entities/day/DayDialog";
+import { DayOutlet } from "@/entities/day";
 import { Panel } from "@/shared/ui/shared";
-import { LiveDates } from "@/pages/plan/LiveDates";
-import { LivePlanPayments } from "@/widgets/payments/LivePlanPayments";
-import { LiveForecast } from "@/pages/plan/LiveForecast";
-import { LiveDay } from "@/pages/plan/LiveDay";
-import { LiveGoals } from "@/pages/goals/LiveGoals";
-import { LiveSavingsStart } from "@/pages/savings/LiveSavingsStart";
-import { LivePath } from "@/pages/path/LivePath";
-import { usePathSync } from "@/features/path-sync/usePathSync";
-import { ReactionLayer } from "@/widgets/reaction/ReactionLayer";
+import { LiveDates } from "@/pages/plan";
+import { LivePlanPayments } from "@/widgets/payments";
+import { LiveForecast } from "@/pages/plan";
+import { LiveDay } from "@/pages/plan";
+import { LiveGoals } from "@/pages/goals";
+import { LiveSavingsStart } from "@/pages/savings";
+import { LivePath } from "@/pages/path";
+import { usePathSync } from "@/features/path-sync";
+import { ReactionLayer } from "@/widgets/reaction";
 import { readAnimations } from "@/shared/lib/navigator-effects";
-import { LiveHome } from "@/pages/overview/LiveHome";
-import { LivePlanMonth } from "@/pages/plan/LivePlan";
-import { LiveProfile } from "@/widgets/profile/LiveProfile";
-import { LiveTransactions } from "@/pages/operations/LiveTransactions";
-import { NotificationBell } from "@/widgets/notifications/NotificationBell";
-import { TxDialog } from "@/features/forms/forms";
-import { Tour } from "@/features/tour/Tour";
-import { useInstallNudgeAllowed } from "@/features/install/InstallPrompt";
-import { useTour } from "@/features/tour/useTour";
+import { LiveHome } from "@/pages/overview";
+import { LivePlanMonth } from "@/pages/plan";
+import { LiveProfile } from "@/widgets/profile";
+import { LiveTransactions } from "@/pages/operations";
+import { NotificationBell } from "@/widgets/notifications";
+import { TxDialog } from "@/features/forms";
+import { Tour } from "@/features/tour";
+import { useInstallNudgeAllowed } from "@/features/install";
+import { useTour } from "@/features/tour";
 import type { LiveGoal, LiveProps } from "@/shared/model/types";
 
 /** Working mode: the signed-in user's data from /api/v1, "today" in the user's time zone (BR-06). */

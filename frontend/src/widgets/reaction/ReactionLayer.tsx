@@ -9,7 +9,7 @@ import {
   DialogActions,
 } from "@/shared/ui/dialog";
 import type { Reaction } from "@/shared/lib/navigator-reactions";
-import { Companion } from "@/entities/path/Companion";
+import { Companion } from "@/entities/path";
 
 const SHOWN_MS = 7000;
 

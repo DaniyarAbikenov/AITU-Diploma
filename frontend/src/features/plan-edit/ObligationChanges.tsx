@@ -8,7 +8,7 @@ import { ru } from "@/shared/i18n/ru";
 import { formatMonth } from "@/shared/lib/navigator-live";
 import { todayIn } from "@/shared/lib/safe-to-spend";
 import { moneyIn } from "@/shared/model/model";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { IconAction } from "@/shared/ui/IconAction";
 import { MoneyInput } from "@/shared/ui/money-input";

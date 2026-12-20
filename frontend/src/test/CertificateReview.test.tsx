@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "@/shared/api/client";
 import { choose } from "@/test/choose";
-import { CertificateReview } from "@/features/import-statement/CertificateReview";
+import { CertificateReview } from "@/features/import-statement";
 
 afterEach(() => {
   cleanup();

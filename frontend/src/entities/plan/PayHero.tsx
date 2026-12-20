@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { DayButton } from "@/entities/day/DayButton";
+import { DayButton } from "@/entities/day";
 
 export type Stop = {
   key: string;

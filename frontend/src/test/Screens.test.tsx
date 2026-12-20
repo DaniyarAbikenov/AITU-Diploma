@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "@/app/navigator/Navigator";
-import { liveStops } from "@/entities/plan/live-stops";
+import { liveStops } from "@/entities/plan";
 import type { LiveProps } from "@/shared/model/types";
 import type { MoneyPlan } from "@/shared/api/types";
 import { accounts, db } from "@/shared/api/mock";

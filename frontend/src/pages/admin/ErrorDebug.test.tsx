@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/shared/api/client";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 
 describe("FormError for an administrator", () => {
   it("shows the traceback the server added", () => {

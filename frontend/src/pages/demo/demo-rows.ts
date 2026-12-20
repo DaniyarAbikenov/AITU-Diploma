@@ -1,5 +1,5 @@
 import type { NavTransaction } from "@/shared/lib/navigator";
-import type { OpRow } from "@/entities/operation/OpList";
+import type { OpRow } from "@/entities/operation";
 import { money, type Modal } from "@/shared/model/model";
 
 export const demoOpRows = (rows: NavTransaction[], open: (m: Modal) => void): OpRow[] =>

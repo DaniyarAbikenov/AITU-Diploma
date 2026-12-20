@@ -6,7 +6,7 @@ import { ru } from "@/shared/i18n/ru";
 import { allowed, gaId, setChoice } from "@/shared/lib/analytics";
 import { signOut, useSession } from "@/shared/lib/auth";
 import { Panel } from "@/shared/ui/shared";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
 
 const t = ru.privacy;

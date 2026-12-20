@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthlyDate } from "@/shared/lib/safe-to-spend";
 import type { DatesView } from "@/shared/model/model";
-import { DayButton } from "@/entities/day/DayButton";
-import { EventList, type DatedEvent } from "@/entities/plan/PlanScreens";
+import { DayButton } from "@/entities/day";
+import { EventList, type DatedEvent } from "@/entities/plan";
 
 export type CalendarCell = {
   key: string;

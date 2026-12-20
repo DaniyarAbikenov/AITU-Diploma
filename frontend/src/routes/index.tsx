@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileText, LineChart, ShieldCheck } from "lucide-react";
-import { PublicFrame } from "@/widgets/shell/PublicFrame";
+import { PublicFrame } from "@/widgets/shell";
 import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
 import { demoEnabled } from "@/shared/lib/env";

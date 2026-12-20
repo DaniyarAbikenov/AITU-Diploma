@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
 import type { Account, AccountDeleteChoice } from "@/shared/api/types";
 import { bankName, ru } from "@/shared/i18n/ru";
-import { FormError, Shell } from "@/features/forms/forms";
-import { accountLabel } from "@/entities/account/account-label";
+import { FormError, Shell } from "@/features/forms";
+import { accountLabel } from "@/entities/account";
 import { useWrite } from "@/shared/ui/hooks";
 import { Select } from "@/shared/ui/select";
 

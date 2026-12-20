@@ -3,9 +3,9 @@ import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
 import { demoEnabled } from "@/shared/lib/env";
 import { ALL_OPEN, useFeatures } from "@/shared/lib/features";
-import { InstallButton } from "@/features/install/InstallPrompt";
-import { Avatar } from "@/features/profile/ProfileGeneral";
-import { LogoutButton, ModeSwitch, type NavMode } from "@/widgets/shell/NavigatorFrame";
+import { InstallButton } from "@/features/install";
+import { Avatar } from "@/features/profile";
+import { LogoutButton, ModeSwitch, type NavMode } from "@/widgets/shell";
 import type { Tab } from "@/shared/model/model";
 
 /** «Ещё»: the profile, the sections that are not in the bottom bar, settings and the way out. A page, not a window. */

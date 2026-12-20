@@ -13,7 +13,7 @@ import {
 import { MoneyInput } from "@/shared/ui/money-input";
 import { ru } from "@/shared/i18n/ru";
 import { formatMoney } from "@/shared/lib/format";
-import { NumberRef } from "@/entities/explain/NumberRef";
+import { NumberRef } from "@/entities/explain";
 import { Missing } from "@/shared/ui/common";
 import { useWrite } from "@/shared/ui/hooks";
 import type { LiveProps } from "@/shared/model/types";

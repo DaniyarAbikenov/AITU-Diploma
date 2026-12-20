@@ -1,10 +1,10 @@
 import { DEMO_DATE, NAV_QUESTS } from "@/shared/lib/navigator";
 import { formatDate } from "@/shared/lib/format";
-import { Companion } from "@/entities/path/Companion";
+import { Companion } from "@/entities/path";
 import { readAnimations } from "@/shared/lib/navigator-effects";
-import { OverviewScreen } from "@/widgets/overview/OverviewScreen";
-import { PayHero, type Stop } from "@/entities/plan/PayHero";
-import { paymentStops } from "@/entities/plan/stops";
+import { OverviewScreen } from "@/widgets/overview";
+import { PayHero, type Stop } from "@/entities/plan";
+import { paymentStops } from "@/entities/plan";
 import { dayCount, money, type DemoTabProps } from "@/shared/model/model";
 import { demoOpRows } from "./demo-rows";
 

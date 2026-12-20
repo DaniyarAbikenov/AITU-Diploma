@@ -7,7 +7,7 @@ import type { ReportSection } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { reportHtml } from "@/shared/lib/bank-report";
 import { Panel } from "@/shared/ui/shared";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 
 const t = ru.report;
 const ALL: ReportSection[] = ["resilience", "income", "obligations", "capital"];

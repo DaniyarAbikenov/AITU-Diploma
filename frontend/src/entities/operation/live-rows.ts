@@ -3,7 +3,7 @@ import { bankName, ru } from "@/shared/i18n/ru";
 import { txKind } from "@/shared/lib/navigator-live";
 import type { OpRow } from "./OpList";
 import { moneyIn } from "@/shared/model/model";
-import { accountLabel } from "@/entities/account/account-label";
+import { accountLabel } from "@/entities/account";
 
 /** Operation rows of the working mode. Own transfers are shown as transfers, never as spending (FR-18). */
 export function liveOpRows(

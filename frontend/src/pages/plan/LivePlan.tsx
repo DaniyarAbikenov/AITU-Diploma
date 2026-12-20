@@ -7,10 +7,10 @@ import { formatDate } from "@/shared/lib/format";
 import { formatDay, formatMonth, monthRange } from "@/shared/lib/navigator-live";
 import { money, moneyIn } from "@/shared/model/model";
 import { Panel } from "@/shared/ui/shared";
-import { PlanMonthScreen, type PlanCheck, type PlanRow } from "@/entities/plan/PlanScreens";
-import { MonthEndPanel } from "@/widgets/insights/LiveInsights";
-import { incomeStatus } from "@/entities/income/income-status";
-import { EverydayPanel, SetAsidePanel } from "@/widgets/money-plan/MoneyPlan";
+import { PlanMonthScreen, type PlanCheck, type PlanRow } from "@/entities/plan";
+import { MonthEndPanel } from "@/widgets/insights";
+import { incomeStatus } from "@/entities/income";
+import { EverydayPanel, SetAsidePanel } from "@/widgets/money-plan";
 import type { LiveProps } from "@/shared/model/types";
 
 const known = (n: number | null | undefined, missing = "не задано") =>

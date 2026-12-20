@@ -12,12 +12,12 @@ import { useFeature } from "@/shared/lib/features";
 import { formatPercent } from "@/shared/lib/format";
 import { formatDay, formatMonth } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
-import { NumberRef } from "@/entities/explain/NumberRef";
-import { DayButton } from "@/entities/day/DayButton";
-import { useOpenDay } from "@/entities/day/day-context";
+import { NumberRef } from "@/entities/explain";
+import { DayButton } from "@/entities/day";
+import { useOpenDay } from "@/entities/day";
 import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
-import { Compare } from "@/features/compare/Compare";
+import { Compare } from "@/features/compare";
 import type { LiveProps } from "@/shared/model/types";
 
 const t = ru.live.forecast;

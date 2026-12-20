@@ -14,7 +14,7 @@ import { ru } from "@/shared/i18n/ru";
 import { formatMoney } from "@/shared/lib/format";
 import { dayWords } from "@/shared/lib/notifications";
 import { planTotals } from "@/shared/lib/savings-feed";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { openAddress } from "@/shared/routing/url-state";
 import { useWrite } from "@/shared/ui/hooks";
 

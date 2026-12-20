@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { PublicFrame } from "@/widgets/shell/PublicFrame";
-import { AdminPage } from "@/pages/admin/AdminPage";
+import { PublicFrame } from "@/widgets/shell";
+import { AdminPage } from "@/pages/admin";
 import { sessionReady } from "@/shared/lib/auth";
 
 export const Route = createFileRoute("/admin")({

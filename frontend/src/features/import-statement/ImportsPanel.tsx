@@ -10,7 +10,7 @@ import { undoLines } from "@/shared/lib/import-undo";
 import { formatDay } from "@/shared/lib/navigator-live";
 import { anchorId } from "@/shared/lib/nav-target";
 import { Panel } from "@/shared/ui/shared";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 
 const t = ru.imports;

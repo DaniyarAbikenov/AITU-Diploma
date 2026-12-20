@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/shared/api/client";
-import { PublicFrame } from "@/widgets/shell/PublicFrame";
+import { PublicFrame } from "@/widgets/shell";
 import { ru } from "@/shared/i18n/ru";
 import { track } from "@/shared/lib/analytics";
 import { register as registerUser } from "@/shared/lib/auth";

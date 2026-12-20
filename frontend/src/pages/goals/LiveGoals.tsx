@@ -8,13 +8,13 @@ import { askConfirm } from "@/shared/ui/confirm-dialog";
 import { formatDate } from "@/shared/lib/format";
 import { formatMonth } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
-import { NumberRef } from "@/entities/explain/NumberRef";
-import { GoalsScreen } from "@/widgets/goals/GoalsScreen";
+import { NumberRef } from "@/entities/explain";
+import { GoalsScreen } from "@/widgets/goals";
 import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
-import { ContributeDialog, ContributionHistory } from "@/features/goal/GoalContribute";
-import { GoalLinkForm } from "@/features/goal/GoalAccountPicker";
-import { GoalForm, GoalWhyForm } from "@/features/goal/GoalForm";
+import { ContributeDialog, ContributionHistory } from "@/features/goal";
+import { GoalLinkForm } from "@/features/goal";
+import { GoalForm, GoalWhyForm } from "@/features/goal";
 import type { LiveGoal, LiveProps } from "@/shared/model/types";
 
 const t = ru.live.goals;

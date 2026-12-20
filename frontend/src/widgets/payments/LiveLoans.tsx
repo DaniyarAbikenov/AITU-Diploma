@@ -5,12 +5,12 @@ import type { Loan, UnassignedLoanPayment } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { formatDay } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
-import { DayButton } from "@/entities/day/DayButton";
+import { DayButton } from "@/entities/day";
 import { Panel } from "@/shared/ui/shared";
 import { useUrlParam } from "@/shared/routing/url-state";
-import { LoanDialog, repaidShare } from "@/features/loan/LoanDialog";
+import { LoanDialog, repaidShare } from "@/features/loan";
 import { Missing } from "@/shared/ui/common";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { Select } from "@/shared/ui/select";
 

@@ -7,7 +7,7 @@ import { MoneyInput } from "@/shared/ui/money-input";
 import { ru } from "@/shared/i18n/ru";
 import { formatMoney } from "@/shared/lib/format";
 import { feedWords } from "@/shared/lib/savings-feed";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 
 const t = ru.nudges;

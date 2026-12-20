@@ -6,7 +6,7 @@ import { ru } from "@/shared/i18n/ru";
 import { todayIn } from "@/shared/lib/safe-to-spend";
 import { moneyIn } from "@/shared/model/model";
 import type { LiveProps } from "@/shared/model/types";
-import { GoalForm } from "@/features/goal/GoalForm";
+import { GoalForm } from "@/features/goal";
 
 const t = ru.imp.topup;
 

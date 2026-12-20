@@ -3,7 +3,7 @@ import { formatDateTime as when } from "@/shared/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { adminApi, type ErrorFilter } from "@/shared/api/admin";
 import { Panel } from "@/shared/ui/shared";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { rolesRu } from "@/shared/i18n/ru-admin";
 import { DateInput } from "@/shared/ui/date-input";
 import { Select } from "@/shared/ui/select";

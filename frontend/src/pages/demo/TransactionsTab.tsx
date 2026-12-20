@@ -1,4 +1,4 @@
-import { OperationsScreen } from "@/widgets/operations/OperationsScreen";
+import { OperationsScreen } from "@/widgets/operations";
 import { Progress } from "@/shared/ui/shared";
 import { money, type DemoTabProps } from "@/shared/model/model";
 import { demoOpRows } from "./demo-rows";

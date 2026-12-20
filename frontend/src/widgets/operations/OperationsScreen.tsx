@@ -4,8 +4,8 @@ import { History, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { ru } from "@/shared/i18n/ru";
 import { ViewTabs } from "@/shared/ui/shared";
-import { Figures, type Figure } from "@/entities/plan/PlanScreens";
-import { OpList, type OpRow } from "@/entities/operation/OpList";
+import { Figures, type Figure } from "@/entities/plan";
+import { OpList, type OpRow } from "@/entities/operation";
 
 export type HistoryView = "operations" | "uploads";
 

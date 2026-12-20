@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IncomeSource, MoneyPlan } from "@/shared/api/types";
-import { incomeStatus } from "@/entities/income/income-status";
+import { incomeStatus } from "@/entities/income";
 
 const plan = {
   days: 14,

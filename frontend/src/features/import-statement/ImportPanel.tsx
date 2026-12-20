@@ -13,7 +13,7 @@ import { formatDay } from "@/shared/lib/navigator-live";
 import { batchProposals } from "@/shared/lib/regular-topup";
 import { moneyIn } from "@/shared/model/model";
 import { Panel, Progress } from "@/shared/ui/shared";
-import { accountTypeLabel } from "@/entities/account/account-label";
+import { accountTypeLabel } from "@/entities/account";
 import { CertificateReview } from "./CertificateReview";
 import { confirmed } from "@/shared/ui/hooks";
 import { TopupProposal } from "./TopupProposal";

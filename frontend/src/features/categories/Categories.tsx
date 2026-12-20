@@ -9,7 +9,7 @@ import { useFeature } from "@/shared/lib/features";
 import { essentialSwitch } from "@/shared/lib/spend-strategy";
 import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 import { Select } from "@/shared/ui/select";
 import { useUrlParam } from "@/shared/routing/url-state";

@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { LegalDoc } from "@/shared/i18n/legal";
 import { ru } from "@/shared/i18n/ru";
 import { goBack } from "@/shared/lib/pwa";
-import { PublicFrame } from "@/widgets/shell/PublicFrame";
+import { PublicFrame } from "@/widgets/shell";
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (

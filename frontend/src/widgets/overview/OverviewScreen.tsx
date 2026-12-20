@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { money } from "@/shared/model/model";
 import { Progress } from "@/shared/ui/shared";
-import { OpList, type OpRow } from "@/entities/operation/OpList";
+import { OpList, type OpRow } from "@/entities/operation";
 
 export type GoalRow = {
   id: string;

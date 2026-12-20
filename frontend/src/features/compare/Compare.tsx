@@ -23,7 +23,7 @@ import {
 import { formatDay } from "@/shared/lib/navigator-live";
 import { addDays, nextMonthly } from "@/shared/lib/safe-to-spend";
 import { money } from "@/shared/model/model";
-import { useOpenDay } from "@/entities/day/day-context";
+import { useOpenDay } from "@/entities/day";
 import { Panel } from "@/shared/ui/shared";
 
 const t = ru.live.compare;

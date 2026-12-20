@@ -15,7 +15,7 @@ import {
 } from "@/shared/lib/certificate";
 import { formatDay } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 
 const t = ru.cert;

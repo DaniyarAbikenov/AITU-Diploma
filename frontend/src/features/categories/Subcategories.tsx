@@ -12,8 +12,8 @@ import {
   ticketChips,
   type Levels,
 } from "@/shared/lib/subcategories";
-import { NumberRef } from "@/entities/explain/NumberRef";
-import { FormError, Shell } from "@/features/forms/forms";
+import { NumberRef } from "@/entities/explain";
+import { FormError, Shell } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 import "./subcategories.css";
 

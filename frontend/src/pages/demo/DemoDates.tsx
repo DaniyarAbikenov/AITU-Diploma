@@ -1,7 +1,7 @@
 import { EstimateNote } from "@/shared/ui/kit";
 import { DEMO_DATE, calendarMonth, navMetrics, type NavigatorState } from "@/shared/lib/navigator";
-import { DatesScreen, MonthGrid, type CalendarCell } from "@/widgets/dates/DatesScreen";
-import { EventList, Figures } from "@/entities/plan/PlanScreens";
+import { DatesScreen, MonthGrid, type CalendarCell } from "@/widgets/dates";
+import { EventList, Figures } from "@/entities/plan";
 import { compact, initialDatesView, money } from "@/shared/model/model";
 import { useUrlDatesView } from "@/shared/routing/url-state";
 import { december } from "./demo-december";

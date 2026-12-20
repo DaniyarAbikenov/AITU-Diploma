@@ -1,5 +1,5 @@
 import { formatDate, formatDayShort } from "@/shared/lib/format";
-import { DayButton } from "@/entities/day/DayButton";
+import { DayButton } from "@/entities/day";
 
 export type OpRow = {
   id: string;

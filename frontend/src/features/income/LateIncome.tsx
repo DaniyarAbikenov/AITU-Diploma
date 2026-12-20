@@ -5,7 +5,7 @@ import { DateInput } from "@/shared/ui/date-input";
 import { DialogActions } from "@/shared/ui/dialog";
 import { formatDay } from "@/shared/lib/navigator-live";
 import { addDays } from "@/shared/lib/safe-to-spend";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 
 const t = ru.live.home.late;

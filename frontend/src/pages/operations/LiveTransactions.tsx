@@ -1,38 +1,30 @@
 import { useFeatures } from "@/shared/lib/features";
 import { useEffect, useMemo, useState } from "react";
-import { PersonalInflation } from "@/features/inflation/PersonalInflation";
+import { PersonalInflation } from "@/features/inflation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronLeft, ChevronRight, Tags, Upload } from "lucide-react";
 import { q } from "@/shared/api/client";
 import type { Transaction, TxKind } from "@/shared/api/types";
 import { bankName, ru } from "@/shared/i18n/ru";
-import { MonthStoryButton } from "@/features/month-story/MonthStoryEntry";
+import { MonthStoryButton } from "@/features/month-story";
 import { formatMonth, monthRange, recentMonths, txKind } from "@/shared/lib/navigator-live";
 import { matchesMask } from "@/shared/lib/match-mask";
 import { money } from "@/shared/model/model";
-import { OperationsScreen, type HistoryView } from "@/widgets/operations/OperationsScreen";
+import { OperationsScreen, type HistoryView } from "@/widgets/operations";
 import { Panel } from "@/shared/ui/shared";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import {
-  CategoriesView,
-  useReviewCount,
-  type CategoryTab,
-} from "@/widgets/operations/CategoryTools";
-import { SurveyPrompt } from "@/features/categories/Subcategories";
+import { CategoriesView, useReviewCount, type CategoryTab } from "@/widgets/operations";
+import { SurveyPrompt } from "@/features/categories";
 import { useOnceParam, useReturn, useUrlParam } from "@/shared/routing/url-state";
 import { anchorId } from "@/shared/lib/nav-target";
-import { accountLabel } from "@/entities/account/account-label";
-import { liveOpRows } from "@/entities/operation/live-rows";
-import { TxDialog } from "@/features/forms/forms";
-import { ImportPanel } from "@/features/import-statement/ImportPanel";
-import { ImportsPanel } from "@/features/import-statement/ImportsPanel";
+import { accountLabel } from "@/entities/account";
+import { liveOpRows } from "@/entities/operation";
+import { TxDialog } from "@/features/forms";
+import { ImportPanel } from "@/features/import-statement";
+import { ImportsPanel } from "@/features/import-statement";
 import { needsDecision } from "@/shared/lib/regular-topup";
 import { shareProblemOf } from "@/shared/lib/shared-file";
-import {
-  CompareMonths,
-  CoveragePanel,
-  TransferPairsPanel,
-} from "@/widgets/operations/LiveDataTools";
+import { CompareMonths, CoveragePanel, TransferPairsPanel } from "@/widgets/operations";
 import type { LiveProps } from "@/shared/model/types";
 import { Select } from "@/shared/ui/select";
 

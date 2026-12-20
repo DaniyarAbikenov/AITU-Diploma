@@ -7,8 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { ru } from "@/shared/i18n/ru";
 import { badgeText, dayWords, notificationWords } from "@/shared/lib/notifications";
 import { THREADS, threadOf, type Thread } from "@/shared/lib/savings-feed";
-import { FeedCard } from "@/features/payday/FeedCard";
-import { PaydayPlanDialog } from "@/features/payday/PaydayPlan";
+import { FeedCard } from "@/features/payday";
+import { PaydayPlanDialog } from "@/features/payday";
 import type { Tab } from "@/shared/model/model";
 import { parseTarget } from "@/shared/routing/url-state";
 import { cardTab } from "@/shared/routing/card-tab";

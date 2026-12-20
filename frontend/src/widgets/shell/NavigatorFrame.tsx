@@ -7,8 +7,8 @@ import { signOut, useSession } from "@/shared/lib/auth";
 import { PlusMenu, type PlusActions } from "./PlusMenu";
 import { ALL_OPEN, useFeatures, type FeatureView } from "@/shared/lib/features";
 import { useFocusTarget } from "@/shared/routing/url-state";
-import { RateWidget } from "@/features/rate/RateWidget";
-import { RefreshButton } from "@/features/refresh/RefreshButton";
+import { RateWidget } from "@/features/rate";
+import { RefreshButton } from "@/features/refresh";
 import {
   MORE_TABS,
   PHONE_SECTIONS,

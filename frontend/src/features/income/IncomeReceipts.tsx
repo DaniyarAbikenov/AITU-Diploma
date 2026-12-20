@@ -6,7 +6,7 @@ import { ru } from "@/shared/i18n/ru";
 import { formatDate } from "@/shared/lib/format";
 import { formatDay } from "@/shared/lib/navigator-live";
 import { moneyIn } from "@/shared/model/model";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 

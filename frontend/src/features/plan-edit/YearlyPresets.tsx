@@ -10,7 +10,7 @@ import {
   YEARLY_PRESETS,
   type PresetValue,
 } from "@/shared/lib/sinking-presets";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 
 const t = ru.sinking;

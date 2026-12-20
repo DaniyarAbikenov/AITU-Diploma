@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/shared/api/client";
 import type { Account } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 
 const t = ru.savings;

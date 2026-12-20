@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "@/app/navigator/Navigator";
-import { liveDayEvents } from "@/entities/day/live-day";
+import { liveDayEvents } from "@/entities/day";
 import { accounts, db } from "@/shared/api/mock";
 import { formatDate } from "@/shared/lib/format";
 import { signIn, signOut } from "@/shared/lib/auth";

@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { API_MODE, q } from "@/shared/api/client";
-import { PublicFrame } from "@/widgets/shell/PublicFrame";
+import { PublicFrame } from "@/widgets/shell";
 import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
 import "./site-notices.css";

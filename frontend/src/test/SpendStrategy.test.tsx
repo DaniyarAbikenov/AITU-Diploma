@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { MoneyPlan, SpendStrategies } from "@/shared/api/types";
 import { api } from "@/shared/api/client";
-import { SpendStrategy } from "@/features/strategy/SpendStrategy";
+import { SpendStrategy } from "@/features/strategy";
 
 const goal = {
   id: "1",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { Companion } from "./Companion";
-import { reactionForSync } from "@/features/path-sync/usePathSync";
+import { reactionForSync } from "@/features/path-sync";
 import type { PathSync } from "@/shared/api/types";
 
 const svg = (props: Parameters<typeof Companion>[0]) =>

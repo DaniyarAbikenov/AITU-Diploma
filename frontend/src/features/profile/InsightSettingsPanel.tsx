@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
 import { Panel } from "@/shared/ui/shared";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { NumberInput } from "@/shared/ui/number-input";
 

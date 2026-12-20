@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isAnchor, parentAnchor } from "@/shared/lib/nav-target";
-import { repaidShare } from "@/features/loan/LoanDialog";
+import { repaidShare } from "@/features/loan";
 
 describe("loan window", () => {
   it("counts the repaid share of the amount borrowed", () => {

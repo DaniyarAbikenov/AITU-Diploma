@@ -14,7 +14,7 @@ import { formatDay } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
 import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 import type { LiveProps } from "@/shared/model/types";
 import { MoneyInput } from "@/shared/ui/money-input";

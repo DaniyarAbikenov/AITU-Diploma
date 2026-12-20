@@ -6,9 +6,9 @@ import { ru } from "@/shared/i18n/ru";
 import { formatDayShort, formatMoneyShort } from "@/shared/lib/format";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { money } from "@/shared/model/model";
-import { useOpenDay } from "@/entities/day/day-context";
+import { useOpenDay } from "@/entities/day";
 import { Missing } from "@/shared/ui/common";
-import { monthEvents, type EventData } from "@/entities/plan/live-events";
+import { monthEvents, type EventData } from "@/entities/plan";
 
 const t = ru.live.home.glance;
 const WEEKDAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];

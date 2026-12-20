@@ -1,4 +1,4 @@
-import { ChallengeCard } from "@/features/challenge/ChallengeCard";
+import { ChallengeCard } from "@/features/challenge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, q } from "@/shared/api/client";
@@ -7,7 +7,7 @@ import { ru } from "@/shared/i18n/ru";
 import { useFeature } from "@/shared/lib/features";
 import { readAnimations, saveAnimations } from "@/shared/lib/navigator-effects";
 import { type Go, type Tab } from "@/shared/model/model";
-import { PathScreen, type PathTask } from "@/widgets/path/PathScreen";
+import { PathScreen, type PathTask } from "@/widgets/path";
 
 /** Where each station is passed: the view with the action that its condition looks at. */
 const WHERE: Record<string, { tab: Tab; extra?: Record<string, string>; action: string }> = {

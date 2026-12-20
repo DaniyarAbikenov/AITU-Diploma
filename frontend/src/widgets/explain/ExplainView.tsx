@@ -16,10 +16,10 @@ import {
 import { formatDate } from "@/shared/lib/format";
 import { refTarget } from "@/shared/lib/nav-target";
 import type { Go, Tab } from "@/shared/model/model";
-import { DayButton } from "@/entities/day/DayButton";
+import { DayButton } from "@/entities/day";
 import { Panel, ViewTabs } from "@/shared/ui/shared";
 import { explainFromUrl } from "@/shared/routing/url-state";
-import { amountText } from "@/entities/explain/format";
+import { amountText } from "@/entities/explain";
 import "@/entities/explain/explain.css";
 
 const t = ru.explain;

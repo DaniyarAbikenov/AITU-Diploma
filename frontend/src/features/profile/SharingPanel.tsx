@@ -3,7 +3,7 @@ import { adminApi } from "@/shared/api/admin";
 import { q } from "@/shared/api/client";
 import { rolesRu } from "@/shared/i18n/ru-admin";
 import { Panel } from "@/shared/ui/shared";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { Select } from "@/shared/ui/select";
 
 const t = rolesRu.sharing;

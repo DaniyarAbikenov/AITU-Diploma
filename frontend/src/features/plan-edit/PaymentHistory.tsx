@@ -8,7 +8,7 @@ import { formatMonth } from "@/shared/lib/format";
 import { formatDay } from "@/shared/lib/navigator-live";
 import { owedIn, todayIn } from "@/shared/lib/safe-to-spend";
 import { money } from "@/shared/model/model";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 import { IconAction } from "@/shared/ui/IconAction";
 import { Select } from "@/shared/ui/select";

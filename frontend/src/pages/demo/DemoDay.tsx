@@ -1,6 +1,6 @@
 import { scheduledPayments } from "@/shared/lib/navigator";
 import { money, type DemoTabProps } from "@/shared/model/model";
-import { DayDialog, type DayEvent } from "@/entities/day/DayDialog";
+import { DayDialog, type DayEvent } from "@/entities/day";
 import { demoOpRows } from "./demo-rows";
 
 /** The day of the demo: operations from the local state and its fixed schedule. */

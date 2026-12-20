@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "@/app/navigator/Navigator";
-import { Avatar } from "@/features/profile/ProfileGeneral";
+import { Avatar } from "@/features/profile";
 import { signIn, signOut } from "@/shared/lib/auth";
 import { db } from "@/shared/api/mock";
 vi.mock("@/shared/ui/charts", () => ({

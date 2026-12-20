@@ -19,9 +19,9 @@ import { formatMoneyShort, formatMonth } from "@/shared/lib/format";
 import { formatDay, formatMonth as monthName } from "@/shared/lib/navigator-live";
 import { todayIn } from "@/shared/lib/safe-to-spend";
 import { money } from "@/shared/model/model";
-import { DayButton } from "@/entities/day/DayButton";
+import { DayButton } from "@/entities/day";
 import { writeUrl } from "@/shared/routing/url-state";
-import { FormError, ObligationDialog } from "@/features/forms/forms";
+import { FormError, ObligationDialog } from "@/features/forms";
 
 const t = ru.debts;
 const DAY = 86_400_000;

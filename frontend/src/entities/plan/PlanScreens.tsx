@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { formatDate, formatDayShort } from "@/shared/lib/format";
-import { DayButton } from "@/entities/day/DayButton";
+import { DayButton } from "@/entities/day";
 
 export type Figure = {
   label: string;

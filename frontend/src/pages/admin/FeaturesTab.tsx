@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatDateTime as when } from "@/shared/lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi, type AdminFeature, type FeatureState } from "@/shared/api/admin";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { Panel } from "@/shared/ui/shared";
 import {
   Dialog,

@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import { EstimateNote } from "@/shared/ui/kit";
 import { DEMO_DATE, goalMonths } from "@/shared/lib/navigator";
-import { GoalsScreen } from "@/widgets/goals/GoalsScreen";
+import { GoalsScreen } from "@/widgets/goals";
 import { money, type DemoTabProps } from "@/shared/model/model";
 
 export function GoalsTab({ s, open, animate }: DemoTabProps & { animate: boolean }) {

@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { q } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
 import { ViewTabs } from "@/shared/ui/shared";
-import { CategoriesPanel } from "@/features/categories/Categories";
-import { ReviewPanel, RulesPanel } from "./LiveDataTools";
+import { CategoriesPanel } from "@/features/categories";
+import { ReviewPanel } from "./ReviewPanel";
+import { RulesPanel } from "./RulesPanel";
 
 const t = ru.opsTools;
 export type CategoryTab = "review" | "rules" | "list";

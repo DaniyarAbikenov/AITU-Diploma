@@ -1,5 +1,5 @@
 import { NAV_QUESTS } from "@/shared/lib/navigator";
-import { PathScreen } from "@/widgets/path/PathScreen";
+import { PathScreen } from "@/widgets/path";
 import { type DemoTabProps } from "@/shared/model/model";
 
 export function QuestsTab({

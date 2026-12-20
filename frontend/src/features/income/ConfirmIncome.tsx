@@ -6,9 +6,9 @@ import type { Account, IncomeIn, IncomeSource, MoneyPlan } from "@/shared/api/ty
 import { bankName, ru } from "@/shared/i18n/ru";
 import { formatDay } from "@/shared/lib/navigator-live";
 import { addDays, nextMonthly } from "@/shared/lib/safe-to-spend";
-import { FormError, Shell } from "@/features/forms/forms";
+import { FormError, Shell } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
-import { pendingIncomes } from "@/entities/income/income-status";
+import { pendingIncomes } from "@/entities/income";
 import { PickReceipt, ReceiptLines } from "./IncomeReceipts";
 import { MoneyInput } from "@/shared/ui/money-input";
 import { DateInput } from "@/shared/ui/date-input";

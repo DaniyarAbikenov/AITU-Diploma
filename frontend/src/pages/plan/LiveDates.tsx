@@ -4,11 +4,11 @@ import { formatDay, formatMonth } from "@/shared/lib/navigator-live";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { compact, initialDatesView, money } from "@/shared/model/model";
 import { useUrlDatesView } from "@/shared/routing/url-state";
-import { DayButton } from "@/entities/day/DayButton";
-import { DatesScreen, MonthGrid, type CalendarCell } from "@/widgets/dates/DatesScreen";
-import { EventList } from "@/entities/plan/PlanScreens";
+import { DayButton } from "@/entities/day";
+import { DatesScreen, MonthGrid, type CalendarCell } from "@/widgets/dates";
+import { EventList } from "@/entities/plan";
 import { Panel } from "@/shared/ui/shared";
-import { markNext, monthEvents, overdueEvents } from "@/entities/plan/live-events";
+import { markNext, monthEvents, overdueEvents } from "@/entities/plan";
 import type { LiveProps } from "@/shared/model/types";
 
 /** Days the feed looks ahead, counting today. */

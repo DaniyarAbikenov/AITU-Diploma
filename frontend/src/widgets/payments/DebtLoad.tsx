@@ -6,10 +6,10 @@ import { ru } from "@/shared/i18n/ru";
 import { formatPercent } from "@/shared/lib/format";
 import { formatDay, formatMonth } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
-import { DayButton } from "@/entities/day/DayButton";
+import { DayButton } from "@/entities/day";
 import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 
 const t = ru.debts;

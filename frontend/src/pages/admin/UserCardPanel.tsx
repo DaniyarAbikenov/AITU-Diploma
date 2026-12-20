@@ -3,7 +3,7 @@ import { formatDateTime as when } from "@/shared/lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/shared/api/admin";
 import { Panel } from "@/shared/ui/shared";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { rolesRu } from "@/shared/i18n/ru-admin";
 import { startImpersonation, useSession } from "@/shared/lib/auth";
 

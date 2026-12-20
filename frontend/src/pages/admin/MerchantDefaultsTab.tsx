@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi, type MerchantDefault } from "@/shared/api/admin";
-import { FormError } from "@/features/forms/forms";
+import { FormError } from "@/features/forms";
 import { Panel } from "@/shared/ui/shared";
 import { Select } from "@/shared/ui/select";
 import { rolesRu } from "@/shared/i18n/ru-admin";
