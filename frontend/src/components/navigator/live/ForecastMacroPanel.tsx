@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, q } from "@/api/client";
 import { ru } from "@/i18n/ru";
+import { NumberRef } from "../explain/NumberRef";
 import { Panel } from "../shared";
 import { FormError } from "./forms";
 
@@ -44,6 +45,9 @@ export function ForecastMacroPanel() {
         {t.income}
       </label>
       <p className="nav-small">{t.incomeHint}</p>
+      <p className="nav-small">
+        <NumberRef id="forecast_macro">{t.inForecast}</NumberRef>
+      </p>
       {on && macro && (
         <p className="nav-small">
           {macro.indexRate != null

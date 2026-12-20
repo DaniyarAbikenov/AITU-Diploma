@@ -11,17 +11,22 @@ Shape of a trace (amounts in major units, ids as text):
   step:  {label, expr?, unit, amount|text}
   ref:   {type: account|obligation|income|planned|goal|transaction|need|setting|asset, id?, date?}
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from sqlalchemy import select
 
 from app.services import savings_start, subcategories
+import numpy as np
+
+from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.money import to_major
+from app.engine import forecast, montecarlo as mc, spend_models
 from app.insights.snapshot import Snapshot
 from app.models import GoalContribution, IncomeAllocation, Transaction
 from app.services import accounts as acc_svc
+from app.services import ledger
 from app.services import safe_to_spend as sts_svc
 from app.stress import service as stress_svc
 
@@ -128,6 +133,14 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
         line("held", "Отложено", "minus", s.limit_held_minor, held),
         line("payments", "Подтверждённые платежи в горизонте", "minus", st.committed_minor, payments),
     ]
+    city_note = None
+    if not s.needs and st.needs_minor and s.limit_needs.source == "minimum" and (here := s.limit_needs.city):
+        diff = round((here.level - 1) * 100)
+        where = "на уровне средних по стране" if diff == 0 else f"на {abs(diff)}% {'дороже' if diff > 0 else 'дешевле'} средних по стране"
+        city_note = (f"Продукты в городе {here.city} {where} (stat.gov.kz, {here.items} товаров, "
+                     f"{here.as_of.strftime('%m.%Y')}). "
+                     + ("Прожиточный минимум умножен на это отношение." if s.limit_needs.city_applied
+                        else "Прожиточный минимум взят общий по стране, поправка на город выключена."))
     if not s.needs and st.needs_minor:
         src = s.limit_needs
         needs.append(item("Еда, транспорт и связь" if src.source == "history" else "Прожиточный минимум", st.needs_minor,
@@ -156,6 +169,8 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
     if st.deficit_minor:
         notes.append(f"Денег не хватает на {num(st.deficit_minor)} ₸: платежи и нужды больше свободных денег"
                      + (f", первый день дефицита — {st.first_deficit_day.strftime('%d.%m')}." if st.first_deficit_day else "."))
+    if city_note:
+        notes.append(city_note)
     return Trace(money(st.safe_daily_minor), inputs=inputs, steps=steps, notes=notes)
 
 
@@ -374,5 +389,37 @@ def savings_potential(s: Snapshot, _: str | None) -> Trace:
                         "подписки целиком. Сумма округлена до тысячи."])
 
 
-BUILDERS = {"savings_potential": savings_potential, "subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
+def forecast_macro(s: Snapshot, _: str | None) -> Trace:
+    """What the official facts change in the balance forecast: the median balance in 60 days with them and without,
+    on the same random numbers (so the difference is the factors, not the draw)."""
+    ctx = ledger.build_context(s.db, s.user, s.as_of)
+    used = ctx.macro_used
+    seed = forecast.seed_for(s.user.id, ctx)
+    days = 60
+    with_factors = float(np.median(mc.simulate(ctx, days, settings.mc_paths, seed)[:, -1]))
+    bare = replace(ctx, macro=None, spend_model=spend_models.DEFAULT, index_payments=0.0, index_income=0.0)
+    without = float(np.median(mc.simulate(bare, days, settings.mc_paths, seed)[:, -1]))
+    inputs, notes = [], []
+    if used.cpi_month:
+        on = (used.enabled and used.cpi_used) or used.index_rate is not None
+        inputs.append(line("cpi", "Инфляция, год к году (stat.gov.kz)", "info", unit="text",
+                           text=f"{used.cpi}% за {used.cpi_month.strftime('%m.%Y')}", date=used.cpi_published,
+                           note="учтена" if on else "не учитывается"))
+    if used.fx_date:
+        inputs.append(line("fx", "Курс доллара (НБ РК)", "info", unit="text", text=f"{used.fx} ₸", date=used.fx_date,
+                           note="учтён" if used.enabled and used.fx_used else "не учитывается"))
+    if used.index_rate is not None:
+        what = [w for w, on in (("платежи (кроме кредитов)", ctx.index_payments), ("доходы", ctx.index_income)) if on]
+        inputs.append(line("index", "Индексация плана", "info", unit="text",
+                           text=f"{' и '.join(what)}: +{used.index_rate}% в год"))
+    if not used.enabled:
+        notes.append("Учёт инфляции и курса в повседневных тратах выключен: замер не показал, что прогноз от этого точнее.")
+    if used.enabled and ctx.planned_daily is not None:
+        notes.append("Траты взяты из ваших «Ежедневных потребностей», поэтому инфляция и курс их не меняют.")
+    notes += [r[0].upper() + r[1:] + "." for r in used.reasons] if used.enabled else []
+    notes.append(f"Число — разница медианы остатка через {days} дней с этими факторами и без них. Это не прогноз цен и курса.")
+    return Trace(money(round((with_factors - without) * 100)), inputs=inputs, notes=notes)
+
+
+BUILDERS = {"forecast_macro": forecast_macro, "savings_potential": savings_potential, "subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
             "goal_required": goal_required, "cushion_months": cushion_months, "asset_net": asset_net}
