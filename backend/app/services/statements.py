@@ -6,13 +6,7 @@ from app.core.config import as_of
 from app.core.errors import ApiError
 from app.core.inputs import parse_id
 from app.core.money import to_major
-from app.models import (
-    Account,
-    ImportBatch,
-    StatementLink,
-    Transaction,
-    User,
-)
+from app.models import Account, ImportBatch, StatementLink, Transaction, User
 from app.schemas import (
     AccountCoverageOut,
     CoverageOut,
@@ -26,12 +20,7 @@ from app.schemas import (
     StatementLinkOut,
     TopupPaymentOut,
 )
-from app.services import (
-    coverage,
-    import_undo,
-    merchant_hints,
-    regular_topup,
-)
+from app.services import coverage, import_undo, merchant_hints, regular_topup
 from app.services.account_edit import own_account
 
 

@@ -3,15 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models import (
-    SavingsMask,
-    Transaction,
-    User,
-)
-from app.schemas import (
-    SavingsMaskIn,
-    SavingsMaskOut,
-)
+from app.models import SavingsMask, Transaction, User
+from app.schemas import SavingsMaskIn, SavingsMaskOut
 from app.services import matching
 from app.services.plan_items import own
 

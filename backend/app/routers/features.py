@@ -6,11 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import ApiError
+from app.core.reauth import confirm_password
 from app.core.roles import ADMIN, audit, require
 from app.core.security import principal
 from app.features import BY_KEY, FEATURES, GROUPS, PREFIX, Feature
 from app.models import SystemVariable, User
-from app.routers.auth import _confirm_password
 from app.schemas import InModel
 from app.services import features as svc
 
@@ -132,7 +132,7 @@ def _change(db: Session, f: Feature, value: dict, who: User, password: str | Non
     if f.risky:
         if not password:
             raise ApiError(403, "Введите свой пароль, чтобы подтвердить", code="password_needed")
-        _confirm_password(db, who, password, request)
+        confirm_password(db, who, password, request)
     before, after = svc.save(db, f.key, value, who, note)
     same = svc.words(f, before) == svc.words(f, after)
     audit(db, who, "feature_rollback" if note else "set_feature", None,

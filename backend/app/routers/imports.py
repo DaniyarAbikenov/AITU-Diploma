@@ -16,10 +16,7 @@ from app.core.inputs import PathId
 from app.core.money import to_major
 from app.core.ratelimit import hit
 from app.core.security import current_user
-from app.models import (
-    Account,
-    User,
-)
+from app.models import Account, User
 from app.parsers import sandbox, synthetic
 from app.schemas import (
     CoverageOut,
@@ -33,11 +30,7 @@ from app.schemas import (
     StatementLinkIn,
     StatementLinkOut,
 )
-from app.services import (
-    debt_certificate,
-    imports,
-    statements,
-)
+from app.services import debt_certificate, imports, statements
 from app.services.features import gate
 from app.services.statements import report
 

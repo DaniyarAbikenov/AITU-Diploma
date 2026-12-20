@@ -5,11 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.config import as_of
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
-from app.models import (
-    Obligation,
-    Transaction,
-    User,
-)
+from app.models import Obligation, Transaction, User
 from app.schemas import (
     CertificateDoneOut,
     CertificateIn,

@@ -5,9 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
-from app.models import (
-    User,
-)
+from app.models import User
 from app.schemas import (
     AccountDeleteOut,
     AccountIn,
@@ -20,6 +18,7 @@ from app.schemas import (
 from app.services import account_edit
 
 router = APIRouter(tags=["data"])
+
 
 @router.get("/accounts", response_model=list[AccountOut])
 def accounts(u: User = Depends(current_user), db: Session = Depends(get_db)):

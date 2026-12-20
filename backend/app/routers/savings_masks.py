@@ -5,16 +5,12 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
-from app.models import (
-    User,
-)
-from app.schemas import (
-    SavingsMaskIn,
-    SavingsMaskOut,
-)
+from app.models import User
+from app.schemas import SavingsMaskIn, SavingsMaskOut
 from app.services import savings_mask_edit
 
 router = APIRouter(tags=["planning"])
+
 
 @router.get("/savings-masks", response_model=list[SavingsMaskOut])
 def savings_masks(u: User = Depends(current_user), db: Session = Depends(get_db)):

@@ -8,12 +8,7 @@ from app.core.config import as_of
 from app.core.errors import ApiError
 from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
-from app.models import (
-    Account,
-    AccountCheckpoint,
-    Goal,
-    User,
-)
+from app.models import Account, AccountCheckpoint, Goal, User
 from app.schemas import (
     AccountDeleteOut,
     AccountIn,
@@ -23,10 +18,7 @@ from app.schemas import (
     CheckpointIn,
     CheckpointOut,
 )
-from app.services import (
-    account_delete,
-    matching,
-)
+from app.services import account_delete, matching
 from app.services import accounts as acc_svc
 from app.services import goals as goals_svc
 

@@ -7,9 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
-from app.models import (
-    User,
-)
+from app.models import User
 from app.schemas import (
     AttachOperationsIn,
     AttachOperationsOut,
@@ -28,6 +26,7 @@ from app.schemas import (
 from app.services import operations
 
 router = APIRouter(tags=["data"])
+
 
 @router.post("/transactions/attach", response_model=AttachOperationsOut)
 def attach_operations(body: AttachOperationsIn, u: User = Depends(current_user), db: Session = Depends(get_db)):

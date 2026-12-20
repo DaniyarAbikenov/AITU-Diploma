@@ -40,13 +40,7 @@ from app.schemas import (
     TxTotalsOut,
 )
 from app.services import accounts as acc_svc
-from app.services import (
-    analytics,
-    matching,
-    merchant_hints,
-    statement_links,
-    subcategories,
-)
+from app.services import analytics, matching, merchant_hints, statement_links, subcategories
 from app.services import categories as categories_svc
 from app.services import goals as goals_svc
 from app.services.account_edit import own_account

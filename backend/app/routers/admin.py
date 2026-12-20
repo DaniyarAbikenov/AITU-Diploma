@@ -44,9 +44,18 @@ from app.models import (
     Transaction,
     User,
 )
-from app.routers.auth import _erase, onboarded, user_out
 from app.schemas import AuthOut, InModel, Ok
-from app.services import gap_radar, key_rate, limit_inputs, macro_feed, nudges, price_stats, spend_strategy, sysvars
+from app.services import (
+    gap_radar,
+    key_rate,
+    limit_inputs,
+    macro_feed,
+    nudges,
+    price_stats,
+    profile,
+    spend_strategy,
+    sysvars,
+)
 from app.services import scenario_reference as scn
 
 router = APIRouter(tags=["admin"])
@@ -251,7 +260,7 @@ def impersonate(user_id: int, request: Request, who: User = Depends(require(ADMI
     left = int((_aware(session_of(db, own).expires_at) - datetime.now(timezone.utc)).total_seconds())
     queue_cookie(request, BACK_COOKIE, own, left)  # POST /auth/back makes it the session again
     csrf = sign_in(request, db, u.id, "Администратор сервиса", impersonator_id=who.id)  # commits the row above too
-    return AuthOut(csrf=csrf, user=user_out(db, u), onboarded=onboarded(db, u), impersonating=True)
+    return AuthOut(csrf=csrf, user=profile.user_out(db, u), onboarded=profile.onboarded(db, u), impersonating=True)
 
 
 @router.post("/admin/users/{user_id}/erase", response_model=Ok)
@@ -263,7 +272,7 @@ def erase_user_data(user_id: int, body: EraseIn, who: User = Depends(require(ADM
     if body.email.strip().lower() != u.email:
         raise ApiError(422, "Email не совпадает")
     audit(db, who, "erase_user_data", u.id)
-    _erase(db, u)
+    profile.erase(db, u)
     db.commit()
     return Ok()
 

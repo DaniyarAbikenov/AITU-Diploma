@@ -5,16 +5,8 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
-from app.models import (
-    User,
-)
-from app.schemas import (
-    GoalContributionIn,
-    GoalIn,
-    GoalOut,
-    GoalPatch,
-    Ok,
-)
+from app.models import User
+from app.schemas import GoalContributionIn, GoalIn, GoalOut, GoalPatch, Ok
 from app.services import goal_edit
 
 router = APIRouter(tags=["planning"])

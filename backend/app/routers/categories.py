@@ -5,20 +5,12 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
-from app.models import (
-    User,
-)
-from app.schemas import (
-    CategoryIn,
-    CategoryOrderIn,
-    CategoryOut,
-    CategoryPatch,
-    MerchantRuleOut,
-    Ok,
-)
+from app.models import User
+from app.schemas import CategoryIn, CategoryOrderIn, CategoryOut, CategoryPatch, MerchantRuleOut, Ok
 from app.services import category_edit
 
 router = APIRouter(tags=["data"])
+
 
 @router.get("/categories", response_model=list[CategoryOut])
 def categories(u: User = Depends(current_user), db: Session = Depends(get_db)):

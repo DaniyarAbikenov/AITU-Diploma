@@ -5,13 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.inputs import parse_id
 from app.core.money import to_major
-from app.models import (
-    Obligation,
-    ObligationLink,
-    ObligationMatchRule,
-    Transaction,
-    User,
-)
+from app.models import Obligation, ObligationLink, ObligationMatchRule, Transaction, User
 from app.schemas import (
     LinkCandidatesOut,
     MatchPreviewIn,

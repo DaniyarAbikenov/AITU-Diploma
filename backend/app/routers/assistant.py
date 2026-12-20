@@ -13,12 +13,12 @@ from app.core.security import current_user
 from app.engine import forecast as fc
 from app.engine import montecarlo as mc
 from app.models import User
-from app.routers.money_plan import money_plan
 from app.schemas import AssistantAnswerOut, AssistantAskIn, AssistantOut, AssistantQuestionOut
 from app.services import assistant as svc
 from app.services import categories, challenge, decisions, subcategories
 from app.services.features import gate
 from app.services.ledger import context_for
+from app.services.plan_view import money_plan
 
 router = APIRouter(tags=["assistant"], dependencies=[Depends(gate("assistant"))])
 money, day = svc.money, svc.day

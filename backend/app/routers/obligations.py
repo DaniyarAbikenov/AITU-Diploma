@@ -5,9 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import Month, PathId
 from app.core.security import current_user
-from app.models import (
-    User,
-)
+from app.models import User
 from app.schemas import (
     LinkCandidatesOut,
     MatchPreviewIn,
@@ -26,6 +24,7 @@ from app.schemas import (
 from app.services import obligation_edit, obligation_links
 
 router = APIRouter(tags=["planning"])
+
 
 @router.get("/obligations", response_model=list[ObligationOut])
 def obligations(u: User = Depends(current_user), db: Session = Depends(get_db)):

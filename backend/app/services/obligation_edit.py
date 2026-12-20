@@ -8,14 +8,7 @@ from app.core.config import as_of
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
 from app.insights.snapshot import Snapshot
-from app.models import (
-    IncomeSource,
-    Obligation,
-    ObligationAmount,
-    ObligationPaidMark,
-    Transaction,
-    User,
-)
+from app.models import IncomeSource, Obligation, ObligationAmount, ObligationPaidMark, Transaction, User
 from app.schemas import (
     CalendarMonth,
     ObligationAmountIn,

@@ -3,19 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models import (
-    Category,
-    MerchantRule,
-    User,
-)
-from app.schemas import (
-    CategoryIn,
-    CategoryOrderIn,
-    CategoryOut,
-    CategoryPatch,
-    MerchantRuleOut,
-    Ok,
-)
+from app.models import Category, MerchantRule, User
+from app.schemas import CategoryIn, CategoryOrderIn, CategoryOut, CategoryPatch, MerchantRuleOut, Ok
 from app.services import categories as categories_svc
 
 

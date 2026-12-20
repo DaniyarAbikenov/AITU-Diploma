@@ -132,8 +132,8 @@ def test_every_user_table_is_erased(client):
     import inspect as ins
 
     from app.core.db import Base
-    from app.routers import auth
-    src = ins.getsource(auth._erase) + "auth_sessions rate_counters"
+    from app.services import profile
+    src = ins.getsource(profile.erase) + "auth_sessions rate_counters"
     missing = [m.class_.__name__ for m in Base.registry.mappers if "user_id" in m.columns and m.class_.__name__ not in src
                and m.class_.__name__ != "AuthSession"]
     assert missing == []

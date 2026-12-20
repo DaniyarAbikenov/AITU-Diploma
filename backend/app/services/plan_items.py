@@ -3,13 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.core.money import to_major
-from app.models import (
-    Transaction,
-    User,
-)
-from app.schemas import (
-    MatchPreviewItem,
-)
+from app.models import Transaction, User
+from app.schemas import MatchPreviewItem
 from app.services.accounts import tx_amount, tx_date
 
 SEASONAL_KINDS = ("rent", "subscription", "utility", "tax", "education", "alimony")

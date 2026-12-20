@@ -23,9 +23,8 @@ from app.insights.evaluators.plan import r041
 from app.insights.snapshot import Snapshot
 from app.models import FxRateHistory, Obligation, User
 from app.parsers.base import ParsedRow, ParsedStatement
-from app.routers import money_plan as money_plan_router
 from app.schemas import TxKind
-from app.services import analytics, dti, fx, ledger, matching
+from app.services import allocations, analytics, dti, fx, ledger, matching
 from app.services import money_plan as money_plan_svc
 from app.services.imports import import_statement
 from tests.conftest import API
@@ -185,7 +184,7 @@ def test_salary_split_proposals_see_a_dollar_salary(client, person):
     new = next(t for t in client.get(f"{API}/transactions", headers=h).json() if t["date"] == "2026-10-15")
     assert client.patch(f"{API}/transactions/{new['id']}/kind", headers=h, json={"kind": "income_salary"}).status_code == 200
     with SessionLocal() as db:
-        ops = money_plan_router._income_ops(Snapshot(db, _user(db, email)))
+        ops = allocations.income_ops(Snapshot(db, _user(db, email)))
     assert int(new["id"]) in {t.id for t in ops}
 
 

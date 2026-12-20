@@ -5,9 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
-from app.models import (
-    User,
-)
+from app.models import User
 from app.schemas import (
     IncomeSourceIn,
     IncomeSourceOut,
@@ -20,6 +18,7 @@ from app.schemas import (
 from app.services import income_edit
 
 router = APIRouter(tags=["planning"])
+
 
 @router.get("/income-sources", response_model=list[IncomeSourceOut])
 def income_sources(u: User = Depends(current_user), db: Session = Depends(get_db)):

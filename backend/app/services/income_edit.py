@@ -8,12 +8,7 @@ from app.core.config import as_of
 from app.core.errors import ApiError
 from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
-from app.models import (
-    IncomeLink,
-    IncomeSource,
-    Transaction,
-    User,
-)
+from app.models import IncomeLink, IncomeSource, Transaction, User
 from app.schemas import (
     IncomeReceiptOut,
     IncomeSourceIn,
