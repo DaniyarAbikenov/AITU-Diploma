@@ -171,7 +171,8 @@ def _fill_variable_spend(ctx: Context) -> None:
 def uncovered_fixed(ctx: Context) -> float:
     """Loans and housing are not part of everyday spending: the forecast takes them from the obligations. What the
     statement shows on top of those obligations would be lost, so it is added: per category, the median of the last
-    full months minus the entered monthly amounts. A median of three drops a single early repayment."""
+    full months minus the entered monthly amounts. Early repayments (`Tx.extra`, the owner is services/loans) are not a
+    monthly payment and stay out; a median of three drops a single one that is left."""
     cur = ctx.as_of.replace(day=1)
     first = min((t.on for t in ctx.txs), default=ctx.as_of)
     months = [month_key(m) for m in (add_months(cur, -k) for k in range(1, FIXED_MONTHS + 1)) if m >= first.replace(day=1)]
@@ -180,7 +181,7 @@ def uncovered_fixed(ctx: Context) -> float:
     now, ahead = month_key(cur), month_key(add_months(cur, 1))
     total = 0.0
     for category, kinds in FIXED_KINDS.items():
-        paid = [sum(-t.amount for t in ctx.txs if t.amount < 0 and t.category == category and month_key(t.on) == m)
+        paid = [sum(-t.amount - t.extra for t in ctx.txs if t.amount < 0 and t.category == category and month_key(t.on) == m)
                 for m in months]
         # `ahead`: a payment entered now but starting next month already stands for these operations
         planned = sum(max(o.due(now) if o.amount == 0 else o.amount, o.left.get(ahead, o.amount))
