@@ -1,4 +1,6 @@
 {$SITE_ADDRESS} {
+	# answers of the API are JSON and can be megabytes (the list of operations): a phone gets them packed
+	encode zstd gzip
 	@api path /api/* /healthz
 	handle @api {
 		reverse_proxy backend:8000
