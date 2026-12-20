@@ -29,7 +29,6 @@ from app.services import expected_income, fx_vol, income_links
 log = logging.getLogger(__name__)
 PATHS = 2000
 HISTORY_MONTHS, ENOUGH_PAYOUTS = 12, 3  # payouts behind the delays; fewer seen: the calendar is trusted
-EARLY_DAYS, LATE_DAYS = 7, 15  # an operation further from the date is not that payout
 
 
 @dataclass(frozen=True)
@@ -43,7 +42,8 @@ class Chance:
 
 def payout_delays(s) -> dict[int, tuple[int, ...]]:
     """Source id -> days between the calendar date and the arrival of its past payouts (negative: early). A linked
-    operation first, else one that looks like the payout and is not closer to another one. A payout that is not seen says
+    operation first, else one that looks like the payout and is not closer to another one; either only inside the days of
+    the payout (sts.payout_window). A payout that is not seen says
     nothing (it may have come to a bank that is not loaded)."""
     from app.services import money_plan
 
@@ -53,19 +53,23 @@ def payout_delays(s) -> dict[int, tuple[int, ...]]:
              if i.pays_in(month_key(m)) and (d := sts_svc.monthly_date(m.year, m.month, i.day_of_month)) < s.as_of]
     picked = income_links.by_payout(s.db, s.user)
     used = {t.id for ts in picked.values() for t in ts}
-    ops = [t for t in s.cashflow_any(months[-1] - timedelta(days=EARLY_DAYS), s.as_of)
+    windows = {(i.id, d): sts_svc.payout_window(d, i.day_from) for i, d in dates}
+    inside = lambda on, key: windows[key][0] <= on <= windows[key][1]  # noqa: E731
+    since = min((w[0] for w in windows.values()), default=s.as_of)
+    ops = [t for t in s.cashflow_any(since, s.as_of)
            if t.id not in used and not t.voided and s.amount(t) > 0]
     near = {}  # (source, date) -> its operations, each given to the closest payout it looks like
     for t in ops:
         on = s.day(t)
         fits = [(t.merchant.strip().lower() != i.name.strip().lower(), abs((on - d).days), d, i.id) for i, d in dates
-                if -EARLY_DAYS <= (on - d).days <= LATE_DAYS and money_plan._is_payout(s, t, i, d)]
+                if inside(on, (i.id, d)) and money_plan._is_payout(s, t, i, d)]
         if fits:
             _, _, d, source = min(fits)
             near.setdefault((source, d), []).append(on)
     out: dict[int, list[int]] = {}
     for i, d in dates:
-        if seen := [s.day(t) for t in picked.get((i.id, d), [])] or near.get((i.id, d)):
+        linked = [on for t in picked.get((i.id, d), []) if inside(on := s.day(t), (i.id, d))]
+        if seen := linked or near.get((i.id, d)):
             out.setdefault(i.id, []).append((min(seen, key=lambda on: abs((on - d).days)) - d).days)
     return {k: tuple(v) for k, v in out.items() if len(v) >= ENOUGH_PAYOUTS}
 

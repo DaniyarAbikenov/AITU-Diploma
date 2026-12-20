@@ -78,6 +78,7 @@ class ObligationOut(BaseModel):
     kind: ObligationKind
     amount: int | float
     dayOfMonth: int
+    payUntil: int | None = None
     endsAt: str | None = None
     startsAt: str | None = None
     baseAmount: int | float = 0  # applies before the first change of `amountHistory`
@@ -116,6 +117,7 @@ class ObligationIn(InModel):
     kind: ObligationKind
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
+    payUntil: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
     startsAt: Month | None = None
     category: str | None = None
@@ -137,6 +139,7 @@ class ObligationPatch(InModel):
     kind: ObligationKind | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
+    payUntil: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
     startsAt: Month | None = None
     category: str | None = None

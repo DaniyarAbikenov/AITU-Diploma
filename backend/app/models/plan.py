@@ -79,6 +79,9 @@ class Obligation(Window, Base):
     # the currency of every amount of the payment (and of the debt left); tenge unless the payment is in another currency.
     # Calculations read it in tenge at the latest official rate (app/services/fx.py)
     currency: Mapped[str] = mapped_column(String(3), default="KZT", server_default="KZT")
+    # the last day of the month the payment may still be made (a day on or before `day_of_month` is in the next month);
+    # NULL = on its day. The limit still counts the payment on its day: paying early is better
+    pay_until: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # savings only: the user's own account the payment tops up (a housing savings deposit). Money put into it in a
     # month pays the month (services/matching.paid_by_month); it is a move of the owner's money, not spending.
     account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
@@ -165,6 +168,9 @@ class IncomeSource(Window, Base):
     name: Mapped[str] = mapped_column(String(200))
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     day_of_month: Mapped[int] = mapped_column(Integer)
+    # money that does not come on one day arrives from `day_from` to `day_of_month` (the plan waits for the later one);
+    # a `day_from` after `day_of_month` is in the month before. NULL = one day
+    day_from: Mapped[int | None] = mapped_column(Integer, nullable=True)
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     detected: Mapped[bool] = mapped_column(Boolean, default=False)
     rejected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())

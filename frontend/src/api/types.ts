@@ -476,6 +476,8 @@ export interface Obligation {
   subItems?: { name: string; amount: number }[] | null;
   amount: number;
   dayOfMonth: number;
+  /** the last day it may be paid; the limit still counts it on `dayOfMonth` */ payUntil?:
+    number | null;
   endsAt?: string | null;
   confirmed: boolean;
   rejected?: boolean;
@@ -499,6 +501,7 @@ export interface Obligation {
   monthly?: Record<string, number> | null;
 }
 export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfMonth"> & {
+  payUntil?: number | null;
   currency?: Currency;
   endsAt?: string | null;
   startsAt?: string | null;
@@ -573,6 +576,7 @@ export type DtiPayment = S["DtiPaymentOut"];
 export type IncomeSource = S["IncomeSourceOut"];
 export type IncomeReceipt = S["IncomeReceiptOut"];
 export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & {
+  dayFrom?: number | null;
   currency?: Currency;
   amountMin?: number | null;
   amountMax?: number | null;

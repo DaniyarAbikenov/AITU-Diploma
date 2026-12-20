@@ -21,7 +21,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
     out = ObligationOut(id=str(o.id), name=o.name, kind=o.kind, amount=to_major(o.amount_minor_in(month)),
                          stepAmount=to_major(o.step_minor_in(month)), season=o.season,
                          monthly=monthly_amounts(o, month, o.amount_minor_in) if o.varies else None,
-                         baseAmount=to_major(o.amount_minor), startsAt=o.starts_at, dayOfMonth=o.day_of_month,
+                         baseAmount=to_major(o.amount_minor), startsAt=o.starts_at, dayOfMonth=o.day_of_month, payUntil=o.pay_until,
                          amountHistory=[{"from": a.valid_from, "amount": to_major(a.amount_minor)}
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, detected=o.detected, categoryId=o.category_id,

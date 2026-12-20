@@ -23,6 +23,15 @@
      "text": "Выплату «{late_name}» ждали {late_on}, но в операциях её нет. Этих денег в лимите нет, следующую выплату ждём по графику. Что с ней?",
      "action": {"label": "Уточнить выплату", "target": "payments#incomes"}},
 
+    {"id": "defer_all", "tag": "defer_all", "modes": ["needs", "survival"],
+     "title": "Часть платежей можно внести позже",
+     "text": "{defer_names} на {defer_sum} можно внести до {defer_on}, уже после выплаты. Тогда на остальное хватит. Как только придут деньги, закройте это первым.",
+     "action": {"label": "Посмотреть платежи", "target": "payments#obligations"}, "disclaimer": true},
+    {"id": "defer_part", "tag": "defer_part", "modes": ["needs", "survival"],
+     "title": "Часть платежей можно внести позже",
+     "text": "{defer_names} на {defer_sum} можно внести до {defer_on}, уже после выплаты. Тогда не хватит {defer_left} вместо {deficit}. Как только придут деньги, закройте это первым.",
+     "action": {"label": "Посмотреть платежи", "target": "payments#obligations"}, "disclaimer": true},
+
     {"id": "trim_usual", "tag": "trim", "modes": ["needs", "survival"],
      "title": "На платежи может хватить",
      "text": "По операциям на еду, проезд и связь у вас уходит около {trim_usual} в день, а в расчёте {trim_stated}. Если тратить до {trim_to} в день, на платежи до {until} хватит.",

@@ -26,8 +26,13 @@ from app.services.accounts import tx_amount, tx_date
 from app.services.plan_items import apply_decision, check_months, checked_season, monthly_amounts, own, preview_item
 
 
+def _other_day(day: int | None, main: int) -> int | None:
+    """A second day of a range: the same as the main one says nothing."""
+    return None if day == main else day
+
+
 def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
-    out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
+    out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month, dayFrom=i.day_from,
                           confirmed=i.confirmed, rejected=i.rejected, detected=i.detected, kind=i.kind or "salary",
                           currency=i.currency or "KZT", startsAt=i.starts_at, endsAt=i.ends_at, season=i.season,
                           rate=1 if db is None else fx.factor(db, i.currency or "KZT") or 0,
@@ -61,6 +66,7 @@ def list_income_sources(db: Session, u: User) -> list[IncomeSourceOut]:
 def add_income(db: Session, u: User, body: IncomeSourceIn) -> IncomeSourceOut:
     fx.require_rate(db, body.currency)
     i = IncomeSource(user_id=u.id, name=body.name.strip(), amount_minor=to_minor(body.amount), day_of_month=body.dayOfMonth, currency=body.currency,
+                     day_from=_other_day(body.dayFrom, body.dayOfMonth),
                      amount_min_minor=None if body.amountMin is None else to_minor(body.amountMin),
                      amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True,
                      kind=body.kind)
@@ -81,6 +87,8 @@ def update_income(db: Session, u: User, inc_id: int, body: IncomeSourcePatch) ->
         i.amount_minor = to_minor(body.amount)
     if body.dayOfMonth is not None:
         i.day_of_month = body.dayOfMonth
+    if "dayFrom" in sent or body.dayOfMonth is not None:
+        i.day_from = _other_day(body.dayFrom if "dayFrom" in sent else i.day_from, i.day_of_month)
     if body.kind:
         i.kind = body.kind
     if body.currency:

@@ -454,6 +454,154 @@
    "source": "addendum 1.2 (auto-analyst, step 1)"
   },
   {
+   "id": "K221",
+   "version": "1.1.0",
+   "title": "Курс и платежи в валюте",
+   "topic": "Изменение официального курса для ежемесячных платежей в валюте",
+   "module": "currencies",
+   "entry_type": "financial_insight",
+   "situation": "Курс НБ РК валюты ежемесячного платежа изменился за 30 дней на 5 % и больше",
+   "interpretation_goal": "Показать, на сколько платежи в валюте стали дороже или дешевле в тенге. Без прогноза курса и без совета менять валюту.",
+   "required_data_description": "см. calculation_reference",
+   "minimum_evidence": "Готовый сигнал с подтверждёнными суммами и датами",
+   "activation": {
+    "all": [
+     {
+      "fact": "signals.A021.ready",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A021.triggered",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A021.evidenceValid",
+      "op": "eq",
+      "value": true
+     }
+    ]
+   },
+   "calculation_reference": {
+    "id": "A021",
+    "formula": "change = rate_now / rate_30d_ago - 1; delta = sum(monthly payments in the currency) * (rate_now - rate_30d_ago)",
+    "status": "implemented_evaluator",
+    "language": "mathematical_pseudocode"
+   },
+   "message": {
+    "base_text": "Курс изменил сумму ваших платежей.",
+    "evidence_slot": "evidence_summary",
+    "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
+   },
+   "action": {
+    "label": "Открыть платежи",
+    "intent": "review_data",
+    "target_module": "currencies",
+    "requires_user_choice": false,
+    "automatic_execution": false
+   },
+   "missing_data": {
+    "behavior": "suppress_this_insight",
+    "fallback_intent": "request_smallest_missing_input",
+    "do_not_substitute_zero": true
+   },
+   "guards": [
+    "Только опубликованный официальный курс; курс не прогнозируется.",
+    "Не советовать покупать или продавать валюту.",
+    "Без свежего курса и курса месяц назад не показывать."
+   ],
+   "delivery": {
+    "audience": "end_user",
+    "surface": "insight_card",
+    "dedup_key_fields": [
+     "rootCauseId",
+     "entityId",
+     "period"
+    ],
+    "criticality": "assigned_by_evaluator_not_llm",
+    "cooldown_policy": "noncritical_30_days_unless_material_change",
+    "rank_policy": "critical_events_then_dependencies_then_user_priorities"
+   },
+   "rollout": "P0",
+   "validation_status": "draft_knowledge_entry_not_empirically_validated",
+   "source": "addendum 1.2 (auto-analyst, step 1)"
+  },
+  {
+   "id": "K222",
+   "version": "1.1.0",
+   "title": "Инфляция и доход без индексации",
+   "topic": "Официальная инфляция и доход, который не растёт в плане",
+   "module": "income",
+   "entry_type": "financial_insight",
+   "situation": "Инфляция 8 % и выше, подтверждённый доход в тенге есть, индексация дохода в прогнозе выключена",
+   "interpretation_goal": "Показать, что инфляция делает с доходом, который не меняется. Без оценок и без совета менять работу.",
+   "required_data_description": "см. calculation_reference",
+   "minimum_evidence": "Готовый сигнал с подтверждёнными суммами и датами",
+   "activation": {
+    "all": [
+     {
+      "fact": "signals.A022.ready",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A022.triggered",
+      "op": "eq",
+      "value": true
+     },
+     {
+      "fact": "signals.A022.evidenceValid",
+      "op": "eq",
+      "value": true
+     }
+    ]
+   },
+   "calculation_reference": {
+    "id": "A022",
+    "formula": "loss = income - income / (1 + cpi/100); silent when users.index_income",
+    "status": "implemented_evaluator",
+    "language": "mathematical_pseudocode"
+   },
+   "message": {
+    "base_text": "Что инфляция значит для вашего дохода.",
+    "evidence_slot": "evidence_summary",
+    "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
+   },
+   "action": {
+    "label": "Открыть настройку индексации",
+    "intent": "review_data",
+    "target_module": "income",
+    "requires_user_choice": false,
+    "automatic_execution": false
+   },
+   "missing_data": {
+    "behavior": "suppress_this_insight",
+    "fallback_intent": "request_smallest_missing_input",
+    "do_not_substitute_zero": true
+   },
+   "guards": [
+    "Только опубликованная инфляция; будущая инфляция не прогнозируется.",
+    "Не советовать менять работу или просить повышения.",
+    "Не показывать, если индексация дохода уже включена."
+   ],
+   "delivery": {
+    "audience": "end_user",
+    "surface": "insight_card",
+    "dedup_key_fields": [
+     "rootCauseId",
+     "entityId",
+     "period"
+    ],
+    "criticality": "assigned_by_evaluator_not_llm",
+    "cooldown_policy": "noncritical_30_days_unless_material_change",
+    "rank_policy": "critical_events_then_dependencies_then_user_priorities"
+   },
+   "rollout": "P0",
+   "validation_status": "draft_knowledge_entry_not_empirically_validated",
+   "source": "addendum 1.2 (auto-analyst, step 1)"
+  },
+  {
    "id": "K211",
    "version": "1.1.0",
    "title": "Деньги на счёте не привязаны к платежу",

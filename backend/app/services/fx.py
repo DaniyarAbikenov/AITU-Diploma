@@ -109,6 +109,17 @@ def rate_on(db: Session, currency: str, day: date) -> float | None:
     return rates[i - 1] if i else None
 
 
+def change_since(db: Session, currency: str, day: date, max_gap_days: int) -> tuple[float, Rate] | None:
+    """(the official rate on `day`, the latest rate) to measure a change between them; None when the latest one is
+    stale or the history has no publication within `max_gap_days` before the day."""
+    now = latest(db, currency)
+    days, rates = _history(db, currency)
+    i = bisect_right(days, day)
+    if now is None or now.stale or not i or (day - days[i - 1]).days > max_gap_days:
+        return None
+    return rates[i - 1], now
+
+
 def factor_on(db: Session, currency: str, day: date) -> float | None:
     """Rate of an event that happened on `day`: the official one of that day; the latest one only when history
     does not reach back (the backfill in services/nbk.py closes such gaps)."""

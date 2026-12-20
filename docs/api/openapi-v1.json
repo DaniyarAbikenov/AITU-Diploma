@@ -6751,6 +6751,19 @@
       "title": "Currency",
       "type": "string"
      },
+     "dayFrom": {
+      "anyOf": [
+       {
+        "maximum": 31.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dayfrom"
+     },
      "dayOfMonth": {
       "maximum": 31.0,
       "minimum": 1.0,
@@ -6881,6 +6894,17 @@
       ],
       "title": "Currency",
       "type": "string"
+     },
+     "dayFrom": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dayfrom"
      },
      "dayOfMonth": {
       "title": "Dayofmonth",
@@ -7065,6 +7089,19 @@
        }
       ],
       "title": "Currency"
+     },
+     "dayFrom": {
+      "anyOf": [
+       {
+        "maximum": 31.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dayfrom"
      },
      "dayOfMonth": {
       "anyOf": [
@@ -10292,6 +10329,19 @@
       "title": "Name",
       "type": "string"
      },
+     "payUntil": {
+      "anyOf": [
+       {
+        "maximum": 31.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payuntil"
+     },
      "principal": {
       "anyOf": [
        {
@@ -10623,6 +10673,17 @@
       "title": "Paidbymonth",
       "type": "object"
      },
+     "payUntil": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payuntil"
+     },
      "principal": {
       "anyOf": [
        {
@@ -10913,6 +10974,19 @@
        }
       ],
       "title": "Name"
+     },
+     "payUntil": {
+      "anyOf": [
+       {
+        "maximum": 31.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payuntil"
      },
      "principal": {
       "anyOf": [

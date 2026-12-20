@@ -6020,6 +6020,8 @@ export interface components {
              * @enum {string}
              */
             currency?: "KZT" | "USD" | "EUR" | "RUB";
+            /** Dayfrom */
+            dayFrom?: number | null;
             /** Dayofmonth */
             dayOfMonth: number;
             /** Endsat */
@@ -6053,6 +6055,8 @@ export interface components {
              * @enum {string}
              */
             currency?: "KZT" | "USD" | "EUR" | "RUB";
+            /** Dayfrom */
+            dayFrom?: number | null;
             /** Dayofmonth */
             dayOfMonth: number;
             /**
@@ -6108,6 +6112,8 @@ export interface components {
             confirmed?: boolean | null;
             /** Currency */
             currency?: ("KZT" | "USD" | "EUR" | "RUB") | null;
+            /** Dayfrom */
+            dayFrom?: number | null;
             /** Dayofmonth */
             dayOfMonth?: number | null;
             /** Endsat */
@@ -7156,6 +7162,8 @@ export interface components {
             limitLevel?: number | null;
             /** Name */
             name: string;
+            /** Payuntil */
+            payUntil?: number | null;
             /** Principal */
             principal?: number | null;
             /** Season */
@@ -7259,6 +7267,8 @@ export interface components {
             paidByMonth?: {
                 [key: string]: number;
             };
+            /** Payuntil */
+            payUntil?: number | null;
             /** Principal */
             principal?: number | null;
             /**
@@ -7317,6 +7327,8 @@ export interface components {
             limitLevel?: number | null;
             /** Name */
             name?: string | null;
+            /** Payuntil */
+            payUntil?: number | null;
             /** Principal */
             principal?: number | null;
             /** Rejected */

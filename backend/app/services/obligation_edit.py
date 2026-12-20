@@ -128,7 +128,7 @@ def add_obligation(db: Session, u: User, body: ObligationIn) -> ObligationOut:
     season = checked_season(body.kind, body.season)
     fx.require_rate(db, body.currency)
     o = Obligation(season=season, user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount), currency=body.currency,
-                   day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
+                   day_of_month=body.dayOfMonth, pay_until=body.payUntil, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
                    debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
                    debt_left_on=None if body.debtLeft is None else _debt_day(u, body.debtLeftOn),
                    principal_minor=None if body.principal is None else to_minor(body.principal),
@@ -167,6 +167,8 @@ def update_obligation(db: Session, u: User, ob_id: int, body: ObligationPatch) -
         o.amount_estimated = False  # the user has looked at the amount
     if body.dayOfMonth is not None:
         o.day_of_month = body.dayOfMonth
+    if "payUntil" in sent:
+        o.pay_until = body.payUntil  # the same day as `day_of_month`: until that day of the next month
     if "endsAt" in sent:
         o.ends_at = body.endsAt
     if "startsAt" in sent:

@@ -219,6 +219,7 @@ export function ObligationsPanel({
         <strong>{o.name}</strong> <DecisionPill r={o} /> <PaidPill o={o} />
         <p className="nav-small">
           {ru.obligationKind[o.kind]} · {t.monthly(o.dayOfMonth)}
+          {o.payUntil ? ` · ${t.payUntil(o.payUntil)}` : ""}
           {o.startsAt && o.startsAt > month
             ? ` · ${ru.obChange.startsFrom(formatMonth(o.startsAt))}`
             : ""}
@@ -416,7 +417,7 @@ export function IncomesPanel({
                   <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
                 )}
                 <p className="nav-small">
-                  {t.monthly(i.dayOfMonth)}
+                  {i.dayFrom ? t.monthlyRange(i.dayFrom, i.dayOfMonth) : t.monthly(i.dayOfMonth)}
                   {i.endsAt ? ` · ${ru.season.until(formatMonth(i.endsAt))}` : ""}
                   {offMonths(i.season).length
                     ? ` · ${ru.season.without(offMonths(i.season).join(", "))}`

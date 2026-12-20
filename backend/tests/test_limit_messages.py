@@ -11,13 +11,15 @@ from tests.test_signals import K, T, w  # noqa: F401 (fixture)
 
 MESSAGES = limit_messages.catalog()["messages"]
 TAGS = {None, "overdue", "income_late", "payments_heavy", "housing_heavy", "on_credit", "many_small", "data_gap", "windfall",
-        "savings_vs_debt", "irregular", "no_income", "tight", "alimony_wait", "credit_spend", "unplanned", "trim"}
+        "savings_vs_debt", "irregular", "no_income", "tight", "alimony_wait", "credit_spend", "unplanned", "trim", "defer_all",
+        "defer_part"}
 KNOWN = {"until", "days", "limit", "free", "needs", "deficit", "deficit_on", "runway", "liquid", "overdue", "overdue_name",
          "overdue_on", "late_name", "late_on", "pay_share", "top_name", "top_amount", "housing_share", "overdraft_name",
          "overdraft", "peak_from", "peak_to", "peak_count", "peak_sum", "extra_income", "overspend", "windfall",
          "windfall_on", "windfall_in", "windfall_held", "windfall_all", "alimony_name", "credit_spent", "unplanned_name",
          "unplanned_sum", "loan_name", "loan_rate", "deposit_rate", "rate_base", "rate_cost",
-         "trim_to", "trim_usual", "trim_stated", "trim_above", "trim_weeks", "trim_part", "trim_left"}
+         "trim_to", "trim_usual", "trim_stated", "trim_above", "trim_weeks", "trim_part", "trim_left",
+         "defer_names", "defer_sum", "defer_on", "defer_left"}
 
 
 def snap(w):  # noqa: F811
