@@ -39,14 +39,10 @@ from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services import scenarios as scenario_svc
 from app.services.features import gate
-from app.services.ledger import Context, add_months, build_context, month_key
+from app.services.ledger import Context, add_months, context_for, month_key
 
 router = APIRouter(tags=["finance"])
 MODEL = settings.model_version
-
-
-def ctx_for(db: Session, u: User) -> Context:
-    return build_context(db, u, as_of(u))
 
 
 def log_run(db: Session, u: User, kind: str, ctx: Context, params: dict, result: dict) -> None:
@@ -72,7 +68,7 @@ def summary(month: Month, u: User = Depends(current_user), db: Session = Depends
 
 @router.get("/forecast/month-end", response_model=MonthEndForecastOut)
 def month_end(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    ctx = ctx_for(db, u)
+    ctx = context_for(db, u)
     me = fc.month_end(ctx, u.id, settings.mc_paths)
     log_run(db, u, "month-end", ctx, {"paths": settings.mc_paths}, {"median": me.median, "low": me.low, "high": me.high, "naive": me.naive, "basis": me.basis})
     return MonthEndForecastOut(
@@ -84,7 +80,7 @@ def month_end(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.get("/forecast/balance", response_model=BalanceForecastOut)
 def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(current_user), db: Session = Depends(get_db)):
-    ctx = ctx_for(db, u)
+    ctx = context_for(db, u)
     out = fc.balance_forecast(ctx, u.id, days, settings.mc_paths)
     log_run(db, u, "balance", ctx, {"days": days, "paths": settings.mc_paths},
             {"pShortfall": mc.p_shortfall(out["paths"]), "riskDays": len(out["risk_days"])})
@@ -105,7 +101,7 @@ def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(curre
 @router.post("/plan/compare", response_model=CompareOut, dependencies=[Depends(gate("compare"))])
 def compare_variants(body: CompareIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """«Сравнить два варианта»: each set of decisions on the same forecast (services/decisions, SoT-018)."""
-    ctx = ctx_for(db, u)
+    ctx = context_for(db, u)
     days = (date.fromisoformat(body.until) - ctx.as_of).days
     if not 7 <= days <= 180:
         raise ApiError(422, "Выберите дату от недели до полугода вперёд")
@@ -122,7 +118,7 @@ def compare_variants(body: CompareIn, u: User = Depends(current_user), db: Sessi
 
 @router.get("/resilience", response_model=ResilienceOut)
 def resilience(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    ctx = ctx_for(db, u)
+    ctx = context_for(db, u)
     paths = mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx))
     r = res.compute(ctx, mc.p_shortfall(paths))
     key = month_key(ctx.as_of)
@@ -151,7 +147,7 @@ def presets(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.post("/scenarios/run", response_model=ScenarioResultOut)
 def run_scenario(body: ScenarioRunIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    ctx = ctx_for(db, u)
+    ctx = context_for(db, u)
     shocks = [s.model_dump() for s in body.shocks]
     out = scenario_svc.run(ctx, u.id, shocks, body.days, settings.mc_paths)
     log_run(db, u, "scenario", ctx, {"shocks": shocks, "days": body.days},
@@ -189,7 +185,7 @@ def _income_monthly(ctx: Context) -> float:
 
 @router.get("/insights", response_model=list[InsightOut])
 def insights(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    ctx = ctx_for(db, u)
+    ctx = context_for(db, u)
     if not ctx.txs:
         return []
     me = fc.month_end(ctx, u.id, settings.mc_paths)

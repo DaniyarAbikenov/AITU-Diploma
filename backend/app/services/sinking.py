@@ -66,7 +66,7 @@ def contribution(amount_minor: int, saved_minor: int, today: date, due: date) ->
 
 def amount_minor(db: Session, p: PlannedPayment) -> int:
     """The current occurrence in tenge: its rule or override, else as entered (as the plan reads it)."""
-    from app.routers.planned import amount_of
+    from app.services.planned import amount_of
 
     return fx.kzt(db, amount_of(db, p)[0], p.currency)
 

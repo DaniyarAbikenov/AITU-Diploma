@@ -1,6 +1,4 @@
 """Amount rules for obligations and planned items, month overrides, preview."""
-from decimal import Decimal
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,7 +7,7 @@ from app.core.config import as_of
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.inputs import Month, PathId
-from app.core.money import to_major, to_minor
+from app.core.money import to_minor
 from app.core.security import current_user
 from app.engine.formula import FormulaError
 from app.models import AmountOverride, AmountRule, Obligation, PlannedPayment, User
@@ -29,29 +27,6 @@ def _target(db: Session, u: User, target_type: str, target_id: int):
     return row
 
 
-def _major(v: Decimal | None):
-    return None if v is None else to_major(to_minor(float(v)))
-
-
-def rule_info(db: Session, u: User, target_type: str, target_id: PathId, month: str | None = None) -> RuleInfoOut | None:
-    """Rule view for an item: this month (or the given one) plus the next two months."""
-    today = as_of(u)
-    month = month or month_key(today)
-    months = svc.months_ahead(today) if month == month_key(today) else [month]
-    first = svc.compute(db, u, target_type, target_id, month, today)
-    r = svc.rule_for(db, u, target_type, target_id, month)
-    if first is None or (r is None and not first.overridden):
-        return None
-    by_month = {}
-    for m in months:
-        c = svc.compute(db, u, target_type, target_id, m, today)
-        by_month[m] = _major(c.amount) if c else None
-    return RuleInfoOut(kind=r.kind if r else "formula", params=r.params if r else {}, expression=r.expression if r else "",
-                       validFrom=r.valid_from if r else month, amountThisMonth=_major(first.amount),
-                       explanation=first.explanation, estimate=first.estimate, overridden=first.overridden,
-                       missing=first.missing, amountsByMonth=by_month)
-
-
 @router.get("/rules/variables", response_model=list[RuleVariableOut])
 def variables(_: User = Depends(current_user)):
     return [RuleVariableOut(name=n, description=d) for n, d in svc.VARIABLES.items()]
@@ -69,7 +44,7 @@ def preview(body: RulePreviewIn, u: User = Depends(current_user), db: Session = 
     except ValueError as e:
         return RulePreviewOut(error=str(e))
     c = svc.evaluate_rule(body.kind, body.params, expr, svc.env_for(db, u, month, today), month, today)
-    return RulePreviewOut(amount=_major(c.amount), explanation=c.explanation, estimate=c.estimate, missing=c.missing,
+    return RulePreviewOut(amount=svc.major(c.amount), explanation=c.explanation, estimate=c.estimate, missing=c.missing,
                           expression=expr)
 
 
@@ -95,7 +70,7 @@ def set_rule(target_type: str, target_id: PathId, body: RuleIn, u: User = Depend
         db.add(same)
     same.kind, same.params, same.expression, same.active = body.kind, body.params, expr, True
     db.commit()
-    return rule_info(db, u, target_type, target_id)
+    return svc.rule_info(db, u, target_type, target_id)
 
 
 @router.delete("/rules/{target_type}/{target_id}", response_model=Ok)

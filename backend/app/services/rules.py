@@ -10,8 +10,11 @@ from decimal import Decimal
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
+from app.core.config import as_of
+from app.core.money import to_major, to_minor
 from app.engine.formula import FormulaError, MissingInput, check, evaluate
 from app.models import AmountOverride, AmountRule, IncomeSource, Obligation, PlannedPayment, User
+from app.schemas import RuleInfoOut
 from app.services import analytics, fx
 from app.services import plan_money as pm
 from app.services.ledger import add_months, month_key
@@ -206,3 +209,26 @@ def months_ahead(today: date, n: int = 3) -> list[str]:
 
 __all__ = ["VARIABLES", "KINDS", "FormulaError", "compile_rule", "compute", "validate", "evaluate_rule", "env_for",
            "months_ahead", "rule_for", "ref_name"]
+
+
+def major(v: Decimal | None):
+    return None if v is None else to_major(to_minor(float(v)))
+
+
+def rule_info(db: Session, u: User, target_type: str, target_id: int, month: str | None = None) -> RuleInfoOut | None:
+    """Rule view for an item: this month (or the given one) plus the next two months."""
+    today = as_of(u)
+    month = month or month_key(today)
+    months = months_ahead(today) if month == month_key(today) else [month]
+    first = compute(db, u, target_type, target_id, month, today)
+    r = rule_for(db, u, target_type, target_id, month)
+    if first is None or (r is None and not first.overridden):
+        return None
+    by_month = {}
+    for m in months:
+        c = compute(db, u, target_type, target_id, m, today)
+        by_month[m] = major(c.amount) if c else None
+    return RuleInfoOut(kind=r.kind if r else "formula", params=r.params if r else {}, expression=r.expression if r else "",
+                       validFrom=r.valid_from if r else month, amountThisMonth=major(first.amount),
+                       explanation=first.explanation, estimate=first.estimate, overridden=first.overridden,
+                       missing=first.missing, amountsByMonth=by_month)

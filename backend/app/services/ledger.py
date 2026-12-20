@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import FIXED_CATEGORIES
+from app.core.config import as_of as app_today
 from app.engine import spend_models
 from app.engine.income_model import Payout, monthly_payout
 from app.models import MacroSeries, Obligation, PlannedSettlement, Transaction, User
@@ -241,11 +242,16 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
     return ctx
 
 
+def context_for(db: Session, user: User) -> Context:
+    """The context of the user's today."""
+    return build_context(db, user, app_today(user))
+
+
 def _planned_dues(snap) -> list[Due]:
     """Planned expenses still to be paid, as the daily limit counts them: the current occurrence by what is left of it,
     later occurrences of a yearly item in full (a year or so ahead, more than any forecast looks)."""
     from app.models import Goal
-    from app.routers.planned import _next_year
+    from app.services.planned import next_year
 
     until = snap.as_of + timedelta(days=400)
     # the money of a sinking fund on its own account lies outside the pool the forecast starts from (a goal's account is
@@ -263,11 +269,11 @@ def _planned_dues(snap) -> list[Due]:
             if (rest := left - covered.get(p.id, 0)) > 0:
                 out.append(Due(p.name, p.due_on, rest / 100, p.currency))
         if p.repeat == "yearly":
-            amount, on = snap.planned_amount_minor(p) / 100, _next_year(p.due_on)
+            amount, on = snap.planned_amount_minor(p) / 100, next_year(p.due_on)
             while on <= until:
                 if on > snap.as_of:
                     out.append(Due(p.name, on, amount, p.currency))
-                on = _next_year(on)
+                on = next_year(on)
     return out
 
 

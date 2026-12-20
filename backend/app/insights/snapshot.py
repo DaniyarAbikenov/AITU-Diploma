@@ -233,12 +233,12 @@ class Snapshot:
         return None if c is None or c.amount is None else int(c.amount * 100)
 
     def planned_amount_minor(self, p: PlannedPayment) -> int:
-        from app.routers.planned import out
+        from app.services.planned import out
 
         return fx.kzt(self.db, to_minor(out(self.db, p).amount), p.currency)
 
     def planned_left_minor(self, p: PlannedPayment) -> int:
-        from app.routers.planned import out
+        from app.services.planned import out
 
         return fx.kzt(self.db, to_minor(out(self.db, p).left), p.currency)
 

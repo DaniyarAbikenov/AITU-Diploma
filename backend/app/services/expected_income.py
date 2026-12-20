@@ -32,7 +32,7 @@ def _payout(db: Session, i: IncomeSource, month: str) -> Payout:
 
 def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[Payout]:
     """Monthly sources (rejected ones excluded) and planned one-off or yearly incomes due within the horizon."""
-    from app.routers.planned import out
+    from app.services.planned import out
 
     months = [f"{y}-{m + 1:02d}" for y, m in (divmod(as_of.year * 12 + as_of.month - 1 + k, 12) for k in range(MONTHS_AHEAD))]
     res = []

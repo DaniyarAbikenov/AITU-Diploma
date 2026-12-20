@@ -110,8 +110,8 @@ def _season(kind: str | None, season: list[float] | None) -> list[float] | None:
 
 def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
            paid: dict[int, dict[str, int]] | None = None) -> ObligationOut:
-    from app.routers.rules import rule_info
     from app.services import rules as rule_svc
+    from app.services.rules import rule_info
 
     month = month_key(as_of(u)) if u is not None else month_key(as_of())
     out = ObligationOut(id=str(o.id), name=o.name, kind=o.kind, amount=to_major(o.amount_minor_in(month)),

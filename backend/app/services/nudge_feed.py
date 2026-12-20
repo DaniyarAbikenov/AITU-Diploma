@@ -16,6 +16,7 @@ from app.insights.snapshot import Snapshot
 from app.models import AssistantEvent, AssistantMessage, PlannedPayment, User
 from app.services import fx, nudges, payday_plan, sinking
 from app.services import goals as goal_svc
+from app.services.ledger import context_for
 
 log = logging.getLogger(__name__)
 
@@ -35,10 +36,8 @@ def event(db: Session, u: User, kind: str, message_id: int | None = None, planne
 
 def _shortfall_chance(db: Session, u: User, until: date) -> int | None:
     """The forecast's probability of running out before the payment's day, in percent; None when unknown."""
-    from app.routers.finance import ctx_for
-
     try:
-        ctx = ctx_for(db, u)
+        ctx = context_for(db, u)
         days = max(7, min(180, (until - ctx.as_of).days + 1))
         pct = round(mc.p_shortfall(mc.simulate(ctx, days, settings.mc_paths, fc.seed_for(u.id, ctx))) * 100)
     except ApiError:
