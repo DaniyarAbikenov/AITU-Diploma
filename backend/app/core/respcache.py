@@ -17,7 +17,10 @@ Safety: the key is the credentials of the request (cookie, Authorization) plus t
 reader's answer; reading as another user (X-View-As, which is journaled on every read) is never cached; any write
 (a request other than GET, or a commit of any session of this process that changes data) throws everything away, and an answer built
 while a write happened is not kept. An answer that sets a cookie or is not a plain 200 is not kept either. Without a
-shared store each worker has its own memory, which only makes the delay per worker. Off when the setting is 0."""
+shared store each worker has its own memory, which only makes the delay per worker. Off when the setting is 0.
+
+The same place keeps the server from being run dry: heavy answers are built by few at a time and no more requests are let
+in than the pool has connections; the others wait a little and then get 429 with Retry-After instead of an error 500."""
 import asyncio
 import base64
 import json
@@ -33,6 +36,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.db import engine
+from app.core.errors import problem
 from app.core.timing import request_now
 
 log = logging.getLogger(__name__)
@@ -43,6 +47,11 @@ CACHED = ("/api/v1/money-plan", "/api/v1/insights", "/api/v1/insights/smart", "/
           "/api/v1/goals", "/api/v1/challenge", "/api/v1/stories/banner")
 # POSTs the screen sends on every open that only pay XP (ProgressAward): they change none of the answers above
 QUIET_POSTS = ("/api/v1/path/event", "/api/v1/path/sync")
+# the answers that rebuild the whole picture of a person: only a few are built at a time
+HEAVY = ("/api/v1/money-plan", "/api/v1/insights", "/api/v1/insights/smart", "/api/v1/forecast/balance",
+         "/api/v1/forecast/month-end", "/api/v1/resilience", "/api/v1/obligations", "/api/v1/savings-start")
+# a POST that only computes: heavy, and not a write that throws the memory away
+COMPUTE_POSTS = ("/api/v1/scenarios/run",)
 MAX_ENTRIES = 300
 MAX_KEEP_SECONDS = 2 * 3600  # a safety net on top of the counters: nothing is kept longer than this
 
@@ -52,6 +61,56 @@ def seconds() -> float:
         return float(os.getenv("RESPONSE_CACHE_SECONDS", "8"))
     except ValueError:
         return 0.0
+
+
+def _setting(name: str, default: float, least: float) -> float:
+    try:
+        return max(least, float(os.getenv(name, str(default))))
+    except ValueError:
+        return default
+
+
+def heavy_slots() -> int:
+    return int(_setting("HEAVY_CONCURRENCY", 6, 1))
+
+
+def heavy_wait() -> float:
+    return _setting("HEAVY_WAIT_SECONDS", 2, 0)
+
+
+def request_slots() -> int:
+    """How many requests may be in flight at once: fewer than the connections of the pool (10 + 20, app/core/db.py)."""
+    return int(_setting("REQUEST_SLOTS", 24, 1))
+
+
+def request_wait() -> float:
+    return _setting("REQUEST_WAIT_SECONDS", 5, 0)
+
+
+_gates: dict[str, tuple[object, int, asyncio.Semaphore]] = {}
+
+
+def _semaphore(name: str, size: int) -> asyncio.Semaphore:
+    """One semaphore per event loop and per size (the size is read from the environment on every call)."""
+    loop = asyncio.get_running_loop()
+    gate = _gates.get(name)
+    if gate is None or gate[0] is not loop or gate[1] != size:
+        gate = _gates[name] = (loop, size, asyncio.Semaphore(size))
+    return gate[2]
+
+
+async def _through(gate: asyncio.Semaphore, wait: float, app, scope, receive, send) -> None:
+    """Runs `app` when the gate has room; after `wait` seconds without room answers 429."""
+    try:
+        await asyncio.wait_for(gate.acquire(), wait)
+    except TimeoutError:
+        response = problem(429, "Сервер занят", "Сейчас много запросов. Повторите через несколько секунд.")
+        response.headers["Retry-After"] = str(max(1, int(wait) + 1))
+        return await response(scope, receive, send)
+    try:
+        await app(scope, receive, send)
+    finally:
+        gate.release()
 
 
 _version = 0
@@ -230,9 +289,11 @@ class ResponseCacheMiddleware:
         method = scope["method"]
         if method not in ("GET", "HEAD", "OPTIONS"):
             if scope["path"] in QUIET_POSTS:
-                return await self.app(scope, receive, send)
+                return await self._admitted(scope, receive, send)
+            if method == "POST" and scope["path"] in COMPUTE_POSTS:
+                return await self._limited(scope, receive, send)
             try:
-                await self.app(scope, receive, send)
+                await self._admitted(scope, receive, send)
             finally:  # also when the write failed half way
                 who = scope.get("state", {}).get("principal")
                 clear(getattr(who, "id", None))
@@ -241,10 +302,10 @@ class ResponseCacheMiddleware:
         headers = {k: v for k, v in scope["headers"]}
         if (method != "GET" or ttl <= 0 or scope["path"] not in CACHED or b"x-view-as" in headers
                 or not (headers.get(b"cookie") or headers.get(b"authorization"))):
-            return await self.app(scope, receive, send)
+            return await self._limited(scope, receive, send)
         token = _token(headers)
         if token is None:
-            return await self.app(scope, receive, send)
+            return await self._limited(scope, receive, send)
         key = (scope["path"], scope.get("query_string", b""), token)
         reader = _reader(headers)  # unverified, only to pick the counters; the answer is kept only if it proves right
         hit = await self._hit(key)
@@ -256,6 +317,19 @@ class ResponseCacheMiddleware:
                     return await self._build(scope, receive, send, key, ttl, reader)
         for message in hit:
             await send(_tagged(message, b"hit"))
+
+    async def _limited(self, scope, receive, send):
+        """A heavy address is built by few at a time; any other goes straight to the admission of requests."""
+        if scope["path"] not in HEAVY + COMPUTE_POSTS or (scope["method"] != "GET" and scope["path"] not in COMPUTE_POSTS):
+            return await self._admitted(scope, receive, send)
+        await _through(_semaphore("heavy", heavy_slots()), heavy_wait(), self._admitted, scope, receive, send)
+
+    async def _admitted(self, scope, receive, send):
+        """A request holds a database connection until it is answered, so no more requests than connections are let
+        in. Waiting costs nothing (no thread, no connection); the health check is never held back."""
+        if not scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, send)
+        await _through(_semaphore("request", request_slots()), request_wait(), self.app, scope, receive, send)
 
     @staticmethod
     async def _hit(key):
@@ -278,7 +352,7 @@ class ResponseCacheMiddleware:
         async def capture(message):
             messages.append(message)
 
-        await self.app(scope, receive, capture)
+        await self._limited(scope, receive, capture)
         start = messages[0] if messages else {}
         plain = (start.get("status") == 200 and not scope.get("state", {}).get("set_cookies")
                  and all(k.lower() != b"set-cookie" for k, _ in start.get("headers", ())))
