@@ -13,8 +13,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "api:types": "openapi-typescript ../docs/api/openapi-v2.yaml -o src/api/v2/types.ts --alphabetize",
-    "api:types:check": "openapi-typescript ../docs/api/openapi-v2.yaml -o src/api/v2/types.ts --alphabetize --check"
+    "api:types": "openapi-typescript ../docs/api/openapi-v1.json -o src/api/v1/types.ts --alphabetize --default-non-nullable=false && openapi-typescript ../docs/api/openapi-v2.yaml -o src/api/v2/types.ts --alphabetize",
+    "api:types:check": "openapi-typescript ../docs/api/openapi-v1.json -o src/api/v1/types.ts --alphabetize --default-non-nullable=false --check && openapi-typescript ../docs/api/openapi-v2.yaml -o src/api/v2/types.ts --alphabetize --check"
   },
   "overrides": {
     "rolldown": "1.2.1",

@@ -1,4 +1,4 @@
-"""Dependencies of the routers that need a service."""
+"""Helpers of the routers: dependencies that need a service, and the description of plain answers."""
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
@@ -18,3 +18,9 @@ def gate(key: str):
         if not allowed(db, who, key):
             raise ApiError(403, OFF_TEXT, code="feature_off")
     return dep
+
+
+def documented(model) -> dict:
+    """`responses=` of an endpoint that returns a ready dict: the contract gets the model, the answer goes out as it is
+    (no second validation of a large answer, no field dropped)."""
+    return {200: {"model": model}}

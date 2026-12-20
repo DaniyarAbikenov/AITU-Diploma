@@ -10,10 +10,10 @@
 
 ## Как менять контракт
 
-1. Правка `api/openapi-v2.yaml`.
-2. `cd frontend && npm run api:types` — обновить `src/api/v2/types.ts` (руками не править). `npm run api:types:check` проверяет, что файл свежий.
+1. v2: правка `api/openapi-v2.yaml`. v1: правка схем в `backend/app/schemas`, затем `cd backend && python -m tests.contract.v1_shape`.
+2. `cd frontend && npm run api:types` — обновить `src/api/v1/types.ts` (из `api/openapi-v1.json`) и `src/api/v2/types.ts` (руками не править). `npm run api:types:check` проверяет, что файл свежий.
 3. `cd backend && python -m pytest tests/contract`. Тесты v2-маршрутов помечены strict xfail: появился маршрут — тест краснеет, его заменяют настоящим.
-4. Изменение v1: только необязательные добавления, затем `python -m tests.contract.v1_shape`.
+4. Изменение v1: только необязательные добавления.
 
 ## Что дальше
 

@@ -217,7 +217,14 @@ def test_observer_sees_only_the_shared_account(client):
 
 def test_every_route_with_an_id_is_in_the_other_users_object_test():
     """The hidden route is outside the OpenAPI schema, so the schema-driven tests do not see it: it has no id."""
-    hidden = [r.path for r in app.routes if getattr(r, "include_in_schema", True) is False and "{" in getattr(r, "path", "")]
+    def routes(items):
+        for r in items:  # included routers stand in app.routes as one item each
+            inner = getattr(r, "original_router", None)
+            yield from routes(inner.routes) if inner is not None else (r,)
+
+    every = list(routes(app.routes))
+    assert len(every) > 200  # the walk sees the real routes, not only the top level
+    hidden = [r.path for r in every if getattr(r, "include_in_schema", True) is False and "{" in getattr(r, "path", "")]
     assert hidden == []
 
 

@@ -48,7 +48,7 @@
   "GET /admin/merchant-defaults": "200 [MerchantDefaultOut]",
   "GET /admin/users": "200 [StaffUserOut]",
   "GET /admin/users/{user_id}": "200 UserCardOut",
-  "GET /allocation-rules": "200 any",
+  "GET /allocation-rules": "200 [AllocationRuleOut]",
   "GET /assets": "200 [AssetOut]",
   "GET /assistant": "200 AssistantOut",
   "GET /assistant/messages": "200 FeedOut",
@@ -62,7 +62,7 @@
   "GET /coverage": "200 CoverageOut",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
   "GET /explain": "200 any",
-  "GET /explain/{number_id}": "200 any",
+  "GET /explain/{number_id}": "200 ExplainOut",
   "GET /features": "200 FeaturesOut",
   "GET /features/public": "200 SiteStateOut",
   "GET /forecast/balance": "200 BalanceForecastOut",
@@ -71,12 +71,12 @@
   "GET /imports": "200 [ImportItemOut]",
   "GET /imports/links": "200 [StatementLinkOut]",
   "GET /imports/{import_id}/undo": "200 ImportUndoOut",
-  "GET /income-allocations": "200 any",
+  "GET /income-allocations": "200 IncomeAllocationsOut",
   "GET /income-sources": "200 [IncomeSourceOut]",
   "GET /income-sources/{inc_id}/receipt-candidates": "200 LinkCandidatesOut",
   "GET /insights": "200 [InsightOut]",
   "GET /insights/knowledge-base": "200 any",
-  "GET /insights/settings": "200 any",
+  "GET /insights/settings": "200 InsightSettingsOut",
   "GET /insights/smart": "200 [SmartCardOut]",
   "GET /loans": "200 LoansOut",
   "GET /macro/city-prices": "200 [CityPriceOut]",
@@ -86,7 +86,7 @@
   "GET /me": "200 UserOut",
   "GET /me/export": "200 any",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
-  "GET /money-plan": "200 any",
+  "GET /money-plan": "200 MoneyPlanOut",
   "GET /notifications": "200 NotificationsOut",
   "GET /obligations": "200 [ObligationOut]",
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
@@ -97,16 +97,16 @@
   "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
   "GET /path": "200 PathOut",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
-  "GET /profile/basis": "200 any",
+  "GET /profile/basis": "200 PlanBasisOut",
   "GET /push/key": "200 PushKeyOut",
   "GET /radar": "200 any",
   "GET /rates": "200 RatesOut",
-  "GET /report/bank": "200 any",
+  "GET /report/bank": "200 BankReportOut",
   "GET /resilience": "200 ResilienceOut",
   "GET /resilience/history": "200 [ResilienceHistoryPoint]",
   "GET /rules/variables": "200 [RuleVariableOut]",
   "GET /savings-masks": "200 [SavingsMaskOut]",
-  "GET /savings-start": "200 object",
+  "GET /savings-start": "200 SavingsStartOut",
   "GET /scenarios": "200 [SavedScenarioOut]",
   "GET /scenarios/presets": "200 [ScenarioPresetOut]",
   "GET /shared/accounts": "200 [SharedAccountOut]",
@@ -133,7 +133,7 @@
   "PATCH /goals/{goal_id}": "200 GoalOut",
   "PATCH /imports/links/{link_id}": "200 StatementLinkOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
-  "PATCH /insights/settings": "200 any",
+  "PATCH /insights/settings": "200 InsightSettingsOut",
   "PATCH /me": "200 UserOut",
   "PATCH /obligations/{ob_id}": "200 ObligationOut",
   "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
@@ -202,8 +202,8 @@
   "POST /refresh": "200 Ok",
   "POST /rules/preview": "200 RulePreviewOut",
   "POST /savings-masks": "201 [SavingsMaskOut]",
-  "POST /savings-start/done": "200 object",
-  "POST /savings-start/groups": "200 object",
+  "POST /savings-start/done": "200 XpOut",
+  "POST /savings-start/groups": "200 GroupIdOut",
   "POST /savings-start/skip": "200 Ok",
   "POST /scenarios": "201 Ok",
   "POST /scenarios/run": "200 ScenarioResultOut",
@@ -225,7 +225,7 @@
   "PUT /admin/mail": "200 MailStatusOut",
   "PUT /admin/merchant-defaults/{key}": "200 MerchantDefaultOut",
   "PUT /admin/variables/{key}": "200 VariableOut",
-  "PUT /allocation-rules": "200 any",
+  "PUT /allocation-rules": "200 [AllocationRuleOut]",
   "PUT /assistant/nudges": "200 FeedOut",
   "PUT /categories/order": "200 [CategoryOut]",
   "PUT /daily-needs/{need_id}": "200 Ok",
@@ -238,8 +238,8 @@
   "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut",
   "PUT /savings-start/hide": "200 Ok",
   "PUT /savings-start/merge": "200 Ok",
-  "PUT /savings-start/subscription": "200 object",
-  "PUT /savings-start/target": "200 object",
+  "PUT /savings-start/subscription": "200 XpOut",
+  "PUT /savings-start/target": "200 XpOut",
   "PUT /savings-start/weekly": "200 Ok",
   "PUT /transactions/{tx_id}/goal": "200 TransactionOut",
   "PUT /transactions/{tx_id}/sub": "200 Ok"
@@ -323,6 +323,12 @@
    "lastAt": "string",
    "userId": "integer | null"
   },
+  "AllocationRuleOut": {
+   "kind": "enum(goals,reserve,tax)",
+   "mode": "enum(fixed,percent)",
+   "name": "string",
+   "value": "number"
+  },
   "AssetOut": {
    "debt": "integer | null | number?",
    "encumbered": "boolean",
@@ -403,6 +409,69 @@
    "done": "integer",
    "lastAt": "string",
    "needsReview": "integer"
+  },
+  "BankReportCapitalAccountOut": {
+   "asOf": "null | string",
+   "balance": "null | number",
+   "bank": "string",
+   "kind": "enum(cash,current,deposit,savings) | null",
+   "name": "string"
+  },
+  "BankReportCapitalOut": {
+   "accounts": "[BankReportCapitalAccountOut]",
+   "accountsTotal": "null | number",
+   "assets": "[AssetOut]",
+   "assetsTotal": "null | number",
+   "liens": "null | number",
+   "total": "null | number"
+  },
+  "BankReportIncomeItemOut": {
+   "amount": "number",
+   "amountMax": "null | number",
+   "amountMin": "null | number",
+   "dayOfMonth": "number",
+   "kind": "enum(alimony,family_help,other,rental,salary)",
+   "name": "string"
+  },
+  "BankReportIncomeOut": {
+   "items": "[BankReportIncomeItemOut]",
+   "monthly": "null | number",
+   "monthlyLow": "null | number"
+  },
+  "BankReportObligationsItemOut": {
+   "amount": "number",
+   "debtLeft": "null | number",
+   "kind": "enum(alimony,credit,education,installment,private,rent,savings,subscription,tax,utility)",
+   "name": "string"
+  },
+  "BankReportObligationsOut": {
+   "debtLeft": "null | number",
+   "items": "[BankReportObligationsItemOut]",
+   "monthly": "null | number"
+  },
+  "BankReportOut": {
+   "asOf": "string",
+   "capital": "BankReportCapitalOut | null?",
+   "currency": "enum(KZT)",
+   "dataThrough": "null | string",
+   "generatedOn": "string",
+   "income": "BankReportIncomeOut | null?",
+   "modelVersion": "string",
+   "name": "string",
+   "obligations": "BankReportObligationsOut | null?",
+   "resilience": "BankReportResilienceOut | null?",
+   "sections": "[enum(capital,income,obligations,resilience)]"
+  },
+  "BankReportResilienceComponentOut": {
+   "name": "string",
+   "status": "enum(ok,risk,warn)",
+   "value": "string"
+  },
+  "BankReportResilienceOut": {
+   "components": "[BankReportResilienceComponentOut]",
+   "pShortfall": "number",
+   "runwayMonths": "number",
+   "score": "number"
   },
   "CalendarMonth": {
    "credit": "integer | number",
@@ -539,6 +608,16 @@
   "CsrfOut": {
    "csrf": "string"
   },
+  "DailyNeedOut": {
+   "amount": "number",
+   "coveredBy": "null | string",
+   "id": "string",
+   "name": "string",
+   "perDay": "number",
+   "perMonth": "number",
+   "period": "enum(day,month)",
+   "skipped": "boolean"
+  },
   "DashboardSummaryOut": {
    "debtExtra": "integer | number?",
    "expense": "integer | number",
@@ -628,6 +707,57 @@
    "source": "string",
    "status": "integer | null",
    "type": "string"
+  },
+  "ExplainInputOut": {
+   "amount": "null | number",
+   "date": "null | string",
+   "items": "[ExplainItemOut]",
+   "key": "string",
+   "label": "string",
+   "note": "null | string",
+   "op": "enum(info,minus,plus)",
+   "ref": "ExplainRefOut | null",
+   "text": "null | string",
+   "unit": "string"
+  },
+  "ExplainItemOut": {
+   "amount": "null | number",
+   "date": "null | string",
+   "label": "string",
+   "note": "null | string",
+   "ref": "ExplainRefOut | null"
+  },
+  "ExplainOut": {
+   "asOf": "string",
+   "calcVersion": "string",
+   "currency": "string",
+   "formula": "string",
+   "how": "[string]",
+   "id": "string",
+   "inputs": "[ExplainInputOut]",
+   "log": "null | object?",
+   "missing": "[string]",
+   "modelVersion": "string",
+   "notes": "[string]",
+   "sources": "[string]",
+   "steps": "[ExplainStepOut]",
+   "subject": "null | string",
+   "summary": "string",
+   "title": "string",
+   "unit": "enum(days,money,months,percent,points)",
+   "value": "null | number"
+  },
+  "ExplainRefOut": {
+   "date": "null | string",
+   "id": "null | string",
+   "type": "enum(account,asset,goal,income,need,obligation,planned,setting,transaction)"
+  },
+  "ExplainStepOut": {
+   "amount": "null | number",
+   "expr": "null | string",
+   "label": "string",
+   "text": "null | string",
+   "unit": "string"
   },
   "FailedImportOut": {
    "at": "string",
@@ -726,6 +856,9 @@
    "goalName": "null | string?",
    "name": "string"
   },
+  "GroupIdOut": {
+   "id": "integer"
+  },
   "HealthItemOut": {
    "at": "null | string",
    "key": "string",
@@ -820,6 +953,22 @@
    "banks": "[BankImportsOut]",
    "failures": "[FailedImportOut]"
   },
+  "IncomeAllocationsConfirmedOut": {
+   "items": "[SplitItemOut]",
+   "transactionId": "string"
+  },
+  "IncomeAllocationsOut": {
+   "confirmed": "[IncomeAllocationsConfirmedOut]",
+   "proposals": "[IncomeAllocationsProposalOut]"
+  },
+  "IncomeAllocationsProposalOut": {
+   "amount": "number",
+   "date": "string",
+   "items": "[SplitItemOut]",
+   "left": "number",
+   "name": "string",
+   "transactionId": "string"
+  },
   "IncomeReceiptOut": {
    "amount": "integer | number",
    "currency": "string",
@@ -855,9 +1004,53 @@
    "to": "string",
    "why": "string"
   },
+  "InsightSettingsOut": {
+   "reminders": "[InsightSettingsReminderOut] | null?",
+   "sensitive": "[InsightSettingsSensitiveOut]",
+   "thresholds": "[InsightSettingsThresholdOut]"
+  },
+  "InsightSettingsReminderOut": {
+   "enabled": "boolean",
+   "id": "string",
+   "title": "string"
+  },
+  "InsightSettingsSensitiveOut": {
+   "enabled": "boolean",
+   "id": "string",
+   "title": "string"
+  },
+  "InsightSettingsThresholdOut": {
+   "default": "number",
+   "isDefault": "boolean",
+   "key": "string",
+   "label": "string",
+   "unit": "enum(days,money,months,share)",
+   "value": "number"
+  },
+  "LimitMessageActionOut": {
+   "label": "string",
+   "target": "string"
+  },
+  "LimitMessageOut": {
+   "action": "LimitMessageActionOut",
+   "disclaimer": "null | string",
+   "id": "string",
+   "tag": "null | string",
+   "text": "string",
+   "title": "string"
+  },
   "LinkCandidatesOut": {
    "items": "[MatchPreviewItem]?",
    "total": "integer"
+  },
+  "LiquidAccountOut": {
+   "amount": "number",
+   "amountKzt": "number",
+   "bank": "string",
+   "currency": "string",
+   "id": "string",
+   "kind": "enum(cash,current,deposit,savings) | null",
+   "name": "string"
   },
   "LoanNext": {
    "amount": "integer | number",
@@ -1008,6 +1201,132 @@
    "kind": "enum(milestone,missed,no_income,payday_plan)",
    "level": "string",
    "status": "string"
+  },
+  "MoneyPlanAccountsOut": {
+   "frozen": "number",
+   "onGoalAccounts": "number",
+   "reserve": "ReserveOut",
+   "reserveDays": "null | number",
+   "reserveDaysWithEarly": "null | number",
+   "savings": "null | number",
+   "total": "null | number"
+  },
+  "MoneyPlanEverydayOut": {
+   "calendarDays": "number",
+   "days": "number",
+   "foreign": "number",
+   "from": "string",
+   "lastOperation": "null | string",
+   "perDay": "number",
+   "to": "string",
+   "total": "number",
+   "unconverted": "number"
+  },
+  "MoneyPlanExpectedItemOut": {
+   "amount": "number",
+   "date": "string",
+   "id": "string",
+   "name": "string",
+   "type": "enum(due,planned,regular)"
+  },
+  "MoneyPlanExpectedOut": {
+   "deficit": "number",
+   "items": "[MoneyPlanExpectedItemOut]"
+  },
+  "MoneyPlanOut": {
+   "accounts": "MoneyPlanAccountsOut",
+   "asOf": "string",
+   "everyday": "MoneyPlanEverydayOut | null",
+   "everydayKnown": "boolean",
+   "expected": "MoneyPlanExpectedOut | null",
+   "liquid": "null | number",
+   "liquidAccounts": "[LiquidAccountOut]",
+   "liquidForeign": "number",
+   "needToday": "null | number",
+   "needs": "[DailyNeedOut]",
+   "plan": "MoneyPlanPlanOut | null",
+   "protected": "number",
+   "protectedItems": "[MoneyPlanProtectedItemOut]",
+   "setAside": "MoneyPlanSetAsideOut",
+   "strategies": "SpendStrategiesOut | null",
+   "suggestedDaily": "null | number",
+   "week": "[MoneyPlanWeekOut] | null?"
+  },
+  "MoneyPlanPlanLateOut": {
+   "amount": "number",
+   "date": "string",
+   "id": "string",
+   "name": "string"
+  },
+  "MoneyPlanPlanOddsOut": {
+   "chance": "number",
+   "confidence": "number",
+   "delaysKnown": "boolean",
+   "delaysVary": "boolean",
+   "limitDaily": "number"
+  },
+  "MoneyPlanPlanOut": {
+   "committed": "number",
+   "days": "number",
+   "deficit": "number",
+   "deficitDate": "null | string",
+   "dependents": "null | number?",
+   "freeDaily": "number",
+   "horizon": "enum(fixed,income)",
+   "late": "[MoneyPlanPlanLateOut] | null?",
+   "limitDaily": "number",
+   "message": "LimitMessageOut | null",
+   "mode": "enum(needs,normal,survival)",
+   "needs": "number",
+   "needsDaily": "number",
+   "needsSource": "enum(history,minimum,payments,stated)",
+   "odds": "MoneyPlanPlanOddsOut | null?",
+   "paymentOrder": "[MoneyPlanPlanPaymentOrderOut]",
+   "payments": "[MoneyPlanPlanPaymentOut] | null?",
+   "paymentsCover": "number",
+   "runwayDays": "null | number",
+   "safeDaily": "number",
+   "skipped": "[MoneyPlanPlanSkippedOut] | null?",
+   "tags": "[string]",
+   "until": "string",
+   "windfall": "MoneyPlanPlanWindfallOut | null?"
+  },
+  "MoneyPlanPlanPaymentOrderOut": {
+   "amount": "number",
+   "covered": "boolean",
+   "date": "string",
+   "level": "number",
+   "name": "string"
+  },
+  "MoneyPlanPlanPaymentOut": {
+   "amount": "number",
+   "date": "string",
+   "name": "string"
+  },
+  "MoneyPlanPlanSkippedOut": {
+   "amount": "number",
+   "name": "string"
+  },
+  "MoneyPlanPlanWindfallOut": {
+   "held": "number",
+   "id": "string",
+   "include": "boolean"
+  },
+  "MoneyPlanProtectedItemOut": {
+   "amount": "number",
+   "name": "string"
+  },
+  "MoneyPlanSetAsideOut": {
+   "amount": "null | number",
+   "days": "number",
+   "free": "null | number",
+   "hasTargets": "boolean",
+   "items": "[SplitItemOut]",
+   "missing": "[enum(accounts,income,needs)]"
+  },
+  "MoneyPlanWeekOut": {
+   "amount": "number",
+   "date": "string"
   },
   "MonthEndForecastOut": {
    "as_of": "string",
@@ -1255,6 +1574,45 @@
    "personal": "null | number",
    "uncategorizedMinor": "integer"
   },
+  "PlanBasisEssentialItemOut": {
+   "amount": "number",
+   "days": "null | number",
+   "name": "string",
+   "note": "string",
+   "perDay": "null | number",
+   "type": "enum(need,payment,planned)"
+  },
+  "PlanBasisEssentialOut": {
+   "auto": "null | number",
+   "everydayKnown": "boolean",
+   "items": "[PlanBasisEssentialItemOut]",
+   "manual": "null | number",
+   "manualOn": "null | string",
+   "source": "enum(auto,fallback,manual,none,partial)",
+   "value": "null | number"
+  },
+  "PlanBasisIncomeItemOut": {
+   "amount": "number",
+   "day": "number",
+   "name": "string"
+  },
+  "PlanBasisIncomeOut": {
+   "auto": "null | number",
+   "high": "null | number",
+   "items": "[PlanBasisIncomeItemOut]",
+   "low": "null | number",
+   "manual": "null | number",
+   "manualOn": "null | string",
+   "source": "enum(auto,fallback,manual,none,partial)",
+   "value": "null | number"
+  },
+  "PlanBasisOut": {
+   "asOf": "string",
+   "days": "number",
+   "essential": "PlanBasisEssentialOut",
+   "income": "PlanBasisIncomeOut",
+   "month": "string"
+  },
   "PlanSummaryOut": {
    "basis": "enum(history,stated)",
    "dti": "null | number?",
@@ -1312,6 +1670,15 @@
    "url": "string",
    "value": "string"
   },
+  "ReserveOut": {
+   "days": "null | number",
+   "earmarked": "null | number?",
+   "essentialMonth": "null | number",
+   "missingToTarget": "null | number",
+   "onGoals": "null | number?",
+   "savings": "null | number",
+   "targetDays": "number"
+  },
   "ResilienceComponentOut": {
    "action": "string",
    "explain": "string",
@@ -1368,10 +1735,89 @@
    "name": "string",
    "shocks": "[Shock]"
   },
+  "SavingsCategoryOut": {
+   "id": "string",
+   "monthly": "number",
+   "name": "string",
+   "share": "number",
+   "target": "SpendLimitOut | null"
+  },
   "SavingsMaskOut": {
    "id": "string",
    "operations": "integer",
    "pattern": "string"
+  },
+  "SavingsPlaceByMonthOut": {
+   "amount": "number",
+   "month": "string"
+  },
+  "SavingsPlaceOut": {
+   "average": "number",
+   "byMonth": "[SavingsPlaceByMonthOut]",
+   "key": "string",
+   "keys": "[string]",
+   "monthly": "number",
+   "name": "string",
+   "share": "number",
+   "target": "SpendLimitOut | null",
+   "visits": "number"
+  },
+  "SavingsQuickWinOut": {
+   "decision": "enum(cancel,keep) | null",
+   "key": "string",
+   "monthly": "number",
+   "name": "string",
+   "stillCharged": "boolean"
+  },
+  "SavingsStartCoffeeSuggestionOut": {
+   "keys": "[string]",
+   "label": "string",
+   "monthly": "number"
+  },
+  "SavingsStartDoneOut": {
+   "id": "string",
+   "kind": "enum(group,place,subs,weekly)",
+   "name": "null | string"
+  },
+  "SavingsStartGroupOut": {
+   "id": "number",
+   "keys": "[string]",
+   "label": "string",
+   "monthly": "number",
+   "target": "SpendLimitOut | null"
+  },
+  "SavingsStartOut": {
+   "categories": "[SavingsCategoryOut]",
+   "coffeeSuggestion": "SavingsStartCoffeeSuggestionOut | null",
+   "cutShare": "number",
+   "done": "[SavingsStartDoneOut]",
+   "groups": "[SavingsStartGroupOut]",
+   "months": "number",
+   "places": "[SavingsPlaceOut]",
+   "potential": "null | number",
+   "potentialLines": "[SavingsStartPotentialLineOut]",
+   "quickWins": "[SavingsQuickWinOut]",
+   "step": "SavingsStepOut | null",
+   "uncoveredShare": "number",
+   "weekly": "boolean"
+  },
+  "SavingsStartPotentialLineOut": {
+   "monthly": "number",
+   "name": "string",
+   "part": "number"
+  },
+  "SavingsStepOut": {
+   "amount": "null | number",
+   "id": "string",
+   "index": "number",
+   "keys": "[string] | null?",
+   "kind": "enum(group,place,subs,weekly)",
+   "name": "null | string",
+   "ref": "null | string",
+   "suggested": "null | number",
+   "total": "number",
+   "visits": "null | number",
+   "xp": "number"
   },
   "ScenarioOut": {
    "active": "boolean",
@@ -1445,6 +1891,45 @@
    "tierName": "string",
    "title": "string",
    "why": "object"
+  },
+  "SpendLimitOut": {
+   "id": "number",
+   "limit": "number",
+   "spent": "number"
+  },
+  "SpendPresetGoalOut": {
+   "baseEta": "null | string",
+   "eta": "null | string",
+   "extraMonthly": "number",
+   "id": "string",
+   "monthsEarlier": "null | number",
+   "name": "string"
+  },
+  "SpendPresetOut": {
+   "capped": "boolean",
+   "daily": "null | number",
+   "goal": "SpendPresetGoalOut | null",
+   "id": "enum(max,normal,save)",
+   "source": "enum(history,limit,none,stated)"
+  },
+  "SpendStrategiesOut": {
+   "chosen": "enum(max,normal,save) | null",
+   "days": "number",
+   "enoughDays": "number",
+   "goalReserve": "number",
+   "historyDays": "number",
+   "items": "[SpendPresetOut]",
+   "lowData": "boolean",
+   "needsPerDay": "null | number",
+   "until": "string",
+   "windowDays": "number"
+  },
+  "SplitItemOut": {
+   "amount": "number",
+   "id": "null | string",
+   "name": "string",
+   "rule": "null | string?",
+   "type": "enum(goal,reserve,tax)"
   },
   "StaffAccountOut": {
    "bank": "string",
@@ -1675,6 +2160,9 @@
    "loans": "[IdeaLoanOut]?",
    "points": "[BalancePointOut]",
    "result": "IdeaMetricsOut"
+  },
+  "XpOut": {
+   "xp": "integer"
   },
   "app__routers__features__ChoiceOut": {
    "id": "string",

@@ -10,9 +10,8 @@ the smart cards R081 and A004 read `months` / `month`, so a month shows one figu
 FR-29). The resilience index keeps a planned debt load (planned payments over expected income): another number with
 another name, but the same thresholds.
 
-Thresholds: below 30 % of income the load is comfortable, from 50 % banks see a risk; in between it needs attention.
-frontend/src/lib/finance.ts keeps a copy for the debt simulation until the screens read the level from the API
-(plan step 8), and tests/test_sources_of_truth.py checks that the copy matches."""
+Thresholds: below 30 % of income the load is comfortable, from 50 % banks see a risk; in between it needs attention
+(domain/debt_load.py)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

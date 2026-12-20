@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import Month, PathId
 from app.core.security import current_user
+from app.deps import documented
 from app.models import User
 from app.schemas import InModel, Ok
+from app.schemas.calculated import AllocationRuleOut, IncomeAllocationsOut, MoneyPlanOut, PlanBasisOut
 from app.services import allocations, plan_edit, plan_view
 
 router = APIRouter(tags=["planning"])
@@ -33,7 +35,7 @@ class AllocationRuleIn(InModel):
     value: float = Field(gt=0, le=1e9)
 
 
-@router.get("/money-plan")
+@router.get("/money-plan", responses=documented(MoneyPlanOut))
 def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return plan_view.money_plan(db, u)
 
@@ -64,7 +66,7 @@ def refresh(u: User = Depends(current_user)):
     return Ok()
 
 
-@router.get("/profile/basis")
+@router.get("/profile/basis", responses=documented(PlanBasisOut))
 def profile_basis(month: Month | None = None, u: User = Depends(current_user),
                   db: Session = Depends(get_db)):
     """How essential expenses and planned income of a month are computed, item by item."""
@@ -89,17 +91,17 @@ def delete_need(need_id: PathId, u: User = Depends(current_user), db: Session = 
     return Ok()
 
 
-@router.get("/allocation-rules")
+@router.get("/allocation-rules", responses=documented(list[AllocationRuleOut]))
 def rules(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return allocations.rules_out(db, u)
 
 
-@router.put("/allocation-rules")
+@router.put("/allocation-rules", responses=documented(list[AllocationRuleOut]))
 def put_rules(body: list[AllocationRuleIn], u: User = Depends(current_user), db: Session = Depends(get_db)):
     return allocations.replace_rules(db, u, [r.model_dump() for r in body])
 
 
-@router.get("/income-allocations")
+@router.get("/income-allocations", responses=documented(IncomeAllocationsOut))
 def proposals(u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Payouts of the last two weeks without a decision, and confirmed splits not marked as done yet."""
     return allocations.proposals(db, u)

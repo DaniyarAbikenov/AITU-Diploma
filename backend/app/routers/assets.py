@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
+from app.deps import documented
 from app.models import User
 from app.schemas import AssetIn, AssetOut, AssetPatch, CapitalOut, Ok
+from app.schemas.calculated import BankReportOut
 from app.services import asset_edit, capital_report
 
 router = APIRouter(tags=["assets"])
@@ -37,7 +39,7 @@ def capital(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return capital_report.capital(db, u)
 
 
-@router.get("/report/bank")
+@router.get("/report/bank", responses=documented(BankReportOut))
 def bank_report(sections: str = Query(default=",".join(capital_report.SECTIONS), max_length=80), u: User = Depends(current_user),
                 db: Session = Depends(get_db)):
     """Data for the PDF a person gives to a bank or a lender. The user picks the sections; raw operations are never

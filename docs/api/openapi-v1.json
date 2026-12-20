@@ -975,6 +975,43 @@
     "title": "AllocationRuleIn",
     "type": "object"
    },
+   "AllocationRuleOut": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "tax",
+       "reserve",
+       "goals"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "percent",
+       "fixed"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "kind",
+     "mode",
+     "value"
+    ],
+    "title": "AllocationRuleOut",
+    "type": "object"
+   },
    "AssetIn": {
     "properties": {
      "debt": {
@@ -1790,6 +1827,483 @@
      "lastAt"
     ],
     "title": "BankImportsOut",
+    "type": "object"
+   },
+   "BankReportCapitalAccountOut": {
+    "properties": {
+     "asOf": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asof"
+     },
+     "balance": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Balance"
+     },
+     "bank": {
+      "title": "Bank",
+      "type": "string"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "current",
+         "savings",
+         "deposit",
+         "cash"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "bank",
+     "name",
+     "kind",
+     "balance",
+     "asOf"
+    ],
+    "title": "BankReportCapitalAccountOut",
+    "type": "object"
+   },
+   "BankReportCapitalOut": {
+    "properties": {
+     "accounts": {
+      "items": {
+       "$ref": "#/components/schemas/BankReportCapitalAccountOut"
+      },
+      "title": "Accounts",
+      "type": "array"
+     },
+     "accountsTotal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accountstotal"
+     },
+     "assets": {
+      "items": {
+       "$ref": "#/components/schemas/AssetOut"
+      },
+      "title": "Assets",
+      "type": "array"
+     },
+     "assetsTotal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assetstotal"
+     },
+     "liens": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Liens"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "accounts",
+     "assets",
+     "accountsTotal",
+     "assetsTotal",
+     "liens",
+     "total"
+    ],
+    "title": "BankReportCapitalOut",
+    "type": "object"
+   },
+   "BankReportIncomeItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "amountMax": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amountmax"
+     },
+     "amountMin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amountmin"
+     },
+     "dayOfMonth": {
+      "title": "Dayofmonth",
+      "type": "number"
+     },
+     "kind": {
+      "enum": [
+       "salary",
+       "family_help",
+       "rental",
+       "alimony",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "kind",
+     "amount",
+     "amountMin",
+     "amountMax",
+     "dayOfMonth"
+    ],
+    "title": "BankReportIncomeItemOut",
+    "type": "object"
+   },
+   "BankReportIncomeOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/BankReportIncomeItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "monthly": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Monthly"
+     },
+     "monthlyLow": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Monthlylow"
+     }
+    },
+    "required": [
+     "items",
+     "monthly",
+     "monthlyLow"
+    ],
+    "title": "BankReportIncomeOut",
+    "type": "object"
+   },
+   "BankReportObligationsItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "debtLeft": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Debtleft"
+     },
+     "kind": {
+      "enum": [
+       "credit",
+       "installment",
+       "rent",
+       "subscription",
+       "utility",
+       "tax",
+       "education",
+       "savings",
+       "alimony",
+       "private"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "kind",
+     "amount",
+     "debtLeft"
+    ],
+    "title": "BankReportObligationsItemOut",
+    "type": "object"
+   },
+   "BankReportObligationsOut": {
+    "properties": {
+     "debtLeft": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Debtleft"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/BankReportObligationsItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "monthly": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Monthly"
+     }
+    },
+    "required": [
+     "items",
+     "monthly",
+     "debtLeft"
+    ],
+    "title": "BankReportObligationsOut",
+    "type": "object"
+   },
+   "BankReportOut": {
+    "properties": {
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "capital": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BankReportCapitalOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "currency": {
+      "const": "KZT",
+      "title": "Currency",
+      "type": "string"
+     },
+     "dataThrough": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Datathrough"
+     },
+     "generatedOn": {
+      "title": "Generatedon",
+      "type": "string"
+     },
+     "income": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BankReportIncomeOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "modelVersion": {
+      "title": "Modelversion",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "obligations": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BankReportObligationsOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "resilience": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BankReportResilienceOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sections": {
+      "items": {
+       "enum": [
+        "resilience",
+        "income",
+        "obligations",
+        "capital"
+       ],
+       "type": "string"
+      },
+      "title": "Sections",
+      "type": "array"
+     }
+    },
+    "required": [
+     "asOf",
+     "generatedOn",
+     "name",
+     "modelVersion",
+     "sections",
+     "dataThrough",
+     "currency"
+    ],
+    "title": "BankReportOut",
+    "type": "object"
+   },
+   "BankReportResilienceComponentOut": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "ok",
+       "warn",
+       "risk"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "status",
+     "value"
+    ],
+    "title": "BankReportResilienceComponentOut",
+    "type": "object"
+   },
+   "BankReportResilienceOut": {
+    "properties": {
+     "components": {
+      "items": {
+       "$ref": "#/components/schemas/BankReportResilienceComponentOut"
+      },
+      "title": "Components",
+      "type": "array"
+     },
+     "pShortfall": {
+      "title": "Pshortfall",
+      "type": "number"
+     },
+     "runwayMonths": {
+      "title": "Runwaymonths",
+      "type": "number"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     }
+    },
+    "required": [
+     "score",
+     "pShortfall",
+     "runwayMonths",
+     "components"
+    ],
+    "title": "BankReportResilienceOut",
     "type": "object"
    },
    "Body_import_scenarios_api_v1_admin_scenarios_import_post": {
@@ -3019,6 +3533,66 @@
     "title": "CsrfOut",
     "type": "object"
    },
+   "DailyNeedOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "coveredBy": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coveredby"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "perDay": {
+      "description": "The same need for the other period, by the days of the current month.",
+      "title": "Perday",
+      "type": "number"
+     },
+     "perMonth": {
+      "title": "Permonth",
+      "type": "number"
+     },
+     "period": {
+      "enum": [
+       "day",
+       "month"
+      ],
+      "title": "Period",
+      "type": "string"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "amount",
+     "period",
+     "coveredBy",
+     "skipped",
+     "perDay",
+     "perMonth"
+    ],
+    "title": "DailyNeedOut",
+    "type": "object"
+   },
    "DashboardSummaryOut": {
     "properties": {
      "debtExtra": {
@@ -3882,6 +4456,414 @@
      "olderThanDays"
     ],
     "title": "ErrorPrune",
+    "type": "object"
+   },
+   "ExplainInputOut": {
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ExplainItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "op": {
+      "enum": [
+       "plus",
+       "minus",
+       "info"
+      ],
+      "title": "Op",
+      "type": "string"
+     },
+     "ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExplainRefOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "op",
+     "unit",
+     "amount",
+     "text",
+     "note",
+     "date",
+     "ref",
+     "items"
+    ],
+    "title": "ExplainInputOut",
+    "type": "object"
+   },
+   "ExplainItemOut": {
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExplainRefOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "label",
+     "amount",
+     "date",
+     "note",
+     "ref"
+    ],
+    "title": "ExplainItemOut",
+    "type": "object"
+   },
+   "ExplainOut": {
+    "properties": {
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "calcVersion": {
+      "title": "Calcversion",
+      "type": "string"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "formula": {
+      "title": "Formula",
+      "type": "string"
+     },
+     "how": {
+      "items": {
+       "type": "string"
+      },
+      "title": "How",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "inputs": {
+      "items": {
+       "$ref": "#/components/schemas/ExplainInputOut"
+      },
+      "title": "Inputs",
+      "type": "array"
+     },
+     "log": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Calculation log: only with ?log=1 and only outside production (lib/calc-log.ts).",
+      "title": "Log"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "modelVersion": {
+      "title": "Modelversion",
+      "type": "string"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/ExplainStepOut"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "unit": {
+      "enum": [
+       "money",
+       "days",
+       "months",
+       "points",
+       "percent"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "summary",
+     "unit",
+     "currency",
+     "value",
+     "subject",
+     "missing",
+     "how",
+     "asOf",
+     "modelVersion",
+     "calcVersion",
+     "formula",
+     "sources",
+     "inputs",
+     "steps",
+     "notes"
+    ],
+    "title": "ExplainOut",
+    "type": "object"
+   },
+   "ExplainRefOut": {
+    "description": "«Откуда это число»: what went into a figure (backend/app/explain). Amounts are in major units.",
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "type": {
+      "enum": [
+       "account",
+       "obligation",
+       "income",
+       "planned",
+       "goal",
+       "transaction",
+       "need",
+       "setting",
+       "asset"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "id",
+     "date"
+    ],
+    "title": "ExplainRefOut",
+    "type": "object"
+   },
+   "ExplainStepOut": {
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "expr": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expr"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "expr",
+     "unit",
+     "amount",
+     "text"
+    ],
+    "title": "ExplainStepOut",
     "type": "object"
    },
    "FailedImportOut": {
@@ -4891,6 +5873,19 @@
     "title": "GoalProposalOut",
     "type": "object"
    },
+   "GroupIdOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "GroupIdOut",
+    "type": "object"
+   },
    "GroupIn": {
     "properties": {
      "keys": {
@@ -5579,6 +6574,92 @@
     "title": "ImportsOut",
     "type": "object"
    },
+   "IncomeAllocationsConfirmedOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SplitItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "transactionId": {
+      "title": "Transactionid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "transactionId",
+     "items"
+    ],
+    "title": "IncomeAllocationsConfirmedOut",
+    "type": "object"
+   },
+   "IncomeAllocationsOut": {
+    "properties": {
+     "confirmed": {
+      "items": {
+       "$ref": "#/components/schemas/IncomeAllocationsConfirmedOut"
+      },
+      "title": "Confirmed",
+      "type": "array"
+     },
+     "proposals": {
+      "items": {
+       "$ref": "#/components/schemas/IncomeAllocationsProposalOut"
+      },
+      "title": "Proposals",
+      "type": "array"
+     }
+    },
+    "required": [
+     "proposals",
+     "confirmed"
+    ],
+    "title": "IncomeAllocationsOut",
+    "type": "object"
+   },
+   "IncomeAllocationsProposalOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SplitItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "left": {
+      "title": "Left",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "transactionId": {
+      "title": "Transactionid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "transactionId",
+     "date",
+     "name",
+     "amount",
+     "items",
+     "left"
+    ],
+    "title": "IncomeAllocationsProposalOut",
+    "type": "object"
+   },
    "IncomeReceiptOut": {
     "description": "An income operation the user linked to a payout.",
     "properties": {
@@ -6129,6 +7210,135 @@
     "title": "InsightOut",
     "type": "object"
    },
+   "InsightSettingsOut": {
+    "properties": {
+     "reminders": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/InsightSettingsReminderOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Reminders: on by default, the user can turn them off.",
+      "title": "Reminders"
+     },
+     "sensitive": {
+      "items": {
+       "$ref": "#/components/schemas/InsightSettingsSensitiveOut"
+      },
+      "title": "Sensitive",
+      "type": "array"
+     },
+     "thresholds": {
+      "items": {
+       "$ref": "#/components/schemas/InsightSettingsThresholdOut"
+      },
+      "title": "Thresholds",
+      "type": "array"
+     }
+    },
+    "required": [
+     "thresholds",
+     "sensitive"
+    ],
+    "title": "InsightSettingsOut",
+    "type": "object"
+   },
+   "InsightSettingsReminderOut": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "enabled"
+    ],
+    "title": "InsightSettingsReminderOut",
+    "type": "object"
+   },
+   "InsightSettingsSensitiveOut": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "enabled"
+    ],
+    "title": "InsightSettingsSensitiveOut",
+    "type": "object"
+   },
+   "InsightSettingsThresholdOut": {
+    "properties": {
+     "default": {
+      "title": "Default",
+      "type": "number"
+     },
+     "isDefault": {
+      "title": "Isdefault",
+      "type": "boolean"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "unit": {
+      "enum": [
+       "money",
+       "share",
+       "days",
+       "months"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "unit",
+     "value",
+     "default",
+     "isDefault"
+    ],
+    "title": "InsightSettingsThresholdOut",
+    "type": "object"
+   },
    "LateAnswerIn": {
     "description": "What the user says about a payout that did not come: it is delayed until a date, or this income is over.",
     "properties": {
@@ -6163,6 +7373,76 @@
      "answer"
     ],
     "title": "LateAnswerIn",
+    "type": "object"
+   },
+   "LimitMessageActionOut": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "target": {
+      "title": "Target",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "target"
+    ],
+    "title": "LimitMessageActionOut",
+    "type": "object"
+   },
+   "LimitMessageOut": {
+    "properties": {
+     "action": {
+      "$ref": "#/components/schemas/LimitMessageActionOut",
+      "description": "target is an address inside the app: «payments#loans» (lib/nav-target.ts)."
+     },
+     "disclaimer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Disclaimer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "tag": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tag"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "tag",
+     "title",
+     "text",
+     "action",
+     "disclaimer"
+    ],
+    "title": "LimitMessageOut",
     "type": "object"
    },
    "LinkCandidatesOut": {
@@ -6204,6 +7484,63 @@
      "inId"
     ],
     "title": "LinkIn",
+    "type": "object"
+   },
+   "LiquidAccountOut": {
+    "description": "One server calculation for the overview; null = not computed because an input is unknown.",
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "amountKzt": {
+      "title": "Amountkzt",
+      "type": "number"
+     },
+     "bank": {
+      "title": "Bank",
+      "type": "string"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "current",
+         "savings",
+         "deposit",
+         "cash"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "bank",
+     "name",
+     "kind",
+     "currency",
+     "amount",
+     "amountKzt"
+    ],
+    "title": "LiquidAccountOut",
     "type": "object"
    },
    "LoanNext": {
@@ -7601,6 +8938,840 @@
      "createdAt"
     ],
     "title": "MessageOut",
+    "type": "object"
+   },
+   "MoneyPlanAccountsOut": {
+    "properties": {
+     "frozen": {
+      "title": "Frozen",
+      "type": "number"
+     },
+     "onGoalAccounts": {
+      "title": "Ongoalaccounts",
+      "type": "number"
+     },
+     "reserve": {
+      "$ref": "#/components/schemas/ReserveOut"
+     },
+     "reserveDays": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reservedays"
+     },
+     "reserveDaysWithEarly": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reservedayswithearly"
+     },
+     "savings": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Savings"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "reserve",
+     "savings",
+     "total",
+     "onGoalAccounts",
+     "frozen",
+     "reserveDays",
+     "reserveDaysWithEarly"
+    ],
+    "title": "MoneyPlanAccountsOut",
+    "type": "object"
+   },
+   "MoneyPlanEverydayOut": {
+    "properties": {
+     "calendarDays": {
+      "title": "Calendardays",
+      "type": "number"
+     },
+     "days": {
+      "title": "Days",
+      "type": "number"
+     },
+     "foreign": {
+      "title": "Foreign",
+      "type": "number"
+     },
+     "from": {
+      "title": "From",
+      "type": "string"
+     },
+     "lastOperation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastoperation"
+     },
+     "perDay": {
+      "title": "Perday",
+      "type": "number"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     },
+     "unconverted": {
+      "title": "Unconverted",
+      "type": "number"
+     }
+    },
+    "required": [
+     "perDay",
+     "total",
+     "days",
+     "calendarDays",
+     "from",
+     "to",
+     "lastOperation",
+     "foreign",
+     "unconverted"
+    ],
+    "title": "MoneyPlanEverydayOut",
+    "type": "object"
+   },
+   "MoneyPlanExpectedItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "due",
+       "regular",
+       "planned"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "id",
+     "name",
+     "date",
+     "amount"
+    ],
+    "title": "MoneyPlanExpectedItemOut",
+    "type": "object"
+   },
+   "MoneyPlanExpectedOut": {
+    "properties": {
+     "deficit": {
+      "title": "Deficit",
+      "type": "number"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/MoneyPlanExpectedItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "deficit",
+     "items"
+    ],
+    "title": "MoneyPlanExpectedOut",
+    "type": "object"
+   },
+   "MoneyPlanOut": {
+    "properties": {
+     "accounts": {
+      "$ref": "#/components/schemas/MoneyPlanAccountsOut",
+      "description": "Money of the accounts as the overview shows it (the server counts it; null = nothing to count)."
+     },
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "everyday": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MoneyPlanEverydayOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Fact of this month: average everyday spending per day covered by statements."
+     },
+     "everydayKnown": {
+      "title": "Everydayknown",
+      "type": "boolean"
+     },
+     "expected": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MoneyPlanExpectedOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Forecast money inside the limit's horizon that is not confirmed; deficit is the shortage if it arrived. Used for wording only: plan never counts it. \"due\" is a confirmed payout of today or the last days with no income operation yet."
+     },
+     "liquid": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Liquid"
+     },
+     "liquidAccounts": {
+      "description": "The accounts behind liquid: the available part of each, their tenge add up to it.",
+      "items": {
+       "$ref": "#/components/schemas/LiquidAccountOut"
+      },
+      "title": "Liquidaccounts",
+      "type": "array"
+     },
+     "liquidForeign": {
+      "title": "Liquidforeign",
+      "type": "number"
+     },
+     "needToday": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needtoday"
+     },
+     "needs": {
+      "items": {
+       "$ref": "#/components/schemas/DailyNeedOut"
+      },
+      "title": "Needs",
+      "type": "array"
+     },
+     "plan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MoneyPlanPlanOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "protected": {
+      "title": "Protected",
+      "type": "number"
+     },
+     "protectedItems": {
+      "description": "What protected is made of; the amounts add up to it.",
+      "items": {
+       "$ref": "#/components/schemas/MoneyPlanProtectedItemOut"
+      },
+      "title": "Protecteditems",
+      "type": "array"
+     },
+     "setAside": {
+      "$ref": "#/components/schemas/MoneyPlanSetAsideOut"
+     },
+     "strategies": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SpendStrategiesOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The three spending paces on top of the limit (server: services/spend_strategy.py, SoT-015); null = no limit."
+     },
+     "suggestedDaily": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggesteddaily"
+     },
+     "week": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/MoneyPlanWeekOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Everyday spending of the seven days that end with the latest operation; null without operations.",
+      "title": "Week"
+     }
+    },
+    "required": [
+     "asOf",
+     "liquid",
+     "liquidForeign",
+     "protected",
+     "plan",
+     "liquidAccounts",
+     "protectedItems",
+     "accounts",
+     "expected",
+     "needs",
+     "needToday",
+     "suggestedDaily",
+     "everyday",
+     "everydayKnown",
+     "setAside",
+     "strategies"
+    ],
+    "title": "MoneyPlanOut",
+    "type": "object"
+   },
+   "MoneyPlanPlanLateOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "date",
+     "amount"
+    ],
+    "title": "MoneyPlanPlanLateOut",
+    "type": "object"
+   },
+   "MoneyPlanPlanOddsOut": {
+    "properties": {
+     "chance": {
+      "title": "Chance",
+      "type": "number"
+     },
+     "confidence": {
+      "title": "Confidence",
+      "type": "number"
+     },
+     "delaysKnown": {
+      "title": "Delaysknown",
+      "type": "boolean"
+     },
+     "delaysVary": {
+      "title": "Delaysvary",
+      "type": "boolean"
+     },
+     "limitDaily": {
+      "title": "Limitdaily",
+      "type": "number"
+     }
+    },
+    "required": [
+     "limitDaily",
+     "chance",
+     "confidence",
+     "delaysKnown",
+     "delaysVary"
+    ],
+    "title": "MoneyPlanPlanOddsOut",
+    "type": "object"
+   },
+   "MoneyPlanPlanOut": {
+    "properties": {
+     "committed": {
+      "title": "Committed",
+      "type": "number"
+     },
+     "days": {
+      "title": "Days",
+      "type": "number"
+     },
+     "deficit": {
+      "title": "Deficit",
+      "type": "number"
+     },
+     "deficitDate": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deficitdate"
+     },
+     "dependents": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "People counted in the needs on top of the user: only with the subsistence minimum.",
+      "title": "Dependents"
+     },
+     "freeDaily": {
+      "title": "Freedaily",
+      "type": "number"
+     },
+     "horizon": {
+      "description": "To the day before the nearest confirmed payout, or a fixed number of days when none is ahead.",
+      "enum": [
+       "income",
+       "fixed"
+      ],
+      "title": "Horizon",
+      "type": "string"
+     },
+     "late": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/MoneyPlanPlanLateOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Payouts that did not come on their day: the user is asked, the limit waits for the next one as usual.",
+      "title": "Late"
+     },
+     "limitDaily": {
+      "description": "The whole daily budget, everyday needs included; freeDaily (= safeDaily) is what is left over the needs.",
+      "title": "Limitdaily",
+      "type": "number"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LimitMessageOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The one message of the limit with one next step, worded by the server (limit_messages.json). tag is null for the plain message of the mode."
+     },
+     "mode": {
+      "description": "The server picks the mode: \"needs\" = the money covers the needs but not every payment, \"survival\" = not even the needs. The screen never works it out.",
+      "enum": [
+       "normal",
+       "needs",
+       "survival"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "needs": {
+      "title": "Needs",
+      "type": "number"
+     },
+     "needsDaily": {
+      "title": "Needsdaily",
+      "type": "number"
+     },
+     "needsSource": {
+      "description": "Where the needs come from; \"minimum\" is the subsistence minimum, \"payments\" = food is kept as a payment.",
+      "enum": [
+       "stated",
+       "history",
+       "minimum",
+       "payments"
+      ],
+      "title": "Needssource",
+      "type": "string"
+     },
+     "odds": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MoneyPlanPlanOddsOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The limit with a probability, an experiment next to the simple one: chance is the share of futures where the simple limit lasts to the next payout; delaysKnown = every awaited payout has enough history behind its delay."
+     },
+     "paymentOrder": {
+      "description": "The payments in the order the money covers them.",
+      "items": {
+       "$ref": "#/components/schemas/MoneyPlanPlanPaymentOrderOut"
+      },
+      "title": "Paymentorder",
+      "type": "array"
+     },
+     "payments": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/MoneyPlanPlanPaymentOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The confirmed payments inside the horizon, by date: they add up to committed.",
+      "title": "Payments"
+     },
+     "paymentsCover": {
+      "description": "How much of committed the money left after the needs covers.",
+      "title": "Paymentscover",
+      "type": "number"
+     },
+     "runwayDays": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Full days the money lasts with no income; null = past the next payout (or further than half a year).",
+      "title": "Runwaydays"
+     },
+     "safeDaily": {
+      "title": "Safedaily",
+      "type": "number"
+     },
+     "skipped": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/MoneyPlanPlanSkippedOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Payments by choice (a debt to a person) the money does not reach: not in committed.",
+      "title": "Skipped"
+     },
+     "tags": {
+      "description": "They choose words, never figures.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     },
+     "windfall": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MoneyPlanPlanWindfallOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A big one-off income: how much of it waits outside the limit, and whether the user took all of it in."
+     }
+    },
+    "required": [
+     "days",
+     "until",
+     "horizon",
+     "committed",
+     "needs",
+     "safeDaily",
+     "deficit",
+     "limitDaily",
+     "freeDaily",
+     "mode",
+     "needsDaily",
+     "needsSource",
+     "deficitDate",
+     "runwayDays",
+     "paymentsCover",
+     "paymentOrder",
+     "tags",
+     "message"
+    ],
+    "title": "MoneyPlanPlanOut",
+    "type": "object"
+   },
+   "MoneyPlanPlanPaymentOrderOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "covered": {
+      "title": "Covered",
+      "type": "boolean"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "level": {
+      "title": "Level",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "name",
+     "amount",
+     "level",
+     "covered"
+    ],
+    "title": "MoneyPlanPlanPaymentOrderOut",
+    "type": "object"
+   },
+   "MoneyPlanPlanPaymentOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "name",
+     "amount"
+    ],
+    "title": "MoneyPlanPlanPaymentOut",
+    "type": "object"
+   },
+   "MoneyPlanPlanSkippedOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "amount"
+    ],
+    "title": "MoneyPlanPlanSkippedOut",
+    "type": "object"
+   },
+   "MoneyPlanPlanWindfallOut": {
+    "properties": {
+     "held": {
+      "title": "Held",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "include": {
+      "title": "Include",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "held",
+     "include"
+    ],
+    "title": "MoneyPlanPlanWindfallOut",
+    "type": "object"
+   },
+   "MoneyPlanProtectedItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "amount"
+    ],
+    "title": "MoneyPlanProtectedItemOut",
+    "type": "object"
+   },
+   "MoneyPlanSetAsideOut": {
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "days": {
+      "title": "Days",
+      "type": "number"
+     },
+     "free": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Free"
+     },
+     "hasTargets": {
+      "title": "Hastargets",
+      "type": "boolean"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SplitItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "missing": {
+      "items": {
+       "enum": [
+        "accounts",
+        "needs",
+        "income"
+       ],
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     }
+    },
+    "required": [
+     "amount",
+     "free",
+     "missing",
+     "items",
+     "days",
+     "hasTargets"
+    ],
+    "title": "MoneyPlanSetAsideOut",
+    "type": "object"
+   },
+   "MoneyPlanWeekOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "amount"
+    ],
+    "title": "MoneyPlanWeekOut",
     "type": "object"
    },
    "MonthEndForecastOut": {
@@ -10059,6 +12230,298 @@
     "title": "PickReceiptIn",
     "type": "object"
    },
+   "PlanBasisEssentialItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "perDay": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Perday"
+     },
+     "type": {
+      "enum": [
+       "payment",
+       "planned",
+       "need"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "name",
+     "amount",
+     "note",
+     "perDay",
+     "days"
+    ],
+    "title": "PlanBasisEssentialItemOut",
+    "type": "object"
+   },
+   "PlanBasisEssentialOut": {
+    "properties": {
+     "auto": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto"
+     },
+     "everydayKnown": {
+      "title": "Everydayknown",
+      "type": "boolean"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PlanBasisEssentialItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "manual": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manual"
+     },
+     "manualOn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manualon"
+     },
+     "source": {
+      "enum": [
+       "auto",
+       "manual",
+       "fallback",
+       "partial",
+       "none"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "auto",
+     "source",
+     "everydayKnown",
+     "manual",
+     "manualOn",
+     "items"
+    ],
+    "title": "PlanBasisEssentialOut",
+    "type": "object"
+   },
+   "PlanBasisIncomeItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "day": {
+      "title": "Day",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "amount",
+     "day"
+    ],
+    "title": "PlanBasisIncomeItemOut",
+    "type": "object"
+   },
+   "PlanBasisIncomeOut": {
+    "properties": {
+     "auto": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PlanBasisIncomeItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "manual": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manual"
+     },
+     "manualOn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manualon"
+     },
+     "source": {
+      "enum": [
+       "auto",
+       "manual",
+       "fallback",
+       "partial",
+       "none"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "auto",
+     "low",
+     "high",
+     "source",
+     "manual",
+     "manualOn",
+     "items"
+    ],
+    "title": "PlanBasisIncomeOut",
+    "type": "object"
+   },
+   "PlanBasisOut": {
+    "properties": {
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "days": {
+      "title": "Days",
+      "type": "number"
+     },
+     "essential": {
+      "$ref": "#/components/schemas/PlanBasisEssentialOut"
+     },
+     "income": {
+      "$ref": "#/components/schemas/PlanBasisIncomeOut"
+     },
+     "month": {
+      "title": "Month",
+      "type": "string"
+     }
+    },
+    "required": [
+     "month",
+     "days",
+     "asOf",
+     "essential",
+     "income"
+    ],
+    "title": "PlanBasisOut",
+    "type": "object"
+   },
    "PlanSummaryOut": {
     "properties": {
      "basis": {
@@ -11142,6 +13605,92 @@
     "title": "RegisterIn",
     "type": "object"
    },
+   "ReserveOut": {
+    "description": "The savings reserve: how many days the savings cover the essential expenses of a month with no income.",
+    "properties": {
+     "days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
+     },
+     "earmarked": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Part of the savings set aside for named payments: not counted in days.",
+      "title": "Earmarked"
+     },
+     "essentialMonth": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Essentialmonth"
+     },
+     "missingToTarget": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missingtotarget"
+     },
+     "onGoals": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Savings and deposits of goals: shown apart, not counted in days.",
+      "title": "Ongoals"
+     },
+     "savings": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Savings"
+     },
+     "targetDays": {
+      "title": "Targetdays",
+      "type": "number"
+     }
+    },
+    "required": [
+     "days",
+     "savings",
+     "essentialMonth",
+     "targetDays",
+     "missingToTarget"
+    ],
+    "title": "ReserveOut",
+    "type": "object"
+   },
    "ResilienceComponentOut": {
     "properties": {
      "action": {
@@ -11635,6 +14184,45 @@
     "title": "SavedScenarioOut",
     "type": "object"
    },
+   "SavingsCategoryOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "monthly": {
+      "title": "Monthly",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SpendLimitOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "monthly",
+     "share",
+     "target"
+    ],
+    "title": "SavingsCategoryOut",
+    "type": "object"
+   },
    "SavingsMaskIn": {
     "properties": {
      "pattern": {
@@ -11671,6 +14259,483 @@
      "operations"
     ],
     "title": "SavingsMaskOut",
+    "type": "object"
+   },
+   "SavingsPlaceByMonthOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "month": {
+      "title": "Month",
+      "type": "string"
+     }
+    },
+    "required": [
+     "month",
+     "amount"
+    ],
+    "title": "SavingsPlaceByMonthOut",
+    "type": "object"
+   },
+   "SavingsPlaceOut": {
+    "properties": {
+     "average": {
+      "title": "Average",
+      "type": "number"
+     },
+     "byMonth": {
+      "items": {
+       "$ref": "#/components/schemas/SavingsPlaceByMonthOut"
+      },
+      "title": "Bymonth",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "monthly": {
+      "title": "Monthly",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SpendLimitOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "visits": {
+      "title": "Visits",
+      "type": "number"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "monthly",
+     "visits",
+     "average",
+     "share",
+     "keys",
+     "byMonth",
+     "target"
+    ],
+    "title": "SavingsPlaceOut",
+    "type": "object"
+   },
+   "SavingsQuickWinOut": {
+    "properties": {
+     "decision": {
+      "anyOf": [
+       {
+        "enum": [
+         "keep",
+         "cancel"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "monthly": {
+      "title": "Monthly",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "stillCharged": {
+      "title": "Stillcharged",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "monthly",
+     "decision",
+     "stillCharged"
+    ],
+    "title": "SavingsQuickWinOut",
+    "type": "object"
+   },
+   "SavingsStartCoffeeSuggestionOut": {
+    "properties": {
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "monthly": {
+      "title": "Monthly",
+      "type": "number"
+     }
+    },
+    "required": [
+     "label",
+     "keys",
+     "monthly"
+    ],
+    "title": "SavingsStartCoffeeSuggestionOut",
+    "type": "object"
+   },
+   "SavingsStartDoneOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "place",
+       "subs",
+       "group",
+       "weekly"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "name"
+    ],
+    "title": "SavingsStartDoneOut",
+    "type": "object"
+   },
+   "SavingsStartGroupOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "number"
+     },
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "monthly": {
+      "title": "Monthly",
+      "type": "number"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SpendLimitOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "keys",
+     "monthly",
+     "target"
+    ],
+    "title": "SavingsStartGroupOut",
+    "type": "object"
+   },
+   "SavingsStartOut": {
+    "properties": {
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/SavingsCategoryOut"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "coffeeSuggestion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SavingsStartCoffeeSuggestionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cutShare": {
+      "title": "Cutshare",
+      "type": "number"
+     },
+     "done": {
+      "items": {
+       "$ref": "#/components/schemas/SavingsStartDoneOut"
+      },
+      "title": "Done",
+      "type": "array"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/SavingsStartGroupOut"
+      },
+      "title": "Groups",
+      "type": "array"
+     },
+     "months": {
+      "title": "Months",
+      "type": "number"
+     },
+     "places": {
+      "items": {
+       "$ref": "#/components/schemas/SavingsPlaceOut"
+      },
+      "title": "Places",
+      "type": "array"
+     },
+     "potential": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Potential"
+     },
+     "potentialLines": {
+      "items": {
+       "$ref": "#/components/schemas/SavingsStartPotentialLineOut"
+      },
+      "title": "Potentiallines",
+      "type": "array"
+     },
+     "quickWins": {
+      "items": {
+       "$ref": "#/components/schemas/SavingsQuickWinOut"
+      },
+      "title": "Quickwins",
+      "type": "array"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SavingsStepOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "uncoveredShare": {
+      "title": "Uncoveredshare",
+      "type": "number"
+     },
+     "weekly": {
+      "title": "Weekly",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "potential",
+     "months",
+     "cutShare",
+     "potentialLines",
+     "places",
+     "categories",
+     "quickWins",
+     "groups",
+     "coffeeSuggestion",
+     "uncoveredShare",
+     "step",
+     "done",
+     "weekly"
+    ],
+    "title": "SavingsStartOut",
+    "type": "object"
+   },
+   "SavingsStartPotentialLineOut": {
+    "properties": {
+     "monthly": {
+      "title": "Monthly",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "part": {
+      "title": "Part",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "monthly",
+     "part"
+    ],
+    "title": "SavingsStartPotentialLineOut",
+    "type": "object"
+   },
+   "SavingsStepOut": {
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "index": {
+      "title": "Index",
+      "type": "number"
+     },
+     "keys": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Keys"
+     },
+     "kind": {
+      "enum": [
+       "place",
+       "subs",
+       "group",
+       "weekly"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ref"
+     },
+     "suggested": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggested"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     },
+     "visits": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Visits"
+     },
+     "xp": {
+      "title": "Xp",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "ref",
+     "name",
+     "visits",
+     "amount",
+     "suggested",
+     "xp",
+     "index",
+     "total"
+    ],
+    "title": "SavingsStepOut",
     "type": "object"
    },
    "ScenarioOut": {
@@ -12236,6 +15301,286 @@
      "why"
     ],
     "title": "SmartCardOut",
+    "type": "object"
+   },
+   "SpendLimitOut": {
+    "description": "«С чего начать экономить» (GET /savings-start); sums are in tenge.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "number"
+     },
+     "limit": {
+      "title": "Limit",
+      "type": "number"
+     },
+     "spent": {
+      "title": "Spent",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "limit",
+     "spent"
+    ],
+    "title": "SpendLimitOut",
+    "type": "object"
+   },
+   "SpendPresetGoalOut": {
+    "properties": {
+     "baseEta": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseeta"
+     },
+     "eta": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eta"
+     },
+     "extraMonthly": {
+      "title": "Extramonthly",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "monthsEarlier": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Monthsearlier"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "baseEta",
+     "eta",
+     "monthsEarlier",
+     "extraMonthly"
+    ],
+    "title": "SpendPresetGoalOut",
+    "type": "object"
+   },
+   "SpendPresetOut": {
+    "properties": {
+     "capped": {
+      "description": "The habit is above what the next pace up allows: cut to it.",
+      "title": "Capped",
+      "type": "boolean"
+     },
+     "daily": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null = no history and no stated needs.",
+      "title": "Daily"
+     },
+     "goal": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SpendPresetGoalOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The nearest open goal: dates with the planned contribution (baseEta) and with extraMonthly on top. null = never."
+     },
+     "id": {
+      "enum": [
+       "save",
+       "normal",
+       "max"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "source": {
+      "description": "limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by.",
+      "enum": [
+       "limit",
+       "history",
+       "stated",
+       "none"
+      ],
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "daily",
+     "source",
+     "capped",
+     "goal"
+    ],
+    "title": "SpendPresetOut",
+    "type": "object"
+   },
+   "SpendStrategiesOut": {
+    "description": "Everyday spending per day, needs included, over the limit's horizon. max >= normal >= save always.",
+    "properties": {
+     "chosen": {
+      "anyOf": [
+       {
+        "enum": [
+         "save",
+         "normal",
+         "max"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chosen"
+     },
+     "days": {
+      "title": "Days",
+      "type": "number"
+     },
+     "enoughDays": {
+      "title": "Enoughdays",
+      "type": "number"
+     },
+     "goalReserve": {
+      "description": "Set aside over the horizon for the planned goal contributions: max keeps it.",
+      "title": "Goalreserve",
+      "type": "number"
+     },
+     "historyDays": {
+      "description": "Days of the last windowDays the statements and operations cover; lowData below enoughDays.",
+      "title": "Historydays",
+      "type": "number"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SpendPresetOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "lowData": {
+      "title": "Lowdata",
+      "type": "boolean"
+     },
+     "needsPerDay": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needsperday"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     },
+     "windowDays": {
+      "description": "The history window and the \"мало данных\" threshold: system variables the admin sets (defaults 90 and 60).",
+      "title": "Windowdays",
+      "type": "number"
+     }
+    },
+    "required": [
+     "chosen",
+     "days",
+     "until",
+     "historyDays",
+     "windowDays",
+     "enoughDays",
+     "lowData",
+     "needsPerDay",
+     "goalReserve",
+     "items"
+    ],
+    "title": "SpendStrategiesOut",
+    "type": "object"
+   },
+   "SplitItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The allocation rule that put this sum aside: «name»: 3 % от поступления. Older confirmed splits have none.",
+      "title": "Rule"
+     },
+     "type": {
+      "enum": [
+       "tax",
+       "reserve",
+       "goal"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "id",
+     "name",
+     "amount"
+    ],
+    "title": "SplitItemOut",
     "type": "object"
    },
    "StaffAccountOut": {
@@ -14507,6 +17852,19 @@
      "include"
     ],
     "title": "WindfallIn",
+    "type": "object"
+   },
+   "XpOut": {
+    "properties": {
+     "xp": {
+      "title": "Xp",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "xp"
+    ],
+    "title": "XpOut",
     "type": "object"
    },
    "app__routers__features__ChoiceOut": {
@@ -17672,7 +21030,13 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AllocationRuleOut"
+         },
+         "title": "Response 200 Rules Api V1 Allocation Rules Get",
+         "type": "array"
+        }
        }
       },
       "description": "Successful Response"
@@ -17747,7 +21111,13 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AllocationRuleOut"
+         },
+         "title": "Response 200 Put Rules Api V1 Allocation Rules Put",
+         "type": "array"
+        }
        }
       },
       "description": "Successful Response"
@@ -20544,7 +23914,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ExplainOut"
+        }
        }
       },
       "description": "Successful Response"
@@ -21901,7 +25273,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/IncomeAllocationsOut"
+        }
        }
       },
       "description": "Successful Response"
@@ -22866,7 +26240,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/InsightSettingsOut"
+        }
        }
       },
       "description": "Successful Response"
@@ -22937,7 +26313,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/InsightSettingsOut"
+        }
        }
       },
       "description": "Successful Response"
@@ -24485,7 +27863,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/MoneyPlanOut"
+        }
        }
       },
       "description": "Successful Response"
@@ -27486,7 +30866,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/PlanBasisOut"
+        }
        }
       },
       "description": "Successful Response"
@@ -27927,7 +31309,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/BankReportOut"
+        }
        }
       },
       "description": "Successful Response"
@@ -28677,9 +32061,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Show Api V1 Savings Start Get",
-         "type": "object"
+         "$ref": "#/components/schemas/SavingsStartOut"
         }
        }
       },
@@ -28755,9 +32137,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Done Api V1 Savings Start Done Post",
-         "type": "object"
+         "$ref": "#/components/schemas/XpOut"
         }
        }
       },
@@ -28832,9 +32212,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Group Api V1 Savings Start Groups Post",
-         "type": "object"
+         "$ref": "#/components/schemas/GroupIdOut"
         }
        }
       },
@@ -29210,9 +32588,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Subscription Api V1 Savings Start Subscription Put",
-         "type": "object"
+         "$ref": "#/components/schemas/XpOut"
         }
        }
       },
@@ -29287,9 +32663,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Target Api V1 Savings Start Target Put",
-         "type": "object"
+         "$ref": "#/components/schemas/XpOut"
         }
        }
       },

@@ -9,10 +9,12 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import current_user
+from app.deps import documented
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import User
 from app.schemas import InModel, Ok
+from app.schemas.calculated import InsightSettingsOut
 from app.services import features
 
 router = APIRouter(prefix="/insights", tags=["insights"])
@@ -106,12 +108,12 @@ def _settings_out(u: User) -> dict:
                           for i in sorted(engine.REMINDERS)]}
 
 
-@router.get("/settings")
+@router.get("/settings", responses=documented(InsightSettingsOut))
 def get_settings(u: User = Depends(current_user)):
     return _settings_out(u)
 
 
-@router.patch("/settings")
+@router.patch("/settings", responses=documented(InsightSettingsOut))
 def patch_settings(body: SettingsIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     from app.insights import settings as th
 

@@ -9,9 +9,11 @@ from app.core.config import DEFAULT_TZ, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import current_user
+from app.deps import documented
 from app.explain import registry, traces
 from app.insights.snapshot import Snapshot
 from app.models import User
+from app.schemas.calculated import ExplainOut
 
 router = APIRouter(tags=["explain"])
 CALC_VERSION = "explain-2"  # bump when a trace's lines change shape, not when the data changes
@@ -38,7 +40,7 @@ def log_meta(s: Snapshot, u: User) -> dict:
             "timezone": u.timezone or DEFAULT_TZ}
 
 
-@router.get("/explain/{number_id}")
+@router.get("/explain/{number_id}", responses=documented(ExplainOut))
 def explain(number_id: NumberId, ref: Ref = None, log: bool = False, u: User = Depends(current_user),
             db: Session = Depends(get_db)):
     d = registry.BY_ID.get(number_id)

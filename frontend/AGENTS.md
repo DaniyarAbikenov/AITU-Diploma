@@ -11,7 +11,7 @@
 
 ## Project rules
 - All API access goes through `src/api/client.ts` (`api` + `q` queryOptions); `VITE_API_MODE=real` switches from the in-memory mock (`src/api/mock.ts`) to the backend — keeps screens independent of backend readiness.
-- `src/api/types.ts` is the hand-mirrored v1 contract. `src/api/v2/types.ts` is generated from `docs/api/openapi-v2.yaml` (`npm run api:types`), never edited by hand and not used by screens yet.
+- `src/api/v1/types.ts` is generated from `docs/api/openapi-v1.json` (`npm run api:types`), never edited by hand. `src/api/types.ts` gives its types short names; the few written by hand are narrower than the contract or exist only in the interface. `src/api/v2/types.ts` is generated from `docs/api/openapi-v2.yaml` (`npm run api:types`), never edited by hand and not used by screens yet.
 - Charts use ECharts via `src/components/charts.tsx` only (lazy, browser-only, colors resolved from CSS tokens) — echarts breaks SSR if imported directly.
 - Every forecast UI shows a range and `EstimateNote` (as_of date; the model version is not shown to users) — product honesty requirement.
 - Pure business rules (DTI thresholds, payments, formatting) live in `src/lib/*.ts` with tests next to them.
