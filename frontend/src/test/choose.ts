@@ -9,7 +9,7 @@ function openList(trigger: HTMLElement): HTMLElement[] {
 }
 
 /**
- * Picks an option in the app's drop-down list (components/ui/select.tsx) as a person does: opens the list with its
+ * Picks an option in the app's drop-down list (shared/ui/select.tsx) as a person does: opens the list with its
  * button and clicks the option. `option` is the option's value or its visible text.
  */
 export function choose(trigger: HTMLElement, option: string) {

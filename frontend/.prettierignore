@@ -6,5 +6,5 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
-src/api/v1/types.ts
-src/api/v2/types.ts
+src/shared/api/v1/types.ts
+src/shared/api/v2/types.ts

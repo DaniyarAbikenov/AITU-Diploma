@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LegalPage } from "@/components/navigator/LegalPage";
-import { privacyPolicy } from "@/i18n/legal";
+import { LegalPage } from "@/pages/legal/LegalPage";
+import { privacyPolicy } from "@/shared/i18n/legal";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({ meta: [{ title: `${privacyPolicy.title} — Financial Life Navigator` }] }),

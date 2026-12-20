@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileText, LineChart, ShieldCheck } from "lucide-react";
-import { PublicFrame } from "@/components/navigator/PublicFrame";
-import { ru } from "@/i18n/ru";
-import { useSession } from "@/lib/auth";
-import { demoEnabled } from "@/lib/env";
-import { formatMoney } from "@/lib/format";
-import { initialNavigator, navMetrics } from "@/lib/navigator";
+import { PublicFrame } from "@/widgets/shell/PublicFrame";
+import { ru } from "@/shared/i18n/ru";
+import { useSession } from "@/shared/lib/auth";
+import { demoEnabled } from "@/shared/lib/env";
+import { formatMoney } from "@/shared/lib/format";
+import { initialNavigator, navMetrics } from "@/shared/lib/navigator";
 
 export const Route = createFileRoute("/")({
   head: () => ({

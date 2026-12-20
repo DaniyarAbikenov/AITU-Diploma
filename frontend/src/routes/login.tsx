@@ -2,10 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { PublicFrame } from "@/components/navigator/PublicFrame";
-import { ru } from "@/i18n/ru";
-import { getRole, signIn } from "@/lib/auth";
-import { demoEnabled } from "@/lib/env";
+import { PublicFrame } from "@/widgets/shell/PublicFrame";
+import { ru } from "@/shared/i18n/ru";
+import { getRole, signIn } from "@/shared/lib/auth";
+import { demoEnabled } from "@/shared/lib/env";
 
 export const Route = createFileRoute("/login")({
   head: () => ({

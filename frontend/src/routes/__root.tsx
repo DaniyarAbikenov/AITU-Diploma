@@ -11,24 +11,24 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode, useLayoutEffect, useRef } from "react";
 
-import { PublicFrame } from "@/components/navigator/PublicFrame";
+import { PublicFrame } from "@/widgets/shell/PublicFrame";
 import appCss from "../styles.css?url";
-import { useSession } from "@/lib/auth";
-import { AnalyticsGate } from "@/components/AnalyticsGate";
-import { SiteNotices } from "@/components/SiteNotices";
-import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { useSession } from "@/shared/lib/auth";
+import { AnalyticsGate } from "@/widgets/notices/AnalyticsGate";
+import { SiteNotices } from "@/widgets/notices/SiteNotices";
+import { ConnectionBanner } from "@/widgets/notices/ConnectionBanner";
 import {
   listenForInstall,
   noteScreenChange,
   registerServiceWorker,
   reloadOnStaleParts,
-} from "@/lib/pwa";
-import { screenKey } from "@/lib/silent-update";
-import { InstallNudge } from "@/components/navigator/InstallPrompt";
-import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
-import { ConfirmHost } from "@/components/ui/confirm-dialog";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { reportError, watchErrors } from "@/lib/error-report";
+} from "@/shared/lib/pwa";
+import { screenKey } from "@/shared/lib/silent-update";
+import { InstallNudge } from "@/features/install/InstallPrompt";
+import { ImpersonationBanner } from "@/pages/admin/ImpersonationBanner";
+import { ConfirmHost } from "@/shared/ui/confirm-dialog";
+import { reportLovableError } from "@/shared/lib/lovable-error-reporting";
+import { reportError, watchErrors } from "@/shared/lib/error-report";
 
 function NotFoundComponent() {
   return (

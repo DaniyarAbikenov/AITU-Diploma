@@ -3,7 +3,7 @@
 
    It keeps nothing of the user: no API answers, no pages (they carry the CSP nonce), no other hosts.
    Pages come from the network; without it the offline page is shown. Built files with a hash in the name are kept.
-   A new version waits until the page asks it to take over: at a safe moment, without a question (src/lib/pwa.ts). */
+   A new version waits until the page asks it to take over: at a safe moment, without a question (src/shared/lib/pwa.ts). */
 
 const VERSION = "__SW_VERSION__";
 const SHELL = `navigator-shell-${VERSION}`;
@@ -115,7 +115,7 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
       const own = open.find((c) => new URL(c.url).pathname === "/navigator");
       if (!own) return self.clients.openWindow(url);
-      // the open window is not reloaded: it opens the view and the block itself (src/lib/pwa.ts)
+      // the open window is not reloaded: it opens the view and the block itself (src/shared/lib/pwa.ts)
       own.postMessage({ type: "open-address", url });
       return own.focus();
     }),
