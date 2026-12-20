@@ -102,26 +102,28 @@
 
 .navigator .nv-stops {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  margin: 24px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
+/* vertical rail at every width: label on the left, its amount beside it */
 .navigator .nv-stops li {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 0 12px;
   min-width: 0;
-  padding: 30px 16px 0 0;
-  overflow-wrap: anywhere;
+  padding: 0 0 14px 32px;
+  overflow-wrap: break-word;
+}
+.navigator .nv-stops li:last-child {
+  padding-bottom: 0;
 }
 .navigator .nv-stops li::before {
   content: "";
   position: absolute;
-  top: 0;
+  top: 2px;
   left: 0;
   width: 20px;
   height: 20px;
@@ -142,14 +144,15 @@
 .navigator .nv-stops li:not(:last-child)::after {
   content: "";
   position: absolute;
-  top: 8px;
-  right: 5px;
-  left: 25px;
-  height: 4px;
+  top: 26px;
+  bottom: 0;
+  left: 8px;
+  width: 4px;
   border-radius: 4px;
   background: var(--nv-hero-line);
 }
 .navigator .nv-stops .when {
+  flex-basis: 100%;
   color: var(--nv-hero-muted);
   font-size: 13px;
   line-height: 1.45;
@@ -158,6 +161,8 @@
   color: var(--nv-hero-ink);
 }
 .navigator .nv-stops .what {
+  flex: 1 1 10em;
+  min-width: 0;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -169,8 +174,8 @@
   text-underline-offset: 3px;
 }
 .navigator .nv-stops strong {
-  margin-top: auto;
-  font-size: 18px;
+  margin: 0 0 0 auto;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -198,40 +203,3 @@
   outline-offset: 2px;
 }
 
-@container (max-width: 640px) {
-  .navigator .nv-stops {
-    grid-auto-flow: row;
-    margin-top: 16px;
-  }
-  .navigator .nv-stops li {
-    flex-flow: row wrap;
-    align-items: baseline;
-    gap: 0 12px;
-    padding: 0 0 12px 32px;
-  }
-  .navigator .nv-stops li:last-child {
-    padding-bottom: 0;
-  }
-  .navigator .nv-stops li::before {
-    top: 2px;
-  }
-  .navigator .nv-stops li:not(:last-child)::after {
-    top: 26px;
-    right: auto;
-    bottom: 0;
-    left: 8px;
-    width: 4px;
-    height: auto;
-  }
-  .navigator .nv-stops .when {
-    flex-basis: 100%;
-  }
-  .navigator .nv-stops .what {
-    flex: 1 1 8em;
-    min-width: 0;
-  }
-  .navigator .nv-stops strong {
-    margin: 0 0 0 auto;
-    font-size: 16px;
-  }
-}
