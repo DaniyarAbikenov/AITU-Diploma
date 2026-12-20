@@ -15,12 +15,12 @@ from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
 from app.models import Account, Goal, Transaction, TransactionEdit, TransferRequest, User
-from app.routers.data import tx_out
 from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn, TransferPairIn
 from app.services import accounts as acc_svc
 from app.services import fx, matching
 from app.services import goals as goals_svc
 from app.services.imports import transfer_candidates
+from app.services.operations import tx_out
 
 router = APIRouter(tags=["data"])
 

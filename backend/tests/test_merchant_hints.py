@@ -317,7 +317,7 @@ def test_the_import_report_counts_operations_with_a_hint(client):
     load(email, [(4, -900, m), (6, -300, m), (5, -100, shop())])
     with SessionLocal() as db:
         from app.models import ImportBatch
-        from app.routers.data import report
+        from app.services.statements import report
 
         b = db.scalar(select(ImportBatch).join(User, User.id == ImportBatch.user_id).where(User.email == email))
         assert report(b, db=db).hinted == 2

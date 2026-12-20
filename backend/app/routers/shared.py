@@ -14,9 +14,9 @@ from app.core.ratelimit import hit
 from app.core.roles import OBSERVER, require
 from app.core.security import current_user
 from app.models import Account, AccountShare, Transaction, User
-from app.routers.data import tx_out
 from app.schemas import AccountOut, InModel, Ok, TransactionOut
 from app.services import accounts as acc_svc
+from app.services.operations import tx_out
 
 router = APIRouter(tags=["shared"])
 

@@ -5,8 +5,8 @@ from datetime import date
 from app.core.db import SessionLocal
 from app.models import ImportBatch, Transaction, User
 from app.parsers.base import ParsedRow, ParsedStatement
-from app.routers.data import report
 from app.services.imports import import_statement
+from app.services.statements import report
 from tests.conftest import API
 
 
