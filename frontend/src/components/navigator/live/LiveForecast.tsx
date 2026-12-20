@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/api/client";
 import type { PlanSummary } from "@/api/types";
+import { outcomes, type Outcomes } from "@/lib/outcomes";
 import { initialPace, summaryText, type Pace } from "@/lib/plan-summary";
 import { Chart, FanChart } from "@/components/charts";
 import { EstimateNote } from "@/components/kit";
@@ -50,6 +51,8 @@ function Balance() {
   const openDay = useOpenDay();
   const fc = useQuery(q.balance(days));
   const d = fc.data;
+  const payout = useQuery(q.moneyPlan).data?.plan;
+  const futures = outcomes(d, payout);
   const [pace, setPace] = useState<Pace | null>(null);
   const shown: Pace = d?.history ? (pace ?? initialPace(d.summary)) : "plan";
   const points = shown === "fact" && d?.history ? d.history : (d?.days ?? []);
@@ -86,6 +89,7 @@ function Balance() {
         ) : (
           <>
             {d.summary && <Summary s={d.summary} />}
+            {futures && <Futures o={futures} />}
             {d.shortHistory && (
               <p className="nav-small">
                 <span className="nav-pill warn">{t.shortHistoryPill}</span>{" "}
@@ -189,6 +193,30 @@ function Summary({ s }: { s: PlanSummary }) {
           <strong>{text.fixes}</strong>
         </p>
       )}
+    </div>
+  );
+}
+
+/** The most likely ends of the period in plain words, from the same futures as the chart. */
+function Futures({ o }: { o: Outcomes }) {
+  const w = t.outcomes;
+  const say = (n: number) => (n < 0 ? w.short(money(-n)) : w.left(money(n)));
+  const likely =
+    o.from >= 0
+      ? w.likelyLeft(money(o.from), money(o.to))
+      : o.to < 0
+        ? w.likelyShort(money(-o.to), money(-o.from))
+        : w.likelyBoth(money(-o.from), money(o.to));
+  return (
+    <div className="nav-plan-summary" aria-label={w.title(formatDay(o.until))}>
+      <h3>{w.title(formatDay(o.until))}</h3>
+      <p>
+        <strong>{w.verdict[o.verdict]}</strong>
+      </p>
+      <p>{likely}</p>
+      <p>{w.bad(say(o.bad))}</p>
+      <p>{w.good(say(o.good))}</p>
+      <p className="nav-small">{w.note(o.historyDays)}</p>
     </div>
   );
 }
