@@ -1,6 +1,10 @@
-// API contract types (mirror of architecture.md §5). Amounts are in tenge (major units) for the UI;
-// when docs/openapi.json lands, replace this file with generated types (openapi-typescript).
+// Types of /api/v1. Amounts are in tenge (major units). `S[...]` is generated from docs/api/openapi-v1.json
+// (npm run api:types). What is written out here is narrower than the contract (exact values where the server says
+// "string") and contract.ts checks that it still fits, or exists only in the interface.
 import type { CalcLogTree } from "@/lib/calc-log";
+import type { components } from "./v1/types";
+
+type S = components["schemas"];
 
 export type Status = "ok" | "warn" | "risk";
 
@@ -34,25 +38,7 @@ export interface User {
   indexPayments?: boolean;
   indexIncome?: boolean;
 }
-export type ProfilePatch = Partial<
-  Pick<
-    User,
-    | "name"
-    | "city"
-    | "timezone"
-    | "plannedIncome"
-    | "essentialExpenses"
-    | "workHours"
-    | "dependents"
-    | "phone"
-    | "language"
-    | "avatar"
-    | "tourDone"
-    | "shareCategoryVotes"
-    | "indexPayments"
-    | "indexIncome"
-  >
->;
+export type ProfilePatch = S["ProfilePatch"];
 /** One place where the person is signed in; `current` is this browser. */
 export interface AuthSessionInfo {
   id: string;
@@ -63,64 +49,17 @@ export interface AuthSessionInfo {
 }
 export type AccountKind = "current" | "savings" | "deposit" | "cash";
 export type AccountCurrency = "KZT" | "USD" | "EUR" | "RUB";
-export interface Rate {
-  currency: string;
-  rate: number;
-  rateDate: string;
-  fetchedAt?: string | null;
-  source: string;
-  stale: boolean;
-}
+export type Rate = S["RateOut"];
 export interface Rates {
   base: "KZT";
   source: string;
   rates: Rate[];
 }
-export interface Account {
-  /** balance / currentBalance are in the account currency; *Kzt fields are tenge at the latest official rate. */
-  id: string;
-  bank: string;
-  name: string;
-  currency: AccountCurrency;
-  balance: number;
-  rate?: number | null;
-  rateDate?: string | null;
-  rateStale?: boolean;
-  balanceKzt?: number | null;
-  currentBalanceKzt?: number | null;
-  revaluationKzt?: number | null;
-  /** Frozen money (deposit until a date): in capital, not in the liquid pool, Safe-to-Spend or reserve days. */
-  frozenUntil?: string | null;
-  frozenAmount?: number | null;
-  availableBalance?: number | null;
-  frozenKzt?: number | null;
-  availableKzt?: number | null;
-  interestRate?: number | null;
-  /** A credit card: the bank's limit inside the balance, and how much of it is used (account currency). */
-  creditLimit?: number | null;
-  creditDebt?: number | null;
-  earlyWithdrawal?: "yes" | "no" | "lose_interest" | null;
-  /** Last digits of the card/account number from statements ("*1234"). */
-  numberMask?: string | null;
-  kind?: AccountKind | null;
-  confirmed?: boolean;
-  /** Savings or deposit: transfers into this account count as spending. */
-  countTopups?: boolean;
-  /** false: no checkpoint or statement balance, `balance` is a placeholder and must not be shown as 0. */
-  balanceKnown?: boolean;
-  balanceAsOf?: string | null;
-  balanceSource?: "manual" | "statement" | null;
-  /** Checkpoint plus manual operations after it; null when the balance is unknown. */
-  currentBalance?: number | null;
-}
+export type Account = S["AccountOut"];
 export type Availability = Partial<
   Pick<Account, "frozenUntil" | "interestRate" | "earlyWithdrawal" | "creditLimit">
 > & { frozenAmount?: number | null };
-export interface SavingsMask {
-  id: string;
-  pattern: string;
-  operations: number;
-}
+export type SavingsMask = S["SavingsMaskOut"];
 export interface AccountIn extends Availability {
   bank: string;
   name: string;
@@ -129,26 +68,9 @@ export interface AccountIn extends Availability {
   balance?: number | null;
   balanceAsOf?: string | null;
 }
-export interface TransferPairIn {
-  transactionId: string;
-  accountId: string;
-  amount?: number | null;
-  createMissing?: boolean;
-}
-export interface TransferIn {
-  fromAccountId: string;
-  toAccountId: string;
-  amount: number;
-  toAmount?: number | null;
-  date: string;
-  note?: string | null;
-  requestId: string;
-  goalId?: string | null;
-}
-export interface TransferCandidate {
-  outId: string;
-  inIds: string[];
-}
+export type TransferPairIn = S["TransferPairIn"];
+export type TransferIn = S["TransferIn"];
+export type TransferCandidate = S["TransferCandidate"];
 export type TxKind =
   | "expense"
   | "income"
@@ -158,19 +80,7 @@ export type TxKind =
   | "transfer_own"
   | "transfer_third_party";
 
-export interface Category {
-  id: string;
-  name: string;
-  color: string;
-  custom?: boolean;
-  hidden?: boolean;
-  system?: boolean;
-  builtinName?: string | null;
-  used?: number;
-  /** Necessary for the spending strategies ("hard saving" still pays for it); `essentialDefault` is the value before the user switched it (SoT-015). */
-  essential?: boolean;
-  essentialDefault?: boolean;
-}
+export type Category = S["CategoryOut"];
 /** `essential: null` brings the default back. */
 export interface CategoryPatch {
   name?: string | null;
@@ -178,13 +88,7 @@ export interface CategoryPatch {
   essential?: boolean | null;
 }
 /** What most people choose for this merchant (shared registry, SoT-016). A suggestion: it changes nothing until accepted. */
-export interface CategoryHint {
-  categoryId: string;
-  /** of the people who marked the merchant, rounded to 10 %; null for the catalogue */ share:
-    number | null;
-  /** people: enough people agree; catalog: a well-known merchant of Kazakhstan, people have not decided yet */ basis?:
-    "people" | "catalog";
-}
+export type CategoryHint = S["CategoryHintOut"];
 export interface Transaction {
   goalId?: string | null;
   goalName?: string | null;
@@ -215,16 +119,7 @@ export interface Transaction {
   /** Imported values when the user corrected amount or date (the original is never overwritten). */
   original?: { amount: number; date: string } | null;
 }
-export interface TransactionIn {
-  accountId: string;
-  date: string;
-  amount: number;
-  merchant: string;
-  category?: string | null;
-  kind?: TxKind | null;
-  note?: string | null;
-  unplanned?: boolean;
-}
+export type TransactionIn = S["TransactionIn"];
 export type TransactionPatch = Partial<
   Pick<TransactionIn, "accountId" | "date" | "amount" | "merchant" | "note" | "unplanned">
 > & { category?: string };
@@ -288,15 +183,7 @@ export interface TxQuery {
   /** with `category` only; "none" = operations whose subcategory is not known */ subcategory?: string;
 }
 /** What is tied to an account: shown before it is deleted. */
-export interface AccountUsage {
-  operations: number;
-  transferLegs: number;
-  imports: number;
-  plannedPayments: number;
-  shares: number;
-  checkpoints: number;
-  goalMoves: number;
-}
+export type AccountUsage = S["AccountUsageOut"];
 /** What to do with the operations of a deleted account: keep them without an account, move them, or delete them (the number is confirmed). */
 export type AccountDeleteChoice =
   | { operations: "detach" }
@@ -316,15 +203,7 @@ export interface ImportItem {
   createdAt: string;
 }
 /** What undoing an import removes (GET /imports/{id}/undo, DELETE /imports/{id}). */
-export interface ImportUndo {
-  operations: number;
-  /** the person changed them */ edited: number;
-  /** tied to a payment, an income or a goal */ linked: number;
-  /** sides of a transfer pair: the other side stays */ transfers: number;
-  /** the balance from the statement leaves */ checkpoint: boolean;
-  /** the import created the account and nothing else is in it */ removesAccount: boolean;
-  /** made before 2026-12-10: the balance and the account link are put back by a rule, worth checking */ legacy?: boolean;
-}
+export type ImportUndo = S["ImportUndoOut"];
 export interface AccountDeleteResult {
   operations: number;
   mode: "none" | "detach" | "move" | "delete";
@@ -350,22 +229,9 @@ export interface ImportReport {
   /** operations waiting for review that have a hint from other people */ hinted?: number;
 }
 /** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
-export interface GoalProposal {
-  accountId: string;
-  accountName: string;
-  name: string;
-  goalId?: string | null;
-  goalName?: string | null;
-}
+export type GoalProposal = S["GoalProposalOut"];
 /** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */
-export interface TopupPayment {
-  id: string;
-  name: string;
-  amount: number;
-  dayOfMonth: number;
-  currency?: string;
-  estimated?: boolean;
-}
+export type TopupPayment = S["TopupPaymentOut"];
 export interface ImportPreview {
   bank: string;
   accountName: string;
@@ -435,29 +301,8 @@ export interface Forecasted {
   model_version: string;
 }
 
-export interface MonthEndForecast extends Forecasted {
-  month: string;
-  spentSoFar: number;
-  median: number;
-  low: number;
-  high: number;
-  prevMonth: number;
-  pacePerDay: number;
-  drivers: { label: string; delta: number }[];
-  /** "stated": spending from the daily needs, no band (history too short); "history": drawn from operations. */
-  basis?: "history" | "stated";
-  /** Of spentSoFar / prevMonth: loan and instalment payments, early repayments included. */
-  creditSoFar?: number;
-  prevCredit?: number;
-}
-export interface BalancePoint {
-  date: string;
-  p10: number;
-  p25: number;
-  p50: number;
-  p75: number;
-  p90: number;
-}
+export type MonthEndForecast = S["MonthEndForecastOut"];
+export type BalancePoint = S["BalancePointOut"];
 /** Which official facts the forecast took and why one was left out (backend services/macro_feed.py). */
 export interface MacroUse {
   enabled: boolean;
@@ -529,25 +374,9 @@ export interface ForecastQuality {
   intervalCoverage: Record<string, number>;
 }
 
-export interface DashboardSummary {
-  month: string;
-  income: number;
-  expense: number;
-  net: number;
-  prevExpense: number;
-  prevIncome?: number;
-  debtExtra?: number;
-  topCategories: { categoryId: string; amount: number; prev: number }[];
-}
+export type DashboardSummary = S["DashboardSummaryOut"];
 
-export interface Insight {
-  id: string;
-  status: Status;
-  title: string;
-  why: string;
-  action: string;
-  to: string;
-}
+export type Insight = S["InsightOut"];
 
 export type RuleKind = "per_day" | "percent_income" | "percent_of" | "fixed_plus" | "formula";
 export interface RuleIn {
@@ -568,15 +397,7 @@ export interface RuleInfo {
   missing?: string | null;
   amountsByMonth: Record<string, number | null>;
 }
-export interface RulePreview {
-  amount?: number | null;
-  explanation?: string | null;
-  estimate?: boolean;
-  missing?: string | null;
-  expression?: string | null;
-  error?: string | null;
-  errorPos?: number | null;
-}
+export type RulePreview = S["RulePreviewOut"];
 /** Operations whose description fits the mask are payments of the obligation. */
 export interface MatchRule {
   id: string;
@@ -694,21 +515,7 @@ export type ObligationIn = Pick<Obligation, "name" | "kind" | "amount" | "dayOfM
 };
 export type Decision = { confirmed?: boolean; rejected?: boolean };
 /** dti is null when the month has no usable income (no income, or far below the confirmed expected one). */
-export interface DtiPoint {
-  month: string;
-  dti: number | null;
-  debt?: number;
-  income?: number;
-  expectedIncome?: number | null;
-  /** early loan repayments of the month: not in `debt` */ extra?: number;
-  incomeSource?: "operations";
-  status?: "ok" | "no_income" | "incomplete_income" | "check";
-  payments?: number;
-  /** The server's level of `dti` (services/dti), null without a ratio; the thresholds it uses. */
-  level?: "ok" | "warn" | "risk" | null;
-  okBelow?: number;
-  riskFrom?: number;
-}
+export type DtiPoint = S["DtiPointOut"];
 /** Income, spending and own moves of the operations a list shows (GET /transactions/totals, same filters). */
 export interface TxTotals {
   income: number;
@@ -718,15 +525,7 @@ export interface TxTotals {
   /** early loan repayments: not in expense */ debtExtra?: number;
 }
 /** Loans and instalments (GET /loans, services/loans): every figure is the server's, in tenge. */
-export interface LoanPayment {
-  transactionId: string;
-  date: string;
-  merchant: string;
-  month: string;
-  paid: number;
-  planned: number;
-  extra: number;
-}
+export type LoanPayment = S["LoanPaymentOut"];
 export interface Loan {
   id: string;
   name: string;
@@ -759,33 +558,9 @@ export interface Loan {
     number | null;
   payments: LoanPayment[];
 }
-export interface LoanScheduleRow {
-  n: number;
-  month: string;
-  date: string;
-  payment: number;
-  interest: number;
-  principal: number;
-  left: number;
-}
-export interface LoanPrepay {
-  debtAtRepayment: number;
-  paid: number;
-  paymentBefore: number;
-  paymentAfter: number;
-  monthsBefore: number | null;
-  monthsAfter: number | null;
-  interestBefore: number;
-  interestAfter: number;
-  interestSaved: number;
-}
-export interface UnassignedLoanPayment {
-  transactionId: string;
-  date: string;
-  merchant: string;
-  amount: number;
-  loans: string[];
-}
+export type LoanScheduleRow = S["LoanScheduleRow"];
+export type LoanPrepay = S["LoanPrepayOut"];
+export type UnassignedLoanPayment = S["UnassignedLoanPaymentOut"];
 export interface Loans {
   items: Loan[];
   debtLeft?: number | null;
@@ -793,43 +568,10 @@ export interface Loans {
   extraThisMonth: number;
   unassigned: UnassignedLoanPayment[];
 }
-export interface DtiPayment {
-  id: string;
-  date: string;
-  merchant: string;
-  amount: number;
-}
+export type DtiPayment = S["DtiPaymentOut"];
 
-export interface IncomeSource {
-  kind?: IncomeKind;
-  id: string;
-  name: string;
-  amount: number;
-  dayOfMonth: number;
-  confirmed: boolean;
-  rejected?: boolean;
-  currency?: Currency;
-  rate?: number;
-  /** Found in a statement (a proposal to confirm); absent or false = the user entered it. */
-  detected?: boolean;
-  /** Payout varies: cautious plans use amountMin (FR-29). */
-  amountMin?: number | null;
-  amountMax?: number | null;
-  startsAt?: string | null;
-  /** the month of the last payout */ endsAt?: string | null;
-  /** 12 multipliers by calendar month; 0 = no payout that month */ season?: number[] | null;
-  monthly?: Record<string, number> | null;
-  /** Income operations the user linked to this payout, the newest first; `period` is the payout date. */
-  receipts?: IncomeReceipt[];
-}
-export interface IncomeReceipt {
-  transactionId: string;
-  date: string;
-  amount: number;
-  currency: string;
-  merchant: string;
-  period: string;
-}
+export type IncomeSource = S["IncomeSourceOut"];
+export type IncomeReceipt = S["IncomeReceiptOut"];
 export type IncomeIn = Pick<IncomeSource, "name" | "amount" | "dayOfMonth"> & {
   currency?: Currency;
   amountMin?: number | null;
@@ -844,26 +586,9 @@ export type IncomeKind = "salary" | "family_help" | "rental" | "alimony" | "othe
 
 export type AssetKind = "property" | "vehicle" | "other";
 /** Property the user owns: counts in capital, never in the liquid money. `equity` = value minus the lien. */
-export interface Asset {
-  id: string;
-  kind: AssetKind;
-  name: string;
-  value: number;
-  valuedOn: string;
-  producesIncome: boolean;
-  monthlyIncome?: number | null;
-  encumbered: boolean;
-  debt?: number | null;
-  equity: number;
-}
+export type Asset = S["AssetOut"];
 export type AssetIn = Omit<Asset, "id" | "equity">;
-export interface Capital {
-  asOf: string;
-  accounts: number | null;
-  assets: number;
-  liens: number;
-  total: number | null;
-}
+export type Capital = S["CapitalOut"];
 export type ReportSection = "resilience" | "income" | "obligations" | "capital";
 export interface BankReport {
   asOf: string;
@@ -912,25 +637,10 @@ export interface BankReport {
   };
 }
 
-export interface ResilienceComponent {
-  key: string;
-  name: string;
-  status: Status;
-  value: string;
-  explain: string;
-  action: string;
-}
-export interface Resilience extends Forecasted {
-  score: number;
-  pShortfall: number;
-  runwayMonths: number;
-  components: ResilienceComponent[];
-}
+export type ResilienceComponent = S["ResilienceComponentOut"];
+export type Resilience = S["ResilienceOut"];
 
-export interface Shock {
-  type: "fx" | "inflation" | "income" | "jobloss";
-  value: number;
-}
+export type Shock = S["Shock"];
 export interface ScenarioPreset {
   id: string;
   name: string;
@@ -948,37 +658,10 @@ export interface ReferenceNumber {
   old: boolean;
   note: string;
 }
-export interface SavedScenario {
-  id: string;
-  name: string;
-  shocks: Shock[];
-  createdAt: string;
-}
-export interface PersonalInflation extends Forecasted {
-  /** null = no spending to count from: never the national figure in its place. */
-  personal: number | null;
-  official: number;
-  /** Which part of the spending is counted (0..1) and how much of it has no category (tiyn). */
-  coverage: number;
-  uncategorizedMinor: number;
-  contributions: {
-    category: string;
-    categoryId: string;
-    share: number;
-    rate: number;
-    pp: number;
-  }[];
-}
+export type SavedScenario = S["SavedScenarioOut"];
+export type PersonalInflation = S["PersonalInflationOut"];
 
-export interface GoalContribution {
-  id: string;
-  date: string;
-  amount: number;
-  transactionId?: string | null;
-  fromAccountId?: string | null;
-  toAccountId?: string | null;
-  note?: string | null;
-}
+export type GoalContribution = S["GoalContributionOut"];
 export interface Goal {
   id: string;
   name: string;
@@ -1005,12 +688,7 @@ export interface Goal {
   isReserve?: boolean;
 }
 /** backend services/sinking.py: `contribution` is what to put aside this month. */
-export interface GoalFund {
-  due: string;
-  status: "saving" | "last_month" | "overdue" | "funded";
-  contribution: number;
-  monthsLeft: number;
-}
+export type GoalFund = S["GoalFundOut"];
 export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & {
   accountId?: string | null;
   why?: string | null;
@@ -1022,23 +700,7 @@ export interface ContributionIn {
   note?: string | null;
 }
 /** From the server's one owner (services/goals.outlook, SoT-013): the screen shows these fields, it does not compute them. */
-export interface GoalProjection {
-  goalId: string;
-  /** Month the target is reached at the pace; null: the pace is 0, no date. */
-  etaMonth: string | null;
-  /** A month to reach the target by the deadline, rounded up to 1 000 ₸. */
-  requiredMonthly: number;
-  onTrack: boolean;
-  /** actual: average real inflow of the last full months; planned: the monthly amount the user planned. */
-  pace?: "actual" | "planned";
-  paceMonthly?: number;
-  actualMonthly?: number | null;
-  actualMonths?: number;
-  plannedMonthly?: number;
-  monthsLeft?: number;
-  left?: number;
-  reached?: boolean;
-}
+export type GoalProjection = S["GoalProjectionOut"];
 
 export interface MerchantRule {
   id: string;
@@ -1097,10 +759,7 @@ export interface AppNotification {
   read: boolean;
   facts: Record<string, unknown>;
 }
-export interface Notifications {
-  items: AppNotification[];
-  unread: number;
-}
+export type Notifications = S["NotificationsOut"];
 
 /** The savings stream of the notification centre (GET /assistant/messages). */
 export type FeedKind = "payday_plan" | "milestone" | "missed" | "no_income";
@@ -1119,25 +778,8 @@ export interface Feed {
 }
 export type FeedAction = "read" | "saved" | "later" | "off" | "dismiss";
 
-export interface PaydayHeavy {
-  plannedId: string;
-  name: string;
-  due: string;
-  total: number;
-  saved: number;
-  left: number;
-  payouts: number;
-  amount: number;
-  asked: number;
-  status: "full" | "partial" | "none";
-}
-export interface PaydayVariant {
-  sharePct: number;
-  saved: number;
-  living: number;
-  perDay: number;
-  goals: { goalId: string; name: string; amount: number }[];
-}
+export type PaydayHeavy = S["PaydayHeavyOut"];
+export type PaydayVariant = S["PaydayVariantOut"];
 export type PaydayVariantName = "careful" | "usual" | "active";
 /** «План на зарплату» (GET /assistant/plan): the money fields come with status ready and gap only. */
 export interface PaydayPlan {
@@ -1160,10 +802,7 @@ export interface PaydayPlan {
   heavy: PaydayHeavy[];
   variants: Partial<Record<PaydayVariantName, PaydayVariant>>;
 }
-export interface PaydayApply {
-  lines: { type: "planned" | "goal"; id: number; amount: number }[];
-  suggested: number;
-}
+export type PaydayApply = S["PaydayApplyIn"];
 
 export interface InsightSettings {
   thresholds: {
@@ -1179,59 +818,16 @@ export interface InsightSettings {
   reminders?: { id: string; title: string; enabled: boolean }[];
 }
 
-export interface SplitItem {
-  type: "tax" | "reserve" | "goal";
-  id: string | null;
-  name: string;
-  amount: number;
-  /** The allocation rule that put this sum aside: «name»: 3 % от поступления. Older confirmed splits have none. */
-  rule?: string | null;
-}
-export interface DailyNeed {
-  id: string;
-  name: string;
-  amount: number;
-  period: "day" | "month";
-  coveredBy: string | null;
-  skipped: boolean;
-  /** The same need for the other period, by the days of the current month. */
-  perDay: number;
-  perMonth: number;
-}
+export type SplitItem = S["SplitItemOut"];
+export type DailyNeed = S["DailyNeedOut"];
 export type DailyNeedIn = Pick<DailyNeed, "name" | "amount" | "period"> & {
   coveredBy?: string | null;
 };
 /** One server calculation for the overview; null = not computed because an input is unknown. */
-export interface LiquidAccount {
-  id: string;
-  bank: string;
-  name: string;
-  kind: AccountKind | null;
-  currency: string;
-  amount: number;
-  amountKzt: number;
-}
+export type LiquidAccount = S["LiquidAccountOut"];
 /** The savings reserve: how many days the savings cover the essential expenses of a month with no income. */
-export interface Reserve {
-  days: number | null;
-  savings: number | null;
-  /** Part of the savings set aside for named payments: not counted in `days`. */
-  earmarked?: number | null;
-  /** Savings and deposits of goals: shown apart, not counted in `days`. */
-  onGoals?: number | null;
-  essentialMonth: number | null;
-  targetDays: number;
-  missingToTarget: number | null;
-}
-export interface LimitMessage {
-  id: string;
-  tag: string | null;
-  title: string;
-  text: string;
-  /** `target` is an address inside the app: «payments#loans» (lib/nav-target.ts). */
-  action: { label: string; target: string };
-  disclaimer: string | null;
-}
+export type Reserve = S["ReserveOut"];
+export type LimitMessage = S["LimitMessageOut"];
 export interface MoneyPlan {
   asOf: string;
   liquid: number | null;
@@ -1345,133 +941,21 @@ export interface MoneyPlan {
 }
 export type SpendStrategyId = "save" | "normal" | "max";
 /** Everyday spending per day, needs included, over the limit's horizon. max >= normal >= save always. */
-export interface SpendStrategies {
-  chosen: SpendStrategyId | null;
-  days: number;
-  until: string;
-  /** Days of the last `windowDays` the statements and operations cover; `lowData` below `enoughDays`. */
-  historyDays: number;
-  /** The history window and the "мало данных" threshold: system variables the admin sets (defaults 90 and 60). */
-  windowDays: number;
-  enoughDays: number;
-  lowData: boolean;
-  needsPerDay: number | null;
-  /** Set aside over the horizon for the planned goal contributions: `max` keeps it. */
-  goalReserve: number;
-  items: SpendPreset[];
-}
-export interface SpendPreset {
-  id: SpendStrategyId;
-  /** null = no history and no stated needs. */
-  daily: number | null;
-  /** limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by. */
-  source: "limit" | "history" | "stated" | "none";
-  /** The habit is above what the next pace up allows: cut to it. */
-  capped: boolean;
-  /** The nearest open goal: dates with the planned contribution (`baseEta`) and with `extraMonthly` on top. null = never. */
-  goal: {
-    id: string;
-    name: string;
-    baseEta: string | null;
-    eta: string | null;
-    monthsEarlier: number | null;
-    extraMonthly: number;
-  } | null;
-}
-export interface AllocationRule {
-  name: string;
-  kind: "tax" | "reserve" | "goals";
-  mode: "percent" | "fixed";
-  value: number;
-}
-export interface IncomeAllocations {
-  proposals: {
-    transactionId: string;
-    date: string;
-    name: string;
-    amount: number;
-    items: SplitItem[];
-    left: number;
-  }[];
-  confirmed: { transactionId: string; items: SplitItem[] }[];
-}
+export type SpendStrategies = S["SpendStrategiesOut"];
+export type SpendPreset = S["SpendPresetOut"];
+export type AllocationRule = S["AllocationRuleOut"];
+export type IncomeAllocations = S["IncomeAllocationsOut"];
 
 /** auto = computed; manual = the user's override; fallback = typed value used until it can be computed;
  * partial = only payments are known, not used in calculations. */
 export type BasisSource = "auto" | "manual" | "fallback" | "partial" | "none";
-export interface PlanBasis {
-  month: string;
-  days: number;
-  asOf: string;
-  essential: {
-    value: number | null;
-    auto: number | null;
-    source: BasisSource;
-    everydayKnown: boolean;
-    manual: number | null;
-    manualOn: string | null;
-    items: {
-      type: "payment" | "planned" | "need";
-      name: string;
-      amount: number;
-      note: string;
-      perDay: number | null;
-      days: number | null;
-    }[];
-  };
-  income: {
-    value: number | null;
-    auto: number | null;
-    low: number | null;
-    high: number | null;
-    source: BasisSource;
-    manual: number | null;
-    manualOn: string | null;
-    items: { name: string; amount: number; day: number }[];
-  };
-}
+export type PlanBasis = S["PlanBasisOut"];
 
 /** «Откуда это число»: what went into a figure (backend/app/explain). Amounts are in major units. */
-export type ExplainRef = {
-  type:
-    | "account"
-    | "obligation"
-    | "income"
-    | "planned"
-    | "goal"
-    | "transaction"
-    | "need"
-    | "setting"
-    | "asset";
-  id: string | null;
-  date: string | null;
-};
-export interface ExplainItem {
-  label: string;
-  amount: number | null;
-  date: string | null;
-  note: string | null;
-  ref: ExplainRef | null;
-}
-export interface ExplainInput {
-  key: string;
-  label: string;
-  op: "plus" | "minus" | "info";
-  unit: string;
-  amount: number | null;
-  text: string | null;
-  note: string | null;
-  date: string | null;
-  ref: ExplainRef | null;
-  items: ExplainItem[];
-}
-export interface ExplainStep {
-  label: string;
-  expr: string | null;
-  unit: string;
-  amount: number | null;
-  text: string | null;
-}
+export type ExplainRef = S["ExplainRefOut"];
+export type ExplainItem = S["ExplainItemOut"];
+export type ExplainInput = S["ExplainInputOut"];
+export type ExplainStep = S["ExplainStepOut"];
 export interface Explain {
   id: string;
   title: string;
@@ -1561,14 +1045,8 @@ export interface PathState {
   capXp: number;
   yesterday: PathAward[];
 }
-export interface PathAward {
-  id: string;
-  label: string;
-  xp: number;
-}
-export interface PathAction extends PathAward {
-  done: boolean;
-}
+export type PathAward = S["PathAwardOut"];
+export type PathAction = S["PathActionOut"];
 export interface PathSync extends PathState {
   new: PathAward[];
   newActions: PathAward[];
@@ -1576,11 +1054,7 @@ export interface PathSync extends PathState {
 }
 
 /** Which days the imported statements cover (GET /coverage). Accounts kept by hand are not listed. */
-export interface CoverageSpan {
-  start: string;
-  end: string;
-  days: number;
-}
+export type CoverageSpan = S["CoverageSpan"];
 export interface AccountCoverage {
   accountId: string;
   bank: string;
@@ -1649,16 +1123,8 @@ export interface Comparison extends Forecasted {
 }
 
 // ---- the assistant's chips
-export interface Assistant {
-  questions: { id: string; text: string }[];
-  model: boolean;
-}
-export interface AssistantAnswer {
-  question: string;
-  answer: string;
-  source: "model" | "template";
-  asOf: string;
-}
+export type Assistant = S["AssistantOut"];
+export type AssistantAnswer = S["AssistantAnswerOut"];
 
 // ---- the weekly challenge: one category, a limit for seven days
 export interface ChallengeState {
@@ -1675,12 +1141,7 @@ export interface ChallengeState {
   saved: number | null;
   reserveDays: number | null;
 }
-export interface ChallengeChoice {
-  category: string;
-  name: string;
-  usual: number;
-  suggested: number;
-}
+export type ChallengeChoice = S["ChallengeChoiceOut"];
 export interface Challenge {
   current: ChallengeState | null;
   choices: ChallengeChoice[];
@@ -1755,11 +1216,7 @@ export interface SubChip {
   typical: number | null;
   hint: number[] | null;
 }
-export interface SubPlace {
-  merchant: string;
-  ops: number;
-  amount: number;
-}
+export type SubPlace = S["SubPlaceOut"];
 export interface SubCard {
   category: string;
   name: string;
@@ -1768,43 +1225,13 @@ export interface SubCard {
   chips: SubChip[];
   places: SubPlace[];
 }
-export interface SubChoice {
-  subId: string;
-  level: number;
-  ticket?: number | null;
-}
+export type SubChoice = S["SubChoice"];
 
 /** «С чего начать экономить» (GET /savings-start); sums are in tenge. */
-export interface SpendLimit {
-  id: number;
-  limit: number;
-  spent: number;
-}
-export interface SavingsPlace {
-  key: string;
-  name: string;
-  monthly: number;
-  visits: number;
-  average: number;
-  share: number;
-  keys: string[];
-  byMonth: { month: string; amount: number }[];
-  target: SpendLimit | null;
-}
-export interface SavingsCategory {
-  id: string;
-  name: string;
-  monthly: number;
-  share: number;
-  target: SpendLimit | null;
-}
-export interface SavingsQuickWin {
-  key: string;
-  name: string;
-  monthly: number;
-  decision: "keep" | "cancel" | null;
-  stillCharged: boolean;
-}
+export type SpendLimit = S["SpendLimitOut"];
+export type SavingsPlace = S["SavingsPlaceOut"];
+export type SavingsCategory = S["SavingsCategoryOut"];
+export type SavingsQuickWin = S["SavingsQuickWinOut"];
 export interface SavingsStep {
   id: string;
   kind: "place" | "subs" | "group" | "weekly";
@@ -1862,18 +1289,7 @@ export interface Features {
   overview: "smart" | "static";
 }
 /** Words for every visitor; null = nothing to say (registration: null = open). */
-export interface SiteState {
-  announcement: string | null;
-  maintenance: string | null;
-  registration: string | null;
-}
+export type SiteState = S["SiteStateOut"];
 
 /** A remembered answer «statements of this card go to this account» (chosen by hand in an import). */
-export interface StatementLink {
-  id: string;
-  bank: string;
-  label: string;
-  currency?: string | null;
-  accountId: string;
-  accountName: string;
-}
+export type StatementLink = S["StatementLinkOut"];
