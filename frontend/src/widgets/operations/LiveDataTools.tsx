@@ -636,7 +636,7 @@ export function CompareMonths({ month }: { month: string }) {
               top: 0,
               textStyle: { color: p["muted-foreground"] },
             },
-            grid: { left: 4, right: 28, top: 30, bottom: 4, containLabel: true },
+            grid: { left: 14, right: 28, top: 30, bottom: 4, containLabel: true },
             xAxis: {
               type: "value",
               // on a phone five labels run into each other

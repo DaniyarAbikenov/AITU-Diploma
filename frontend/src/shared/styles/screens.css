@@ -2503,3 +2503,30 @@ body > .nv-xp-spark {
     justify-content: center;
   }
 }
+
+/* ---- spacing: a button, a field or a heading never sticks to what stands above it */
+.navigator p + :is(.nav-actions, .nav-secondary, .nav-primary, .nav-checkbox),
+.navigator .nav-live-row > div > strong + .nav-actions,
+.navigator .nav-mode-switch + .nav-idea-fields,
+.navigator .nav-idea-fields + * {
+  margin-top: 12px;
+}
+.navigator .nav-form + h3 {
+  margin-top: 24px;
+}
+.navigator h3 + .nav-checkbox {
+  margin-top: 10px;
+}
+.navigator .nav-compare-until {
+  display: grid;
+  margin-top: 12px;
+}
+.navigator p.nav-small + .nav-faq-group,
+.navigator p.nav-small + section {
+  margin-top: 16px;
+}
+/* the check mark of a done task stays on the line of its name */
+.navigator .nv-task > strong svg {
+  display: inline;
+  vertical-align: -3px;
+}
