@@ -464,3 +464,57 @@ def test_what_was_moved_to_savings_is_not_held_twice(bonus):
     db.commit()
     p = plan(client, h)
     assert p["windfall"]["held"] == 0 and p["message"] is None
+
+
+def planned_income(client, h, on, amount=200_000):
+    r = client.post(f"{API}/planned-payments", headers=h, json={"name": "Премия", "direction": "income", "amount": amount,
+                                                              "dueOn": on, "repeat": "once", "mandatory": False})
+    assert r.status_code == 201, r.text
+
+
+def test_a_planned_income_counts_only_after_its_day_and_keeps_the_horizon(person):
+    """300 000 on hand, no payout: 30 days from 20 October. A payment of 400 000 on day 9 (28 October)."""
+    client, h, db, u, acc = person
+    pay(client, h, amount=400_000, dayOfMonth=28)
+    before = plan(client, h)
+    assert before["deficit"] > 0
+    planned_income(client, h, "2026-10-28")  # the day of the payment: the payment comes first
+    same_day = plan(client, h)
+    assert same_day["deficitDate"] == "2026-10-28" and same_day["days"] == before["days"]
+
+
+def test_a_planned_income_before_a_payment_covers_it(person):
+    client, h, db, u, acc = person
+    pay(client, h, amount=400_000, dayOfMonth=28)
+    before = plan(client, h)
+    planned_income(client, h, "2026-10-27")
+    p = plan(client, h)
+    assert (p["days"], p["horizon"], p["committed"]) == (before["days"], "fixed", before["committed"])
+    assert p["deficit"] == 0 and p["limitDaily"] > 0
+
+
+def test_a_late_planned_income_does_not_raise_the_days_before_it(person):
+    """The money until the bonus is what is on the accounts: a bonus at the end of the horizon adds nothing to it."""
+    client, h, db, u, acc = person
+    before = plan(client, h)
+    planned_income(client, h, "2026-11-18")  # the last day of the horizon
+    assert plan(client, h)["limitDaily"] == before["limitDaily"]
+
+
+def test_an_overdue_planned_income_is_not_counted(person):
+    client, h, db, u, acc = person
+    pay(client, h, amount=400_000, dayOfMonth=28)
+    before = plan(client, h)
+    planned_income(client, h, "2026-10-19")
+    assert plan(client, h)["deficit"] == before["deficit"]
+
+
+def test_the_radar_counts_a_planned_income_once(person):
+    client, h, db, u, acc = person
+    pay(client, h, amount=400_000, dayOfMonth=28)
+    before = client.get(f"{API}/radar", headers=h).json()
+    assert before["gap"]["date"] == "2026-10-28"
+    planned_income(client, h, "2026-10-27", 100_000)
+    after = client.get(f"{API}/radar", headers=h).json()
+    # exactly the planned money less of a shortfall on that day: added once, not twice
+    assert after["gap"] is None or before["gap"]["shortfall"] - after["gap"]["shortfall"] == pytest.approx(100_000, abs=1)

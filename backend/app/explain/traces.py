@@ -148,18 +148,23 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
                           + f"{num(st.needs_daily_minor)} ₸ в день"))
     if needs:
         inputs.append(line("needs", "Ежедневные нужды", "minus", st.needs_minor, needs))
+    if any(st.incoming):
+        inputs.append(line("planned_income", "Плановый доход", "plus", sum(st.incoming),
+                           [item("Плановый доход", v, d) for d, v in sorted(s.planned_income.items()) if d < st.until],
+                           note="тратить его можно со дня после прихода"))
     inputs.append(line("horizon", "Горизонт", "info", unit="text",
                        text=f"{_plural_days(st.days)}, до {st.until.strftime('%d.%m.%Y')} включительно",
                        note=("до дня перед ближайшей подтверждённой выплатой" if st.horizon == "income"
                              else f"подтверждённых выплат впереди нет, считаем на {_plural_days(st.days)}")))
 
     steps = [step("Свободные деньги", free, expr="счета − отложено")]
-    tight = sts_svc.tightest_day(free, st.due)
+    tight = sts_svc.tightest_day(free, st.net)
     notes = ["Лимит — предварительный: платежи и нужды вычтены заранее, а любая трата вне плана его уменьшит."]
     if tight is not None:
         i, left = tight
         steps.append(step(f"Самый тесный день — {(s.as_of + timedelta(days=i)).strftime('%d.%m')}, "
-                          f"день {i + 1} из {st.days}", left, expr="свободные деньги − платежи и нужды до этого дня"))
+                          f"день {i + 1} из {st.days}", left, expr="свободные деньги − платежи и нужды до этого дня"
+                          + (" + плановый доход до него" if any(st.incoming) else "")))
         steps.append(step("Делим на число дней до него", max(0, left) // (i + 1), expr=f"{num(left)} ÷ {i + 1}"))
     steps.append(step("Округляем вниз до целого тенге — это лимит в день", st.safe_daily_minor))
     notes.append({"normal": f"Вместе с нуждами на день приходится {num(st.limit_daily_minor)} ₸.",

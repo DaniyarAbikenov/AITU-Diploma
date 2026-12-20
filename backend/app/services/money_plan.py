@@ -239,8 +239,8 @@ def _unmatched(s: Snapshot, min_days: int, max_days: int, early: int | None = No
 
 
 def expected_incomes(s: Snapshot, end: date) -> list[dict]:
-    """Forecast money the limit does not count: awaited payouts (see above) and, after today up to `end`, detected
-    payouts waiting for a decision (lower bound, FR-29) and open planned incomes (by the end of their window)."""
+    """Money to show as expected: awaited payouts (see above) and, after today up to `end`, detected
+    payouts waiting for a decision (lower bound, FR-29) and open planned incomes (by the end of their window; the limit counts these too, from the day after)."""
     out = [{"type": "due", "id": str(i.id), "name": i.name, "date": d,
             "amountMinor": pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}")}
            for i, d in awaited_payouts(s)]

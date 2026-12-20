@@ -272,7 +272,7 @@ def _defer(s, st, whole: bool) -> dict | None:
              if not p.overdue and (on := sts_svc.deadline(p.due, until.get(p.ref))) > st.until]
     if not later:
         return None
-    due = list(st.due)
+    due = st.net
     for p, _ in later:
         due[(p.due - s.as_of).days] -= p.amount_minor
     left = sts_svc.safe_daily(s.liquid_minor - s.limit_held_minor, due)[1]
@@ -296,7 +296,7 @@ def _trim(s, st, cfg) -> dict | None:
     hundred = 100 * 100  # shown in whole hundreds of tenge
     usual = round(Fraction(sum(by_day.values()), len(covered)) / hundred) * hundred
     lowest = minimum_daily(cfg, s.as_of) * (1 + (s.user.dependents or 0) * Fraction(str(cfg["limit.dependent_share"])))
-    balance, pay = s.liquid_minor - s.limit_held_minor, [0] * st.days
+    balance, pay = s.liquid_minor - s.limit_held_minor, [-x for x in st.incoming]  # payments less planned income
     for p in st.payments:
         pay[(p.due - s.as_of).days] += p.amount_minor
     to = sts_svc.safe_daily(balance, pay)[0] // hundred * hundred  # the most a day with every payment closed

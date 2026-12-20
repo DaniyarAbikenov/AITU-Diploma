@@ -175,6 +175,18 @@ class Snapshot:
         return frozenset(d for _, d in self.delayed_payouts)
 
     @cached_property
+    def planned_income(self) -> dict[date, int]:
+        """Planned one-off incomes still to come (not paid, after today): the day the money is due (the end of its
+        window) -> what is left of it in tiyn. The person planned them, so the limit counts them from the day after (for
+        example a bonus instead of a salary that is switched off); they do not move its horizon."""
+        out: dict[date, int] = {}
+        for p in self.planned:
+            d = p.due_to or p.due_on
+            if p.direction == "income" and d > self.as_of and (left := self.planned_left_minor(p)) > 0:
+                out[d] = out.get(d, 0) + left
+        return out
+
+    @cached_property
     def limit_settings(self) -> dict[str, float]:
         from app.services import limit_inputs
 
@@ -592,7 +604,7 @@ class Snapshot:
         return sts_svc.compute(self.as_of, self.liquid_minor - held,
                                self.pay_days, self.sts_monthly(), self.sts_one_off(), self.limit_need_on,
                                self.settled_payouts, no_income_days=self.no_income_days, delayed=self.delayed_days, levels=limit_inputs.levels(self),
-                               flexible=limit_inputs.flexible(self))
+                               flexible=limit_inputs.flexible(self), incoming=list(self.planned_income.items()))
 
     @property
     def limit_daily_minor(self) -> int | None:
@@ -622,7 +634,9 @@ class Snapshot:
             rules=["подтверждённые распределения выплат (AllocationRule → IncomeAllocation) до отметки «сделано»",
                    "взносы копилок годовых обязательных платежей, ещё не отложенные в этом месяце (services/sinking.py)"])
         calclog.step("free", to_major(self.liquid_minor - self.protected_minor), note="liquid − protected")
-        calclog.step("incomes", self.pay_days, inputs={"delayed": calclog.inp(sorted(self.delayed_days), "manual")} | {
+        calclog.step("incomes", self.pay_days, inputs={"delayed": calclog.inp(sorted(self.delayed_days), "manual"),
+                                                  "plannedIncome": calclog.inp({d.isoformat(): to_major(v) for d, v in sorted(self.planned_income.items())},
+                                                                               "manual")} | {
             f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month}, "confirmed") for i in self.confirmed_incomes},
             note="граница горизонта — день перед ближайшей подтверждённой выплатой после сегодня")
         calclog.step("needs", None, inputs={
@@ -647,7 +661,10 @@ class Snapshot:
                                                "confirmed" if p.ref.startswith("ob_") else "manual") for p in st.payments})
         calclog.step("needs_total", to_major(st.needs_minor))
         calclog.step("due_by_day", [to_major(x) for x in st.due], note="всё, что наступает в каждый день горизонта")
-        tight = sts_svc.tightest_day(self.liquid_minor - self.limit_held_minor, st.due)
+        if any(st.incoming):
+            calclog.step("incoming_by_day", [to_major(x) for x in st.incoming],
+                         note="плановый доход; считается со следующего дня: расход дня раньше дохода")
+        tight = sts_svc.tightest_day(self.liquid_minor - self.limit_held_minor, st.net)
         if tight is not None:
             i, left = tight
             calclog.step("tightest_day", {"date": self.as_of + timedelta(days=i), "day": i + 1, "left": to_major(left),

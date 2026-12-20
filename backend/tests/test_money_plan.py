@@ -159,8 +159,8 @@ def test_erasure_removes_rules_needs_and_insight_states(client, h):
             assert db.query(m).filter(m.user_id == uid).count() == 0, m
 
 
-def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, h, no_estimated_needs):
-    """30 000 on hand, rent 100 000 on the 25th, a confirmed payout on 1 November, a detected one waiting."""
+def test_a_planned_income_is_counted_from_the_day_after_it_comes(client, h, no_estimated_needs):
+    """30 000 on hand, rent 100 000 on the 25th, a confirmed payout on 1 November, a planned side job before the rent."""
     acc(client, h, balance=30_000)
     income(client, h, 1, 400_000)
     client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 100_000, "dayOfMonth": 25})
@@ -169,14 +169,13 @@ def test_expected_income_changes_only_the_wording_until_it_is_confirmed(client, 
     add = {"name": "Подработка", "direction": "income", "amount": 90_000}
     item = client.post(f"{API}/planned-payments", headers=h, json={**add, "dueOn": "2026-10-23"}).json()
     got = plan(client, h)
-    main = lambda p: {k: v for k, v in p["plan"].items() if k != "odds"}  # noqa: E731
-    assert main(got) == main(before)  # the limit does not count it; the odds (services/limit_chance) do
-    assert got["plan"]["odds"]["limitDaily"] == 0 and got["plan"]["odds"]["chance"] >= before["plan"]["odds"]["chance"]
+    assert (got["plan"]["until"], got["plan"]["days"]) == (before["plan"]["until"], before["plan"]["days"])
+    assert got["plan"]["deficit"] == 0 and got["plan"]["limitDaily"] > 0 and got["plan"]["committed"] == 100_000
     assert got["expected"]["deficit"] == 0 and got["expected"]["items"][0]["date"] == "2026-10-23"
     client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-25"})
-    assert plan(client, h)["expected"]["deficit"] == 70_000  # same day: the payment comes first
+    assert plan(client, h)["plan"]["deficit"] == 70_000  # same day: the payment comes first
     client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-23", "amount": 50_000})
-    assert plan(client, h)["expected"]["deficit"] == 20_000
+    assert plan(client, h)["plan"]["deficit"] == 20_000
 
 
 def test_payout_due_today_is_awaited_until_an_income_operation_arrives(client, h, no_estimated_needs):

@@ -151,6 +151,9 @@ def build(s: Snapshot) -> Radar | None:
         income = [0] * len(due)
         if incomes or s.delayed_days:
             income[len(first.due)] = income_on_start2
+        for d, amount in s.planned_income.items():  # from the day after it comes, as in the limit
+            if (k := (d - s.as_of).days + 1) < len(income):
+                income[k] += amount
         _add_contributions(s, due)
         calclog.step("calendar", {"from": s.as_of, "until": second.until, "paydays": days2,
                                   "balance": to_major(balance), "incomeOnPayday": to_major(income_on_start2)},
@@ -161,7 +164,7 @@ def build(s: Snapshot) -> Radar | None:
         _, _, first_neg = sts_svc.safe_daily(balance, [d - x for d, x in zip(due, income, strict=False)])
         gap = None
         if first_neg is not None:
-            gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(s.pay_days or s.delayed_days))
+            gap = _gap(s, first, second, balance, income, first_neg, bool(s.pay_days or s.delayed_days))
         radar = Radar(s.as_of, second.until, days2, balance, due, income, gap, first.until, _behind(s))
         g["output"] = None if gap is None else {"day": gap.day, "shortfall": to_major(gap.shortfall_minor),
                                                 "level": gap.level}
@@ -211,18 +214,18 @@ def fund_message(f) -> str:
             f"в месяц, нужно {_num(f.contribution.monthly_minor)} ₸")
 
 
-def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, balance: int, income1: int,
-         first_neg: int, has_income: bool) -> Gap:
+def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, balance: int,
+         income: list[int], first_neg: int, has_income: bool) -> Gap:
     small, deep = thresholds(s.db)
     n1 = len(first.due)
+    after_first = balance - sum(first.due) + sum(income[:n1])
     if first_neg < n1:
-        stretch, start_balance = first, balance
-        after_payday = balance - sum(first.due) + income1
-        lasts = has_income and after_payday < 0
+        stretch, start_balance, got = first, balance, income[:n1]
+        lasts = has_income and after_first + sum(income[n1:n1 + 1]) < 0  # with what comes on the payday
     else:
-        stretch, start_balance = second, balance - sum(first.due) + income1
+        stretch, start_balance, got = second, after_first, income[n1:]
         lasts = False  # the payday after the second stretch is past the radar's horizon
-    shortfall = sts_svc.safe_daily(start_balance, stretch.due)[1]
+    shortfall = sts_svc.safe_daily(start_balance, [d - x for d, x in zip(stretch.due, got, strict=False)])[1]
     stretch_due = sum(stretch.due)
     level, share = level_of(shortfall, stretch_due, lasts, small, deep)
     day = s.as_of + timedelta(days=first_neg)
