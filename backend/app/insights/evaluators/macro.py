@@ -1,6 +1,7 @@
-"""The base rate against inflation (K220 / A020): two official numbers and what they mean for the money lying on the
-person's current accounts without interest. Only published facts are read; nothing is forecast and no product is
-advised. Silent when either number is missing or too old (the reason is the same limit the forecast uses)."""
+"""What official numbers mean for the person's own money: the base rate against inflation (K220 / A020), the exchange
+rate and the payments in foreign currency (K221 / A021), inflation and an income that is not indexed (K222 / A022).
+Only published facts are read; nothing is forecast and no product is advised. Silent when a number is missing or too
+old."""
 from datetime import timedelta
 
 from app.insights.signals import Signal, not_ready, signal, tenge
@@ -8,7 +9,14 @@ from app.insights.snapshot import Snapshot
 
 POSITIVE_PP = 1.5  # the rate is above inflation by at least this much: a fact worth saying
 MIN_IDLE_MINOR = 100_000_00  # idle money below 100 000 ₸: the loss is too small to speak about
-RATE_MAX_AGE_DAYS = 400  # a decision of the National Bank stays in force until the next one; older means a broken loader
+FX_DAYS = 30  # the change of the exchange rate is measured over these days
+FX_MIN_CHANGE = 5.0  # %: a smaller move is everyday noise
+FX_MAX_GAP_DAYS = 10  # the rate of "30 days ago" must be published near that day, or the change is not of 30 days
+HIGH_INFLATION = 8.0  # % y/y: from here an income that stays the same is worth a card
+
+
+def num(v: float) -> str:
+    return f"{v:g}".replace(".", ",")
 
 
 def pp(v: float) -> str:
@@ -17,20 +25,15 @@ def pp(v: float) -> str:
 
 @signal("A020")
 def a020(s: Snapshot) -> Signal:
-    from app.engine.external import published
-    from app.services import key_rate, macro_feed
+    from app.services import key_rate
 
     rate = key_rate.current(s.db, s.as_of)
     if rate is None or rate["stale"]:
         return not_ready("A020", "нет свежей базовой ставки")
-    macro = macro_feed.load(s.db, s.as_of)
-    if not macro.cpi:
-        return not_ready("A020", "нет опубликованной инфляции")
-    month = max(macro.cpi)
-    infl = macro.cpi[month].get("cpi")
-    age = (s.as_of - published(month)).days
-    if infl is None or age > macro_feed.settings(s.db)["macro.cpi_max_age_days"]:
-        return not_ready("A020", "инфляция опубликована давно")
+    got = _inflation(s)
+    if got is None:
+        return not_ready("A020", "нет свежей инфляции")
+    month, infl = got
     spread = key_rate.real_rate(rate["value"], infl)
     mode = "above" if spread >= POSITIVE_PP else "below" if spread < 0 else None
     idle = sum(s.available_kzt_minor(a) for a in s.usable_accounts if a.kind == "current" and a.currency == "KZT")
@@ -38,7 +41,7 @@ def a020(s: Snapshot) -> Signal:
     if mode is None or idle < MIN_IDLE_MINOR:
         return base
     loss = round(idle * infl / 100)
-    facts = (f"Базовая ставка НБ РК {rate['value']:g} % (с {rate['asOf']}), инфляция за {month:%m.%Y} {infl:g} % "
+    facts = (f"Базовая ставка НБ РК {num(rate['value'])} % (с {rate['asOf']}), инфляция за {month:%m.%Y} {num(infl)} % "
              f"к году назад: разница {pp(spread)}.")
     if mode == "above":
         text = (f"{facts} Деньги на текущих счетах ({tenge(idle)}) без процентов за год теряют в покупательной "
@@ -50,3 +53,82 @@ def a020(s: Snapshot) -> Signal:
                   values={"mode": mode, "rate": rate["value"], "inflation": infl, "spreadPp": spread,
                           "idleMinor": idle}, evidence_ids=["macro:rate", "macro:cpi"], summary=text,
                   entity="macro:rate", period=s.month, root_cause="rate_vs_inflation", effort=0.0, urgency=0.05)
+
+
+def _inflation(s: Snapshot):
+    """(month of the data, headline % y/y) of the latest published and not too old inflation, or None."""
+    from app.engine.external import published
+    from app.services import macro_feed
+
+    macro = macro_feed.load(s.db, s.as_of)
+    if not macro.cpi:
+        return None
+    month = max(macro.cpi)
+    infl = macro.cpi[month].get("cpi")
+    if infl is None or (s.as_of - published(month)).days > macro_feed.settings(s.db)["macro.cpi_max_age_days"]:
+        return None
+    return month, infl
+
+
+@signal("A021")
+def a021(s: Snapshot) -> Signal:
+    """change = latest official rate / rate 30 days ago - 1, per currency of the monthly payments;
+    delta = monthly payments in that currency * (rate now - rate then). The currency with the largest |delta|."""
+    from app.services import fx
+
+    foreign: dict[str, int] = {}
+    for o in s.obligations:
+        if o.confirmed and o.currency != "KZT" and (o.ends_at is None or o.ends_at >= s.month):
+            foreign[o.currency] = foreign.get(o.currency, 0) + o.amount_minor_in(s.month)
+    if not foreign:
+        return not_ready("A021", "нет платежей в валюте")
+    best = None
+    known = False
+    for currency, minor in foreign.items():
+        got = fx.change_since(s.db, currency, s.as_of - timedelta(days=FX_DAYS), FX_MAX_GAP_DAYS)
+        if got is None:
+            continue
+        then, now = got
+        known = True
+        change = (now.rate / then - 1) * 100
+        delta = round(minor * (now.rate - then))
+        if abs(change) >= FX_MIN_CHANGE and delta and (best is None or abs(delta) > abs(best[0])):
+            best = (delta, currency, change, then, now)
+    if not known:
+        return not_ready("A021", "нет свежего курса и курса месяц назад")
+    if best is None:
+        return Signal("A021", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="fx_payments")
+    delta, currency, change, then, now = best
+    text = (f"Курс НБ РК {currency}: {num(then)} ₸ месяц назад, {num(now.rate)} ₸ на {now.rate_date:%d.%m.%Y} "
+            f"({'+' if change > 0 else '−'}{num(round(abs(change), 1))} %). Ваши платежи в этой валюте стали в тенге "
+            f"{'дороже' if delta > 0 else 'дешевле'} примерно на {tenge(abs(delta))} в месяц.")
+    return Signal("A021", ready=True, triggered=True, evidence_valid=True,
+                  values={"currency": currency, "direction": "up" if delta > 0 else "down", "deltaMinor": delta},
+                  evidence_ids=[f"fx:{currency}"], summary=text, entity=f"fx:{currency}", period=s.month,
+                  root_cause="fx_payments", effort=0.0, urgency=0.1)
+
+
+@signal("A022")
+def a022(s: Snapshot) -> Signal:
+    """Tenge income stays the same while prices grow: its purchasing power after a year = income / (1 + cpi/100).
+    Silent when the person already indexes incomes in the plan."""
+    from app.services import plan_money as pm
+
+    income = sum(pm.inc_minor(s.db, i, s.month) for i in s.confirmed_incomes if i.currency == "KZT")
+    if income <= 0:
+        return not_ready("A022", "нет подтверждённого дохода в тенге")
+    got = _inflation(s)
+    if got is None:
+        return not_ready("A022", "нет свежей инфляции")
+    month, infl = got
+    if s.user.index_income or infl < HIGH_INFLATION:
+        return Signal("A022", ready=True, triggered=False, evidence_valid=True, period=s.month,
+                      root_cause="income_inflation")
+    loss = round(income - income / (1 + infl / 100))
+    text = (f"Инфляция за {month:%m.%Y} {num(infl)} % к году назад. Если доход {tenge(income)} в месяц не изменится, "
+            f"через год на него можно будет купить примерно на {tenge(loss)} в месяц меньше нынешнего. "
+            f"В прогнозе доход сейчас не индексируется.")
+    return Signal("A022", ready=True, triggered=True, evidence_valid=True,
+                  values={"inflation": infl, "incomeMinor": income, "lossMinor": loss},
+                  evidence_ids=["macro:cpi"], summary=text, entity="macro:cpi", period=s.month,
+                  root_cause="income_inflation", effort=0.0, urgency=0.05)

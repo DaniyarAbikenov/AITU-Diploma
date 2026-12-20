@@ -516,10 +516,12 @@ def test_a020_rate_against_inflation(w):
     from app.models import MacroSeries, SystemVariable
     from app.services import sysvars
 
+    # the rate and inflation are shared by all users: clear what other tests (and the demo seed) left
+    w.db.query(SystemVariable).filter(SystemVariable.key.like("rate.%")).delete()
+    w.db.query(MacroSeries).filter_by(code="cpi").delete()
     assert w.sig("A020").ready is False  # no rate, no inflation
     sysvars.put(w.db, "rate.decisions", [{"on": "2026-09-01", "rate": 16.5}], None, category="other", title_ru="t")
     sysvars.put(w.db, "rate.checked", T.isoformat(), None, category="other", title_ru="t")
-    w.db.query(MacroSeries).filter_by(code="cpi").delete()  # the demo points
     w.db.add(MacroSeries(code="cpi", as_of=date(T.year, T.month - 1, 1) if T.month > 1 else date(T.year - 1, 12, 1),
                          value=12.0, source="stat"))
     w.db.flush()
@@ -532,3 +534,30 @@ def test_a020_rate_against_inflation(w):
     assert s.triggered and s.values["mode"] == "below" and "ниже инфляции" in s.summary
     w.db.query(MacroSeries).filter_by(code="cpi").one().value = 15.5  # +1,0: neither worth saying
     assert w.sig("A020").triggered is False
+
+
+def test_a021_exchange_rate_and_payments_in_currency(w):
+    from app.services import fx as fx_svc
+
+    assert w.sig("A021").ready is False  # nothing in foreign currency
+    o = w.obligation(5, 100, kind="subscription", name="Облако")
+    o.currency = "USD"
+    fx_svc.store(w.db, T - timedelta(days=31), {"USD": 500.0})
+    fx_svc.store(w.db, T, {"USD": 550.0})
+    s = w.sig("A021")  # +10 %: 100 $ × 50 ₸
+    assert s.triggered and s.values["direction"] == "up" and "5 000 ₸" in s.summary
+    fx_svc.store(w.db, T, {"USD": 510.0})
+    assert w.sig("A021").triggered is False  # +2 %: everyday noise
+
+
+def test_a022_inflation_and_an_income_that_is_not_indexed(w):
+    from app.models import MacroSeries
+
+    w.db.query(MacroSeries).filter_by(code="cpi").delete()
+    w.income(5, 400_000)
+    assert w.sig("A022").ready is False  # no inflation
+    w.db.add(MacroSeries(code="cpi", as_of=date(2026, 9, 1), value=12.0, source="stat"))
+    s = w.sig("A022")  # 400 000 − 400 000 / 1,12
+    assert s.triggered and "42 857,1 ₸" in s.summary
+    w.u.index_income = True
+    assert w.sig("A022").triggered is False
