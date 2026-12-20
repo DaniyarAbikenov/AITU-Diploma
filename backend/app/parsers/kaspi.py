@@ -4,12 +4,11 @@ The statement is a table with columns Дата | Сумма | Операция |
 the operation and details wrap onto the following lines, so words are assigned to the last date line above them.
 Column borders are taken from the header words of the first table page. Lines that cannot be read are collected in
 `warnings` instead of aborting the import, and the sum of rows is checked against the opening and closing balance."""
-import io
 import re
 from collections import defaultdict
-from datetime import date
 
-from app.parsers.base import ParsedRow, ParsedStatement, find_mask, needs_text
+from app.parsers.base import ParsedRow, ParsedStatement, find_mask
+from app.parsers.pdf import day, words_and_text
 
 DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{2}$")
 AMOUNT_RE = re.compile(r"^([+-])\s*([\d\s]+),(\d{2})\s*₸$")
@@ -43,11 +42,6 @@ def _undouble(word: str) -> str:
     """Some Kaspi footers are drawn twice and extract as "ААОО": collapse words whose characters are all doubled."""
     half = len(word) // 2
     return word[:half * 2:2] if len(word) % 2 == 0 and all(word[i] == word[i + 1] for i in range(0, len(word), 2)) and word else word
-
-
-def _date(s: str) -> date:
-    d, m, y = (int(x) for x in s.split("."))
-    return date(2000 + y, m, d)
 
 
 def _minor(sign: str, whole: str, cents: str) -> int:
@@ -130,11 +124,11 @@ def parse_pages(pages_words: list[list[dict]], text: str = "") -> ParsedStatemen
             merchant += " (курсовая разница)"
         if foreign and not fx_adjustment:
             merchant += f" ({foreign.group(1)}{foreign.group(2).strip()} {foreign.group(3)})"
-        parsed.append(ParsedRow(booked_on=_date(r["date"]), amount_minor=_minor(*m.groups()), merchant=merchant, internal=own or is_deposit_move(op, details)))
+        parsed.append(ParsedRow(booked_on=day(r["date"]), amount_minor=_minor(*m.groups()), merchant=merchant, internal=own or is_deposit_move(op, details)))
     st = ParsedStatement(bank="Kaspi Bank", account_name=_account_name(text), rows=parsed,
                          warnings=warnings, account_mask=find_mask(_header(text)))
     if m := PERIOD_RE.search(_header(text)):
-        st.period_from, st.period_to = _date(m.group(1)), _date(m.group(2))
+        st.period_from, st.period_to = day(m.group(1)), day(m.group(2))
     _reconcile(st, text)
     return st
 
@@ -169,7 +163,7 @@ def _join_lines(cells: list[tuple[float, str]]) -> list[str]:
 
 
 def _reconcile(st: ParsedStatement, text: str) -> None:
-    balances = [(_date(d), _minor(s, w, c)) for d, s, w, c in BALANCE_RE.findall(text) + DEPOSIT_BALANCE_RE.findall(text)]
+    balances = [(day(d), _minor(s, w, c)) for d, s, w, c in BALANCE_RE.findall(text) + DEPOSIT_BALANCE_RE.findall(text)]
     if len(balances) < 2:
         st.warnings.append("Не найден остаток на начало или конец периода: сверка не выполнена")
         return
@@ -186,21 +180,7 @@ class KaspiParser:
     detects = staticmethod(detects)
 
     def parse(self, data: bytes) -> ParsedStatement:
-        import pdfplumber
-
-        pages_words: list[list[dict]] = []
-        texts: list[str] = []
-        try:
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                pages = pdf.pages
-                for i, page in enumerate(pages):
-                    pages_words.append(page.extract_words())
-                    if needs_text(i, len(pages)):
-                        texts.append(page.extract_text() or "")
-                    page.close()  # drop the page's parsed objects: memory stays flat on long statements
-        except Exception as e:  # pdfminer raises many different errors for broken files
-            raise ValueError("файл не читается как PDF") from e
-        text = "\n".join(texts)
+        pages_words, text = words_and_text(data)
         if not detects(text) or "ВЫПИСКА" not in text:
             raise ValueError("Это не выписка Kaspi")
         st = parse_pages(pages_words, text)

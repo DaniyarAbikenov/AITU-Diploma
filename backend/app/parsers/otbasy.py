@@ -11,11 +11,11 @@ moved from another own account; interest ("Выплата вознагражде
 государства") are income of the deposit. After the operations the section "Вознаграждение за текущий год" lists the
 interest accrued so far, with the same columns: it is paid at the end of the year, so these lines are not operations
 (and are not in "Итого приход"); their sum is reported as a note."""
-import io
 import re
 from datetime import date
 
 from app.parsers.base import ParsedRow, ParsedStatement
+from app.parsers.pdf import comma_minor, day, opened
 
 BANK = "Otbasy Bank"
 DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}$")
@@ -30,23 +30,13 @@ NOT_REWARDED_RE = re.compile(rf"Сумма не поощренная\s+(?:пре
 SOURCE_RE = re.compile(r"(?:принятые\s+)?от\s+(.+)$")
 
 
-def _date(s: str) -> date:
-    d, m, y = (int(x) for x in s.split("."))
-    return date(y, m, d)
-
-
-def _minor(s: str) -> int:
-    whole, cents = s.replace(" ", "").split(",")
-    return int(whole) * 100 + int(cents)
-
-
 def _flat(s: str | None) -> str:
     return " ".join((s or "").replace("\xa0", " ").split())
 
 
 def _total(text: str, label: str) -> int | None:
     m = re.search(rf"{label}\s+({MONEY})\s*₸", text)
-    return _minor(m.group(1)) if m else None
+    return comma_minor(m.group(1)) if m else None
 
 
 def _source(desc: str) -> str | None:
@@ -96,11 +86,11 @@ def parse_pages(pages: list[tuple[str, list[list[list[str | None]]], list[bool]]
                 if not m:
                     warnings.append(f"{when}: не удалось прочитать сумму")
                     continue
-                amount = _minor(m.group(2)) * (-1 if m.group(1) == "-" else 1)
+                amount = comma_minor(m.group(2)) * (-1 if m.group(1) == "-" else 1)
                 if in_accrued or is_accrual(desc):
                     accrued += amount
                     continue
-                rows.append(classify(_date(when), amount, desc))
+                rows.append(classify(day(when), amount, desc))
     iban = IBAN_RE.search(text)
     mask = f"*{iban.group(1)[-4:]}" if iban else None
     currency = CURRENCY_RE.search(text)
@@ -108,7 +98,7 @@ def parse_pages(pages: list[tuple[str, list[list[list[str | None]]], list[bool]]
                          warnings=warnings, account_mask=mask, currency=currency.group(1) if currency else "KZT",
                          account_kind="savings", regular_topup=True)
     if m := PERIOD_RE.search(text):
-        st.period_from, st.period_to = _date(m.group(1)), _date(m.group(2))
+        st.period_from, st.period_to = day(m.group(1)), day(m.group(2))
     totals = {k: _total(text, label) for k, label in TOTALS.items()}
     st.opening_balance_minor, st.closing_balance_minor = totals["opening"], totals["closing"]
     if None in totals.values():
@@ -143,23 +133,18 @@ class OtbasyParser:
             "HCSKKZKA" in first_page_text and "Выписка по депозиту" in first_page_text)
 
     def parse(self, data: bytes) -> ParsedStatement:
-        import pdfplumber
-
         pages = []
-        try:
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                in_accrued = False  # the section goes on over the next pages
-                for page in pdf.pages:
-                    text = page.extract_text(x_tolerance=1.5) or ""
-                    found = page.find_tables({"text_x_tolerance": 1.5})
-                    title = page.search(ACCRUED_TITLE, regex=False)
-                    start = title[0]["top"] if title else None
-                    flags = [in_accrued or (start is not None and t.bbox[1] > start) for t in found]
-                    in_accrued = in_accrued or start is not None
-                    pages.append((text, [t.extract() for t in found], flags))
-                    page.close()
-        except Exception as e:  # pdfminer raises many different errors for broken files
-            raise ValueError("файл не читается как PDF") from e
+        with opened(data) as pdf:
+            in_accrued = False  # the section goes on over the next pages
+            for page in pdf.pages:
+                text = page.extract_text(x_tolerance=1.5) or ""
+                found = page.find_tables({"text_x_tolerance": 1.5})
+                title = page.search(ACCRUED_TITLE, regex=False)
+                start = title[0]["top"] if title else None
+                flags = [in_accrued or (start is not None and t.bbox[1] > start) for t in found]
+                in_accrued = in_accrued or start is not None
+                pages.append((text, [t.extract() for t in found], flags))
+                page.close()
         if not pages or not self.detects(pages[0][0]):
             raise ValueError("Это не выписка Отбасы банка")
         if "Выписка по депозиту" not in pages[0][0]:

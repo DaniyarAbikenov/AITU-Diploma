@@ -4,11 +4,11 @@ Page 1 is the header: period, account number, money available on both dates and 
 pages hold a ruled table: Дата и время | Тип операции | Детали | Сумма операции | Валюта операции | Сумма в валюте
 счета | Номер карты/счёта. Amounts use a dot and may have one decimal or none ("-7658.1", "+3000"). The time under a
 date may move to the next page. Rows are checked against the two balances."""
-import io
 import re
 from datetime import date
 
 from app.parsers.base import ParsedRow, ParsedStatement
+from app.parsers.pdf import LOOSE, TABLE, opened
 
 DATE_RE = re.compile(r"^(\d{2})\.(\d{2})\.(\d{4})\b")
 AMOUNT_RE = re.compile(r"^([+-])?(\d+)(?:[.,](\d{1,2}))?$")
@@ -94,19 +94,13 @@ class EurasianParser:
         return "eubank.kz" in first_page_text.lower() and "Выписка по сч" in first_page_text
 
     def parse(self, data: bytes) -> ParsedStatement:
-        import pdfplumber
-
-        try:
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                texts, tables = [], []
-                for i, page in enumerate(pdf.pages):
-                    if i == 0:
-                        texts.append(page.extract_text(x_tolerance=1.5) or "")
-                    tables.extend(page.extract_tables({"text_x_tolerance": 1.5}))
-                    page.close()
-        except Exception as e:  # pdfminer raises many different errors for broken files
-            raise ValueError("файл не читается как PDF") from e
-        text = "\n".join(texts)
+        with opened(data) as pdf:
+            text, tables = "", []
+            for i, page in enumerate(pdf.pages):
+                if i == 0:
+                    text = page.extract_text(**LOOSE) or ""
+                tables.extend(page.extract_tables(TABLE))
+                page.close()
         if not self.detects(text):
             raise ValueError("Это не выписка Евразийского банка по счёту")
         st = parse_tables(tables, text)

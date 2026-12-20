@@ -4,12 +4,12 @@ Header: "Лицевой счет" (IBAN), "Валюта счета", "Перио
 account repeats the balances in KZT). Table: № документа | дата и время | Дебет | Кредит | получатель/отправитель |
 ИИК | БИК | КНП | назначение платежа. Debit = money out, credit = money in; the currency is that of the account.
 The payment code (КНП) tells what the operation is, see `classify`. Rows are checked against both balances."""
-import io
 import re
 from datetime import date
 from decimal import Decimal
 
 from app.parsers.base import ParsedRow, ParsedStatement, find_mask
+from app.parsers.pdf import text_and_tables
 
 DATE_RE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
 AMOUNT_RE = re.compile(r"^(-)?([\d\s]+)(?:[,.](\d{2}))?$")
@@ -199,17 +199,7 @@ class KaspiBusinessParser:
                 and re.search(r"kz\d{2}722", flat) is not None)
 
     def parse(self, data: bytes) -> ParsedStatement:
-        import pdfplumber
-
-        try:
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                text = pdf.pages[0].extract_text(x_tolerance=1.5) or ""
-                tables = []
-                for page in pdf.pages:
-                    tables.extend(page.extract_tables({"text_x_tolerance": 1.5}))
-                    page.close()
-        except Exception as e:  # pdfminer raises many different errors for broken files
-            raise ValueError("файл не читается как PDF") from e
+        text, tables = text_and_tables(data)
         if not self.detects(text):
             raise ValueError("это не выписка Kaspi Pay")
         st = build(text, tables)

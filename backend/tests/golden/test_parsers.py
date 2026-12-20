@@ -22,6 +22,6 @@ def test_parser_result_is_unchanged(got, name):
 def test_every_parser_has_a_golden_file(got):
     from app.parsers import registry
 
-    known = {p.__name__ for p in registry.PARSERS.values()} | {"KaspiDebtParser", "ForteDepositParser"}
+    known = {p.__name__ for p in registry.DETECTION_ORDER}
     assert {r["parser"] for r in got.values()} == known
     assert set(got) == set(json.loads(parsers.FILE.read_text()))
