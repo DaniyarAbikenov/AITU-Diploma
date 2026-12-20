@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B. Приборы</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141517;--panel:#1d1f22;--line:#303338;--ink:#f1f1ec;--mute:#a2a49d;--lime:#c6f04d;--hot:#ff7a45}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Golos Text",sans-serif;font-variant-numeric:tabular-nums}
+.u{font-family:"Unbounded",sans-serif}
+.app{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:22px 16px}
+.brand{font:500 15px "Unbounded",sans-serif;margin-bottom:28px;display:flex;gap:9px;align-items:center}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--lime)}
+aside a{display:flex;gap:10px;align-items:center;color:var(--mute);text-decoration:none;padding:10px;border-radius:4px}
+aside a.on{color:var(--bg);background:var(--lime);font-weight:600}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+main{padding:28px 36px;max-width:1080px}
+.top{display:flex;justify-content:space-between;color:var(--mute)}
+.gauge{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:end;margin:22px 0 10px}
+.big{font:300 112px/.95 "Unbounded",sans-serif;letter-spacing:-.04em;white-space:nowrap}
+.unit{color:var(--mute);margin-top:12px;font-size:17px}
+.chance{justify-self:end;text-align:right}
+.chance b{font:300 46px "Unbounded",sans-serif;color:var(--lime);display:block}
+.tape{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+.ticks{display:flex;gap:3px;height:56px}
+.ticks i{flex:1;background:var(--lime);border-radius:1px}
+.ticks i.d{background:linear-gradient(var(--lime) 0 52%,transparent 52%),repeating-linear-gradient(0deg,var(--lime) 0 3px,transparent 3px 6px)}
+.ticks i.p{background:#3a3d42}
+.ticks i.pay{background:var(--hot)}
+.tlabels{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:8px}
+.legend{display:flex;gap:26px;margin-top:14px;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--lime)}
+.legend .n::before{background:repeating-linear-gradient(0deg,var(--lime) 0 2px,transparent 2px 4px)}
+.legend .p::before{background:#3a3d42}.legend .pay::before{background:var(--hot)}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:30px}
+section{background:var(--panel);border-radius:6px;padding:20px}
+h2{font:500 14px "Unbounded",sans-serif;margin-bottom:16px}
+.li{display:grid;grid-template-columns:54px 1fr auto;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.li span:first-child{color:var(--mute)}
+.in{color:var(--lime)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:108px;position:relative}
+.bars i{flex:1;background:#4a4e54}.bars i.o{background:var(--hot)}
+.bars u{position:absolute;left:0;right:0;bottom:66px;border-top:1px dashed var(--lime)}
+.days{display:flex;gap:8px;color:var(--mute);font-size:12px;margin-top:6px}.days span{flex:1;text-align:center}
+.g{margin-bottom:16px}.g div{display:flex;justify-content:space-between}
+.seg{height:8px;margin-top:8px;background:repeating-linear-gradient(90deg,#3a3d42 0 8px,transparent 8px 11px)}
+.seg b{display:block;height:8px;background:repeating-linear-gradient(90deg,var(--lime) 0 8px,transparent 8px 11px)}
+@media(max-width:800px){.app{grid-template-columns:1fr}aside{display:none}main{padding:20px}.gauge{grid-template-columns:1fr}.big{font-size:58px}.chance{justify-self:start;text-align:left}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg style="display:none">
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
+<symbol id="plan" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"/></symbol>
+<symbol id="ops" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></symbol>
+<symbol id="goal" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4 3 4H5"/></symbol>
+<symbol id="path" viewBox="0 0 24 24"><path d="M6 20c0-8 12-4 12-12M6 20h0M18 5h0"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="19" r="2"/></symbol>
+</svg>
+<div class="app">
+<aside>
+  <div class="brand"><i></i>Навигатор</div>
+  <a class="on" href="#"><svg><use href="#home"/></svg>Обзор</a>
+  <a href="#"><svg><use href="#plan"/></svg>План</a>
+  <a href="#"><svg><use href="#ops"/></svg>Операции</a>
+  <a href="#"><svg><use href="#goal"/></svg>Цели</a>
+  <a href="#"><svg><use href="#path"/></svg>Мой путь</a>
+</aside>
+<main>
+  <div class="top"><span>20 декабря, воскресенье</span><span>Данные от вчера</span></div>
+  <div class="gauge">
+    <div><div class="big">14 200</div><div class="unit">тенге в день, пять дней до зарплаты</div></div>
+    <div class="chance"><b>84%</b>шанс, что хватит</div>
+  </div>
+  <div class="tape">
+    <div class="ticks"><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="p"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="pay"></i></div>
+    <div class="tlabels"><span>10 декабря</span><span>сегодня</span><span>25 декабря, зарплата</span></div>
+    <div class="legend"><span>свободно 7 400 ₸</span><span class="n">на нужды 6 800 ₸</span><span class="p">прошло</span><span class="pay">выплата</span></div>
+  </div>
+  <div class="grid">
+    <section><h2>Впереди</h2>
+      <div class="li"><span>21.12</span><span>Связь</span><span>6 500 ₸</span></div>
+      <div class="li"><span>23.12</span><span>Аренда</span><span>110 000 ₸</span></div>
+      <div class="li"><span>24.12</span><span>Рассрочка</span><span>31 500 ₸</span></div>
+      <div class="li"><span>25.12</span><span class="in">Зарплата</span><span class="in">+420 000 ₸</span></div>
+    </section>
+    <section><h2>Неделя</h2>
+      <div class="bars"><i style="height:45px"></i><i style="height:58px"></i><i class="o" style="height:70px"></i><i style="height:40px"></i><i class="o" style="height:99px"></i><i class="o" style="height:83px"></i><i style="height:52px"></i><u></u></div>
+      <div class="days"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
+    </section>
+    <section><h2>Операции</h2>
+      <div class="li"><span>19.12</span><span>Magnum</span><span>−8 420 ₸</span></div>
+      <div class="li"><span>19.12</span><span>Yandex Go</span><span>−2 100 ₸</span></div>
+      <div class="li"><span>18.12</span><span>Подработка</span><span class="in">+35 000 ₸</span></div>
+    </section>
+    <section><h2>Цели</h2>
+      <div class="g"><div><span>Отпуск</span><span>420 000 из 900 000</span></div><div class="seg"><b style="width:47%"></b></div></div>
+      <div class="g"><div><span>Подушка</span><span>1,2 из 3 месяцев</span></div><div class="seg"><b style="width:40%"></b></div></div>
+    </section>
+  </div>
+</main>
+</div>
+</body>
+</html>

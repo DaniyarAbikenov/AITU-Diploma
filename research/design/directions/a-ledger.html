@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A. Выписка</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111;--mute:#555;--faint:#8a8a8a;--line:#111;--hair:#d9d9d9;--bg:#fff;--stamp:#b3261e;--in:#14604f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",sans-serif}
+.m{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+h1,h2,.serif{font-family:"Source Serif 4",serif}
+.page{max-width:1120px;margin:0 auto;padding:24px 32px 48px}
+header{display:flex;align-items:baseline;gap:28px;border-bottom:3px solid var(--line);padding-bottom:10px}
+.brand{font:600 22px "Source Serif 4",serif}
+nav{display:flex;gap:22px;margin-left:12px}
+nav a{color:var(--mute);text-decoration:none;padding:4px 0}
+nav a.on{color:var(--ink);font-weight:600;box-shadow:0 2px 0 var(--ink)}
+.date{margin-left:auto;color:var(--mute);font-size:13px}
+.hero{display:grid;grid-template-columns:1.35fr 1fr;border-bottom:1px solid var(--line)}
+.hero>div{padding:26px 0}
+.hero>div+div{border-left:1px solid var(--line);padding-left:32px}
+.kicker{font-size:13px;color:var(--mute)}
+.big{font:400 132px/1 "Source Serif 4",serif;letter-spacing:-.03em;margin:8px 0 4px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.big small{font-size:44px;color:var(--mute);margin-left:10px}
+.sub{font:400 20px "Source Serif 4",serif}
+.stamp{display:inline-block;margin-top:18px;border:2px solid var(--stamp);color:var(--stamp);padding:5px 12px;font:600 13px "IBM Plex Mono",monospace;transform:rotate(-2deg)}
+.row{display:flex;align-items:baseline;gap:8px;padding:5px 0}
+.row .d{flex:1;border-bottom:1.5px dotted #999;transform:translateY(-4px)}
+.row.sum{border-top:1px solid var(--ink);margin-top:6px;padding-top:9px;font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line)}
+.cols>section{padding:20px 24px}
+.cols>section:first-child{padding-left:0}
+.cols>section:last-child{padding-right:0}
+.cols>section+section{border-left:1px solid var(--hair)}
+h2{font-size:19px;font-weight:600;margin-bottom:12px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:110px;border-bottom:1px solid var(--ink);position:relative}
+.bars i{flex:1;background:var(--ink)}
+.bars i.over{background:repeating-linear-gradient(45deg,var(--stamp) 0 2px,transparent 2px 5px);border:1px solid var(--stamp);border-bottom:0}
+.limit{position:absolute;left:0;right:0;bottom:66px;border-top:1px dashed var(--stamp)}
+.days{display:flex;gap:10px;font-size:11px;color:var(--mute);margin-top:6px}
+.days span{flex:1;text-align:center}
+.goal{margin-bottom:14px}
+.ruler{height:10px;margin-top:6px;border:1px solid var(--ink);position:relative}
+.ruler b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+caption{text-align:left;font:600 19px "Source Serif 4",serif;padding-bottom:8px}
+th{text-align:left;font-weight:400;font-size:12px;color:var(--faint);border-bottom:1px solid var(--ink);padding:6px 0}
+td{border-bottom:1px solid var(--hair);padding:11px 0}
+td:last-child,th:last-child{text-align:right}
+.in{color:var(--in)}
+@media(max-width:800px){.hero,.cols{grid-template-columns:1fr}.hero>div+div{border-left:0;border-top:1px solid var(--line);padding-left:0}.cols>section{padding:18px 0}.cols>section+section{border-left:0;border-top:1px solid var(--hair)}.big{font-size:76px}.big small{font-size:28px}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+<header><span class="brand">Навигатор</span><nav><a class="on" href="#">Обзор</a><a href="#">План</a><a href="#">Операции</a><a href="#">Цели</a><a href="#">Мой путь</a></nav><span class="date m">воскресенье, 20.12.2026</span></header>
+<div class="hero">
+  <div>
+    <div class="kicker">Можно тратить в день до зарплаты 25 декабря</div>
+    <div class="big">14 200<small>₸</small></div>
+    <div class="sub">Пять дней. Из них 6 800 ₸ уйдёт на еду, транспорт и связь.</div>
+    <div class="stamp">ХВАТИТ С ШАНСОМ 84%</div>
+  </div>
+  <div>
+    <div class="kicker">Откуда это число</div>
+    <div class="m" style="margin-top:10px">
+      <div class="row"><span>На счетах</span><span class="d"></span><span>312 400</span></div>
+      <div class="row"><span>Аренда, связь, рассрочка</span><span class="d"></span><span>−148 000</span></div>
+      <div class="row"><span>Копилка на страховку</span><span class="d"></span><span>−20 000</span></div>
+      <div class="row"><span>Подушка, не трогаем</span><span class="d"></span><span>−73 400</span></div>
+      <div class="row sum"><span>Свободно на 5 дней</span><span class="d"></span><span>71 000</span></div>
+      <div class="row"><span>÷ 5 дней</span><span class="d"></span><span>14 200</span></div>
+    </div>
+  </div>
+</div>
+<div class="cols">
+  <section><h2>Неделя трат</h2>
+    <div class="bars"><i style="height:45px"></i><i style="height:58px"></i><i class="over" style="height:70px"></i><i style="height:40px"></i><i class="over" style="height:99px"></i><i class="over" style="height:83px"></i><i style="height:52px"></i><div class="limit"></div></div>
+    <div class="days m"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
+    <p class="kicker" style="margin-top:10px">Три дня из семи выше лимита.</p>
+  </section>
+  <section><h2>Ближайшее</h2><div class="m">
+    <div class="row"><span>21.12 Связь</span><span class="d"></span><span>6 500</span></div>
+    <div class="row"><span>23.12 Аренда</span><span class="d"></span><span>110 000</span></div>
+    <div class="row"><span>24.12 Рассрочка</span><span class="d"></span><span>31 500</span></div>
+    <div class="row in"><span>25.12 Зарплата</span><span class="d"></span><span>+420 000</span></div></div>
+  </section>
+  <section><h2>Цели</h2>
+    <div class="goal"><div class="row"><span>Отпуск</span><span class="d"></span><span class="m">47%</span></div><div class="ruler"><b style="width:47%"></b></div></div>
+    <div class="goal"><div class="row"><span>Подушка</span><span class="d"></span><span class="m">1,2 мес.</span></div><div class="ruler"><b style="width:40%"></b></div></div>
+  </section>
+</div>
+<table><caption>Последние операции</caption>
+<tr><th>Дата</th><th>Куда</th><th>Категория</th><th>Сумма, ₸</th></tr>
+<tr><td class="m">19.12</td><td>Magnum</td><td>Продукты</td><td class="m">−8 420</td></tr>
+<tr><td class="m">19.12</td><td>Yandex Go</td><td>Транспорт</td><td class="m">−2 100</td></tr>
+<tr><td class="m">18.12</td><td>Перевод от клиента</td><td>Подработка</td><td class="m in">+35 000</td></tr>
+</table>
+</div>
+</body>
+</html>
