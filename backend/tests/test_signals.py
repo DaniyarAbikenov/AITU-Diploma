@@ -513,11 +513,13 @@ def test_a011_money_on_a_deposit_not_tied_to_the_payment_it_may_be_for(we):
 
 
 def test_a020_rate_against_inflation(w):
-    from app.models import MacroSeries, SystemVariable
+    from app.models import MacroSeries, SystemVariable, SystemVariableVersion
     from app.services import sysvars
 
     # the rate and inflation are shared by all users: clear what other tests (and the demo seed) left
-    w.db.query(SystemVariable).filter(SystemVariable.key.like("rate.%")).delete()
+    ids = [i for (i,) in w.db.query(SystemVariable.id).filter(SystemVariable.key.like("rate.%"))]
+    w.db.query(SystemVariableVersion).filter(SystemVariableVersion.variable_id.in_(ids)).delete()  # SQLite reuses the ids
+    w.db.query(SystemVariable).filter(SystemVariable.id.in_(ids)).delete()
     w.db.query(MacroSeries).filter_by(code="cpi").delete()
     assert w.sig("A020").ready is False  # no rate, no inflation
     sysvars.put(w.db, "rate.decisions", [{"on": "2026-09-01", "rate": 16.5}], None, category="other", title_ru="t")

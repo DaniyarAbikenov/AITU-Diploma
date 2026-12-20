@@ -11,6 +11,7 @@ import { useFeature } from "@/lib/features";
 import { formatPercent } from "@/lib/format";
 import { formatDay, formatMonth } from "@/lib/navigator-live";
 import { money } from "../model";
+import { NumberRef } from "../explain/NumberRef";
 import { DayButton } from "../screens/DayButton";
 import { useOpenDay } from "../screens/day-context";
 import { Panel } from "../shared";
@@ -127,6 +128,11 @@ function Balance() {
                   formatPercent(d.quality.baselineWape30),
                   formatPercent(d.quality.intervalCoverage["30"]),
                 )}
+              </p>
+            )}
+            {d.macro && (
+              <p className="nav-small">
+                <NumberRef id="forecast_macro">{ru.forecastMacro.inForecast}</NumberRef>
               </p>
             )}
             <EstimateNote asOf={d.as_of} />

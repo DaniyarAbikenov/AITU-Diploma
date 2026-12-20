@@ -18,7 +18,7 @@ from app.domain import safe_to_spend as sts_svc
 from app.domain.months import add_months, month_key
 from app.models import Obligation, SystemVariable
 from app.services import accounts as acc_svc
-from app.services import analytics, basis, fx, sysvars
+from app.services import analytics, basis, city_level, fx, sysvars
 from app.services import plan_money as pm
 
 NEED_CATEGORIES = {"food", "transport"}
@@ -44,6 +44,7 @@ VARIABLES: dict[str, tuple[float, str, str | None, float, float]] = {
     "limit.alpha": (0.1, "Дневной лимит: доля вариантов будущего, в которых денег может не хватить", None, 0.01, 0.5),
     "limit.fx_daily_sd": (0.006, "Дневной лимит: колебание курса за день (допущение)", None, 0, 0.1),
     "limit.fx_vol_auto": (0, "Дневной лимит: колебание курса по официальным курсам (0 — допущение, 1 — оценка по данным)", None, 0, 1),
+    "limit.city_prices": (0, "Дневной лимит: прожиточный минимум с поправкой на цены продуктов в городе (0 — нет, 1 — да)", None, 0, 1),
     "income.grace_days": (3, "Дневной лимит: сколько ждать выплату после срока", "дн.", 0, 30),
     "fx.buffer": (0.03, "Дневной лимит: запас на курс для платежей в валюте", None, 0, 1),
 }
@@ -99,6 +100,8 @@ class Needs:
     per_day: Fraction  # minor units; for `stated` the day's own amount is read from the snapshot
     days: int = 0  # days with data behind the history
     dependents: int = 0  # people counted on top of the user: only with the minimum, the history already has them
+    city: object | None = None  # services/city_level.CityLevel of a minimum-based figure; applied only when switched on
+    city_applied: bool = False
 
 
 def everyday_refs(s) -> set[str]:
@@ -130,7 +133,12 @@ def needs(s) -> Needs:
     days = len(covered)
     if days < ENOUGH_DAYS:
         n = s.user.dependents or 0
-        return Needs("minimum", minimum * (1 + n * Fraction(str(cfg["limit.dependent_share"]))), days, n)
+        here = city_level.level(s.db, s.user.city, s.as_of)
+        on = bool(cfg.get("limit.city_prices")) and here is not None
+        per_day = minimum * (1 + n * Fraction(str(cfg["limit.dependent_share"])))
+        if on:
+            per_day *= Fraction(str(round(here.level, 4)))
+        return Needs("minimum", per_day, days, n, here, on)
     total = sum(by_day.values())
     floor = minimum * Fraction(str(cfg["limit.floor_pm_share"]))
     return Needs("history", max(Fraction(total, days), floor), days)
