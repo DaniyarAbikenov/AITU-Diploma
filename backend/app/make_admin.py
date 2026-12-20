@@ -11,8 +11,8 @@ import sys
 
 from sqlalchemy import select
 
-from app.core.db import Base, SessionLocal, engine
-from app.core.migrate import add_missing_columns
+from app.core.db import SessionLocal, engine
+from app.core.migrate import prepare_schema
 from app.models import User
 from app.services.admin_bootstrap import AdminSetupError, ensure_admin
 
@@ -26,8 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     email = (args.email or args.email_opt or "").strip().lower()
     if not email:
         ap.error("an email is required")
-    Base.metadata.create_all(engine)
-    add_missing_columns(engine)
+    prepare_schema(engine)
     with SessionLocal() as db:
         password = None
         if db.scalar(select(User.id).where(User.email == email)) is None:

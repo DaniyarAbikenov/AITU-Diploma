@@ -195,7 +195,7 @@ def test_one_list_of_income_types():
     assert analytics.INCOME_KINDS == api_income
     app_dir = Path(analytics.__file__).resolve().parents[1]
     copies = [str(p.relative_to(app_dir)) for p in app_dir.rglob("*.py")
-              if p.name not in ("operation_types.py", "schemas.py")
+              if p.name != "operation_types.py" and p.parent.name != "schemas"
               and re.search(r"[\[({][^\])}]*\"income_salary\"", p.read_text(encoding="utf-8"))]
     assert copies == []
 

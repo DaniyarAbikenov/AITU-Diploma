@@ -1,0 +1,102 @@
+"""People, their sessions, attempt counters and access given to observers."""
+from datetime import date, datetime
+
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    true,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.db import Base
+from app.models.base import utcnow
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    city: Mapped[str] = mapped_column(String(80), default="Алматы")
+    currency: Mapped[str] = mapped_column(String(3), default="KZT")
+    password_hash: Mapped[str] = mapped_column(String(255))
+    # Personal plan. NULL means "not provided yet" and is never treated as zero (FR-04, FR-25).
+    timezone: Mapped[str] = mapped_column(String(40), default="Asia/Almaty", server_default="Asia/Almaty")
+    planned_income_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    essential_expenses_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # a typed value is an override when the automatic one existed at that moment, otherwise only a fallback
+    essential_override: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    essential_set_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    planned_income_override: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    planned_income_set_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    work_hours_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # people the user supports; the daily limit reads it only while there is no spending history (services/limit_inputs)
+    dependents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    index_payments: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # forecast: payments (not loans) grow by official inflation
+    index_income: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # forecast: incomes grow by official inflation
+    # smart insights: opt-in of sensitive entries and thresholds (null = defaults of the knowledge base addendum)
+    insight_settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # the spending strategy the user picked on the limit screen: save | normal | max; NULL = not picked (SoT-015)
+    spend_strategy: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # the notification centre (services/notifications.py): ids of the notifications the person has read; an id
+    # carries what it says (a payment and its month, an insight's fingerprint), so a changed fact is unread again
+    notifications_read: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
+    role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # set for an administrator created from the environment: the password was set by whoever deployed, the person is asked to change it
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # consent to personal data processing: when and to which text version (NULL = not given yet)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # to 5 minutes
+    # profile: contact phone, interface language and a small avatar (data URL, checked on save)
+    phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    language: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # "My path": the companion character can be hidden (the path itself and the XP stay)
+    companion_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # the guided tour of the interface: when it was finished or skipped (NULL = not shown yet)
+    tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # the person's category choices help others as anonymous hints (services/merchant_hints.py); off takes them back
+    share_category_votes: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+
+
+class AuthSession(Base):
+    """A signed-in session: a token works only while its row is here and not revoked."""
+    __tablename__ = "auth_sessions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    device: Mapped[str | None] = mapped_column(String(120), nullable=True)  # short "Browser · system" label for the list of sessions
+    # set when an administrator works in this person's account: the id of that administrator
+    impersonator_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class RateCounter(Base):
+    __tablename__ = "rate_counters"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    hits: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AccountShare(Base):
+    """An observer may read one account of its owner. Revoked by deleting the row."""
+    __tablename__ = "account_shares"
+    __table_args__ = (UniqueConstraint("account_id", "observer_id", name="uq_account_share"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    observer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -17,11 +17,10 @@ def main(argv: list[str]) -> int:
         print("ok" if r["ok"] else json.dumps(r["errors"][:20], ensure_ascii=False, indent=1), f"({r['total']} records)")
         return 0 if r["ok"] else 1
     if cmd == "load":
-        from app.core.db import Base, SessionLocal, engine
-        from app.core.migrate import add_missing_columns
+        from app.core.db import SessionLocal, engine
+        from app.core.migrate import prepare_schema
 
-        Base.metadata.create_all(engine)
-        add_missing_columns(engine)
+        prepare_schema(engine)
         with SessionLocal() as db:
             r = loader.load_catalog(db)
         print(json.dumps({k: v for k, v in r.items() if k != "errors"} | {"errors": r["errors"][:20]}, ensure_ascii=False))

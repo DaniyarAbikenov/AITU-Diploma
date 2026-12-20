@@ -1,0 +1,96 @@
+"""Goals and contributions."""
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.core.inputs import MAX_MONEY, IsoDate, Month
+from app.schemas.common import InModel
+
+
+class GoalIn(InModel):
+    name: str = Field(min_length=1, max_length=200)
+    target: float = Field(gt=0, le=MAX_MONEY)
+    saved: float = Field(ge=0, le=MAX_MONEY, default=0)
+    monthly: float = Field(ge=0, le=MAX_MONEY, default=0)
+    deadline: Month
+    accountId: str | None = Field(default=None, max_length=20)  # where the money lies: saved = its balance
+    why: str | None = Field(default=None, max_length=140)  # «зачем эта цель», personal, empty = not given
+    isReserve: bool = False  # «это моя подушка»: the account stays in the calm reserve
+
+
+class GoalPatch(InModel):
+    """Only the fields sent change. `accountId: null` unlinks the goal from its account."""
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    target: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+    monthly: float | None = Field(default=None, ge=0, le=MAX_MONEY)
+    deadline: Month | None = None
+    accountId: str | None = Field(default=None, max_length=20)
+    why: str | None = Field(default=None, max_length=140)  # null or "" clears it
+    isReserve: bool | None = None
+
+
+class GoalProjectionOut(BaseModel):
+    """From services/goals.outlook only (SoT-013): nothing here is computed in the router or on the screen."""
+    goalId: str
+    etaMonth: str | None  # month the target is reached at the pace; null: the pace is 0, no date is made up
+    requiredMonthly: int | float  # a month to reach the target by the deadline, rounded up to 1 000 ₸
+    onTrack: bool
+    pace: Literal["actual", "planned"] = "planned"  # actual: average of the last full months; planned: monthly plan
+    paceMonthly: int | float = 0
+    actualMonthly: int | float | None = None  # null: less than one full month of history
+    actualMonths: int = 0
+    plannedMonthly: int | float = 0
+    monthsLeft: int = 0
+    left: int | float = 0
+    reached: bool = False
+
+
+class GoalContributionIn(InModel):
+    """Money the user has already set aside: no operation is booked and no balance changes."""
+    amount: float = Field(gt=0, le=MAX_MONEY)
+    date: IsoDate
+    note: str | None = Field(default=None, max_length=200)
+
+
+class TxGoalIn(InModel):
+    goalId: str | None = Field(max_length=20)  # null takes the operation out of its goal
+
+
+class GoalContributionOut(BaseModel):
+    id: str
+    date: str
+    amount: int | float  # tenge counted in the goal now (0 for a cancelled transfer)
+    transactionId: str | None = None
+    fromAccountId: str | None = None
+    toAccountId: str | None = None
+    note: str | None = None
+
+
+class GoalFundOut(BaseModel):
+    """The sinking fund side of a goal (services/sinking.py)."""
+    due: str  # the payment's date
+    status: Literal["saving", "last_month", "overdue", "funded"]
+    contribution: int | float  # to put aside this month
+    monthsLeft: int
+
+
+class GoalOut(BaseModel):
+    id: str
+    name: str
+    target: int | float
+    saved: int | float
+    monthly: int | float
+    deadline: str
+    projection: GoalProjectionOut
+    contributions: list[GoalContributionOut] = []  # newest first
+    savedThisMonth: int | float = 0  # by contributions dated in the current month; a linked goal: net inflow to its account
+    linked: bool = False  # saved is the balance of the account below, contributions are not added
+    accountId: str | None = None
+    accountName: str | None = None
+    accountKind: str | None = None
+    accountCurrency: str | None = None
+    accountBalanceAsOf: str | None = None  # date of the balance; null for a linked goal: the balance is unknown
+    why: str | None = None  # the user's own words, personal
+    plannedId: str | None = None  # a sinking fund of this yearly mandatory payment: target and month follow it
+    fund: GoalFundOut | None = None
+    isReserve: bool = False

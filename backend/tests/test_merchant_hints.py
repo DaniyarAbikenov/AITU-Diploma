@@ -365,7 +365,7 @@ def test_only_the_owner_writes_the_registry():
 
     root = pathlib.Path(__file__).resolve().parents[1] / "app"
     for p in root.rglob("*.py"):
-        if p.name in ("merchant_hints.py", "models.py"):
+        if p.name == "merchant_hints.py" or p.parent.name == "models":
             continue
         text = p.read_text(encoding="utf-8")
         assert "MerchantRegistry" not in text, p

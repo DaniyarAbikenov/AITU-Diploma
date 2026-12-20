@@ -916,6 +916,65 @@
     "title": "AlertOut",
     "type": "object"
    },
+   "AllocationDecisionIn": {
+    "properties": {
+     "action": {
+      "enum": [
+       "confirm",
+       "skip",
+       "done"
+      ],
+      "title": "Action",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "title": "AllocationDecisionIn",
+    "type": "object"
+   },
+   "AllocationRuleIn": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "tax",
+       "reserve",
+       "goals"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "percent",
+       "fixed"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 1000000000.0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "kind",
+     "mode",
+     "value"
+    ],
+    "title": "AllocationRuleIn",
+    "type": "object"
+   },
    "AssetIn": {
     "properties": {
      "debt": {
@@ -3051,6 +3110,119 @@
      "topCategories"
     ],
     "title": "DashboardSummaryOut",
+    "type": "object"
+   },
+   "DecisionIn": {
+    "properties": {
+     "amount": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 1000000000000.0,
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "maxLength": 1000,
+      "title": "Date",
+      "type": "string"
+     },
+     "direction": {
+      "default": "expense",
+      "enum": [
+       "expense",
+       "income"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "enabled": {
+      "default": true,
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "loanId": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "pattern": "^[0-9]{1,15}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Loanid"
+     },
+     "mode": {
+      "default": "term",
+      "enum": [
+       "term",
+       "payment"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "maximum": 360.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Months"
+     },
+     "name": {
+      "default": "",
+      "maxLength": 80,
+      "title": "Name",
+      "type": "string"
+     },
+     "rate": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 100000.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rate"
+     },
+     "type": {
+      "enum": [
+       "purchase",
+       "once",
+       "monthly",
+       "prepay",
+       "exchange"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Until"
+     }
+    },
+    "required": [
+     "type",
+     "amount",
+     "date"
+    ],
+    "title": "DecisionIn",
     "type": "object"
    },
    "Delta": {
@@ -11127,6 +11299,44 @@
     "title": "RollbackIn",
     "type": "object"
    },
+   "RuleIn": {
+    "properties": {
+     "expression": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expression"
+     },
+     "kind": {
+      "enum": [
+       "per_day",
+       "percent_income",
+       "percent_of",
+       "fixed_plus",
+       "formula"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "params": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Params",
+      "type": "object"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "RuleIn",
+    "type": "object"
+   },
    "RuleInfoOut": {
     "description": "How the amount is computed and what it is this month and the next ones (null = not computed, never 0).",
     "properties": {
@@ -12926,6 +13136,38 @@
     "title": "SubcategoryOut",
     "type": "object"
    },
+   "SubscriptionDecisionIn": {
+    "properties": {
+     "decision": {
+      "anyOf": [
+       {
+        "enum": [
+         "keep",
+         "cancel",
+         "not"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision"
+     },
+     "key": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "decision"
+    ],
+    "title": "SubscriptionDecisionIn",
+    "type": "object"
+   },
    "SummaryFixesOut": {
     "properties": {
      "dailyCap": {
@@ -14197,7 +14439,7 @@
     "properties": {
      "decisions": {
       "items": {
-       "$ref": "#/components/schemas/app__schemas__DecisionIn"
+       "$ref": "#/components/schemas/DecisionIn"
       },
       "maxItems": 10,
       "title": "Decisions",
@@ -14306,248 +14548,6 @@
      "people"
     ],
     "title": "ChoiceOut",
-    "type": "object"
-   },
-   "app__routers__money_plan__DecisionIn": {
-    "properties": {
-     "action": {
-      "enum": [
-       "confirm",
-       "skip",
-       "done"
-      ],
-      "title": "Action",
-      "type": "string"
-     }
-    },
-    "required": [
-     "action"
-    ],
-    "title": "DecisionIn",
-    "type": "object"
-   },
-   "app__routers__money_plan__RuleIn": {
-    "properties": {
-     "kind": {
-      "enum": [
-       "tax",
-       "reserve",
-       "goals"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "mode": {
-      "enum": [
-       "percent",
-       "fixed"
-      ],
-      "title": "Mode",
-      "type": "string"
-     },
-     "name": {
-      "maxLength": 80,
-      "minLength": 1,
-      "title": "Name",
-      "type": "string"
-     },
-     "value": {
-      "exclusiveMinimum": 0.0,
-      "maximum": 1000000000.0,
-      "title": "Value",
-      "type": "number"
-     }
-    },
-    "required": [
-     "name",
-     "kind",
-     "mode",
-     "value"
-    ],
-    "title": "RuleIn",
-    "type": "object"
-   },
-   "app__routers__savings_start__DecisionIn": {
-    "properties": {
-     "decision": {
-      "anyOf": [
-       {
-        "enum": [
-         "keep",
-         "cancel",
-         "not"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Decision"
-     },
-     "key": {
-      "maxLength": 120,
-      "minLength": 1,
-      "title": "Key",
-      "type": "string"
-     }
-    },
-    "required": [
-     "key",
-     "decision"
-    ],
-    "title": "DecisionIn",
-    "type": "object"
-   },
-   "app__schemas__DecisionIn": {
-    "properties": {
-     "amount": {
-      "exclusiveMinimum": 0.0,
-      "maximum": 1000000000000.0,
-      "title": "Amount",
-      "type": "number"
-     },
-     "date": {
-      "maxLength": 1000,
-      "title": "Date",
-      "type": "string"
-     },
-     "direction": {
-      "default": "expense",
-      "enum": [
-       "expense",
-       "income"
-      ],
-      "title": "Direction",
-      "type": "string"
-     },
-     "enabled": {
-      "default": true,
-      "title": "Enabled",
-      "type": "boolean"
-     },
-     "loanId": {
-      "anyOf": [
-       {
-        "maxLength": 1000,
-        "pattern": "^[0-9]{1,15}$",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Loanid"
-     },
-     "mode": {
-      "default": "term",
-      "enum": [
-       "term",
-       "payment"
-      ],
-      "title": "Mode",
-      "type": "string"
-     },
-     "months": {
-      "anyOf": [
-       {
-        "maximum": 360.0,
-        "minimum": 1.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Months"
-     },
-     "name": {
-      "default": "",
-      "maxLength": 80,
-      "title": "Name",
-      "type": "string"
-     },
-     "rate": {
-      "anyOf": [
-       {
-        "exclusiveMinimum": 0.0,
-        "maximum": 100000.0,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Rate"
-     },
-     "type": {
-      "enum": [
-       "purchase",
-       "once",
-       "monthly",
-       "prepay",
-       "exchange"
-      ],
-      "title": "Type",
-      "type": "string"
-     },
-     "until": {
-      "anyOf": [
-       {
-        "maxLength": 1000,
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Until"
-     }
-    },
-    "required": [
-     "type",
-     "amount",
-     "date"
-    ],
-    "title": "DecisionIn",
-    "type": "object"
-   },
-   "app__schemas__RuleIn": {
-    "properties": {
-     "expression": {
-      "anyOf": [
-       {
-        "maxLength": 300,
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expression"
-     },
-     "kind": {
-      "enum": [
-       "per_day",
-       "percent_income",
-       "percent_of",
-       "fixed_plus",
-       "formula"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "params": {
-      "additionalProperties": true,
-      "default": {},
-      "title": "Params",
-      "type": "object"
-     }
-    },
-    "required": [
-     "kind"
-    ],
-    "title": "RuleIn",
     "type": "object"
    }
   }
@@ -17734,7 +17734,7 @@
       "application/json": {
        "schema": {
         "items": {
-         "$ref": "#/components/schemas/app__routers__money_plan__RuleIn"
+         "$ref": "#/components/schemas/AllocationRuleIn"
         },
         "title": "Body",
         "type": "array"
@@ -21976,7 +21976,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/app__routers__money_plan__DecisionIn"
+        "$ref": "#/components/schemas/AllocationDecisionIn"
        }
       }
      },
@@ -28374,7 +28374,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/app__schemas__RuleIn"
+        "$ref": "#/components/schemas/RuleIn"
        }
       }
      },
@@ -29199,7 +29199,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/app__routers__savings_start__DecisionIn"
+        "$ref": "#/components/schemas/SubscriptionDecisionIn"
        }
       }
      },

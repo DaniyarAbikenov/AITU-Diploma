@@ -1,7 +1,7 @@
-"""Additive schema upgrade for databases created before a column existed.
+"""Additive schema upgrade for databases created before a column or an index existed.
 
 There is no Alembic yet (docs/decisions.md): `create_all` creates missing tables but never alters existing ones.
-This adds missing nullable or server-defaulted columns so an existing database (with real user data) keeps
+This adds missing nullable or server-defaulted columns and plain indexes so an existing database (with real user data) keeps
 working after an upgrade. It never drops, renames or rewrites anything."""
 import logging
 
@@ -11,6 +11,35 @@ from sqlalchemy.engine import Engine
 from app.core.db import Base
 
 log = logging.getLogger(__name__)
+
+
+def prepare_schema(engine: Engine) -> None:
+    """Brings any database, new or old, to the shape of the models. Safe to run at every start."""
+    Base.metadata.create_all(engine)
+    add_missing_columns(engine)
+    add_missing_indexes(engine)
+
+
+def add_missing_indexes(engine: Engine) -> list[str]:
+    """Indexes the models have and an existing table does not. Unique ones are only reported: on real data they may meet
+    duplicates, and then the start would fail. Returns the names created."""
+    insp = inspect(engine)
+    created: list[str] = []
+    for table in Base.metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            continue
+        have = {i["name"] for i in insp.get_indexes(table.name)}
+        for index in sorted(table.indexes, key=lambda i: i.name):
+            if index.name in have:
+                continue
+            if index.unique:
+                log.warning("Unique index %s is missing: create it by hand", index.name)
+                continue
+            index.create(engine, checkfirst=True)
+            created.append(index.name)
+    if created:
+        log.info("Created indexes: %s", ", ".join(created))
+    return created
 
 
 def add_missing_columns(engine: Engine) -> list[str]:

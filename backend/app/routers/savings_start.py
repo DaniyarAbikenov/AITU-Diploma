@@ -29,7 +29,7 @@ class TargetIn(InModel):
     limit: float = Field(gt=0, le=1e9)
 
 
-class DecisionIn(InModel):
+class SubscriptionDecisionIn(InModel):
     key: str = Key
     decision: Literal["keep", "cancel", "not"] | None
 
@@ -89,7 +89,7 @@ def untarget(spend_target_id: PathId, user: User = Depends(current_user), db: Se
 
 
 @router.put("/subscription")
-def subscription(body: DecisionIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+def subscription(body: SubscriptionDecisionIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     svc.decide(db, user, body.key, body.decision)
     return {"xp": svc.settle(db, user)}
 

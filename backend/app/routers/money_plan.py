@@ -26,7 +26,7 @@ class StrategyIn(InModel):
     strategy: Literal["save", "normal", "max"] | None
 
 
-class RuleIn(InModel):
+class AllocationRuleIn(InModel):
     name: str = Field(min_length=1, max_length=80)
     kind: Literal["tax", "reserve", "goals"]
     mode: Literal["percent", "fixed"]
@@ -95,7 +95,7 @@ def rules(u: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @router.put("/allocation-rules")
-def put_rules(body: list[RuleIn], u: User = Depends(current_user), db: Session = Depends(get_db)):
+def put_rules(body: list[AllocationRuleIn], u: User = Depends(current_user), db: Session = Depends(get_db)):
     return allocations.replace_rules(db, u, [r.model_dump() for r in body])
 
 
@@ -105,12 +105,12 @@ def proposals(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return allocations.proposals(db, u)
 
 
-class DecisionIn(InModel):
+class AllocationDecisionIn(InModel):
     action: Literal["confirm", "skip", "done"]
 
 
 @router.post("/income-allocations/{tx_id}", response_model=Ok)
-def decide(tx_id: PathId, body: DecisionIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def decide(tx_id: PathId, body: AllocationDecisionIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """confirm: protect the proposed sums; skip: no split; done: the user has moved the money, protection ends."""
     allocations.decide(db, u, tx_id, body.action)
     return Ok()
