@@ -1,0 +1,333 @@
+/* ---- profile: the security block is a section of its own */
+.navigator .nav-security {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 2px solid var(--nv-ink);
+}
+
+/* ---- operations: the paired leg of a transfer and the filter that was set from a link */
+.navigator .nv-op-cell {
+  min-width: 0;
+}
+.navigator .nv-op-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--nv-ok-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.navigator .nv-op-pair:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.navigator .nv-ops li.nv-marked .nv-op {
+  background: var(--nv-ok-soft);
+  box-shadow: inset 4px 0 0 var(--nv-progress);
+}
+.navigator .nv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--nv-hero-line);
+  border-radius: 30px;
+  background: var(--nv-hero-paper);
+  color: var(--nv-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.navigator .nv-chip button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- profile: four sections, account actions, avatar */
+.navigator .nav-profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.navigator .nav-profile-tabs button[aria-selected="true"] {
+  background: var(--nv-deep);
+  border-color: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.navigator #profile-panel .nav-security {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.navigator .nav-account-actions {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.navigator .nav-account-actions button.nav-secondary,
+.navigator .nav-account-actions button.nav-primary {
+  padding: 7px 11px !important;
+  font-size: 13px !important;
+  gap: 6px;
+}
+.navigator .nav-account-balance {
+  margin: 4px 0 0;
+}
+.navigator .nav-avatar {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--nv-line);
+}
+.navigator .nav-avatar-initials {
+  display: grid;
+  place-items: center;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Icon-only buttons of the accounts page: the description lives in a tooltip (hover, keyboard focus, long press). */
+.navigator .nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.navigator .nav-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  border-radius: 8px;
+  border: 1px solid var(--nv-line);
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.navigator .nav-icon-btn:hover:not([aria-disabled="true"]) {
+  background: var(--nv-inset);
+}
+.navigator .nav-icon-btn:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.navigator .nav-icon-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.navigator .nav-icon-btn[aria-expanded="true"],
+.navigator .nav-icon-btn[aria-pressed="true"] {
+  background: var(--nv-soft);
+  border-color: var(--nv-control);
+}
+.navigator .nav-icon-primary {
+  background: var(--nv-deep);
+  border-color: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.navigator .nav-icon-primary:hover:not([aria-disabled="true"]) {
+  background: var(--nv-deep-hover);
+}
+.navigator .nav-icon-danger {
+  color: var(--nv-risk-ink);
+  border-color: var(--nv-risk-line);
+  background: var(--nv-risk-soft);
+}
+.navigator .nav-icon-danger:hover:not([aria-disabled="true"]) {
+  background: var(--nv-surface);
+}
+.navigator .nav-icon-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(240px, 72vw);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--nv-rail);
+  color: var(--nv-rail-ink);
+  box-shadow: 0 6px 20px var(--nv-shadow);
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 500;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.navigator .nav-icon-wrap[data-align="end"] .nav-icon-tip {
+  left: auto;
+  right: 0;
+}
+.navigator .nav-icon-wrap:hover .nav-icon-tip,
+.navigator .nav-icon-wrap:focus-within .nav-icon-tip,
+.navigator .nav-icon-wrap.is-shown .nav-icon-tip {
+  opacity: 1;
+  visibility: visible;
+}
+@media (pointer: coarse) {
+  .navigator .nav-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  /* on a touch screen a tap leaves "hover" behind: only a long press (or focus) shows the hint */
+  .navigator .nav-icon-wrap:hover:not(:focus-within):not(.is-shown) .nav-icon-tip {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.navigator .nav-account-actions {
+  align-items: center;
+}
+/* payment rows: the hint hangs off the whole action strip, so it never runs past the card edge */
+.navigator .nav-live-row .nav-actions {
+  position: relative;
+  gap: 8px;
+}
+.navigator .nav-live-row .nav-actions .nav-icon-wrap {
+  position: static;
+}
+.navigator .nav-live-row .nav-actions .nav-icon-tip,
+.navigator .nav-live-row .nav-actions .nav-icon-wrap[data-align="end"] .nav-icon-tip {
+  left: auto;
+  right: 0;
+}
+@media (max-width: 650px) {
+  .navigator .nav-live-row .nav-actions {
+    flex: 1 1 100%;
+  }
+  .navigator .nav-live-row .nav-actions .nav-icon-tip,
+  .navigator .nav-live-row .nav-actions .nav-icon-wrap[data-align="end"] .nav-icon-tip {
+    left: 0;
+    right: auto;
+    max-width: min(260px, 100%);
+  }
+}
+.navigator .nav-orphans {
+  border-top: 1px solid var(--nv-line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.navigator .nav-delete-choices {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.navigator .nav-delete-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: start;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--nv-soft);
+}
+.navigator .nav-delete-choice label {
+  cursor: pointer;
+}
+.navigator .nav-delete-choice[data-on="true"] {
+  border-color: var(--nv-deep);
+  background: var(--nv-ok-soft);
+}
+.navigator .nav-delete-choice.is-danger[data-on="true"] {
+  border-color: var(--nv-risk-line);
+  background: var(--nv-risk-soft);
+}
+.navigator .nav-delete-choice input[type="radio"] {
+  margin-top: 4px;
+}
+.navigator .nav-delete-choice .nav-small,
+.navigator .nav-delete-choice .nav-error,
+.navigator .nav-delete-choice .nav-field {
+  grid-column: 2;
+  margin: 0;
+}
+
+/* rows with an action strip: the strip sits on the same line as the title, the details run below it */
+.navigator .nav-row-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  align-items: start;
+}
+.navigator .nav-row-split > * {
+  grid-column: 1 / -1;
+}
+.navigator .nav-row-split > :first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+.navigator .nav-row-split > strong {
+  grid-column: 2;
+  grid-row: 1;
+}
+.navigator .nav-row-split > .nav-actions {
+  grid-column: 3;
+  grid-row: 1;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.navigator .nav-row-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.navigator .nav-row-fields .nav-field {
+  flex: 1 1 160px;
+}
+/* operations history: a window with its own scroll, filters stay in view */
+.navigator.nav-history {
+  max-width: min(860px, calc(100vw - 30px)) !important;
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+}
+.navigator .nav-history-list {
+  min-height: 0;
+  max-height: min(62vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 12px;
+}
+@media (max-width: 650px) {
+  .navigator .nav-history-list {
+    max-height: 56vh;
+  }
+}
+
+/* read-only fields look inert: muted ground and text, no pointer */
+.navigator input[readonly],
+.navigator textarea[readonly],
+.navigator select[disabled],
+.navigator input:disabled:not([type="checkbox"], [type="radio"]) {
+  background: var(--nv-inset);
+  color: var(--nv-graphite);
+  border-color: var(--nv-line);
+  cursor: default;
+}

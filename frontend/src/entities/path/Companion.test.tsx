@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import { readFileSync } from "node:fs";
+import { readCss } from "@/test/read-css";
 import { Companion } from "./Companion";
 import { reactionForSync } from "@/features/path-sync";
 import type { PathSync } from "@/shared/api/types";
@@ -26,7 +26,7 @@ describe("Companion", () => {
   it("moves only when asked to, and the stylesheet stills it under reduced motion", () => {
     expect(svg({}).getAttribute("class")).not.toContain("alive");
     expect(svg({ animated: true }).getAttribute("class")).toContain("alive");
-    const css = readFileSync("src/shared/styles/screens.css", "utf8");
+    const css = readCss("src/shared/styles/screens.css");
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.navigator \.nv-companion\.alive/);
   });
 });

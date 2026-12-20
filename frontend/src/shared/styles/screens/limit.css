@@ -1,0 +1,237 @@
+/* Shared screens of both modes: overview, plan, operations. */
+
+/* ---- the answer: daily limit and the dated way ahead */
+.navigator .nv-hero {
+  container-type: inline-size;
+  margin-bottom: 20px;
+  padding: 26px 30px 20px;
+  border-radius: 20px;
+  background: var(--nv-hero);
+  color: var(--nv-hero-ink);
+}
+.navigator .nv-hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.navigator .nv-hero h2 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.navigator .nv-hero .nav-pill.warn {
+  background: var(--nv-surface);
+  color: var(--nv-warn-ink);
+}
+.navigator .nv-hero-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-hero-amount strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.navigator .nv-hero-amount span {
+  font-size: 19px;
+  font-weight: 600;
+}
+.navigator .nv-hero-period {
+  font-size: 16px;
+  font-weight: 700;
+}
+.navigator .nv-hero-period span {
+  display: inline-block;
+}
+.navigator .nv-hero-alert {
+  max-width: 65ch;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--nv-surface);
+  color: var(--nv-risk-ink);
+  font-weight: 600;
+}
+.navigator .nv-hero-status {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  max-width: 65ch;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.navigator .nv-hero-status strong {
+  font-size: 16px;
+}
+.navigator .nv-hero-status button {
+  margin-top: 4px;
+}
+.navigator .nv-hero-note {
+  display: grid;
+  gap: 6px;
+  max-width: 65ch;
+  margin-top: 6px;
+  color: var(--nv-hero-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.navigator .nv-hero .nav-note,
+.navigator .nv-hero-state .nav-note {
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+}
+.navigator .nv-hero-state {
+  margin-top: 12px;
+}
+
+.navigator .nv-stops {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-stops li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 30px 16px 0 0;
+  overflow-wrap: anywhere;
+}
+.navigator .nv-stops li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--nv-deep);
+  border-radius: 50%;
+  background: var(--nv-hero-paper);
+}
+.navigator .nv-stops li.today::before {
+  background: var(--nv-deep);
+}
+.navigator .nv-stops li.next::before {
+  background: var(--nv-amber);
+}
+.navigator .nv-stops li.salary::before {
+  border-radius: 4px;
+  transform: rotate(45deg) scale(0.82);
+}
+.navigator .nv-stops li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 5px;
+  left: 25px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--nv-hero-line);
+}
+.navigator .nv-stops .when {
+  color: var(--nv-hero-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.navigator .nv-stops .when b {
+  color: var(--nv-hero-ink);
+}
+.navigator .nv-stops .what {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.navigator .nv-stops button.what {
+  min-height: 44px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.navigator .nv-stops strong {
+  margin-top: auto;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.navigator .nv-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  margin-top: 14px;
+  color: var(--nv-hero-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-hero-link {
+  min-height: 44px;
+  color: var(--nv-hero-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.navigator .nv-hero :focus-visible {
+  outline: 2px solid var(--nv-deep);
+  outline-offset: 2px;
+}
+
+@container (max-width: 640px) {
+  .navigator .nv-stops {
+    grid-auto-flow: row;
+    margin-top: 16px;
+  }
+  .navigator .nv-stops li {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    padding: 0 0 12px 32px;
+  }
+  .navigator .nv-stops li:last-child {
+    padding-bottom: 0;
+  }
+  .navigator .nv-stops li::before {
+    top: 2px;
+  }
+  .navigator .nv-stops li:not(:last-child)::after {
+    top: 26px;
+    right: auto;
+    bottom: 0;
+    left: 8px;
+    width: 4px;
+    height: auto;
+  }
+  .navigator .nv-stops .when {
+    flex-basis: 100%;
+  }
+  .navigator .nv-stops .what {
+    flex: 1 1 8em;
+    min-width: 0;
+  }
+  .navigator .nv-stops strong {
+    margin: 0 0 0 auto;
+    font-size: 16px;
+  }
+}

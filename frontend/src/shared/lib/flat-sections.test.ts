@@ -1,13 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readCss } from "@/test/read-css";
 import { describe, expect, it } from "vitest";
 
 /** Rules of one selector, exactly as written, from every stylesheet of the navigator. */
 function rules(selector: string) {
   return ["navigator", "screens", "shell"].flatMap((name) => {
-    const css = readFileSync(`src/shared/styles/${name}.css`, "utf8").replace(
-      /\/\*[\s\S]*?\*\//g,
-      "",
-    );
+    const css = readCss(`src/shared/styles/${name}.css`).replace(/\/\*[\s\S]*?\*\//g, "");
     return [...css.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)]
       .filter((m) => m[1].split(",").some((s) => s.trim() === selector))
       .map((m) => m[2]);

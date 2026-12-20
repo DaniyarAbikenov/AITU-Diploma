@@ -1,0 +1,130 @@
+/* ---- public pages (landing, sign-in, registration, onboarding) in the Navigator style */
+.nav-public {
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 16px 48px;
+}
+.nav-public-top {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nav-public-card {
+  width: 100%;
+  max-width: 460px;
+  margin-top: 48px;
+}
+.nav-public-wide {
+  width: 100%;
+  max-width: 760px;
+  margin-top: 36px;
+}
+.nav-public .nav-panel h1 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  margin-bottom: 8px;
+}
+.nav-landing {
+  width: 100%;
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 32px;
+  align-items: center;
+  margin-top: 56px;
+}
+.nav-landing h1 {
+  font-size: 44px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -1.6px;
+  color: var(--nv-ink);
+  margin-bottom: 18px !important;
+}
+.nav-landing p {
+  font-size: 16px;
+  color: var(--nv-muted);
+}
+.nav-features {
+  width: 100%;
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 48px;
+}
+.nav-steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  flex-wrap: wrap;
+}
+.nav-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--nv-muted);
+}
+.nav-steps li.active {
+  color: var(--nv-ok-ink);
+  font-weight: 700;
+}
+.nav-steps li span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--nv-control);
+  font-size: 12px;
+}
+.nav-steps li.active span,
+.nav-steps li.done span {
+  background: var(--nv-progress);
+  border-color: var(--nv-progress);
+  color: var(--nv-on-deep);
+}
+.nav-dropzone {
+  border: 2px dashed var(--nv-control);
+  border-radius: 12px;
+  padding: 28px 16px;
+  text-align: center;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  margin: 12px 0;
+}
+.nav-dropzone.drag {
+  border-color: var(--nv-progress);
+  background: var(--nv-ok-soft);
+}
+.nav-field-error {
+  color: var(--nv-risk-ink);
+  font-size: 12px;
+}
+@media (max-width: 860px) {
+  .nav-landing,
+  .nav-features {
+    grid-template-columns: 1fr;
+  }
+  .nav-landing h1 {
+    font-size: 32px;
+  }
+}
+
+.nav-basis {
+  margin-top: 20px;
+}
+/* Break between the end date and the day count, not inside either. */
+/* The mark on the line and the line to the following stop. */
+@container (max-width: 640px) {
+  /* A long name keeps a readable column; the amount moves to its own line instead. */
+}

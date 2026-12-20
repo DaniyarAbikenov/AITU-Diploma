@@ -1,0 +1,317 @@
+/* ---- blocks, rows, columns */
+.navigator .nv-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  margin-bottom: 32px;
+}
+.navigator .nv-stack {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  min-width: 0;
+}
+.navigator .nv-stack > .nav-panel {
+  margin: 0;
+}
+/* A block is a section like .nav-panel: no frame and no card; inside it there are only rows and dividers. */
+.navigator .nv-block {
+  min-width: 0;
+  margin-bottom: 32px;
+}
+.navigator .nv-stack > .nv-block,
+.navigator .nv-columns > .nv-block {
+  margin: 0;
+}
+.navigator .nv-block h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.navigator .nv-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+/* notices keep their tint: they are a message, not a section */
+.navigator .nv-block.check,
+.navigator .nv-block.warn {
+  padding: 16px;
+  border-radius: 14px;
+}
+.navigator .nv-block.check {
+  background: var(--nv-ok-soft);
+}
+.navigator .nv-block.warn {
+  background: var(--nv-risk-soft);
+}
+.navigator .nv-block.check p,
+.navigator .nv-block.warn p {
+  margin: 6px 0 14px;
+}
+.navigator .nv-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  color: var(--nv-deep);
+  font-size: 14px;
+  font-weight: 600;
+}
+.navigator .nv-hint {
+  margin-top: 6px;
+  color: var(--nv-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.navigator .nv-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-rows > li {
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nv-rows > li:first-child {
+  border-top: 0;
+}
+.navigator .nv-goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-goal strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.navigator .nv-goal .nav-progress {
+  margin-top: 8px;
+}
+.navigator .nv-end {
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+}
+.navigator .nv-end small {
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.navigator .nv-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+}
+.navigator .nv-step > div:first-child {
+  grid-column: 1 / -1;
+}
+.navigator .nv-step > .nv-companion + div {
+  grid-column: 2;
+}
+.navigator .nv-step p {
+  color: var(--nv-muted);
+  font-size: 14px;
+}
+.navigator .nv-step > button {
+  grid-column: 1 / -1;
+  min-height: 44px;
+}
+.navigator .nv-indicator {
+  padding: 12px 0;
+}
+.navigator .nv-indicator-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.navigator .nv-indicator-line strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.navigator .nv-indicator details summary {
+  min-height: 36px;
+  padding-top: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.navigator .nv-big {
+  margin-top: 4px;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- dense lists: the large date once per day */
+.navigator .nv-ops,
+.navigator .nv-dates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-ops li.first:not(:first-child) {
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nv-ops:not(.nv-undated) li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+}
+.navigator .nv-ops .nv-date {
+  padding: 6px 0;
+}
+.navigator .nv-op {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  text-align: left;
+}
+.navigator .nv-dates li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  text-align: left;
+}
+.navigator button.nv-op:hover {
+  background: var(--nv-ground);
+}
+.navigator .nv-date {
+  display: grid;
+  align-self: start;
+  justify-items: start;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-date b {
+  font-size: 24px;
+  font-weight: 700;
+}
+.navigator .nv-date small {
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.navigator .nv-op-name {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.navigator .nv-op-name strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.navigator .nv-op-name small {
+  color: var(--nv-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.navigator .nv-amount {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.navigator .nv-amount.positive {
+  color: var(--nv-ok-ink);
+}
+.navigator .nv-dates li {
+  padding: 10px 12px;
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nv-dates li:first-child {
+  border-top: 0;
+}
+.navigator .nv-dates li.next {
+  border-top-color: transparent;
+  border-radius: 12px;
+  background: var(--nv-amber);
+  color: var(--nv-amber-ink);
+}
+.navigator .nv-dates li.next small {
+  color: var(--nv-amber-ink);
+}
+
+/* ---- a date that opens its day, and the dialog of that day */
+.navigator .nv-day {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.navigator .nv-day:not(.nv-date) {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.navigator .nv-day:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.navigator .nv-day.nv-date {
+  align-content: start;
+}
+.navigator .nv-day.nv-date small {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.nav-calendar > div {
+  position: relative;
+}
+/* the whole cell of the calendar is the target */
+.navigator .nav-calendar .nv-day {
+  text-decoration: none;
+}
+.navigator .nav-calendar .nv-day::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.nav-calendar > div:has(.nv-day):hover {
+  border-color: var(--nv-muted);
+}
+.nv-day-dialog .nv-month-nav {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+.nv-day-dialog .nv-month-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.nv-day-dialog h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.nv-day-totals {
+  display: flex;
+  gap: 24px;
+  margin: 8px 0;
+}
+.nv-day-totals dt {
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.nv-day-totals dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
