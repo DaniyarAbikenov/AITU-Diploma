@@ -34,6 +34,25 @@ def next_monthly(start: date, day: int) -> date:
     raise AssertionError("unreachable")
 
 
+MATCH_DAYS = 10  # without a range of days: an operation further from the date is not that payout
+
+
+def payout_window(d: date, day_from: int | None) -> tuple[date, date]:
+    """The days an operation may be the payout of `d`: the range the user gave (it ends on `d`), else 10 days around."""
+    if not day_from:
+        return d - timedelta(days=MATCH_DAYS), d + timedelta(days=MATCH_DAYS)
+    start = monthly_date(d.year, d.month, day_from)
+    if start > d:
+        before = d.replace(day=1) - timedelta(days=1)
+        start = monthly_date(before.year, before.month, day_from)
+    return start, d
+
+
+def deadline(due: date, pay_until: int | None) -> date:
+    """The last day the payment of `due` may be made: the next `pay_until` after it."""
+    return next_monthly(due + timedelta(days=1), pay_until) if pay_until else due
+
+
 @dataclass
 class Payment:
     due: date

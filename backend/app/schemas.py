@@ -1012,6 +1012,7 @@ class ObligationOut(BaseModel):
     kind: ObligationKind
     amount: int | float
     dayOfMonth: int
+    payUntil: int | None = None
     endsAt: str | None = None
     startsAt: str | None = None
     baseAmount: int | float = 0  # applies before the first change of `amountHistory`
@@ -1050,6 +1051,7 @@ class ObligationIn(InModel):
     kind: ObligationKind
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
+    payUntil: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
     startsAt: Month | None = None
     category: str | None = None
@@ -1071,6 +1073,7 @@ class ObligationPatch(InModel):
     kind: ObligationKind | None = None
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
+    payUntil: int | None = Field(default=None, ge=1, le=31)
     endsAt: Month | None = None
     startsAt: Month | None = None
     category: str | None = None
@@ -1326,6 +1329,7 @@ class IncomeSourceOut(BaseModel):
     name: str
     amount: int | float
     dayOfMonth: int
+    dayFrom: int | None = None
     confirmed: bool
     rejected: bool = False
     detected: bool = False  # found in a statement (a proposal to confirm); false = the user entered it
@@ -1357,6 +1361,7 @@ class IncomeSourceIn(InModel):
     name: str = Field(min_length=1, max_length=200)
     amount: float = Field(gt=0, le=1e12)
     dayOfMonth: int = Field(ge=1, le=31)
+    dayFrom: int | None = Field(default=None, ge=1, le=31)  # arrives from this day to `dayOfMonth`
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind = "salary"
@@ -1370,6 +1375,7 @@ class IncomeSourcePatch(InModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     amount: float | None = Field(default=None, gt=0, le=1e12)
     dayOfMonth: int | None = Field(default=None, ge=1, le=31)
+    dayFrom: int | None = Field(default=None, ge=1, le=31)
     amountMin: float | None = Field(default=None, gt=0, le=1e12)
     amountMax: float | None = Field(default=None, gt=0, le=1e12)
     kind: IncomeKind | None = None

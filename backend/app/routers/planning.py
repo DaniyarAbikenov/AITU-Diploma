@@ -118,7 +118,7 @@ def ob_out(o: Obligation, db: Session | None = None, u: User | None = None,
     out = ObligationOut(id=str(o.id), name=o.name, kind=o.kind, amount=to_major(o.amount_minor_in(month)),
                          stepAmount=to_major(o.step_minor_in(month)), season=o.season,
                          monthly=_monthly(o, month, o.amount_minor_in) if o.varies else None,
-                         baseAmount=to_major(o.amount_minor), startsAt=o.starts_at, dayOfMonth=o.day_of_month,
+                         baseAmount=to_major(o.amount_minor), startsAt=o.starts_at, dayOfMonth=o.day_of_month, payUntil=o.pay_until,
                          amountHistory=[{"from": a.valid_from, "amount": to_major(a.amount_minor)}
                                         for a in sorted(o.amounts, key=lambda a: a.valid_from)],
                          endsAt=o.ends_at, confirmed=o.confirmed, rejected=o.rejected, detected=o.detected, categoryId=o.category_id,
@@ -279,7 +279,7 @@ def add_obligation(body: ObligationIn, u: User = Depends(current_user), db: Sess
     season = _season(body.kind, body.season)
     fx.require_rate(db, body.currency)
     o = Obligation(season=season, user_id=u.id, name=body.name.strip(), kind=body.kind, amount_minor=to_minor(body.amount), currency=body.currency,
-                   day_of_month=body.dayOfMonth, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
+                   day_of_month=body.dayOfMonth, pay_until=body.payUntil, ends_at=body.endsAt, starts_at=body.startsAt, confirmed=True, category_id=body.category,
                    debt_left_minor=None if body.debtLeft is None else to_minor(body.debtLeft),
                    debt_left_on=None if body.debtLeft is None else _debt_day(u, body.debtLeftOn),
                    principal_minor=None if body.principal is None else to_minor(body.principal),
@@ -320,6 +320,8 @@ def update_obligation(ob_id: PathId, body: ObligationPatch, u: User = Depends(cu
         o.amount_estimated = False  # the user has looked at the amount
     if body.dayOfMonth is not None:
         o.day_of_month = body.dayOfMonth
+    if "payUntil" in sent:
+        o.pay_until = body.payUntil  # the same day as `day_of_month`: until that day of the next month
     if "endsAt" in sent:
         o.ends_at = body.endsAt
     if "startsAt" in sent:
@@ -750,8 +752,13 @@ def delete_savings_mask(mask_id: PathId, u: User = Depends(current_user), db: Se
 
 
 # ---- income
+def _other_day(day: int | None, main: int) -> int | None:
+    """A second day of a range: the same as the main one says nothing."""
+    return None if day == main else day
+
+
 def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -> IncomeSourceOut:
-    out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month,
+    out = IncomeSourceOut(id=str(i.id), name=i.name, amount=to_major(i.amount_minor), dayOfMonth=i.day_of_month, dayFrom=i.day_from,
                           confirmed=i.confirmed, rejected=i.rejected, detected=i.detected, kind=i.kind or "salary",
                           currency=i.currency or "KZT", startsAt=i.starts_at, endsAt=i.ends_at, season=i.season,
                           rate=1 if db is None else fx.factor(db, i.currency or "KZT") or 0,
@@ -788,6 +795,7 @@ def add_income(body: IncomeSourceIn, u: User = Depends(current_user), db: Sessio
     """A payout the user enters (for example the second salary payment of the month). Confirmed by definition."""
     fx.require_rate(db, body.currency)
     i = IncomeSource(user_id=u.id, name=body.name.strip(), amount_minor=to_minor(body.amount), day_of_month=body.dayOfMonth, currency=body.currency,
+                     day_from=_other_day(body.dayFrom, body.dayOfMonth),
                      amount_min_minor=None if body.amountMin is None else to_minor(body.amountMin),
                      amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True,
                      kind=body.kind)
@@ -809,6 +817,8 @@ def update_income(inc_id: PathId, body: IncomeSourcePatch, u: User = Depends(cur
         i.amount_minor = to_minor(body.amount)
     if body.dayOfMonth is not None:
         i.day_of_month = body.dayOfMonth
+    if "dayFrom" in sent or body.dayOfMonth is not None:
+        i.day_from = _other_day(body.dayFrom if "dayFrom" in sent else i.day_from, i.day_of_month)
     if body.kind:
         i.kind = body.kind
     if body.currency:

@@ -723,6 +723,7 @@ function ObligationDialogBody({
         amount: items.length ? items.reduce((a, i) => a + i.amount, 0) : Number(f.get("amount")),
         subItems: items,
         dayOfMonth: Number(f.get("day")),
+        payUntil: num(f.get("payUntil")),
         currency,
         startsAt: str(f.get("startsAt")) || null,
         endsAt: str(f.get("endsAt")) || null,
@@ -875,6 +876,11 @@ function ObligationDialogBody({
                 defaultValue={current?.dayOfMonth ?? ""}
               />
             </label>
+            <label className="nav-field">
+              {p.payUntil}
+              <NumberInput name="payUntil" min={1} max={31} defaultValue={current?.payUntil ?? ""} />
+            </label>
+            <p className="nav-small">{p.payUntilHint}</p>
             <label className="nav-field">
               {ru.obChange.startsAt}
               <MonthInput

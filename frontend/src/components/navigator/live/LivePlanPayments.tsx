@@ -119,6 +119,7 @@ export function IncomeDialog({
             const v: IncomeIn = {
               name: String(f.get("name")).trim(),
               dayOfMonth: Number(f.get("day")),
+              dayFrom: num(f.get("dayFrom")),
               amount: Number(f.get("amount")),
               amountMin: num(f.get("min")),
               amountMax: num(f.get("max")),
@@ -185,6 +186,11 @@ export function IncomeDialog({
               onChange={(e) => change({ day: Number(e.target.value) })}
             />
           </label>
+          <label className="nav-field">
+            {t.incomeDayFrom}
+            <NumberInput name="dayFrom" min={1} max={31} defaultValue={current?.dayFrom ?? ""} />
+          </label>
+          <p className="nav-small">{t.incomeDayFromHint}</p>
           <label className="nav-field">
             {amountLabel(t.incomeAmount, currency)}
             <MoneyInput

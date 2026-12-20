@@ -201,10 +201,11 @@ class Snapshot:
     def settled_payouts(self) -> frozenset[date]:
         """Payout dates after today whose money the user has already linked an operation to (it came early): the
         limit's horizon and the plan run to the payout after them, and the money is not counted twice."""
-        from app.services import income_links
+        from app.services import income_links, money_plan
 
-        return frozenset(r.link.period for r in income_links.receipts(self.db, self.user)
-                         if r.link.period > self.as_of and r.income.confirmed)
+        linked = frozenset(r.link.period for r in income_links.receipts(self.db, self.user)
+                           if r.link.period > self.as_of and r.income.confirmed)
+        return linked | money_plan.arrived_early(self)
 
     @cached_property
     def planned(self) -> list[PlannedPayment]:

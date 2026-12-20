@@ -13,7 +13,18 @@ import { confirmed, useWrite } from "./hooks";
 const t = ru.receipts;
 const PAGE = 20,
   MAX = 100,
-  FAR_DAYS = 7; // an operation further from the payout date is probably another payout
+  FAR_DAYS = 10; // without a range of days: an operation further from the date is probably another payout
+
+/** The days an operation may be the payout of `period` (as the server matches, sts.payout_window). */
+export function payoutWindow(period: string, dayFrom?: number | null): [string, string] {
+  if (!period) return ["", ""];
+  if (!dayFrom) return [addDays(period, -FAR_DAYS), addDays(period, FAR_DAYS)];
+  const [y, m, d] = period.split("-").map(Number) as [number, number, number];
+  const month = dayFrom > d ? m - 1 : m;
+  const length = new Date(Date.UTC(y, month, 0)).getUTCDate();
+  const first = new Date(Date.UTC(y, month - 1, Math.min(dayFrom, length)));
+  return [first.toISOString().slice(0, 10), period];
+}
 
 /** Income operations that already happened: pick the one that is this payout. Nothing new is booked. */
 export function PickReceipt({
@@ -36,6 +47,11 @@ export function PickReceipt({
     }, 300);
     return () => clearTimeout(timer);
   }, [search]);
+  const sources = useQuery(q.income);
+  const [first, last] = payoutWindow(
+    period ?? "",
+    sources.data?.find((x) => x.id === incomeId)?.dayFrom,
+  );
   const list = useQuery(q.receiptCandidates(incomeId, query, limit));
   const pick = useWrite(
     ({ tx, linked }: { tx: string; linked: boolean }) =>
@@ -79,8 +95,7 @@ export function PickReceipt({
                     onClick={async () =>
                       (x.linked ||
                         !period ||
-                        (x.date >= addDays(period, -FAR_DAYS) &&
-                          x.date <= addDays(period, FAR_DAYS)) ||
+                        (x.date >= first && x.date <= last) ||
                         (await confirmed(t.farDate(formatDay(x.date), formatDay(period))))) &&
                       pick.mutate(
                         { tx: x.transactionId, linked: !!x.linked },
