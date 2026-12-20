@@ -509,7 +509,9 @@ COPIES = [
 
 def test_the_working_screens_keep_no_copy_of_the_servers_figures():
     found = []
-    for f in [*(FRONT_SRC / "components" / "navigator" / "live").rglob("*.ts*"), FRONT_SRC / "lib" / "navigator-live.ts"]:
+    screens = [f for layer in ("app/navigator", "pages", "widgets", "features", "entities", "shared/model", "shared/ui") for f in (FRONT_SRC / layer).rglob("*.ts*")]
+    assert len(screens) > 50, "the screens have moved: point this check at them"
+    for f in [*screens, FRONT_SRC / "shared" / "lib" / "navigator-live.ts"]:
         if ".test." in f.name:
             continue
         text = f.read_text(encoding="utf-8")

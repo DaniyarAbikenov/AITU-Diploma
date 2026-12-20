@@ -153,9 +153,11 @@ def test_no_second_goal_formula_outside_the_owner():
             if any(p.search(row) for p in patterns):
                 hits.append(f"{f.relative_to(root)}:{n}: {row.strip()}")
     assert hits == []
-    front = Path(__file__).resolve().parents[2] / "frontend" / "src" / "components" / "navigator" / "live"
+    front = Path(__file__).resolve().parents[2] / "frontend" / "src"
     if front.exists():  # the live screens show projection fields, they do not divide by the monthly amount
-        for f in front.glob("*Goal*.tsx"):
+        screens = [f for layer in ("pages", "widgets", "features", "entities") for f in (front / layer).rglob("*Goal*.tsx")]
+        assert screens, "the goal screens have moved: point this check at them"
+        for f in screens:
             assert not re.search(r"/\s*g\.monthly|Math\.ceil\([^)]*monthly", f.read_text(encoding="utf-8")), f.name
 
 
