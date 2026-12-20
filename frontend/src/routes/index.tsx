@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileText, LineChart, ShieldCheck } from "lucide-react";
-import { PublicFrame } from "@/components/navigator/PublicFrame";
-import { ru } from "@/i18n/ru";
-import { useSession } from "@/lib/auth";
-import { demoEnabled } from "@/lib/env";
-import { formatMoney } from "@/lib/format";
-import { initialNavigator, navMetrics } from "@/lib/navigator";
+import { PublicFrame } from "@/widgets/shell";
+import { ru } from "@/shared/i18n/ru";
+import { useSession } from "@/shared/lib/auth";
+import { demoEnabled } from "@/shared/lib/env";
+import { formatMoney } from "@/shared/lib/format";
+import { initialNavigator, navMetrics } from "@/shared/lib/navigator";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -43,7 +43,7 @@ function Landing() {
           <p className="nav-eyebrow">{t.landingEyebrow}</p>
           <h1>{t.landingTitle}</h1>
           <p>{t.landingText}</p>
-          <div className="nav-actions" style={{ marginTop: 28 }}>
+          <div className="nav-actions nv-landing-actions">
             <Link to={session ? "/navigator" : "/register"} className="nav-primary">
               {session ? ru.brand.app : t.register}
             </Link>

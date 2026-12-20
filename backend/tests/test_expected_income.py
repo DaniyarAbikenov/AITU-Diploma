@@ -1,12 +1,12 @@
-"""Income that is not confirmed counts with a discount; confirmed income counts in full (engine/income_model.py)."""
+"""Income that is not confirmed counts with a discount; confirmed income counts in full (domain/income_model.py)."""
 from datetime import date
 
 import numpy as np
 
-from app.engine import income_model as im
-from app.engine import montecarlo as mc
-from app.engine.montecarlo import Shocks
-from app.services.ledger import Context, Inc
+from app.domain import income_model as im
+from app.domain import montecarlo as mc
+from app.domain.context import Context, Inc
+from app.domain.montecarlo import Shocks
 from tests.test_stress import account, asset, get, post  # noqa: F401
 
 

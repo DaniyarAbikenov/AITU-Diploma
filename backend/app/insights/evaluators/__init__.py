@@ -8,6 +8,7 @@ from app.insights.evaluators import (  # noqa: F401
     earmark,
     goal_steps,
     goals_events,
+    macro,
     plan,
     transactions,
 )

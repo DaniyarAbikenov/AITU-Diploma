@@ -1,4 +1,4 @@
-"""Cash flow: K021–K030 (R021–R030). The daily path is the server Safe-to-Spend (services/safe_to_spend.py)."""
+"""Cash flow: K021–K030 (R021–R030). The daily path is the server Safe-to-Spend (domain/safe_to_spend.py)."""
 from datetime import timedelta
 
 from app.insights.signals import Signal, money, needs, not_ready, signal, tenge

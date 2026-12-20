@@ -10,15 +10,15 @@ from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.money import to_major
 from app.core.security import current_user
-from app.engine import forecast as fc
-from app.engine import montecarlo as mc
+from app.deps import gate
+from app.domain import forecast as fc
+from app.domain import montecarlo as mc
 from app.models import User
-from app.routers.finance import ctx_for
-from app.routers.money_plan import money_plan
 from app.schemas import AssistantAnswerOut, AssistantAskIn, AssistantOut, AssistantQuestionOut
 from app.services import assistant as svc
 from app.services import categories, challenge, decisions, subcategories
-from app.services.features import gate
+from app.services.ledger import context_for
+from app.services.plan_view import money_plan
 
 router = APIRouter(tags=["assistant"], dependencies=[Depends(gate("assistant"))])
 money, day = svc.money, svc.day
@@ -45,7 +45,7 @@ def _limit(db: Session, u: User) -> str:
 
 
 def _gap(db: Session, u: User) -> str:
-    ctx = ctx_for(db, u)
+    ctx = context_for(db, u)
     paths = mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx))
     m = decisions.metrics(ctx, paths)
     chance = f"Шанс хоть раз уйти в минус за 90 дней {round(m['pShortfall'] * 100)}%."

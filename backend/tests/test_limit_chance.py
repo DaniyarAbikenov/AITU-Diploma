@@ -6,12 +6,12 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
-from app.engine import montecarlo as mc
-from app.engine.income_model import Payout
+from app.domain import montecarlo as mc
+from app.domain.context import Context
+from app.domain.income_model import Payout
 from app.insights.snapshot import Snapshot
 from app.models import FxRate, Obligation
 from app.services import limit_chance, sysvars
-from app.services.ledger import Context
 from tests.conftest import API
 from tests.test_limit_modes import D, op, person, plan, salary  # noqa: F401
 

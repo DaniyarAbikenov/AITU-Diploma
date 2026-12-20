@@ -1,8 +1,8 @@
 import { createRouter } from "@tanstack/react-router";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { NONCE_HEADER } from "./lib/csp";
-import { createQueryClient } from "./lib/query-client";
+import { NONCE_HEADER } from "@/shared/lib/csp";
+import { createQueryClient } from "@/shared/lib/query-client";
 import { routeTree } from "./routeTree.gen";
 import { z } from "zod";
 

@@ -1,0 +1,177 @@
+/* ---- modes (FR-01) and working-mode blocks */
+.nav-mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--nv-line);
+  border-radius: 8px;
+  padding: 2px;
+  background: var(--nv-inset);
+}
+.nav-mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--nv-muted);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.nav-mode-switch button.active {
+  background: var(--nv-surface);
+  color: var(--nv-ok-ink);
+  box-shadow: 0 1px 2px var(--nv-shadow);
+}
+.nav-note {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--nv-inset);
+  color: var(--nv-muted);
+  margin: 10px 0;
+}
+.nav-note p {
+  margin: 0 0 6px;
+}
+.nav-note button {
+  margin-top: 4px;
+}
+/* one contract of a debt certificate: its fields go one under another, never in a row like the text of a note */
+.nav-contract {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--nv-line);
+  overflow-wrap: anywhere;
+}
+.nav-contract > p {
+  margin: 0;
+}
+.nav-contract .nav-field .nav-small {
+  font-weight: 400;
+}
+.nav-terms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(max-content, 1.6fr);
+  gap: 6px;
+}
+.nav-terms button {
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid var(--nv-control);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font: inherit;
+  font-weight: 400;
+}
+.nav-terms button.active {
+  border-color: var(--nv-progress);
+  background: var(--nv-ok-soft);
+  font-weight: 700;
+}
+.nav-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--nv-inset);
+  color: var(--nv-muted);
+}
+/* the shared registry's hint in the review queue: «Чаще всего: …» + accept / «Не то» */
+.nav-hint-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+}
+.nav-hint-chip .nav-pill {
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: help;
+}
+.nav-pill.warn {
+  background: var(--nv-warn-soft);
+  color: var(--nv-warn-ink);
+}
+.nav-pill.ok {
+  background: var(--nv-ok-soft);
+  color: var(--nv-ok-ink);
+}
+.nav-pill.off {
+  background: var(--nv-risk-soft);
+  color: var(--nv-risk-ink);
+}
+.nav-live-list {
+  display: grid;
+  gap: 10px;
+}
+.nav-live-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--nv-line);
+  flex-wrap: wrap;
+}
+.nav-live-row:last-child {
+  border-bottom: 0;
+}
+.nav-live-row > div:first-child {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.nav-live-row .nav-actions button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.nav-checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+.nav-checkbox input {
+  width: auto;
+  margin-top: 4px;
+}
+.nav-calendar .pending-event b {
+  opacity: 0.6;
+}
+@media (max-width: 760px) {
+  .nav-mode-switch button {
+    padding: 4px 7px;
+  }
+  .nav-mode-switch button svg {
+    display: none;
+  }
+}
+/* long panel actions wrap under the title on narrow screens instead of widening the page */
+.nav-panel-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.nav-panel-heading > button,
+.nav-panel-heading > .nav-actions {
+  max-width: 100%;
+}
+.nav-panel-heading > button {
+  white-space: normal;
+  text-align: left;
+}
+@media (max-width: 760px) {
+  .nav-panel-heading > button.nav-primary {
+    width: 100%;
+    justify-content: center;
+  }
+}

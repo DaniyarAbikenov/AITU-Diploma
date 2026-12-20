@@ -1,11 +1,11 @@
-"""General level + personal correction (engine/hierarchy.py): off until fitted, and the weight follows the history."""
+"""General level + personal correction (domain/hierarchy.py): off until fitted, and the weight follows the history."""
 from datetime import date, timedelta
 
 import numpy as np
 
-from app.engine import hierarchy as hi
-from app.engine import spend_models as sm
-from app.services.ledger import Tx
+from app.domain import hierarchy as hi
+from app.domain import spend_models as sm
+from app.domain.context import Tx
 
 
 def _series(days: int, spend: float, income: float | None):

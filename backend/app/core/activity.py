@@ -18,8 +18,8 @@ SILENT = {"move_to_cookie", "match_preview", "preview", "run_scenario", "run", "
 LOG_FAILURES = {"import_statement": "import_failed", "preview_import": "import_failed"}
 ID_PARAMS = ("_id", "pid", "month")
 # two routers use the same function name for different things
-NAMES = {("app.routers.data", "delete_account"): "delete_bank_account",
-         ("app.routers.data", "delete_rule"): "delete_merchant_rule",
+NAMES = {("app.routers.accounts", "delete_account"): "delete_bank_account",
+         ("app.routers.categories", "delete_rule"): "delete_merchant_rule",
          ("app.routers.rules", "delete_rule"): "delete_amount_rule"}
 OWN_JOURNAL = ("app.routers.admin", "app.routers.admin_ops", "app.routers.features", "app.routers.hidden")
 

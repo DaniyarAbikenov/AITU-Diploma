@@ -9,4 +9,5 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
 ignore = ["E501", "B008"]  # long Russian UI strings
+per-file-ignores = { "tests/*" = ["F811"] }  # a fixture imported from another test is redefined by the argument
 # API field names mirror the frontend contract (camelCase), so naming rules are not enforced on schemas.

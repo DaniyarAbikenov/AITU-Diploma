@@ -26,12 +26,11 @@ from sqlalchemy import select
 from app.core import calclog
 from app.core.errors import ApiError
 from app.core.money import to_major
+from app.domain import safe_to_spend as sts_svc
 from app.insights.snapshot import Snapshot
 from app.models import SystemVariable
-from app.services import limit_inputs
+from app.services import limit_inputs, sysvars
 from app.services import plan_money as pm
-from app.services import safe_to_spend as sts_svc
-from app.services import sysvars
 
 SMALL_VAR, DEEP_VAR = "radar.small_pct", "radar.deep_pct"
 SMALL_PCT, DEEP_PCT = 10, 50
@@ -159,7 +158,7 @@ def build(s: Snapshot) -> Radar | None:
                                                                 "confirmed") for i in incomes},
                      rules=["доход — по нижней границе вилки, только подтверждённые выплаты",
                             "первый отрезок — тот же расчёт, что у лимита (Snapshot.sts)"])
-        _, _, first_neg = sts_svc.safe_daily(balance, [d - x for d, x in zip(due, income)])
+        _, _, first_neg = sts_svc.safe_daily(balance, [d - x for d, x in zip(due, income, strict=False)])
         gap = None
         if first_neg is not None:
             gap = _gap(s, first, second, balance, income_on_start2, first_neg, bool(s.pay_days or s.delayed_days))

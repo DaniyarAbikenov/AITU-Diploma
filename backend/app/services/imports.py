@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog import SUBSCRIPTION_HINTS
 from app.core.config import as_of as app_today
-from app.engine.categorization import Categorized, categorize
+from app.domain.categorization import Categorized, categorize
 from app.models import (
     Account,
     AccountCheckpoint,

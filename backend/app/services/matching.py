@@ -15,6 +15,8 @@ from datetime import date
 from sqlalchemy import and_, delete, false, or_, select
 from sqlalchemy.orm import Session
 
+from app.domain.months import add_months, month_key
+from app.domain.safe_to_spend import monthly_date
 from app.models import (
     Obligation,
     ObligationLink,
@@ -26,8 +28,6 @@ from app.models import (
 )
 from app.services import fx
 from app.services.accounts import eff_amount, is_cashflow, tx_amount, tx_date
-from app.services.ledger import add_months, month_key
-from app.services.safe_to_spend import monthly_date
 
 MIN_CHARS = 3
 NEAR_DAYS = 5  # a payment this close to a due date belongs to it even across the month border
@@ -163,7 +163,7 @@ def inherit_categories(db: Session, user: User) -> int:
     that took it and is no longer linked goes back to what the dictionary and the user's rules say. Returns how many
     operations changed. Does not commit."""
     from app.catalog import OBLIGATION_CATEGORY
-    from app.engine.categorization import categorize
+    from app.domain.categorization import categorize
     from app.services.imports import review_reason, user_rules
 
     obligations = {o.id: o for o in db.scalars(select(Obligation).where(Obligation.user_id == user.id))}

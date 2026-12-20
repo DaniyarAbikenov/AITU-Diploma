@@ -1,11 +1,11 @@
-"""External features of spending (engine/external.py): only what was published by the forecast day is read."""
+"""External features of spending (domain/external.py): only what was published by the forecast day is read."""
 from datetime import date, timedelta
 
 import numpy as np
 
-from app.engine import external as ex
-from app.engine import spend_models as sm
-from app.services.ledger import Tx
+from app.domain import external as ex
+from app.domain import spend_models as sm
+from app.domain.context import Tx
 
 
 def _macro():

@@ -1,4 +1,4 @@
-"""Regular payments found in the history (engine/recurring.py) against the schedules a synthetic life really has.
+"""Regular payments found in the history (domain/recurring.py) against the schedules a synthetic life really has.
 
 At origins every 28 days a life's history up to t is read; a found payment is right when its merchant is a schedule
 of the life still running at t. Recall counts the schedules running at t that have at least three past charges
@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import backtest as bt  # noqa: E402
-from app.engine import recurring as rc  # noqa: E402
+from app.domain import recurring as rc  # noqa: E402
 
 
 def detection(people) -> dict:

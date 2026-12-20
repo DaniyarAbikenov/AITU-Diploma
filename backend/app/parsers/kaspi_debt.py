@@ -8,6 +8,7 @@ import re
 from datetime import date
 
 from app.parsers.base import DebtContract, ParsedStatement
+from app.parsers.pdf import day
 
 _DATE = r"(\d{2}\.\d{2}\.\d{4})"
 _MONTHS = ("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября",
@@ -24,23 +25,18 @@ _LABELS = (("limit", r"Лимит\s+кредитования"),
 _REQUISITES = re.compile(r"БИК|БИН\b|Реквизит|www\.|QR", re.I)
 
 
-def _date(s: str) -> date:
-    d, m, y = s.split(".")
-    return date(int(y), int(m), int(d))
-
-
 def _issued_on(head: str) -> date | None:
     """The day the certificate speaks about; a birth date in the header is never taken for it."""
     for pat in (rf"по\s+состоянию\s+на\s+{_DATE}", rf"[Дд]ата(?:\s+(?:выдачи|формирования|справки))?\s*:?\s*{_DATE}"):
         for m in re.finditer(pat, head):
             if "рожд" not in head[max(0, m.start() - 20):m.start()].lower():
-                return _date(m.group(1))
+                return day(m.group(1))
     if m := re.search(_LONG_DATE, head, re.I):
         return date(int(m.group(3)), _MONTHS.index(m.group(2).lower()) + 1, int(m.group(1)))
     for m in re.finditer(_DATE, head):
         before = head[max(0, m.start() - 30):m.start()].lower()
         if "рожд" not in before and not before.rstrip().endswith(" от"):
-            return _date(m.group(1))
+            return day(m.group(1))
     return None
 
 
@@ -63,7 +59,7 @@ def _fields(block: str) -> dict[str, int]:
     if len(out) < len(found):
         row = [v for at, v in money if at >= found[-1][1]]
         if len(row) == len(found):
-            out = {key: v for (_s, _e, key), v in zip(found, row)}
+            out = {key: v for (_s, _e, key), v in zip(found, row, strict=False)}
     return out
 
 
@@ -95,7 +91,7 @@ def parse_text(text: str) -> ParsedStatement:
             # a title repeated in another place, or a contract whose sums were not read
             unread += any(re.search(pat, chunk) for _k, pat in _LABELS)
             continue
-        since = _date(m.group(2))
+        since = day(m.group(2))
         number = _NUMBER.search(chunk)
         title = " ".join(m.group("title").split())
         contracts.append(DebtContract(title=f"{title} от {m.group(2)}", signed_on=since,
@@ -105,7 +101,7 @@ def parse_text(text: str) -> ParsedStatement:
     for m in closed:
         when = re.search(rf"закрыт\w*\s+{_DATE}", body(m))
         contracts.append(DebtContract(title="Договор", mask=_mask(m.group("no")), debt_minor=0, overdue_minor=0,
-                                      closed=True, closed_on=_date(when.group(1)) if when else None))
+                                      closed=True, closed_on=day(when.group(1)) if when else None))
     if not contracts:
         raise ValueError("в справке о задолженности не найдены договоры")
     warnings = [f"Не прочитано договоров: {unread}. Сверьте их со справкой"] if unread else []

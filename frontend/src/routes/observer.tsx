@@ -1,14 +1,14 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { adminApi } from "@/api/admin";
-import { PublicFrame } from "@/components/navigator/PublicFrame";
-import { Panel } from "@/components/navigator/shared";
-import { FormError } from "@/components/navigator/live/forms";
-import { rolesRu } from "@/i18n/ru-admin";
-import { formatMoney } from "@/lib/format";
-import { sessionReady, signOut } from "@/lib/auth";
-import "@/components/admin/admin.css";
+import { adminApi } from "@/shared/api/admin";
+import { PublicFrame } from "@/widgets/shell";
+import { Panel } from "@/shared/ui/shared";
+import { FormError } from "@/features/forms";
+import { rolesRu } from "@/shared/i18n/ru-admin";
+import { formatMoney } from "@/shared/lib/format";
+import { sessionReady, signOut } from "@/shared/lib/auth";
+import "@/pages/admin/admin.css";
 
 const t = rolesRu.observer;
 

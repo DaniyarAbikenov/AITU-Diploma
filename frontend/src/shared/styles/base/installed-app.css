@@ -1,0 +1,174 @@
+/* Notices of the installed app (navigator/InstallPrompt.tsx): at the top, under the
+   offline notice, away from the bottom bar, the round plus and the consent question in the corner. */
+.nav-notices {
+  position: fixed;
+  top: calc(52px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  pointer-events: none;
+}
+.nav-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  font-size: 14px;
+  pointer-events: auto;
+}
+.nav-notice > div {
+  display: flex;
+  gap: 8px;
+}
+.nav-notice button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-notice .nav-notice-yes {
+  background: var(--nv-on-deep);
+  border-color: var(--nv-on-deep);
+  color: var(--nv-rail);
+  font-weight: 600;
+}
+.nav-install-steps {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  list-style: decimal;
+  line-height: 1.6;
+}
+.nav-install-steps svg {
+  vertical-align: -3px;
+}
+
+/* Safe areas of phones with a notch or rounded corners: an installed app fills the whole screen, in landscape too.
+   env() is 0 on other screens, so nothing moves on a desktop. */
+.navigator .nav-rail {
+  width: calc(232px + env(safe-area-inset-left));
+  padding-top: calc(22px + env(safe-area-inset-top));
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  padding-left: calc(14px + env(safe-area-inset-left));
+}
+.navigator .nav-workspace {
+  margin-left: calc(232px + env(safe-area-inset-left));
+  padding-right: env(safe-area-inset-right);
+}
+.navigator .nav-modebar {
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
+.navigator .nav-toast {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.nav-consent {
+  right: calc(12px + env(safe-area-inset-right));
+}
+.navigator.nav-public {
+  padding: calc(28px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+@media (max-width: 900px) {
+  .navigator .nav-rail {
+    width: calc(92px + env(safe-area-inset-left));
+    padding-top: calc(18px + env(safe-area-inset-top));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    padding-left: calc(6px + env(safe-area-inset-left));
+  }
+  .navigator .nav-workspace {
+    margin-left: calc(92px + env(safe-area-inset-left));
+  }
+  .navigator .nav-modebar {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 650px) {
+  .navigator .nav-workspace {
+    margin-left: 0;
+    padding-left: env(safe-area-inset-left);
+  }
+  .navigator .nav-modebar {
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  .navigator .nav-bar {
+    padding-right: calc(4px + env(safe-area-inset-right));
+    padding-left: calc(4px + env(safe-area-inset-left));
+  }
+  .navigator .nav-toast {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
+/* above the bottom bar and its raised «+» */
+@media (max-width: 650px) {
+  .nav-consent {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Only in an installed window, which has no back button of its own (LegalPage). */
+.nav-standalone-only {
+  display: none;
+}
+@media (display-mode: standalone) {
+  .nav-standalone-only {
+    display: inline-flex;
+  }
+}
+
+/* iPhone and iPad zoom the page in when a field under 16px gets focus, and the page stays zoomed after it: in the
+   installed app (no address bar, sign-in on every launch) every screen then looked wider than the phone. Every
+   field of a touch screen is 16px, whatever the screen's own rules say. Nothing changes with a mouse. */
+@media (max-width: 650px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Exact addresses (?focus=<anchor>, lib/nav-target.ts): the block a button leads to stops below the top edge and is
+   marked for a moment, so the eye finds it after the scroll. */
+.navigator [id^="nv-"] {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 650px) {
+  .navigator [id^="nv-"] {
+    scroll-margin-top: 72px;
+  }
+}
+.navigator .nv-focused {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 4px;
+  border-radius: 6px;
+  animation: nv-focus-flash 2.6s ease-out;
+}
+@keyframes nv-focus-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--nv-focus) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.navigator [id^="nv-"]:focus:not(.nv-focused) {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigator .nv-focused {
+    animation: none;
+  }
+}

@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import backtest as bt  # noqa: E402
-from app.engine import spend_models as sm  # noqa: E402
+from app.domain import spend_models as sm  # noqa: E402
 
 BASE = "oneoff_unc"
 LAMBDA = (0.1, 1.0, 10.0, 100.0)

@@ -25,14 +25,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.money import to_major
+from app.domain.months import add_months, month_key
+from app.domain.safe_to_spend import deadline, monthly_date
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
-from app.services import features, savings_start
-from app.services import gap_radar
+from app.services import features, gap_radar, savings_start
 from app.services import plan_money as pm
-from app.services.ledger import add_months, month_key
-from app.services.safe_to_spend import monthly_date
 
 DUE_AHEAD = 3  # days before a payment's day it shows up
 LATE_DAYS = 5  # days after the day an unpaid payment is still named
@@ -64,10 +63,13 @@ def payments(s: Snapshot) -> list[Item]:
         if not o.confirmed:
             continue  # a found payment is a proposal until the person confirms it
         for due in _due_dates(o.day_of_month, s.as_of):
+            key = month_key(due)
+            last = deadline(due, o.pay_until)
+            if due < s.as_of:
+                due = last  # past its day: it is late only after the last day it may be paid (the day itself without one)
             days = (due - s.as_of).days
             if not -LATE_DAYS <= days <= DUE_AHEAD:
                 continue
-            key = month_key(due)
             if not o.active_in(key):
                 continue
             left = s.obligation_left_minor(o, key)

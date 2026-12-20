@@ -27,7 +27,7 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
-// the drop-down list (components/ui/select.tsx) is placed by Radix, which watches sizes; jsdom has no ResizeObserver
+// the drop-down list (shared/ui/select.tsx) is placed by Radix, which watches sizes; jsdom has no ResizeObserver
 if (!("ResizeObserver" in window)) {
   class ResizeObserverStub {
     observe() {}

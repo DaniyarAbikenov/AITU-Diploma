@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.engine.categorization import categorize
+from app.domain.categorization import categorize
 from app.parsers.halyk import HalykParser
 from app.parsers.registry import pick_parser
 

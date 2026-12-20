@@ -15,10 +15,10 @@ sys.path.insert(0, str(EVAL))
 import backtest as bt  # noqa: E402
 import metrics as M  # noqa: E402
 
-from app.engine import montecarlo as mc  # noqa: E402
-from app.engine import spend_models as sm  # noqa: E402
+from app.domain import montecarlo as mc  # noqa: E402
+from app.domain import spend_models as sm  # noqa: E402
+from app.domain.context import Context, Tx  # noqa: E402
 from app.parsers import synthetic_life as sl  # noqa: E402
-from app.services.ledger import Context, Tx  # noqa: E402
 
 
 def test_point_metrics():

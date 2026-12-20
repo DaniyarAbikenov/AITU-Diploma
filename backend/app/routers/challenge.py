@@ -5,11 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.security import current_user
+from app.deps import gate
 from app.models import PushSubscription, User
 from app.schemas import ChallengeIn, ChallengeOut, Ok, PushKeyOut, PushSubscriptionIn
 from app.services import challenge as challenge_svc
 from app.services import push
-from app.services.features import gate
 
 router = APIRouter(tags=["challenge"])
 

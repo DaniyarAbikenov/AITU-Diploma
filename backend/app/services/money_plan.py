@@ -6,14 +6,15 @@ from statistics import median
 
 from sqlalchemy import select
 
+from app.domain.months import add_months
+from app.domain.safe_to_spend import monthly_date, next_monthly, payout_window
+from app.domain.safe_to_spend import next_monthly as sts_next_monthly
+from app.domain.safe_to_spend import next_payout as sts_next_payout
 from app.insights.snapshot import Snapshot
 from app.models import PlannedSettlement, Transaction
 from app.services import analytics, fx, income_links
-from app.services.basis import is_everyday_payment
-from app.services.ledger import add_months
-from app.services.safe_to_spend import monthly_date, next_monthly
-from app.services.safe_to_spend import next_payout as sts_next_payout
 from app.services import plan_money as pm
+from app.services.basis import is_everyday_payment
 
 SET_ASIDE_DAYS = 35  # more than one month: covers both payouts and every monthly payment at least once
 NOT_DAILY = {"housing", "credit", "savings"}
@@ -138,6 +139,24 @@ def awaited_payouts(s: Snapshot) -> list[tuple]:
             if not (i.late_period == d and i.late_until and i.late_until > s.as_of)]
 
 
+def arrived_early(s: Snapshot) -> frozenset[date]:
+    """Payouts with a range of days whose money is already on the accounts, before the last of those days: the limit
+    runs to the payout after them instead of spending the whole salary by that day."""
+    out, used = set(), {r.transaction.id for r in income_links.receipts(s.db, s.user)}
+    start = s.as_of + timedelta(days=1)
+    for i in s.confirmed_incomes:
+        if not i.day_from:
+            continue
+        d = sts_next_monthly(start, i.day_of_month)
+        first = payout_window(d, i.day_from)[0]
+        if first <= s.as_of and i.pays_in(f"{d.year}-{d.month:02d}"):
+            got = next((t for t in s.cashflow_any(first, s.as_of) if t.id not in used and _is_payout(s, t, i, d)), None)
+            if got is not None:
+                used.add(got.id)
+                out.add(d)
+    return frozenset(out)
+
+
 def late_payouts(s: Snapshot) -> list[tuple]:
     """Confirmed payouts that did not come: more than `income.grace_days` days late. Said only when the data can know it:
     statements cover the date and the days of grace after it, and the previous payout of the source is seen on the
@@ -146,7 +165,7 @@ def late_payouts(s: Snapshot) -> list[tuple]:
     they said is delayed is not asked about until its new date and the days of grace pass."""
     grace = int(s.limit_settings["income.grace_days"])
     out = []
-    for i, d in _unmatched(s, grace + 1, 31, 7):
+    for i, d in _unmatched(s, grace + 1, 31):
         if i.late_period == d and i.late_until and (s.as_of - i.late_until).days <= grace:
             continue
         loaded = all(any(b.status == "done" and b.period_from and b.period_to and b.period_from <= x <= b.period_to
@@ -158,7 +177,7 @@ def late_payouts(s: Snapshot) -> list[tuple]:
 
 def delayed_payouts(s: Snapshot) -> list[tuple]:
     """Payouts the user said will come later, as (source, new date), while the date is ahead and the money is not seen."""
-    return [(i, i.late_until) for i, d in _unmatched(s, 0, 31, 7)
+    return [(i, i.late_until) for i, d in _unmatched(s, 0, 31)
             if i.late_period == d and i.late_until and i.late_until > s.as_of]
 
 
@@ -190,7 +209,8 @@ def _is_payout(s: Snapshot, t: Transaction, i, d: date) -> bool:
         t.merchant.strip().lower() == i.name.strip().lower() or 2 * got >= pm.inc_low(s.db, i, f"{d.year}-{d.month:02d}"))
 
 
-def _unmatched(s: Snapshot, min_days: int, max_days: int, early: int) -> list[tuple]:
+def _unmatched(s: Snapshot, min_days: int, max_days: int, early: int | None = None) -> list[tuple]:
+    """early: how many days before the date the money settles it; None = the days of the payout (sts.payout_window)."""
     due = []
     for i in s.incomes:  # one that ended last month may still be awaited
         if not i.confirmed:
@@ -208,7 +228,8 @@ def _unmatched(s: Snapshot, min_days: int, max_days: int, early: int) -> list[tu
         if picked.get((i.id, d)):
             continue
         # a payout in another currency arrives in tenge at the rate of its day
-        got = next((t for t in s.cashflow_any(d - timedelta(days=early), s.as_of)
+        since = payout_window(d, i.day_from)[0] if early is None else d - timedelta(days=early)
+        got = next((t for t in s.cashflow_any(since, s.as_of)
                     if t.id not in used and _is_payout(s, t, i, d)), None)
         if got is None:
             out.append((i, d))

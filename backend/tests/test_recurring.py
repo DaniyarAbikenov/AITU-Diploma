@@ -4,9 +4,9 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
-from app.engine import montecarlo as mc
-from app.engine import recurring as rc
-from app.services.ledger import Context, Ob, Tx
+from app.domain import montecarlo as mc
+from app.domain import recurring as rc
+from app.domain.context import Context, Ob, Tx
 
 AS_OF = date(2026, 6, 20)
 

@@ -1,4 +1,4 @@
-"""Income the engines count on: confirmed payouts in full, the rest discounted (see app/engine/income_model.py)."""
+"""Income the engines count on: confirmed payouts in full, the rest discounted (see app/domain/income_model.py)."""
 from dataclasses import replace
 from datetime import date, timedelta
 
@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.money import to_minor
-from app.engine.income_model import Payout, monthly_payout, planned_payout
+from app.domain.income_model import Payout, monthly_payout, planned_payout
 from app.models import IncomeSource, PlannedPayment, User
 from app.services import fx
 from app.services import plan_money as pm
@@ -32,7 +32,7 @@ def _payout(db: Session, i: IncomeSource, month: str) -> Payout:
 
 def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[Payout]:
     """Monthly sources (rejected ones excluded) and planned one-off or yearly incomes due within the horizon."""
-    from app.routers.planned import out
+    from app.services.planned import out
 
     months = [f"{y}-{m + 1:02d}" for y, m in (divmod(as_of.year * 12 + as_of.month - 1 + k, 12) for k in range(MONTHS_AHEAD))]
     res = []

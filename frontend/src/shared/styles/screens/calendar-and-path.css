@@ -1,0 +1,386 @@
+/* Wide screens: the grid and the list of the same month side by side. */
+@media (min-width: 1100px) {
+  .navigator .nv-dates-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .navigator .nv-dates-split > .nv-block {
+    margin: 0;
+  }
+  .navigator .nv-dates-split .nav-calendar {
+    gap: 4px;
+  }
+  .navigator .nv-dates-split .nav-calendar > div {
+    min-height: 84px;
+    padding: 6px 3px;
+  }
+  .nv-dates-split .nav-calendar .nv-cell-event small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nv-dates-split .nav-calendar b {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    letter-spacing: -0.02em;
+  }
+}
+/* A phone has no room for names in a cell: a dot marks the day, the list below names it. */
+@media (max-width: 650px) {
+  .navigator .nv-dates-split .nav-calendar {
+    margin: 0 -8px;
+    gap: 3px;
+  }
+  .navigator .nv-dates-split .nav-calendar > div {
+    min-height: 48px;
+    padding: 4px;
+    text-align: center;
+  }
+  .nav-calendar .nv-cell-event,
+  .nav-calendar > div > small {
+    display: none;
+  }
+  .nav-calendar > div.has-event::before {
+    content: "";
+    position: absolute;
+    bottom: 7px;
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--nv-deep);
+  }
+  .nav-calendar > div.pending-event::before {
+    border: 1px solid var(--nv-deep);
+    background: transparent;
+  }
+}
+.navigator .nv-figures dd.nv-figure-note {
+  color: var(--nv-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.navigator .nv-figures .strong dd.nv-figure-note {
+  color: var(--nv-on-deep-muted);
+}
+@media (max-width: 650px) {
+  .navigator .nv-figures > div {
+    flex-wrap: wrap;
+  }
+  .navigator .nv-figures dd.nv-figure-note {
+    flex-basis: 100%;
+    margin-top: -6px;
+    font-size: 12px;
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+/* ---- the companion: it moves only when asked to, and never under reduced motion */
+.navigator .nv-companion .nv-mate-eyes,
+.navigator .nv-companion .nv-mate-wave,
+.navigator .nv-companion .nv-mate-body {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.navigator .nv-companion.alive .nv-mate-body {
+  transform-origin: 50% 100%;
+  animation: nv-breathe 4.5s ease-in-out infinite;
+}
+.navigator .nv-companion.alive .nv-mate-eyes {
+  animation: nv-blink 6s ease-in-out infinite;
+}
+.navigator .nv-companion.alive .nv-mate-wave {
+  animation: nv-wave 2.4s ease-in-out infinite;
+}
+@keyframes nv-breathe {
+  50% {
+    transform: scale(1.02, 0.98);
+  }
+}
+@keyframes nv-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes nv-wave {
+  50% {
+    transform: translateY(-4px) rotate(8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigator .nv-companion.alive .nv-mate-body,
+  .navigator .nv-companion.alive .nv-mate-eyes,
+  .navigator .nv-companion.alive .nv-mate-wave {
+    animation: none;
+  }
+}
+
+/* ---- my path */
+.navigator .nv-path-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+}
+.navigator .nv-path-head > div {
+  flex: 1;
+  max-width: 440px;
+}
+.navigator .nv-path-head h2 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.navigator .nv-path-head p {
+  margin: 4px 0 10px;
+  color: var(--nv-hero-muted);
+}
+.navigator .nv-path .nav-progress {
+  height: 10px;
+  border-radius: 10px;
+  background: var(--nv-hero-paper);
+}
+.navigator .nv-path .nav-progress span {
+  border-radius: 10px;
+  background: var(--nv-deep);
+}
+.navigator .nv-stations {
+  display: grid;
+  grid-template-columns: repeat(var(--nv-stations-n, 4), minmax(0, 1fr));
+  margin: 24px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-stations li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 0 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.navigator .nv-stations li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: calc(50% + 28px);
+  right: calc(-50% + 28px);
+  height: 5px;
+  border-radius: 5px;
+  background: var(--nv-hero-line);
+}
+.navigator .nv-stations li.done:not(:last-child)::after {
+  background: var(--nv-deep);
+}
+.navigator .nv-station-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--nv-hero-paper);
+  font-weight: 700;
+}
+.navigator .nv-stations li.done .nv-station-mark {
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.navigator .nv-stations li.current .nv-station-mark {
+  border: 4px solid var(--nv-deep);
+  background: var(--nv-amber);
+}
+.navigator .nv-stations small {
+  color: var(--nv-hero-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.navigator .nv-stations .nv-station-state {
+  color: var(--nv-hero-ink);
+  font-weight: 700;
+}
+.navigator .nv-task-action {
+  min-height: 44px;
+  margin-top: 16px;
+}
+.navigator .nv-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 0;
+}
+.navigator .nv-task > div {
+  flex: 1 1 200px;
+}
+.navigator .nv-task button {
+  min-height: 44px;
+}
+.navigator .nv-total {
+  margin-left: 10px;
+  vertical-align: middle;
+  font-size: 14px;
+}
+.navigator .nv-effects {
+  margin-top: 20px;
+}
+.navigator .nv-effects label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 500;
+}
+.navigator .nv-effects input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--nv-deep);
+}
+
+/* ---- reactions */
+.navigator .nv-reaction {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(420px, calc(100vw - 28px));
+  padding: 14px 14px 14px 18px;
+  border-radius: 18px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  box-shadow: 0 14px 34px -16px var(--nv-shadow-strong);
+}
+.navigator .nv-reaction p {
+  color: var(--nv-muted);
+  font-size: 14px;
+}
+.navigator .nv-reaction button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.navigator.nv-reached {
+  justify-items: center;
+  min-height: 0;
+  max-width: 400px;
+  text-align: center;
+}
+.navigator.nv-reached .nav-primary {
+  width: 100%;
+  min-height: 44px;
+}
+.navigator .nv-reaction.animate {
+  animation: nv-arrive 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.navigator .nv-reaction.animate .nv-companion,
+.navigator.nv-reached.animate .nv-companion {
+  animation: nv-hop 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+}
+@keyframes nv-arrive {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes nv-hop {
+  35% {
+    translate: 0 -16px;
+    rotate: -6deg;
+  }
+  65% {
+    translate: 0 0;
+    rotate: 4deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigator .nv-reaction,
+  .navigator .nv-reaction *,
+  .navigator.nv-reached .nv-companion {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 650px) {
+  .navigator .nv-reaction {
+    right: 14px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    left: 14px;
+    max-width: none;
+  }
+  .navigator .nv-reaction > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .navigator .nv-path-head h2 {
+    font-size: 24px;
+  }
+  .navigator .nv-path-head .nv-companion {
+    width: 84px;
+    height: 84px;
+  }
+  /* Four stations stand one under another, joined by a vertical line. */
+  .navigator .nv-stations {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .navigator .nv-stations li {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    justify-items: start;
+    column-gap: 12px;
+    padding: 0;
+    text-align: left;
+  }
+  .navigator .nv-station-mark {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .navigator .nv-stations li small:not(.nv-station-state):not(.sr-only) {
+    grid-column: 2;
+  }
+  .navigator .nv-stations .nv-station-state {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .navigator .nv-stations li:not(:last-child)::after {
+    top: 46px;
+    right: auto;
+    bottom: -12px;
+    left: 20px;
+    width: 4px;
+    height: auto;
+  }
+}
+.navigator .nav-faq-item {
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nav-faq-item:first-of-type {
+  border-top: 0;
+}
+.navigator .nav-faq-item summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+}
+.navigator .nav-faq-item p {
+  margin: 0 0 12px;
+}

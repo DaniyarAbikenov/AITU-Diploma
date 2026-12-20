@@ -1,7 +1,7 @@
 """A plan item that ends (a stipend until July) or differs by the month (winter heating), as of 2026-10-20."""
 from datetime import date
 
-from app.engine.income_model import month_expected
+from app.domain.income_model import month_expected
 from tests.conftest import API
 from tests.test_obligation_changes import add, h  # noqa: F401 (fixture)
 
@@ -53,7 +53,6 @@ def test_an_income_that_ends_pays_nothing_after_its_last_month(client, h):
 
 
 def test_the_engines_read_the_month_of_the_payout(client, h):
-    from sqlalchemy import select
 
     from app.core.db import SessionLocal
     from app.models import IncomeSource, User

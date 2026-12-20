@@ -8,24 +8,24 @@ from app.core.config import settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import current_user
+from app.deps import gate
 from app.models import MacroSeries, User
-from app.routers.finance import ctx_for
 from app.schemas import CityPriceOut, MacroIndicatorOut, PersonalInflationOut, RateOut, RatesOut
 from app.services import fx
 from app.services import macro as macro_svc
-from app.services.features import gate
+from app.services.ledger import context_for
 
 router = APIRouter(prefix="/macro", tags=["macro"])
 
 
 @router.get("/overview", response_model=list[MacroIndicatorOut])
 def overview(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return macro_svc.overview(db, ctx_for(db, u))
+    return macro_svc.overview(db, context_for(db, u))
 
 
 @router.get("/personal-inflation", response_model=PersonalInflationOut, dependencies=[Depends(gate("personal_inflation"))])
 def personal_inflation(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return macro_svc.personal_inflation(db, ctx_for(db, u), settings.model_version)
+    return macro_svc.personal_inflation(db, context_for(db, u), settings.model_version)
 
 
 @router.get("/city-prices", response_model=list[CityPriceOut])

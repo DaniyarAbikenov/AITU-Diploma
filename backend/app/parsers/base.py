@@ -76,8 +76,14 @@ def find_mask(text: str) -> str | None:
 
 
 class StatementParser(Protocol):
-    """One implementation per bank. Unknown lines must not abort the import: collect them and report."""
+    """One implementation per bank product, listed in registry.py. Unknown lines must not abort the import: collect them
+    and report."""
 
     bank: str
 
-    def parse(self, data: bytes) -> ParsedStatement: ...
+    @staticmethod
+    def detects(first_page_text: str) -> bool:
+        """Whether the first page says the file is this bank's document."""
+
+    def parse(self, data: bytes) -> ParsedStatement:
+        """Raises ValueError, with words for the person, when the file is not this document or has no operations."""

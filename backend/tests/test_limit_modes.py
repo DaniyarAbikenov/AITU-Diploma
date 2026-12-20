@@ -8,10 +8,10 @@ from fractions import Fraction
 import pytest
 
 from app.core.db import SessionLocal
+from app.domain.safe_to_spend import Payment, compute, safe_daily
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, IncomeSource, Obligation, Transaction, User
 from app.services import gap_radar, limit_inputs, sysvars
-from app.services.safe_to_spend import Payment, compute, safe_daily
 from tests.conftest import API
 
 T = date(2026, 12, 1)
@@ -305,7 +305,7 @@ def test_levels_by_kind_and_name():
 
 def test_admin_cannot_break_a_variable(person):
     _c, _h, db, _u, _acc = person
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         limit_inputs.check_variable(db, "fx.buffer", 3)
     sysvars.put(db, "fx.buffer", "много", None)
     assert limit_inputs.settings(db)["fx.buffer"] == 0.03

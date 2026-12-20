@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.domain import safe_to_spend as sts_svc
 from app.models import SystemVariable
-from app.services import safe_to_spend as sts_svc
 from app.services import sysvars
 from app.services.goals import ROUND_MINOR
 
@@ -133,7 +133,10 @@ def suggest_share(history: list[Period], cushion_days: int, min_periods: int, id
                   step_pp: int, default_pct: int, floor_pct: int, max_pct: int) -> Share:
     """The median of what the person put aside in calm periods, a step up when money stayed idle, a step down when
     they mostly went below the cushion."""
-    clamp = lambda v: max(floor_pct, min(max_pct, round(v)))
+
+    def clamp(v: float) -> int:
+        return max(floor_pct, min(max_pct, round(v)))
+
     usable = [p for p in history if p.covered and not p.big_oneoff]
     calm = [p for p in usable if p.free_minor > 0 and p.low_minor >= p.need_day_minor * cushion_days]
     rates = [min(1.0, p.saved_minor / p.free_minor) for p in calm if p.saved_minor > 0]

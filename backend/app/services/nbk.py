@@ -8,9 +8,9 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.domain.months import add_months
 from app.models import FxRateHistory, MacroSeries, Transaction
 from app.services import fx
-from app.services.ledger import add_months
 from app.services.macro import parse_nbk_rates
 
 LATEST_URL = "https://nationalbank.kz/rss/rates_all.xml"

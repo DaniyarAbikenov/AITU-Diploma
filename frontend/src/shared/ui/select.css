@@ -1,0 +1,151 @@
+/* The drop-down list (shared/ui/select.tsx): a button that looks like the other fields and a list under it.
+   Colors come from the navigator tokens; the list is drawn by the app, so it is the same in every browser. */
+.ui-select {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+  font-weight: 400;
+}
+.nav-field > .ui-select,
+.nav-form .ui-select {
+  display: block;
+  width: 100%;
+}
+.ui-select .ui-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 10px 10px 11px;
+  border: 1px solid var(--nv-control, currentColor);
+  border-radius: 7px;
+  background: var(--nv-surface, Canvas);
+  color: var(--nv-ink, CanvasText);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.ui-select .ui-select-trigger:hover:not(:disabled) {
+  border-color: var(--nv-muted, currentColor);
+}
+.ui-select .ui-select-trigger:focus-visible {
+  outline: 2px solid var(--nv-focus, Highlight);
+  outline-offset: 1px;
+}
+.ui-select .ui-select-trigger:disabled {
+  background: var(--nv-inset, Canvas);
+  color: var(--nv-graphite, GrayText);
+  border-color: var(--nv-line, GrayText);
+  cursor: default;
+  opacity: 1;
+}
+.ui-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-value[data-placeholder] {
+  color: var(--nv-graphite, GrayText);
+}
+.ui-select-arrow {
+  flex: none;
+  color: var(--nv-muted, currentColor);
+  transition: transform 0.15s;
+}
+.ui-select[data-open] .ui-select-arrow {
+  transform: rotate(180deg);
+}
+.ui-select-proxy {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ui-select-panel {
+  z-index: 60; /* above a dialog (z 50) */
+  min-width: var(--radix-popover-trigger-width);
+  max-width: min(420px, calc(100vw - 16px));
+  max-height: min(320px, var(--radix-popover-content-available-height, 320px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--nv-line, GrayText);
+  border-radius: 10px;
+  background: var(--nv-surface, Canvas);
+  color: var(--nv-ink, CanvasText);
+  box-shadow: 0 8px 24px var(--nv-shadow, rgb(0 0 0 / 12%));
+  font-size: 15px;
+  font-weight: 400;
+}
+.ui-select-panel:focus,
+.ui-select-panel ul:focus {
+  outline: none;
+}
+.ui-select-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-select-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.ui-select-panel li[data-active] {
+  background: var(--nv-inset, Highlight);
+}
+.ui-select-panel ul:focus-visible li[data-active] {
+  outline: 2px solid var(--nv-focus, Highlight);
+  outline-offset: -2px;
+}
+.ui-select-panel li[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--nv-deep, CanvasText);
+}
+.ui-select-panel li[aria-disabled] {
+  color: var(--nv-graphite, GrayText);
+  cursor: default;
+}
+.ui-select-panel li svg {
+  flex: none;
+}
+@media (pointer: coarse) {
+  .ui-select-panel li {
+    min-height: 44px;
+  }
+  .ui-select .ui-select-trigger {
+    font-size: 16px;
+  }
+}
+
+/* rows of filters: the list takes its own width there, two to a line on a phone in the history window */
+.nav-filters > .ui-select {
+  width: auto;
+  min-width: 150px;
+}
+@media (max-width: 650px) {
+  .navigator.nav-history .nav-filters > .ui-select {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+}

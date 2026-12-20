@@ -17,12 +17,20 @@ from sqlalchemy.orm import Session
 
 from app.core import respcache
 from app.core.config import as_of, today_in
+from app.domain.months import add_months
 from app.insights.snapshot import Snapshot
-from app.models import (AccountCheckpoint, AuditLog, GoalContribution, ImportBatch, ProgressAward, Transaction,
-                        TransactionEdit, User)
+from app.models import (
+    AccountCheckpoint,
+    AuditLog,
+    GoalContribution,
+    ImportBatch,
+    ProgressAward,
+    Transaction,
+    TransactionEdit,
+    User,
+)
 from app.services import accounts as acc_svc
 from app.services import money_plan
-from app.services.ledger import add_months
 
 MODEL = "path-1"
 LEVEL_XP = 50  # a new level every 50 XP: level = 1 + total // 50

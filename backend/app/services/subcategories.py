@@ -17,10 +17,10 @@ from sqlalchemy.orm import Session
 from app.catalog import CATEGORIES
 from app.core.config import as_of
 from app.core.errors import ApiError
-from app.engine.categorization import normalize
-from app.models import (MerchantSub, SubcategoryAnswer, SubcategorySkip, Transaction, TxSub, User, UserSubcategory)
+from app.domain import subcategory_estimate as est
+from app.domain.categorization import normalize
+from app.models import MerchantSub, SubcategoryAnswer, SubcategorySkip, Transaction, TxSub, User, UserSubcategory
 from app.services import analytics, categories, merchant_hints, sysvars
-from app.services import subcategory_estimate as est
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 CATALOG_PATH = Path(__file__).resolve().parent.parent / "data" / "subcategories.json"
@@ -290,7 +290,7 @@ def facts(db: Session, user: User, ops: list[Spent], subs: list[Item]) -> list[K
 def of_operations(db: Session, user: User, category: str, rows: list[Transaction]) -> dict[int, str | None]:
     """The known subcategory of each operation (mark, place or catalogue); None where only an estimate could tell."""
     ops = [Spent(t.id, 0, t.merchant or "", stamp(t), t.category_id) for t in rows]
-    return {o.tx_id: k.fact for o, k in zip(ops, facts(db, user, ops, items(db, user, category)))}
+    return {o.tx_id: k.fact for o, k in zip(ops, facts(db, user, ops, items(db, user, category)), strict=False)}
 
 
 def answers(db: Session, user: User, category: str) -> dict[str, SubcategoryAnswer]:
@@ -315,7 +315,7 @@ def breakdown(db: Session, user: User, category: str, months: int | None = None)
     known = facts(db, user, ops, subs)
     inputs = [est.Sub(i.id, (said[i.id].ticket_minor if i.id in said else None) or i.median_minor, i.typical_share,
                       said[i.id].level if i.id in said else None) for i in visible]
-    lines = est.estimate(inputs, [est.Op(o.amount_minor, k.fact) for o, k in zip(ops, known)], params(s),
+    lines = est.estimate(inputs, [est.Op(o.amount_minor, k.fact) for o, k in zip(ops, known, strict=False)], params(s),
                          _seed(user, category)) if visible else []
     total = sum(o.amount_minor for o in ops)
     days = max((today - first).days + 1, 30)
@@ -331,7 +331,7 @@ def breakdown(db: Session, user: User, category: str, months: int | None = None)
     out_lines = []
     for x in shown:
         item = by_id[x.sub_id]
-        places = Counter(o.merchant for o, k in zip(ops, known) if k.fact == x.sub_id)
+        places = Counter(o.merchant for o, k in zip(ops, known, strict=False) if k.fact == x.sub_id)
         ticket = said[x.sub_id].ticket_minor if x.sub_id in said else None
         data = asdict(x)
         data.update(label=item.label, emoji=item.emoji, amount_minor=per_month(x.amount_minor),
@@ -402,14 +402,14 @@ def card(db: Session, user: User, category: str) -> dict:
     days = max((today - first).days + 1, 30)
     chips = []
     for i in (x for x in subs if not x.hidden):
-        sure = sorted(o.amount_minor for o, k in zip(ops, known) if k.fact == i.id)
+        sure = sorted(o.amount_minor for o, k in zip(ops, known, strict=False) if k.fact == i.id)
         hint = [sure[len(sure) // 4], sure[(3 * len(sure)) // 4]] if len(sure) >= 3 else None
         chips.append({"id": i.id, "label": i.label, "emoji": i.emoji, "custom": i.custom,
                       "typical_minor": i.median_minor, "hint_minor": hint,
                       "level": said[i.id].level if i.id in said else 0,
                       "ticket_minor": said[i.id].ticket_minor if i.id in said else None})
     loose: dict[str, list[Spent]] = {}
-    for o, k in zip(ops, known):
+    for o, k in zip(ops, known, strict=False):
         if k.fact is None and k.key is not None:
             loose.setdefault(k.key, []).append(o)
     places = [{"merchant": Counter(o.merchant for o in group).most_common(1)[0][0], "ops": len(group),

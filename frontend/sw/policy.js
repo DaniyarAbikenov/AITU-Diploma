@@ -1,5 +1,5 @@
 // Pure rules of the service worker. scripts/stamp-sw.mjs copies this file into public/sw.js (without the `export`
-// words); src/lib/sw-policy.test.ts imports it as it is. No data of the user is ever kept: only the offline page,
+// words); src/shared/lib/sw-policy.test.ts imports it as it is. No data of the user is ever kept: only the offline page,
 // the icons and the built files whose names carry a content hash.
 
 /** The offline page and the icons, kept from the install on. */
@@ -18,7 +18,8 @@ export const ASSETS_MAX = 150;
 export const CACHE_PREFIX = "navigator-";
 
 /** /assets/index-B4x9_kQz.js: a built file with a content hash in its name, never changed under the same name. */
-const HASHED_ASSET = /^\/assets\/[^/]*[-.][A-Za-z0-9_-]{8,}\.(?:js|mjs|css|woff2?|png|svg|jpe?g|webp|avif|ico)$/;
+const HASHED_ASSET =
+  /^\/assets\/[^/]*[-.][A-Za-z0-9_-]{8,}\.(?:js|mjs|css|woff2?|png|svg|jpe?g|webp|avif|ico)$/;
 
 /** Addresses the worker leaves to the browser whatever the request is: the API, the health check. */
 export function isServerPath(pathname) {
@@ -58,11 +59,11 @@ export function staleCaches(names, keep) {
 }
 
 /* A PDF sent from another app (manifest share_target). The worker keeps one file in IndexedDB for the app to pick
-   up (src/lib/shared-file.ts): nothing is sent anywhere from the worker. */
+   up (src/shared/lib/shared-file.ts): nothing is sent anywhere from the worker. */
 export const SHARE_DB = "navigator-share";
 export const SHARE_STORE = "files";
 export const SHARE_KEY = "pending";
-/** The same limit as the upload itself (src/lib/http-errors.ts, MAX_UPLOAD_MB). */
+/** The same limit as the upload itself (src/shared/lib/http-errors.ts, MAX_UPLOAD_MB). */
 export const SHARE_MAX_BYTES = 10 * 1024 * 1024;
 /** A file not picked up in this time is dropped without being shown. */
 export const SHARE_TTL_MS = 15 * 60 * 1000;

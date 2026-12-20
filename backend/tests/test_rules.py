@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.engine.formula import FormulaError, MissingInput, evaluate
+from app.domain.formula import FormulaError, MissingInput, evaluate
 from tests.conftest import API
 
 
@@ -112,7 +112,9 @@ def test_percent_of_another_item_bad_formulas_and_ownership(client):
 def test_amount_rules_are_read_once_per_session_and_a_save_is_seen_at_once():
     """compute() used to run two queries per item and month (about 200 per page): now one read, dropped on any flush."""
     from datetime import date
+
     from sqlalchemy import event, select
+
     from app.core.db import SessionLocal, engine
     from app.models import AmountOverride, Obligation, User
     from app.services import rules as svc

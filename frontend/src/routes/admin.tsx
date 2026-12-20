@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { PublicFrame } from "@/components/navigator/PublicFrame";
-import { AdminPage } from "@/components/admin/AdminPage";
-import { sessionReady } from "@/lib/auth";
+import { PublicFrame } from "@/widgets/shell";
+import { AdminPage } from "@/pages/admin";
+import { sessionReady } from "@/shared/lib/auth";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Администрирование — Financial Life Navigator" }] }),

@@ -244,7 +244,6 @@ def test_only_a_visit_is_taken_on_the_clients_word(client, h):
 
 
 def test_a_second_request_at_once_does_not_pay_twice(client, h):
-    from sqlalchemy.exc import IntegrityError
 
     from app.models import ProgressAward, User
     from app.services import path as path_svc

@@ -4,9 +4,9 @@ import uuid
 import pytest
 
 from app.core.db import SessionLocal
+from app.domain import subcategory_estimate as est
 from app.models import MerchantRegistry, MerchantSub, MerchantVote, Transaction, TxSub, User
 from app.services import subcategories as svc
-from app.services import subcategory_estimate as est
 from tests.conftest import API
 
 P = est.Params()
@@ -14,7 +14,7 @@ P = est.Params()
 
 def _subs(levels=(None, None, None), medians=(150_000, 650_000, 1_200_000)):
     return [est.Sub(n, m, share, level) for n, m, share, level in
-            zip(("coffee", "delivery", "restaurant"), medians, (0.5, 0.3, 0.1), levels)]
+            zip(("coffee", "delivery", "restaurant"), medians, (0.5, 0.3, 0.1), levels, strict=False)]
 
 
 def _ops(*amounts, fact=None):

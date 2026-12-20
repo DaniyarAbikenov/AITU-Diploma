@@ -1,6 +1,6 @@
 """What the daily limit counts (layer 1 of research/safe-limit/spec-v2.md): the needs a day, the order of the payments,
 overdue debt, the reserve on foreign money, a payout that did not come, the horizon of an irregular income, and the
-tags that choose the words. The arithmetic is services/safe_to_spend; nothing here changes it. A new situation is a new
+tags that choose the words. The arithmetic is domain/safe_to_spend; nothing here changes it. A new situation is a new
 rule here.
 
 Needs a day, the first that is known: what the user stated («Ежедневные потребности»), the history of food, transport and
@@ -14,12 +14,12 @@ from statistics import mean, pstdev
 from sqlalchemy import select
 
 from app.core.errors import ApiError
+from app.domain import safe_to_spend as sts_svc
+from app.domain.months import add_months, month_key
 from app.models import Obligation, SystemVariable
-from app.services import analytics, basis, fx, sysvars
 from app.services import accounts as acc_svc
+from app.services import analytics, basis, city_level, fx, sysvars
 from app.services import plan_money as pm
-from app.services import safe_to_spend as sts_svc
-from app.services.ledger import add_months, month_key
 
 NEED_CATEGORIES = {"food", "transport"}
 MOBILE = re.compile(r"\b(beeline|билайн|kcell|кселл|activ|актив|tele2|теле2|altel|алтел)\b", re.IGNORECASE)
@@ -44,6 +44,7 @@ VARIABLES: dict[str, tuple[float, str, str | None, float, float]] = {
     "limit.alpha": (0.1, "Дневной лимит: доля вариантов будущего, в которых денег может не хватить", None, 0.01, 0.5),
     "limit.fx_daily_sd": (0.006, "Дневной лимит: колебание курса за день (допущение)", None, 0, 0.1),
     "limit.fx_vol_auto": (0, "Дневной лимит: колебание курса по официальным курсам (0 — допущение, 1 — оценка по данным)", None, 0, 1),
+    "limit.city_prices": (1, "Дневной лимит: прожиточный минимум с поправкой на цены продуктов в городе (0 — нет, 1 — да)", None, 0, 1),
     "income.grace_days": (3, "Дневной лимит: сколько ждать выплату после срока", "дн.", 0, 30),
     "fx.buffer": (0.03, "Дневной лимит: запас на курс для платежей в валюте", None, 0, 1),
 }
@@ -99,6 +100,8 @@ class Needs:
     per_day: Fraction  # minor units; for `stated` the day's own amount is read from the snapshot
     days: int = 0  # days with data behind the history
     dependents: int = 0  # people counted on top of the user: only with the minimum, the history already has them
+    city: object | None = None  # services/city_level.CityLevel of a minimum-based figure; applied only when switched on
+    city_applied: bool = False
 
 
 def everyday_refs(s) -> set[str]:
@@ -130,7 +133,12 @@ def needs(s) -> Needs:
     days = len(covered)
     if days < ENOUGH_DAYS:
         n = s.user.dependents or 0
-        return Needs("minimum", minimum * (1 + n * Fraction(str(cfg["limit.dependent_share"]))), days, n)
+        here = city_level.level(s.db, s.user.city, s.as_of)
+        on = bool(cfg.get("limit.city_prices")) and here is not None
+        per_day = minimum * (1 + n * Fraction(str(cfg["limit.dependent_share"])))
+        if on:
+            per_day *= Fraction(str(round(here.level, 4)))
+        return Needs("minimum", per_day, days, n, here, on)
     total = sum(by_day.values())
     floor = minimum * Fraction(str(cfg["limit.floor_pm_share"]))
     return Needs("history", max(Fraction(total, days), floor), days)
@@ -240,7 +248,7 @@ def find(s) -> dict[str, dict]:
     minus = min((a for a in s.usable_accounts if a.kind == "current"), key=s.available_kzt_minor, default=None)
     if minus is not None and s.available_kzt_minor(minus) < 0:
         out["on_credit"] = {"overdraft_name": ("text", minus.name), "overdraft": ("minor", -s.available_kzt_minor(minus))}
-    for tag, figures in (("data_gap", _data_gap(s, cfg)), ("windfall", _windfall_figures(s)), ("credit_spend", _credit_spend(s, cfg)), ("unplanned", _unplanned(s)), ("trim", _trim(s, st, cfg)),
+    for tag, figures in (("defer_all", _defer(s, st, True)), ("defer_part", _defer(s, st, False)), ("data_gap", _data_gap(s, cfg)), ("windfall", _windfall_figures(s)), ("credit_spend", _credit_spend(s, cfg)), ("unplanned", _unplanned(s)), ("trim", _trim(s, st, cfg)),
                          ("savings_vs_debt", _savings_vs_debt(s, cfg))):
         if figures:
             out[tag] = figures
@@ -252,6 +260,28 @@ def find(s) -> dict[str, dict]:
     if st.mode == "normal" and st.safe_daily_minor < cfg["limit.tight_share"] * st.needs_daily_minor:
         out["tight"] = {}
     return out
+
+
+def _defer(s, st, whole: bool) -> dict | None:
+    """The money is short and some payments may be made after the next payout (`Obligation.pay_until`): does that close
+    the shortage (`whole`) or a part of it? The limit does not move them: paying early stays the advice."""
+    if not st.deficit_minor or st.horizon != "income":
+        return None
+    until = {f"ob_{o.id}": o.pay_until for o in s.obligations if o.pay_until}
+    later = [(p, on) for p in st.payments
+             if not p.overdue and (on := sts_svc.deadline(p.due, until.get(p.ref))) > st.until]
+    if not later:
+        return None
+    due = list(st.due)
+    for p, _ in later:
+        due[(p.due - s.as_of).days] -= p.amount_minor
+    left = sts_svc.safe_daily(s.liquid_minor - s.limit_held_minor, due)[1]
+    if (left == 0) != whole or left >= st.deficit_minor:
+        return None
+    names = ", ".join(f"«{p.name}»" for p, _ in later[:2]) + (" и другие" if len(later) > 2 else "")
+    out = {"defer_names": ("text", names), "defer_sum": ("minor", sum(p.amount_minor for p, _ in later)),
+           "defer_on": ("on", min(on for _, on in later))}
+    return out if whole else out | {"defer_left": ("minor", left)}
 
 
 def _trim(s, st, cfg) -> dict | None:

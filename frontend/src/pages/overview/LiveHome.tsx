@@ -1,0 +1,330 @@
+import { Skel } from "@/shared/ui/Skel";
+import { anchorId } from "@/shared/lib/nav-target";
+import { useFeatures } from "@/shared/lib/features";
+import { AssistantChat } from "@/features/assistant";
+import { HomeUpcoming, HomeWeek } from "@/widgets/overview";
+import { forGoal, goalAccountIds } from "@/shared/lib/goal-accounts";
+import { hereAddress } from "@/shared/routing/url-state";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, q } from "@/shared/api/client";
+import { EstimateNote } from "@/shared/ui/kit";
+import { bankName, ru } from "@/shared/i18n/ru";
+import { formatDate, formatPercent } from "@/shared/lib/format";
+import { accountNow } from "@/shared/lib/navigator-live";
+import { addDays } from "@/shared/lib/safe-to-spend";
+import { money, moneyIn } from "@/shared/model/model";
+import { Companion } from "@/entities/path";
+import { readAnimations } from "@/shared/lib/navigator-effects";
+import { PathTodayTags } from "@/entities/path";
+import { OverviewScreen, type Indicator } from "@/widgets/overview";
+import { NumberRef } from "@/entities/explain";
+import { KztHint, Missing } from "@/shared/ui/common";
+import { LiveHero } from "@/widgets/hero";
+import { InsightsPanel } from "@/widgets/insights";
+import { liveOpRows } from "@/entities/operation";
+import { IncomeSplitPanel } from "@/widgets/money-plan";
+import { StaleReminder } from "@/features/stale-balance";
+import { MonthStoryBanner } from "@/features/month-story";
+import { ReserveCard } from "@/features/reserve";
+import type { LiveProps } from "@/shared/model/types";
+
+const t = ru.live.home;
+
+function Accounts({ snap, obligations, goals }: LiveProps) {
+  const linked = goalAccountIds(goals);
+  const credits = obligations.filter(
+    (o) => !o.rejected && (o.kind === "credit" || o.kind === "installment"),
+  );
+  return (
+    <>
+      {snap.usable.map((a) => (
+        <div className="nav-account" key={a.id}>
+          <span>
+            {bankName(a.bank)} · {a.name}{" "}
+            <small className="nav-small">
+              ({ru.accountKind[a.kind!]}
+              {forGoal(a, linked) ? `, ${ru.savings.forGoalsBadge}` : ""})
+            </small>
+          </span>
+          <strong>
+            <NumberRef id="account_balance" refId={a.id}>
+              {moneyIn(accountNow(a), a.currency)}
+            </NumberRef>
+            <br />
+            <KztHint a={a} />
+          </strong>
+        </div>
+      ))}
+      {snap.onGoalAccounts > 0 && (
+        <div className="nav-account">
+          <span>{ru.savings.onGoalAccounts("")}</span>
+          <strong>{money(snap.onGoalAccounts)}</strong>
+        </div>
+      )}
+      {snap.frozen > 0 && (
+        <>
+          <div className="nav-account">
+            <span>{ru.dep.available}</span>
+            <strong>{money((snap.total ?? 0) - snap.frozen)}</strong>
+          </div>
+          <div className="nav-account">
+            <span>{ru.dep.frozen}</span>
+            <strong>
+              {ru.dep.frozenUntil(money(snap.frozen), formatDate(snap.unlocks[0].date, true))}
+            </strong>
+          </div>
+        </>
+      )}
+      {credits.length > 0 && <p className="nav-small">{t.debtUnknown}</p>}
+    </>
+  );
+}
+
+export function LiveHome(props: LiveProps) {
+  const { snap, go, today, goals, accounts } = props;
+  const recent = useQuery(q.transactionsFor({ from: addDays(today, -60), to: today }));
+  const hasOps = (recent.data?.length ?? 0) > 0;
+  const resilience = useQuery({ ...q.resilience, enabled: hasOps && snap.usable.length > 0 });
+  const money_ = useQuery(q.moneyPlan);
+  const capital = useQuery(q.capital);
+  // with property the server's figure of the accounts alone is taken: the headline never includes property
+  const withAssets = capital.data && capital.data.assets > 0 ? capital.data : null;
+  const short = (money_.data?.expected?.deficit ?? 0) > 0;
+  const features = useFeatures();
+  // the static overview: one set of blocks for everybody, nothing that comes and goes with the situation
+  const fixed = features.staticOverview;
+  const savingStep = useQuery({ ...q.savingsStart, enabled: features.on("savings_start") }).data
+    ?.step;
+  const path = useQuery(q.path).data,
+    next = path?.stations.find((x) => x.id === path.current);
+  const challenge = useQuery({ ...q.challenge, enabled: features.on("challenge") }).data?.current;
+  const anyStep =
+    features.open("quests") ||
+    features.on("assistant") ||
+    (features.on("savings_start") && !!savingStep) ||
+    (features.on("challenge") && !!challenge && !challenge.finished);
+  const qc = useQueryClient();
+  // the overview was opened: the one daily action only the client can tell (paid once a day by the server)
+  useEffect(() => {
+    api
+      .pathVisit()
+      .then((r) => qc.setQueryData(q.path.queryKey, r))
+      .catch(() => {}); // someone who only reads is refused: the path stays as it is
+  }, [qc]);
+  const attention = snap.needsAttention.length
+    ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
+    : null;
+  const plan = money_.data?.plan;
+  // the incomes the hero's line already draws are not repeated in «Ближайшее»
+  const shownIncomes = [
+    ...(money_.data?.expected?.items ?? []).map((x) => x.date),
+    ...(plan?.horizon === "income" ? [addDays(plan.until, 1)] : []),
+  ];
+  const indicators: Indicator[] = [
+    {
+      key: "score",
+      label: t.scoreTitle,
+      value: resilience.data ? `${resilience.data.score} / 100` : undefined,
+      hint: resilience.data
+        ? t.scoreShortfall(formatPercent(resilience.data.pShortfall))
+        : resilience.isFetching
+          ? ru.common.loading
+          : t.scoreEmpty,
+      action:
+        resilience.data && features.open("forecast")
+          ? {
+              label: "Из чего складывается",
+              onClick: () => go("forecast", { focus: "forecast-summary" }),
+            }
+          : undefined,
+    },
+    {
+      key: "reserve",
+      label: t.reserveTitle,
+      card: money_.data && (
+        <ReserveCard
+          reserve={money_.data.accounts.reserve}
+          days={
+            <NumberRef id="reserve_days">
+              {t.reserveDays(money_.data.accounts.reserve.days ?? 0)}
+            </NumberRef>
+          }
+          missing={
+            money_.data.accounts.reserve.savings === null ? t.reserveNoSavings : t.reserveNoExpenses
+          }
+          note={
+            snap.reserveDaysWithEarly !== null &&
+            ru.dep.early(t.reserveDays(snap.reserveDaysWithEarly))
+          }
+        />
+      ),
+    },
+    {
+      key: "accounts",
+      label: t.capitalTitle,
+      // money on the accounts only: property lives in the profile and in «Мой путь»
+      value:
+        withAssets?.accounts != null
+          ? money(withAssets.accounts)
+          : snap.usable.length
+            ? money(snap.total ?? 0)
+            : undefined,
+      hint: (
+        <>
+          {!snap.usable.length && (
+            <Missing
+              action={t.noAccountsAction}
+              onAction={() => go("profile", { section: "finance", focus: "accounts" })}
+            >
+              {t.noAccounts}
+            </Missing>
+          )}
+          {attention && <p>{attention}</p>}
+        </>
+      ),
+      details: snap.usable.length
+        ? { summary: "По счетам", content: <Accounts {...props} /> }
+        : undefined,
+    },
+  ];
+  return (
+    <OverviewScreen
+      hero={<LiveHero {...props} fixed={fixed} />}
+      attention={
+        <>
+          {features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}
+          {!fixed && (
+            <StaleReminder
+              accounts={accounts}
+              today={today}
+              userId={props.me.id}
+              notify={props.notify}
+            />
+          )}
+          {/* split proposals only once a statement is imported: before that the money may already be gone */}
+          {!fixed && accounts.some((a) => a.balanceSource === "statement") && (
+            <IncomeSplitPanel notify={props.notify} />
+          )}
+          {!fixed && <InsightsPanel go={go} compact />}
+        </>
+      }
+      goals={
+        features.open("goals")
+          ? {
+              rows: goals.slice(0, 3).map((g) => ({
+                ...g,
+                savedNode: (
+                  <NumberRef id="goal_saved" refId={g.id}>
+                    {money(g.saved)}
+                  </NumberRef>
+                ),
+              })),
+              empty: (
+                <Missing action={ru.plan.createGoal} onAction={() => go("goals")}>
+                  Целей пока нет.
+                </Missing>
+              ),
+              onAll: () => go("goals"),
+            }
+          : undefined
+      }
+      step={
+        anyStep && (
+          <section className="nv-block nv-step" id={anchorId("home-next")}>
+            {!path?.companionHidden && (
+              <Companion
+                size={64}
+                mood={short ? "support" : "neutral"}
+                animated={readAnimations()}
+              />
+            )}
+            <div>
+              {features.open("quests") && (
+                <>
+                  <h2>{next ? "Следующий шаг" : "Мой путь"}</h2>
+                  <p>
+                    {!path ? (
+                      <Skel h={20} w="70%" />
+                    ) : next ? (
+                      `${next.label} · +${next.xp} XP`
+                    ) : (
+                      `Все станции пройдены · уровень ${path.level}`
+                    )}
+                  </p>
+                  {path && <PathTodayTags today={path.today} xp={path.todayXp} />}
+                </>
+              )}
+              {features.on("savings_start") && savingStep && (
+                <button type="button" className="nv-link" onClick={() => go("savings")}>
+                  {ru.savingsStart.pathLine(savingStep.xp)}
+                </button>
+              )}
+              {features.on("challenge") && challenge && !challenge.finished && (
+                <button
+                  type="button"
+                  className="nv-link"
+                  onClick={() => go("quests", { focus: "challenge" })}
+                >
+                  {challenge.name}:{" "}
+                  {ru.live.challenge.spent(money(challenge.spent), money(challenge.limit))}
+                </button>
+              )}
+            </div>
+            {features.open("quests") && (
+              <button className="nav-secondary" onClick={() => go("quests")}>
+                Открыть мой путь
+              </button>
+            )}
+            {features.on("assistant") && <AssistantChat />}
+          </section>
+        )
+      }
+      indicators={indicators}
+      glance={
+        <>
+          {money_.data?.week && (
+            <HomeWeek
+              week={money_.data.week}
+              limit={money_.data.plan?.limitDaily ?? null}
+              asOf={money_.data.asOf}
+            />
+          )}
+          {features.open("dates") && (
+            <HomeUpcoming
+              data={props}
+              shown={shownIncomes}
+              onAll={() => go("dates")}
+              onAdd={() => go("payments", { focus: "obligations" })}
+            />
+          )}
+        </>
+      }
+      indicatorsNote={resilience.data && <EstimateNote asOf={resilience.data.as_of} />}
+      recent={
+        features.open("transactions")
+          ? {
+              rows: recent.isPending
+                ? undefined
+                : liveOpRows((recent.data ?? []).slice(0, 4), accounts),
+              empty: (
+                <Missing
+                  action={t.importAction}
+                  onAction={() =>
+                    go("transactions", {
+                      import: "1",
+                      focus: "import",
+                      back: hereAddress("home-operations"),
+                    })
+                  }
+                >
+                  {t.noOperations}
+                </Missing>
+              ),
+              onAll: () => go("transactions"),
+            }
+          : undefined
+      }
+    />
+  );
+}

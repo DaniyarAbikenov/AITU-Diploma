@@ -17,15 +17,14 @@ import pytest
 
 from app.core.config import as_of
 from app.core.db import SessionLocal
-from app.engine import forecast, income_model, resilience, spend_models
+from app.domain import context, forecast, income_model, resilience, spend_models
 from app.insights import settings as insight_settings
 from app.insights.evaluators.plan import r041
 from app.insights.snapshot import Snapshot
 from app.models import FxRateHistory, Obligation, User
 from app.parsers.base import ParsedRow, ParsedStatement
-from app.routers import money_plan as money_plan_router
 from app.schemas import TxKind
-from app.services import analytics, dti, fx, ledger, matching
+from app.services import allocations, analytics, dti, fx, ledger, matching
 from app.services import money_plan as money_plan_svc
 from app.services.imports import import_statement
 from tests.conftest import API
@@ -113,7 +112,7 @@ def test_a_move_between_own_accounts_changes_no_number(client, person):
     before = _september(client, h)
     with SessionLocal() as db:
         u = _user(db, email)
-        engine_before = ledger.monthly_totals(ledger.build_context(db, u, as_of()), 2)["2026-09"]
+        engine_before = context.monthly_totals(ledger.build_context(db, u, as_of()), 2)["2026-09"]
         import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Gold", currency="KZT", rows=[
             ParsedRow(date(2026, 9, 20), -100_000_00, "Перевод между своими счетами", internal=True)]))
         import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Депозит", currency="KZT", rows=[
@@ -123,7 +122,7 @@ def test_a_move_between_own_accounts_changes_no_number(client, person):
         u = _user(db, email)
         assert analytics.received_income(db, u, *SEPT) == SALARY_KZT
         assert Snapshot(db, u).income_minor(*SEPT) == SALARY_KZT
-        assert ledger.monthly_totals(ledger.build_context(db, u, as_of()), 2)["2026-09"] == engine_before
+        assert context.monthly_totals(ledger.build_context(db, u, as_of()), 2)["2026-09"] == engine_before
 
 
 def test_month_result_card_r041_equals_the_overview(client, person):
@@ -136,7 +135,7 @@ def test_month_result_card_r041_equals_the_overview(client, person):
 
 
 def test_engine_month_totals_equal_the_overview(client, person):
-    """ledger.monthly_totals (resilience index) and the forecast read income and spending by the owner's rules: earned
+    """context.monthly_totals (resilience index) and the forecast read income and spending by the owner's rules: earned
     income as for debt-to-income, spending as on the overview (a refund lowers it, money from a person is not spending)."""
     h, email = person
     card = next(a for a in client.get(f"{API}/accounts", headers=h).json() if a["name"] == "Карта")
@@ -153,7 +152,7 @@ def test_engine_month_totals_equal_the_overview(client, person):
         u = _user(db, email)
         ctx = ledger.build_context(db, u, as_of())
         earned = analytics.received_income(db, u, *SEPT)
-    month = ledger.monthly_totals(ctx, 2)["2026-09"]
+    month = context.monthly_totals(ctx, 2)["2026-09"]
     assert earned == SALARY_KZT  # the money from a person is income on the overview, not earned income
     assert round(month["income"] * 100) == earned
     assert round(month["expense"] * 100) == got["expense"]
@@ -185,18 +184,18 @@ def test_salary_split_proposals_see_a_dollar_salary(client, person):
     new = next(t for t in client.get(f"{API}/transactions", headers=h).json() if t["date"] == "2026-10-15")
     assert client.patch(f"{API}/transactions/{new['id']}/kind", headers=h, json={"kind": "income_salary"}).status_code == 200
     with SessionLocal() as db:
-        ops = money_plan_router._income_ops(Snapshot(db, _user(db, email)))
+        ops = allocations.income_ops(Snapshot(db, _user(db, email)))
     assert int(new["id"]) in {t.id for t in ops}
 
 
 def test_one_list_of_income_types():
-    """services/analytics.INCOME_KINDS is the one list: every income type of the API is in it, and no other module
+    """domain/operation_types.INCOME_KINDS is the one list: every income type of the API is in it, and no other module
     keeps its own set of income types (a copy once left the interest out of "the payout came")."""
     api_income = {k for k in get_args(TxKind) if k.startswith("income")}
     assert analytics.INCOME_KINDS == api_income
     app_dir = Path(analytics.__file__).resolve().parents[1]
     copies = [str(p.relative_to(app_dir)) for p in app_dir.rglob("*.py")
-              if p.name not in ("analytics.py", "schemas.py")
+              if p.name != "operation_types.py" and p.parent.name != "schemas"
               and re.search(r"[\[({][^\])}]*\"income_salary\"", p.read_text(encoding="utf-8"))]
     assert copies == []
 
@@ -510,8 +509,9 @@ COPIES = [
 
 def test_the_working_screens_keep_no_copy_of_the_servers_figures():
     found = []
-    for f in [*(FRONT_SRC / "components" / "navigator" / "live").rglob("*.ts*"), FRONT_SRC / "lib" / "navigator-live.ts",
-              FRONT_SRC / "lib" / "finance.ts"]:
+    screens = [f for layer in ("app/navigator", "pages", "widgets", "features", "entities", "shared/model", "shared/ui") for f in (FRONT_SRC / layer).rglob("*.ts*")]
+    assert len(screens) > 50, "the screens have moved: point this check at them"
+    for f in [*screens, FRONT_SRC / "shared" / "lib" / "navigator-live.ts"]:
         if ".test." in f.name:
             continue
         text = f.read_text(encoding="utf-8")
@@ -624,7 +624,7 @@ def test_the_stress_cushion_and_the_index_cushion_start_from_the_same_money(clie
 
 
 def test_one_model_of_the_cash_gap():
-    """SoT-018: the chance of a cash gap and every "what if" come from engine/montecarlo alone. The month model of
+    """SoT-018: the chance of a cash gap and every "what if" come from domain/montecarlo alone. The month model of
     stress/ is left only for the cushion with property; it has no gap statistics and no router reads it."""
     app = Path(__file__).resolve().parents[1] / "app"
     engine_src = (app / "stress" / "engine.py").read_text(encoding="utf-8")
@@ -634,6 +634,6 @@ def test_one_model_of_the_cash_gap():
     assert month_model <= {"stress/service.py"}
     routers = "".join(p.read_text(encoding="utf-8") for p in (app / "routers").glob("*.py"))
     assert "app.stress" not in routers and "scenario_catalog import calc" not in routers
-    for owner in ("services/plan_summary.py", "services/decisions.py"):
+    for owner in ("domain/plan_summary.py", "services/decisions.py"):
         src = (app / owner).read_text(encoding="utf-8")
         assert "mc.simulate(" in src and "app.stress" not in src

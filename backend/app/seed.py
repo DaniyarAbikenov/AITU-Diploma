@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.catalog import CATEGORIES
 from app.core.config import DEMO_EMAIL, as_of, demo_allowed
 from app.core.security import hash_password
+from app.domain.months import add_months, month_key
 from app.models import (
     Category,
     CityPrice,
@@ -23,7 +24,6 @@ from app.models import (
 )
 from app.parsers import synthetic
 from app.services import imports
-from app.services.ledger import add_months, month_key
 
 # only with SEED_DEMO=1; without DEMO_PASSWORD nobody can sign in to the seeded account
 DEMO_PASSWORD = os.getenv("DEMO_PASSWORD") or secrets.token_urlsafe(24)

@@ -10,9 +10,8 @@ the smart cards R081 and A004 read `months` / `month`, so a month shows one figu
 FR-29). The resilience index keeps a planned debt load (planned payments over expected income): another number with
 another name, but the same thresholds.
 
-Thresholds: below 30 % of income the load is comfortable, from 50 % banks see a risk; in between it needs attention.
-frontend/src/lib/finance.ts keeps a copy for the debt simulation until the screens read the level from the API
-(plan step 8), and tests/test_sources_of_truth.py checks that the copy matches."""
+Thresholds: below 30 % of income the load is comfortable, from 50 % banks see a risk; in between it needs attention
+(domain/debt_load.py)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -21,15 +20,10 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-OK_BELOW = 0.30  # comfortable below this share of income
-RISK_FROM = 0.50  # a risk from this share of income
+from app.domain.debt_load import OK_BELOW, RISK_FROM, level  # noqa: F401 - also read as dti.*
+
 INCOMPLETE_SHARE = 0.5  # income below half of the cautious expected income: the month's statements are incomplete
 CHECK_ABOVE = 1.0  # payments above all the income of the month: check the data before any advice
-
-
-def level(ratio: float) -> str:
-    """"ok", "warn" or "risk" for a debt-to-income ratio (a share of income, 0.3 = 30 %)."""
-    return "ok" if ratio < OK_BELOW else "warn" if ratio < RISK_FROM else "risk"
 
 
 @dataclass
@@ -84,10 +78,10 @@ def expected_minor(db: Session, user) -> int | None:
 
 def months(db: Session, user, keys: list[str]) -> dict[str, Month]:
     """Debt-to-income of the months (keys "YYYY-MM"), from the operations of each month."""
+    from app.domain.months import add_months, month_key
     from app.models import Transaction
     from app.services import analytics, fx, loans
     from app.services.accounts import eff_amount, eff_date, is_cashflow
-    from app.services.ledger import add_months, month_key
 
     out = {k: Month(k) for k in keys}
     if not keys:

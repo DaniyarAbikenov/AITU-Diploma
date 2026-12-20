@@ -13,11 +13,11 @@ from app.core.config import as_of
 from app.core.errors import ApiError
 from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
+from app.domain.months import month_key
 from app.models import Obligation, User
 from app.parsers.base import DebtContract, ParsedStatement
 from app.services import loans, matching
 from app.services import plan_money as pm
-from app.services.ledger import month_key
 
 DEBT_SHARE = 0.05  # a debt within 5 % of what the app counts is taken for the same loan
 

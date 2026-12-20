@@ -13,7 +13,6 @@ TARGETS = ("income", "expense", "debt", "fx")  # asset effects need the user's p
 DEFAULT_SOURCES = ("utilities_month", "subscriptions_month", "rent_income_month", "savings_available", "transport_month",
                    "fx_pass_through")
 SCOPES = ("income", "account")  # what the person may pick for the scenario: an income source, an account
-FX_CURRENCIES = ("USD", "EUR", "RUB")
 CHANGES = ("add", "remove", "scale")
 PERIODS = ("once", "month")
 ID_RE = re.compile(r"^cat-\d{3}$")

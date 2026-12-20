@@ -1,7 +1,7 @@
-"""General band calibration (engine/calibration.py) found on synthetic lives.
+"""General band calibration (domain/calibration.py) found on synthetic lives.
 
 The lives here use seeds apart from the ones the backtest tables are scored on (seed 5000+ against 1000+), so the
-general factors are never checked on the data they were fitted on. Writes backend/app/engine/calibration_general.json.
+general factors are never checked on the data they were fitted on. Writes backend/app/domain/calibration_general.json.
 Run from backend/:
     python ../evaluation/calibrate.py --methods weekday_90d,oneoff_unc
 """
@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import backtest as bt  # noqa: E402
-from app.engine import calibration as cb  # noqa: E402
+from app.domain import calibration as cb  # noqa: E402
 
 
 def rows_of(person: bt.Person, method: str, step: int, paths: int) -> list[tuple]:

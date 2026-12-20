@@ -1,12 +1,12 @@
 """Calendar: K181–K188 (two payouts a month is the main case)."""
 from datetime import timedelta
 
+from app.domain.months import add_months, month_key
+from app.domain.safe_to_spend import monthly_date, next_monthly
 from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
-from app.services.gap_radar import about, day_words
-from app.services.ledger import add_months, month_key
-from app.services.safe_to_spend import monthly_date, next_monthly
 from app.services import plan_money as pm
+from app.services.gap_radar import about, day_words
 
 
 def _paydays(s: Snapshot):
@@ -43,7 +43,7 @@ def r182(s: Snapshot) -> Signal:
     if s.sts is None or len(pays) < 2 or s.essential_minor is None:
         return not_ready("R182", "нужны две подтверждённые выплаты в месяц, остатки и обязательные расходы")
     (d1, i1), (d2, _i2) = pays[0], pays[1]
-    from app.services import safe_to_spend as sts_svc
+    from app.domain import safe_to_spend as sts_svc
 
     monthly = [(o.day_of_month, s.obligation_month_minor(o, month_key(d1)), o.name, f"ob_{o.id}", o.ends_at, None)
                for o in s.obligations if o.confirmed and o.active_in(month_key(d1))]

@@ -1,0 +1,277 @@
+.navigator {
+  font-family:
+    "Onest",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: var(--nv-ink);
+  background: var(--nv-ground);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+  display: flex;
+  color-scheme: light;
+}
+.navigator * {
+  box-sizing: border-box;
+}
+.navigator button,
+.navigator input,
+.navigator select {
+  font: inherit;
+}
+.navigator button {
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+.navigator button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.navigator button:focus-visible,
+.navigator a:focus-visible,
+.navigator input:focus-visible,
+.navigator select:focus-visible {
+  outline: 3px solid var(--nv-focus);
+  outline-offset: 3px;
+}
+.navigator h1,
+.navigator h2,
+.navigator h3,
+.navigator p {
+  margin: 0;
+}
+.navigator h2 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.navigator h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.navigator button svg {
+  flex-shrink: 0;
+}
+.nav-eyebrow {
+  font-size: 12px !important;
+  letter-spacing: 1.7px;
+  font-weight: 700;
+  color: var(--nv-muted) !important;
+  margin-bottom: 7px !important;
+}
+.nav-primary,
+.nav-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 11px 17px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.navigator .nav-primary {
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+  border: 1px solid var(--nv-deep);
+}
+.navigator .nav-primary:hover {
+  background: var(--nv-deep-hover);
+}
+.navigator .nav-secondary {
+  border: 1px solid var(--nv-line);
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+}
+.nav-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.nav-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--nv-ok-ink);
+  font-weight: 600;
+  font-size: 12px !important;
+}
+.nav-icon {
+  width: 41px;
+  height: 41px;
+  border-radius: 11px;
+  background: var(--nv-inset);
+  color: var(--nv-muted);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.nav-icon.positive {
+  background: var(--nv-ok-soft);
+  color: var(--nv-ok-ink);
+}
+.nav-tag {
+  font-size: 12px;
+  background: var(--nv-inset);
+  color: var(--nv-muted);
+  border-radius: 5px;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+.nav-progress {
+  height: 5px;
+  background: var(--nv-track);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.nav-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--nv-progress);
+  border-radius: 8px;
+  transition: width 0.3s;
+}
+/* A section is a heading and its content, with no frame: space between sections, lines only between rows. */
+.nav-panel {
+  margin-bottom: 32px;
+  min-width: 0;
+}
+.nav-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 12px;
+}
+.nav-panel-heading h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.nav-small {
+  font-size: 12px !important;
+  color: var(--nv-muted);
+  margin-top: 9px !important;
+  line-height: 1.7;
+}
+.nav-large {
+  font-size: 27px !important;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+  margin-top: 5px !important;
+}
+.nav-positive {
+  color: var(--nv-ok-ink) !important;
+}
+.nav-gentle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 9px;
+  background: var(--nv-inset);
+  color: var(--nv-muted);
+  margin-top: 21px;
+}
+.nav-gentle p {
+  font-size: 12px !important;
+  color: var(--nv-muted);
+}
+.nav-gentle span {
+  font-size: 12px;
+  color: var(--nv-muted);
+}
+.nav-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  border-radius: 10px;
+  padding: 14px 23px;
+  z-index: 100;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.nav-offline {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  font-size: 13px;
+  pointer-events: none;
+}
+.nav-toast-button {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  min-height: 32px;
+}
+.nav-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.nav-toast-action {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.nav-dialog {
+  display: block;
+  min-height: 0 !important;
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--nv-surface) !important;
+  border-radius: 18px !important;
+  padding: 28px !important;
+  font-size: 14px !important;
+  max-width: 590px !important;
+}
+.nav-dialog h2 {
+  font-size: 22px;
+}
+.nav-dialog p {
+  margin: 10px 0;
+  line-height: 1.7;
+}
+.nav-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 15px;
+}
+.nav-field {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+}

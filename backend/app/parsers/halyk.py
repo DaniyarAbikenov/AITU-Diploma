@@ -7,11 +7,10 @@ sub-account named in the last column ("KZ..(USD)"); card rows debit the KZT acco
 
 The PDF (PDFsharp) has no space characters, so pdfplumber infers them from gaps (text_x_tolerance). Rows are checked
 against the bank's KZT totals; a mismatch or an unreadable row goes to `warnings`."""
-import io
 import re
-from datetime import date
 
 from app.parsers.base import ParsedRow, ParsedStatement, find_mask
+from app.parsers.pdf import day, text_and_tables
 
 TABLE = {"text_x_tolerance": 1.5}
 DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}$")
@@ -26,11 +25,6 @@ def _minor(text: str) -> int:
         raise ValueError(f"сумма {text!r}")
     value = int(re.sub(r"\s", "", m.group(2))) * 100 + int(m.group(3))
     return -value if m.group(1) else value
-
-
-def _date(s: str) -> date:
-    d, m, y = (int(x) for x in s.split("."))
-    return date(y, m, d)
 
 
 def _merchant(description: str) -> tuple[str, bool]:
@@ -57,17 +51,7 @@ class HalykParser:
         return ("народныйбанкказахстана" in flat or "halykbank" in flat) and "выпискапосчету" in flat
 
     def parse(self, data: bytes) -> ParsedStatement:
-        import pdfplumber
-
-        try:
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                text = pdf.pages[0].extract_text(x_tolerance=1.5) or ""
-                tables = []
-                for page in pdf.pages:
-                    tables.extend(page.extract_tables(TABLE))
-                    page.close()
-        except Exception as e:  # pdfminer raises many different errors for broken files
-            raise ValueError("файл не читается как PDF") from e
+        text, tables = text_and_tables(data, TABLE)
         if not self.detects(text):
             raise ValueError("это не выписка Halyk по счёту")
         rows: list[ParsedRow] = []
@@ -93,7 +77,7 @@ class HalykParser:
         opening = re.search(r"Входящий\s*остаток:\s*(-?[\d\s]+,\d{2})\s*KZT", text)
         closing = re.search(r"Исходящий\s*остаток:\s*(-?[\d\s]+,\d{2})\s*KZT", text)
         if period := re.search(r"Период\s*выписки:\s*с\s*(\d{2}\.\d{2}\.\d{4})\s*по\s*(\d{2}\.\d{2}\.\d{4})", text):
-            st.period_from, st.period_to = _date(period.group(1)), _date(period.group(2))
+            st.period_from, st.period_to = day(period.group(1)), day(period.group(2))
         got = sum(r.amount_minor for r in rows if r.currency == "KZT")
         if total_kzt is None:
             st.warnings.append("Не найдены итоги выписки: сверка не выполнена")
@@ -107,7 +91,7 @@ class HalykParser:
 
     @staticmethod
     def _rows(cells: list[str | None]) -> list[ParsedRow]:
-        booked = _date(cells[0].strip())
+        booked = day(cells[0].strip())
         description = " ".join((cells[2] or "").split())
         currency = (re.search(r"\(([A-Z]{3})\)", cells[8] or "") or [None, "KZT"])[1]
         op_amount, op_currency = _minor(cells[3]), (cells[4] or "").strip()

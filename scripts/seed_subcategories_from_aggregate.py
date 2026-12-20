@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.engine.categorization import normalize  # noqa: E402
+from app.domain.categorization import normalize  # noqa: E402
 from app.services import merchant_hints  # noqa: E402
 
 CATALOG = ROOT / "backend/app/data/subcategories.json"

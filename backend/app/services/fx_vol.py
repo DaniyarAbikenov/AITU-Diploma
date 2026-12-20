@@ -24,7 +24,7 @@ def estimate(points: list[tuple[date, float]]) -> tuple[float, int] | None:
     """(daily sd of the log rate, pairs used), or None with fewer than MIN_PAIRS usable pairs."""
     pts = sorted(points)
     r = [math.log(b[1] / a[1]) / math.sqrt((b[0] - a[0]).days)
-         for a, b in zip(pts, pts[1:]) if 0 < (b[0] - a[0]).days <= MAX_GAP_DAYS and a[1] > 0 and b[1] > 0]
+         for a, b in zip(pts, pts[1:], strict=False) if 0 < (b[0] - a[0]).days <= MAX_GAP_DAYS and a[1] > 0 and b[1] > 0]
     if len(r) < MIN_PAIRS:
         return None
     return float(np.sqrt(np.mean(np.square(r)))), len(r)  # the drift is small against the spread: root mean square

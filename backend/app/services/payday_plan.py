@@ -7,13 +7,14 @@ from datetime import date, timedelta
 from sqlalchemy import select
 
 from app.core.money import to_major
+from app.domain.safe_to_spend import monthly_date
 from app.insights.snapshot import Snapshot
-from app.models import GoalContribution, PlannedPayment
-from app.services import analytics, fx, goals as goal_svc, income_links, nudges, sinking
+from app.models import GoalContribution
+from app.services import analytics, fx, income_links, nudges, sinking
+from app.services import goals as goal_svc
 from app.services import money_plan as mp
 from app.services import plan_money as pm
 from app.services.accounts import is_liquid
-from app.services.safe_to_spend import monthly_date
 
 PAYOUT_AGE = 14  # days: a payout older than this gets no plan any more
 
@@ -98,7 +99,7 @@ def history(s: Snapshot, days: list[int], count: int) -> list[nudges.Period]:
     paid = {p.transaction.id for p in s.paid_links}
     contributions = list(s.db.scalars(select(GoalContribution).where(GoalContribution.user_id == s.user.id)))
     out = []
-    for start, stop in zip(edges, edges[1:]):
+    for start, stop in zip(edges, edges[1:], strict=False):
         end = stop - timedelta(days=1)
         ops = [t for t in s.transactions if start <= s.day(t) <= end and not t.voided]
         income = s.income_minor(start, end)
@@ -159,7 +160,10 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
                                   nudges.var(s.db, "nudge.max_payout_share_pct"), already)
         left_free -= step.minor
         heavy.append({**h, "payouts": k, "step": step})
-    v = lambda key: int(nudges.var(s.db, key))
+
+    def v(key: str) -> int:
+        return int(nudges.var(s.db, key))
+
     share = nudges.suggest_share(
         history(s, days, v("payday.history_periods")), v("payday.cushion_days"), v("payday.min_periods"),
         v("payday.idle_days"), v("payday.stretch_pp"), v("payday.step_pp"), v("payday.default_share_pct"),

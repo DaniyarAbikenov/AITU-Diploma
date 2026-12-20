@@ -2,7 +2,7 @@
 
 - **max** ("Шиковать"): the largest everyday spending per day that keeps the current money above zero until the next
   payout after the payments, and still leaves the planned contributions of the goals. The limit's own arithmetic
-  (services/safe_to_spend.compute) on the limit's own inputs (Snapshot: money, payments, set-aside), with the needs
+  (domain/safe_to_spend.compute) on the limit's own inputs (Snapshot: money, payments, set-aside), with the needs
   counted inside the pace instead of before it and the goals' share of the horizon set aside.
 - **normal** ("Нормальный темп"): the average everyday spending per covered day of the last `strategy.window_days` days (default WINDOW_DAYS)
   (money_plan.everyday_ops and covered_days, the owners of "everyday spending" and "days the data speaks about").
@@ -23,16 +23,14 @@ from fractions import Fraction
 
 from sqlalchemy import select
 
-from app.insights.snapshot import GoalView, Snapshot
 from app.core.errors import ApiError
+from app.domain import safe_to_spend as sts_svc
+from app.insights.snapshot import GoalView, Snapshot
 from app.models import IncomeAllocation, SystemVariable
 from app.services import categories as categories_svc
 from app.services import goals as goal_svc
-from app.services import money_plan
-from app.services import safe_to_spend as sts_svc
-from app.services import sysvars
+from app.services import money_plan, sysvars
 
-STRATEGIES = ("save", "normal", "max")
 # The window and the "мало данных" threshold are system variables (the admin changes them in /admin); these are their
 # defaults, written at start-up when the variable is missing. Утверждено владельцем, SoT-015. Only this module reads them.
 WINDOW_DAYS = 90  # three months of history for the average pace

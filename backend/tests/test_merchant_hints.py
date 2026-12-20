@@ -19,7 +19,8 @@ from sqlalchemy import inspect, select
 from app.core.db import SessionLocal, engine
 from app.models import MerchantRegistry, MerchantVote, Transaction, User
 from app.parsers.base import ParsedRow, ParsedStatement
-from app.services import analytics, merchant_hints as mh
+from app.services import analytics
+from app.services import merchant_hints as mh
 from app.services.imports import import_statement
 from tests.conftest import API
 
@@ -316,7 +317,7 @@ def test_the_import_report_counts_operations_with_a_hint(client):
     load(email, [(4, -900, m), (6, -300, m), (5, -100, shop())])
     with SessionLocal() as db:
         from app.models import ImportBatch
-        from app.routers.data import report
+        from app.services.statements import report
 
         b = db.scalar(select(ImportBatch).join(User, User.id == ImportBatch.user_id).where(User.email == email))
         assert report(b, db=db).hinted == 2
@@ -364,7 +365,7 @@ def test_only_the_owner_writes_the_registry():
 
     root = pathlib.Path(__file__).resolve().parents[1] / "app"
     for p in root.rglob("*.py"):
-        if p.name in ("merchant_hints.py", "models.py"):
+        if p.name == "merchant_hints.py" or p.parent.name == "models":
             continue
         text = p.read_text(encoding="utf-8")
         assert "MerchantRegistry" not in text, p

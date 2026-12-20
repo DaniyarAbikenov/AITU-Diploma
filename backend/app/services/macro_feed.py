@@ -2,7 +2,7 @@
 
 Only published facts are read; nothing is forecast here. A series older than its limit is not used and the reason is
 kept (`Used.reasons`), so the screen and "Откуда это число" can say that the factor was left out. The factors move the
-level of everyday spending the way the backtest's methods `ext_cpi` / `ext_fx` / `ext_both` do (engine/external.py);
+level of everyday spending the way the backtest's methods `ext_cpi` / `ext_fx` / `ext_both` do (domain/external.py);
 they are off by default (`macro.forecast` = 0) until the measured gain justifies switching them on
 (evaluation/macro_gain.py, docs/backlog/ideas.md, task 5.1)."""
 from __future__ import annotations
@@ -14,10 +14,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.engine.external import Macro, published
+from app.domain.external import Macro, published
+from app.domain.months import add_months
 from app.models import FxRateHistory, MacroSeries, SystemVariable
 from app.services import sysvars
-from app.services.ledger import add_months
 
 CPI_CODES = ("cpi", "cpi_food", "cpi_nonfood", "cpi_services", "cpi_transport", "cpi_housing", "cpi_health")
 

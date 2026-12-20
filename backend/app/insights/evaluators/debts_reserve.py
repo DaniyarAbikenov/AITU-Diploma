@@ -1,11 +1,12 @@
 """Debts and reserve: K081–K083, K089, K091, K092, K098, K099."""
 from datetime import timedelta
 
+from app.domain.months import add_months, month_key
+from app.domain.safe_to_spend import monthly_date
 from app.insights.signals import Signal, money, needs, not_ready, plural, signal, tenge
 from app.insights.snapshot import Snapshot
 from app.services import dti
-from app.services.ledger import add_months, month_key
-from app.services.safe_to_spend import monthly_date
+
 
 def _debts(s: Snapshot):
     return [o for o in s.obligations if o.kind in ("credit", "installment") and o.confirmed

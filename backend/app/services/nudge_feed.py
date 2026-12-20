@@ -10,11 +10,14 @@ from sqlalchemy.orm import Session
 from app.core.config import as_of, settings
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
-from app.engine import forecast as fc
-from app.engine import montecarlo as mc
+from app.domain import forecast as fc
+from app.domain import montecarlo as mc
 from app.insights.snapshot import Snapshot
-from app.models import AssistantEvent, AssistantMessage, GoalContribution, PlannedPayment, User
-from app.services import fx, goals as goal_svc, nudges, payday_plan, sinking
+from app.models import AssistantEvent, AssistantMessage, PlannedPayment, User
+from app.repositories.owned import owned
+from app.services import fx, nudges, payday_plan, sinking
+from app.services import goals as goal_svc
+from app.services.ledger import context_for
 
 log = logging.getLogger(__name__)
 
@@ -34,10 +37,8 @@ def event(db: Session, u: User, kind: str, message_id: int | None = None, planne
 
 def _shortfall_chance(db: Session, u: User, until: date) -> int | None:
     """The forecast's probability of running out before the payment's day, in percent; None when unknown."""
-    from app.routers.finance import ctx_for
-
     try:
-        ctx = ctx_for(db, u)
+        ctx = context_for(db, u)
         days = max(7, min(180, (until - ctx.as_of).days + 1))
         pct = round(mc.p_shortfall(mc.simulate(ctx, days, settings.mc_paths, fc.seed_for(u.id, ctx))) * 100)
     except ApiError:
@@ -175,9 +176,7 @@ def apply_plan(db: Session, u: User, lines: list[tuple[str, int, float]], sugges
         if kind == "planned":
             put_aside(db, u, ident, amount)
             continue
-        g = db.get(Goal, ident)
-        if g is None or g.user_id != u.id:
-            raise ApiError(404, "Цель не найдена")
+        g = owned(db, u, Goal, ident, "Цель не найдена")
         goal_svc.not_linked(db, g)
         goal_svc.contribute(db, g, to_minor(amount), today)
     total = sum(to_minor(a) for _, _, a in lines)
@@ -200,9 +199,7 @@ def applied(db: Session, u: User, day: date) -> bool:
 
 
 def act(db: Session, u: User, message_id: int, action: str, planned_id: int | None, amount: float | None) -> None:
-    m = db.get(AssistantMessage, message_id)
-    if m is None or m.user_id != u.id:
-        raise ApiError(404, "Сообщение не найдено")
+    m = owned(db, u, AssistantMessage, message_id, "Сообщение не найдено")
     target = planned_id or m.planned_id
     if action == "read":
         if m.status == "unread":

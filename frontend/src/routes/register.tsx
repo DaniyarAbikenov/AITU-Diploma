@@ -3,12 +3,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
-import { q } from "@/api/client";
-import { PublicFrame } from "@/components/navigator/PublicFrame";
-import { ru } from "@/i18n/ru";
-import { track } from "@/lib/analytics";
-import { register as registerUser } from "@/lib/auth";
-import { rolesRu } from "@/i18n/ru-admin";
+import { q } from "@/shared/api/client";
+import { PublicFrame } from "@/widgets/shell";
+import { ru } from "@/shared/i18n/ru";
+import { track } from "@/shared/lib/analytics";
+import { register as registerUser } from "@/shared/lib/auth";
+import { rolesRu } from "@/shared/i18n/ru-admin";
 
 export const Route = createFileRoute("/register")({
   head: () => ({

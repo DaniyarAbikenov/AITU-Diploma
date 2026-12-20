@@ -3,7 +3,7 @@
 The only owner of the registry. Nobody else normalizes merchant names for it, writes votes or decides whether a
 hint is shown; the frontend only shows the `hint` field of an operation.
 
-How it fits the categorization (one order, engine/categorization.py first):
+How it fits the categorization (one order, domain/categorization.py first):
 1. the user's own rule for the merchant (`MerchantRule`) — decides, no review, no hint;
 2. the keyword dictionary — decides, or sends the operation to the review queue (`unknown` / `ambiguous`);
 3. only for an operation in the review queue: a hint from the registry. A hint is a suggestion: it never changes
@@ -24,17 +24,25 @@ Privacy (docs/architecture/merchant-hints.md):
 Abuse: a young account votes with a smaller weight (a quarter in its first week, a half in its first month), more
 than DAILY_VOTES votes in 24 hours count with weight 0, demo and service accounts do not vote."""
 import re
-from functools import lru_cache
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.catalog import KEYWORDS, MERCHANT_SEED
 from app.core.config import RESERVED_EMAILS
-from app.models import (CategoryPref, MerchantAdminRule, MerchantHintDismissal, MerchantRegistry, MerchantRule, MerchantVote,
-                        Transaction, User)
+from app.models import (
+    CategoryPref,
+    MerchantAdminRule,
+    MerchantHintDismissal,
+    MerchantRegistry,
+    MerchantRule,
+    MerchantVote,
+    Transaction,
+    User,
+)
 from app.services import accounts as acc_svc
 
 # Built-in spending categories a vote may name. Own categories of a person never leave their account; income,

@@ -3,19 +3,19 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
-from app.engine import forecast as fc
-from app.engine import montecarlo as mc
-from app.engine import resilience as res
-from app.engine.montecarlo import Shocks
+from app.domain import forecast as fc
+from app.domain import montecarlo as mc
+from app.domain import resilience as res
+from app.domain.context import Context, Inc, Ob, _fill_variable_spend
+from app.domain.montecarlo import Shocks
 from app.services import goals as goal_svc
 from app.services import macro as macro_svc
-from app.services.ledger import Context, Inc, Ob, _fill_variable_spend
 
 AS_OF = date(2026, 10, 20)
 
 
 def make_ctx(balance=500_000.0, daily=10_000.0, incomes=True, jitter=1000.0) -> Context:
-    from app.services.ledger import Tx
+    from app.domain.context import Tx
 
     txs = [Tx(AS_OF - timedelta(days=i), -daily - (i % 5) * jitter, "food") for i in range(1, 91)]
     ctx = Context(as_of=AS_OF, balance=balance, obligations=[Ob("Аренда", "rent", 200_000, 1)],
@@ -163,7 +163,7 @@ def test_month_end_band_is_not_zero_when_daily_needs_are_stated():
 
 
 def test_month_end_with_short_history_uses_the_stated_needs_and_says_so():
-    from app.services.ledger import Tx
+    from app.domain.context import Tx
 
     ctx = make_ctx()
     ctx.txs = [Tx(AS_OF - timedelta(days=i), -5_000.0, "food") for i in range(1, 6)]  # 5 days: too short
@@ -174,7 +174,7 @@ def test_month_end_with_short_history_uses_the_stated_needs_and_says_so():
 
 
 def test_month_end_names_the_loan_payments_inside_the_spending():
-    from app.services.ledger import Tx
+    from app.domain.context import Tx
 
     ctx = make_ctx()
     ctx.txs += [Tx(AS_OF - timedelta(days=2), -30_000.0, "credit", True), Tx(AS_OF - timedelta(days=1), -50_000.0, "credit"),
@@ -185,7 +185,7 @@ def test_month_end_names_the_loan_payments_inside_the_spending():
 
 
 def test_month_end_drivers_leave_out_linked_payments():
-    from app.services.ledger import Tx
+    from app.domain.context import Tx
 
     ctx = make_ctx()
     ctx.cat_names["taxes"] = "Налоги и взносы"

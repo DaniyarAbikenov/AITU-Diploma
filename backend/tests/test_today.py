@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core import config
-from app.services.safe_to_spend import compute
+from app.domain.safe_to_spend import compute
 from tests.conftest import API
 
 

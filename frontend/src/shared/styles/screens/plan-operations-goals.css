@@ -1,0 +1,389 @@
+/* ---- plan */
+.navigator .nv-period {
+  display: block;
+  width: fit-content;
+  margin-bottom: 14px;
+  padding: 5px 14px;
+  border-radius: 30px;
+  background: var(--nv-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* One strip divided by rules, not a row of separate cards. */
+.navigator .nv-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin: 0 0 20px;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.navigator .nv-figures > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: var(--nv-soft);
+}
+.navigator .nv-figures > div.strong {
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+}
+.navigator .nv-figures dt {
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.navigator .nv-figures .strong dt {
+  color: var(--nv-on-deep-muted);
+}
+.navigator .nv-figures dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.navigator .nv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-table th,
+.navigator .nv-table td {
+  padding: 11px 0;
+  border-top: 1px solid var(--nv-line);
+  vertical-align: top;
+  text-align: right;
+}
+.navigator .nv-table thead th {
+  padding: 4px 0 8px;
+  border-top: 0;
+  color: var(--nv-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.navigator .nv-table th + th,
+.navigator .nv-table td {
+  min-width: 56px;
+  padding-left: 18px;
+}
+.navigator .nv-table th:first-child {
+  padding-right: 12px;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.navigator .nv-table th small {
+  display: block;
+  color: var(--nv-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.navigator .nv-table td {
+  white-space: nowrap;
+}
+.navigator .nv-table td:last-child {
+  color: var(--nv-muted);
+}
+
+/* ---- operations */
+.navigator .nv-import {
+  margin-bottom: 14px;
+}
+.navigator .nv-figures + .nv-hint {
+  margin: -12px 0 18px;
+}
+.navigator .nv-ops-main {
+  margin-bottom: 32px;
+}
+.navigator .nv-history-button {
+  flex-shrink: 0;
+}
+.navigator .nv-ops-main .nv-block-head h2 {
+  min-width: 0;
+}
+.navigator .nv-category {
+  padding: 9px 0;
+}
+.navigator .nv-category > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin-bottom: 6px;
+}
+.navigator .nv-category span {
+  color: var(--nv-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .navigator .nv-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .navigator .nv-hero {
+    margin-bottom: 14px;
+    padding: 18px 18px 14px;
+  }
+  .navigator .nv-hero-amount strong {
+    font-size: 44px;
+  }
+  .navigator .nv-hero-amount span {
+    font-size: 16px;
+  }
+  .navigator .nv-hero-period {
+    font-size: 15px;
+  }
+  .navigator .nv-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .navigator .nv-figures > div {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    padding: 11px 16px;
+  }
+  .navigator .nv-figures dd {
+    font-size: 18px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .navigator .nv-table th + th,
+  .navigator .nv-table td {
+    min-width: 40px;
+    padding-left: 10px;
+    font-size: 14px;
+  }
+  /* Three views of the plan and "More" fit one row of a phone; the other three open below it. */
+  .navigator .nav-subnav button {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+  .navigator .nv-dates li {
+    padding: 10px 8px;
+    gap: 8px;
+  }
+  .navigator .nv-ops:not(.nv-undated) li {
+    gap: 8px;
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .navigator .nv-op {
+    gap: 8px;
+  }
+  .navigator .nv-date b {
+    font-size: 21px;
+  }
+  .navigator .nav-subnav {
+    flex-wrap: wrap;
+  }
+}
+
+.navigator input::placeholder {
+  color: var(--nv-muted);
+  opacity: 1;
+}
+.navigator .nv-block p {
+  text-wrap: pretty;
+}
+
+/* ---- goals */
+.navigator .nv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.navigator .nv-toolbar button,
+.navigator .nv-goal-foot .nav-secondary {
+  min-height: 44px;
+}
+.navigator .nv-goal-row {
+  padding: 18px 0;
+}
+.navigator .nv-goal-row:first-child {
+  padding-top: 0;
+}
+.navigator .nv-goal-row:last-child {
+  padding-bottom: 0;
+}
+.navigator .nv-goal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-goal-top > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.navigator .nv-goal-top h2 {
+  font-size: 16px;
+}
+.navigator .nv-goal-why {
+  margin: 4px 0 0;
+  color: var(--nv-ink);
+  font-size: 14px;
+  font-style: italic;
+}
+.navigator .nv-goal-top small {
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.navigator .nv-goal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 4px;
+}
+.navigator .nv-goal-foot > div {
+  flex: 1 1 260px;
+}
+.navigator .nv-grow .nav-progress span {
+  transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.navigator .nv-below {
+  margin-top: 20px;
+}
+.navigator .nv-below > p {
+  margin-top: 6px;
+}
+
+/* ---- calendar */
+.navigator .nv-month {
+  margin-bottom: 20px;
+}
+.navigator .nv-month h2::first-letter {
+  text-transform: uppercase;
+}
+.navigator .nv-month-nav {
+  display: flex;
+  gap: 4px;
+}
+.navigator .nv-month-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.navigator .nv-month-nav button:hover:not(:disabled) {
+  background: var(--nv-soft);
+}
+.navigator .nv-cell-event {
+  display: block;
+}
+.navigator .nv-dates-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.navigator .nv-dates-head .nv-month-nav {
+  align-items: center;
+}
+.navigator .nv-dates-head h2 {
+  min-width: 150px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.navigator .nv-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--nv-soft);
+}
+.navigator .nv-switch button {
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.navigator .nv-switch button[aria-pressed="true"] {
+  background: var(--nv-surface);
+  font-weight: 600;
+}
+.navigator .nv-link-block {
+  margin-bottom: 20px;
+}
+.navigator .nv-link-block h2 {
+  margin-bottom: 6px;
+}
+.navigator .nv-dates-hint {
+  margin-bottom: 14px;
+}
+.navigator .nv-dates-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  margin-bottom: 32px;
+}
+.navigator .nv-dates-split .nav-calendar {
+  margin-top: 0;
+}
+.navigator .nv-feed,
+.navigator .nv-dates-actions {
+  margin-bottom: 20px;
+}
+.navigator .nv-feed h3 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.navigator .nv-feed h3:first-child {
+  margin-top: 0;
+}
+.navigator .nv-feed-month::first-letter {
+  text-transform: uppercase;
+}
+.navigator .nv-past {
+  margin-top: 14px;
+}
+.navigator .nv-past summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+/* «Проверьте категорию»: one fold per category, the most frequent first */
+.navigator .nv-review-group {
+  border-bottom: 1px solid var(--nv-line);
+}
+.navigator .nv-review-group:last-of-type {
+  border-bottom: 0;
+}
+.navigator .nv-review-group summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.navigator .nv-dates li.dim,
+.nav-calendar .nv-cell-event.dim,
+.nav-calendar .done-day {
+  opacity: 0.55;
+}
+.navigator .nv-dates li.pending .nv-amount {
+  color: var(--nv-muted);
+}
+.navigator .nv-dates li.overdue small {
+  color: var(--nv-risk-ink);
+}

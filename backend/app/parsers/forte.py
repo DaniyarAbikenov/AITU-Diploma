@@ -4,12 +4,12 @@ A ruled table: Дата | Сумма | Описание | Детализация
 cents ("-740.00 KZT"). The details of a purchase are "<shop>, <address>, <bank>, MCC: <code>" cut by characters over
 several lines. The header has the period, the account number and the money available on the statement date; there are
 no totals or opening balance, so the rows cannot be reconciled."""
-import io
 import re
 from datetime import date
 
-from app.engine.categorization import categorize
+from app.domain.categorization import categorize
 from app.parsers.base import ParsedRow, ParsedStatement
+from app.parsers.pdf import day, text_and_tables
 
 DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}$")
 AMOUNT_RE = re.compile(r"^([+-])?(\d+)\.(\d{2})([A-Z]{3})$")
@@ -30,11 +30,6 @@ MCC_CATEGORIES = {
     "housing": ("4900",),
 }
 MCC = {code: category for category, codes in MCC_CATEGORIES.items() for code in codes}
-
-
-def _date(s: str) -> date:
-    d, m, y = (int(x) for x in s.split("."))
-    return date(y, m, d)
 
 
 def _row(booked: date, amount: int, currency: str, op: str, lines: list[str]) -> ParsedRow:
@@ -84,7 +79,7 @@ def parse_tables(tables: list[list[list[str | None]]], text: str) -> ParsedState
             sign, whole, cents, currency = m.groups()
             amount = int(whole) * 100 + int(cents)
             lines = [" ".join(x.split()) for x in (cells[3] or "").split("\n") if x.strip()]
-            rows.append(_row(_date(when), -amount if sign == "-" else amount, currency,
+            rows.append(_row(day(when), -amount if sign == "-" else amount, currency,
                              " ".join((cells[2] or "").split()), lines))
     mask = IBAN_RE.search(text)
     st = ParsedStatement(bank="ForteBank", account_name="Forte карта" + (f" *{mask.group(1)}" if mask else ""), rows=rows,
@@ -97,8 +92,8 @@ def parse_tables(tables: list[list[list[str | None]]], text: str) -> ParsedState
         st.warnings.append("Не найден остаток в шапке выписки")
     if m := PERIOD_RE.search(text):
         # operations may be booked inside the period but dated a few days before it
-        st.period_from = min([_date(m.group(1)), *(r.booked_on for r in rows)])
-        st.period_to = _date(m.group(2))
+        st.period_from = min([day(m.group(1)), *(r.booked_on for r in rows)])
+        st.period_to = day(m.group(2))
     return st
 
 
@@ -110,17 +105,7 @@ class ForteParser:
         return "Выписка по карточному счету" in first_page_text and "Детализация выписки по" in first_page_text
 
     def parse(self, data: bytes) -> ParsedStatement:
-        import pdfplumber
-
-        try:
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                text = pdf.pages[0].extract_text(x_tolerance=1.5) or ""
-                tables = []
-                for page in pdf.pages:
-                    tables.extend(page.extract_tables({"text_x_tolerance": 1.5}))
-                    page.close()
-        except Exception as e:  # pdfminer raises many different errors for broken files
-            raise ValueError("файл не читается как PDF") from e
+        text, tables = text_and_tables(data)
         if not self.detects(text):
             raise ValueError("Это не выписка ForteBank по карточному счёту")
         st = parse_tables(tables, text)

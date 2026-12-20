@@ -1,0 +1,370 @@
+/* One look for every field in every browser: the native chrome of select, date, number and file is switched off. */
+.navigator input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+.navigator select,
+.navigator textarea {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  box-sizing: border-box;
+}
+.navigator input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.navigator input[type="number"]::-webkit-outer-spin-button,
+.navigator input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.navigator input[type="date"],
+.navigator input[type="month"] {
+  min-height: 44px;
+}
+.navigator input[type="date"]::-webkit-calendar-picker-indicator,
+.navigator input[type="month"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+}
+.navigator input[type="file"]::file-selector-button {
+  appearance: none;
+  margin-right: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--nv-line);
+  border-radius: 8px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.navigator select {
+  padding-right: 34px !important;
+  /* the arrow is drawn from two gradients in the muted token, so no image and no colour literal */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--nv-muted) 50%),
+    linear-gradient(135deg, var(--nv-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.navigator input[type="checkbox"],
+.navigator input[type="radio"] {
+  accent-color: var(--nv-deep);
+}
+.navigator input:focus-visible,
+.navigator select:focus-visible,
+.navigator textarea:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 1px;
+}
+.nav-field input,
+.nav-field select,
+.nav-filters select {
+  width: 100%;
+  border: 1px solid var(--nv-control);
+  border-radius: 7px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+  padding: 11px;
+  font-weight: 400;
+  min-height: 44px;
+}
+.nav-field input[type="range"] {
+  padding: 0;
+  accent-color: var(--nv-deep);
+}
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nav-actions > button:not(.nav-primary):not(.nav-secondary) {
+  font-size: 12px;
+  color: var(--nv-ok-ink);
+}
+.nav-danger {
+  color: var(--nv-risk-ink) !important;
+}
+.nav-error {
+  background: var(--nv-risk-soft);
+  color: var(--nv-risk-ink);
+  padding: 12px;
+  border-radius: 7px;
+}
+.nav-warning {
+  padding: 12px;
+  background: var(--nv-warn-soft);
+  color: var(--nv-warn-ink);
+  border-radius: 7px;
+  margin: 12px 0 !important;
+  font-size: 14px;
+}
+.nav-formula > div,
+.nav-account {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid var(--nv-line);
+  padding: 15px 0;
+}
+.nav-formula span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nav-formula strong {
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.nav-formula > div:last-child {
+  font-size: 17px;
+  color: var(--nv-deep);
+}
+.nav-strategies {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.nav-strategies > div {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--nv-soft);
+}
+.nav-strategies p {
+  font-size: 12px;
+}
+.nav-answer {
+  width: 100%;
+  border: 1px solid var(--nv-control);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: left;
+  margin: 5px 0;
+}
+.nav-answer.selected {
+  border-color: var(--nv-deep);
+  background: var(--nv-ok-soft);
+}
+.nav-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 14px;
+}
+.nav-search {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--nv-control);
+  border-radius: 7px;
+  padding: 0 12px;
+  color: var(--nv-muted);
+}
+.nav-search input {
+  width: 100%;
+  padding: 10px 0;
+  outline: none;
+  background: transparent;
+}
+.nav-filters select {
+  width: auto;
+  min-width: 150px;
+}
+.nav-empty {
+  text-align: center;
+  padding: 50px;
+  color: var(--nv-muted);
+}
+.nav-empty svg {
+  margin: 0 auto 10px;
+}
+.nav-simulation {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+}
+.nav-simulation .nav-field {
+  margin-bottom: 25px;
+}
+.nav-simulation .nav-text-button {
+  display: block;
+  margin: 16px 0;
+}
+.nav-profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.nav-account {
+  font-size: 12px;
+}
+.nav-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 20px;
+  gap: 7px;
+}
+.nav-calendar > strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nv-muted);
+  padding: 10px;
+  text-align: center;
+}
+.nav-calendar > div {
+  border-radius: 9px;
+  min-height: 96px;
+  padding: 10px;
+  background: var(--nv-soft);
+}
+.nav-calendar small,
+.nav-calendar b {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.nav-calendar .has-event {
+  background: var(--nv-soft);
+}
+.nav-calendar .risk-day {
+  background: var(--nv-risk-soft);
+  border-color: var(--nv-risk-line);
+}
+.nav-loading {
+  width: min(600px, 90%);
+  margin: 15vh auto;
+}
+.nav-loading h1 {
+  font-size: 24px;
+  margin: 20px 0;
+}
+.nav-loading button {
+  border: 1px solid var(--nv-control);
+  padding: 10px;
+  margin: 15px 10px 0 0;
+  border-radius: 7px;
+}
+.navigator .text-muted-foreground {
+  color: var(--nv-muted);
+}
+@media (max-width: 1200px) {
+  .nav-simulation {
+    grid-template-columns: 270px 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .nav-simulation {
+    grid-template-columns: 1fr;
+  }
+  .nav-profile-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 650px) {
+  .navigator {
+    font-size: 14px;
+  }
+  .nav-text-button {
+    font-size: 12px !important;
+  }
+  .nav-panel {
+    margin-bottom: 28px;
+  }
+  .nav-small {
+    font-size: 12px !important;
+  }
+  .nav-large {
+    font-size: 29px !important;
+  }
+  .nav-toast {
+    bottom: 85px;
+    width: max-content;
+    max-width: 90%;
+    font-size: 14px;
+  }
+  .nav-actions {
+    flex-wrap: wrap;
+  }
+  .nav-filters {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .nav-filters .nav-search {
+    flex: none;
+    min-height: 44px;
+  }
+  .nav-profile-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .nav-strategies {
+    grid-template-columns: 1fr;
+  }
+  .nav-calendar {
+    gap: 4px;
+    margin-left: -10px;
+    margin-right: -10px;
+  }
+  .nav-calendar > div {
+    padding: 5px 3px;
+    min-height: 83px;
+    font-size: 12px;
+  }
+  .nav-calendar small {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .nav-calendar b {
+    font-size: 12px;
+  }
+  .nav-calendar > strong {
+    padding: 3px;
+    font-size: 12px;
+  }
+  .nav-dialog {
+    padding: 24px !important;
+    width: calc(100% - 30px) !important;
+  }
+  .nav-dialog h2 {
+    font-size: 21px;
+  }
+  .nav-dialog .nav-primary,
+  .nav-dialog .nav-secondary {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigator * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Comfortable reading sizes for financial decisions. */
+.navigator {
+  font-size: 16px;
+}
+.nav-field,
+.nav-account {
+  font-size: 14px;
+}
+.nav-panel > p {
+  font-size: 16px;
+}
+.nav-eyebrow {
+  font-size: 12px !important;
+}
+.nav-dialog .nav-small {
+  font-size: 14px !important;
+}
+.nav-calendar small,
+.nav-calendar b {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.nav-calendar > div {
+  min-height: 105px;
+}

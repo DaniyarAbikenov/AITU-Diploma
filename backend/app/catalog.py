@@ -21,7 +21,6 @@ CATEGORIES: list[tuple[str, str, str, str | None, float]] = [
 
 # Categories whose payments are modelled explicitly as obligations (not as variable spending).
 FIXED_CATEGORIES = {"housing", "credit"}
-NON_SPENDING = {"income"}
 
 # Necessary spending by default (SoT-015): what "hard saving" still pays for. The user may switch any category, built-in or
 # own, in the category register (`CategoryPref.essential`); own categories start as "by choice". The one reader is

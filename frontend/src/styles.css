@@ -1,11 +1,11 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-@import "./components/navigator/tokens.css";
+@import "@/shared/styles/tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Tailwind names of the color roles. The values live in components/navigator/tokens.css;
+/* Tailwind names of the color roles. The values live in shared/styles/tokens.css;
    a new color is added there first, then mapped in :root and registered below. */
 
 @theme inline {
@@ -119,9 +119,20 @@
 }
 
 @layer base {
-  body { font-family: var(--font-sans); font-feature-settings: "tnum" 1; }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 @utility surface {

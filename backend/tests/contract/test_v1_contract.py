@@ -3,9 +3,11 @@ import json
 import uuid
 
 import pytest
+from pydantic import BaseModel
 
+from app.schemas import calculated
 from tests.conftest import API
-from tests.contract.v1_shape import SNAPSHOT, shape
+from tests.contract.v1_shape import OPENAPI, SNAPSHOT, openapi, shape
 
 HINT = "The v1 contract changed. If intended: python -m tests.contract.v1_shape, and describe it in docs/api."
 
@@ -16,14 +18,9 @@ def test_v1_matches_the_snapshot():
     assert got["schemas"] == want["schemas"], HINT
 
 
-# endpoints without a response model: their keys are pinned on a synthetic user
-UNTYPED = {
-    "/money-plan": {"asOf", "liquid", "liquidForeign", "protected", "accounts", "plan", "expected", "everydayKnown", "needs", "needToday", "everyday",
-                    "suggestedDaily", "setAside", "strategies", "liquidAccounts",
-                    "protectedItems", "week"},
-    "/profile/basis": {"month", "days", "asOf", "essential", "income"},
-    "/income-allocations": {"proposals", "confirmed"},
-}
+@pytest.mark.skipif(not OPENAPI.exists(), reason="docs/ is not in the backend image")
+def test_openapi_file_is_up_to_date():
+    assert openapi() == json.loads(OPENAPI.read_text()), HINT
 
 
 @pytest.fixture()
@@ -32,10 +29,32 @@ def h(client):
     return {"Authorization": f"Bearer {r.cookies['session']}"}
 
 
-@pytest.mark.parametrize("path,keys", UNTYPED.items())
-def test_untyped_responses_keep_their_keys(client, h, path, keys):
+# answers built as plain dicts: FastAPI does not check them, so this does. No field may be missing from the model either
+DOCUMENTED = {"/money-plan": calculated.MoneyPlanOut, "/profile/basis": calculated.PlanBasisOut,
+              "/income-allocations": calculated.IncomeAllocationsOut, "/savings-start": calculated.SavingsStartOut,
+              "/insights/settings": calculated.InsightSettingsOut, "/report/bank": calculated.BankReportOut,
+              "/explain/safe_daily": calculated.ExplainOut}
+
+
+def extras(value, model, at=""):
+    """Paths of the answer's fields that its model does not know."""
+    known = {f.alias or n: getattr(value, n) for n, f in type(value).model_fields.items()}
+    out = [f"{at}.{k}" for k in model.keys() - known.keys()]
+    for k, v in known.items():
+        pairs = zip(v, model[k], strict=True) if isinstance(v, list) else [(v, model.get(k))]
+        for x, raw in pairs:
+            if isinstance(x, BaseModel):
+                out += extras(x, raw, f"{at}.{k}")
+    return out
+
+
+@pytest.mark.parametrize("path,model", DOCUMENTED.items())
+def test_plain_answers_match_their_models(client, path, model):
+    h = client.post(f"{API}/auth/login", json={"email": "demo@zapas.kz", "password": "demo1234"})
+    h = {"Authorization": f"Bearer {h.cookies['session']}"}
     r = client.get(API + path, headers=h)
-    assert r.status_code == 200 and set(r.json()) == keys
+    assert r.status_code == 200
+    assert extras(model.model_validate(r.json()), r.json()) == []
 
 
 def test_v1_error_is_problem_json(client, h):

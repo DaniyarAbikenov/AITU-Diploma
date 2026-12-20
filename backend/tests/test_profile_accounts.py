@@ -82,6 +82,20 @@ def test_confirm_and_reject_regular_events(client, new_user):
     assert r.json()["rejected"]
 
 
+def test_an_old_database_gets_the_new_indexes_once(tmp_path):
+    from app.core.migrate import add_missing_indexes, prepare_schema
+
+    eng = create_engine(f"sqlite:///{tmp_path}/old.db")
+    prepare_schema(eng)
+    names = {"ix_transactions_batch_id", "ix_transactions_category_id", "ix_transactions_user_booked",
+             "ix_import_batches_account_id", "ix_planned_payments_account_id"}
+    with eng.begin() as c:
+        for n in names:
+            c.execute(text(f"DROP INDEX {n}"))
+    assert set(add_missing_indexes(eng)) == names
+    assert add_missing_indexes(eng) == []
+
+
 def test_add_missing_columns_upgrades_an_old_database(tmp_path):
     from app.core.migrate import add_missing_columns
 

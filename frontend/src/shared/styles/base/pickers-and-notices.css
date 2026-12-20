@@ -1,0 +1,139 @@
+/* ---- operations to pick in link dialogs (income receipts) */
+.nav-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav-pick-list li {
+  border-top: 1px solid var(--nv-line);
+  padding: 8px 0;
+}
+.nav-pick-list li .nav-small {
+  margin: 0;
+}
+.nav-pick-list li .nav-actions {
+  margin-top: 4px;
+}
+
+/* ---- city picker: quick buttons, search box, list of the rest */
+.nav-city-list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--nv-control);
+  border-radius: 7px;
+  background: var(--nv-surface);
+}
+.nav-city-list[hidden] {
+  display: none;
+}
+.nav-city-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  cursor: pointer;
+  color: var(--nv-ink);
+}
+.nav-city-list li small {
+  margin: 0;
+  text-align: right;
+}
+.nav-city-list li.active,
+.nav-city-list li[aria-selected="true"] {
+  background: var(--nv-ok-soft);
+}
+.nav-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 20px 0;
+}
+.nav-way-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 20px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--nv-soft);
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.nav-way-card:hover,
+.nav-way-card:focus-visible {
+  background: var(--nv-ok-soft);
+}
+.nav-way-context {
+  margin: 20px 0;
+}
+.nav-live-row > .nav-form {
+  flex: 1 1 100%;
+}
+@media (max-width: 650px) {
+  .nav-ways {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+.nav-legal {
+  width: 100%;
+  max-width: 760px;
+  margin-top: 36px;
+  line-height: 1.55;
+}
+.nav-legal h2 {
+  font-size: 17px;
+  margin: 22px 0 8px;
+}
+.nav-legal p,
+.nav-legal ul {
+  margin: 0 0 8px;
+}
+.nav-legal ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+/* the one-time question about usage statistics (components/AnalyticsGate.tsx) */
+.nav-consent {
+  position: fixed;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 90;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--nv-rail);
+  color: var(--nv-on-deep);
+  box-shadow: 0 8px 30px var(--nv-shadow);
+  font-size: 13px;
+}
+.nav-consent a {
+  color: inherit;
+  text-decoration: underline;
+}
+.nav-consent div {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.nav-consent button {
+  padding: 8px 14px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-consent .nav-consent-yes {
+  background: var(--nv-on-deep);
+  border-color: var(--nv-on-deep);
+  color: var(--nv-rail);
+}

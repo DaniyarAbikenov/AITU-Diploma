@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Navigator } from "@/components/navigator/Navigator";
-import { ru } from "@/i18n/ru";
+import { Navigator } from "@/app/navigator/Navigator";
+import { ru } from "@/shared/i18n/ru";
 function Pending() {
   return (
     <div className="navigator">

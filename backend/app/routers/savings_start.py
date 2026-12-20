@@ -9,11 +9,12 @@ from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.money import to_minor
 from app.core.security import current_user
+from app.deps import documented, gate
 from app.insights.snapshot import Snapshot
 from app.models import SpendGroup, SpendTarget, User
 from app.schemas import InModel, Ok
+from app.schemas.calculated import GroupIdOut, SavingsStartOut, XpOut
 from app.services import savings_start as svc
-from app.services.features import gate
 
 router = APIRouter(tags=["planning"], prefix="/savings-start", dependencies=[Depends(gate("savings_start"))])
 Key = Field(min_length=1, max_length=120)
@@ -29,7 +30,7 @@ class TargetIn(InModel):
     limit: float = Field(gt=0, le=1e9)
 
 
-class DecisionIn(InModel):
+class SubscriptionDecisionIn(InModel):
     key: str = Key
     decision: Literal["keep", "cancel", "not"] | None
 
@@ -49,12 +50,12 @@ class GroupIn(InModel):
     keys: list[str] = Field(min_length=1, max_length=40)
 
 
-@router.get("")
+@router.get("", response_model=None, responses=documented(SavingsStartOut))
 def show(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     return svc.overview(Snapshot(db, user))
 
 
-@router.post("/done")
+@router.post("/done", response_model=XpOut)
 def done(body: StepIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     """The weekly look is taken on the person's word; the other steps are read from the data."""
     return {"xp": svc.settle(db, user, said="weekly" if body.id == "weekly" else None)}
@@ -76,7 +77,7 @@ def weekly(body: WeeklyIn, user: User = Depends(current_user), db: Session = Dep
     return Ok()
 
 
-@router.put("/target")
+@router.put("/target", response_model=XpOut)
 def target(body: TargetIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     svc.set_target(db, user, body.kind, body.ref, to_minor(body.limit))
     return {"xp": svc.settle(db, user)}
@@ -88,8 +89,8 @@ def untarget(spend_target_id: PathId, user: User = Depends(current_user), db: Se
     return Ok()
 
 
-@router.put("/subscription")
-def subscription(body: DecisionIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+@router.put("/subscription", response_model=XpOut)
+def subscription(body: SubscriptionDecisionIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     svc.decide(db, user, body.key, body.decision)
     return {"xp": svc.settle(db, user)}
 
@@ -106,7 +107,7 @@ def hide(body: HideIn, user: User = Depends(current_user), db: Session = Depends
     return Ok()
 
 
-@router.post("/groups")
+@router.post("/groups", response_model=GroupIdOut)
 def group(body: GroupIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     return {"id": svc.add_group(db, user, body.label, body.keys)}
 

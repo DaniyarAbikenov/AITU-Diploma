@@ -4,8 +4,8 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
-from app.engine import spend_models as sm
-from app.services.ledger import Tx
+from app.domain import spend_models as sm
+from app.domain.context import Tx
 
 AS_OF = date(2026, 6, 1)
 

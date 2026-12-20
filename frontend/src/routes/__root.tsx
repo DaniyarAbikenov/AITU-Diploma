@@ -11,24 +11,24 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode, useLayoutEffect, useRef } from "react";
 
-import { PublicFrame } from "@/components/navigator/PublicFrame";
+import { PublicFrame } from "@/widgets/shell";
 import appCss from "../styles.css?url";
-import { useSession } from "@/lib/auth";
-import { AnalyticsGate } from "@/components/AnalyticsGate";
-import { SiteNotices } from "@/components/SiteNotices";
-import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { useSession } from "@/shared/lib/auth";
+import { AnalyticsGate } from "@/widgets/notices";
+import { SiteNotices } from "@/widgets/notices";
+import { ConnectionBanner } from "@/widgets/notices";
 import {
   listenForInstall,
   noteScreenChange,
   registerServiceWorker,
   reloadOnStaleParts,
-} from "@/lib/pwa";
-import { screenKey } from "@/lib/silent-update";
-import { InstallNudge } from "@/components/navigator/InstallPrompt";
-import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
-import { ConfirmHost } from "@/components/ui/confirm-dialog";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { reportError, watchErrors } from "@/lib/error-report";
+} from "@/shared/lib/pwa";
+import { screenKey } from "@/shared/lib/silent-update";
+import { InstallNudge } from "@/features/install";
+import { ImpersonationBanner } from "@/pages/admin";
+import { ConfirmHost } from "@/shared/ui/confirm-dialog";
+import { reportLovableError } from "@/shared/lib/lovable-error-reporting";
+import { reportError, watchErrors } from "@/shared/lib/error-report";
 
 function NotFoundComponent() {
   return (
@@ -36,7 +36,7 @@ function NotFoundComponent() {
       <div className="nav-panel nav-public-card">
         <h1>404</h1>
         <p>Такой страницы нет. Возможно, она переехала в Navigator.</p>
-        <div className="nav-actions" style={{ marginTop: 16 }}>
+        <div className="nav-actions nv-error-actions">
           <Link to="/navigator" className="nav-primary">
             Открыть Navigator
           </Link>
@@ -61,7 +61,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
       <div className="nav-panel nav-public-card">
         <h1>Страница не загрузилась</h1>
         <p>Что-то пошло не так. Попробуйте ещё раз или вернитесь на главную.</p>
-        <div className="nav-actions" style={{ marginTop: 16 }}>
+        <div className="nav-actions nv-error-actions">
           <button
             className="nav-primary"
             onClick={() => {

@@ -1,10 +1,10 @@
 """Signals of the addendum 1.1.0 (K201–K204), see docs/insights/review-notes.md."""
 from datetime import timedelta
 
+from app.domain.months import add_months, month_key
 from app.insights.signals import Signal, money, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
 from app.models import AmountRule
-from app.services.ledger import add_months, month_key
 
 
 @signal("A001")
@@ -126,7 +126,7 @@ TOPUP_AHEAD_DAYS = 5  # the reminder shows this many days before the day of the 
 def a005(s: Snapshot) -> Signal:
     """Monthly top-up of a savings deposit (housing savings): confirmed «savings» payments of this month whose day is
     within TOPUP_AHEAD_DAYS or past and that the deposit's top-ups or the user's mark have not covered yet."""
-    from app.services.safe_to_spend import monthly_date
+    from app.domain.safe_to_spend import monthly_date
 
     items = [o for o in s.obligations if o.kind == "savings" and o.confirmed and o.active_in(s.month)]
     if not items:

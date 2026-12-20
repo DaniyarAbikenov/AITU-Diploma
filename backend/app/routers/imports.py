@@ -1,0 +1,168 @@
+"""Statement imports."""
+import re
+import time
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.orm import Session
+from starlette.datastructures import UploadFile
+
+from app.core import logs
+from app.core.config import as_of, demo_allowed
+from app.core.db import get_db
+from app.core.errors import ApiError
+from app.core.inputs import PathId
+from app.core.money import to_major
+from app.core.ratelimit import hit
+from app.core.security import current_user
+from app.deps import gate
+from app.models import User
+from app.parsers import sandbox, synthetic
+from app.schemas import (
+    CoverageOut,
+    ImportAccountOption,
+    ImportItemOut,
+    ImportJsonIn,
+    ImportPreviewOut,
+    ImportReportOut,
+    ImportUndoOut,
+    Ok,
+    StatementLinkIn,
+    StatementLinkOut,
+)
+from app.services import account_edit, debt_certificate, imports, statements
+from app.services.statements import report
+
+router = APIRouter(tags=["data"])
+
+MAX_UPLOAD = 10 * 1024 * 1024
+
+SYNTHETIC_DAYS = 130
+
+
+async def _parse_upload(request: Request, db: Session, u: User):
+    hit(db, [(40, ("upload", str(u.id)))])  # parsing a PDF costs a process: one person cannot keep them all busy
+    form = await request.form()
+    bank, file = str(form.get("bank", "")), form.get("file")
+    if not isinstance(file, UploadFile):
+        raise ApiError(422, "Приложите файл выписки в поле file")
+    # for the admin's list of failed imports: the bank the person chose, never anything from the file
+    request.state.note = f"bank={bank}" if re.fullmatch(r"[A-Za-zА-Яа-яЁё ]{2,30}", bank) else None
+    data = await file.read(MAX_UPLOAD + 1)
+    if len(data) > MAX_UPLOAD:
+        raise ApiError(413, "Файл больше 10 МБ")
+    try:
+        return await sandbox.parse(data, bank), form
+    except sandbox.Busy:
+        raise ApiError(429, "Сейчас разбираются другие выписки. Повторите через минуту.", headers={"Retry-After": "60"}) from None
+    except sandbox.ParseTimeout:
+        raise ApiError(422, f"Разбор выписки занял больше {sandbox.TIMEOUT} с и был остановлен. Загрузите выписку по частям (например, по месяцам)") from None
+    except LookupError as e:
+        raise ApiError(422, str(e)) from None
+    except NotImplementedError:
+        raise ApiError(501, "Разбор PDF-выписок этого банка ещё не реализован. Используйте демо-импорт (JSON).") from None
+    except ValueError as e:
+        raise ApiError(422, f"Не удалось прочитать выписку: {e}") from None
+
+
+@router.get("/coverage", response_model=CoverageOut)
+def statement_coverage(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Periods of the imported statements by account: gaps between them, quiet stretches, and whether the history
+    is long enough for the forecast's probabilities."""
+    return statements.statement_coverage(db, u)
+
+
+@router.post("/imports/preview", response_model=ImportPreviewOut, dependencies=[Depends(gate("imports"))])
+async def preview_import(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Parse a PDF without saving anything: which bank and account (number mask from the header), how many operations,
+    and which of the user's accounts it would go to. The user confirms or picks another account before importing."""
+    parsed, _ = await _parse_upload(request, db, u)
+    if parsed.contracts:  # a debt certificate: no account and no operations, the person compares it with the loans
+        issued = parsed.issued_on.isoformat()
+        return ImportPreviewOut(bank=parsed.bank, accountName=parsed.account_name, currency="KZT", periodFrom=issued,
+                                periodTo=issued, operations=0, needsChoice=False, accounts=[], warnings=parsed.warnings,
+                                certificate=debt_certificate.preview(db, u, parsed))
+    acc, how = imports.match_account(db, u, parsed)
+    own = account_edit.accounts_of(db, u)
+    dates = [r.booked_on for r in parsed.rows]
+    return ImportPreviewOut(
+        bank=parsed.bank, accountName=parsed.account_name, numberMask=parsed.account_mask,
+        currency=imports.statement_currency(parsed),
+        periodFrom=(parsed.period_from or (min(dates) if dates else None) or as_of(u)).isoformat(),
+        periodTo=(parsed.period_to or (max(dates) if dates else None) or as_of(u)).isoformat(),
+        operations=len(parsed.rows),
+        openingBalance=None if parsed.opening_balance_minor is None else to_major(parsed.opening_balance_minor),
+        closingBalance=None if parsed.closing_balance_minor is None else to_major(parsed.closing_balance_minor),
+        suggestedAccountId=str(acc.id) if acc else None, matchedBy=how,
+        needsChoice=how not in ("number", "saved"),
+        accounts=[ImportAccountOption(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency,
+                                      numberMask=a.number_mask) for a in own],
+        warnings=parsed.warnings)
+
+
+@router.get("/imports/links", response_model=list[StatementLinkOut], dependencies=[Depends(gate("imports"))])
+def list_statement_links(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The accounts the person chose by hand for a statement: later statements with the same card go there alone."""
+    return statements.list_statement_links(db, u)
+
+
+@router.patch("/imports/links/{link_id}", response_model=StatementLinkOut, dependencies=[Depends(gate("imports"))])
+def change_statement_link(link_id: PathId, body: StatementLinkIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return statements.change_statement_link(db, u, link_id, body)
+
+
+@router.delete("/imports/links/{link_id}", response_model=Ok, dependencies=[Depends(gate("imports"))])
+def reset_statement_link(link_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Forget the answer: the next statement is matched by its number again, or asks."""
+    return statements.reset_statement_link(db, u, link_id)
+
+
+@router.get("/imports", response_model=list[ImportItemOut])
+def list_imports(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The person's uploaded statements, newest first: one of them can be undone (a statement in the wrong account)."""
+    return statements.list_imports(db, u)
+
+
+@router.get("/imports/{import_id}/undo", response_model=ImportUndoOut)
+def import_undo_preview(import_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What undoing this import would remove: shown before the person confirms."""
+    return statements.import_undo_preview(db, u, import_id)
+
+
+@router.delete("/imports/{import_id}", response_model=ImportUndoOut)
+def undo_import(import_id: PathId, confirmCount: int | None = Query(default=None, ge=0, le=10**7),
+                u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Undo an import as if the statement was never uploaded (services/import_undo.py, SoT-017). `confirmCount` must
+    equal the number of its operations. Then the statement can be uploaded again to the right account."""
+    return statements.undo_import(db, u, import_id, confirmCount)
+
+
+@router.post("/imports", response_model=ImportReportOut, status_code=201, dependencies=[Depends(gate("imports"))])
+async def import_statement(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """JSON {"bank": "..."} runs a synthetic demo statement through the real pipeline. multipart (fields `bank`,
+    `file`, optional `accountId` = "auto" | "new" | an account id) is the real PDF path: the bank is detected from the
+    PDF (Kaspi Gold and deposit, Kaspi Pay, Halyk, Freedom Bank, ForteBank card and deposit, Eurasian Bank, Bank CenterCredit
+    and Otbasy Bank deposits); the account is the one the user confirmed in the preview."""
+    ctype = request.headers.get("content-type", "")
+    if ctype.startswith("multipart/"):
+        parsed, form = await _parse_upload(request, db, u)
+        if parsed.contracts:
+            raise ApiError(422, "Это справка о задолженности, а не выписка: проверьте остатки и подтвердите их")
+        began = time.perf_counter()
+        try:
+            batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
+        except LookupError as e:
+            logs.event("import_failed", reason="account_not_found")
+            raise ApiError(404, str(e)) from None
+        logs.event("import_done", bank=batch.bank, count=batch.parsed, skipped=batch.skipped, duplicates=batch.duplicates,
+                   review=batch.needs_review, duration_ms=round((time.perf_counter() - began) * 1000))
+        return report(batch, parsed.warnings, db, parsed.notes)
+    if not demo_allowed():  # the JSON form generates made-up operations: never in production
+        raise ApiError(404, "Не найдено")
+    try:
+        bank = ImportJsonIn.model_validate(await request.json()).bank
+    except ValueError:
+        raise ApiError(422, "Ожидается JSON {\"bank\": \"...\"} или multipart с файлом") from None
+    today = as_of(u)
+    parsed = synthetic.generate(bank, today - timedelta(days=SYNTHETIC_DAYS), today - timedelta(days=1))
+    return report(imports.import_statement(db, u, parsed, source="synthetic"), db=db)

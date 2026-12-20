@@ -34,6 +34,7 @@ jobs:
         working-directory: backend
         run: |
           python -m pip install --require-hashes -r requirements-dev.txt
+          python -m ruff check app tests
           python -m pytest -q -n auto
 
   frontend:
@@ -55,6 +56,9 @@ jobs:
         working-directory: frontend
         run: |
           bun install --frozen-lockfile
+          bun run lint
+          bun run api:types:check
+          bun run typecheck
           bun run test
 
   audit:

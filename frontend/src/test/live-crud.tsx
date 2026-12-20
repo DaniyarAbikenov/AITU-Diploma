@@ -2,9 +2,9 @@
 import { beforeEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Navigator } from "@/components/navigator/Navigator";
-import { accounts } from "@/api/mock";
-import { signIn, signOut } from "@/lib/auth";
+import { Navigator } from "@/app/navigator/Navigator";
+import { accounts } from "@/shared/api/mock";
+import { signIn, signOut } from "@/shared/lib/auth";
 
 function storage() {
   const values = new Map<string, string>();

@@ -6,11 +6,10 @@ date line. Rows are checked against the category totals of the "Краткое �
 operations "in processing" is printed without a sign, and the bank subtracts currency conversions and cancelled purchases
 from its totals although the rows show them as money coming in.
 The statement period and the KZT account balance are read from the header ("за период с .. по ..", "KZ.. KZT 589.00 ₸")."""
-import io
 import re
-from datetime import date
 
-from app.parsers.base import ParsedRow, ParsedStatement, find_mask, needs_text
+from app.parsers.base import ParsedRow, ParsedStatement, find_mask
+from app.parsers.pdf import LOOSE, day, words_and_text
 
 DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}$")
 AMOUNT_RE = re.compile(r"^([+-])\s*([\d,]+)\.(\d{2})\s*[₸$€]?$")
@@ -19,7 +18,6 @@ BALANCE_RE = re.compile(r"\bKZT\s+(-?[\d,]+)\.(\d{2})\s*₸")
 SUMMARY_RE = re.compile(r"^([А-Яа-я ]+?)\s+([+-]?[\d,]+\.\d{2})\s*₸$", re.M)
 PENDING = "Сумма в обработке"
 CONVERSION = "Перевод валюты"
-STOP_STARTS = ("Подлинность справки",)
 # x0 borders (pt) between date | amount | currency | operation | details
 BORDERS = (150.0, 258.0, 300.0, 372.0)
 COLUMNS = ("date", "amount", "currency", "op", "details")
@@ -78,7 +76,7 @@ def parse_pages(pages_words: list[list[dict]], text: str = "") -> ParsedStatemen
         details = cell("details")
         op = cell("op")
         # a conversion moves money between the sub-accounts of the same card: neither income nor spending
-        parsed.append(ParsedRow(booked_on=_date(r["date"]), amount_minor=_minor(*m.groups()),
+        parsed.append(ParsedRow(booked_on=day(r["date"]), amount_minor=_minor(*m.groups()),
                                 merchant=details or op, currency=cell("currency") or "KZT",
                                 internal=details.startswith(CONVERSION)))
     st = ParsedStatement(bank="Freedom Bank", account_name=_account_name(text), rows=parsed, warnings=warnings,
@@ -105,15 +103,10 @@ def _assign_details(rows: list[dict], words: list[dict]) -> None:
             min(near, key=lambda r: abs(r["top"] - w["top"]))["details"].append(w)
 
 
-def _date(s: str) -> date:
-    d, mo, y = (int(x) for x in s.split("."))
-    return date(y, mo, d)
-
-
 def _header(st: ParsedStatement, text: str) -> None:
     """Period and KZT balance on the statement date, as printed in the header (not derived from the operations)."""
     if m := PERIOD_RE.search(text):
-        st.period_from, st.period_to = _date(m.group(1)), _date(m.group(2))
+        st.period_from, st.period_to = day(m.group(1)), day(m.group(2))
     if m := BALANCE_RE.search(text):
         whole, cents = m.groups()
         value = int(whole.lstrip("-").replace(",", "")) * 100 + int(cents)
@@ -147,21 +140,7 @@ class FreedomParser:
         return "Фридом Банк" in first_page_text or "bankffin" in first_page_text.lower()
 
     def parse(self, data: bytes) -> ParsedStatement:
-        import pdfplumber
-
-        pages_words: list[list[dict]] = []
-        texts: list[str] = []
-        try:
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                pages = pdf.pages
-                for i, page in enumerate(pages):
-                    pages_words.append(page.extract_words(x_tolerance=1.5))
-                    if needs_text(i, len(pages)):
-                        texts.append(page.extract_text(x_tolerance=1.5) or "")
-                    page.close()
-        except Exception as e:  # pdfminer raises many different errors for broken files
-            raise ValueError("файл не читается как PDF") from e
-        text = "\n".join(texts)
+        pages_words, text = words_and_text(data, **LOOSE)
         if not self.detects(text) or "Выписка по карте" not in text:
             raise ValueError("Это не выписка Freedom Bank")
         st = parse_pages(pages_words, text)

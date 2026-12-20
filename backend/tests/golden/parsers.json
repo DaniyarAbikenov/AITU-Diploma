@@ -1,0 +1,1069 @@
+{
+ "kaspi_gold": {
+  "parser": "KaspiParser",
+  "statementKey": "Kaspi Bank|name:Kaspi Gold",
+  "bank": "Kaspi Bank",
+  "account_name": "Kaspi Gold",
+  "rows": [
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": -234000,
+    "merchant": "Magnum Test",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": 500000,
+    "merchant": "Поступление со своего счета: Со своего Счета в Kaspi Pay",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -1375620,
+    "merchant": "GOOGLE*TEST AB12CD (-30,00 USD)",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -3000000,
+    "merchant": "Оплата Kaspi Кредита",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": 40000000,
+    "merchant": "Пополнение: ТОО Работодатель",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": -11000,
+    "merchant": "Билет Avtobys. Оплата проезда",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 45879380,
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-03",
+  "warnings": [],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": null,
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "kaspi_gold_wrong_balance": {
+  "parser": "KaspiParser",
+  "statementKey": "Kaspi Bank|name:Kaspi Gold",
+  "bank": "Kaspi Bank",
+  "account_name": "Kaspi Gold",
+  "rows": [
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": -234000,
+    "merchant": "Magnum Test",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": 500000,
+    "merchant": "Поступление со своего счета: Со своего Счета в Kaspi Pay",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -1375620,
+    "merchant": "GOOGLE*TEST AB12CD (-30,00 USD)",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -3000000,
+    "merchant": "Оплата Kaspi Кредита",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": 40000000,
+    "merchant": "Пополнение: ТОО Работодатель",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": -11000,
+    "merchant": "Билет Avtobys. Оплата проезда",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 45800000,
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-03",
+  "warnings": [
+   "Сумма операций не сходится с остатками на 793.80 ₸ (возможны заблокированные суммы)"
+  ],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": null,
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "kaspi_gold_with_certificate": {
+  "parser": "KaspiParser",
+  "statementKey": "Kaspi Bank|*1111",
+  "bank": "Kaspi Bank",
+  "account_name": "Kaspi Gold",
+  "rows": [
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": -234000,
+    "merchant": "Magnum Test",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": 500000,
+    "merchant": "Поступление со своего счета: Со своего Счета в Kaspi Pay",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -1375620,
+    "merchant": "GOOGLE*TEST AB12CD (-30,00 USD)",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -3000000,
+    "merchant": "Оплата Kaspi Кредита",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": 40000000,
+    "merchant": "Пополнение: ТОО Работодатель",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": -11000,
+    "merchant": "Билет Avtobys. Оплата проезда",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 45879380,
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-03",
+  "warnings": [],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": "*1111",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "kaspi_deposit": {
+  "parser": "KaspiParser",
+  "statementKey": "Kaspi Bank|*4444",
+  "bank": "Kaspi Bank",
+  "account_name": "Kaspi Депозит",
+  "rows": [
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": 5000000,
+    "merchant": "Пополнение: С Kaspi Gold через kaspi.kz",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -300000,
+    "merchant": "Перевод: Перевод на карту на kaspi.kz",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -300000,
+    "merchant": "Перевод: Перевод на карту на kaspi.kz",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": 51250,
+    "merchant": "Вознаграждение: Проценты по Kaspi Депозиту",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 4551250,
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-04",
+  "warnings": [],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": "*4444",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "kaspi_business_kzt": {
+  "parser": "KaspiBusinessParser",
+  "statementKey": "Kaspi Bank|*1111",
+  "bank": "Kaspi Bank",
+  "account_name": "Kaspi Pay KZT",
+  "rows": [
+   {
+    "booked_on": "2026-09-10",
+    "amount_minor": -195000,
+    "merchant": "Комиссия банка: ведение счёта Kaspi Pay",
+    "currency": "KZT",
+    "internal": false,
+    "ref": "1001",
+    "category": "other",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-09",
+    "amount_minor": -469050,
+    "merchant": "ИП ТЕСТОВ",
+    "currency": "KZT",
+    "internal": false,
+    "ref": "1002",
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-09",
+    "amount_minor": -1000000,
+    "merchant": "Перевод собственных средств на карту Kaspi Gold *0000",
+    "currency": "KZT",
+    "internal": true,
+    "ref": "1003",
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-08",
+    "amount_minor": 4552500,
+    "merchant": "Конвертация валюты: За проданные 100 USD по курсу 455.25 согласно заявке-обязательстве № 7 от 08/09/2026",
+    "currency": "KZT",
+    "internal": true,
+    "ref": "1004",
+    "category": "transfers",
+    "deal": "fx:7/08/09/2026@455.25"
+   },
+   {
+    "booked_on": "2026-09-08",
+    "amount_minor": 2276250,
+    "merchant": "Конвертация валюты: За проданные 50 USD по курсу 455.25 согласно заявке-обязательстве № 7 от 08/09/2026",
+    "currency": "KZT",
+    "internal": true,
+    "ref": "1005",
+    "category": "transfers",
+    "deal": "fx:7/08/09/2026@455.25"
+   },
+   {
+    "booked_on": "2026-09-07",
+    "amount_minor": -300000,
+    "merchant": "Налоги и взносы: Обязательные пенсионные взносы за август 2026г",
+    "currency": "KZT",
+    "internal": false,
+    "ref": "1006",
+    "category": "other",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-07",
+    "amount_minor": -200000,
+    "merchant": "Налоги и взносы: Социальные отчисления за август 2026г",
+    "currency": "KZT",
+    "internal": false,
+    "ref": "1007",
+    "category": "other",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-07",
+    "amount_minor": -100000,
+    "merchant": "Налоги и взносы: Обязательные пенсионные взносы работодателя за август 2026г",
+    "currency": "KZT",
+    "internal": false,
+    "ref": "1008",
+    "category": "other",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-06",
+    "amount_minor": -500000,
+    "merchant": "Перевод со счета Kaspi Pay на Депозит U00-0 от 01/01/2026",
+    "currency": "KZT",
+    "internal": true,
+    "ref": "1009",
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-05",
+    "amount_minor": 2000000,
+    "merchant": "Поступление на счет: ТОО Клиент",
+    "currency": "KZT",
+    "internal": false,
+    "ref": "1010",
+    "category": "income",
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 6064700,
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-10",
+  "warnings": [],
+  "opening_balance_minor": 0,
+  "currency": "KZT",
+  "account_mask": "*1111",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "kaspi_business_usd": {
+  "parser": "KaspiBusinessParser",
+  "statementKey": "Kaspi Bank|*2222",
+  "bank": "Kaspi Bank",
+  "account_name": "Kaspi Pay USD",
+  "rows": [
+   {
+    "booked_on": "2026-09-08",
+    "amount_minor": -5000,
+    "merchant": "Конвертация валюты: Продажа ин.валюты согласно заявке- обязательства № 7 от 08/09/2026 по курсу 455.25",
+    "currency": "USD",
+    "internal": true,
+    "ref": "2001",
+    "category": "transfers",
+    "deal": "fx:7/08/09/2026@455.25"
+   },
+   {
+    "booked_on": "2026-09-08",
+    "amount_minor": -10000,
+    "merchant": "Конвертация валюты: Продажа ин.валюты согласно заявке- обязательства № 7 от 08/09/2026 по курсу 455.25",
+    "currency": "USD",
+    "internal": true,
+    "ref": "2002",
+    "category": "transfers",
+    "deal": "fx:7/08/09/2026@455.25"
+   },
+   {
+    "booked_on": "2026-09-07",
+    "amount_minor": 147040,
+    "merchant": "Поступление на счет: TEST PAYER INC",
+    "currency": "USD",
+    "internal": false,
+    "ref": "2003",
+    "category": "income",
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 132040,
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-10",
+  "warnings": [],
+  "opening_balance_minor": 0,
+  "currency": "USD",
+  "account_mask": "*2222",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "kaspi_debt": {
+  "parser": "KaspiDebtParser",
+  "statementKey": "Kaspi Bank|name:Справка о задолженности",
+  "bank": "Kaspi Bank",
+  "account_name": "Справка о задолженности",
+  "rows": [],
+  "closing_balance_minor": null,
+  "period_from": null,
+  "period_to": null,
+  "warnings": [],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": null,
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [
+   {
+    "title": "Кредит на Покупки от 14.03.2026",
+    "debt_minor": 21428150,
+    "overdue_minor": 0,
+    "limit_minor": 30000000,
+    "signed_on": "2026-03-14",
+    "mask": null,
+    "closed": false,
+    "closed_on": null
+   },
+   {
+    "title": "Карта для платежей от 02.06.2025",
+    "debt_minor": 4800000,
+    "overdue_minor": 120000,
+    "limit_minor": 15000000,
+    "signed_on": "2025-06-02",
+    "mask": null,
+    "closed": false,
+    "closed_on": null
+   },
+   {
+    "title": "Договор",
+    "debt_minor": 0,
+    "overdue_minor": 0,
+    "limit_minor": null,
+    "signed_on": null,
+    "mask": "*1234",
+    "closed": true,
+    "closed_on": "2026-09-05"
+   }
+  ],
+  "issued_on": "2026-10-18"
+ },
+ "halyk": {
+  "parser": "HalykParser",
+  "statementKey": "Halyk Bank|*1234",
+  "bank": "Halyk Bank",
+  "account_name": "Halyk карта *1234",
+  "rows": [
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -180000,
+    "merchant": "YANDEX.GO",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": 4850000,
+    "merchant": "Поступление на счет: ТОО Работодатель",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -3000000,
+    "merchant": "Перевод на другую карту",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -20000,
+    "merchant": "Комиссия банка: за перевод",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -15000,
+    "merchant": "Комиссия банка: Ежемесячная комиссия за обслуживание карточки",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -210,
+    "merchant": "Автоконвертация дополнительной суммы по операциям",
+    "currency": "USD",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 11635000,
+  "period_from": "2025-12-01",
+  "period_to": "2025-12-31",
+  "warnings": [],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": "*1234",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "halyk_wrong_totals": {
+  "parser": "HalykParser",
+  "statementKey": "Halyk Bank|*1234",
+  "bank": "Halyk Bank",
+  "account_name": "Halyk карта *1234",
+  "rows": [
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -180000,
+    "merchant": "YANDEX.GO",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": 4850000,
+    "merchant": "Поступление на счет: ТОО Работодатель",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -3000000,
+    "merchant": "Перевод на другую карту",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -20000,
+    "merchant": "Комиссия банка: за перевод",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -15000,
+    "merchant": "Комиссия банка: Ежемесячная комиссия за обслуживание карточки",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2025-12-21",
+    "amount_minor": -210,
+    "merchant": "Автоконвертация дополнительной суммы по операциям",
+    "currency": "USD",
+    "internal": true,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 11635000,
+  "period_from": "2025-12-01",
+  "period_to": "2025-12-31",
+  "warnings": [
+   "Сумма операций не сходится с итогами выписки на 67,000.00 ₸"
+  ],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": "*1234",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "freedom": {
+  "parser": "FreedomParser",
+  "statementKey": "Freedom Bank|*0001",
+  "bank": "Freedom Bank",
+  "account_name": "Freedom Test Card",
+  "rows": [
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": -234000,
+    "merchant": "Magnum Test",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -1300000,
+    "merchant": "Перевод на карту Иван И.",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": 40000000,
+    "merchant": "ТОО Работодатель Зарплата за август",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 123456,
+  "period_from": "2026-08-01",
+  "period_to": "2026-09-04",
+  "warnings": [],
+  "opening_balance_minor": null,
+  "currency": null,
+  "account_mask": "*0001",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "forte": {
+  "parser": "ForteParser",
+  "statementKey": "ForteBank|*0001",
+  "bank": "ForteBank",
+  "account_name": "Forte карта *0001",
+  "rows": [
+   {
+    "booked_on": "2026-09-05",
+    "amount_minor": -150000,
+    "merchant": "TEST SHOP",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "food",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-04",
+    "amount_minor": -1200000,
+    "merchant": "Перевод между своими счетами *0002",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-03",
+    "amount_minor": 2000000,
+    "merchant": "Снятие со своего вклада",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": 6100000,
+    "merchant": "Входящий перевод P2P",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-02",
+    "amount_minor": -70000,
+    "merchant": "Перевод: Тестов Тест",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-01",
+    "amount_minor": 84450,
+    "merchant": "Возврат: YANDEX.EDA",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 123456,
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-06",
+  "warnings": [],
+  "opening_balance_minor": null,
+  "currency": "KZT",
+  "account_mask": "*0001",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "forte_deposit": {
+  "parser": "ForteDepositParser",
+  "statementKey": "ForteBank|*1234",
+  "bank": "ForteBank",
+  "account_name": "Forte Депозит *1234",
+  "rows": [
+   {
+    "booked_on": "2026-12-02",
+    "amount_minor": -43600,
+    "merchant": "Перевод на свой счёт *0007",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-12-07",
+    "amount_minor": 5000000,
+    "merchant": "Пополнение со своего счёта *0007",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-12-08",
+    "amount_minor": 100000,
+    "merchant": "Пополнение: ДРУГОВ ДРУГ",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 5200024,
+  "period_from": "2026-12-01",
+  "period_to": "2026-12-09",
+  "warnings": [],
+  "opening_balance_minor": 143624,
+  "currency": "KZT",
+  "account_mask": "*1234",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "bcc": {
+  "parser": "BccParser",
+  "statementKey": "Bank CenterCredit|*5678",
+  "bank": "Bank CenterCredit",
+  "account_name": "BCC Депозит *5678",
+  "rows": [
+   {
+    "booked_on": "2026-12-01",
+    "amount_minor": 529552,
+    "merchant": "Вознаграждение по депозиту",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "income",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-12-05",
+    "amount_minor": 1000000,
+    "merchant": "Пополнение депозита",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-12-08",
+    "amount_minor": -100000,
+    "merchant": "Снятие с депозита",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 46751365,
+  "period_from": "2026-12-01",
+  "period_to": "2026-12-09",
+  "warnings": [],
+  "opening_balance_minor": 45321813,
+  "currency": "KZT",
+  "account_mask": "*5678",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "eurasian": {
+  "parser": "EurasianParser",
+  "statementKey": "Eurasian Bank|*0004",
+  "bank": "Eurasian Bank",
+  "account_name": "Eurasian карта *0003",
+  "rows": [
+   {
+    "booked_on": "2026-09-08",
+    "amount_minor": 300000,
+    "merchant": "Входящий перевод: С карты другого банка",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-09",
+    "amount_minor": -265810,
+    "merchant": "YANDEX.EDA",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   },
+   {
+    "booked_on": "2026-09-10",
+    "amount_minor": 7539,
+    "merchant": "Бонусы банка",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": null,
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 244129,
+  "period_from": "2026-09-07",
+  "period_to": "2026-10-07",
+  "warnings": [],
+  "opening_balance_minor": 202400,
+  "currency": "KZT",
+  "account_mask": "*0004",
+  "account_kind": null,
+  "regular_topup": false,
+  "notes": [],
+  "contracts": [],
+  "issued_on": null
+ },
+ "otbasy": {
+  "parser": "OtbasyParser",
+  "statementKey": "Otbasy Bank|*ABCD",
+  "bank": "Otbasy Bank",
+  "account_name": "Отбасы Депозит *ABCD",
+  "rows": [
+   {
+    "booked_on": "2026-01-12",
+    "amount_minor": 2000000,
+    "merchant": "Пополнение депозита от АО \"Kaspi bank\"",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-01-20",
+    "amount_minor": 500050,
+    "merchant": "Пополнение депозита от Народного банка",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-01-31",
+    "amount_minor": 120010,
+    "merchant": "Вознаграждение по депозиту",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "income",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-02-11",
+    "amount_minor": 1800000,
+    "merchant": "Пополнение депозита от АО \"Kaspi bank\"",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-02-27",
+    "amount_minor": 3000000,
+    "merchant": "Премия государства",
+    "currency": "KZT",
+    "internal": false,
+    "ref": null,
+    "category": "income",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-03-10",
+    "amount_minor": 2200000,
+    "merchant": "Пополнение депозита от АО \"Kaspi bank\"",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-03-15",
+    "amount_minor": -400000,
+    "merchant": "Снятие с депозита",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   },
+   {
+    "booked_on": "2026-04-13",
+    "amount_minor": 300000,
+    "merchant": "Пополнение депозита от АО \"Kaspi bank\"",
+    "currency": "KZT",
+    "internal": true,
+    "ref": null,
+    "category": "transfers",
+    "deal": null
+   }
+  ],
+  "closing_balance_minor": 19520060,
+  "period_from": "2026-01-01",
+  "period_to": "2026-05-01",
+  "warnings": [],
+  "opening_balance_minor": 10000000,
+  "currency": "KZT",
+  "account_mask": "*ABCD",
+  "account_kind": "savings",
+  "regular_topup": true,
+  "notes": [
+   "Вознаграждение за текущий год начислено 211,00 ₸: банк зачислит его в конце года, в операции оно не входит",
+   "Сумма, не поощрённая премией государства: 12 345,67 ₸"
+  ],
+  "contracts": [],
+  "issued_on": null
+ }
+}

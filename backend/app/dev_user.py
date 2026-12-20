@@ -11,8 +11,8 @@ from datetime import timedelta
 from sqlalchemy import delete, select
 
 from app.core.config import as_of, demo_allowed, settings
-from app.core.db import Base, SessionLocal, engine
-from app.core.migrate import add_missing_columns
+from app.core.db import SessionLocal, engine
+from app.core.migrate import prepare_schema
 from app.core.security import hash_password
 from app.models import (
     Account,
@@ -91,8 +91,7 @@ def ensure_test_user(db, reset: bool = False) -> User:
 if __name__ == "__main__":
     if settings.production:
         sys.exit("dev_user is not available in production")
-    Base.metadata.create_all(engine)
-    add_missing_columns(engine)
+    prepare_schema(engine)
     with SessionLocal() as session:
         u = ensure_test_user(session, reset="--reset" in sys.argv)
         n = len(session.scalars(select(Transaction.id).where(Transaction.user_id == u.id)).all())

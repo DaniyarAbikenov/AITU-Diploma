@@ -1,60 +1,68 @@
 import asyncio
 import logging
-from datetime import date, datetime, timezone
 from contextlib import asynccontextmanager, suppress
+from datetime import date, datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app import models  # noqa: F401  (registers tables)
-from app.core import errorlog, monitoring
+from app.core import errorlog, logs, monitoring
 from app.core.activity import ActivityMiddleware
 from app.core.config import check_settings, settings
-from app.core.db import Base, SessionLocal, engine
+from app.core.db import SessionLocal, engine
 from app.core.errors import ApiError, install_error_handlers
-from app.core.middleware import GuardMiddleware
 from app.core.leader import become_leader, resign, startup_lock
+from app.core.middleware import GuardMiddleware
 from app.core.respcache import ResponseCacheMiddleware
 from app.core.timing import TimingMiddleware
-from app.core.migrate import add_missing_columns, resync_savings_topups
 from app.routers import (
+    accounts,
     admin,
     admin_ops,
     assets,
-    auth,
     assistant,
+    auth,
+    categories,
     challenge,
     client_errors,
-    data,
+    debts,
     explain,
     features,
     finance,
+    goals,
     hidden,
+    imports,
+    income,
     macro,
     merchant_defaults,
     money_plan,
-    savings_start as savings_start_router,
-    stories,
-    nudge_feed,
     notifications,
+    nudge_feed,
+    obligations,
+    operations,
     path,
     planned,
-    planning,
     rules,
+    savings_masks,
     shared,
     smart,
+    stories,
     subcategories,
     transfers,
 )
-from app.scenario_catalog import loader as catalog_loader
-from app.seed import ensure_reference_data, seed_all
-from app.services import admin_bootstrap, gap_radar, key_rate, labor_stats, macro_feed, limit_inputs, loans, mail, matching, nbk, nudges, price_stats, push, savings_start, sinking, spend_strategy
-from app.services import assistant as assistant_svc
-from app.services import imports as imports_svc
-from app.services import subcategories as subcategories_svc
-
-from app.core import logs
+from app.routers import (
+    savings_start as savings_start_router,
+)
+from app.services import (
+    key_rate,
+    labor_stats,
+    mail,
+    nbk,
+    price_stats,
+    push,
+)
+from app.startup import prepare_database
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger(__name__)
@@ -160,7 +168,7 @@ async def lifespan(_: FastAPI):
     check_settings()
     monitoring.init()
     with startup_lock():
-        _prepare_database()
+        prepare_database()
     leader = become_leader()  # periodic jobs run in one worker only
     log.info("started: production=%s leader=%s", settings.production, leader)
     tasks = [asyncio.create_task(loop()) for enabled, loop in
@@ -172,37 +180,6 @@ async def lifespan(_: FastAPI):
         with suppress(asyncio.CancelledError):
             await task
     resign()
-
-
-def _prepare_database() -> None:
-    Base.metadata.create_all(engine)
-    add_missing_columns(engine)
-    with SessionLocal() as db:
-        imports_svc.backfill_statement_keys(db)
-        imports_svc.backfill_deposit_moves(db)
-        imports_svc.backfill_deposit_balances(db)
-        imports_svc.confirm_imported_accounts(db)
-        if settings.seed_demo:
-            seed_all(db)
-        else:
-            ensure_reference_data(db)
-        matching.backfill_inherited_categories(db)  # after the reference data: the "taxes" category must exist
-        loans.backfill_checkpoints(db)  # debts typed before the day was kept: true from the upgrade on
-        admin_bootstrap.bootstrap_from_env(db)
-        catalog_loader.load_at_startup(db)
-        spend_strategy.ensure_variables(db)  # strategy.* defaults, visible in /admin (SoT-015)
-        limit_inputs.ensure_variables(db)  # limit.*, income.grace_days, fx.buffer: the inputs of the daily limit
-        macro_feed.ensure_variables(db)  # macro.*: the forecast's use of inflation and the dollar rate
-        gap_radar.ensure_variables(db)  # radar.* thresholds of a gap's depth, visible in /admin
-        subcategories_svc.ensure_variables(db)  # sub.* weights and thresholds of the breakdown, visible in /admin
-        nudges.ensure_variables(db)  # nudge.*, payday.*: thresholds of the proactive savings
-        savings_start.ensure_variables(db)  # savings_start.*
-        assistant_svc.ensure_variables(db)  # assistant.llm: the admin turns the local model off
-        mail.ensure_variables(db)  # mail.enabled = off until the administrator turns it on
-        errorlog.ensure_variables(db)  # errors.keep_days
-        errorlog.prune(db, errorlog.keep_days())
-        sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
-        resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too
 
 
 app = FastAPI(title="Financial Resilience API", version="0.1.0", lifespan=lifespan,
@@ -217,7 +194,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, data.router, finance.router, macro.router, planning.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router, features.router, merchant_defaults.router):
+for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router, features.router, merchant_defaults.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

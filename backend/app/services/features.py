@@ -1,15 +1,12 @@
 """The state of the switchable functions: who sees what, changes with versions, the way back.
 
 Stored as the system variable `feature.<key>`: {"on", "audience", "users", "choice", "text"}. The server decides
-(`gate` on a router, `allowed` elsewhere); the client only hides what is closed. An administrator sees a function that is
+(`deps.gate` on a router, `allowed` elsewhere); the client only hides what is closed. An administrator sees a function that is
 on for anybody, so a new one can be tried before the others get it."""
-from fastapi import Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.db import get_db
 from app.core.errors import ApiError
-from app.core.security import principal
 from app.features import AUDIENCES, BY_KEY, FEATURES, PREFIX, SECTIONS, Feature
 from app.models import SystemVariable, SystemVariableVersion, User
 from app.services import sysvars
@@ -85,16 +82,6 @@ def public(db: Session) -> dict:
     return {"announcement": ann["text"] if ann["on"] and ann["text"] else None,
             "maintenance": (mnt["text"] or MAINTENANCE_TEXT) if mnt["on"] else None,
             "registration": None if reg["on"] else (reg["text"] or REGISTRATION_TEXT)}
-
-
-def gate(key: str):
-    """Dependency: refuses the request while the function is closed for the person who signed in."""
-    BY_KEY[key]  # a typo fails at start, not at the first request
-
-    def dep(who: User = Depends(principal), db: Session = Depends(get_db)) -> None:
-        if not allowed(db, who, key):
-            raise ApiError(403, OFF_TEXT, code="feature_off")
-    return dep
 
 
 def check_registration(db: Session) -> None:

@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from app.core import calclog
 from app.core.config import as_of as app_today
 from app.core.money import to_major, to_minor
+from app.domain import safe_to_spend as sts_svc
+from app.domain.months import month_key
 from app.models import (
     Account,
     AccountCheckpoint,
@@ -26,12 +28,9 @@ from app.models import (
 )
 from app.services import accounts as acc_svc
 from app.services import basis as basis_svc
-from app.services import fx, matching
-from app.services import rules as rule_svc
-from app.services import safe_to_spend as sts_svc
-from app.services import sinking
-from app.services.ledger import month_key
+from app.services import fx, matching, sinking
 from app.services import plan_money as pm
+from app.services import rules as rule_svc
 
 HISTORY_DAYS = 120
 
@@ -201,10 +200,11 @@ class Snapshot:
     def settled_payouts(self) -> frozenset[date]:
         """Payout dates after today whose money the user has already linked an operation to (it came early): the
         limit's horizon and the plan run to the payout after them, and the money is not counted twice."""
-        from app.services import income_links
+        from app.services import income_links, money_plan
 
-        return frozenset(r.link.period for r in income_links.receipts(self.db, self.user)
-                         if r.link.period > self.as_of and r.income.confirmed)
+        linked = frozenset(r.link.period for r in income_links.receipts(self.db, self.user)
+                           if r.link.period > self.as_of and r.income.confirmed)
+        return linked | money_plan.arrived_early(self)
 
     @cached_property
     def planned(self) -> list[PlannedPayment]:
@@ -234,12 +234,12 @@ class Snapshot:
         return None if c is None or c.amount is None else int(c.amount * 100)
 
     def planned_amount_minor(self, p: PlannedPayment) -> int:
-        from app.routers.planned import out
+        from app.services.planned import out
 
         return fx.kzt(self.db, to_minor(out(self.db, p).amount), p.currency)
 
     def planned_left_minor(self, p: PlannedPayment) -> int:
-        from app.routers.planned import out
+        from app.services.planned import out
 
         return fx.kzt(self.db, to_minor(out(self.db, p).left), p.currency)
 
@@ -575,7 +575,7 @@ class Snapshot:
         if self.liquid_minor is None:
             calclog.step("safe_daily", None, note="нет текущих счетов с известным остатком: лимит не считается")
             return None
-        with calclog.group("safe_to_spend", note="services/safe_to_spend.compute") as g:
+        with calclog.group("safe_to_spend", note="domain/safe_to_spend.compute") as g:
             if calclog.on():
                 self._log_sts_inputs()
             st = self._sts()

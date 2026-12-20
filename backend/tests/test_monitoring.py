@@ -38,13 +38,13 @@ def test_without_dsn_nothing_is_set_up(monkeypatch):
 
 
 def test_unhandled_error_carries_no_data(client, auth, sent, monkeypatch):
-    from app.routers import auth as auth_router
+    from app.services import profile
 
     def boom(db, u):
         amount, note = 123456, "Оплата аренды"  # noqa: F841 (local variables must not be sent)
         raise RuntimeError(f"{' '.join(SECRETS)}")
 
-    monkeypatch.setattr(auth_router, "user_out", boom)
+    monkeypatch.setattr(profile, "user_out", boom)
     r = client.get("/api/v1/me", headers=auth)
     assert r.status_code == 500
     sentry_sdk.flush()
