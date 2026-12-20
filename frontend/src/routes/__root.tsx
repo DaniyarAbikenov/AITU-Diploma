@@ -36,7 +36,7 @@ function NotFoundComponent() {
       <div className="nav-panel nav-public-card">
         <h1>404</h1>
         <p>Такой страницы нет. Возможно, она переехала в Navigator.</p>
-        <div className="nav-actions" style={{ marginTop: 16 }}>
+        <div className="nav-actions nv-error-actions">
           <Link to="/navigator" className="nav-primary">
             Открыть Navigator
           </Link>
@@ -61,7 +61,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
       <div className="nav-panel nav-public-card">
         <h1>Страница не загрузилась</h1>
         <p>Что-то пошло не так. Попробуйте ещё раз или вернитесь на главную.</p>
-        <div className="nav-actions" style={{ marginTop: 16 }}>
+        <div className="nav-actions nv-error-actions">
           <button
             className="nav-primary"
             onClick={() => {

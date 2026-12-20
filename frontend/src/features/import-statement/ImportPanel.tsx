@@ -293,7 +293,7 @@ function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProp
         accept="application/pdf"
         multiple
         aria-label={t.choose}
-        style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
+        className="nv-file-hidden"
         onChange={(e) => {
           pick(e.target.files);
           e.target.value = "";

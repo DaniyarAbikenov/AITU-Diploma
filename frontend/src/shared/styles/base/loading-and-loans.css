@@ -213,3 +213,45 @@
     animation: none;
   }
 }
+
+/* ---- places that used to be styled in the markup; .navigator wins over the generic rules, as inline styles did */
+.navigator .nv-link-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.navigator .nv-link-list li {
+  border-top: 1px solid var(--nv-line);
+  padding: 8px 0;
+}
+.navigator .nv-link-list p.nav-small {
+  margin: 0;
+}
+.navigator .nv-link-list .nav-actions {
+  margin-top: 4px;
+}
+.navigator .nav-form.nv-fieldset-plain {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.navigator .nv-report-frame {
+  width: 100%;
+  height: 55vh;
+  border: 1px solid var(--nv-line);
+}
+.navigator .nv-file-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.navigator .nav-actions.nv-landing-actions {
+  margin-top: 28px;
+}
+.navigator .nav-actions.nv-error-actions {
+  margin-top: 16px;
+}
+.navigator .nav-small.nv-own-line {
+  display: block;
+}

@@ -66,7 +66,7 @@ export function BankReportPanel() {
               title={t.title}
               srcDoc={html}
               sandbox="allow-same-origin allow-modals"
-              style={{ width: "100%", height: "55vh", border: "1px solid GrayText" }}
+              className="nv-report-frame"
             />
             <DialogActions>
               <button

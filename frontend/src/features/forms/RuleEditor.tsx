@@ -57,7 +57,7 @@ export function RuleEditor({
     ...planned.map((p) => ({ id: `pl_${p.id}`, name: p.name })),
   ].filter((r) => r.id !== self);
   return (
-    <fieldset className="nav-form" style={{ border: 0, padding: 0, margin: 0 }}>
+    <fieldset className="nav-form nv-fieldset-plain">
       <legend className="nav-small">{t.mode}</legend>
       <div className="nav-mode-switch" role="group" aria-label={t.mode}>
         <button

@@ -29,7 +29,7 @@ const TAB: Record<string, Tab> = {
 function CreditPart({ value }: { value?: number }) {
   if (!value) return null;
   return (
-    <span className="nav-small" style={{ display: "block" }}>
+    <span className="nav-small nv-own-line">
       {t.ofWhichCredit} {money(value)}
     </span>
   );

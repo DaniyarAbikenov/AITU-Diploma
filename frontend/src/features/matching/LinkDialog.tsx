@@ -59,19 +59,16 @@ function PickOperations({
       ) : (
         <>
           <p className="nav-small">{t.found(list.data.total)}</p>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          <ul className="nv-link-list">
             {list.data.items.map((x) => (
-              <li
-                key={x.transactionId}
-                style={{ borderTop: "1px solid var(--nv-line)", padding: "8px 0" }}
-              >
+              <li key={x.transactionId}>
                 <strong>{x.merchant}</strong>
-                <p className="nav-small" style={{ margin: 0 }}>
+                <p className="nav-small">
                   {formatDate(x.date)} · {moneyIn(Math.abs(x.amount), x.currency)}
                   {x.linked && ` · ${t.mine}`}
                   {x.linkedTo && ` · ${t.taken(x.linkedTo)}`}
                 </p>
-                <div className="nav-actions" style={{ marginTop: 4 }}>
+                <div className="nav-actions">
                   <button
                     className={x.linked ? "nav-text-button" : "nav-secondary"}
                     disabled={pick.isPending}

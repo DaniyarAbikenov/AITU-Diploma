@@ -131,8 +131,7 @@ export function LinkedPayments({ id, notify }: { id: string; notify: (m: string)
             {x.manual && ` · ${t.manual}`}
           </span>
           <button
-            className="nav-text-button"
-            style={{ whiteSpace: "nowrap" }}
+            className="nav-text-button nv-nowrap"
             disabled={decide.isPending}
             onClick={() => decide.mutate({ tx: x.transactionId, reject: !x.rejected })}
           >

@@ -43,7 +43,7 @@ function Landing() {
           <p className="nav-eyebrow">{t.landingEyebrow}</p>
           <h1>{t.landingTitle}</h1>
           <p>{t.landingText}</p>
-          <div className="nav-actions" style={{ marginTop: 28 }}>
+          <div className="nav-actions nv-landing-actions">
             <Link to={session ? "/navigator" : "/register"} className="nav-primary">
               {session ? ru.brand.app : t.register}
             </Link>
