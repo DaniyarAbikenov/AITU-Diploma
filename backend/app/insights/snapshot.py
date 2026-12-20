@@ -539,6 +539,12 @@ class Snapshot:
         Only the limit: the radar and «Предлагаем отложить» see that part as free money."""
         return self.protected_minor + self.windfall_held_minor
 
+    @property
+    def limit_balance_minor(self) -> int:
+        """The money the daily limit starts from: spendable accounts less `limit_held_minor`. Taken here and only here
+        (also `SafeToSpend.balance_minor`), so no screen re-derives it."""
+        return self.liquid_minor - self.limit_held_minor
+
     @cached_property
     def sinking_funds(self) -> list[sinking.Fund]:
         """Sinking funds of the yearly mandatory payments (services/sinking.py)."""
@@ -664,7 +670,7 @@ class Snapshot:
         if any(st.incoming):
             calclog.step("incoming_by_day", [to_major(x) for x in st.incoming],
                          note="плановый доход; считается со следующего дня: расход дня раньше дохода")
-        tight = sts_svc.tightest_day(self.liquid_minor - self.limit_held_minor, st.net)
+        tight = sts_svc.tightest_day(st.balance_minor, st.net)
         if tight is not None:
             i, left = tight
             calclog.step("tightest_day", {"date": self.as_of + timedelta(days=i), "day": i + 1, "left": to_major(left),

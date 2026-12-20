@@ -103,11 +103,11 @@ def compute(s, n: int = PATHS) -> Chance | None:
     days = int(ends.max())
 
     skipped = {p.ref for p in st.skipped}
-    payments = [p for p in sts_svc._payments(s.as_of, days, s.sts_monthly(), s.sts_one_off()) if p.ref not in skipped]
+    payments = [p for p in sts_svc.payments_in(s.as_of, days, s.sts_monthly(), s.sts_one_off()) if p.ref not in skipped]
     today = sum(p.amount_minor for p in payments if p.due == s.as_of)
     payouts = [_next_day(p, delays.get(p.source, ())) for p in expected_income.load(s.db, s.user, s.as_of, days)
                if p.status != CONFIRMED]
-    ctx = Context(as_of=s.as_of, balance=(s.liquid_minor - s.limit_held_minor - today) / 100, obligations=[], incomes=[],
+    ctx = Context(as_of=s.as_of, balance=(s.limit_balance_minor - today) / 100, obligations=[], incomes=[],
                   txs=[], cat_names={}, cat_fx={}, payouts=payouts,
                   planned=[Due(p.name, p.due, p.amount_minor / 100) for p in payments if p.due > s.as_of])
     money = mc.simulate(ctx, days - 1, n, seed, variable_spend=False)  # column k: the money left on day k + 1

@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from app.domain.months import add_months, month_key
-from app.domain.safe_to_spend import monthly_date, next_monthly, safe_daily
+from app.domain.safe_to_spend import monthly_date, next_monthly
 from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
 from app.services import plan_money as pm
@@ -14,9 +14,10 @@ def _paydays(s: Snapshot):
     return sorted((d, i) for d, i in days if i.pays_in(f"{d.year}-{d.month:02d}"))
 
 
-def _until_first(s: Snapshot) -> tuple[int, int]:
-    """Money free now and everything that goes out before the next payout: the limit's own run, as the radar reads it."""
-    return s.liquid_minor - s.limit_held_minor, sum(s.sts.due)
+def _first_payday(s: Snapshot):
+    """The day the limit's horizon ends before: the same payout the limit waits for (settled and delayed ones count),
+    else the first confirmed payout by date."""
+    return s.sts.next_income if s.sts.next_income else _paydays(s)[0][0]
 
 
 @signal("R181")
@@ -24,10 +25,11 @@ def r181(s: Snapshot) -> Signal:
     """firstPayGap = max(0, outflows before the first pay - opening spendable)."""
     if s.sts is None or not s.confirmed_incomes:
         return not_ready("R181", "нужны остатки и подтверждённые выплаты дохода")
-    first = _paydays(s)[0][0]
-    have, out = _until_first(s)
-    gap = safe_daily(have, s.sts.net)[1]  # planned income counts from its day
-    planned = sum(s.sts.incoming)
+    st = s.sts
+    first = _first_payday(s)
+    have, out = st.balance_minor, sum(st.due)
+    gap = st.deficit_minor  # the limit's own shortage: planned income counts from its day
+    planned = sum(st.incoming)
     return Signal("R181", ready=True, triggered=gap > 0, evidence_valid=True, values={"gap": money(gap)},
                   evidence_ids=[p.ref for p in s.sts.payments if p.ref and p.due < first],
                   summary=f"До {day_words(first)} не хватит около {tenge(about(gap))}." if gap else None,
@@ -49,9 +51,9 @@ def r182(s: Snapshot) -> Signal:
 
     monthly = [(o.day_of_month, s.obligation_month_minor(o, month_key(d1)), o.name, f"ob_{o.id}", o.ends_at, None)
                for o in s.obligations if o.confirmed and o.active_in(month_key(d1))]
-    have, out = _until_first(s)
+    have, out = s.sts.balance_minor, sum(s.sts.due)
     low = pm.inc_low(s.db, i1, f"{d1.year}-{d1.month:02d}")
-    after_first = have - out + low
+    after_first = s.sts.closing_minor + low  # the planned income of the horizon is in the closing money, as in R181
     between = sts_svc.compute(d1, after_first, [d2.day], monthly)
     daily = s.living_between(d1, d2 - timedelta(days=1))
     need = between.committed_minor + daily

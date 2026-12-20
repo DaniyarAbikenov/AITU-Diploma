@@ -6,6 +6,7 @@ from statistics import median
 
 from sqlalchemy import select
 
+from app.domain import safe_to_spend as sts_svc
 from app.domain.months import add_months
 from app.domain.safe_to_spend import monthly_date, next_monthly, payout_window
 from app.domain.safe_to_spend import next_monthly as sts_next_monthly
@@ -263,16 +264,9 @@ def deficit_with_expected(s: Snapshot, expected: list[dict]) -> int:
     """For the wording only: would the payments and needs of the limit's horizon still be short if the expected money
     arrived on its dates? A day's spending comes before that day's income. The limit itself stays as computed."""
     st = s.sts
-    free = s.liquid_minor - s.limit_held_minor
-    low, needs = 0, Fraction(0)
-    for k in range(st.days):
-        d = s.as_of + timedelta(days=k)
-        free -= sum(p.amount_minor for p in st.payments if p.due == d)
-        needs += s.limit_need_on(d)
-        low = min(low, free - round(needs))
-        # an awaited payout of an earlier day can arrive today at the soonest
-        free += sum(x["amountMinor"] for x in expected if max(x["date"], s.as_of) == d)
-    return -low
+    # an awaited payout of an earlier day can arrive today at the soonest; spendable from the day after, as in the limit
+    arrives = sts_svc.income_by_day(s.as_of, st.days, [(max(x["date"], s.as_of), x["amountMinor"]) for x in expected])
+    return sts_svc.deficit(st.balance_minor, st.due, arrives)
 
 
 def targets(s: Snapshot) -> list[dict]:

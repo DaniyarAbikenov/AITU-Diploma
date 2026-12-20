@@ -272,10 +272,10 @@ def _defer(s, st, whole: bool) -> dict | None:
              if not p.overdue and (on := sts_svc.deadline(p.due, until.get(p.ref))) > st.until]
     if not later:
         return None
-    due = st.net
+    due = list(st.due)
     for p, _ in later:
         due[(p.due - s.as_of).days] -= p.amount_minor
-    left = sts_svc.safe_daily(s.liquid_minor - s.limit_held_minor, due)[1]
+    left = sts_svc.deficit(st.balance_minor, due, st.incoming)
     if (left == 0) != whole or left >= st.deficit_minor:
         return None
     names = ", ".join(f"«{p.name}»" for p, _ in later[:2]) + (" и другие" if len(later) > 2 else "")
@@ -296,10 +296,8 @@ def _trim(s, st, cfg) -> dict | None:
     hundred = 100 * 100  # shown in whole hundreds of tenge
     usual = round(Fraction(sum(by_day.values()), len(covered)) / hundred) * hundred
     lowest = minimum_daily(cfg, s.as_of) * (1 + (s.user.dependents or 0) * Fraction(str(cfg["limit.dependent_share"])))
-    balance, pay = s.liquid_minor - s.limit_held_minor, [-x for x in st.incoming]  # payments less planned income
-    for p in st.payments:
-        pay[(p.due - s.as_of).days] += p.amount_minor
-    to = sts_svc.safe_daily(balance, pay)[0] // hundred * hundred  # the most a day with every payment closed
+    balance = st.balance_minor
+    to = sts_svc.safe_daily(balance, st.pay_net)[0] // hundred * hundred  # the most a day with every payment closed
     if to >= lowest:
         out = {"trim_to": ("minor", to)}
         if usual <= to:
@@ -311,7 +309,7 @@ def _trim(s, st, cfg) -> dict | None:
         if kept:
             return out | {"trim_above": ("minor", usual), "trim_weeks": ("text", f"{kept} из {len(weeks)}")}
     if lowest <= usual < st.needs_daily_minor:
-        left = sts_svc.safe_daily(balance, [x + usual for x in pay])[1]
+        left = sts_svc.deficit(balance, [x + usual for x in st.pay_due], st.incoming)
         if 0 < left < st.deficit_minor:
             return {"trim_part": ("minor", usual), "trim_left": ("minor", left)}
     return None

@@ -146,14 +146,11 @@ def build(s: Snapshot) -> Radar | None:
         second = sts_svc.compute(start2, 0, s.pay_days, s.sts_monthly(), one_off,
                                  s.limit_need_on, s.settled_payouts, no_income_days=s.no_income_days, delayed=s.delayed_days,
                                  flexible=limit_inputs.flexible(s))
-        balance = s.liquid_minor - s.protected_minor
+        balance = s.liquid_minor - s.protected_minor  # not `limit_balance_minor`: the radar sees a windfall as free money
         due = list(first.due) + list(second.due)
-        income = [0] * len(due)
+        income = sts_svc.income_by_day(s.as_of, len(due), list(s.planned_income.items()))  # as in the limit
         if incomes or s.delayed_days:
-            income[len(first.due)] = income_on_start2
-        for d, amount in s.planned_income.items():  # from the day after it comes, as in the limit
-            if (k := (d - s.as_of).days + 1) < len(income):
-                income[k] += amount
+            income[len(first.due)] += income_on_start2
         _add_contributions(s, due)
         calclog.step("calendar", {"from": s.as_of, "until": second.until, "paydays": days2,
                                   "balance": to_major(balance), "incomeOnPayday": to_major(income_on_start2)},
@@ -161,7 +158,7 @@ def build(s: Snapshot) -> Radar | None:
                                                                 "confirmed") for i in incomes},
                      rules=["доход — по нижней границе вилки, только подтверждённые выплаты",
                             "первый отрезок — тот же расчёт, что у лимита (Snapshot.sts)"])
-        _, _, first_neg = sts_svc.safe_daily(balance, [d - x for d, x in zip(due, income, strict=False)])
+        first_neg = sts_svc.first_deficit_index(balance, due, income)
         gap = None
         if first_neg is not None:
             gap = _gap(s, first, second, balance, income, first_neg, bool(s.pay_days or s.delayed_days))
@@ -218,14 +215,14 @@ def _gap(s: Snapshot, first: sts_svc.SafeToSpend, second: sts_svc.SafeToSpend, b
          income: list[int], first_neg: int, has_income: bool) -> Gap:
     small, deep = thresholds(s.db)
     n1 = len(first.due)
-    after_first = balance - sum(first.due) + sum(income[:n1])
+    after_first = sts_svc.closing_balance(balance, first.due, income[:n1])
     if first_neg < n1:
         stretch, start_balance, got = first, balance, income[:n1]
         lasts = has_income and after_first + sum(income[n1:n1 + 1]) < 0  # with what comes on the payday
     else:
         stretch, start_balance, got = second, after_first, income[n1:]
         lasts = False  # the payday after the second stretch is past the radar's horizon
-    shortfall = sts_svc.safe_daily(start_balance, [d - x for d, x in zip(stretch.due, got, strict=False)])[1]
+    shortfall = sts_svc.deficit(start_balance, stretch.due, got)
     stretch_due = sum(stretch.due)
     level, share = level_of(shortfall, stretch_due, lasts, small, deep)
     day = s.as_of + timedelta(days=first_neg)
