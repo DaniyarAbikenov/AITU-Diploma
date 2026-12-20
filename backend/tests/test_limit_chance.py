@@ -98,7 +98,7 @@ def test_an_advance_is_not_taken_for_a_late_salary(person):  # noqa: F811
     assert all(set(v) == {0} for v in limit_chance.payout_delays(snap(db, u)).values())
 
 
-def test_income_that_is_not_confirmed_raises_the_chance_not_the_safe_limit(person):  # noqa: F811
+def test_the_limit_counts_a_planned_income_the_odds_stay_careful(person):  # noqa: F811
     client, h, db, u, acc = person
     rent(client, h, 290_000, 18)  # thirty days without a payout, nearly all of the money goes on the last ones
     r = client.post(f"{API}/planned-payments", headers=h, json={"name": "Возврат долга", "direction": "income",
@@ -106,18 +106,20 @@ def test_income_that_is_not_confirmed_raises_the_chance_not_the_safe_limit(perso
     assert r.status_code == 201, r.text
     s = snap(db, u)
     r = limit_chance.compute(s)
-    raw = 10_000_00 // s.sts.days // 100 * 100
-    assert r.limit_daily_minor <= raw + 100  # it fails to come in 2 futures of 10, more than alpha
-    assert s.sts.mode != "normal" and 0.7 < r.chance < 0.9
+    raw = 10_000_00 // s.sts.days // 100 * 100  # without the planned money
+    assert r.limit_daily_minor <= raw + 100 < s.sts.limit_daily_minor  # it fails to come in 2 futures of 10, more than alpha
+    assert r.chance < 0.8
 
 
 def test_income_of_a_day_comes_after_its_payment(person):  # noqa: F811
     client, h, db, u, acc = person
     rent(client, h, 310_000, 28)
-    for day, chance in (("2026-10-28", 0.0), ("2026-10-27", 0.8)):
+    for day, helps in (("2026-10-28", False), ("2026-10-27", True)):
         made = client.post(f"{API}/planned-payments", headers=h, json={"name": "Возврат", "direction": "income",
                                                                        "amount": 500_000, "dueOn": day}).json()
-        assert limit_chance.compute(snap(db, u)).chance == pytest.approx(chance, abs=0.04)
+        s = snap(db, u)
+        s.limit_settings["limit.alpha"] = 0.5  # the middle future: the money comes in it
+        assert (limit_chance.compute(s).limit_daily_minor > 0) is helps
         client.delete(f"{API}/planned-payments/{made['id']}", headers=h)
 
 

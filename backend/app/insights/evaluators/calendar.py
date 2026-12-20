@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from app.domain.months import add_months, month_key
-from app.domain.safe_to_spend import monthly_date, next_monthly
+from app.domain.safe_to_spend import monthly_date, next_monthly, safe_daily
 from app.insights.signals import Signal, money, needs, not_ready, signal, tenge
 from app.insights.snapshot import Snapshot
 from app.services import plan_money as pm
@@ -26,11 +26,13 @@ def r181(s: Snapshot) -> Signal:
         return not_ready("R181", "нужны остатки и подтверждённые выплаты дохода")
     first = _paydays(s)[0][0]
     have, out = _until_first(s)
-    gap = max(0, out - have)
+    gap = safe_daily(have, s.sts.net)[1]  # planned income counts from its day
+    planned = sum(s.sts.incoming)
     return Signal("R181", ready=True, triggered=gap > 0, evidence_valid=True, values={"gap": money(gap)},
                   evidence_ids=[p.ref for p in s.sts.payments if p.ref and p.due < first],
                   summary=f"До {day_words(first)} не хватит около {tenge(about(gap))}." if gap else None,
                   how=[f"Сейчас на счетах {tenge(have)}", f"До {day_words(first)} уйдёт {tenge(out)} (платежи и траты)",
+                       *([f"Плановый доход {tenge(planned)} учтён со дня после прихода"] if planned else []),
                        f"Не хватает {tenge(gap)}"] if gap else [],
                   entity="payday1", period=s.month, root_cause="cash_gap", critical=gap > 0, impact_minor=gap,
                   urgency=0.9)
