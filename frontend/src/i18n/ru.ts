@@ -2279,8 +2279,10 @@ export const ru = {
         },
         left: (a: string) => `останется ${a}`,
         short: (a: string) => `не хватит ${a}`,
-        likelyLeft: (from: string, to: string) => `В половине случаев останется от ${from} до ${to}.`,
-        likelyShort: (from: string, to: string) => `В половине случаев не хватит от ${from} до ${to}.`,
+        likelyLeft: (from: string, to: string) =>
+          `В половине случаев останется от ${from} до ${to}.`,
+        likelyShort: (from: string, to: string) =>
+          `В половине случаев не хватит от ${from} до ${to}.`,
         likelyBoth: (short: string, left: string) =>
           `В половине случаев итог — от нехватки ${short} до остатка ${left}.`,
         bad: (a: string) => `Плохой вариант, 1 из 10: ${a} или хуже.`,
