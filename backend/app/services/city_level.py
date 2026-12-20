@@ -3,7 +3,7 @@
 The level is the geometric mean, over the food items the screen keeps, of the city's price divided by the country's
 average price of that item (the bureau's own row «Республика Казахстан»; without it, the median of the cities). It is our estimate from a short basket, not an official cost-of-living index, so it only moves the
 one figure that is itself a country-wide norm (the subsistence minimum taken as the needs of a person without history),
-only when `limit.city_prices` is on, and only within narrow bounds."""
+only while `limit.city_prices` is on (the default, owner's decision of 2026-12-20), and only within narrow bounds."""
 from __future__ import annotations
 
 import math

@@ -67,7 +67,7 @@ def test_level_is_bounded_and_needs_enough_fresh_official_items(client):
         db.commit()
 
 
-def test_needs_from_the_minimum_follow_the_city_only_when_switched_on(client, new_user):
+def test_needs_from_the_minimum_follow_the_city_unless_switched_off(client, new_user):
     client.patch(f"{API}/me", headers=new_user, json={"city": "Астана"})
     client.post(f"{API}/accounts", headers=new_user, json={"bank": "Kaspi", "name": "Карта", "kind": "current", "balance": 500_000})
     with SessionLocal() as db:
@@ -76,22 +76,24 @@ def test_needs_from_the_minimum_follow_the_city_only_when_switched_on(client, ne
     def limit():
         return client.get(f"{API}/explain/safe_daily", headers=new_user).json()
 
-    off = limit()
-    assert any("поправка на город выключена" in n for n in off["notes"])
-    with SessionLocal() as db:
-        sysvars.put(db, "limit.city_prices", 1, None, category="threshold")
-        db.commit()
-    try:
-        on = limit()
-
-        def needs(r):
-            return next(i["amount"] for i in r["inputs"] if i["key"] == "needs")
-
-        assert abs(needs(on) / needs(off) - 1.2) < 0.01
-        assert any("умножен" in n for n in on["notes"])
-    finally:
+    def switch(value):
         with SessionLocal() as db:
-            sysvars.put(db, "limit.city_prices", 0, None, category="threshold")
+            sysvars.put(db, "limit.city_prices", value, None, category="threshold")
+            db.commit()
+
+    def needs(r):
+        return next(i["amount"] for i in r["inputs"] if i["key"] == "needs")
+
+    on = limit()  # on by default
+    assert any("умножен" in n for n in on["notes"])
+    switch(0)
+    try:
+        off = limit()
+        assert abs(needs(on) / needs(off) - 1.2) < 0.01
+        assert any("поправка на город выключена" in n for n in off["notes"])
+    finally:
+        switch(1)
+        with SessionLocal() as db:
             db.query(CityPrice).delete()
             db.commit()
 
