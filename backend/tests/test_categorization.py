@@ -1,4 +1,4 @@
-from app.engine.categorization import categorize
+from app.domain.categorization import categorize
 
 
 def test_keyword_rules():

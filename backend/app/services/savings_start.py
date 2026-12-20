@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.domain.months import add_months
 from app.insights.snapshot import Snapshot
 from app.models import (
     MerchantAlias,
@@ -24,7 +25,6 @@ from app.models import (
     User,
 )
 from app.services import analytics, categories, fx, merchant_hints, path, sysvars
-from app.services.ledger import add_months
 
 VARIABLES = {
     "savings_start.months": (3, "«С чего начать экономить»: сколько полных месяцев смотреть", "мес."),

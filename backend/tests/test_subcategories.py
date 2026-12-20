@@ -4,9 +4,9 @@ import uuid
 import pytest
 
 from app.core.db import SessionLocal
+from app.domain import subcategory_estimate as est
 from app.models import MerchantRegistry, MerchantSub, MerchantVote, Transaction, TxSub, User
 from app.services import subcategories as svc
-from app.services import subcategory_estimate as est
 from tests.conftest import API
 
 P = est.Params()

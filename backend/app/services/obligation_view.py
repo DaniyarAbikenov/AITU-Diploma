@@ -4,11 +4,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.money import to_major
+from app.domain.months import month_key
 from app.models import Obligation, ObligationLink, ObligationMatchRule, Transaction, User
 from app.schemas import MatchRuleOut, ObligationOut
 from app.services import fx, matching
 from app.services.accounts import eff_amount, is_cashflow
-from app.services.ledger import month_key
 from app.services.plan_items import monthly_amounts
 
 

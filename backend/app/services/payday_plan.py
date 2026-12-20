@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 
 from app.core.money import to_major
+from app.domain.safe_to_spend import monthly_date
 from app.insights.snapshot import Snapshot
 from app.models import GoalContribution
 from app.services import analytics, fx, income_links, nudges, sinking
@@ -14,7 +15,6 @@ from app.services import goals as goal_svc
 from app.services import money_plan as mp
 from app.services import plan_money as pm
 from app.services.accounts import is_liquid
-from app.services.safe_to_spend import monthly_date
 
 PAYOUT_AGE = 14  # days: a payout older than this gets no plan any more
 

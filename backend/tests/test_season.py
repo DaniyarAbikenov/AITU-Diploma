@@ -1,7 +1,7 @@
 """A plan item that ends (a stipend until July) or differs by the month (winter heating), as of 2026-10-20."""
 from datetime import date
 
-from app.engine.income_model import month_expected
+from app.domain.income_model import month_expected
 from tests.conftest import API
 from tests.test_obligation_changes import add, h  # noqa: F401 (fixture)
 

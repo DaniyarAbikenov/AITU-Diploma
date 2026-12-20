@@ -35,9 +35,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import metrics as M  # noqa: E402
-from app.engine import montecarlo as mc  # noqa: E402
-from app.engine import spend_models as sm  # noqa: E402
-from app.services.ledger import Context, _fill_variable_spend, uncovered_fixed  # noqa: E402
+from app.domain import montecarlo as mc  # noqa: E402
+from app.domain import spend_models as sm  # noqa: E402
+from app.domain.context import Context, _fill_variable_spend, uncovered_fixed  # noqa: E402
 
 HORIZONS = (30, 60, 90)
 DAILY = 30  # days scored one by one
@@ -151,7 +151,7 @@ def run(person: Person, methods: list[str], step: int, paths: int, min_history: 
     context of an origin (another obligation list, a model parameter) the same way for all methods; by default the
     obligations are what the app does (today's plan, regular extras on their day)."""
     prepare = prepare or plan_dated
-    from app.engine import calibration as cb
+    from app.domain import calibration as cb
 
     out: dict[str, list[dict]] = {m: [] for m in methods}
     past: dict[str, list[tuple]] = {}  # base method -> (origin, horizon, actual, median, q10, q90) of its raw draws
@@ -311,7 +311,7 @@ def diff_table(records: dict[str, list[dict]], methods: list[str], base: str = s
 # ------------------------------------------------------------------------------------------------ obligation lists
 def plan_dated(ctx: Context) -> Context:
     """Today's plan; payments outside it that the history shows as regular leave on their own day (as the app does)."""
-    from app.engine import recurring as rc
+    from app.domain import recurring as rc
 
     ctx.recurring = rc.outside_plan(ctx.txs, ctx.as_of, ctx.obligations, ctx.uncovered_fixed)
     return ctx
@@ -326,8 +326,8 @@ def plan_smeared(ctx: Context) -> Context:
 def plan_detected(ctx: Context) -> Context:
     """No plan from today: the obligations of day t are what the history up to t shows as regular (no look-ahead)."""
     from app.catalog import FIXED_CATEGORIES
-    from app.engine import recurring as rc
-    from app.services.ledger import Ob
+    from app.domain import recurring as rc
+    from app.domain.context import Ob
 
     kind = {"housing": "rent", "credit": "credit"}
     found = rc.detect(ctx.txs, ctx.as_of, FIXED_CATEGORIES)
@@ -343,7 +343,7 @@ PLANS = {"today": plan_smeared, "dated": plan_dated, "detected": plan_detected}
 # ------------------------------------------------------------------------------------------------ data sources
 def synthetic_macro():
     """Published inflation and dollar rate of the synthetic world (the tables its prices follow), month by month."""
-    from app.engine.external import Macro
+    from app.domain.external import Macro
     from app.parsers import synthetic_life as sl
 
     cpi, usd = {}, {}
@@ -360,7 +360,7 @@ def synthetic_macro():
 
 def real_macro():
     """Official inflation (stat.gov.kz) and dollar rate (National Bank) saved in evaluation/data/kz-macro.json."""
-    from app.engine.external import Macro
+    from app.domain.external import Macro
 
     raw = json.loads((ROOT / "evaluation" / "data" / "kz-macro.json").read_text())
     return Macro({date.fromisoformat(k): v for k, v in raw["cpi"].items()},
@@ -389,7 +389,8 @@ def real_person(email: str) -> Person:
     from app.core.config import as_of
     from app.core.db import SessionLocal
     from app.models import Obligation, User
-    from app.services.ledger import Ob, build_context
+    from app.domain.context import Ob
+    from app.services.ledger import build_context
 
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.email == email))

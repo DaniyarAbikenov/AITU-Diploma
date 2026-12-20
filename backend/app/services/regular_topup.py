@@ -14,10 +14,10 @@ from datetime import date
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app.domain.months import add_months, month_key
 from app.models import Account, Goal, Obligation, Transaction, User
 from app.services import fx
 from app.services.accounts import eff_amount, tx_amount, tx_date
-from app.services.ledger import add_months, month_key
 
 BANKS = {"Otbasy Bank"}
 GOAL_NAME = "Квартира"

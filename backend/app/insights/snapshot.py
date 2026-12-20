@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from app.core import calclog
 from app.core.config import as_of as app_today
 from app.core.money import to_major, to_minor
+from app.domain import safe_to_spend as sts_svc
+from app.domain.months import month_key
 from app.models import (
     Account,
     AccountCheckpoint,
@@ -29,8 +31,6 @@ from app.services import basis as basis_svc
 from app.services import fx, matching, sinking
 from app.services import plan_money as pm
 from app.services import rules as rule_svc
-from app.services import safe_to_spend as sts_svc
-from app.services.ledger import month_key
 
 HISTORY_DAYS = 120
 
@@ -574,7 +574,7 @@ class Snapshot:
         if self.liquid_minor is None:
             calclog.step("safe_daily", None, note="нет текущих счетов с известным остатком: лимит не считается")
             return None
-        with calclog.group("safe_to_spend", note="services/safe_to_spend.compute") as g:
+        with calclog.group("safe_to_spend", note="domain/safe_to_spend.compute") as g:
             if calclog.on():
                 self._log_sts_inputs()
             st = self._sts()

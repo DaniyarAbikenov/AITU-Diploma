@@ -17,10 +17,10 @@ from sqlalchemy.orm import Session
 from app.catalog import CATEGORIES
 from app.core.config import as_of
 from app.core.errors import ApiError
-from app.engine.categorization import normalize
+from app.domain import subcategory_estimate as est
+from app.domain.categorization import normalize
 from app.models import MerchantSub, SubcategoryAnswer, SubcategorySkip, Transaction, TxSub, User, UserSubcategory
 from app.services import analytics, categories, merchant_hints, sysvars
-from app.services import subcategory_estimate as est
 from app.services.accounts import eff_amount, eff_date, is_cashflow
 
 CATALOG_PATH = Path(__file__).resolve().parent.parent / "data" / "subcategories.json"

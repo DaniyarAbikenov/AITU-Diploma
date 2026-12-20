@@ -1,13 +1,13 @@
-"""Indexation of plan amounts by official inflation in the forecast (engine/montecarlo.py, task 5.3): off by default,
+"""Indexation of plan amounts by official inflation in the forecast (domain/montecarlo.py, task 5.3): off by default,
 loans stay nominal, needs a fresh official figure."""
 from datetime import date
 
 from app.core.db import SessionLocal
-from app.engine import montecarlo as mc
-from app.engine.income_model import monthly_payout
+from app.domain import montecarlo as mc
+from app.domain.context import Context, Ob
+from app.domain.income_model import monthly_payout
 from app.models import FxRateHistory, MacroSeries
 from app.services import macro_feed
-from app.services.ledger import Context, Ob
 
 AS_OF = date(2026, 10, 20)
 

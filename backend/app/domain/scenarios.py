@@ -1,9 +1,9 @@
 """What-if / stress-test runs: the same Monte Carlo draws with and without shocks."""
-from app.engine import montecarlo as mc
-from app.engine import resilience as res
-from app.engine.forecast import seed_for
-from app.engine.montecarlo import Shocks
-from app.services.ledger import Context
+from app.domain import montecarlo as mc
+from app.domain import resilience as res
+from app.domain.context import Context
+from app.domain.forecast import seed_for
+from app.domain.montecarlo import Shocks
 
 
 def fmt_money(x: float) -> str:

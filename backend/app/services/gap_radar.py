@@ -26,11 +26,11 @@ from sqlalchemy import select
 from app.core import calclog
 from app.core.errors import ApiError
 from app.core.money import to_major
+from app.domain import safe_to_spend as sts_svc
 from app.insights.snapshot import Snapshot
 from app.models import SystemVariable
 from app.services import limit_inputs, sysvars
 from app.services import plan_money as pm
-from app.services import safe_to_spend as sts_svc
 
 SMALL_VAR, DEEP_VAR = "radar.small_pct", "radar.deep_pct"
 SMALL_PCT, DEEP_PCT = 10, 50

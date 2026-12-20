@@ -5,10 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.money import to_major, to_minor
+from app.domain.months import month_key
 from app.models import PlannedPayment, PlannedSettlement, User
 from app.schemas import PlannedPaymentOut, SettlementOut
 from app.services import fx, rules
-from app.services.ledger import month_key
 
 
 def settlements(db: Session, p: PlannedPayment) -> list[PlannedSettlement]:

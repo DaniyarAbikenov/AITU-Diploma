@@ -16,7 +16,7 @@ from datetime import date
 
 import numpy as np
 
-from app.engine.spend_models import Fit, LevelShapeFit, Series, Spec
+from app.domain.spend_models import Fit, LevelShapeFit, Series, Spec
 
 MIN_CATEGORY_SAMPLES = 8  # fewer purchases in a category: its scale is read from all purchases
 
@@ -86,7 +86,7 @@ class OneOffFit(Fit):
 
 
 def _register() -> None:
-    from app.engine.spend_models import Method, register
+    from app.domain.spend_models import Method, register
 
     flat = Spec("mean", 90, weekday=False, calendar=("none",))
     week = Spec("mean", 90)

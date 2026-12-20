@@ -4,7 +4,6 @@ import time
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 
@@ -16,7 +15,8 @@ from app.core.inputs import PathId
 from app.core.money import to_major
 from app.core.ratelimit import hit
 from app.core.security import current_user
-from app.models import Account, User
+from app.deps import gate
+from app.models import User
 from app.parsers import sandbox, synthetic
 from app.schemas import (
     CoverageOut,
@@ -30,8 +30,7 @@ from app.schemas import (
     StatementLinkIn,
     StatementLinkOut,
 )
-from app.services import debt_certificate, imports, statements
-from app.services.features import gate
+from app.services import account_edit, debt_certificate, imports, statements
 from app.services.statements import report
 
 router = APIRouter(tags=["data"])
@@ -84,7 +83,7 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
                                 periodTo=issued, operations=0, needsChoice=False, accounts=[], warnings=parsed.warnings,
                                 certificate=debt_certificate.preview(db, u, parsed))
     acc, how = imports.match_account(db, u, parsed)
-    own = db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)).all()
+    own = account_edit.accounts_of(db, u)
     dates = [r.booked_on for r in parsed.rows]
     return ImportPreviewOut(
         bank=parsed.bank, accountName=parsed.account_name, numberMask=parsed.account_mask,

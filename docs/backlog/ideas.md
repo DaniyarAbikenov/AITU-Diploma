@@ -55,9 +55,9 @@
 **Ценность.** Понятный язык вместо цифр: человек не настраивает бюджет по категориям, а выбирает режим. Хорошо ложится на демонстрацию на защите.
 
 **Что уже есть.**
-- Safe-to-Spend (`services/safe_to_spend.py`): лимит на день до ближайшего дохода с учётом платежей.
+- Safe-to-Spend (`domain/safe_to_spend.py`): лимит на день до ближайшего дохода с учётом платежей.
 - Обязательные траты месяца (`services/basis.essential`, `users.essential_expenses_minor`), план денег.
-- Прогноз баланса и Monte-Carlo (`engine/forecast.py`, `engine/montecarlo.py`), сценарии (`services/scenarios.py`).
+- Прогноз баланса и Monte-Carlo (`domain/forecast.py`, `domain/montecarlo.py`), сценарии (`domain/scenarios.py`).
 - Цели с ежемесячными взносами и связью со счётом.
 - Итоги месяцев по категориям (`services/analytics.py`) — база для «нормального темпа».
 

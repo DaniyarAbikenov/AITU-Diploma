@@ -1,7 +1,7 @@
 """Server Safe-to-Spend against the control example of the spec (same as frontend/src/lib/safe-to-spend.test.ts)."""
 from datetime import date
 
-from app.services.safe_to_spend import Payment, compute, safe_daily
+from app.domain.safe_to_spend import Payment, compute, safe_daily
 
 
 def test_control_example():

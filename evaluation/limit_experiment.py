@@ -22,10 +22,10 @@ sys.path[:0] = [str(HERE.parent / "backend"), str(HERE)]
 OUT = Path(sys.argv[1]); LIVES = int(sys.argv[2]) if len(sys.argv) > 2 else 40
 SEED0 = int(sys.argv[3]) if len(sys.argv) > 3 else 40_000
 import backtest as bt  # noqa: E402
-from app.engine import montecarlo as mc  # noqa: E402
-from app.engine.income_model import Payout, monthly_payout  # noqa: E402
+from app.domain import montecarlo as mc  # noqa: E402
+from app.domain.income_model import Payout, monthly_payout  # noqa: E402
 from app.parsers import synthetic_life as sl  # noqa: E402
-from app.services.ledger import Context, Ob, Due  # noqa: E402
+from app.domain.context import Context, Ob, Due  # noqa: E402
 
 PATHS, CAP, FIXED, ALPHA = 2000, 45, 14, 0.10
 TOL = 500.0  # tenge: a shortfall below this is rounding, not a shortfall

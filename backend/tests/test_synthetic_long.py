@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from app.engine import calendar_features as cal
+from app.domain import calendar_features as cal
 from app.parsers import synthetic_life as sl
 
 START, END = date(2016, 12, 1), date(2026, 11, 30)

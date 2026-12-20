@@ -17,8 +17,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 import json  # noqa: E402
 
-from app.engine.categorization import normalize  # noqa: E402,F401  (same text rules as the app)
-from app.services import subcategory_estimate as est  # noqa: E402
+from app.domain.categorization import normalize  # noqa: E402,F401  (same text rules as the app)
+from app.domain import subcategory_estimate as est  # noqa: E402
 
 CATALOG = json.loads((ROOT / "backend/app/data/subcategories.json").read_text(encoding="utf-8"))["categories"]
 PEOPLE = 400  # per category

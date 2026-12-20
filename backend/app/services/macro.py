@@ -6,9 +6,9 @@ import defusedxml.ElementTree as ET
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.domain.context import Context
 from app.models import Category, CityPrice, MacroSeries
 from app.services import key_rate
-from app.services.ledger import Context
 
 
 def _series(db: Session, code: str, limit: int = 12) -> list[float]:

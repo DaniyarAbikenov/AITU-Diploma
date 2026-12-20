@@ -22,10 +22,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "evaluation")]
 import backtest as bt  # noqa: E402
-from app.engine import montecarlo as mc  # noqa: E402
-from app.engine.income_model import Payout, monthly_payout  # noqa: E402
+from app.domain import montecarlo as mc  # noqa: E402
+from app.domain.income_model import Payout, monthly_payout  # noqa: E402
 from app.parsers import synthetic_life as sl  # noqa: E402
-from app.services.ledger import Context, Ob, Tx, add_months, month_key  # noqa: E402
+from app.domain.context import Context, Ob, Tx  # noqa: E402
+from app.domain.months import add_months, month_key  # noqa: E402
 
 H, PATHS, YEARS, SEED0 = 90, 2000, 3, 40_000
 VARIANTS = ("A", "B", "C")

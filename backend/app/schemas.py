@@ -770,7 +770,7 @@ class ForecastQualityOut(BaseModel):
 
 
 class PaceOutcomeOut(BaseModel):
-    """What one pace of everyday spending leads to in the horizon (services/plan_summary.py)."""
+    """What one pace of everyday spending leads to in the horizon (domain/plan_summary.py)."""
     daily: int
     firstNegative: str | None = None  # the first day the median balance is below zero
     shortfall: int = 0  # the deepest median below zero from that day until it is back at zero (or the horizon's end)

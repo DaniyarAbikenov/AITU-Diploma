@@ -17,8 +17,8 @@ from functools import lru_cache
 
 import numpy as np
 
-from app.engine import calendar_features as cal
-from app.services.ledger import Ob, Tx
+from app.domain import calendar_features as cal
+from app.domain.context import Ob, Tx
 
 # Consumer prices, Kazakhstan, December to December, %. 2022-2025: Bureau of National Statistics (stat.gov.kz);
 # 2014-2021: the same series as remembered, rounded; 2026: assumed. Synthetic data only needs a realistic path.

@@ -1,6 +1,6 @@
 """Amount rules: the monthly amount of an obligation or a planned item computed from a formula.
 
-Every rule kind compiles to one expression in the safe formula language (app/engine/formula.py). Variables are known
+Every rule kind compiles to one expression in the safe formula language (app/domain/formula.py). Variables are known
 per month; an unknown input (no confirmed income) leaves the amount uncomputed instead of turning it into 0."""
 import calendar as cal
 from dataclasses import dataclass, field
@@ -12,12 +12,12 @@ from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.money import to_major, to_minor
-from app.engine.formula import FormulaError, MissingInput, check, evaluate
+from app.domain.formula import FormulaError, MissingInput, check, evaluate
+from app.domain.months import add_months, month_key
 from app.models import AmountOverride, AmountRule, IncomeSource, Obligation, PlannedPayment, User
 from app.schemas import RuleInfoOut
 from app.services import analytics, fx
 from app.services import plan_money as pm
-from app.services.ledger import add_months, month_key
 
 VARIABLES = {
     "days_in_month": "дней в месяце (28–31)",

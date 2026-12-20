@@ -1,6 +1,6 @@
 """What the daily limit counts (layer 1 of research/safe-limit/spec-v2.md): the needs a day, the order of the payments,
 overdue debt, the reserve on foreign money, a payout that did not come, the horizon of an irregular income, and the
-tags that choose the words. The arithmetic is services/safe_to_spend; nothing here changes it. A new situation is a new
+tags that choose the words. The arithmetic is domain/safe_to_spend; nothing here changes it. A new situation is a new
 rule here.
 
 Needs a day, the first that is known: what the user stated («Ежедневные потребности»), the history of food, transport and
@@ -14,12 +14,12 @@ from statistics import mean, pstdev
 from sqlalchemy import select
 
 from app.core.errors import ApiError
+from app.domain import safe_to_spend as sts_svc
+from app.domain.months import add_months, month_key
 from app.models import Obligation, SystemVariable
 from app.services import accounts as acc_svc
 from app.services import analytics, basis, fx, sysvars
 from app.services import plan_money as pm
-from app.services import safe_to_spend as sts_svc
-from app.services.ledger import add_months, month_key
 
 NEED_CATEGORIES = {"food", "transport"}
 MOBILE = re.compile(r"\b(beeline|билайн|kcell|кселл|activ|актив|tele2|теле2|altel|алтел)\b", re.IGNORECASE)

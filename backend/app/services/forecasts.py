@@ -6,10 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import ApiError
-from app.engine import calibration
-from app.engine import forecast as fc
-from app.engine import montecarlo as mc
-from app.engine import resilience as res
+from app.domain import calibration, plan_summary
+from app.domain import forecast as fc
+from app.domain import montecarlo as mc
+from app.domain import resilience as res
+from app.domain import scenarios as scenario_svc
+from app.domain.context import Context
+from app.domain.months import month_key
 from app.models import ForecastRun, ResilienceSnapshot, User
 from app.schemas import (
     BalanceForecastOut,
@@ -21,9 +24,8 @@ from app.schemas import (
     ScenarioResultOut,
     ScenarioRunIn,
 )
-from app.services import decisions, fx, plan_summary
-from app.services import scenarios as scenario_svc
-from app.services.ledger import Context, context_for, month_key
+from app.services import decisions, fx
+from app.services.ledger import context_for
 
 MODEL = settings.model_version
 

@@ -45,7 +45,7 @@ def money_plan(db: Session, u: User) -> dict:
             "limitDaily": to_major(s.limit_daily_minor), "freeDaily": to_major(st.safe_daily_minor),
             "payments": [{"date": p.due.isoformat(), "name": p.name, "amount": to_major(p.amount_minor)}
                          for p in st.payments],
-            # the mode and what it needs on the screen (services/safe_to_spend): the screens do not work it out again
+            # the mode and what it needs on the screen (domain/safe_to_spend): the screens do not work it out again
             "mode": st.mode, "needsDaily": to_major(st.needs_daily_minor), "needsSource": s.limit_needs.source,
             "deficitDate": st.first_deficit_day.isoformat() if st.first_deficit_day else None,
             "runwayDays": st.runway_days, "paymentsCover": to_major(st.payments_cover_minor),

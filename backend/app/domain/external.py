@@ -104,7 +104,7 @@ class MacroFit:
 
 
 def _register() -> None:
-    from app.engine.spend_models import METHODS, Method, register
+    from app.domain.spend_models import METHODS, Method, register
 
     for name, cpi, fx, note in (("ext_cpi", True, False, "инфляция по группам (stat.gov.kz) от середины окна"),
                                 ("ext_fx", False, True, "курс доллара (НБ РК) для импортных категорий"),

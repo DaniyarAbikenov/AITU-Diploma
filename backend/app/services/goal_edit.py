@@ -6,9 +6,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.errors import ApiError
-from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
+from app.domain.months import month_key
 from app.models import Account, Goal, GoalContribution, PlannedPayment, Transaction, User
+from app.repositories.owned import owned
 from app.schemas import (
     GoalContributionIn,
     GoalContributionOut,
@@ -21,7 +22,6 @@ from app.schemas import (
 )
 from app.services import goals as goal_svc
 from app.services import matching, sinking
-from app.services.ledger import month_key
 from app.services.plan_items import own
 
 
@@ -81,10 +81,7 @@ def goal_out(db: Session, g: Goal, u: User, personal: bool = False) -> GoalOut:
 def _goal_account(db: Session, u: User, value: str | None):
     if value is None:
         return None
-    a = db.get(Account, n) if (n := parse_id(value)) else None
-    if a is None or a.user_id != u.id:
-        raise ApiError(404, "Счёт не найден")
-    return a
+    return owned(db, u, Account, value, "Счёт не найден")
 
 
 def list_goals(db: Session, u: User, personal: bool) -> list[GoalOut]:

@@ -48,7 +48,7 @@ class HierFit:
 
 
 def _register() -> None:
-    from app.engine.spend_models import METHODS, Method, register
+    from app.domain.spend_models import METHODS, Method, register
 
     base = METHODS["oneoff_unc"]
     for k in (7, 15, 30, 60, 120):

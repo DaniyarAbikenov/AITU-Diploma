@@ -1,4 +1,4 @@
-"""Income the engines count on: confirmed payouts in full, the rest discounted (see app/engine/income_model.py)."""
+"""Income the engines count on: confirmed payouts in full, the rest discounted (see app/domain/income_model.py)."""
 from dataclasses import replace
 from datetime import date, timedelta
 
@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.money import to_minor
-from app.engine.income_model import Payout, monthly_payout, planned_payout
+from app.domain.income_model import Payout, monthly_payout, planned_payout
 from app.models import IncomeSource, PlannedPayment, User
 from app.services import fx
 from app.services import plan_money as pm

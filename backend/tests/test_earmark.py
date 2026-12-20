@@ -117,7 +117,7 @@ def test_payday_plan_does_not_ask_again_for_set_aside_money(we):
 
 
 def test_set_aside_money_on_a_spendable_deposit_is_protected_and_covers_the_payment(we):
-    from app.services.safe_to_spend import compute  # noqa: F401
+    from app.domain.safe_to_spend import compute  # noqa: F401
 
     we.account(name="Текущий", balance=200_000)
     dep = we.account(name="Депозит ИПН", kind="deposit", balance=600_000)  # a free deposit: spendable money

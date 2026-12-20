@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.errors import ApiError
-from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
 from app.models import Account, Goal, Transaction, TransactionEdit, TransferRequest, User
+from app.repositories.owned import owned
 from app.schemas import LinkIn, TransactionOut, TransferCandidate, TransferIn, TransferPairIn
 from app.services import accounts as acc_svc
 from app.services import fx, matching
@@ -21,10 +21,7 @@ from app.services.operations import tx_out
 
 
 def _account(db: Session, u: User, account_id: str) -> Account:
-    a = db.get(Account, n) if (n := parse_id(account_id)) else None
-    if not a or a.user_id != u.id:
-        raise ApiError(404, "Счёт не найден")
-    return a
+    return owned(db, u, Account, account_id, "Счёт не найден")
 
 
 def _same_day_minor(db: Session, a: Account, known_on: str | None) -> int:
@@ -82,9 +79,7 @@ def create_transfer(db: Session, u: User, body: TransferIn) -> list[TransactionO
         raise ApiError(422, "На счёте-источнике недостаточно доступных средств")
     goal = None
     if body.goalId is not None:
-        goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
-        if goal is None or goal.user_id != u.id:
-            raise ApiError(404, "Цель не найдена")
+        goal = owned(db, u, Goal, body.goalId, "Цель не найдена")
         goals_svc.not_linked(db, goal)
     legs = []
     for acc, amount, name in ((src, -out_minor, f"Перевод на {dst.name}"), (dst, in_minor, f"Перевод с {src.name}")):
@@ -130,9 +125,7 @@ def _other_side(db: Session, t: Transaction, a: Account, amount: int, slack: flo
 
 
 def pair_with_account(db: Session, u: User, body: TransferPairIn) -> list[TransactionOut]:
-    t = db.get(Transaction, n) if (n := parse_id(body.transactionId)) else None
-    if not t or t.user_id != u.id:
-        raise ApiError(404, "Операция не найдена")
+    t = owned(db, u, Transaction, body.transactionId, "Операция не найдена")
     if t.account_id is None:
         raise ApiError(409, "У операции нет счёта: сначала привяжите её к счёту")
     other = _account(db, u, body.accountId)
@@ -183,9 +176,7 @@ def pair_with_account(db: Session, u: User, body: TransferPairIn) -> list[Transa
 def link(db: Session, u: User, body: LinkIn) -> list[TransactionOut]:
     pair = []
     for tid in (body.outId, body.inId):
-        t = db.get(Transaction, n) if (n := parse_id(tid)) else None
-        if not t or t.user_id != u.id:
-            raise ApiError(404, "Операция не найдена")
+        t = owned(db, u, Transaction, tid, "Операция не найдена")
         pair.append(t)
     o, i = pair
     if o.account_id is None or i.account_id is None:

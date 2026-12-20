@@ -8,11 +8,11 @@ from app.core.config import settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import current_user
+from app.deps import gate
 from app.models import MacroSeries, User
 from app.schemas import CityPriceOut, MacroIndicatorOut, PersonalInflationOut, RateOut, RatesOut
 from app.services import fx
 from app.services import macro as macro_svc
-from app.services.features import gate
 from app.services.ledger import context_for
 
 router = APIRouter(prefix="/macro", tags=["macro"])

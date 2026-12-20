@@ -3,7 +3,7 @@ import uuid
 
 import pytest
 
-from app.services.safe_to_spend import safe_daily, tightest_day
+from app.domain.safe_to_spend import safe_daily, tightest_day
 from tests.conftest import API
 
 

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.models import Category, MerchantRule, User
+from app.repositories.owned import owned
 from app.schemas import CategoryIn, CategoryOrderIn, CategoryOut, CategoryPatch, MerchantRuleOut, Ok
 from app.services import categories as categories_svc
 
@@ -64,9 +65,7 @@ def list_merchant_rules(db: Session, u: User) -> list[MerchantRuleOut]:
 
 
 def delete_merchant_rule(db: Session, u: User, rule_id: int) -> Ok:
-    r = db.get(MerchantRule, rule_id)
-    if not r or r.user_id != u.id:
-        raise ApiError(404, "Правило не найдено")
+    r = owned(db, u, MerchantRule, rule_id, "Правило не найдено")
     db.delete(r)
     db.commit()
     return Ok()

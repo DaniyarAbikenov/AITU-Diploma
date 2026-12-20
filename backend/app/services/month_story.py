@@ -16,11 +16,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.money import to_major
+from app.domain.months import add_months, month_key
 from app.insights.snapshot import Snapshot
 from app.models import Account, ObligationLink, StoryView, Transaction, User
 from app.services import analytics, categories, coverage
 from app.services.accounts import eff_amount, eff_date, is_cashflow
-from app.services.ledger import add_months, month_key
 
 MIN_OPS = 10
 MIN_COVERAGE = 0.80

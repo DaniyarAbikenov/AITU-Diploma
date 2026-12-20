@@ -69,9 +69,9 @@ def fits(paid: int, due: int) -> bool:
 
 def allocate(db: Session, user: User, paid=None) -> list[Part]:
     """Every live payment of a loan split into its planned and early parts (rules in the module doc)."""
+    from app.domain.safe_to_spend import monthly_date
     from app.services import matching
     from app.services.accounts import tx_date
-    from app.services.safe_to_spend import monthly_date
 
     links = matching.paid_links(db, user) if paid is None else paid
     groups: dict[tuple[int, str], list] = defaultdict(list)
@@ -120,9 +120,9 @@ def planned_by_month(parts: list[Part]) -> dict[int, dict[str, int]]:
 def choose(db: Session, user: User, t: Transaction, obligations: list[Obligation]) -> Obligation | None:
     """The loan of a payment that fits the masks of several loans: the one whose planned amount it matches (±5 %),
     the nearest due day first; None when it matches none (the user is asked)."""
+    from app.domain.safe_to_spend import monthly_date
     from app.services import matching
     from app.services.accounts import tx_date
-    from app.services.safe_to_spend import monthly_date
 
     paid = matching.kzt_minor(db, t)
     if paid is None:

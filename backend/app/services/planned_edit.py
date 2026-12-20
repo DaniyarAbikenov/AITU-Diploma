@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.errors import ApiError
-from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
 from app.models import Account, PlannedPayment, PlannedSettlement, Transaction, TransactionEdit, User
+from app.repositories.owned import owned
 from app.schemas import Ok, PlannedPaymentIn, PlannedPaymentOut, PlannedPaymentPatch, SettleIn
 from app.services import categories as categories_svc
 from app.services import fx, matching, sinking
@@ -18,18 +18,13 @@ from app.services.accounts import tx_amount
 
 
 def _own(db: Session, u: User, pid: int) -> PlannedPayment:
-    p = db.get(PlannedPayment, pid)
-    if not p or p.user_id != u.id:
-        raise ApiError(404, "Плановая статья не найдена")
-    return p
+    return owned(db, u, PlannedPayment, pid, "Плановая статья не найдена")
 
 
 def _account(db: Session, u: User, account_id: str | None) -> int | None:
     if not account_id:
         return None
-    a = db.get(Account, n) if (n := parse_id(account_id)) else None
-    if not a or a.user_id != u.id:
-        raise ApiError(404, "Счёт не найден")
+    a = owned(db, u, Account, account_id, "Счёт не найден")
     return a.id
 
 
@@ -120,9 +115,7 @@ def settle(db: Session, u: User, pid: int, body: SettleIn) -> PlannedPaymentOut:
     if left <= 0:
         raise ApiError(409, "Статья уже оплачена")
     if body.transactionId:
-        t = db.get(Transaction, n) if (n := parse_id(body.transactionId)) else None
-        if not t or t.user_id != u.id:
-            raise ApiError(404, "Операция не найдена")
+        t = owned(db, u, Transaction, body.transactionId, "Операция не найдена")
         if db.scalar(select(PlannedSettlement.id).where(PlannedSettlement.transaction_id == t.id)):
             raise ApiError(409, "Эта операция уже привязана к плановой статье")
         if body.amount:

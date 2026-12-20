@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.inputs import Month, PathId
 from app.core.security import current_user
+from app.deps import gate
 from app.models import User
 from app.schemas import (
     BalanceForecastOut,
@@ -23,7 +24,6 @@ from app.schemas import (
     ScenarioRunIn,
 )
 from app.services import dashboard, forecasts, scenario_store
-from app.services.features import gate
 
 router = APIRouter(tags=["finance"])
 

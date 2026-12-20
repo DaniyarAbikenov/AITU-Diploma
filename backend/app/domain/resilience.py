@@ -3,10 +3,9 @@ The 0-100 index is a transparent weighted sum of components; thresholds and weig
 documented in docs/architecture.md section 4.6."""
 from dataclasses import dataclass
 
-from app.engine import income_model
-from app.engine.montecarlo import Shocks
-from app.services import dti as dti_svc
-from app.services.ledger import Context, month_has_data, monthly_totals
+from app.domain import debt_load, income_model
+from app.domain.context import Context, month_has_data, monthly_totals
+from app.domain.montecarlo import Shocks
 
 WEIGHTS = {"shortfall": 0.25, "buffer": 0.25, "dti": 0.20, "volatility": 0.10, "income": 0.10, "fx": 0.10}
 
@@ -88,10 +87,10 @@ def compute(ctx: Context, p_shortfall: float, shocks: Shocks | None = None) -> R
     comps.append({"key": "buffer", "name": "Финансовая подушка", "status": st, "value": _fmt_months(runway),
                   "explain": f"Остатка на счетах хватит примерно на {_fmt_months(runway)} обязательных расходов без дохода.",
                   "action": "Откладывать 10% с каждой зарплаты до запаса в 3 месяца" if st != "ok" else "Запас достаточный, поддерживайте его"})
-    st = dti_svc.level(dti)
+    st = debt_load.level(dti)
     comps.append({"key": "dti", "name": "Долговая нагрузка (КДН)", "status": st, "value": _fmt_pct(dti),
                   "explain": f"Платежи по кредитам и рассрочкам забирают {_fmt_pct(dti)} дохода. "
-                             f"Комфортно до {_fmt_pct(dti_svc.OK_BELOW)}, банки смотрят на {_fmt_pct(dti_svc.RISK_FROM)}.",
+                             f"Комфортно до {_fmt_pct(debt_load.OK_BELOW)}, банки смотрят на {_fmt_pct(debt_load.RISK_FROM)}.",
                   "action": "Не брать новые рассрочки, пока нагрузка не снизится" if st != "ok" else "Нагрузка в норме"})
     if cv is None:
         comps.append({"key": "volatility", "name": "Стабильность расходов", "status": "warn", "value": "мало данных",
@@ -115,7 +114,7 @@ def compute(ctx: Context, p_shortfall: float, shocks: Shocks | None = None) -> R
                   "action": "Следить за покупками импортной техники" if st != "ok" else "Зависимость от курса небольшая"})
 
     parts = {
-        "shortfall": 1 - _clamp01(p_shortfall), "buffer": _clamp01(runway / 6), "dti": 1 - _clamp01(dti / dti_svc.RISK_FROM),
+        "shortfall": 1 - _clamp01(p_shortfall), "buffer": _clamp01(runway / 6), "dti": 1 - _clamp01(dti / debt_load.RISK_FROM),
         "volatility": vol_score, "income": income_months / 3, "fx": 1 - _clamp01(fx_share / 0.5),
     }
     score = int(round(100 * sum(WEIGHTS[k] * v for k, v in parts.items())))

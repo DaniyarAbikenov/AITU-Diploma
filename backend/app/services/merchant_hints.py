@@ -3,7 +3,7 @@
 The only owner of the registry. Nobody else normalizes merchant names for it, writes votes or decides whether a
 hint is shown; the frontend only shows the `hint` field of an operation.
 
-How it fits the categorization (one order, engine/categorization.py first):
+How it fits the categorization (one order, domain/categorization.py first):
 1. the user's own rule for the merchant (`MerchantRule`) — decides, no review, no hint;
 2. the keyword dictionary — decides, or sends the operation to the review queue (`unknown` / `ambiguous`);
 3. only for an operation in the review queue: a hint from the registry. A hint is a suggestion: it never changes

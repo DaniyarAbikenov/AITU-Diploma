@@ -13,7 +13,7 @@ Everything else is tenge. Spending in tenge on imported goods follows the rate o
 (`pass_through`); by default the expert share by spending category is used (app/catalog.py, `fx_sensitivity`)."""
 from dataclasses import dataclass, field
 
-from app.engine import income_model
+from app.domain import income_model
 from app.insights.snapshot import Snapshot
 from app.services import accounts as acc_svc
 from app.services import fx

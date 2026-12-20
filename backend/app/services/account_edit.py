@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import as_of
 from app.core.errors import ApiError
-from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
 from app.models import Account, AccountCheckpoint, Goal, User
+from app.repositories.owned import owned
 from app.schemas import (
     AccountDeleteOut,
     AccountIn,
@@ -23,16 +23,16 @@ from app.services import accounts as acc_svc
 from app.services import goals as goals_svc
 
 
+def accounts_of(db: Session, u: User) -> list[Account]:
+    return list(db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)))
+
+
 def list_accounts(db: Session, u: User) -> list[AccountOut]:
-    rows = db.scalars(select(Account).where(Account.user_id == u.id).order_by(Account.id)).all()
-    return [acc_svc.account_out(db, a) for a in rows]
+    return [acc_svc.account_out(db, a) for a in accounts_of(db, u)]
 
 
 def own_account(db: Session, u: User, account_id: int) -> Account:
-    a = db.get(Account, account_id)
-    if not a or a.user_id != u.id:
-        raise ApiError(404, "Счёт не найден")
-    return a
+    return owned(db, u, Account, account_id, "Счёт не найден")
 
 
 def create_account(db: Session, u: User, body: AccountIn) -> AccountOut:
@@ -54,9 +54,7 @@ def _link_goal(db: Session, u: User, a: Account, goal_id: str | None) -> None:
     amount; the chosen one leaves whatever account it had. Somebody else's goal is not found. Does not commit."""
     goal = None
     if goal_id is not None:
-        goal = db.get(Goal, n) if (n := parse_id(goal_id)) else None
-        if goal is None or goal.user_id != u.id:
-            raise ApiError(404, "Цель не найдена")
+        goal = owned(db, u, Goal, goal_id, "Цель не найдена")
     for old in db.scalars(select(Goal).where(Goal.user_id == u.id, Goal.account_id == a.id)):
         if goal is None or old.id != goal.id:
             goals_svc.link(db, old, None, as_of(u))

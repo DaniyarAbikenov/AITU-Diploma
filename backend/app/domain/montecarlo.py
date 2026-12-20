@@ -8,8 +8,9 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from app.engine import calibration, spend_models
-from app.services.ledger import Context, clamp_day, month_key
+from app.domain import calibration, spend_models
+from app.domain.context import Context
+from app.domain.months import clamp_day, month_key
 
 MIN_WEEKDAY_SAMPLES = 6
 PERCENTILES = (10, 25, 50, 75, 90)
@@ -72,7 +73,7 @@ def uncovered_per_day(ctx: Context) -> float:
 
 
 def uncovered_on(ctx: Context, d: date) -> float:
-    """Payments outside the plan on day d. Those the history shows as regular (ctx.recurring, engine/recurring.py) leave
+    """Payments outside the plan on day d. Those the history shows as regular (ctx.recurring, domain/recurring.py) leave
     on their own day; what is left of `uncovered_fixed` leaves evenly, as before."""
     if not ctx.recurring:
         return uncovered_per_day(ctx)
@@ -93,7 +94,7 @@ def draw_delays(delays: tuple[int, ...], n: int, seed: int, source: int | None) 
 
 def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | None = None) -> np.ndarray:
     """(n, days) matrix of income arrivals; column i is day as_of + i + 1. Confirmed payouts always arrive, within their
-    range; expected and planned ones exist in a draw with their probability (see engine/income_model.py). The draws
+    range; expected and planned ones exist in a draw with their probability (see domain/income_model.py). The draws
     do not depend on the shocks, so base and scenario share them; a source paid in a foreign currency is then worth
     the shocked rate (the same draws, scaled)."""
     k = fx_mult(shocks) if shocks else 1.0
@@ -156,7 +157,7 @@ def known_outflow(ctx: Context, days: int) -> np.ndarray:
 def draw_spend(ctx: Context, days: int, n: int, seed: int) -> np.ndarray:
     """(n, days) matrix of draws of variable spend; column i is day as_of + i + 1. The stated daily spending, when
     there is one, leads as it is; otherwise the method of ctx.spend_model, with its bands calibrated by the backtest
-    (engine/calibration.py) when ctx.calibrate is on and the method has factors."""
+    (domain/calibration.py) when ctx.calibrate is on and the method has factors."""
     if ctx.planned_daily is None and ctx.spend_model != spend_models.BASELINE:
         out = spend_models.draw(ctx.spend_model, spend_models.series(ctx.txs, ctx.as_of, macro=ctx.macro), days, n, seed)
     else:

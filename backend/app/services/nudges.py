@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.domain import safe_to_spend as sts_svc
 from app.models import SystemVariable
-from app.services import safe_to_spend as sts_svc
 from app.services import sysvars
 from app.services.goals import ROUND_MINOR
 

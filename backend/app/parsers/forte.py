@@ -8,7 +8,7 @@ import io
 import re
 from datetime import date
 
-from app.engine.categorization import categorize
+from app.domain.categorization import categorize
 from app.parsers.base import ParsedRow, ParsedStatement
 
 DATE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}$")

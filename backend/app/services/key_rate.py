@@ -20,9 +20,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.domain.months import add_months
 from app.models import MacroSeries, SystemVariable
 from app.services import sysvars
-from app.services.ledger import add_months
 
 BASE = "https://nationalbank.kz"
 INDEX_URL = BASE + "/ru/news/grafik-prinyatiya-resheniy-po-bazovoy-stavke"

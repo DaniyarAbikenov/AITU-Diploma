@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
 from app.models import Asset, User
+from app.repositories.owned import owned
 from app.schemas import AssetIn, AssetOut, AssetPatch, Ok
 
 
@@ -20,10 +21,7 @@ def asset_out(a: Asset) -> AssetOut:
 
 
 def _own(db: Session, u: User, asset_id: int) -> Asset:
-    a = db.get(Asset, asset_id)
-    if not a or a.user_id != u.id:
-        raise ApiError(404, "Имущество не найдено")
-    return a
+    return owned(db, u, Asset, asset_id, "Имущество не найдено")
 
 
 def _normalize(a: Asset) -> None:

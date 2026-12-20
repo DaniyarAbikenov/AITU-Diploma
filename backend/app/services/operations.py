@@ -23,6 +23,7 @@ from app.models import (
     TransactionEdit,
     User,
 )
+from app.repositories.owned import owned
 from app.schemas import (
     AttachOperationsIn,
     AttachOperationsOut,
@@ -139,10 +140,7 @@ def record_edit(db: Session, t: Transaction, action: str, before: dict | None) -
 
 
 def own_operation(db: Session, u: User, tx_id: int) -> Transaction:
-    t = db.get(Transaction, tx_id)
-    if not t or t.user_id != u.id:
-        raise ApiError(404, "Операция не найдена")
-    return t
+    return owned(db, u, Transaction, tx_id, "Операция не найдена")
 
 
 def _parse_day(value: str, u: User) -> date:
@@ -366,9 +364,7 @@ def set_goal(db: Session, u: User, tx_id: int, body: TxGoalIn) -> TransactionOut
     t = own_operation(db, u, tx_id)
     goal = None
     if body.goalId is not None:
-        goal = db.get(Goal, n) if (n := parse_id(body.goalId)) else None
-        if goal is None or goal.user_id != u.id:
-            raise ApiError(404, "Цель не найдена")
+        goal = owned(db, u, Goal, body.goalId, "Цель не найдена")
         goals_svc.not_linked(db, goal)
         if t.voided or not goals_svc.own_move(t):
             raise ApiError(422, "В цель можно записать только действующий перевод между своими счетами")

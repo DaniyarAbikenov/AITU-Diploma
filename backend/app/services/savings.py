@@ -12,7 +12,7 @@ never spending, whatever `count_topups` or a mask says."""
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.engine.categorization import categorize
+from app.domain.categorization import categorize
 from app.models import Account, SavingsMask, Transaction, User
 from app.services.accounts import SAVING_KINDS, for_goal, goal_account_ids, tx_amount
 from app.services.matching import matches, normalize

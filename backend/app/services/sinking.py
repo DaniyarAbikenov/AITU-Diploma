@@ -25,10 +25,10 @@ from sqlalchemy.orm import Session
 
 from app.core import calclog
 from app.core.money import to_major
+from app.domain.months import month_key
 from app.models import Goal, GoalContribution, PlannedPayment, User
 from app.services import fx
 from app.services import goals as goal_svc
-from app.services.ledger import month_key
 
 # the common yearly payments offered as checkboxes on «Платежи и доходы» (frontend lib/sinking-presets.ts) carry
 # their own names; any yearly mandatory expense gets a fund, not only these
@@ -192,7 +192,7 @@ def horizon_end(today: date, income_days: list[int], settled: frozenset[date] = 
                 no_income_days: int = 30, delayed: frozenset[date] = frozenset()) -> date:
     """The last day of the limit's horizon, before the limit itself is known (it needs this reserve): the horizon
     of `safe_to_spend.compute` depends only on today, the paydays and the horizon without one."""
-    from app.services import safe_to_spend as sts_svc
+    from app.domain import safe_to_spend as sts_svc
 
     return sts_svc.compute(today, 0, income_days, [], settled=settled, no_income_days=no_income_days, delayed=delayed).until
 

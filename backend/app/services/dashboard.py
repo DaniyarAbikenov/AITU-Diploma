@@ -8,15 +8,17 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.money import to_major
-from app.engine import forecast as fc
-from app.engine import resilience as res
+from app.domain import forecast as fc
+from app.domain import insights as insight_svc
+from app.domain import resilience as res
+from app.domain.context import Context
+from app.domain.months import add_months, month_key
 from app.models import InsightDismissal, User
 from app.schemas import DashboardSummaryOut, InsightOut, Ok, TopCategory
 from app.services import analytics
-from app.services import insights as insight_svc
 from app.services import macro as macro_svc
 from app.services.forecasts import MODEL
-from app.services.ledger import Context, add_months, context_for, month_key
+from app.services.ledger import context_for
 
 
 def summary(db: Session, u: User, month: str) -> DashboardSummaryOut:

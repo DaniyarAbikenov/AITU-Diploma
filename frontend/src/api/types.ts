@@ -494,7 +494,7 @@ export interface BalanceForecast extends Forecasted {
   historyRiskDays?: { date: string; reason: string; pBelowZero: number }[] | null;
   summary?: PlanSummary | null;
 }
-/** What one pace of everyday spending leads to (services/plan_summary.py): read from the forecast's own runs. */
+/** What one pace of everyday spending leads to (domain/plan_summary.py): read from the forecast's own runs. */
 export interface PaceOutcome {
   daily: number;
   firstNegative: string | null;

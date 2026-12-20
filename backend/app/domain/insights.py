@@ -2,9 +2,9 @@
 dismissed, a one-line reason and a single action."""
 from datetime import date
 
-from app.engine.forecast import MonthEnd
-from app.services.ledger import Context
-from app.services.scenarios import fmt_money
+from app.domain.context import Context
+from app.domain.forecast import MonthEnd
+from app.domain.scenarios import fmt_money
 
 MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
 MONTHS_NOM = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"]

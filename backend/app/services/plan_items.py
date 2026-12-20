@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.money import to_major
 from app.models import Transaction, User
+from app.repositories.owned import owned
 from app.schemas import MatchPreviewItem
 from app.services.accounts import tx_amount, tx_date
 
@@ -47,10 +48,7 @@ def check_months(starts: str | None, ends: str | None, words: str = "После�
 
 
 def own(db: Session, model, item_id: int, user: User, what: str):
-    row = db.get(model, item_id)
-    if not row or row.user_id != user.id:
-        raise ApiError(404, f"{what} не найден(а)")
-    return row
+    return owned(db, user, model, item_id, f"{what} не найден(а)")
 
 PREVIEW_ITEMS = 50
 

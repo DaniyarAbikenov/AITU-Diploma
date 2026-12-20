@@ -9,7 +9,7 @@ from datetime import date
 import pytest
 
 from app.core.db import SessionLocal
-from app.engine import forecast
+from app.domain import forecast
 from app.insights.snapshot import Snapshot
 from app.models import Transaction, User
 from app.services import analytics, dti, ledger, loans

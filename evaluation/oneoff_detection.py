@@ -1,4 +1,4 @@
-"""Precision and recall of the one-off purchase detector (engine/outliers.py) on synthetic lives with known one-offs.
+"""Precision and recall of the one-off purchase detector (domain/outliers.py) on synthetic lives with known one-offs.
 
 "easy": one-offs at their own rare merchant, 12-45 days of spending; "hard": 4-40 days, 40% of them bought at an
 everyday merchant of the category (as a laptop bought on a marketplace). Run from backend/:
@@ -13,8 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.engine import outliers as ol  # noqa: E402
-from app.engine import spend_models as sm  # noqa: E402
+from app.domain import outliers as ol  # noqa: E402
+from app.domain import spend_models as sm  # noqa: E402
 from app.parsers import synthetic_life as sl  # noqa: E402
 
 RULES = {"oneoff_k5": ol.Rule(5, .15, 2), "oneoff_k3": ol.Rule(3, .1, 2), "oneoff_k8": ol.Rule(8, .25, 2),

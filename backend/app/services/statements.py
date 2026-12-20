@@ -7,6 +7,7 @@ from app.core.errors import ApiError
 from app.core.inputs import parse_id
 from app.core.money import to_major
 from app.models import Account, ImportBatch, StatementLink, Transaction, User
+from app.repositories.owned import owned
 from app.schemas import (
     AccountCoverageOut,
     CoverageOut,
@@ -70,10 +71,7 @@ def _link_out(db: Session, link: StatementLink) -> StatementLinkOut:
 
 
 def _own_link(db: Session, u: User, link_id: int) -> StatementLink:
-    link = db.get(StatementLink, link_id)
-    if not link or link.user_id != u.id:
-        raise ApiError(404, "Привязка не найдена")
-    return link
+    return owned(db, u, StatementLink, link_id, "Привязка не найдена")
 
 
 def list_statement_links(db: Session, u: User) -> list[StatementLinkOut]:
@@ -100,10 +98,7 @@ def reset_statement_link(db: Session, u: User, link_id: int) -> Ok:
 
 
 def _own_import(db: Session, u: User, import_id: int) -> ImportBatch:
-    b = db.get(ImportBatch, import_id)
-    if not b or b.user_id != u.id:
-        raise ApiError(404, "Загрузка не найдена")
-    return b
+    return owned(db, u, ImportBatch, import_id, "Загрузка не найдена")
 
 
 def _undo_out(i: import_undo.Impact) -> ImportUndoOut:

@@ -15,7 +15,7 @@ def pp(v: float) -> str:
 
 @signal("A020")
 def a020(s: Snapshot) -> Signal:
-    from app.engine.external import published
+    from app.domain.external import published
     from app.services import key_rate, macro_feed
 
     rate = key_rate.current(s.db, s.as_of)

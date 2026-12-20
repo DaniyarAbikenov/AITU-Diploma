@@ -10,12 +10,12 @@ from datetime import date
 from sqlalchemy import select
 
 from app.core.money import to_major
-from app.engine.income_model import CONFIRMED, Payout
+from app.domain.income_model import CONFIRMED, Payout
+from app.domain.months import add_months, month_key
 from app.insights.snapshot import Snapshot
 from app.models import Asset
 from app.services import basis as basis_svc
 from app.services import expected_income, fx_position
-from app.services.ledger import add_months, month_key
 from app.stress import config, engine
 
 MODEL = "stress-1"
@@ -82,7 +82,7 @@ class Base:
 
     def plan(self, rng: random.Random | None = None, income: bool = True, assets: bool = True) -> engine.Plan:
         """Confirmed income in full (within its range), expected income by probability: with no generator its expected
-        value, with one a draw in which the source exists or not (see engine/income_model.py)."""
+        value, with one a draw in which the source exists or not (see domain/income_model.py)."""
         inc, by_month = 0, {}
         if income and self.income_low is not None:
             hi = self.income_high if self.income_high is not None else self.income_low

@@ -8832,7 +8832,7 @@
     "type": "object"
    },
    "PaceOutcomeOut": {
-    "description": "What one pace of everyday spending leads to in the horizon (services/plan_summary.py).",
+    "description": "What one pace of everyday spending leads to in the horizon (domain/plan_summary.py).",
     "properties": {
      "cause": {
       "default": [],

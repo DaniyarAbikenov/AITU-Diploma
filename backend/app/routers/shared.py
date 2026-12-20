@@ -14,6 +14,7 @@ from app.core.ratelimit import hit
 from app.core.roles import OBSERVER, require
 from app.core.security import current_user
 from app.models import Account, AccountShare, Transaction, User
+from app.repositories.owned import owned
 from app.schemas import AccountOut, InModel, Ok, TransactionOut
 from app.services import accounts as acc_svc
 from app.services.operations import tx_out
@@ -54,9 +55,7 @@ def my_shares(u: User = Depends(current_user), db: Session = Depends(get_db)):
 @router.post("/shares", response_model=ShareOut, status_code=201)
 def share_account(body: ShareIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Gives an observer (a person the administrator gave the observer role) access to one of your accounts."""
-    acc = db.get(Account, body.accountId)
-    if acc is None or acc.user_id != u.id:
-        raise ApiError(404, "Счёт не найден")
+    acc = owned(db, u, Account, body.accountId, "Счёт не найден")
     hit(db, [(30, ("share", str(u.id)))])  # no guessing of which addresses are registered observers
     obs = db.scalar(select(User).where(User.email == body.observerEmail.strip().lower()))
     if obs is None or obs.role != OBSERVER or obs.id == u.id or not obs.is_active:

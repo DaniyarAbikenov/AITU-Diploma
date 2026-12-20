@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 
 import backtest as bt  # noqa: E402
 from app.core.config import settings  # noqa: E402
-from app.engine import spend_models as sm  # noqa: E402
+from app.domain import spend_models as sm  # noqa: E402
 from history_length import visible  # noqa: E402
 
 OLD, APP = "weekday_90d", "calg:" + sm.DEFAULT

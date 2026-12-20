@@ -18,10 +18,10 @@ from sqlalchemy import select
 
 from app.core.errors import ApiError
 from app.core.money import to_major
+from app.domain import safe_to_spend as sts_svc
 from app.insights.snapshot import Snapshot
 from app.models import GoalContribution, IncomeAllocation, Transaction
 from app.services import accounts as acc_svc
-from app.services import safe_to_spend as sts_svc
 from app.services import savings_start, subcategories
 from app.stress import service as stress_svc
 

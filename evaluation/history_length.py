@@ -3,7 +3,7 @@
 Every origin is scored with only the last L days of operations visible (L = 14, 30, 60, 90, 180), on the same
 origins for every L (from day 180 of each life), so the rows differ only in how much history the method saw.
 
-The general level (engine/hierarchy.py: everyday spending per tenge of income) and the weight k of w = n/(n+k) are
+The general level (domain/hierarchy.py: everyday spending per tenge of income) and the weight k of w = n/(n+k) are
 found on training lives (seed 5000+) and scored on the test lives (seed 1000+) and on the owner's DB copy; nothing
 is tuned on the data it is scored on. Run from backend/:
     python ../evaluation/history_length.py [--email someone@example.com]
@@ -22,9 +22,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import backtest as bt  # noqa: E402
-from app.engine import calibration as cb  # noqa: E402
-from app.engine import hierarchy as hi  # noqa: E402
-from app.engine import spend_models as sm  # noqa: E402
+from app.domain import calibration as cb  # noqa: E402
+from app.domain import hierarchy as hi  # noqa: E402
+from app.domain import spend_models as sm  # noqa: E402
 
 LENGTHS = (14, 30, 60, 90, 180)
 KS = (7, 15, 30, 60, 120)

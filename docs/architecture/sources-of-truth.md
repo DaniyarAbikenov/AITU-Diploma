@@ -86,8 +86,8 @@ flowchart LR
         MP[money_plan, basis]
         INS[insights/evaluators]
         EXP[explain/traces]
-        RES[engine/resilience]
-        FC[engine/forecast, montecarlo]
+        RES[domain/resilience]
+        FC[domain/forecast, montecarlo]
     end
     AN --> DASH
     AN --> DTI
@@ -131,7 +131,7 @@ flowchart LR
 | ~~`services/money_plan.py:18` `RECEIVED_KINDS` и `:141`~~ (убрано, шаг 2) | `{"income","income_salary","income_other"}` | **без `income_interest`**: свой набор типов, третья копия списка |
 | ~~`routers/money_plan.py:191` `_income_ops`~~ (убрано, шаг 2) | только `income_salary` или категория «Доход», **только тенге** (`s.cashflow`) | долларовая зарплата не получит предложение «что делать с зарплатой»; тот же класс ошибки, что в КДН |
 | `services/ledger.py:330` `monthly_totals` | `amount > 0 and category == "income"` | **тип пользователя игнорируется**: индекс устойчивости (компоненты «доход» и запасной доход) не видит зарплату с типом, заданным вручную |
-| `engine/spend_models.py:75` `series` | `amount > 0 and category == "income"` | то же: даты выплат для модели трат |
+| `domain/spend_models.py:75` `series` | `amount > 0 and category == "income"` | то же: даты выплат для модели трат |
 | ~~`insights/evaluators/plan.py:80` R041~~ (убрано, шаг 4: читает `analytics.month`) | `amount > 0` → доход, только тенге | третье определение («всё входящее»), валюта отброшена; карточка «за месяц минус» спорит с обзором |
 | `frontend/src/lib/navigator-live.ts:153,159` `txKind`, `monthTotals` | тип только для «перевод себе», дальше по знаку | возврат с типом «Расход» считается доходом; расходится с `/dashboard/summary` |
 
@@ -185,7 +185,7 @@ flowchart LR
 | Где | Числитель | Знаменатель | Пороги |
 |---|---|---|---|
 | `routers/planning.py:533` `/obligations/dti-history` (экран «Долги») | операции категории «Кредит» за месяц | полученный доход месяца (`_dti_rows`, `:514`) | `> 100 %` — «проверьте данные» |
-| `engine/resilience.py:49,59` (индекс устойчивости, *плановая долговая нагрузка*) | плановые платежи по кредитам и рассрочкам | ожидаемый доход из выплат (`income_model.month_expected`), запасной — `ledger.monthly_totals` | ~~20 % / 35 % (`:88`), а текст рядом говорит «комфортно до 30 %, банки смотрят на 50 %»~~ → 30 % / 50 % из `services/dti.py` (шаг 3) |
+| `domain/resilience.py:49,59` (индекс устойчивости, *плановая долговая нагрузка*) | плановые платежи по кредитам и рассрочкам | ожидаемый доход из выплат (`income_model.month_expected`), запасной — `ledger.monthly_totals` | ~~20 % / 35 % (`:88`), а текст рядом говорит «комфортно до 30 %, банки смотрят на 50 %»~~ → 30 % / 50 % из `services/dti.py` (шаг 3) |
 | `insights/evaluators/debts_reserve.py:18` R081 | плановые платежи (`obligation_month_minor`) | полученный доход прошлого месяца (`Snapshot.income_minor`) | ~~свой порог по умолчанию 40 %~~ → по умолчанию 30 % из `services/dti.py` (шаг 3), человек может задать свой |
 | `frontend/src/lib/finance.ts:4` `dtiStatus` | — | — | 30 % / 50 % — копия, сверяется тестом-сторожем до шага 8 |
 | `frontend/.../LiveDebts.tsx:70–73` | КДН из API + симулированный платёж | **осторожный плановый доход** (`cautiousIncome`) | смешивает знаменатель факта и плана |
@@ -197,7 +197,7 @@ flowchart LR
 
 - `services/plan_money.py:10–19` `inc_minor / inc_low / inc_high` — суммы источника в тенге (владелец суммы);
 - `services/basis.py:107` `income` — доход месяца для плана, с ручным переопределением;
-- `services/expected_income.py:23` + `engine/income_model.py:71` — выплаты с вероятностями 0,7 / 0,5 / 0,8 для прогноза;
+- `services/expected_income.py:23` + `domain/income_model.py:71` — выплаты с вероятностями 0,7 / 0,5 / 0,8 для прогноза;
 - `routers/planning.py:485` `_monthly_income` — свой цикл по `IncomeSource` через `fx.kzt`;
 - `frontend/src/lib/navigator-live.ts:148` `cautiousIncome` — нижняя граница, пересчитанная на клиенте.
 
@@ -215,7 +215,7 @@ flowchart LR
 
 ### 4.7 Лимит «можно тратить в день»
 
-Два сознательных зеркала: `services/safe_to_spend.py:85` (карточки, «Откуда это число», план месяца) и
+Два сознательных зеркала: `domain/safe_to_spend.py:85` (карточки, «Откуда это число», план месяца) и
 `frontend/src/lib/safe-to-spend.ts:90` (экран «Обзор» в режиме «Мои данные» через `liveSnapshot`). Оба сверяются с
 контрольным примером ТЗ (`tests/test_safe_to_spend.py`, `safe-to-spend.test.ts`), но входы собираются по-разному: на
 сервере — `Snapshot`, на клиенте — из ответов API с `inTenge` по курсу из ответа. Расхождение во входах (например,
@@ -229,15 +229,15 @@ TS-зеркало новых правил не получает.
 выпадает первым) и ручная очередь (`Obligation.limit_level`); кредитный лимит карты вычитает `services/accounts.py`.
 
 Рядом считается **вероятностный лимит** (эксперимент, `plan.odds`): `services/limit_chance.py`, один прогон
-`engine/montecarlo.simulate(variable_spend=False)` на деньгах и платежах простого лимита. Главное число он не меняет; без
+`domain/montecarlo.simulate(variable_spend=False)` на деньгах и платежах простого лимита. Главное число он не меняет; без
 случайности равен простому (`tests/test_limit_chance.py`). Задержки выплат из истории видит только он, прогноз остатка — нет.
 
 ### 4.8 Прогноз и индекс устойчивости
 
 `services/ledger.py:145` `build_context` собирает собственный срез данных: свой SQL по операциям (`:183`), свою
 конвертацию `_tenge` (без курса — 0), свой `Tx` без `user_kind` и `savings_topup`. От него зависят
-`engine/forecast.py:32` (траты месяца по знаку), `engine/montecarlo.py`, `engine/spend_models.py:64`,
-`engine/resilience.py` и `services/macro.py:76`. Остаток и плановые расходы `Context` уже берёт из `Snapshot`
+`domain/forecast.py:32` (траты месяца по знаку), `domain/montecarlo.py`, `domain/spend_models.py:64`,
+`domain/resilience.py` и `services/macro.py:76`. Остаток и плановые расходы `Context` уже берёт из `Snapshot`
 (`ledger.py:189–209`) — то есть сведение частично начато.
 
 ### 4.9 Обязательные платежи
@@ -282,8 +282,8 @@ TS-зеркало новых правил не получает.
 | **Ожидаемый доход** | `services/plan_money.py` (суммы источника) + `basis.income` (месяц) | `planning._monthly_income`, `Snapshot.income_floor_minor` (вызывать `basis`), фронт `cautiousIncome` → `basis.lowMinor` | `basis.income.lowMinor ≤ valueMinor ≤ highMinor`; знаменатель «доход неполный» одинаков в `/dti-history` и R081 |
 | **КДН** | `services/dti.py`: `month(db, user, key)` / `months` → платежи, доход, `ratio`, `status`; `expected_minor`; пороги `OK_BELOW`/`RISK_FROM` (константы, SoT-007) | `planning._dti_rows`, R081, A004, `resilience` (компонент — плановый КДН, назвать иначе или брать из `dti`), фронт `dtiStatus` → `status` из API, симуляция в `LiveDebts` | доход КДН == `analytics.received_income`; статус на фронте == статус API; один набор порогов |
 | **Обязательные платежи месяца** | `plan_money.ob_minor` (+ правила) | `ledger.build_context.ob`, `planning.calendar` | сумма календаря месяца == сумма `ob_minor` по активным платежам |
-| **Лимит в день** | `services/safe_to_spend.py` | фронт: показывать ответ API; оставить TS-зеркало только для демо-режима | контрольный пример ТЗ на обеих сторонах (есть) + «живой» лимит на экране == лимит сервера для того же пользователя |
-| **Прогноз** | `engine/forecast.py` + `montecarlo.py` на `Context` | `Context.txs` строить из `analytics`/`tx_kind` (с типом), курс — из `fx.event_kzt` | доход и траты прошлых месяцев в `Context` == `analytics.months`; перевод себе не меняет прогноз |
+| **Лимит в день** | `domain/safe_to_spend.py` | фронт: показывать ответ API; оставить TS-зеркало только для демо-режима | контрольный пример ТЗ на обеих сторонах (есть) + «живой» лимит на экране == лимит сервера для того же пользователя |
+| **Прогноз** | `domain/forecast.py` + `montecarlo.py` на `Context` | `Context.txs` строить из `analytics`/`tx_kind` (с типом), курс — из `fx.event_kzt` | доход и траты прошлых месяцев в `Context` == `analytics.months`; перевод себе не меняет прогноз |
 | **Кредит: плановая и досрочная части платежа, остаток долга, кредит неоднозначного платежа** | `services/loans.py`: `allocate` (части каждого платежа), `balance` (остаток), `choose` / `unassigned` (чей платёж); `plan_money.debt_left_minor` — обёртка над `balance` (SoT-014) | «оплачено» месяца (`matching.paid_by_month` — только плановые части), КДН (`dti.months`), траты (`analytics.spending` с `extra`, `Snapshot.spent`, `ledger.Tx.spent`), стресс, валютная позиция, имущество, экран «Долги» (`GET /loans`) | плановая + досрочная = платёж; досрочное не меняет КДН и траты, уменьшает остаток; досрочное 5-го не оплачивает платёж 20-го; одноимённые платежи двух рассрочек расходятся по сумме; выбор человека не сдвигается масками; экран не складывает `debtLeft` сам (`tests/test_loans.py`, сторож в `test_sources_of_truth.py`) |
 | **Накоплено по цели** | `goals.current_minor` / `Snapshot.goals` | `goals.linked` — курс дня | цель со счётом: накоплено == `availableKzt` счёта |
 | **Срок достижения цели и нужный взнос** (темп, месяц достижения, взнос к сроку) | `services/goals.py`: `outlook(db, goal, today)` → `Outlook`; арифметика — `reach(...)`; приток — `_inflows` (тот же, что `savedThisMonth`) и `step_since` | ✅ `/goals` (`projection`), `Snapshot.goals[].outlook` → R102, R103, R104, A002, A010; «Откуда это число» `goal_required`; фронт показывает поля API (`mock.ts` — только демо) | `tests/test_goal_outlook.py`: дата и взнос в API == R102/R103 == `goal_required`; накоплено в расчёте == `goals.current_minor` (у связанной — остаток счёта); `requiredMonthly × max(1, monthsLeft) ≥ left`; темп 0 → `etaMonth = null`; сторож: формул `ceil(… / monthly)` вне `services/goals.py` нет |
@@ -291,7 +291,7 @@ TS-зеркало новых правил не получает.
 | **Стратегии трат** (три темпа в день поверх лимита) | `services/spend_strategy.compute` (SoT-015); окно и порог «мало данных» — `spend_strategy.settings` из системных переменных `strategy.window_days` / `strategy.enough_days` | `/money-plan` → `strategies`; экран только показывает | «шиковать» ≥ «норма» ≥ «экономить»; без нужд и целей «шиковать» == лимит; темп «шиковать» каждый день не уводит деньги лимита ниже нуля до выплаты, на тенге больше — уводит; «шиковать» × дни ≤ деньги прогноза (`gap_pool_minor`); при «шиковать» дата цели — плановая; выбор человека не меняет ни одного числа |
 | **Подсказка категории от других людей** (общий реестр продавцов: ключ продавца, голоса, порог показа) | `services/merchant_hints.py`: `key` (нормализация), `record` / `forget` (голоса), `rebuild` (реестр — сумма голосов), `leader` / `for_transactions` (есть ли подсказка) | ✅ `GET /transactions` (`hint` у операций в проверке), отчёт импорта (`hinted`), `POST /transactions/{id}/hint`; фронт показывает поле API, порогов и долей не считает | `tests/test_merchant_hints.py`: подсказка не меняет категорию и итоги месяца, пока не принята; правило человека выше подсказки; в реестре нет пользователя, суммы и даты; один человек — один голос на продавца; ниже порога подсказки нет; сторож: реестр и голоса пишет только владелец |
 | **Импортированные операции и их отмена** (что принесла одна загрузка выписки: операции, остаток из шапки, привязка выписки к счёту) | `services/imports.import_statement` — единственный, кто их пишет; `services/import_undo.undo` — его точная обратная операция (SoT-017) | ✅ `GET /imports`, `GET /imports/{id}/undo`, `DELETE /imports/{id}`; блок «Загруженные выписки» в «Операциях» показывает поля API (`lib/import-undo.ts` только называет их словами) | `tests/test_import_undo.py`: после отмены счета, остатки, операции и «Покрытие» как до загрузки; привязка к счёту снята; созданный загрузкой пустой счёт удалён; более поздняя выписка того же счёта сохраняет счёт, привязку и свой остаток; та же выписка потом грузится в другой счёт целиком, повторно — без дублей; связи с платежами, доходами, целями и пара перевода снимаются, правила и платежи плана остаются; чужой импорт — 404 |
-| **Прогноз остатка, день ухода в минус, вероятность разрыва и «что если»** (сводка плана, дни риска, «Проверить идею») | `engine/montecarlo.simulate` на `Context` с семенем прогноза (`forecast.seed_for`); сводка — `services/plan_summary.build` (читает пути, своей арифметики денег нет); решения — `services/decisions` (меняют только входы `Context`); новый график кредита — `loans.prepay` (SoT-014); индекс, подушка, КДН набора — `resilience.compute` (SoT-018) | ✅ `GET /forecast/balance` → `summary`, `historyRiskDays`; `POST /plan/ideas`; экран «Прогноз и решения» только называет поля словами (`lib/plan-summary.ts`, `lib/ideas.ts`) | без решений `POST /plan/ideas` == `GET /forecast/balance`; потолок трат держит медиану ≥ 0, на 200 ₸ больше — нет; вклад решения = набор − набор без него; досрочное не меняет конечный остаток сверх своей суммы при «сократить срок»; второй модели разрыва нет (`tests/test_plan_summary.py`, `tests/test_decisions.py`, сторож в `test_sources_of_truth.py`) |
+| **Прогноз остатка, день ухода в минус, вероятность разрыва и «что если»** (сводка плана, дни риска, «Проверить идею») | `domain/montecarlo.simulate` на `Context` с семенем прогноза (`forecast.seed_for`); сводка — `domain/plan_summary.build` (читает пути, своей арифметики денег нет); решения — `services/decisions` (меняют только входы `Context`); новый график кредита — `loans.prepay` (SoT-014); индекс, подушка, КДН набора — `resilience.compute` (SoT-018) | ✅ `GET /forecast/balance` → `summary`, `historyRiskDays`; `POST /plan/ideas`; экран «Прогноз и решения» только называет поля словами (`lib/plan-summary.ts`, `lib/ideas.ts`) | без решений `POST /plan/ideas` == `GET /forecast/balance`; потолок трат держит медиану ≥ 0, на 200 ₸ больше — нет; вклад решения = набор − набор без него; досрочное не меняет конечный остаток сверх своей суммы при «сократить срок»; второй модели разрыва нет (`tests/test_plan_summary.py`, `tests/test_decisions.py`, сторож в `test_sources_of_truth.py`) |
 
 ## 6. Decision Log
 
@@ -634,7 +634,7 @@ TS-зеркало новых правил не получает.
 
 - **Контекст** (2026-12-10). Раздел «План» показывал график остатка без объяснения: дни риска считались только по
   заявленным ежедневным потребностям, поэтому под графиком было «Дней риска нет», а пунктир фактического темпа уходил
-  в минус. Риск считали две модели: дневной Монте-Карло (`engine/montecarlo`, «Прогноз», индекс) и помесячная
+  в минус. Риск считали две модели: дневной Монте-Карло (`domain/montecarlo`, «Прогноз», индекс) и помесячная
   `stress/engine.py` («Запас прочности», «Сценарии», «Дерево решений», план долгов, карточки «Вероятность, что деньги
   кончатся» и «Месяцев до закрытия долга»). Одна идея могла получить разные ответы на разных вкладках. Дерево решений
   конечно (шок + 2–4 хода), а решений у человека сколько угодно. «Долги» повторяли платежи, хотя кредит — обязательство
@@ -701,7 +701,7 @@ TS-зеркало новых правил не получает.
    `test_salary_split_proposals_see_a_dollar_salary`.
 3. ✅ **Пороги КДН в одном месте** (низкий; сделано 2026-12-10, SoT-007). Владелец — `services/dti.py`
    (`OK_BELOW = 0.30`, `RISK_FROM = 0.50`, `level(ratio)`). Его читают: статус и текст компонента КДН индекса
-   устойчивости (`engine/resilience.py`), шкала балла КДН (`1 − КДН / RISK_FROM`, не изменилась), порог карточки R081
+   устойчивости (`domain/resilience.py`), шкала балла КДН (`1 − КДН / RISK_FROM`, не изменилась), порог карточки R081
    по умолчанию (`insights/settings.py` `debtCap`, был 40 %). Фронтенд `finance.dtiStatus` пока держит копию 30/50 %
    для симуляции на экране «Долги» (клиент считает КДН после новой рассрочки сам); перевод — шаг 8, до него копию
    сверяет `test_debt_ratio_thresholds_agree_between_the_index_and_the_screen`. Отдельный порог `/dti-history`

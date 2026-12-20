@@ -5,7 +5,7 @@ import pytest
 
 from app.core.config import as_of
 from app.core.db import SessionLocal
-from app.engine import forecast as fc
+from app.domain import forecast as fc
 from app.services import fx, loans
 
 API = "/api/v1"

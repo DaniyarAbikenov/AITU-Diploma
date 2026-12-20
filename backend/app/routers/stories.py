@@ -5,10 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.security import current_user
+from app.deps import gate
 from app.models import User
 from app.schemas import MonthStoryOut, Ok, StoryBannerOut, StorySeenIn
 from app.services import month_story
-from app.services.features import gate
 
 router = APIRouter(prefix="/stories", tags=["stories"], dependencies=[Depends(gate("month_story"))])
 

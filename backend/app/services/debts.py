@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.config import as_of
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
+from app.domain.months import add_months, month_key
 from app.models import Obligation, Transaction, User
 from app.schemas import (
     CertificateDoneOut,
@@ -25,7 +26,6 @@ from app.services import dti as dti_svc
 from app.services import loans as loans_svc
 from app.services import plan_money as pm
 from app.services.accounts import tx_date
-from app.services.ledger import add_months, month_key
 from app.services.plan_items import own
 
 

@@ -16,7 +16,7 @@ from datetime import date, timedelta
 import numpy as np
 
 from app.catalog import FIXED_CATEGORIES
-from app.engine import calendar_features as cal
+from app.domain import calendar_features as cal
 
 MAX_DAYS = 800  # the longest history any method reads (a year-ago month needs a little over 13 months)
 
@@ -34,7 +34,7 @@ class Series:
     cats: dict[str, np.ndarray] = field(default_factory=dict)
     events: list = field(default_factory=list)  # the everyday operations behind `values`
     incomes: list = field(default_factory=list)  # income operations up to as_of, (date, amount)
-    macro: object | None = None  # published inflation and dollar rate (engine/external.py), None = not used
+    macro: object | None = None  # published inflation and dollar rate (domain/external.py), None = not used
 
     @property
     def n(self) -> int:
@@ -223,7 +223,7 @@ class Spec:
     window: int = 90
     weekday: bool = True
     k: float = 4.0  # shrinkage of the weekday factors, in observations
-    calendar: tuple[str, ...] = ()  # more day factors: payday, monthpart, holiday, season (engine/calendar_features.py)
+    calendar: tuple[str, ...] = ()  # more day factors: payday, monthpart, holiday, season (domain/calendar_features.py)
     season_k: float = 1.0  # shrinkage of a month-of-year factor, in years seen
     long_calendar: bool = False  # payday and month-part factors from the whole history, not only from the window
     level_sd: bool = False  # the level itself is uncertain: a random walk of 30-day blocks per path
@@ -478,9 +478,9 @@ level_method("unc_level_block", Spec("mean", 90, level_sd=True, block=7, **_flat
 
 # the order matters: the other two build on the one-off methods
 # isort: off
-from app.engine import outliers as _outliers  # noqa: E402,F401 - registers the one-off methods
-from app.engine import external as _external  # noqa: E402,F401 - registers the methods with inflation and the dollar
-from app.engine import hierarchy as _hierarchy  # noqa: E402,F401 - registers the general level + personal correction
+from app.domain import outliers as _outliers  # noqa: E402,F401 - registers the one-off methods
+from app.domain import external as _external  # noqa: E402,F401 - registers the methods with inflation and the dollar
+from app.domain import hierarchy as _hierarchy  # noqa: E402,F401 - registers the general level + personal correction
 # isort: on
 # The method of the app; changed only after a backtest win on synthetic lives and on a real history
 # (evaluation/results/README.md, task 7): one-off purchases apart, the level itself uncertain, calibrated bands.

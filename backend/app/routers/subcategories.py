@@ -3,11 +3,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.core.errors import ApiError
 from app.core.inputs import PathId
 from app.core.money import to_major, to_minor
 from app.core.security import current_user
+from app.deps import gate
 from app.models import Transaction, User
+from app.repositories.owned import owned
 from app.schemas import (
     CatSubOut,
     MerchantSubIn,
@@ -25,7 +26,6 @@ from app.schemas import (
 )
 from app.services import categories as categories_svc
 from app.services import subcategories as svc
-from app.services.features import gate
 
 router = APIRouter(tags=["subcategories"])
 
@@ -124,9 +124,7 @@ def bind(body: MerchantSubIn, u: User = Depends(current_user), db: Session = Dep
 
 @router.put("/transactions/{tx_id}/sub", response_model=Ok)
 def mark(tx_id: PathId, body: TxSubIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    t = db.get(Transaction, tx_id)
-    if not t or t.user_id != u.id:
-        raise ApiError(404, "Операция не найдена")
+    t = owned(db, u, Transaction, tx_id, "Операция не найдена")
     svc.mark(db, u, t, body.subId)
     db.commit()
     return Ok()

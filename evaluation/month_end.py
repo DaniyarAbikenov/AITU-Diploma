@@ -25,9 +25,9 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import backtest as B  # noqa: E402
-from app.engine import forecast as fc  # noqa: E402
-from app.engine import spend_models as sm  # noqa: E402
-from app.services.ledger import add_months, month_key  # noqa: E402
+from app.domain import forecast as fc  # noqa: E402
+from app.domain import spend_models as sm  # noqa: E402
+from app.domain.months import add_months, month_key  # noqa: E402
 
 
 def month_spent(txs, key: str) -> float:

@@ -2,8 +2,8 @@
 from datetime import date
 
 from app.core.db import SessionLocal
+from app.domain.context import Context, Tx
 from app.services import macro
-from app.services.ledger import Context, Tx
 
 TODAY = date(2026, 10, 20)
 
