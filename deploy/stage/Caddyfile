@@ -10,6 +10,7 @@
 }
 
 :80 {
+	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
 	basic_auth {
 		{$STAGE_BASIC_USER} {$STAGE_BASIC_HASH}
