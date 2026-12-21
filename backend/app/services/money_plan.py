@@ -105,14 +105,8 @@ def lowest_balance(s: Snapshot) -> int:
     def add(d: date, v: int) -> None:
         flows[d] = flows.get(d, 0) + v
 
-    for day, amount, _n, _r, ends, by_month in s.sts_monthly():
-        d = next_monthly(s.as_of, day)
-        while d <= end:
-            key = f"{d.year}-{d.month:02d}"
-            if not ends or key <= ends:
-                v = (by_month or {}).get(key)
-                add(d, -(amount if v is None else v))
-            d = next_monthly(d + timedelta(days=1), day)
+    for p in sts_svc.payments_in(s.as_of, SET_ASIDE_DAYS, s.sts_monthly(), []):  # the limit's own rule for the day of a payment
+        add(p.due, -p.amount_minor)
     for p in s.sts_one_off():
         if max(p.due, s.as_of) <= end:
             add(max(p.due, s.as_of), -p.amount_minor)

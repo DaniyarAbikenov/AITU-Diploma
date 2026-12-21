@@ -248,7 +248,7 @@ def find(s) -> dict[str, dict]:
     minus = min((a for a in s.usable_accounts if a.kind == "current"), key=s.available_kzt_minor, default=None)
     if minus is not None and s.available_kzt_minor(minus) < 0:
         out["on_credit"] = {"overdraft_name": ("text", minus.name), "overdraft": ("minor", -s.available_kzt_minor(minus))}
-    for tag, figures in (("defer_all", _defer(s, st, True)), ("defer_part", _defer(s, st, False)), ("data_gap", _data_gap(s, cfg)), ("windfall", _windfall_figures(s)), ("credit_spend", _credit_spend(s, cfg)), ("unplanned", _unplanned(s)), ("trim", _trim(s, st, cfg)),
+    for tag, figures in (("data_gap", _data_gap(s, cfg)), ("windfall", _windfall_figures(s)), ("credit_spend", _credit_spend(s, cfg)), ("unplanned", _unplanned(s)), ("trim", _trim(s, st, cfg)),
                          ("savings_vs_debt", _savings_vs_debt(s, cfg))):
         if figures:
             out[tag] = figures
@@ -260,28 +260,6 @@ def find(s) -> dict[str, dict]:
     if st.mode == "normal" and st.safe_daily_minor < cfg["limit.tight_share"] * st.needs_daily_minor:
         out["tight"] = {}
     return out
-
-
-def _defer(s, st, whole: bool) -> dict | None:
-    """The money is short and some payments may be made after the next payout (`Obligation.pay_until`): does that close
-    the shortage (`whole`) or a part of it? The limit does not move them: paying early stays the advice."""
-    if not st.deficit_minor or st.horizon != "income":
-        return None
-    until = {f"ob_{o.id}": o.pay_until for o in s.obligations if o.pay_until}
-    later = [(p, on) for p in st.payments
-             if not p.overdue and (on := sts_svc.deadline(p.due, until.get(p.ref))) > st.until]
-    if not later:
-        return None
-    due = list(st.due)
-    for p, _ in later:
-        due[(p.due - s.as_of).days] -= p.amount_minor
-    left = sts_svc.deficit(st.balance_minor, due, st.incoming)
-    if (left == 0) != whole or left >= st.deficit_minor:
-        return None
-    names = ", ".join(f"«{p.name}»" for p, _ in later[:2]) + (" и другие" if len(later) > 2 else "")
-    out = {"defer_names": ("text", names), "defer_sum": ("minor", sum(p.amount_minor for p, _ in later)),
-           "defer_on": ("on", min(on for _, on in later))}
-    return out if whole else out | {"defer_left": ("minor", left)}
 
 
 def _trim(s, st, cfg) -> dict | None:

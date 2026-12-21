@@ -184,18 +184,35 @@ def _whole(minor: int | Fraction) -> int:
     return max(0, int(minor // 100)) * 100
 
 
+def previous_monthly(before: date, day: int) -> date:
+    """The last day of month `day` strictly before `before`."""
+    first = before.replace(day=1) - timedelta(days=1)
+    d = monthly_date(before.year, before.month, day)
+    return d if d < before else monthly_date(first.year, first.month, day)
+
+
 def payments_in(today: date, days: int, monthly, one_off) -> list[Payment]:
+    """Payments of the horizon on the day they leave. A payment with a window (`pay_until`, the 7th element of its row)
+    is counted on the last day it may be made, the way the person said they will pay it: the one owner of that day is
+    `deadline`, the limit, the forecast and the reminders read it. One whose day has passed but whose last day has not
+    is still to be paid (its month's amount is what is left of it, 0 when paid)."""
     until = today + timedelta(days=days - 1)
     out: list[Payment] = []
-    for day, amount, name, ref, ends_at, by_month in monthly:
+    for day, amount, name, ref, ends_at, by_month, *rest in monthly:
+        window = rest[0] if rest else None
         d = next_monthly(today, day)
-        while d <= until:
+        if window and (before := previous_monthly(today, day)) and deadline(before, window) >= today:
+            d = before
+        while True:
+            last = deadline(d, window)
+            if last > until:
+                break
             key = f"{d.year}-{d.month:02d}"
             if not ends_at or key <= ends_at:
                 a = (by_month or {}).get(key)
                 a = amount if a is None else a
                 if a > 0:  # already paid by linked operations
-                    out.append(Payment(d, a, name, ref))
+                    out.append(Payment(max(last, today), a, name, ref))
             d = next_monthly(d + timedelta(days=1), day)
     for p in one_off:
         d = max(p.due, today)
@@ -254,7 +271,8 @@ def compute(today: date, balance_minor: int, income_days: list[int],
             settled: frozenset[date] = frozenset(), *, no_income_days: int = NO_INCOME_DAYS,
             levels: dict[str, int] | None = None, flexible: frozenset[str] = frozenset(),
             delayed: frozenset[date] = frozenset(), incoming: list[tuple[date, int]] = ()) -> SafeToSpend:
-    """monthly: (day of month, amount, name, ref, endsAt YYYY-MM or None, amounts by YYYY-MM from rules or None).
+    """monthly: (day of month, amount, name, ref, endsAt YYYY-MM or None, amounts by YYYY-MM from rules or None
+    [, last day of the window the payment may be made in]); a payment with a window leaves on that last day.
     settled: payout dates already received (see `next_payout`): the horizon runs to the one after them.
     delayed: new dates of payouts the user said are late: the horizon ends before the nearest one too.
     flexible: refs of payments by choice (a debt to a person without a schedule). They count after the needs and the

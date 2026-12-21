@@ -106,10 +106,9 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
     for i in range(1, days + 1):
         d = ctx.as_of + timedelta(days=i)
         for ob in ctx.obligations:
-            if (not (ob.ends_at and month_key(d) > ob.ends_at)) and d.day == clamp_day(d.year, d.month, ob.day) \
-                    and ob.due(month_key(d)) > 0:
-                payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.due(month_key(d)),
-                                 "confirmed": ob.confirmed})
+            for key in mc.due_months(ob, d):
+                if ob.due(key) > 0:
+                    payments.append({"date": d.isoformat(), "name": ob.name, "amount": ob.due(key), "confirmed": ob.confirmed})
         payments += [{"date": d.isoformat(), "name": p.name, "amount": round(p.amount, 2)} for p in mc.planned_on(ctx, d)]
     risk_days = _risk_days(ctx, paths, payments, days)
     # the stated needs lead; the same days at the pace of the last months are shown next to them

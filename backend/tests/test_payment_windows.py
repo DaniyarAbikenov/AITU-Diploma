@@ -55,19 +55,26 @@ def test_money_that_came_inside_the_range_moves_the_horizon_on(person):  # noqa:
     assert snap(db, u).sts.days > before + 20
 
 
-def test_the_limit_keeps_the_day_and_the_message_names_the_deadline(person):  # noqa: F811
+def test_a_payment_with_a_window_is_counted_on_its_last_day(person):  # noqa: F811
     client, h, db, u, acc = person
     salary(client, h, 5)
     rent(client, h, 10_000_000, (D.day % 28) + 1)
     s = snap(db, u)
     ob, limit = s.obligations[0], s.sts
-    assert limit.deficit_minor
-    assert not {"defer_all", "defer_part"} & set(limit_inputs.find(s))
+    assert limit.deficit_minor and limit.payments
     assert client.patch(f"{API}/obligations/{ob.id}", headers=h, json={"payUntil": 10}).json()["payUntil"] == 10
     s = snap(db, u)
-    assert (s.sts.limit_daily_minor, s.sts.deficit_minor) == (limit.limit_daily_minor, limit.deficit_minor)
-    found = limit_inputs.find(s)
-    assert found["defer_all"]["defer_on"][1].day == 10
+    assert not s.sts.payments  # its last day is after the next payout: not in this horizon
+    assert not s.sts.deficit_minor
+
+
+def test_a_payment_whose_day_has_passed_is_still_due_until_its_last_day():
+    monthly = [(1, 50_000, "Аренда", "ob_1", None, {"2026-12": 50_000, "2027-01": 50_000}, 20)]
+    today = date(2026, 12, 21)
+    assert [(p.due, p.amount_minor) for p in sts.payments_in(today, 31, monthly, [])] == [(date(2027, 1, 20), 50_000)]
+    assert sts.payments_in(today, 10, monthly, []) == []  # the window ends after the horizon
+    paid = [(1, 50_000, "Аренда", "ob_1", None, {"2026-12": 0, "2027-01": 50_000}, 20)]
+    assert [p.due for p in sts.payments_in(date(2026, 12, 5), 50, paid, [])] == [date(2027, 1, 20)]
 
 
 def test_a_payment_is_not_late_before_its_deadline(person):  # noqa: F811
