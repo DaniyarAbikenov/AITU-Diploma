@@ -1,17 +1,34 @@
+{
+	servers {
+		# Cloudflare is the only peer on the public ports (the firewall lets only its ranges in, docs/deployment.md
+		# «Cloudflare»): from them the person's address is taken from CF-Connecting-IP; from anyone else the header is ignored
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
 {$SITE_ADDRESS} {
 	# answers of the API are JSON and can be megabytes (the list of operations): a phone gets them packed
 	encode zstd gzip
 	@api path /api/* /healthz
 	handle @api {
-		reverse_proxy backend:8000
+		# the rate limits of the backend take the last X-Forwarded-For entry: it must be the person, not Cloudflare
+		reverse_proxy backend:8000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 	# the worker of the installed app: the browser must see every new version at once
 	@worker path /sw.js
 	header @worker >Cache-Control "no-cache"
 	handle {
-		reverse_proxy frontend:8080
+		reverse_proxy frontend:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }
 
 # the stage subdomain: served when STAGE_HOST is set on the server (deploy/caddy-sites, docs/deployment.md «Stage»)
 import sites/stage.caddy
+
+# the second service of the server (pm subdomain): served when PM_HOST is set (deploy/caddy-sites, docs/deployment.md «Cloudflare»)
+import sites/pm.caddy
