@@ -12,7 +12,7 @@ from app.core import calclog
 from app.core.config import as_of as app_today
 from app.core.money import to_major, to_minor
 from app.domain import safe_to_spend as sts_svc
-from app.domain.months import month_key
+from app.domain.months import add_months, month_key
 from app.models import (
     Account,
     AccountCheckpoint,
@@ -570,10 +570,11 @@ class Snapshot:
     def sts_monthly(self) -> list[tuple]:
         from app.services import limit_inputs
 
-        months = rule_svc.months_ahead(self.as_of, 4)
+        # the month before too: a payment of it may still be made until its last day (`Obligation.pay_until`)
+        months = [month_key(add_months(self.as_of.replace(day=1), -1))] + rule_svc.months_ahead(self.as_of, 4)
         buf = limit_inputs.with_buffer
         return [(o.day_of_month, buf(self, pm.ob_minor(self.db, o, self.month), o.currency), o.name, f"ob_{o.id}", o.ends_at,
-                 {m: buf(self, self.obligation_due_minor(o, m), o.currency) for m in months}) for o in self.obligations if o.confirmed]
+                 {m: buf(self, self.obligation_due_minor(o, m), o.currency) for m in months}, o.pay_until) for o in self.obligations if o.confirmed]
 
     def sts_one_off(self) -> list[sts_svc.Payment]:
         """Planned expenses on their dates; a yearly payment with a sinking fund takes from the current accounts only

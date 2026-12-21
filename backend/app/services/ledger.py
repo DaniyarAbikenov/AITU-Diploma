@@ -34,14 +34,15 @@ def build_context(db: Session, user: User, as_of: date, history_days: int = 400)
     linked = {p.transaction.id for p in matching.paid_links(db, user)}
     linked |= set(db.scalars(select(PlannedSettlement.transaction_id).where(PlannedSettlement.user_id == user.id)))
     month = month_key(as_of)
-    ahead = [month_key(add_months(as_of.replace(day=1), k)) for k in range(24)]
+    ahead = [month_key(add_months(as_of.replace(day=1), k)) for k in range(-1, 24)]  # -1: a payment with a window
 
     def ob(o: Obligation) -> Ob:
         # the owner of a payment's months is the Snapshot (SoT-011): a rule or an override of the month, else the
         # entered amount in tenge; less what linked operations paid; 0 when marked paid. The same as the daily limit.
         amount = snap.obligation_month_minor(o, month) / 100 if o.active_in(month) else 0.0
         left = {m: v for m in ahead if (v := snap.obligation_due_minor(o, m) / 100) != amount}
-        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left, o.currency or "KZT", bool(o.confirmed), o.id)
+        return Ob(o.name, o.kind, amount, o.day_of_month, o.ends_at, left, o.currency or "KZT", bool(o.confirmed), o.id,
+                  o.pay_until)
 
     obligations = [ob(o) for o in snap.obligations]  # confirmed and found ones; rejected are out
     from app.services import expected_income

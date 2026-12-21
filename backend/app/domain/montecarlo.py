@@ -10,7 +10,7 @@ import numpy as np
 
 from app.domain import calibration, spend_models
 from app.domain.context import Context
-from app.domain.months import clamp_day, month_key
+from app.domain.months import add_months, clamp_day, month_key
 
 MIN_WEEKDAY_SAMPLES = 6
 PERCENTILES = (10, 25, 50, 75, 90)
@@ -42,16 +42,26 @@ def indexed(ctx: Context, rate: float, d: date) -> float:
     return (1.0 + rate / 100) ** (max(0, (d - ctx.as_of).days) / 365) if rate else 1.0
 
 
+def due_months(ob, d: date) -> list[str]:
+    """The months whose payment of `ob` leaves on day d: the month of d, or the one before it when the payment may be
+    made until a day (`Ob.pay_until`) and d is the last day of that window (`Ob.paid_on`, the same day the limit uses)."""
+    out = []
+    for back in (0, 1):
+        first = add_months(d.replace(day=1), -back)
+        occurrence = date(first.year, first.month, clamp_day(first.year, first.month, ob.day))
+        if not (ob.ends_at and month_key(first) > ob.ends_at) and ob.paid_on(occurrence) == d:
+            out.append(month_key(first))
+    return out
+
+
 def obligation_flow(ctx: Context, d: date, shocks: Shocks | None = None) -> float:
     """Payments of the day (negative). A payment in a foreign currency follows the shocked rate."""
     k = fx_mult(shocks) if shocks else 1.0
     total = 0.0
     for ob in ctx.obligations:
-        if ob.ends_at and month_key(d) > ob.ends_at:
-            continue
-        if d.day == clamp_day(d.year, d.month, ob.day):
+        for key in due_months(ob, d):
             up = indexed(ctx, ctx.index_payments, d) if ob.kind not in FIXED_NOMINAL else 1.0
-            total -= ob.due(month_key(d)) * up * (k if ob.currency != "KZT" else 1.0)
+            total -= ob.due(key) * up * (k if ob.currency != "KZT" else 1.0)
     return total
 
 

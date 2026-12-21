@@ -10,6 +10,7 @@ from app.domain import spend_models
 from app.domain.income_model import Payout, monthly_payout
 from app.domain.months import add_months, month_key
 from app.domain.operation_types import is_received_income, spending
+from app.domain.safe_to_spend import deadline
 
 WINDOW_DAYS = 90
 MIN_SPEND_DAYS = 14  # fewer days with everyday spending say too little to compare the stated needs with
@@ -29,6 +30,11 @@ class Ob:
     currency: str = "KZT"  # the amounts are already in tenge at today's rate; the currency tells what a rate move changes
     confirmed: bool = True  # a payment found in the statements and not confirmed yet still counts (SoT-011)
     id: int | None = None  # the obligation it comes from; None for one a "what if" adds (services/decisions)
+    pay_until: int | None = None  # day of month of the last day it may be paid: the payment leaves the balance then
+
+    def paid_on(self, d: date) -> date:
+        """The day the payment of the occurrence `d` leaves the balance: the last day of its window, else `d`."""
+        return deadline(d, self.pay_until)
 
     def due(self, month: str) -> float:
         return self.left.get(month, self.amount)
