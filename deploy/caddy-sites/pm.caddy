@@ -1,0 +1,9 @@
+# The second service on this server (the pm subdomain). It has its own Compose project and publishes no ports: its
+# container joins the aitu-edge network under the alias pm-service (set PM_UPSTREAM if the alias or the port differ).
+# Without PM_HOST the block answers a name nobody can ask for: plain http, no certificate is requested.
+{$PM_HOST:http://pm.disabled} {
+	encode zstd gzip
+	reverse_proxy {$PM_UPSTREAM:pm-service:80} {
+		header_up X-Forwarded-For {client_ip}
+	}
+}

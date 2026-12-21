@@ -336,7 +336,7 @@ sudo mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\nLLMNR=no\n' | s
 
 ### 1. DNS
 
-A-запись: имя `stage` (то есть `stage.ваш-домен`), значение `SERVER_IP` (тот же адрес, что у основного домена). AAAA не создавайте. Если DNS в Cloudflare, режим «DNS only» (серое облако). Проверка: `dig +short stage.ваш-домен`.
+A-запись: имя `stage` (то есть `stage.ваш-домен`), значение `SERVER_IP` (тот же адрес, что у основного домена). AAAA не создавайте. Если DNS в Cloudflare, облако включайте только по разделу «Cloudflare» ниже (после него stage идёт через прокси, как и остальное). Проверка: `dig +short stage.ваш-домен`.
 
 ### 2. Настройки stage на сервере
 
@@ -391,6 +391,24 @@ cd ~/aitu-diploma-stage && IMAGE_REPOSITORY=unused IMAGE_TAG=unused docker compo
 ```
 
 `-v` удаляет и копию данных. Затем уберите `STAGE_HOST` из `~/aitu-diploma/.env` и переменную `STAGE_DEPLOY_ENABLED` в GitHub.
+
+## Cloudflare (бесплатный тариф, прокси)
+
+Схема: браузер → Cloudflare → Caddy (`gateway`) → сервисы. Один Caddy обслуживает основной сайт (`nav.abikenov.com`), stage и второй сервис (`pm.abikenov.com`, `deploy/caddy-sites/pm.caddy`, контейнер входит в сеть `aitu-edge` с алиасом `pm-service`). Сервисы разделены поддоменами, не путями: у каждого свои cookie `__Host-session`, `sw.js` и пути `/assets`.
+
+Что делает репозиторий: `Caddyfile` доверяет только диапазонам Cloudflare (`trusted_proxies`) и берёт адрес человека из `CF-Connecting-IP`; в бэкенд и в stage уходит `X-Forwarded-For` с этим адресом, иначе лимиты входа и регистрации сольются в один счётчик на адрес Cloudflare. Диапазоны проверяйте раз в полгода: https://www.cloudflare.com/ips-v4 и /ips-v6.
+
+Настройки в Cloudflare: SSL/TLS Full (strict), Always Use HTTPS, минимум TLS 1.2. Cache Rules: правило «Bypass» для `/api/*`, `/healthz`, `/sw.js`, `/manifest.webmanifest`; HTML никогда не кэшируется (в CSP nonce на каждый запрос), `Cache Everything` не включать. Статика `/assets/*` кэшируется по умолчанию. Rocket Loader и подобные «ускорители» выключены.
+
+Порядок включения (каждый шаг можно откатить серым облаком):
+
+1. Деплой этого изменения (Caddy доверяет Cloudflare, пока трафик идёт напрямую, заголовок `CF-Connecting-IP` игнорируется).
+2. Для второго сервиса: на сервере в `~/aitu-diploma/.env` строки `PM_HOST=pm.abikenov.com` (и `PM_UPSTREAM`, если алиас или порт другие), его compose-проект подключается к внешней сети `aitu-edge` с алиасом `pm-service`; деплой прода применяет `PM_HOST`.
+3. В Cloudflare включить оранжевое облако у `nav` и `pm` (режим Full strict принимает текущий сертификат Let's Encrypt). Проверка: в ответе есть `cf-ray`, вход работает, в логе `app.events` у `login` не адреса `104.*`, `172.64.*`.
+4. Ограничить 80 и 443 диапазонами Cloudflare. `ufw` порты Docker не фильтрует, поэтому правила идут в цепочку `DOCKER-USER`. Скрипт `/usr/local/sbin/cf-only.sh` скачивает список с cloudflare.com/ips-v4, кладёт его в цепочку `CF-ONLY` и подключает к `DOCKER-USER` для интерфейса `eth0`, портов 80 и 443; запускайте его при загрузке (юнит `After=docker.service`) и раз в неделю по таймеру. SSH правила не затрагивают. Откат: `sudo iptables -D DOCKER-USER -i eth0 -p tcp -m multiport --dports 80,443 -j CF-ONLY`.
+5. По желанию позже: сертификат Cloudflare Origin CA вместо Let's Encrypt (`tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key`, каталог монтируется только на сервере). Переключать после шага 3, когда трафик уже идёт через прокси.
+
+Что видит Cloudflare: он завершает TLS пользователя, то есть видит трафик расшифрованным (заголовки, cookie сессии, тела запросов, в том числе загружаемые выписки). Это принятый компромисс; в логах приложения нет тел запросов и токенов, дампы базы шифруются age.
 
 ## Откат версии приложения
 

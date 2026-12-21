@@ -53,6 +53,9 @@ services:
       # not set: only the main domain; set: the stage subdomain too (docker-compose.stage.yml). The fallback must be
       # here: Caddy keeps an empty variable as empty and does not use its own default for it
       STAGE_HOST: ${STAGE_HOST:-http://stage.disabled}
+      # the same for the second service (deploy/caddy-sites/pm.caddy); its container joins aitu-edge as pm-service
+      PM_HOST: ${PM_HOST:-http://pm.disabled}
+      PM_UPSTREAM: ${PM_UPSTREAM:-pm-service:80}
     ports: !override
       - "80:80"
       - "443:443"

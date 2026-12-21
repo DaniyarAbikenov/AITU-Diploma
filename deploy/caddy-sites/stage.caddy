@@ -2,5 +2,8 @@
 # (password, noindex and routing live there, deploy/stage/Caddyfile). When stage is stopped this host answers 502.
 # Without STAGE_HOST the block answers a name nobody can ask for: plain http, no certificate is requested.
 {$STAGE_HOST:http://stage.disabled} {
-	reverse_proxy stage-gateway:80
+	reverse_proxy stage-gateway:80 {
+		# the stage gateway trusts this hop: the person's address, not Cloudflare's, goes on
+		header_up X-Forwarded-For {client_ip}
+	}
 }
