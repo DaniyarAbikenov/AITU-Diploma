@@ -3,7 +3,7 @@ from datetime import date
 
 from app.domain import safe_to_spend as sts
 from app.models import Transaction
-from app.services import limit_chance, limit_inputs, notifications
+from app.services import limit_chance, notifications
 from tests.conftest import API
 from tests.test_limit_chance import past_salaries, rent, snap
 from tests.test_limit_modes import D, op, person, plan, salary  # noqa: F401
