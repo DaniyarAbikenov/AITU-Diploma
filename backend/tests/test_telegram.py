@@ -297,3 +297,12 @@ def test_erasing_the_data_erases_the_link_and_the_waiting_file(client, tgbot, ne
     with SessionLocal() as db:
         assert db.scalars(select(TelegramLink).where(TelegramLink.chat_id == chat)).first() is None
         assert db.scalars(select(TelegramPending).where(TelegramPending.chat_id == chat)).first() is None
+
+
+def test_a_bare_start_explains_how_to_connect_and_a_connected_chat_gets_the_help(client, tgbot, new_user):
+    chat = random.randint(10**9, 10**10)
+    say(client, chat, "/start")
+    assert "Привязать Telegram" in tgbot.sent[-1][1]
+    chat = connect(client, tgbot, new_user)
+    say(client, chat, "/start")
+    assert "/limit" in tgbot.sent[-1][1] and "PDF" in tgbot.sent[-1][1]
