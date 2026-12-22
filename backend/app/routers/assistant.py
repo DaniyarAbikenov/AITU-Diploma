@@ -17,8 +17,8 @@ from app.models import User
 from app.schemas import AssistantAnswerOut, AssistantAskIn, AssistantOut, AssistantQuestionOut
 from app.services import assistant as svc
 from app.services import categories, challenge, decisions, subcategories
-from app.services.limit_sentence import limit_sentence
 from app.services.ledger import context_for
+from app.services.limit_sentence import limit_sentence
 from app.services.plan_view import money_plan
 
 router = APIRouter(tags=["assistant"], dependencies=[Depends(gate("assistant"))])
