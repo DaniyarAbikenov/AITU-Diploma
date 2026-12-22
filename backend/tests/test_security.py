@@ -74,7 +74,11 @@ def test_no_secret_in_the_repository_files():
     text = open(os.path.join(root, "docker-compose.yml")).read()
     assert "JWT_SECRET: ${JWT_SECRET:?" in text
     assert all(p.startswith('"127.0.0.1:') for p in re.findall(r'ports: \[([^\]]+)\]', text))
-    assert open(os.path.join(root, ".env.example")).read().strip().splitlines()[-1] == "JWT_SECRET="
+    # the example file holds no value of a secret: JWT_SECRET is there and every key that looks like a secret is empty
+    example = dict(line.split("=", 1) for line in open(os.path.join(root, ".env.example")).read().splitlines()
+                   if "=" in line and not line.startswith("#"))
+    assert example.get("JWT_SECRET") == ""
+    assert {k: v for k, v in example.items() if re.search(r"SECRET|TOKEN|PASSWORD|PRIVATE_KEY", k) and v.strip()} == {}
     assert os.getenv("SEED_DEMO") != "0" and "SEED_DEMO: \"1\"" not in text
 
 
