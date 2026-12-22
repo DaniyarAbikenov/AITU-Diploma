@@ -38,13 +38,13 @@ def model(monkeypatch):
     """A local model that says what the test puts into `reply`."""
     said = {"reply": "", "asked": 0}
 
-    def post(url, **kw):
+    def post(url, **kw):  # whichever adapter asks, it goes through httpx.post
         said["asked"] += 1
         said["url"] = url
         return httpx.Response(200, json={"message": {"content": said["reply"]}}, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(settings, "ollama_url", "http://127.0.0.1:11434")
-    monkeypatch.setattr(assistant.httpx, "post", post)
+    monkeypatch.setattr(httpx, "post", post)
     return said
 
 
@@ -76,3 +76,10 @@ def test_numbers_are_compared_by_value():
     assert assistant.faithful("Это 43 643 ₸ до 31 декабря", "Можно 43643 ₸ до 31 декабря, 16 дней")
     assert not assistant.faithful("Это 44 000 ₸", "Можно 43 643 ₸")
     assert not assistant.faithful("", "Можно 1 ₸")
+
+
+def test_asking_is_limited_per_person(client, account, monkeypatch):
+    monkeypatch.setattr(settings, "rate_limit", True)
+    codes = [client.post(f"{API}/assistant/ask", headers=account, json={"question": "limit"}).status_code
+             for _ in range(22)]
+    assert codes[:20] == [200] * 20 and codes[20:] == [429, 429]
