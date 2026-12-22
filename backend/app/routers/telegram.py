@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import current_user
 from app.models import User
-from app.schemas import Ok
+from app.schemas import InModel, Ok
 from app.services import telegram_bot as bot
 from app.services.telegram_api import TelegramError, configured, tg
 
@@ -25,6 +25,15 @@ class TelegramStatusOut(BaseModel):
     configured: bool  # the server has a bot; without it the profile shows nothing
     linked: bool
     linkedAt: str | None = None
+    digestOn: bool = True  # the morning digest
+    alertsOn: bool = True  # payments, the money running out, an income that ends
+    weeklyOn: bool = True  # the weekly total
+
+
+class TelegramTopicsIn(InModel):
+    digestOn: bool | None = None
+    alertsOn: bool | None = None
+    weeklyOn: bool | None = None
 
 
 class TelegramLinkOut(BaseModel):
@@ -40,8 +49,27 @@ def _need_bot() -> None:
 @router.get("/me/telegram", response_model=TelegramStatusOut)
 def telegram_status(u: User = Depends(current_user), db: Session = Depends(get_db)):
     link = bot.link_of(db, u) if configured() else None
-    return TelegramStatusOut(configured=configured(), linked=link is not None,
-                             linkedAt=link.linked_at.isoformat() if link else None)
+    return _status(link)
+
+
+def _status(link) -> TelegramStatusOut:
+    if link is None:
+        return TelegramStatusOut(configured=configured(), linked=False)
+    return TelegramStatusOut(configured=True, linked=True, linkedAt=link.linked_at.isoformat(), digestOn=link.digest_on,
+                             alertsOn=link.alerts_on, weeklyOn=link.weekly_on)
+
+
+@router.patch("/me/telegram", response_model=TelegramStatusOut)
+def telegram_topics(body: TelegramTopicsIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The person's switches of what the bot may say on its own."""
+    link = bot.link_of(db, u)
+    if link is None:
+        raise ApiError(404, "Telegram не подключён")
+    for field, column in (("digestOn", "digest_on"), ("alertsOn", "alerts_on"), ("weeklyOn", "weekly_on")):
+        if (value := getattr(body, field)) is not None:
+            setattr(link, column, value)
+    db.commit()
+    return _status(link)
 
 
 @router.post("/me/telegram/link", response_model=TelegramLinkOut)

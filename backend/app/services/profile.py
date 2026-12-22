@@ -64,6 +64,7 @@ from app.models import (
     TelegramCode,
     TelegramLink,
     TelegramPending,
+    TelegramSent,
     Transaction,
     TransactionEdit,
     TransferRequest,
@@ -157,7 +158,7 @@ def erase(db: Session, u: User) -> None:
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
-                  AssistantMessage, AssistantEvent, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink):
+                  AssistantMessage, AssistantEvent, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink, TelegramSent):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":

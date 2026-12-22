@@ -2085,7 +2085,11 @@ export interface paths {
         delete: operations["telegram_unlink_api_v1_me_telegram_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Telegram Topics
+         * @description The person's switches of what the bot may say on its own.
+         */
+        patch: operations["telegram_topics_api_v1_me_telegram_patch"];
         trace?: never;
     };
     "/api/v1/me/telegram/link": {
@@ -9239,12 +9243,36 @@ export interface components {
         };
         /** TelegramStatusOut */
         TelegramStatusOut: {
+            /**
+             * Alertson
+             * @default true
+             */
+            alertsOn?: boolean;
             /** Configured */
             configured: boolean;
+            /**
+             * Digeston
+             * @default true
+             */
+            digestOn?: boolean;
             /** Linked */
             linked: boolean;
             /** Linkedat */
             linkedAt?: string | null;
+            /**
+             * Weeklyon
+             * @default true
+             */
+            weeklyOn?: boolean;
+        };
+        /** TelegramTopicsIn */
+        TelegramTopicsIn: {
+            /** Alertson */
+            alertsOn?: boolean | null;
+            /** Digeston */
+            digestOn?: boolean | null;
+            /** Weeklyon */
+            weeklyOn?: boolean | null;
         };
         /** TopCategory */
         TopCategory: {
@@ -14284,6 +14312,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_topics_api_v1_me_telegram_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramTopicsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramStatusOut"];
                 };
             };
             /** @description Validation Error */

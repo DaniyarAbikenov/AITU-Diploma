@@ -31,7 +31,7 @@ MAX_PENDING = 5
 BOT_ROLES = ("user", "admin")  # an observer has no data of their own, an operator only reads
 
 HELP = ("Пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего "
-        "подтверждения.\n\n/limit — сколько можно тратить сегодня\n/stop — отвязать Telegram")
+        "подтверждения.\n\n/limit — сколько можно тратить сегодня\n/today — сводка: лимит, платежи, план на зарплату\n/stop — отвязать Telegram")
 NOT_LINKED = "Аккаунт не подключён. На сайте: Профиль → «Привязать Telegram». Выписки без подключения я не принимаю."
 EXPIRED = "Время ответа вышло, выписка удалена. Пришлите её ещё раз."
 
@@ -134,6 +134,11 @@ async def _command(db: Session, chat: int, text: str) -> None:
         if u is not None:
             unlink(db, u)
         await tg.send(chat, "Telegram отвязан, выписки в этом чате больше не принимаются. Данные на сайте остались.")
+    elif cmd == "/today":
+        from app.services import telegram_push  # here: telegram_push uses this module
+
+        u = _user_of(db, chat)
+        await tg.send(chat, telegram_push.on_request(db, u) if u else NOT_LINKED)
     elif cmd == "/limit":
         u = _user_of(db, chat)
         await tg.send(chat, _limit_text(db, u) if u else NOT_LINKED)

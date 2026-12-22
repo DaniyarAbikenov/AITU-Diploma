@@ -16666,8 +16666,18 @@
    },
    "TelegramStatusOut": {
     "properties": {
+     "alertsOn": {
+      "default": true,
+      "title": "Alertson",
+      "type": "boolean"
+     },
      "configured": {
       "title": "Configured",
+      "type": "boolean"
+     },
+     "digestOn": {
+      "default": true,
+      "title": "Digeston",
       "type": "boolean"
      },
      "linked": {
@@ -16684,6 +16694,11 @@
        }
       ],
       "title": "Linkedat"
+     },
+     "weeklyOn": {
+      "default": true,
+      "title": "Weeklyon",
+      "type": "boolean"
      }
     },
     "required": [
@@ -16691,6 +16706,45 @@
      "linked"
     ],
     "title": "TelegramStatusOut",
+    "type": "object"
+   },
+   "TelegramTopicsIn": {
+    "properties": {
+     "alertsOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alertson"
+     },
+     "digestOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Digeston"
+     },
+     "weeklyOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weeklyon"
+     }
+    },
+    "title": "TelegramTopicsIn",
     "type": "object"
    },
    "TopCategory": {
@@ -27846,6 +27900,80 @@
      }
     },
     "summary": "Telegram Status",
+    "tags": [
+     "telegram"
+    ]
+   },
+   "patch": {
+    "description": "The person's switches of what the bot may say on its own.",
+    "operationId": "telegram_topics_api_v1_me_telegram_patch",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TelegramTopicsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelegramStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Topics",
     "tags": [
      "telegram"
     ]

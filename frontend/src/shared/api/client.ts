@@ -858,6 +858,12 @@ export const api = {
       () => ({ url: "https://t.me/", expiresAt: new Date(Date.now() + 6e5).toISOString() }),
       { method: "POST" },
     ),
+  setTelegramTopics: (topics: T.TelegramTopics) =>
+    call<T.TelegramStatus>(
+      "/me/telegram",
+      () => ({ configured: false, linked: false, linkedAt: null }),
+      body("PATCH", topics),
+    ),
   unlinkTelegram: () => call("/me/telegram", () => ({ ok: true }), { method: "DELETE" }),
   exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
   deleteAllData: () =>

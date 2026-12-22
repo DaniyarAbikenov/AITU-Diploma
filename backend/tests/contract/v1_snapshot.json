@@ -137,6 +137,7 @@
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 InsightSettingsOut",
   "PATCH /me": "200 UserOut",
+  "PATCH /me/telegram": "200 TelegramStatusOut",
   "PATCH /obligations/{ob_id}": "200 ObligationOut",
   "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "PATCH /path/settings": "200 PathOut",
@@ -2055,9 +2056,12 @@
    "url": "string"
   },
   "TelegramStatusOut": {
+   "alertsOn": "boolean?",
    "configured": "boolean",
+   "digestOn": "boolean?",
    "linked": "boolean",
-   "linkedAt": "null | string?"
+   "linkedAt": "null | string?",
+   "weeklyOn": "boolean?"
   },
   "TopCategory": {
    "amount": "integer | number",

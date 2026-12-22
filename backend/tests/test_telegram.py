@@ -53,10 +53,10 @@ class FakeTelegram:
 @pytest.fixture()
 def tgbot(monkeypatch):
     from app.routers import telegram as router
-    from app.services import telegram_bot
+    from app.services import telegram_bot, telegram_push
 
     fake = FakeTelegram()
-    for target in (telegram_bot, router):
+    for target in (telegram_bot, telegram_push, router):
         monkeypatch.setattr(target, "tg", fake)
     monkeypatch.setattr(settings, "telegram_token", "123:test-token")
     monkeypatch.setattr(settings, "telegram_bot_username", "test_bot")
@@ -119,7 +119,8 @@ def test_the_webhook_needs_the_secret(client, tgbot):
 
 
 def test_the_chat_is_connected_only_after_the_code_and_the_yes(client, tgbot, new_user):
-    assert client.get(f"{API}/me/telegram", headers=new_user).json() == {"configured": True, "linked": False, "linkedAt": None}
+    st = client.get(f"{API}/me/telegram", headers=new_user).json()
+    assert (st["configured"], st["linked"], st["linkedAt"]) == (True, False, None)
     link = client.post(f"{API}/me/telegram/link", headers=new_user).json()
     assert re.fullmatch(r"https://t\.me/test_bot\?start=[A-Za-z0-9_-]{32}", link["url"])
     code = link["url"].split("start=")[1]

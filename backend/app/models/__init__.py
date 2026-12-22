@@ -68,4 +68,4 @@ from app.models.reference import (  # noqa: F401
     SystemVariableVersion,
 )
 from app.models.staff import AuditLog, EmailOutbox, ErrorLog  # noqa: F401
-from app.models.telegram import TelegramCode, TelegramLink, TelegramPending  # noqa: F401
+from app.models.telegram import TelegramCode, TelegramLink, TelegramPending, TelegramSent  # noqa: F401

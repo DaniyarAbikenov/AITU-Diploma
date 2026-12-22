@@ -63,4 +63,31 @@ describe("TelegramPanel", () => {
     expect(await screen.findByText(ru.prof.telegramUnlink)).toBeTruthy();
     expect(screen.queryByText(ru.prof.telegramLink)).toBeNull();
   });
+
+  it("switches what the bot sends on its own", async () => {
+    vi.spyOn(api, "telegram").mockResolvedValue({
+      configured: true,
+      linked: true,
+      linkedAt: "2026-12-22T10:00:00Z",
+      digestOn: true,
+      alertsOn: true,
+      weeklyOn: true,
+    });
+    const set = vi.spyOn(api, "setTelegramTopics").mockResolvedValue({
+      configured: true,
+      linked: true,
+      linkedAt: "2026-12-22T10:00:00Z",
+      digestOn: false,
+      alertsOn: true,
+      weeklyOn: true,
+    });
+    show();
+    fireEvent.click(await screen.findByLabelText(ru.prof.telegramDigest));
+    await vi.waitFor(() => expect(set).toHaveBeenCalledWith({ digestOn: false }));
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(ru.prof.telegramDigest) as HTMLInputElement).checked).toBe(
+        false,
+      ),
+    );
+  });
 });

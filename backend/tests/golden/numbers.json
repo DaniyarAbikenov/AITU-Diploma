@@ -2691,9 +2691,12 @@
 },
 "GET /me/telegram": {
 "body": {
+"alertsOn": true,
 "configured": false,
+"digestOn": true,
 "linked": false,
-"linkedAt": null
+"linkedAt": null,
+"weeklyOn": true
 },
 "status": 200
 },
@@ -14842,9 +14845,12 @@
 },
 "GET /me/telegram": {
 "body": {
+"alertsOn": true,
 "configured": false,
+"digestOn": true,
 "linked": false,
-"linkedAt": null
+"linkedAt": null,
+"weeklyOn": true
 },
 "status": 200
 },
@@ -28672,9 +28678,12 @@
 },
 "GET /me/telegram": {
 "body": {
+"alertsOn": true,
 "configured": false,
+"digestOn": true,
 "linked": false,
-"linkedAt": null
+"linkedAt": null,
+"weeklyOn": true
 },
 "status": 200
 },
