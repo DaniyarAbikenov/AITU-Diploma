@@ -8,6 +8,7 @@ import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
 import { SessionsPanel } from "./SessionsPanel";
+import { TelegramPanel } from "./TelegramPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 
 const t = ru.privacy;
@@ -97,6 +98,7 @@ export function SecurityPanel({ email }: { email: string }) {
         <FormError error={password.error || removeAccount.error} />
       </Panel>
       <SessionsPanel />
+      <TelegramPanel />
       {/* «Доступ наблюдателям» is hidden from the profile (2026-12-16). The server, the observer role and the page stay;
           to offer it again, render <SharingPanel /> from "./SharingPanel" here. */}
       <PrivacyPanel email={email} />

@@ -1462,6 +1462,16 @@ export const ru = {
     sessionSince: (d: string) => `вход ${d}`,
     sessionUnknown: "Устройство не определено",
     sessionEnd: "Завершить",
+    telegramTitle: "Telegram-бот",
+    telegramText:
+      "Отправляйте выписки в бот через «Поделиться»: он добавит их в ваши счета после вашего подтверждения кнопкой и ответит на /limit. Файл проходит через серверы Telegram: чаты Telegram по умолчанию не со сквозным шифрованием.",
+    telegramLink: "Привязать Telegram",
+    telegramOpen: "Открыть Telegram",
+    telegramWaiting: "Нажмите Start в боте и подтвердите подключение. Ссылка действует 10 минут.",
+    telegramLinked: (d: string) => `Подключён с ${d}`,
+    telegramUnlink: "Отвязать",
+    telegramUnlinkConfirm:
+      "Отвязать Telegram? Выписки в боте перестанут приниматься, данные на сайте останутся.",
     sessionEndConfirm: "Завершить эту сессию? Устройство выйдет из аккаунта.",
     endOthers: "Выйти на других устройствах",
     endOthersConfirm: "Завершить все сессии, кроме этой?",

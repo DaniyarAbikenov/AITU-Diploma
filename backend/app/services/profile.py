@@ -61,6 +61,9 @@ from app.models import (
     SubcategoryAnswer,
     SubcategorySkip,
     SubscriptionDecision,
+    TelegramCode,
+    TelegramLink,
+    TelegramPending,
     Transaction,
     TransactionEdit,
     TransferRequest,
@@ -154,7 +157,7 @@ def erase(db: Session, u: User) -> None:
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
-                  AssistantMessage, AssistantEvent, StoryView, EmailOutbox):
+                  AssistantMessage, AssistantEvent, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":
@@ -167,7 +170,8 @@ def erase(db: Session, u: User) -> None:
     revoke_sessions(db, u.id)
 
 
-SECRET_COLUMNS = {"users": {"password_hash"}}
+# a statement waiting for the answer in Telegram and the hash of a link code are not exported
+SECRET_COLUMNS = {"users": {"password_hash"}, "telegram_pending": {"file"}, "telegram_codes": {"code_hash"}}
 
 
 def _plain(v):
