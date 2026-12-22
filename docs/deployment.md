@@ -497,7 +497,14 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs backend | j
 
 1. В @BotFather: `/newbot`, имя и username. Токен в `.env` сервера: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (без @), `TELEGRAM_WEBHOOK_SECRET` (`openssl rand -hex 24`: 16 и больше символов, буквы, цифры, `_`, `-`). Токен не вставлять в чаты, тикеты и git; при утечке: `/revoke` в @BotFather и новый токен.
 2. Деплой. Бэкенд не стартует, если токен задан без username и секрета.
-3. Webhook: `docker compose exec backend python -m app.telegram_cli set-webhook https://<ваш-домен>`. Проверка: `... telegram_cli info` (поле `last_error_message` пустое). Telegram шлёт на `POST /api/v1/telegram/webhook`, только порт 443; секрет приходит в заголовке `X-Telegram-Bot-Api-Secret-Token`, без него ответ 403.
+3. Webhook (на сервере, из `~/aitu-diploma`; бэкенд должен быть пересоздан после правки `.env`, то есть выкачена версия с ботом):
+   ```
+   cd ~/aitu-diploma
+   tg() { IMAGE_REPOSITORY=unused IMAGE_TAG=unused docker compose -p aitu-diploma --env-file .env \
+     -f current/docker-compose.yml -f current/docker-compose.prod.yml exec -T backend python -m app.telegram_cli "$@"; }
+   tg set-webhook https://<ваш-домен>
+   ```
+   Проверка: `tg info` (поле `last_error_message` пустое). Telegram шлёт на `POST /api/v1/telegram/webhook`, только порт 443; секрет приходит в заголовке `X-Telegram-Bot-Api-Secret-Token`, без него ответ 403.
 4. Cloudflare: правило, которое пропускает путь `/api/v1/telegram/webhook` мимо Managed Challenge, Bot Fight и ограничения частоты (все запросы идут с адресов Telegram, лимит по IP их заблокирует). Лимиты по чату есть в самом приложении.
 5. Проверка: в профиле «Привязать Telegram», Start в боте, «Да, подключить», отправить PDF, нажать кнопку счёта.
 
