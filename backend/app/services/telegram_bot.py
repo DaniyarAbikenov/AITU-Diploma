@@ -31,7 +31,7 @@ MAX_PENDING = 5
 BOT_ROLES = ("user", "admin")  # an observer has no data of their own, an operator only reads
 
 HELP = ("Пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего "
-        "подтверждения.\n\n/limit — сколько можно тратить сегодня\n/today — сводка: лимит, платежи, план на зарплату\n/stop — отвязать Telegram")
+        "подтверждения.\n\n/limit — сколько можно тратить сегодня\n/today — сводка: лимит, платежи, план на зарплату\n/report — отчёт для банка (PDF)\n/stop — отвязать Telegram")
 NOT_LINKED = "Аккаунт не подключён. На сайте: Профиль → «Привязать Telegram». Выписки без подключения я не принимаю."
 EXPIRED = "Время ответа вышло, выписка удалена. Пришлите её ещё раз."
 
@@ -139,6 +139,12 @@ async def _command(db: Session, chat: int, text: str) -> None:
 
         u = _user_of(db, chat)
         await tg.send(chat, telegram_push.on_request(db, u) if u else NOT_LINKED)
+    elif cmd == "/report":
+        u = _user_of(db, chat)
+        if u is None:
+            await tg.send(chat, NOT_LINKED)
+        else:
+            await tg.send(chat, REPORT_ASK, _report_buttons(ALL_SECTIONS))
     elif cmd == "/limit":
         u = _user_of(db, chat)
         await tg.send(chat, _limit_text(db, u) if u else NOT_LINKED)
@@ -179,6 +185,8 @@ async def _callback(db: Session, cb: dict) -> None:
             await _pending_answer(db, chat, mid, parts[0], int(parts[1]), None)
         elif parts[0] == "ac" and len(parts) == 3:
             await _pending_answer(db, chat, mid, "ac", int(parts[1]), int(parts[2]))
+        elif parts[0] == "rp" and len(parts) >= 2:
+            await _report_answer(db, chat, mid, parts[1:])
         elif parts[0] == "un" and len(parts) == 2:
             await _undo(db, chat, mid, int(parts[1]))
     except ValueError:
@@ -369,6 +377,52 @@ async def _undo(db: Session, chat: int, mid: int, batch_id: int) -> None:
         await tg.edit(chat, mid, f"Не удалось отменить: {e.detail}")
         return
     await tg.edit(chat, mid, f"Импорт отменён, убрано операций: {out.operations}. Выписку можно отправить ещё раз.")
+
+
+# ---- the bank report
+
+SECTION_NAMES = (("resilience", "Устойчивость"), ("income", "Доходы"), ("obligations", "Обязательства"), ("capital", "Капитал"))
+ALL_SECTIONS = 0b1111
+REPORT_ASK = ("Отчёт для банка или кредитора (PDF): выберите разделы. Операций в нём нет, но есть суммы доходов, долгов и остатков. "
+              "Файл пройдёт через серверы Telegram, чаты по умолчанию не со сквозным шифрованием.")
+
+
+def _report_buttons(mask: int) -> list[list[dict]]:
+    rows = [[{"text": ("✅ " if mask >> i & 1 else "⬜ ") + label, "callback_data": f"rp:t:{i}:{mask}"}]
+            for i, (_, label) in enumerate(SECTION_NAMES)]
+    return rows + [[{"text": "Сформировать", "callback_data": f"rp:go:{mask}"}, {"text": "Отмена", "callback_data": "rp:no"}]]
+
+
+async def _report_answer(db: Session, chat: int, mid: int, parts: list[str]) -> None:
+    u = _user_of(db, chat)
+    if u is None:
+        await tg.edit(chat, mid, NOT_LINKED)
+        return
+    action = parts[0]
+    if action == "no":
+        await tg.edit(chat, mid, "Отменено.")
+        return
+    mask = int(parts[-1]) & ALL_SECTIONS
+    if action == "t" and len(parts) == 3 and 0 <= int(parts[1]) < len(SECTION_NAMES):
+        await tg.edit(chat, mid, REPORT_ASK, _report_buttons(mask ^ (1 << int(parts[1]))))
+        return
+    if action != "go":
+        return
+    if not mask:
+        await tg.edit(chat, mid, REPORT_ASK + "\n\nВыберите хотя бы один раздел.", _report_buttons(mask))
+        return
+    try:
+        hit(db, [(5, ("tgreport", str(u.id)))])
+    except ApiError:
+        await tg.edit(chat, mid, "Слишком много отчётов подряд. Повторите через несколько минут.")
+        return
+    from app.services import bank_report_pdf, capital_report  # here: heavy imports, used only by this command
+
+    chosen = [key for i, (key, _) in enumerate(SECTION_NAMES) if mask >> i & 1]
+    data = capital_report.bank_report(db, u, ",".join(chosen))
+    pdf = bank_report_pdf.render(data)
+    await tg.send_document(chat, f"report-{data['generatedOn']}.pdf", pdf, "Финансовый отчёт. Оценка, а не гарантия.")
+    await tg.edit(chat, mid, "Отчёт отправлен файлом.")
 
 
 def _limit_text(db: Session, u: User) -> str:

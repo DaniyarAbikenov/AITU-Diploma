@@ -17,7 +17,7 @@ HOOK = {"X-Telegram-Bot-Api-Secret-Token": SECRET}
 
 class FakeTelegram:
     def __init__(self):
-        self.sent, self.deleted, self.files, self.log = [], [], {}, []
+        self.sent, self.deleted, self.files, self.log, self.documents = [], [], {}, [], []
 
     async def send(self, chat, text, buttons=None):
         self.sent.append((chat, text, buttons))
@@ -26,6 +26,9 @@ class FakeTelegram:
 
     async def edit(self, chat, mid, text, buttons=None):
         self.log.append((text, buttons))
+
+    async def send_document(self, chat, name, data, caption=""):
+        self.documents.append((chat, name, data, caption))
 
     async def answer(self, callback_id):
         pass
