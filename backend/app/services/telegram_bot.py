@@ -1,0 +1,375 @@
+"""The Telegram bot: a door to the statement import, not a second application. It connects a chat to an account with a
+one-time code, takes a statement sent with «Поделиться», asks into which account it goes, imports it through the same
+service the site uses and tells the result. It never decides the account alone: every statement waits for a tap.
+
+Messages and buttons are plain text and callback data (at most 64 bytes): `lk:y|n:<code id>` (connect), `ok|ot|nw|no:<id>`
+and `ac:<id>:<account id>` (the answer for a waiting statement), `un:<batch id>` (undo). The bot shows no operations and
+no account numbers: only sums and totals."""
+import hashlib
+import logging
+import secrets
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.errors import ApiError
+from app.core.ratelimit import hit
+from app.models import Account, ImportBatch, TelegramCode, TelegramLink, TelegramPending, User
+from app.parsers import sandbox
+from app.services import account_edit, imports, statements
+from app.services.limit_sentence import limit_sentence
+from app.services.telegram_api import Blocked, TelegramError, tg
+
+log = logging.getLogger("app.telegram")
+
+CODE_TTL = timedelta(minutes=10)
+PENDING_TTL = timedelta(minutes=30)
+MAX_FILE = 10 * 1024 * 1024  # as on the site
+MAX_PENDING = 5
+BOT_ROLES = ("user", "admin")  # an observer has no data of their own, an operator only reads
+
+HELP = ("Пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего "
+        "подтверждения.\n\n/limit — сколько можно тратить сегодня\n/stop — отвязать Telegram")
+NOT_LINKED = "Аккаунт не подключён. На сайте: Профиль → «Привязать Telegram». Выписки без подключения я не принимаю."
+EXPIRED = "Время ответа вышло, выписка удалена. Пришлите её ещё раз."
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _aware(d: datetime) -> datetime:
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _hash(code: str) -> str:
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+def _mask(email: str) -> str:
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}***@{domain}"
+
+
+# ---- the site's side: the code, the status, the unlink
+
+def new_link(db: Session, u: User) -> tuple[str, datetime]:
+    """A code for «Привязать Telegram»: returns the address that opens the bot with it. The code lives 10 minutes and works
+    once; older codes of the person are void."""
+    hit(db, [(10, ("tgcode", str(u.id)))])
+    db.execute(delete(TelegramCode).where(TelegramCode.user_id == u.id))
+    code = secrets.token_urlsafe(24)  # 192 bits: no guessing
+    expires = _now() + CODE_TTL
+    db.add(TelegramCode(user_id=u.id, code_hash=_hash(code), expires_at=expires))
+    db.commit()
+    return f"https://t.me/{settings.telegram_bot_username}?start={code}", expires
+
+
+def link_of(db: Session, u: User) -> TelegramLink | None:
+    return db.scalar(select(TelegramLink).where(TelegramLink.user_id == u.id))
+
+
+def unlink(db: Session, u: User) -> int | None:
+    """Disconnects the chat and drops everything waiting in it. Returns the chat so the caller can say goodbye there."""
+    link = link_of(db, u)
+    db.execute(delete(TelegramPending).where(TelegramPending.user_id == u.id))
+    db.execute(delete(TelegramCode).where(TelegramCode.user_id == u.id))
+    chat = link.chat_id if link else None
+    if link:
+        db.delete(link)
+    db.commit()
+    return chat
+
+
+# ---- updates
+
+def prune(db: Session) -> None:
+    now = _now()
+    db.execute(delete(TelegramPending).where(TelegramPending.expires_at < now))
+    db.execute(delete(TelegramCode).where(TelegramCode.expires_at < now))
+    db.commit()
+
+
+async def handle_update(db: Session, update: dict) -> None:
+    prune(db)
+    if cb := update.get("callback_query"):
+        await _callback(db, cb)
+        return
+    msg = update.get("message") or {}
+    chat = (msg.get("chat") or {}).get("id")
+    if chat is None or msg["chat"].get("type") != "private":
+        return
+    try:
+        hit(db, [(120, ("tgchat", str(chat)))])
+    except ApiError:
+        return  # a flood from one chat: no answer, nothing is done
+    try:
+        text = (msg.get("text") or "").strip()
+        if text.startswith("/"):
+            await _command(db, chat, text)
+        elif msg.get("document"):
+            await _document(db, chat, msg)
+        else:
+            await tg.send(chat, HELP)
+    except Blocked:
+        db.execute(delete(TelegramPending).where(TelegramPending.chat_id == chat))
+        db.commit()
+
+
+def _user_of(db: Session, chat: int) -> User | None:
+    link = db.scalar(select(TelegramLink).where(TelegramLink.chat_id == chat))
+    u = db.get(User, link.user_id) if link else None
+    return u if u is not None and u.is_active and u.role in BOT_ROLES else None
+
+
+async def _command(db: Session, chat: int, text: str) -> None:
+    cmd, _, arg = text.partition(" ")
+    cmd = cmd.split("@")[0].lower()
+    if cmd == "/start" and arg.strip():
+        await _start_with_code(db, chat, arg.strip())
+    elif cmd == "/stop":
+        u = _user_of(db, chat)
+        if u is not None:
+            unlink(db, u)
+        await tg.send(chat, "Telegram отвязан, выписки в этом чате больше не принимаются. Данные на сайте остались.")
+    elif cmd == "/limit":
+        u = _user_of(db, chat)
+        await tg.send(chat, _limit_text(db, u) if u else NOT_LINKED)
+    else:
+        await tg.send(chat, HELP if _user_of(db, chat) else NOT_LINKED)
+
+
+async def _start_with_code(db: Session, chat: int, code: str) -> None:
+    row = db.scalar(select(TelegramCode).where(TelegramCode.code_hash == _hash(code)))
+    if row is None or _aware(row.expires_at) < _now():
+        await tg.send(chat, "Ссылка устарела или уже использована. На сайте нажмите «Привязать Telegram» ещё раз.")
+        return
+    u = db.get(User, row.user_id)
+    if u is None or not u.is_active or u.role not in BOT_ROLES:
+        await tg.send(chat, "Этот аккаунт нельзя подключить.")
+        return
+    row.chat_id = chat
+    db.commit()
+    await tg.send(chat, f"Подключить аккаунт {_mask(u.email)} к этому чату? Выписки из чата будут попадать в него.",
+                  [[{"text": "Да, подключить", "callback_data": f"lk:y:{row.id}"},
+                    {"text": "Нет", "callback_data": f"lk:n:{row.id}"}]])
+
+
+async def _callback(db: Session, cb: dict) -> None:
+    msg = cb.get("message") or {}
+    chat, mid = (msg.get("chat") or {}).get("id"), msg.get("message_id")
+    if chat is None or mid is None:
+        return
+    try:
+        await tg.answer(cb["id"])
+    except TelegramError:
+        pass
+    parts = str(cb.get("data", "")).split(":")
+    try:
+        if parts[0] == "lk" and len(parts) == 3:
+            await _link_answer(db, chat, mid, parts[1], int(parts[2]))
+        elif parts[0] in ("ok", "ot", "nw", "no") and len(parts) == 2:
+            await _pending_answer(db, chat, mid, parts[0], int(parts[1]), None)
+        elif parts[0] == "ac" and len(parts) == 3:
+            await _pending_answer(db, chat, mid, "ac", int(parts[1]), int(parts[2]))
+        elif parts[0] == "un" and len(parts) == 2:
+            await _undo(db, chat, mid, int(parts[1]))
+    except ValueError:
+        return
+    except Blocked:
+        db.execute(delete(TelegramPending).where(TelegramPending.chat_id == chat))
+        db.commit()
+
+
+async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: int) -> None:
+    row = db.get(TelegramCode, code_id)
+    if row is None or row.chat_id != chat or _aware(row.expires_at) < _now():
+        await tg.edit(chat, mid, "Ссылка устарела. На сайте нажмите «Привязать Telegram» ещё раз.")
+        return
+    if answer != "y":
+        db.delete(row)
+        db.commit()
+        await tg.edit(chat, mid, "Хорошо, ничего не подключено.")
+        return
+    old = db.scalar(select(TelegramLink).where(TelegramLink.user_id == row.user_id))
+    other = db.scalar(select(TelegramLink).where(TelegramLink.chat_id == chat))
+    for stale in {id(x): x for x in (old, other) if x is not None}.values():
+        db.execute(delete(TelegramPending).where(TelegramPending.user_id == stale.user_id))
+        db.delete(stale)  # a person has one chat and a chat one person: the new link replaces the old
+    db.flush()
+    db.add(TelegramLink(user_id=row.user_id, chat_id=chat))
+    db.execute(delete(TelegramCode).where(TelegramCode.user_id == row.user_id))
+    db.commit()
+    if old is not None and old.chat_id != chat:
+        try:
+            await tg.send(old.chat_id, "Аккаунт подключён к другому чату, здесь он отвязан.")
+        except TelegramError:
+            pass
+    await tg.edit(chat, mid, "Готово, аккаунт подключён.\n\n" + HELP)
+
+
+# ---- a statement
+
+async def _document(db: Session, chat: int, msg: dict) -> None:
+    u = _user_of(db, chat)
+    if u is None:
+        await tg.send(chat, NOT_LINKED)
+        return
+    doc = msg["document"]
+    if not (doc.get("mime_type") == "application/pdf" or str(doc.get("file_name", "")).lower().endswith(".pdf")):
+        await tg.send(chat, "Нужна выписка в PDF. Другие файлы я не читаю.")
+        return
+    if (doc.get("file_size") or 0) > MAX_FILE:
+        await tg.send(chat, "Файл больше 10 МБ. Загрузите выписку по частям (например, по месяцам) или на сайте.")
+        return
+    if db.scalar(select(TelegramPending.id).where(TelegramPending.user_id == u.id).offset(MAX_PENDING - 1)) is not None:
+        await tg.send(chat, "Сначала ответьте на предыдущие выписки (или отмените их): ждут уже " + str(MAX_PENDING) + ".")
+        return
+    try:
+        hit(db, [(40, ("upload", str(u.id)))])  # the same limit as the site: parsing costs a process
+    except ApiError:
+        await tg.send(chat, "Слишком много выписок за короткое время. Повторите через несколько минут.")
+        return
+    try:
+        data = await tg.download(doc["file_id"], MAX_FILE)
+    except TelegramError:
+        await tg.send(chat, "Не удалось получить файл от Telegram. Отправьте его ещё раз.")
+        return
+    try:
+        await tg.delete(chat, msg["message_id"])  # our side of the chat is cleaned; Telegram and the phone keep their copy
+    except TelegramError:
+        pass
+    parsed = await _parse(chat, data)
+    if parsed is None:
+        return
+    if parsed.contracts:
+        await tg.send(chat, "Это справка о задолженности, а не выписка. Загрузите её на сайте: там можно сверить остатки.")
+        return
+    acc, how = imports.match_account(db, u, parsed)
+    row = TelegramPending(user_id=u.id, chat_id=chat, file=data, suggested_account_id=acc.id if acc else None,
+                          expires_at=_now() + PENDING_TTL)
+    db.add(row)
+    db.commit()
+    dates = [r.booked_on for r in parsed.rows]
+    period = f", {min(dates):%d.%m}–{max(dates):%d.%m.%Y}" if dates else ""
+    what = f"{parsed.bank} {parsed.account_mask or parsed.account_name or ''}".strip()
+    head = f"{what}{period}, операций: {len(parsed.rows)}.\n"
+    pid = row.id
+    cancel = {"text": "Отмена", "callback_data": f"no:{pid}"}
+    if acc is not None:
+        note = {"name": "\n⚠ Нашёл по названию, номер карты не совпал или не указан: проверьте.",
+                "saved": "\nВы привязывали эту карту раньше."}.get(how, "")
+        buttons = [[{"text": f"Да, в «{acc.name}»"[:60], "callback_data": f"ok:{pid}"}],
+                   [{"text": "Другой счёт", "callback_data": f"ot:{pid}"}, {"text": "Новый счёт", "callback_data": f"nw:{pid}"}], [cancel]]
+        await tg.send(chat, head + f"Добавить в счёт «{acc.name}»?{note}", buttons)
+    else:
+        first = [{"text": "Выбрать счёт", "callback_data": f"ot:{pid}"}] if account_edit.accounts_of(db, u) else []
+        await tg.send(chat, head + "Такого счёта у вас ещё нет. Куда добавить?",
+                      [[*first, {"text": "Новый счёт", "callback_data": f"nw:{pid}"}], [cancel]])
+
+
+async def _parse(chat: int, data: bytes):
+    """The statement, or None after telling the person why not (the texts of the site, shortened)."""
+    try:
+        return await sandbox.parse(data, "")
+    except sandbox.Busy:
+        await tg.send(chat, "Сейчас разбираются другие выписки. Нажмите кнопку ещё раз или отправьте файл через минуту.")
+    except sandbox.ParseTimeout:
+        await tg.send(chat, "Разбор занял слишком долго и был остановлен. Загрузите выписку по частям (например, по месяцам).")
+    except LookupError as e:
+        await tg.send(chat, str(e))
+    except NotImplementedError:
+        await tg.send(chat, "Разбор выписок этого банка ещё не реализован.")
+    except ValueError as e:
+        await tg.send(chat, f"Не удалось прочитать выписку: {e}")
+    return None
+
+
+async def _pending_answer(db: Session, chat: int, mid: int, action: str, pid: int, account_id: int | None) -> None:
+    u = _user_of(db, chat)
+    row = db.get(TelegramPending, pid)
+    if u is None or row is None or row.chat_id != chat or row.user_id != u.id or _aware(row.expires_at) < _now():
+        await tg.edit(chat, mid, EXPIRED)
+        return
+    own = {a.id: a for a in account_edit.accounts_of(db, u)}
+    if action == "no":
+        db.delete(row)
+        db.commit()
+        await tg.edit(chat, mid, "Отменено, выписка удалена.")
+        return
+    if action == "ot":
+        if not own:
+            await tg.edit(chat, mid, "Счетов пока нет.", [[{"text": "Новый счёт", "callback_data": f"nw:{pid}"}]])
+            return
+        rows = [[{"text": f"{a.name}"[:50], "callback_data": f"ac:{pid}:{a.id}"}] for a in list(own.values())[:10]]
+        rows.append([{"text": "Новый счёт", "callback_data": f"nw:{pid}"}, {"text": "Отмена", "callback_data": f"no:{pid}"}])
+        await tg.edit(chat, mid, "В какой счёт добавить выписку?", rows)
+        return
+    if action == "ok":
+        if row.suggested_account_id not in own:
+            await tg.edit(chat, mid, "Счёт не найден. Выберите другой или создайте новый.",
+                          [[{"text": "Выбрать счёт", "callback_data": f"ot:{pid}"}, {"text": "Новый счёт", "callback_data": f"nw:{pid}"}]])
+            return
+        target = str(row.suggested_account_id)
+    elif action == "ac":
+        if account_id not in own:
+            await tg.edit(chat, mid, "Счёт не найден.")
+            return
+        target = str(account_id)
+    else:  # nw: like the site, "new" when a card was suggested, "auto" when not (the next statement of it finds this account)
+        target = "new" if row.suggested_account_id else "auto"
+    await _import(db, u, row, chat, mid, target)
+
+
+async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: int, target: str) -> None:
+    parsed = await _parse(chat, row.file)
+    if parsed is None:
+        return  # the statement stays: the buttons work again (busy) or the person sends another file
+    try:
+        batch = imports.import_statement(db, u, parsed, source="pdf", target=target)
+    except LookupError:
+        await tg.edit(chat, mid, "Счёт не найден. Пришлите выписку ещё раз.")
+        db.delete(row)
+        db.commit()
+        return
+    db.delete(row)  # the only copy of the file goes now
+    db.commit()
+    acc = db.get(Account, batch.account_id) if batch.account_id else None
+    lines = [f"Добавлено операций: {batch.parsed}" + (f", в счёт «{acc.name}»" if acc else "") + "."]
+    if batch.duplicates:
+        lines.append(f"Уже были загружены ранее: {batch.duplicates}.")
+    if batch.skipped:
+        lines.append(f"Не удалось прочитать строк: {batch.skipped}.")
+    if batch.needs_review:
+        lines.append(f"Ждут проверки категории: {batch.needs_review} (на сайте).")
+    lines.append("")
+    lines.append(_limit_text(db, u))
+    buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}]]
+    if settings.app_url.startswith("https://"):
+        buttons.append([{"text": "Открыть на сайте", "url": settings.app_url}])
+    await tg.edit(chat, mid, "\n".join(lines), buttons)
+
+
+async def _undo(db: Session, chat: int, mid: int, batch_id: int) -> None:
+    u = _user_of(db, chat)
+    if u is None or db.scalar(select(ImportBatch.id).where(ImportBatch.id == batch_id, ImportBatch.user_id == u.id)) is None:
+        await tg.edit(chat, mid, "Импорт не найден.")
+        return
+    try:
+        count = statements.import_undo_preview(db, u, batch_id).operations
+        out = statements.undo_import(db, u, batch_id, count)
+    except ApiError as e:
+        await tg.edit(chat, mid, f"Не удалось отменить: {e.detail}")
+        return
+    await tg.edit(chat, mid, f"Импорт отменён, убрано операций: {out.operations}. Выписку можно отправить ещё раз.")
+
+
+def _limit_text(db: Session, u: User) -> str:
+    """The same sentence as the assistant's chip «Сколько можно тратить сегодня?»: one source of the number."""
+    try:
+        return limit_sentence(db, u)
+    except Exception:  # noqa: BLE001 (a failed limit must not hide the result of the import)
+        log.exception("telegram: the limit could not be computed")
+        return "Лимит сейчас не посчитан: откройте сайт."

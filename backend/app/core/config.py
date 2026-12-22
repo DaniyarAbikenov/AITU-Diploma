@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -46,6 +47,11 @@ class Settings:
     smtp_security: str = os.getenv("SMTP_SECURITY", "starttls")  # starttls | ssl | none
     smtp_timeout: int = int(os.getenv("SMTP_TIMEOUT", "15"))
     app_url: str = os.getenv("APP_URL", "").rstrip("/")  # the public address, for links in letters
+    # the Telegram bot (services/telegram_bot.py): off until the token, the bot's name and the webhook secret are all set.
+    # The token lives only here: never in the database, a log or a message to a person.
+    telegram_token: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    telegram_bot_username: str = os.getenv("TELEGRAM_BOT_USERNAME", "").lstrip("@")
+    telegram_webhook_secret: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")  # Telegram repeats it in a header of every update
     model_version: str = "fc-2.0-oneoff-cal-1"
 
 
@@ -61,6 +67,10 @@ def check_settings() -> None:
     if len(s) < 32 or any(x in s.lower() for x in COMPROMISED):
         raise RuntimeError("JWT_SECRET is missing, shorter than 32 characters or was published: "
                            "set a random value, for example `openssl rand -hex 32` (see SECURITY.md)")
+    if settings.telegram_token and (not settings.telegram_bot_username or len(settings.telegram_webhook_secret) < 16
+                                    or not re.fullmatch(r"[A-Za-z0-9_-]+", settings.telegram_webhook_secret)):
+        raise RuntimeError("TELEGRAM_BOT_TOKEN needs TELEGRAM_BOT_USERNAME and TELEGRAM_WEBHOOK_SECRET "
+                           "(16 or more characters: letters, digits, _ and -)")
     if settings.production:
         if settings.seed_demo or os.getenv("APP_AS_OF") or not settings.rate_limit or not settings.require_consent:
             raise RuntimeError("SEED_DEMO, APP_AS_OF, RATE_LIMIT=0 and REQUIRE_CONSENT=0 are not allowed in production")

@@ -5,3 +5,4 @@ export { InsightSettingsPanel } from "./InsightSettingsPanel";
 export { Avatar, GeneralSection } from "./ProfileGeneral";
 export { SecurityPanel } from "./SecurityPanel";
 export { StaffLink } from "./SharingPanel";
+export { TelegramPanel } from "./TelegramPanel";

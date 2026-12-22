@@ -18,6 +18,7 @@ from app.schemas import AssistantAnswerOut, AssistantAskIn, AssistantOut, Assist
 from app.services import assistant as svc
 from app.services import categories, challenge, decisions, subcategories
 from app.services.ledger import context_for
+from app.services.limit_sentence import limit_sentence
 from app.services.plan_view import money_plan
 
 router = APIRouter(tags=["assistant"], dependencies=[Depends(gate("assistant"))])
@@ -25,23 +26,7 @@ money, day = svc.money, svc.day
 
 
 def _limit(db: Session, u: User) -> str:
-    data = money_plan(u=u, db=db)
-    p = data["plan"]
-    if p is None:
-        return "Лимит пока не посчитан: добавьте счёт и его остаток."
-    until = day(date.fromisoformat(p["until"]))
-    if p["mode"] == "survival":
-        return (f"Денег не хватает даже на нужды: их хватит примерно на {p['runwayDays'] or 0} дн. "
-                f"На счетах {money(data['liquid'])}, до {until} не хватает {money(p['deficit'])}.")
-    if p["mode"] == "needs":
-        return (f"До {until} можно тратить {money(p['limitDaily'])} в день только на нужды. "
-                f"На платежи не хватает {money(p['deficit'])}.")
-    text = (f"Можно тратить до {money(p['limitDaily'])} в день до {until}. "
-            f"На счетах {money(data['liquid'])}, платежи до этого срока {money(p['committed'])}.")
-    if p["needsSource"] in ("history", "minimum"):
-        text += " Нужды не указаны, взяли оценку: " + (
-            "среднее по выпискам." if p["needsSource"] == "history" else "прожиточный минимум.")
-    return text
+    return limit_sentence(db, u)
 
 
 def _gap(db: Session, u: User) -> str:

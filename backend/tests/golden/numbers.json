@@ -2689,6 +2689,14 @@
 },
 "status": 200
 },
+"GET /me/telegram": {
+"body": {
+"configured": false,
+"linked": false,
+"linkedAt": null
+},
+"status": 200
+},
 "GET /merchant-rules": {
 "body": [],
 "status": 200
@@ -14829,6 +14837,14 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/telegram": {
+"body": {
+"configured": false,
+"linked": false,
+"linkedAt": null
 },
 "status": 200
 },
@@ -28651,6 +28667,14 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/telegram": {
+"body": {
+"configured": false,
+"linked": false,
+"linkedAt": null
 },
 "status": 200
 },

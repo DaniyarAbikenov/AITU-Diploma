@@ -27,6 +27,9 @@ services:
       NBK_RATES: ${NBK_RATES:-1}
       PRICE_STATS: ${PRICE_STATS:-1}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}  # empty: no Telegram bot (docs/deployment.md)
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
     depends_on:
