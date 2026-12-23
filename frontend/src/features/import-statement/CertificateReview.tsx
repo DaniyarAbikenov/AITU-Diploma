@@ -52,7 +52,11 @@ export function CertificateReview({
         />
       ))}
       {!!certificate.missing?.length && (
-        <div className="nav-contract" role="group" aria-label={t.missingTitle(certificate.missing.length)}>
+        <div
+          className="nav-contract"
+          role="group"
+          aria-label={t.missingTitle(certificate.missing.length)}
+        >
           <strong>{t.missingTitle(certificate.missing.length)}</strong>
           <p className="nav-small">{t.missingHint}</p>
           {certificate.missing.map((l) => {

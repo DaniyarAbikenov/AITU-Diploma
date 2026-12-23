@@ -32,7 +32,10 @@ export function PricesPanel() {
       refresh();
     },
   });
-  const drop = useMutation({ mutationFn: (i: string) => api.deletePrice(city, i), onSuccess: refresh });
+  const drop = useMutation({
+    mutationFn: (i: string) => api.deletePrice(city, i),
+    onSuccess: refresh,
+  });
   const chosen = rows.find((r) => r.item === item);
   return (
     <Panel title={t.title} anchor="prices">
@@ -67,7 +70,10 @@ export function PricesPanel() {
         </label>
         <p className="nav-small">{t.noStore}</p>
         <div className="nav-actions">
-          <button className="nav-primary" disabled={!item || !(Number(price) > 0) || save.isPending}>
+          <button
+            className="nav-primary"
+            disabled={!item || !(Number(price) > 0) || save.isPending}
+          >
             {t.save}
           </button>
         </div>
@@ -105,7 +111,9 @@ export function PricesPanel() {
                         <small className="nav-small"> {t.count(r.peopleCount)}</small>
                       </>
                     ) : r.peopleCount > 0 ? (
-                      <small className="nav-small">{t.few(r.peopleCount, table.data!.minPeople)}</small>
+                      <small className="nav-small">
+                        {t.few(r.peopleCount, table.data!.minPeople)}
+                      </small>
                     ) : (
                       "—"
                     )}

@@ -78,7 +78,10 @@ function DreamForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => v
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        add.mutate({ name: String(f.get("name")).trim(), why: String(f.get("why") ?? "").trim() || null });
+        add.mutate({
+          name: String(f.get("name")).trim(),
+          why: String(f.get("why") ?? "").trim() || null,
+        });
       }}
     >
       <label className="nav-field">
@@ -129,7 +132,11 @@ function DreamCard({
       <h3>{d.name}</h3>
       {d.why && <p className="nv-goal-why">«{d.why}»</p>}
       <p className="nav-small">
-        {d.reached ? t.reached : d.stages.length ? t.overall(rangeWords(d.etaFrom, d.etaTo)) : t.noStages}
+        {d.reached
+          ? t.reached
+          : d.stages.length
+            ? t.overall(rangeWords(d.etaFrom, d.etaTo))
+            : t.noStages}
       </p>
       {!!d.stages.length && (
         <ol className="nav-timeline">

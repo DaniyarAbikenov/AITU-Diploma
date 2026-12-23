@@ -17,8 +17,28 @@ const dream = {
   etaFrom: "2028-06",
   etaTo: "2028-12",
   stages: [
-    { goalId: "10", stage: 1, name: "Подушка", target: 300000, saved: 300000, deadline: "2027-12", reached: true, etaFrom: "2026-12", etaTo: "2026-12" },
-    { goalId: "11", stage: 2, name: "Мелкие долги", target: 600000, saved: 0, deadline: "2028-12", reached: false, etaFrom: "2028-06", etaTo: "2028-12" },
+    {
+      goalId: "10",
+      stage: 1,
+      name: "Подушка",
+      target: 300000,
+      saved: 300000,
+      deadline: "2027-12",
+      reached: true,
+      etaFrom: "2026-12",
+      etaTo: "2026-12",
+    },
+    {
+      goalId: "11",
+      stage: 2,
+      name: "Мелкие долги",
+      target: 600000,
+      saved: 0,
+      deadline: "2028-12",
+      reached: false,
+      etaFrom: "2028-06",
+      etaTo: "2028-12",
+    },
   ],
 };
 

@@ -10,9 +10,33 @@ afterEach(() => {
 });
 
 const rows = [
-  { item: "Молоко 2,5%", unit: "л", official: 500, officialAsOf: "2026-11-01", people: 520, peopleCount: 4, mine: 540 },
-  { item: "Яйца", unit: "10 шт", official: null, officialAsOf: null, people: null, peopleCount: 2, mine: null },
-  { item: "Рис", unit: "кг", official: 900, officialAsOf: "2026-11-01", people: null, peopleCount: 0, mine: null },
+  {
+    item: "Молоко 2,5%",
+    unit: "л",
+    official: 500,
+    officialAsOf: "2026-11-01",
+    people: 520,
+    peopleCount: 4,
+    mine: 540,
+  },
+  {
+    item: "Яйца",
+    unit: "10 шт",
+    official: null,
+    officialAsOf: null,
+    people: null,
+    peopleCount: 2,
+    mine: null,
+  },
+  {
+    item: "Рис",
+    unit: "кг",
+    official: 900,
+    officialAsOf: "2026-11-01",
+    people: null,
+    peopleCount: 0,
+    mine: null,
+  },
 ];
 
 it("shows official, people's and own prices; a figure from too few people is a word, no store is asked", async () => {
