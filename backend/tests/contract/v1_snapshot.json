@@ -7,6 +7,8 @@
   "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /challenge": "200 ChallengeOut",
   "DELETE /daily-needs/{need_id}": "200 Ok",
+  "DELETE /dreams/{dream_id}": "200 Ok",
+  "DELETE /dreams/{dream_id}/stages/{goal_id}": "200 DreamOut",
   "DELETE /goals/{goal_id}": "200 Ok",
   "DELETE /goals/{goal_id}/contributions/{contribution_id}": "200 GoalOut",
   "DELETE /imports/links/{link_id}": "200 Ok",
@@ -21,6 +23,7 @@
   "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "DELETE /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
+  "DELETE /prices": "200 PricesOut",
   "DELETE /push/subscriptions": "200 Ok",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
@@ -62,6 +65,7 @@
   "GET /challenge": "200 ChallengeOut",
   "GET /coverage": "200 CoverageOut",
   "GET /dashboard/summary": "200 DashboardSummaryOut",
+  "GET /dreams": "200 [DreamOut]",
   "GET /explain": "200 any",
   "GET /explain/{number_id}": "200 ExplainOut",
   "GET /features": "200 FeaturesOut",
@@ -99,6 +103,7 @@
   "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
   "GET /path": "200 PathOut",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
+  "GET /prices": "200 PricesOut",
   "GET /profile/basis": "200 PlanBasisOut",
   "GET /push/key": "200 PushKeyOut",
   "GET /radar": "200 any",
@@ -132,11 +137,13 @@
   "PATCH /admin/users/{user_id}": "200 StaffUserOut",
   "PATCH /assets/{asset_id}": "200 AssetOut",
   "PATCH /categories/{category_id}": "200 CategoryOut",
+  "PATCH /dreams/{dream_id}": "200 DreamOut",
   "PATCH /goals/{goal_id}": "200 GoalOut",
   "PATCH /imports/links/{link_id}": "200 StatementLinkOut",
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 InsightSettingsOut",
   "PATCH /me": "200 UserOut",
+  "PATCH /me/telegram": "200 TelegramStatusOut",
   "PATCH /obligations/{ob_id}": "200 ObligationOut",
   "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "PATCH /path/settings": "200 PathOut",
@@ -173,6 +180,8 @@
   "POST /challenge": "200 ChallengeOut",
   "POST /client-errors": "204 any",
   "POST /daily-needs": "201 Ok",
+  "POST /dreams": "201 DreamOut",
+  "POST /dreams/{dream_id}/stages": "201 DreamOut",
   "POST /goals": "201 Ok",
   "POST /goals/{goal_id}/contributions": "201 GoalOut",
   "POST /imports": "201 ImportReportOut",
@@ -238,6 +247,7 @@
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
+  "PUT /prices": "200 PricesOut",
   "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut",
   "PUT /savings-start/hide": "200 Ok",
   "PUT /savings-start/merge": "200 Ok",
@@ -529,6 +539,7 @@
    "title": "string"
   },
   "CertificateDoneOut": {
+   "closed": "integer?",
    "created": "integer",
    "updated": "integer"
   },
@@ -543,7 +554,8 @@
   "CertificateOut": {
    "contracts": "[CertificateContractOut]",
    "issuedOn": "string",
-   "loans": "[CertificateLoanOut]"
+   "loans": "[CertificateLoanOut]",
+   "missing": "[CertificateLoanOut]?"
   },
   "ChallengeChoiceOut": {
    "category": "string",
@@ -636,6 +648,26 @@
    "label": "string",
    "scenario": "string",
    "status": "enum(ok,risk,warn)"
+  },
+  "DreamOut": {
+   "etaFrom": "null | string",
+   "etaTo": "null | string",
+   "id": "string",
+   "name": "string",
+   "reached": "boolean",
+   "stages": "[DreamStageOut]",
+   "why": "null | string?"
+  },
+  "DreamStageOut": {
+   "deadline": "string",
+   "etaFrom": "null | string",
+   "etaTo": "null | string",
+   "goalId": "string",
+   "name": "string",
+   "reached": "boolean",
+   "saved": "integer | number",
+   "stage": "integer",
+   "target": "integer | number"
   },
   "Driver": {
    "delta": "integer | number",
@@ -934,6 +966,7 @@
    "goalProposal": "GoalProposalOut | null?",
    "hinted": "integer?",
    "id": "string",
+   "loanQuestions": "[LoanQuestionOut]?",
    "needsReview": "integer",
    "notes": "[string]?",
    "parsed": "integer",
@@ -1061,6 +1094,12 @@
    "date": "string",
    "overdue": "boolean?"
   },
+  "LoanOptionOut": {
+   "debtLeft": "integer | null | number?",
+   "id": "string",
+   "name": "string",
+   "payment": "integer | number"
+  },
   "LoanOut": {
    "certificateOn": "null | string?",
    "closesAt": "null | string?",
@@ -1110,6 +1149,13 @@
    "paid": "integer | number",
    "paymentAfter": "integer | number",
    "paymentBefore": "integer | number"
+  },
+  "LoanQuestionOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "loans": "[LoanOptionOut]",
+   "merchant": "string",
+   "transactionId": "string"
   },
   "LoanScheduleRow": {
    "date": "string",
@@ -1326,7 +1372,8 @@
    "free": "null | number",
    "hasTargets": "boolean",
    "items": "[SplitItemOut]",
-   "missing": "[enum(accounts,income,needs)]"
+   "missing": "[enum(accounts,income,needs)]",
+   "strategy": "enum(max,normal,save) | null?"
   },
   "MoneyPlanWeekOut": {
    "amount": "number",
@@ -1650,6 +1697,20 @@
    "settlements": "[SettlementOut]?",
    "status": "enum(cancelled,paid,partial,planned)"
   },
+  "PriceRowOut": {
+   "item": "string",
+   "mine": "null | number",
+   "official": "null | number",
+   "officialAsOf": "null | string?",
+   "people": "null | number",
+   "peopleCount": "integer",
+   "unit": "string"
+  },
+  "PricesOut": {
+   "city": "string",
+   "minPeople": "integer",
+   "rows": "[PriceRowOut]"
+  },
   "PushKeyOut": {
    "key": "null | string?"
   },
@@ -1915,6 +1976,8 @@
    "daily": "null | number",
    "goal": "SpendPresetGoalOut | null",
    "id": "enum(max,normal,save)",
+   "setAside": "null | number?",
+   "setAsideItems": "[SplitItemOut]?",
    "source": "enum(history,limit,none,stated)"
   },
   "SpendStrategiesOut": {
@@ -2055,9 +2118,12 @@
    "url": "string"
   },
   "TelegramStatusOut": {
+   "alertsOn": "boolean?",
    "configured": "boolean",
+   "digestOn": "boolean?",
    "linked": "boolean",
-   "linkedAt": "null | string?"
+   "linkedAt": "null | string?",
+   "weeklyOn": "boolean?"
   },
   "TopCategory": {
    "amount": "integer | number",

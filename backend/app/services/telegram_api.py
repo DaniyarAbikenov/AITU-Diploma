@@ -47,6 +47,18 @@ class TelegramClient:
             params["reply_markup"] = {"inline_keyboard": buttons}
         return (await self.call("sendMessage", **params)).get("message_id")
 
+    async def send_document(self, chat_id: int, name: str, data: bytes, caption: str = "") -> None:
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as c:
+                r = await c.post(f"{API}/bot{settings.telegram_token}/sendDocument", data={"chat_id": str(chat_id), "caption": caption},
+                                 files={"document": (name, data, "application/pdf")})
+        except httpx.HTTPError as e:
+            raise TelegramError(f"sendDocument: {type(e).__name__}") from None
+        if r.status_code == 403:
+            raise Blocked("sendDocument")
+        if r.status_code != 200:
+            raise TelegramError(f"sendDocument: {r.status_code}")
+
     async def edit(self, chat_id: int, message_id: int, text: str, buttons: list[list[dict]] | None = None) -> None:
         await self.call("editMessageText", chat_id=chat_id, message_id=message_id, text=text, disable_web_page_preview=True,
                         reply_markup={"inline_keyboard": buttons or []})

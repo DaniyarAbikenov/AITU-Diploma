@@ -387,3 +387,55 @@
 .navigator .nv-dates li.overdue small {
   color: var(--nv-risk-ink);
 }
+
+/* dreams: a wish with stages and a timeline of dates (features/dream) */
+.navigator .nav-dream {
+  padding: 16px 0;
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nav-timeline {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--nv-line);
+  display: grid;
+  gap: 10px;
+}
+.navigator .nav-timeline li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+
+/* a select option with a second, muted line (features/prices) */
+.navigator .nav-opt {
+  display: grid;
+  gap: 1px;
+}
+.navigator .nav-opt small {
+  color: var(--nv-muted);
+  font-size: 12px;
+}
+
+/* prices of the city: official, from people, own (features/prices) */
+.navigator .nav-prices {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+.navigator .nav-prices th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nv-muted);
+  padding: 0 12px 8px 0;
+}
+.navigator .nav-prices td {
+  padding: 12px 12px 12px 0;
+  border-top: 1px solid var(--nv-line);
+  vertical-align: top;
+}
+.navigator .nav-prices small {
+  color: var(--nv-muted);
+}

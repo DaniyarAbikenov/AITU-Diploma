@@ -61,6 +61,8 @@ class Preset:
     daily_minor: int | None  # everyday spending per day, tenge minor units, whole tenge
     source: str  # limit | history | stated | none
     capped: bool = False  # the history pace was higher than the next pace up allows
+    set_aside_minor: int | None = None  # «Предлагаем отложить» if the person spends at this pace (None: not computed)
+    set_aside_items: list = field(default_factory=list)
     goal: GoalShift | None = None
 
 
@@ -227,6 +229,11 @@ def compute(s: Snapshot) -> Strategies | None:
                               capped=raw is not None and raw > above))
     out = Strategies(st.days, st.until, covered, covered < enough, needs, sum(reserve.values()),
                      st.safe_daily_minor, window, enough, list(reversed(presets)))
+    base = money_plan.set_aside(s)
+    for p in out.presets:  # the plan of the month under each pace: the same suggestion, spending at the pace
+        if p.daily_minor is not None and base["amountMinor"] is not None:
+            a = money_plan.set_aside(s, p.daily_minor)
+            p.set_aside_minor, p.set_aside_items = a["amountMinor"], a["items"]
     if (g := _main_goal(s)) is not None:
         for p in out.presets:
             if p.daily_minor is not None:

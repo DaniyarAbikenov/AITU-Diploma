@@ -22,7 +22,7 @@ SCHEMAS = SPEC["components"]["schemas"]
 # not part of v2: auth stays in v1 (ADR-0005); «Откуда это число» is new in v1 and gets its v2 place with the number
 # registry (research/number-cards-design.md)
 STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
-               "GET /me/telegram", "POST /me/telegram/link", "DELETE /me/telegram",  # the Telegram bot: a channel, not data
+               "GET /me/telegram", "POST /me/telegram/link", "DELETE /me/telegram", "PATCH /me/telegram",  # the Telegram bot: a channel, not data
                "POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/password",
                "GET /auth/session", "POST /auth/cookie", "POST /auth/back",
                "POST /me/delete-account", "GET /auth/sessions", "POST /auth/sessions/others", "POST /auth/sessions/all",
@@ -42,7 +42,10 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "POST /subcategories/survey/{category}/skip", "PUT /merchant-subs", "PUT /transactions/{tx_id}/sub",
                "GET /categories/{category}/breakdown", "POST /categories/{category}/not-this",
                "GET /assistant", "POST /assistant/ask",  # the assistant's chips: v1 only
-               "GET /challenge", "POST /challenge", "DELETE /challenge",  # the weekly challenge: v1 only
+               "GET /challenge", "POST /challenge", "DELETE /challenge",
+               "GET /prices", "PUT /prices", "DELETE /prices",  # prices from people: v1 only
+               "GET /dreams", "POST /dreams", "PATCH /dreams/{dream_id}", "DELETE /dreams/{dream_id}",  # dreams: v1 only
+               "POST /dreams/{dream_id}/stages", "DELETE /dreams/{dream_id}/stages/{goal_id}",  # the weekly challenge: v1 only
                "GET /stories/month", "GET /stories/banner", "POST /stories/month/seen",  # the month story: v1 only
                "GET /push/key", "POST /push/subscriptions", "DELETE /push/subscriptions",
                "POST /loans/{ob_id}/prepay",  # «что если погасить досрочно» in the loan window: v1 only

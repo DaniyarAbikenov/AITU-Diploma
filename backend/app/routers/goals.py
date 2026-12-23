@@ -6,7 +6,8 @@ from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
 from app.models import User
-from app.schemas import GoalContributionIn, GoalIn, GoalOut, GoalPatch, Ok
+from app.schemas import DreamIn, DreamOut, DreamPatch, DreamStageIn, GoalContributionIn, GoalIn, GoalOut, GoalPatch, Ok
+from app.services import dreams as dream_svc
 from app.services import goal_edit
 
 router = APIRouter(tags=["planning"])
@@ -52,3 +53,39 @@ def delete_contribution(request: Request, goal_id: PathId, contribution_id: Path
                         db: Session = Depends(get_db)):
     """Take the money out of the goal. A transfer behind it stays among the operations."""
     return goal_edit.delete_contribution(db, u, own_reader(request, u), goal_id, contribution_id)
+
+
+@router.get("/dreams", response_model=list[DreamOut])
+def dreams(request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The person's dreams with the stages in order and when each is reached at the present pace, as a range."""
+    return dream_svc.list_dreams(db, u, own_reader(request, u))
+
+
+@router.post("/dreams", response_model=DreamOut, status_code=201)
+def add_dream(body: DreamIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return dream_svc.add(db, u, body)
+
+
+@router.patch("/dreams/{dream_id}", response_model=DreamOut)
+def update_dream(request: Request, dream_id: PathId, body: DreamPatch, u: User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    return dream_svc.update(db, u, own_reader(request, u), dream_id, body)
+
+
+@router.delete("/dreams/{dream_id}", response_model=Ok)
+def delete_dream(dream_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Deletes the wish only: its stages stay as goals."""
+    return dream_svc.remove(db, u, dream_id)
+
+
+@router.post("/dreams/{dream_id}/stages", response_model=DreamOut, status_code=201)
+def add_stage(request: Request, dream_id: PathId, body: DreamStageIn, u: User = Depends(current_user),
+              db: Session = Depends(get_db)):
+    """Makes a goal the next stage of the dream."""
+    return dream_svc.attach(db, u, own_reader(request, u), dream_id, body.goalId)
+
+
+@router.delete("/dreams/{dream_id}/stages/{goal_id}", response_model=DreamOut)
+def remove_stage(request: Request, dream_id: PathId, goal_id: PathId, u: User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    return dream_svc.detach(db, u, own_reader(request, u), dream_id, goal_id)

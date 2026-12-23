@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send, Unlink } from "lucide-react";
 import { api } from "@/shared/api/client";
+import type { TelegramTopics } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
@@ -33,6 +34,10 @@ export function TelegramPanel() {
     },
   });
   const unlink = useMutation({ mutationFn: api.unlinkTelegram, onSuccess: refresh });
+  const topics = useMutation({
+    mutationFn: (t: TelegramTopics) => api.setTelegramTopics(t),
+    onSuccess: (st) => qc.setQueryData(["telegram"], st),
+  });
   const linked = status.data?.linked ?? false;
   useEffect(() => {
     if (linked) setOpen(null);
@@ -47,18 +52,41 @@ export function TelegramPanel() {
     <Panel title={t.telegramTitle}>
       <p className="nav-small">{t.telegramText}</p>
       {linked ? (
-        <div className="nav-actions">
-          {status.data.linkedAt && (
-            <span className="nav-pill ok">{t.telegramLinked(day(status.data.linkedAt))}</span>
-          )}
-          <button
-            className="nav-secondary"
-            disabled={unlink.isPending}
-            onClick={async () => (await confirmed(t.telegramUnlinkConfirm)) && unlink.mutate()}
-          >
-            <Unlink size={16} aria-hidden="true" /> {t.telegramUnlink}
-          </button>
-        </div>
+        <>
+          <div className="nav-small" role="group" aria-label={t.telegramTopicsTitle}>
+            <strong>{t.telegramTopicsTitle}</strong>
+            {(
+              [
+                ["digestOn", t.telegramDigest],
+                ["alertsOn", t.telegramAlerts],
+                ["weeklyOn", t.telegramWeekly],
+              ] as const
+            ).map(([key, label]) => (
+              <label className="nav-checkbox" key={key}>
+                <input
+                  type="checkbox"
+                  checked={status.data?.[key] ?? true}
+                  disabled={topics.isPending}
+                  onChange={(e) => topics.mutate({ [key]: e.target.checked })}
+                />{" "}
+                {label}
+              </label>
+            ))}
+            <p className="nav-small">{t.telegramQuiet}</p>
+          </div>
+          <div className="nav-actions">
+            {status.data.linkedAt && (
+              <span className="nav-pill ok">{t.telegramLinked(day(status.data.linkedAt))}</span>
+            )}
+            <button
+              className="nav-secondary"
+              disabled={unlink.isPending}
+              onClick={async () => (await confirmed(t.telegramUnlinkConfirm)) && unlink.mutate()}
+            >
+              <Unlink size={16} aria-hidden="true" /> {t.telegramUnlink}
+            </button>
+          </div>
+        </>
       ) : (
         <div className="nav-actions">
           <button className="nav-primary" disabled={link.isPending} onClick={() => link.mutate()}>
@@ -72,7 +100,7 @@ export function TelegramPanel() {
         </div>
       )}
       {waiting && !linked && <p className="nav-small">{t.telegramWaiting}</p>}
-      <FormError error={link.error || unlink.error} />
+      <FormError error={link.error || unlink.error || topics.error} />
     </Panel>
   );
 }

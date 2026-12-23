@@ -43,6 +43,7 @@ from app.routers import (
     operations,
     path,
     planned,
+    prices,
     rules,
     savings_masks,
     shared,
@@ -62,6 +63,8 @@ from app.services import (
     nbk,
     price_stats,
     push,
+    telegram_api,
+    telegram_push,
 )
 from app.startup import prepare_database
 
@@ -163,6 +166,15 @@ async def _mail_loop() -> None:
         await asyncio.sleep(20)
 
 
+async def _telegram_loop() -> None:
+    while True:
+        try:
+            await telegram_push.run_once()
+        except Exception:
+            log.exception("telegram digest failed")
+        await asyncio.sleep(600)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     logs.configure(settings.production)
@@ -174,7 +186,8 @@ async def lifespan(_: FastAPI):
     log.info("started: production=%s leader=%s", settings.production, leader)
     tasks = [asyncio.create_task(loop()) for enabled, loop in
              ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
-              (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop)) if enabled and leader]
+              (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop),
+             (telegram_api.configured(), _telegram_loop)) if enabled and leader]
     yield
     for task in tasks:
         task.cancel()
@@ -195,7 +208,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router, features.router, merchant_defaults.router, telegram.router):
+for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, savings_start_router.router, stories.router, features.router, merchant_defaults.router, telegram.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

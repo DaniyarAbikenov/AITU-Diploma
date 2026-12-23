@@ -26,13 +26,15 @@ export function CertificateReview({
   onSaved,
 }: {
   certificate: Certificate;
-  onSaved: (done: { updated: number; created: number }) => void;
+  onSaved: (done: { updated: number; created: number; closed?: number }) => void;
 }) {
   const [choices, setChoices] = useState<Choice[]>(() => firstChoices(certificate));
+  // loans that are no longer in the certificate: closed only when the person says so
+  const [closed, setClosed] = useState<Set<string>>(new Set());
   const set = (i: number, p: Partial<Choice>) =>
     setChoices((list) => list.map((c, n) => (n === i ? { ...c, ...p } : c)));
   const save = useWrite(
-    (items: CertificateItem[]) => api.applyCertificate(certificate.issuedOn, items),
+    (items: CertificateItem[]) => api.applyCertificate(certificate.issuedOn, items, [...closed]),
     onSaved,
   );
   const { items, problem } = certificateItems(certificate, choices);
@@ -49,12 +51,57 @@ export function CertificateReview({
           onChange={(p) => set(i, p)}
         />
       ))}
+      {!!certificate.missing?.length && (
+        <div
+          className="nav-contract"
+          role="group"
+          aria-label={t.missingTitle(certificate.missing.length)}
+        >
+          <strong>{t.missingTitle(certificate.missing.length)}</strong>
+          <p className="nav-small">{t.missingHint}</p>
+          {certificate.missing.map((l) => {
+            const on = closed.has(l.id);
+            return (
+              <div className="nav-live-row" key={l.id}>
+                <span>{t.missingRow(l.name, l.debtLeft == null ? null : money(l.debtLeft))}</span>
+                <span className="nav-terms">
+                  <button
+                    type="button"
+                    className={on ? "active" : undefined}
+                    aria-pressed={on}
+                    disabled={save.isPending}
+                    onClick={() => setClosed((s) => new Set(s).add(l.id))}
+                  >
+                    {t.missingClosed}
+                  </button>
+                  <button
+                    type="button"
+                    className={!on ? "active" : undefined}
+                    aria-pressed={!on}
+                    disabled={save.isPending}
+                    onClick={() =>
+                      setClosed((s) => {
+                        const n = new Set(s);
+                        n.delete(l.id);
+                        return n;
+                      })
+                    }
+                  >
+                    {t.missingOpen}
+                  </button>
+                </span>
+              </div>
+            );
+          })}
+          <p className="nav-small">{t.missingNote}</p>
+        </div>
+      )}
       {problem && <p className="nav-warning">{t.problem[problem]}</p>}
       <div className="nav-actions">
         <button
           type="button"
           className="nav-primary"
-          disabled={save.isPending || !!problem || !items.length}
+          disabled={save.isPending || !!problem || (!items.length && !closed.size)}
           onClick={() => save.mutate(items)}
         >
           {t.save}

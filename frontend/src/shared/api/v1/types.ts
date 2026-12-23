@@ -1262,6 +1262,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dreams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dreams
+         * @description The person's dreams with the stages in order and when each is reached at the present pace, as a range.
+         */
+        get: operations["dreams_api_v1_dreams_get"];
+        put?: never;
+        /** Add Dream */
+        post: operations["add_dream_api_v1_dreams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dreams/{dream_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Dream
+         * @description Deletes the wish only: its stages stay as goals.
+         */
+        delete: operations["delete_dream_api_v1_dreams__dream_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Dream */
+        patch: operations["update_dream_api_v1_dreams__dream_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/dreams/{dream_id}/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Stage
+         * @description Makes a goal the next stage of the dream.
+         */
+        post: operations["add_stage_api_v1_dreams__dream_id__stages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dreams/{dream_id}/stages/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Stage */
+        delete: operations["remove_stage_api_v1_dreams__dream_id__stages__goal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/explain": {
         parameters: {
             query?: never;
@@ -2085,7 +2164,11 @@ export interface paths {
         delete: operations["telegram_unlink_api_v1_me_telegram_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Telegram Topics
+         * @description The person's switches of what the bot may say on its own.
+         */
+        patch: operations["telegram_topics_api_v1_me_telegram_patch"];
         trace?: never;
     };
     "/api/v1/me/telegram/link": {
@@ -2732,6 +2815,31 @@ export interface paths {
          */
         post: operations["settle_api_v1_planned_payments__pid__settle_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prices
+         * @description Per item: the official price, the median of several people (null while there are too few) and the person's own.
+         */
+        get: operations["prices_api_v1_prices_get"];
+        /**
+         * Put Price
+         * @description The price the person saw in the city; no store is asked or kept. Replaces their earlier entry for the item.
+         */
+        put: operations["put_price_api_v1_prices_put"];
+        post?: never;
+        /** Delete Price */
+        delete: operations["delete_price_api_v1_prices_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4790,6 +4898,11 @@ export interface components {
         };
         /** CertificateDoneOut */
         CertificateDoneOut: {
+            /**
+             * Closed
+             * @default 0
+             */
+            closed?: number;
             /** Created */
             created: number;
             /** Updated */
@@ -4797,10 +4910,18 @@ export interface components {
         };
         /** CertificateIn */
         CertificateIn: {
+            /**
+             * Closedloans
+             * @default []
+             */
+            closedLoans?: string[];
             /** Issuedon */
             issuedOn: string;
-            /** Items */
-            items: components["schemas"]["CertificateItemIn"][];
+            /**
+             * Items
+             * @default []
+             */
+            items?: components["schemas"]["CertificateItemIn"][];
         };
         /**
          * CertificateItemIn
@@ -4858,6 +4979,11 @@ export interface components {
             issuedOn: string;
             /** Loans */
             loans: components["schemas"]["CertificateLoanOut"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing?: components["schemas"]["CertificateLoanOut"][];
         };
         /** ChallengeChoiceOut */
         ChallengeChoiceOut: {
@@ -5130,6 +5256,75 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "warn" | "risk";
+        };
+        /** DreamIn */
+        DreamIn: {
+            /** Name */
+            name: string;
+            /** Why */
+            why?: string | null;
+        };
+        /**
+         * DreamOut
+         * @description The dream with its stages in order and the timeline: when each stage is reached at the present pace, as a range.
+         */
+        DreamOut: {
+            /**
+             * Etafrom
+             * @description When the last stage is reached at the pace; null while a stage has no pace or there is none.
+             */
+            etaFrom: string | null;
+            /** Etato */
+            etaTo: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Reached */
+            reached: boolean;
+            /** Stages */
+            stages: components["schemas"]["DreamStageOut"][];
+            /** Why */
+            why?: string | null;
+        };
+        /** DreamPatch */
+        DreamPatch: {
+            /** Name */
+            name?: string | null;
+            /** Why */
+            why?: string | null;
+        };
+        /** DreamStageIn */
+        DreamStageIn: {
+            /** Goalid */
+            goalId: string;
+        };
+        /** DreamStageOut */
+        DreamStageOut: {
+            /** Deadline */
+            deadline: string;
+            /**
+             * Etafrom
+             * @description Month the stage is reached at the pace of the goal (services/goals.outlook); null = no pace, no date.
+             */
+            etaFrom: string | null;
+            /**
+             * Etato
+             * @description The same if the pace falls by 30 %: the far end of the range; null = never at that pace.
+             */
+            etaTo: string | null;
+            /** Goalid */
+            goalId: string;
+            /** Name */
+            name: string;
+            /** Reached */
+            reached: boolean;
+            /** Saved */
+            saved: number;
+            /** Stage */
+            stage: number;
+            /** Target */
+            target: number;
         };
         /** Driver */
         Driver: {
@@ -5937,6 +6132,11 @@ export interface components {
             hinted?: number;
             /** Id */
             id: string;
+            /**
+             * Loanquestions
+             * @default []
+             */
+            loanQuestions?: components["schemas"]["LoanQuestionOut"][];
             /** Needsreview */
             needsReview: number;
             /**
@@ -6319,6 +6519,17 @@ export interface components {
              */
             overdue?: boolean;
         };
+        /** LoanOptionOut */
+        LoanOptionOut: {
+            /** Debtleft */
+            debtLeft?: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Payment */
+            payment: number;
+        };
         /**
          * LoanOut
          * @description A loan or an instalment (services/loans): every figure in tenge, computed by the server.
@@ -6460,6 +6671,22 @@ export interface components {
             paymentAfter: number;
             /** Paymentbefore */
             paymentBefore: number;
+        };
+        /**
+         * LoanQuestionOut
+         * @description A payment of this statement that fits several loans alike: the person says whose it is.
+         */
+        LoanQuestionOut: {
+            /** Amount */
+            amount: number;
+            /** Date */
+            date: string;
+            /** Loans */
+            loans: components["schemas"]["LoanOptionOut"][];
+            /** Merchant */
+            merchant: string;
+            /** Transactionid */
+            transactionId: string;
         };
         /**
          * LoanScheduleRow
@@ -7030,6 +7257,11 @@ export interface components {
             items: components["schemas"]["SplitItemOut"][];
             /** Missing */
             missing: ("accounts" | "needs" | "income")[];
+            /**
+             * Strategy
+             * @description The picked pace the suggestion is computed for; null = at the usual needs.
+             */
+            strategy?: ("save" | "normal" | "max") | null;
         };
         /** MoneyPlanWeekOut */
         MoneyPlanWeekOut: {
@@ -8057,6 +8289,53 @@ export interface components {
             /** Runwaymonths */
             runwayMonths?: number | null;
         };
+        /** PriceIn */
+        PriceIn: {
+            /** City */
+            city: string;
+            /** Item */
+            item: string;
+            /** Price */
+            price: number;
+        };
+        /** PriceRowOut */
+        PriceRowOut: {
+            /** Item */
+            item: string;
+            /**
+             * Mine
+             * @description The person's own entry; visible only to them
+             */
+            mine: number | null;
+            /**
+             * Official
+             * @description stat.gov.kz, tenge per unit; null = the bureau has no figure for the city
+             */
+            official: number | null;
+            /** Officialasof */
+            officialAsOf?: string | null;
+            /**
+             * People
+             * @description Median of several different people; null while fewer than `minPeople` gave a price
+             */
+            people: number | null;
+            /**
+             * Peoplecount
+             * @description How many different people gave a price (shown even when it is below the threshold)
+             */
+            peopleCount: number;
+            /** Unit */
+            unit: string;
+        };
+        /** PricesOut */
+        PricesOut: {
+            /** City */
+            city: string;
+            /** Minpeople */
+            minPeople: number;
+            /** Rows */
+            rows: components["schemas"]["PriceRowOut"][];
+        };
         /**
          * ProfilePatch
          * @description Only the fields sent are changed. Sending null for a plan field marks it as unknown again.
@@ -8837,6 +9116,13 @@ export interface components {
              */
             id: "save" | "normal" | "max";
             /**
+             * Setaside
+             * @description The month's suggestion to set aside if the person spends at this pace; null = not computed (needs, income or accounts missing).
+             */
+            setAside?: number | null;
+            /** Setasideitems */
+            setAsideItems?: components["schemas"]["SplitItemOut"][];
+            /**
              * Source
              * @description limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by.
              * @enum {string}
@@ -9239,12 +9525,36 @@ export interface components {
         };
         /** TelegramStatusOut */
         TelegramStatusOut: {
+            /**
+             * Alertson
+             * @default true
+             */
+            alertsOn?: boolean;
             /** Configured */
             configured: boolean;
+            /**
+             * Digeston
+             * @default true
+             */
+            digestOn?: boolean;
             /** Linked */
             linked: boolean;
             /** Linkedat */
             linkedAt?: string | null;
+            /**
+             * Weeklyon
+             * @default true
+             */
+            weeklyOn?: boolean;
+        };
+        /** TelegramTopicsIn */
+        TelegramTopicsIn: {
+            /** Alertson */
+            alertsOn?: boolean | null;
+            /** Digeston */
+            digestOn?: boolean | null;
+            /** Weeklyon */
+            weeklyOn?: boolean | null;
         };
         /** TopCategory */
         TopCategory: {
@@ -12492,6 +12802,219 @@ export interface operations {
             };
         };
     };
+    dreams_api_v1_dreams_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DreamOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_dream_api_v1_dreams_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DreamIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DreamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_dream_api_v1_dreams__dream_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                dream_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_dream_api_v1_dreams__dream_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                dream_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DreamPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DreamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_stage_api_v1_dreams__dream_id__stages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                dream_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DreamStageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DreamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_stage_api_v1_dreams__dream_id__stages__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                dream_id: number;
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DreamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     definitions_api_v1_explain_get: {
         parameters: {
             query?: never;
@@ -14297,6 +14820,42 @@ export interface operations {
             };
         };
     };
+    telegram_topics_api_v1_me_telegram_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramTopicsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     telegram_link_api_v1_me_telegram_link_post: {
         parameters: {
             query?: never;
@@ -15728,6 +16287,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlannedPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prices_api_v1_prices_get: {
+        parameters: {
+            query: {
+                city: string;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_price_api_v1_prices_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_api_v1_prices_delete: {
+        parameters: {
+            query: {
+                city: string;
+                item: string;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesOut"];
                 };
             };
             /** @description Validation Error */

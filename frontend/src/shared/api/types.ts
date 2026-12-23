@@ -41,6 +41,7 @@ export interface User {
 export type ProfilePatch = S["ProfilePatch"];
 export type TelegramStatus = S["TelegramStatusOut"];
 export type TelegramLink = S["TelegramLinkOut"];
+export type TelegramTopics = S["TelegramTopicsIn"];
 /** One place where the person is signed in; `current` is this browser. */
 export interface AuthSessionInfo {
   id: string;
@@ -229,7 +230,10 @@ export interface ImportReport {
   goalProposal?: GoalProposal | null;
   topupPayment?: TopupPayment | null;
   /** operations waiting for review that have a hint from other people */ hinted?: number;
+  /** payments of this statement that fit several loans alike: the person says whose each is */
+  loanQuestions?: LoanQuestion[];
 }
+export type LoanQuestion = S["LoanQuestionOut"];
 /** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
 export type GoalProposal = S["GoalProposalOut"];
 /** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */
@@ -284,6 +288,8 @@ export interface Certificate {
     debtLeft?: number | null;
     debtTypedOn?: string | null;
   }[];
+  /** loans an earlier certificate named that this one does not list: closed? the person says */
+  missing?: Certificate["loans"];
 }
 export interface CertificateItem {
   key: string;
@@ -941,6 +947,7 @@ export interface MoneyPlan {
     items: SplitItem[];
     days: number;
     hasTargets: boolean;
+    strategy?: "save" | "normal" | "max" | null;
   };
   /** The three spending paces on top of the limit (server: services/spend_strategy.py, SoT-015); null = no limit. */
   strategies: SpendStrategies | null;
@@ -1299,3 +1306,12 @@ export type SiteState = S["SiteStateOut"];
 
 /** A remembered answer «statements of this card go to this account» (chosen by hand in an import). */
 export type StatementLink = S["StatementLinkOut"];
+
+/** A dream: stages (goals) in order with the dates of each as a range (server: services/dreams.py). */
+export type Dream = S["DreamOut"];
+export type DreamIn = S["DreamIn"];
+
+/** Prices of a city: official, from people (several different), own (server: services/people_prices.py). */
+export type Prices = S["PricesOut"];
+export type PriceRow = S["PriceRowOut"];
+export type PriceIn = S["PriceIn"];

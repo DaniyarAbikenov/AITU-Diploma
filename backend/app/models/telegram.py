@@ -2,7 +2,7 @@
 wait for the person's answer in the chat. All three have `user_id`: they are exported and erased with the person's data."""
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -16,6 +16,10 @@ class TelegramLink(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
     chat_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # what the bot may send on its own (services/telegram_push.py); each topic is the person's switch in the profile
+    digest_on: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    alerts_on: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    weekly_on: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
 class TelegramCode(Base):
@@ -41,3 +45,14 @@ class TelegramPending(Base):
     suggested_account_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class TelegramSent(Base):
+    """What the bot has already said on its own, so it says it once: the id of a notification (services/notifications.py)
+    or `digest:<day>`. Rows sent at the same moment are one message. Old rows are dropped."""
+    __tablename__ = "telegram_sent"
+    __table_args__ = (UniqueConstraint("user_id", "key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String(120))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

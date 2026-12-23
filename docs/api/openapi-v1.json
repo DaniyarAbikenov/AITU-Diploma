@@ -2814,6 +2814,11 @@
    },
    "CertificateDoneOut": {
     "properties": {
+     "closed": {
+      "default": 0,
+      "title": "Closed",
+      "type": "integer"
+     },
      "created": {
       "title": "Created",
       "type": "integer"
@@ -2832,24 +2837,33 @@
    },
    "CertificateIn": {
     "properties": {
+     "closedLoans": {
+      "default": [],
+      "items": {
+       "maxLength": 1000,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Closedloans",
+      "type": "array"
+     },
      "issuedOn": {
       "maxLength": 1000,
       "title": "Issuedon",
       "type": "string"
      },
      "items": {
+      "default": [],
       "items": {
        "$ref": "#/components/schemas/CertificateItemIn"
       },
       "maxItems": 50,
-      "minItems": 1,
       "title": "Items",
       "type": "array"
      }
     },
     "required": [
-     "issuedOn",
-     "items"
+     "issuedOn"
     ],
     "title": "CertificateIn",
     "type": "object"
@@ -3056,6 +3070,14 @@
        "$ref": "#/components/schemas/CertificateLoanOut"
       },
       "title": "Loans",
+      "type": "array"
+     },
+     "missing": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CertificateLoanOut"
+      },
+      "title": "Missing",
       "type": "array"
      }
     },
@@ -3830,6 +3852,229 @@
      "status"
     ],
     "title": "Delta",
+    "type": "object"
+   },
+   "DreamIn": {
+    "properties": {
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "maxLength": 140,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "DreamIn",
+    "type": "object"
+   },
+   "DreamOut": {
+    "description": "The dream with its stages in order and the timeline: when each stage is reached at the present pace, as a range.",
+    "properties": {
+     "etaFrom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the last stage is reached at the pace; null while a stage has no pace or there is none.",
+      "title": "Etafrom"
+     },
+     "etaTo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Etato"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reached": {
+      "title": "Reached",
+      "type": "boolean"
+     },
+     "stages": {
+      "items": {
+       "$ref": "#/components/schemas/DreamStageOut"
+      },
+      "title": "Stages",
+      "type": "array"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "stages",
+     "etaFrom",
+     "etaTo",
+     "reached"
+    ],
+    "title": "DreamOut",
+    "type": "object"
+   },
+   "DreamPatch": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "maxLength": 140,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "title": "DreamPatch",
+    "type": "object"
+   },
+   "DreamStageIn": {
+    "properties": {
+     "goalId": {
+      "maxLength": 20,
+      "title": "Goalid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "goalId"
+    ],
+    "title": "DreamStageIn",
+    "type": "object"
+   },
+   "DreamStageOut": {
+    "properties": {
+     "deadline": {
+      "title": "Deadline",
+      "type": "string"
+     },
+     "etaFrom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Month the stage is reached at the pace of the goal (services/goals.outlook); null = no pace, no date.",
+      "title": "Etafrom"
+     },
+     "etaTo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The same if the pace falls by 30 %: the far end of the range; null = never at that pace.",
+      "title": "Etato"
+     },
+     "goalId": {
+      "title": "Goalid",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reached": {
+      "title": "Reached",
+      "type": "boolean"
+     },
+     "saved": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Saved"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "integer"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Target"
+     }
+    },
+    "required": [
+     "goalId",
+     "stage",
+     "name",
+     "target",
+     "saved",
+     "deadline",
+     "reached",
+     "etaFrom",
+     "etaTo"
+    ],
+    "title": "DreamStageOut",
     "type": "object"
    },
    "Driver": {
@@ -6439,6 +6684,14 @@
       "title": "Id",
       "type": "string"
      },
+     "loanQuestions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/LoanQuestionOut"
+      },
+      "title": "Loanquestions",
+      "type": "array"
+     },
      "needsReview": {
       "title": "Needsreview",
       "type": "integer"
@@ -7610,6 +7863,50 @@
     "title": "LoanNext",
     "type": "object"
    },
+   "LoanOptionOut": {
+    "properties": {
+     "debtLeft": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Debtleft"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "payment": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Payment"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "payment"
+    ],
+    "title": "LoanOptionOut",
+    "type": "object"
+   },
    "LoanOut": {
     "description": "A loan or an instalment (services/loans): every figure in tenge, computed by the server.",
     "properties": {
@@ -8124,6 +8421,50 @@
      "interestSaved"
     ],
     "title": "LoanPrepayOut",
+    "type": "object"
+   },
+   "LoanQuestionOut": {
+    "description": "A payment of this statement that fits several loans alike: the person says whose it is.",
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Amount"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "loans": {
+      "items": {
+       "$ref": "#/components/schemas/LoanOptionOut"
+      },
+      "title": "Loans",
+      "type": "array"
+     },
+     "merchant": {
+      "title": "Merchant",
+      "type": "string"
+     },
+     "transactionId": {
+      "title": "Transactionid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "transactionId",
+     "date",
+     "merchant",
+     "amount",
+     "loans"
+    ],
+    "title": "LoanQuestionOut",
     "type": "object"
    },
    "LoanScheduleRow": {
@@ -9780,6 +10121,23 @@
       },
       "title": "Missing",
       "type": "array"
+     },
+     "strategy": {
+      "anyOf": [
+       {
+        "enum": [
+         "save",
+         "normal",
+         "max"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The picked pace the suggestion is computed for; null = at the usual needs.",
+      "title": "Strategy"
      }
     },
     "required": [
@@ -13185,6 +13543,135 @@
     "title": "PlannedPaymentPatch",
     "type": "object"
    },
+   "PriceIn": {
+    "properties": {
+     "city": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "City",
+      "type": "string"
+     },
+     "item": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Item",
+      "type": "string"
+     },
+     "price": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000000.0,
+      "title": "Price",
+      "type": "number"
+     }
+    },
+    "required": [
+     "city",
+     "item",
+     "price"
+    ],
+    "title": "PriceIn",
+    "type": "object"
+   },
+   "PriceRowOut": {
+    "properties": {
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "mine": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The person's own entry; visible only to them",
+      "title": "Mine"
+     },
+     "official": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "stat.gov.kz, tenge per unit; null = the bureau has no figure for the city",
+      "title": "Official"
+     },
+     "officialAsOf": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Officialasof"
+     },
+     "people": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Median of several different people; null while fewer than `minPeople` gave a price",
+      "title": "People"
+     },
+     "peopleCount": {
+      "description": "How many different people gave a price (shown even when it is below the threshold)",
+      "title": "Peoplecount",
+      "type": "integer"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item",
+     "unit",
+     "official",
+     "people",
+     "peopleCount",
+     "mine"
+    ],
+    "title": "PriceRowOut",
+    "type": "object"
+   },
+   "PricesOut": {
+    "properties": {
+     "city": {
+      "title": "City",
+      "type": "string"
+     },
+     "minPeople": {
+      "title": "Minpeople",
+      "type": "integer"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/PriceRowOut"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "city",
+     "minPeople",
+     "rows"
+    ],
+    "title": "PricesOut",
+    "type": "object"
+   },
    "ProfilePatch": {
     "description": "Only the fields sent are changed. Sending null for a plan field marks it as unknown again.",
     "properties": {
@@ -15499,6 +15986,25 @@
       "title": "Id",
       "type": "string"
      },
+     "setAside": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The month's suggestion to set aside if the person spends at this pace; null = not computed (needs, income or accounts missing).",
+      "title": "Setaside"
+     },
+     "setAsideItems": {
+      "items": {
+       "$ref": "#/components/schemas/SplitItemOut"
+      },
+      "title": "Setasideitems",
+      "type": "array"
+     },
      "source": {
       "description": "limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by.",
       "enum": [
@@ -16666,8 +17172,18 @@
    },
    "TelegramStatusOut": {
     "properties": {
+     "alertsOn": {
+      "default": true,
+      "title": "Alertson",
+      "type": "boolean"
+     },
      "configured": {
       "title": "Configured",
+      "type": "boolean"
+     },
+     "digestOn": {
+      "default": true,
+      "title": "Digeston",
       "type": "boolean"
      },
      "linked": {
@@ -16684,6 +17200,11 @@
        }
       ],
       "title": "Linkedat"
+     },
+     "weeklyOn": {
+      "default": true,
+      "title": "Weeklyon",
+      "type": "boolean"
      }
     },
     "required": [
@@ -16691,6 +17212,45 @@
      "linked"
     ],
     "title": "TelegramStatusOut",
+    "type": "object"
+   },
+   "TelegramTopicsIn": {
+    "properties": {
+     "alertsOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alertson"
+     },
+     "digestOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Digeston"
+     },
+     "weeklyOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weeklyon"
+     }
+    },
+    "title": "TelegramTopicsIn",
     "type": "object"
    },
    "TopCategory": {
@@ -23893,6 +24453,484 @@
     ]
    }
   },
+  "/api/v1/dreams": {
+   "get": {
+    "description": "The person's dreams with the stages in order and when each is reached at the present pace, as a range.",
+    "operationId": "dreams_api_v1_dreams_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DreamOut"
+         },
+         "title": "Response Dreams Api V1 Dreams Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dreams",
+    "tags": [
+     "planning"
+    ]
+   },
+   "post": {
+    "operationId": "add_dream_api_v1_dreams_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DreamIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DreamOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Dream",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/dreams/{dream_id}": {
+   "delete": {
+    "description": "Deletes the wish only: its stages stay as goals.",
+    "operationId": "delete_dream_api_v1_dreams__dream_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dream_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Dream Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Dream",
+    "tags": [
+     "planning"
+    ]
+   },
+   "patch": {
+    "operationId": "update_dream_api_v1_dreams__dream_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dream_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Dream Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DreamPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DreamOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Dream",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/dreams/{dream_id}/stages": {
+   "post": {
+    "description": "Makes a goal the next stage of the dream.",
+    "operationId": "add_stage_api_v1_dreams__dream_id__stages_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dream_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Dream Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DreamStageIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DreamOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Stage",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/dreams/{dream_id}/stages/{goal_id}": {
+   "delete": {
+    "operationId": "remove_stage_api_v1_dreams__dream_id__stages__goal_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dream_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Dream Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "goal_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Goal Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DreamOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Stage",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
   "/api/v1/explain": {
    "get": {
     "description": "The registry: every number the interface can explain, with no user data.",
@@ -27849,6 +28887,80 @@
     "tags": [
      "telegram"
     ]
+   },
+   "patch": {
+    "description": "The person's switches of what the bot may say on its own.",
+    "operationId": "telegram_topics_api_v1_me_telegram_patch",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TelegramTopicsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelegramStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Topics",
+    "tags": [
+     "telegram"
+    ]
    }
   },
   "/api/v1/me/telegram/link": {
@@ -31120,6 +32232,242 @@
     "summary": "Settle",
     "tags": [
      "planning"
+    ]
+   }
+  },
+  "/api/v1/prices": {
+   "delete": {
+    "operationId": "delete_price_api_v1_prices_delete",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "city",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "minLength": 1,
+       "title": "City",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "item",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "minLength": 1,
+       "title": "Item",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Price",
+    "tags": [
+     "macro"
+    ]
+   },
+   "get": {
+    "description": "Per item: the official price, the median of several people (null while there are too few) and the person's own.",
+    "operationId": "prices_api_v1_prices_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "city",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "minLength": 1,
+       "title": "City",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Prices",
+    "tags": [
+     "macro"
+    ]
+   },
+   "put": {
+    "description": "The price the person saw in the city; no store is asked or kept. Replaces their earlier entry for the item.",
+    "operationId": "put_price_api_v1_prices_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PriceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Price",
+    "tags": [
+     "macro"
     ]
    }
   },

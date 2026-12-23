@@ -1,18 +1,18 @@
-"""The assistant's chips: the code counts and words the answer; a small local model may only retell it. No API of a
-model provider is ever called (the data does not leave the server). The model's text is taken only when every number in
-it stands in the answer the code wrote; otherwise that answer is shown as is.
+"""The assistant's chips: the code counts and words the answer; a model may only retell it. The model's text is taken only
+when every number in it stands in the answer the code wrote; otherwise that answer is shown as is.
 
-The model runs in Ollama (OLLAMA_URL, OLLAMA_MODEL); the admin turns it off with the variable `assistant.llm`."""
+The model comes from services/llm (a local Ollama by default; an external provider only when the environment names one:
+then one finished sentence with numbers leaves the server, never a statement). The admin turns it off with the variable
+`assistant.llm`."""
 import logging
 import re
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import SystemVariable
-from app.services import sysvars
+from app.services import llm, sysvars
 
 log = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ def day(value) -> str:
 
 
 def enabled(db: Session) -> bool:
-    return bool(settings.ollama_url) and bool(sysvars.get(db, SWITCH, 1))
+    return llm.configured() is not None and bool(sysvars.get(db, SWITCH, 1))
 
 
 def ensure_variables(db: Session) -> None:
@@ -54,12 +54,13 @@ def faithful(answer: str, template: str) -> bool:
 
 
 def _ask_model(question: str, template: str) -> str:
-    r = httpx.post(f"{settings.ollama_url.rstrip('/')}/api/chat", timeout=httpx.Timeout(20, connect=1), json={
-        "model": settings.ollama_model, "stream": False, "think": False, "options": {"temperature": 0.2},
-        "messages": [{"role": "system", "content": PROMPT},
-                     {"role": "user", "content": f"Вопрос: {question}\nОтвет с цифрами: {template}"}]})
-    r.raise_for_status()
-    return str(r.json()["message"]["content"]).strip()
+    provider = llm.configured()
+    if provider is None:
+        raise llm.LLMError("no provider")
+    got = provider.complete(PROMPT, f"Вопрос: {question}\nОтвет с цифрами: {template}",
+                            llm.Limits(settings.llm_max_tokens, settings.llm_timeout))
+    log.info("llm %s: %d in, %d out tokens", provider.name, got.input_tokens, got.output_tokens)
+    return got.text
 
 
 def retell(db: Session, question: str, template: str) -> tuple[str, str]:
@@ -69,6 +70,6 @@ def retell(db: Session, question: str, template: str) -> tuple[str, str]:
             answer = _ask_model(question, template)
             if faithful(answer, template):
                 return answer, "model"
-        except (httpx.HTTPError, KeyError, ValueError):
-            log.warning("the local model did not answer: the template is shown")
+        except llm.LLMError:
+            log.warning("the model did not answer: the template is shown")
     return template, "template"

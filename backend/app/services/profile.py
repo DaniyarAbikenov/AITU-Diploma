@@ -26,6 +26,7 @@ from app.models import (
     CategoryPref,
     Challenge,
     DailyNeed,
+    Dream,
     EmailOutbox,
     ForecastRun,
     Goal,
@@ -46,6 +47,7 @@ from app.models import (
     ObligationLink,
     ObligationMatchRule,
     ObligationPaidMark,
+    PeoplePrice,
     PlannedPayment,
     PlannedSettlement,
     ProgressAward,
@@ -64,6 +66,7 @@ from app.models import (
     TelegramCode,
     TelegramLink,
     TelegramPending,
+    TelegramSent,
     Transaction,
     TransactionEdit,
     TransferRequest,
@@ -153,11 +156,11 @@ def erase(db: Session, u: User) -> None:
     merchant_hints.forget(db, u)  # before the votes are deleted below: the shared registry is rebuilt without them
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
-                  PlannedSettlement, Goal, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
+                  PlannedSettlement, Goal, Dream, PeoplePrice, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
-                  AssistantMessage, AssistantEvent, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink):
+                  AssistantMessage, AssistantEvent, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink, TelegramSent):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":

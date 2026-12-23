@@ -296,11 +296,11 @@ export const api = {
       body: form,
     });
   },
-  applyCertificate: (issuedOn: string, items: T.CertificateItem[]) =>
-    call<{ updated: number; created: number }>(
+  applyCertificate: (issuedOn: string, items: T.CertificateItem[], closedLoans: string[] = []) =>
+    call<{ updated: number; created: number; closed: number }>(
       "/loans/certificate",
-      () => ({ updated: 0, created: 0 }),
-      body("POST", { issuedOn, items }),
+      () => ({ updated: 0, created: 0, closed: 0 }),
+      body("POST", { issuedOn, items, closedLoans }),
     ),
   /** accountId: "auto" | "new" | an account id chosen in the preview. */
   importStatement: (bank: string, file?: File, accountId = "auto") => {
@@ -804,6 +804,24 @@ export const api = {
       () => m.updateGoal(id, patch),
       body("PATCH", patch),
     ),
+  prices: (city: string) =>
+    call<T.Prices>(`/prices${qs({ city })}`, () => ({ city, minPeople: 3, rows: [] })),
+  putPrice: (p: T.PriceIn) =>
+    call<T.Prices>("/prices", () => ({ city: p.city, minPeople: 3, rows: [] }), {
+      method: "PUT",
+      body: JSON.stringify(p),
+    }),
+  deletePrice: (city: string, item: string) =>
+    call<T.Prices>(`/prices${qs({ city, item })}`, () => ({ city, minPeople: 3, rows: [] }), {
+      method: "DELETE",
+    }),
+  dreams: () => call<T.Dream[]>("/dreams", () => []),
+  addDream: (d: T.DreamIn) => call<T.Dream>("/dreams", () => ({}) as T.Dream, body("POST", d)),
+  deleteDream: (id: string) => call(`/dreams/${id}`, () => ({ ok: true }), { method: "DELETE" }),
+  addDreamStage: (id: string, goalId: string) =>
+    call<T.Dream>(`/dreams/${id}/stages`, () => ({}) as T.Dream, body("POST", { goalId })),
+  removeDreamStage: (id: string, goalId: string) =>
+    call<T.Dream>(`/dreams/${id}/stages/${goalId}`, () => ({}) as T.Dream, { method: "DELETE" }),
   addContribution: (goalId: string, c: T.ContributionIn) =>
     call(`/goals/${goalId}/contributions`, () => m.addContribution(goalId, c), body("POST", c)),
   deleteContribution: (goalId: string, id: string) =>
@@ -857,6 +875,12 @@ export const api = {
       "/me/telegram/link",
       () => ({ url: "https://t.me/", expiresAt: new Date(Date.now() + 6e5).toISOString() }),
       { method: "POST" },
+    ),
+  setTelegramTopics: (topics: T.TelegramTopics) =>
+    call<T.TelegramStatus>(
+      "/me/telegram",
+      () => ({ configured: false, linked: false, linkedAt: null }),
+      body("PATCH", topics),
     ),
   unlinkTelegram: () => call("/me/telegram", () => ({ ok: true }), { method: "DELETE" }),
   exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
@@ -1015,6 +1039,7 @@ export const q = {
     queryFn: api.personalInflation,
   }),
   goals: queryOptions({ queryKey: ["goals"], queryFn: api.goals }),
+  dreams: queryOptions({ queryKey: ["dreams"], queryFn: api.dreams }),
   assets: queryOptions({ queryKey: ["assets"], queryFn: api.assets }),
   capital: queryOptions({ queryKey: ["capital"], queryFn: api.capital }),
   transferCandidates: queryOptions({

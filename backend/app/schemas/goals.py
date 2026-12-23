@@ -94,3 +94,40 @@ class GoalOut(BaseModel):
     plannedId: str | None = None  # a sinking fund of this yearly mandatory payment: target and month follow it
     fund: GoalFundOut | None = None
     isReserve: bool = False
+
+
+class DreamIn(InModel):
+    name: str = Field(min_length=1, max_length=200)
+    why: str | None = Field(default=None, max_length=140)
+
+
+class DreamPatch(InModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    why: str | None = Field(default=None, max_length=140)  # null clears it
+
+
+class DreamStageIn(InModel):
+    goalId: str = Field(max_length=20)
+
+
+class DreamStageOut(BaseModel):
+    goalId: str
+    stage: int
+    name: str
+    target: int | float
+    saved: int | float
+    deadline: str
+    reached: bool
+    etaFrom: str | None = Field(description="Month the stage is reached at the pace of the goal (services/goals.outlook); null = no pace, no date.")
+    etaTo: str | None = Field(description="The same if the pace falls by 30 %: the far end of the range; null = never at that pace.")
+
+
+class DreamOut(BaseModel):
+    """The dream with its stages in order and the timeline: when each stage is reached at the present pace, as a range."""
+    id: str
+    name: str
+    why: str | None = None  # the person's own words, shown only to them
+    stages: list[DreamStageOut]
+    etaFrom: str | None = Field(description="When the last stage is reached at the pace; null while a stage has no pace or there is none.")
+    etaTo: str | None
+    reached: bool

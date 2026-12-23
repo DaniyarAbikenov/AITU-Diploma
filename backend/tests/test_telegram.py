@@ -17,7 +17,7 @@ HOOK = {"X-Telegram-Bot-Api-Secret-Token": SECRET}
 
 class FakeTelegram:
     def __init__(self):
-        self.sent, self.deleted, self.files, self.log = [], [], {}, []
+        self.sent, self.deleted, self.files, self.log, self.documents = [], [], {}, [], []
 
     async def send(self, chat, text, buttons=None):
         self.sent.append((chat, text, buttons))
@@ -26,6 +26,9 @@ class FakeTelegram:
 
     async def edit(self, chat, mid, text, buttons=None):
         self.log.append((text, buttons))
+
+    async def send_document(self, chat, name, data, caption=""):
+        self.documents.append((chat, name, data, caption))
 
     async def answer(self, callback_id):
         pass
@@ -53,10 +56,10 @@ class FakeTelegram:
 @pytest.fixture()
 def tgbot(monkeypatch):
     from app.routers import telegram as router
-    from app.services import telegram_bot
+    from app.services import telegram_bot, telegram_push
 
     fake = FakeTelegram()
-    for target in (telegram_bot, router):
+    for target in (telegram_bot, telegram_push, router):
         monkeypatch.setattr(target, "tg", fake)
     monkeypatch.setattr(settings, "telegram_token", "123:test-token")
     monkeypatch.setattr(settings, "telegram_bot_username", "test_bot")
@@ -119,7 +122,8 @@ def test_the_webhook_needs_the_secret(client, tgbot):
 
 
 def test_the_chat_is_connected_only_after_the_code_and_the_yes(client, tgbot, new_user):
-    assert client.get(f"{API}/me/telegram", headers=new_user).json() == {"configured": True, "linked": False, "linkedAt": None}
+    st = client.get(f"{API}/me/telegram", headers=new_user).json()
+    assert (st["configured"], st["linked"], st["linkedAt"]) == (True, False, None)
     link = client.post(f"{API}/me/telegram/link", headers=new_user).json()
     assert re.fullmatch(r"https://t\.me/test_bot\?start=[A-Za-z0-9_-]{32}", link["url"])
     code = link["url"].split("start=")[1]
@@ -297,3 +301,12 @@ def test_erasing_the_data_erases_the_link_and_the_waiting_file(client, tgbot, ne
     with SessionLocal() as db:
         assert db.scalars(select(TelegramLink).where(TelegramLink.chat_id == chat)).first() is None
         assert db.scalars(select(TelegramPending).where(TelegramPending.chat_id == chat)).first() is None
+
+
+def test_a_bare_start_explains_how_to_connect_and_a_connected_chat_gets_the_help(client, tgbot, new_user):
+    chat = random.randint(10**9, 10**10)
+    say(client, chat, "/start")
+    assert "Привязать Telegram" in tgbot.sent[-1][1]
+    chat = connect(client, tgbot, new_user)
+    say(client, chat, "/start")
+    assert "/limit" in tgbot.sent[-1][1] and "PDF" in tgbot.sent[-1][1]
