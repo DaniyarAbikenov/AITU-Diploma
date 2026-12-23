@@ -363,6 +363,10 @@
 },
 "status": 200
 },
+"GET /dreams": {
+"body": [],
+"status": 200
+},
 "GET /explain": {
 "body": {
 "calcVersion": "explain-2",
@@ -12535,6 +12539,10 @@
 "prevIncome": 0,
 "topCategories": []
 },
+"status": 200
+},
+"GET /dreams": {
+"body": [],
 "status": 200
 },
 "GET /explain": {
@@ -25375,6 +25383,10 @@
 }
 ]
 },
+"status": 200
+},
+"GET /dreams": {
+"body": [],
 "status": 200
 },
 "GET /explain": {

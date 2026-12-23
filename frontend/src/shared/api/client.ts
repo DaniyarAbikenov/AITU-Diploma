@@ -804,6 +804,13 @@ export const api = {
       () => m.updateGoal(id, patch),
       body("PATCH", patch),
     ),
+  dreams: () => call<T.Dream[]>("/dreams", () => []),
+  addDream: (d: T.DreamIn) => call<T.Dream>("/dreams", () => ({}) as T.Dream, body("POST", d)),
+  deleteDream: (id: string) => call(`/dreams/${id}`, () => ({ ok: true }), { method: "DELETE" }),
+  addDreamStage: (id: string, goalId: string) =>
+    call<T.Dream>(`/dreams/${id}/stages`, () => ({}) as T.Dream, body("POST", { goalId })),
+  removeDreamStage: (id: string, goalId: string) =>
+    call<T.Dream>(`/dreams/${id}/stages/${goalId}`, () => ({}) as T.Dream, { method: "DELETE" }),
   addContribution: (goalId: string, c: T.ContributionIn) =>
     call(`/goals/${goalId}/contributions`, () => m.addContribution(goalId, c), body("POST", c)),
   deleteContribution: (goalId: string, id: string) =>
@@ -1021,6 +1028,7 @@ export const q = {
     queryFn: api.personalInflation,
   }),
   goals: queryOptions({ queryKey: ["goals"], queryFn: api.goals }),
+  dreams: queryOptions({ queryKey: ["dreams"], queryFn: api.dreams }),
   assets: queryOptions({ queryKey: ["assets"], queryFn: api.assets }),
   capital: queryOptions({ queryKey: ["capital"], queryFn: api.capital }),
   transferCandidates: queryOptions({

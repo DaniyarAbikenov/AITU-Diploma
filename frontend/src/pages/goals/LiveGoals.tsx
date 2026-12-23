@@ -15,6 +15,7 @@ import { Missing } from "@/shared/ui/common";
 import { ContributeDialog, ContributionHistory } from "@/features/goal";
 import { GoalLinkForm } from "@/features/goal";
 import { GoalForm, GoalWhyForm } from "@/features/goal";
+import { DreamsPanel } from "@/features/dream";
 import type { LiveGoal, LiveProps } from "@/shared/model/types";
 
 const t = ru.live.goals;
@@ -200,6 +201,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       }
       below={
         <>
+          <DreamsPanel goals={goals} notify={notify} />
           {investing && (
             <ContributeDialog
               key={investing}

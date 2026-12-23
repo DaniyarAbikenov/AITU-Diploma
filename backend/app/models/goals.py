@@ -7,6 +7,16 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base
 
 
+class Dream(Base):
+    """A dream: one wish of the person made of several goals (stages) in order, with the person's own «зачем».
+    Personal like Goal.why: shown only to its owner. The stages are ordinary goals (`Goal.dream_id`, `Goal.stage`)."""
+    __tablename__ = "dreams"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    why: Mapped[str | None] = mapped_column(String(140), nullable=True)
+
+
 class Goal(Base):
     __tablename__ = "goals"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -27,6 +37,9 @@ class Goal(Base):
     planned_id: Mapped[int | None] = mapped_column(ForeignKey("planned_payments.id"), nullable=True, index=True)
     # «Это моя подушка»: the account of this goal stays in the calm reserve (Snapshot.reserve_accounts)
     is_reserve: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # a stage of a dream: the dream and the place among its stages (1, 2, ...); NULL for a goal of its own
+    dream_id: Mapped[int | None] = mapped_column(ForeignKey("dreams.id"), nullable=True, index=True)
+    stage: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class GoalContribution(Base):

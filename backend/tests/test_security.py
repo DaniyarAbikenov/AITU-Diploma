@@ -223,6 +223,7 @@ def pair(client):
         x["pl"] = post(h, "/planned-payments", {"name": f"MARK-{who}", "amount": 100, "dueOn": d}).json()["id"]
         post(h, "/goals", {"name": f"MARK-{who}", "target": 100, "deadline": "2028-01"})
         x["goal"] = client.get(f"{API}/goals", headers=h).json()[0]["id"]
+        x["dream"] = client.post(f"{API}/dreams", headers=h, json={"name": "Мечта"}).json()["id"]
         x["contribution"] = post(h, f"/goals/{x['goal']}/contributions", {"amount": 5, "date": d}).json()["contributions"][0]["id"]
         x["cat"] = post(h, "/categories", {"name": f"MARK-{who}"}).json()["id"]
         x["sub"] = post(h, "/subcategories/custom", {"category": x["cat"], "label": f"MARK-{who}"}).json()["id"]
@@ -258,7 +259,7 @@ def pair(client):
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"group_id": "group", "spend_target_id": "spend", "message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "pid": "pl", "need_id": "need",
+PARAM = {"group_id": "group", "spend_target_id": "spend", "message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "dream_id": "dream", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp", "link_id": "link",
          "sub_id": "sub", "category": "cat"}
 BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
@@ -273,7 +274,7 @@ BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
         "POST /obligations/{ob_id}/match-rules": {"pattern": "abc"}, "PATCH /obligations/{ob_id}/match-rules/{rule_id}": {"pattern": "abc"},
         "POST /obligations/{ob_id}/payments/{tx_id}/reject": {}, "POST /obligations/{ob_id}/payments": {"transactionId": "1"},
         "PUT /obligations/{ob_id}/paid-months/{month}": {}, "PUT /obligations/{ob_id}/amounts/{month}": {"amount": 5},
-        "POST /goals/{goal_id}/contributions": {"amount": 5, "date": "D"}, "PATCH /goals/{goal_id}": {"name": "x"}, "PUT /transactions/{tx_id}/goal": {"goalId": None},
+        "POST /goals/{goal_id}/contributions": {"amount": 5, "date": "D"}, "PATCH /goals/{goal_id}": {"name": "x"}, "PATCH /dreams/{dream_id}": {"name": "x"}, "POST /dreams/{dream_id}/stages": {"goalId": "1"}, "PUT /transactions/{tx_id}/goal": {"goalId": None},
         "POST /income-sources/{inc_id}/receipts": {"transactionId": "1"},
         "PATCH /income-sources/{inc_id}": {"amount": 1}, "PATCH /assets/{asset_id}": {"name": "x"}, "PATCH /planned-payments/{pid}": {"amount": 1},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},

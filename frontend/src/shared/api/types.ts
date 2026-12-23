@@ -1306,3 +1306,7 @@ export type SiteState = S["SiteStateOut"];
 
 /** A remembered answer «statements of this card go to this account» (chosen by hand in an import). */
 export type StatementLink = S["StatementLinkOut"];
+
+/** A dream: stages (goals) in order with the dates of each as a range (server: services/dreams.py). */
+export type Dream = S["DreamOut"];
+export type DreamIn = S["DreamIn"];
