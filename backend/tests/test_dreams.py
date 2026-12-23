@@ -69,3 +69,19 @@ def test_a_dream_of_another_person_is_not_found(client, new_user):
               client.post(f"{API}/dreams/{d['id']}/stages", headers=other_user, json={"goalId": "1"})):
         assert r.status_code == 404, r.text
     assert ok(client.get(f"{API}/dreams", headers=other_user)) == []
+
+
+def test_a_step_to_the_current_stage_is_a_weekly_card_that_can_be_turned_off(client, new_user):
+    h = new_user
+    a = goal(client, h, "Подушка", 300_000, 300_000, 0)
+    b = goal(client, h, "Мелкие долги", 600_000, 0, 60_000)
+    d = ok(client.post(f"{API}/dreams", headers=h, json={"name": "Закрыть долг семьи", "why": "Секрет семьи"}), 201)
+    for g in (a, b):
+        ok(client.post(f"{API}/dreams/{d['id']}/stages", headers=h, json={"goalId": g["id"]}), 201)
+    cards = lambda: client.get(f"{API}/insights/smart", headers=h, params={"surface": "all"}).json()  # noqa: E731
+    assert not any(c["entryId"] == "K225" for c in cards())  # no step yet: no reminder
+    ok(client.post(f"{API}/goals/{b['id']}/contributions", headers=h, json={"amount": 60_000, "date": "2026-10-18"}), 201)
+    card = next(c for c in cards() if c["entryId"] == "K225")
+    assert "этап 2 «Мелкие долги»" in card["text"] and "Секрет" not in card["text"] and card["tab"] == "goals#dreams"
+    ok(client.patch(f"{API}/insights/settings", headers=h, json={"reminders": {"K225": False}}))
+    assert not any(c["entryId"] == "K225" for c in cards())

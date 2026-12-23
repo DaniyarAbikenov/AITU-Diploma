@@ -2420,6 +2420,11 @@
 "enabled": true,
 "id": "K210",
 "title": "Шаг к цели"
+},
+{
+"enabled": true,
+"id": "K225",
+"title": "Шаг к мечте"
 }
 ],
 "sensitive": [
@@ -14764,6 +14769,11 @@
 "enabled": true,
 "id": "K210",
 "title": "Шаг к цели"
+},
+{
+"enabled": true,
+"id": "K225",
+"title": "Шаг к мечте"
 }
 ],
 "sensitive": [
@@ -28614,6 +28624,11 @@
 "enabled": true,
 "id": "K210",
 "title": "Шаг к цели"
+},
+{
+"enabled": true,
+"id": "K225",
+"title": "Шаг к мечте"
 }
 ],
 "sensitive": [

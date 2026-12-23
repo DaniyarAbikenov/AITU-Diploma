@@ -35,13 +35,13 @@ ENTRY_TAB = {"K001": "payments#incomes", "K002": ACCOUNTS, "K003": "transactions
              "K004": "transactions?review=1&month=all", "K005": "transactions?review=1&month=all",
              "K006": "forecast", "K007": ACCOUNTS, "K008": "payments#incomes", "K009": "payments#obligations",
              "K199": "transactions?review=1&month=all",
-             "K012": "transactions?kind=transfers&month=all", "K181": "forecast", "K182": "forecast", "K205": "payments#obligations", "K210": "goals",
+             "K012": "transactions?kind=transfers&month=all", "K181": "forecast", "K182": "forecast", "K205": "payments#obligations", "K210": "goals", "K225": "goals#dreams",
              "K211": "payments#planned",
              "K221": "payments#obligations", "K223": ACCOUNTS, "K224": "payments#loans", "K222": "profile?section=finance#forecast-macro"}
 # sensitive wording: off until the user turns them on in the profile (addendum, review notes)
 OPT_IN = {"K064", "K065", "K066", "K070", "K075", "K076"}
 # reminders: on by default, the user turns them off in the insight settings (settings["reminders"][id] = False)
-REMINDERS = {"K210"}
+REMINDERS = {"K210", "K225"}
 BUSINESS_REASON = "вне области продукта (физлица)"
 
 

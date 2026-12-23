@@ -49,6 +49,8 @@ export const ANCHORS = [
   "home-indicators",
   "home-insights",
   "goals-list",
+  "dreams",
+  "prices",
   "forecast-summary",
   "forecast-chart",
   "path-stations",

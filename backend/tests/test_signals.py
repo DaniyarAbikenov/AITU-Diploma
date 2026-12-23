@@ -609,3 +609,8 @@ def test_a024_a_loan_above_a_lowered_base_rate(w):
     assert w.sig("A024").triggered is False
     _rate_world(w, [{"on": "2026-09-01", "rate": 16.5}])  # nothing was decided half a year ago: not enough to say
     assert w.sig("A024").ready is False
+
+
+def test_a025_needs_a_dream(w):
+    w.account(balance=100_000)
+    assert w.sig("A025").ready is False  # no dreams: the step card has nothing to say (the full case: tests/test_dreams.py)
