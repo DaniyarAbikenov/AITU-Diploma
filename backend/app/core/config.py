@@ -31,6 +31,14 @@ class Settings:
     # the local model of the assistant (services/assistant.py); empty: template answers only
     ollama_url: str = os.getenv("OLLAMA_URL", "")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "qwen3:4b")
+    # the provider of that model (services/llm): "ollama" (local, default when OLLAMA_URL is set), "anthropic" or
+    # "openai_compat" (the text then leaves the server). The key is only here, never in the database or a log.
+    llm_provider: str = os.getenv("LLM_PROVIDER", "")
+    llm_model: str = os.getenv("LLM_MODEL", "")  # empty: the provider's default
+    llm_api_key: str = os.getenv("LLM_API_KEY", "")
+    llm_base_url: str = os.getenv("LLM_BASE_URL", "")
+    llm_max_tokens: int = int(os.getenv("LLM_MAX_TOKENS", "300"))
+    llm_timeout: int = int(os.getenv("LLM_TIMEOUT", "20"))
     price_stats: bool = os.getenv("PRICE_STATS", "1") == "1"
     price_stats_interval: int = int(os.getenv("PRICE_STATS_INTERVAL", "86400"))
     # a statement is parsed in a separate process; a free 0.1 CPU instance needs far more than a laptop does

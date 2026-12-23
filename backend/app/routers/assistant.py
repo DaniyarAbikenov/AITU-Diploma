@@ -9,6 +9,7 @@ from app.core.config import as_of, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.money import to_major
+from app.core.ratelimit import hit
 from app.core.security import current_user
 from app.deps import gate
 from app.domain import forecast as fc
@@ -90,6 +91,7 @@ def questions(u: User = Depends(current_user), db: Session = Depends(get_db)):
 def ask(body: AssistantAskIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     if body.question not in QUESTIONS:
         raise ApiError(422, "Такого вопроса нет")
+    hit(db, [(20, ("assistant", str(u.id))), (600, ("assistant-all",))])  # a model call costs money or CPU
     text, build = QUESTIONS[body.question]
     answer, source = svc.retell(db, text, build(db, u))
     return AssistantAnswerOut(question=body.question, answer=answer, source=source, asOf=as_of(u).isoformat())

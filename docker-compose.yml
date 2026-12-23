@@ -32,6 +32,10 @@ services:
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}  # empty: ollama when OLLAMA_URL is set; anthropic / openai_compat send text out
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
     depends_on:
       db:
         condition: service_healthy
