@@ -26,7 +26,7 @@ from app.domain import safe_to_spend as sts_svc
 from app.insights.snapshot import Snapshot
 from app.models import GoalContribution, IncomeAllocation, Transaction
 from app.services import accounts as acc_svc
-from app.services import ledger, savings_start, subcategories
+from app.services import ledger, savings_start, spend_strategy, subcategories
 from app.stress import service as stress_svc
 
 SOURCE_WORDS = {"statement": "из выписки", "manual": "введён вручную"}
@@ -425,5 +425,37 @@ def forecast_macro(s: Snapshot, _: str | None) -> Trace:
     return Trace(money(round((with_factors - without) * 100)), inputs=inputs, notes=notes)
 
 
-BUILDERS = {"forecast_macro": forecast_macro, "savings_potential": savings_potential, "subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
+def _pace(sid: str):
+    def build(s: Snapshot, _: str | None) -> Trace:
+        """Reads services/spend_strategy.compute, the same paces as the screen (SoT-015)."""
+        out = spend_strategy.compute(s)
+        if out is None:
+            return Trace(None, missing=("accounts",))
+        p = out.get(sid)
+        if p.daily_minor is None:
+            return Trace(None, missing=("operations",))
+        inputs = []
+        if sid == "max":
+            inputs = [line("limit", "Дневной лимит после нужд", "info", out.limit_minor),
+                      line("goals", "Отложено на цели за срок", "minus", out.goal_reserve_minor),
+                      line("needs", "Нужды в день (входят в темп)", "info", out.needs_per_day_minor)]
+        else:
+            inputs = [line("days", "Дней, которые покрывают выписки", "info", unit="text",
+                           text=f"{out.history_days} из {out.window_days}")]
+        notes = [f"Срок расчёта: {_plural_days(out.days)}, до {out.until.strftime('%d.%m.%Y')}."]
+        if p.capped:
+            notes.append("Привычный темп выше, чем позволяют деньги, поэтому он срезан до допустимого.")
+        if out.low_data and sid != "max":
+            notes.append(f"Мало данных: покрыто {out.history_days} дней, нужно хотя бы {out.enough_days}.")
+        if p.source == "stated":
+            notes.append("Истории трат нет, взяты ежедневные потребности.")
+        if p.set_aside_minor is not None:
+            notes.append(f"При таком темпе предлагаем отложить {num(p.set_aside_minor)} ₸ (35 дней, самый трудный день).")
+        if p.goal is not None and p.goal.months_earlier:
+            notes.append(f"Цель «{p.goal.goal.name}» будет достигнута на {p.goal.months_earlier} мес. раньше планового срока.")
+        return Trace(money(p.daily_minor), inputs=inputs, notes=notes)
+    return build
+
+
+BUILDERS = {"spend_pace_max": _pace("max"), "spend_pace_normal": _pace("normal"), "spend_pace_save": _pace("save"), "forecast_macro": forecast_macro, "savings_potential": savings_potential, "subcategory_breakdown": subcategory_breakdown, "safe_daily": safe_daily, "account_balance": account_balance, "reserve_days": reserve_days, "goal_saved": goal_saved,
             "goal_required": goal_required, "cushion_months": cushion_months, "asset_net": asset_net}

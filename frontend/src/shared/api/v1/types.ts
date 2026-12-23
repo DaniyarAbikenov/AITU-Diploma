@@ -7034,6 +7034,11 @@ export interface components {
             items: components["schemas"]["SplitItemOut"][];
             /** Missing */
             missing: ("accounts" | "needs" | "income")[];
+            /**
+             * Strategy
+             * @description The picked pace the suggestion is computed for; null = at the usual needs.
+             */
+            strategy?: ("save" | "normal" | "max") | null;
         };
         /** MoneyPlanWeekOut */
         MoneyPlanWeekOut: {
@@ -8840,6 +8845,13 @@ export interface components {
              * @enum {string}
              */
             id: "save" | "normal" | "max";
+            /**
+             * Setaside
+             * @description The month's suggestion to set aside if the person spends at this pace; null = not computed (needs, income or accounts missing).
+             */
+            setAside?: number | null;
+            /** Setasideitems */
+            setAsideItems?: components["schemas"]["SplitItemOut"][];
             /**
              * Source
              * @description limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by.

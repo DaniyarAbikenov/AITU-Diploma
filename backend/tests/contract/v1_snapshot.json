@@ -1327,7 +1327,8 @@
    "free": "null | number",
    "hasTargets": "boolean",
    "items": "[SplitItemOut]",
-   "missing": "[enum(accounts,income,needs)]"
+   "missing": "[enum(accounts,income,needs)]",
+   "strategy": "enum(max,normal,save) | null?"
   },
   "MoneyPlanWeekOut": {
    "amount": "number",
@@ -1916,6 +1917,8 @@
    "daily": "null | number",
    "goal": "SpendPresetGoalOut | null",
    "id": "enum(max,normal,save)",
+   "setAside": "null | number?",
+   "setAsideItems": "[SplitItemOut]?",
    "source": "enum(history,limit,none,stated)"
   },
   "SpendStrategiesOut": {

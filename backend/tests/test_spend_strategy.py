@@ -353,3 +353,36 @@ def test_only_the_strategy_module_reads_the_variables():
     hits = [p.relative_to(app).as_posix() for p in app.rglob("*.py")
             if re.search(r"strategy\.(window|enough)_days", p.read_text(encoding="utf-8"))]
     assert hits == ["services/spend_strategy.py"]
+
+
+def _with_needs(client, h):
+    r = client.post(f"{API}/daily-needs", headers=h, json={"name": "Еда", "amount": 1_000, "period": "day"})
+    assert r.status_code in (200, 201), r.text
+
+
+def test_the_pick_moves_the_set_aside_and_only_it(client, person):
+    """The plan of the month follows the picked pace: the less spent, the more can be set aside; the limit stays."""
+    h, email = person
+    setup(client, h, balance=600_000)
+    _with_needs(client, h)
+    history(email)
+    before = strategies(client, h)
+    aside = {x["id"]: x["setAside"] for x in before["strategies"]["items"]}
+    assert all(v is not None for v in aside.values()), aside
+    assert aside["save"] >= aside["normal"] >= aside["max"]
+    assert before["setAside"]["strategy"] is None
+    assert client.put(f"{API}/money-plan/strategy", headers=h, json={"strategy": "save"}).status_code == 200
+    after = strategies(client, h)
+    assert after["setAside"]["strategy"] == "save" and after["setAside"]["amount"] == aside["save"]
+    assert after["plan"] == before["plan"] and after["suggestedDaily"] == before["suggestedDaily"]
+
+
+def test_the_paces_are_explained(client, person):
+    h, email = person
+    setup(client, h)
+    history(email)
+    plan = strategies(client, h)
+    for sid in ("max", "normal", "save"):
+        r = client.get(f"{API}/explain/spend_pace_{sid}", headers=h).json()
+        assert r["value"] == item(plan, sid)["daily"], sid
+        assert r["notes"]

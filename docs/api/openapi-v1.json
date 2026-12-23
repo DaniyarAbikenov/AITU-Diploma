@@ -9780,6 +9780,23 @@
       },
       "title": "Missing",
       "type": "array"
+     },
+     "strategy": {
+      "anyOf": [
+       {
+        "enum": [
+         "save",
+         "normal",
+         "max"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The picked pace the suggestion is computed for; null = at the usual needs.",
+      "title": "Strategy"
      }
     },
     "required": [
@@ -15498,6 +15515,25 @@
       ],
       "title": "Id",
       "type": "string"
+     },
+     "setAside": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The month's suggestion to set aside if the person spends at this pace; null = not computed (needs, income or accounts missing).",
+      "title": "Setaside"
+     },
+     "setAsideItems": {
+      "items": {
+       "$ref": "#/components/schemas/SplitItemOut"
+      },
+      "title": "Setasideitems",
+      "type": "array"
      },
      "source": {
       "description": "limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by.",

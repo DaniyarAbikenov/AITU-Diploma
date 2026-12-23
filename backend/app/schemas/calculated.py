@@ -186,6 +186,7 @@ class MoneyPlanSetAsideOut(BaseModel):
     items: list[SplitItemOut]
     days: float
     hasTargets: bool
+    strategy: Literal["save", "normal", "max"] | None = Field(default=None, description="The picked pace the suggestion is computed for; null = at the usual needs.")
 
 
 class SpendPresetGoalOut(BaseModel):
@@ -202,6 +203,8 @@ class SpendPresetOut(BaseModel):
     daily: float | None = Field(description="null = no history and no stated needs.")
     source: Literal["limit", "history", "stated", "none"] = Field(description="limit: the limit's arithmetic; history: the average of the window; stated: the daily needs; none: nothing to go by.")
     capped: bool = Field(description="The habit is above what the next pace up allows: cut to it.")
+    setAside: float | None = Field(default=None, description="The month's suggestion to set aside if the person spends at this pace; null = not computed (needs, income or accounts missing).")
+    setAsideItems: list[SplitItemOut] = Field(default_factory=list)
     goal: SpendPresetGoalOut | None = Field(description="The nearest open goal: dates with the planned contribution (baseEta) and with extraMonthly on top. null = never.")
 
 

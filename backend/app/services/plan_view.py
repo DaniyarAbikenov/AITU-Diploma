@@ -27,6 +27,10 @@ def money_plan(db: Session, u: User) -> dict:
     ev = svc.everyday_fact(s)
     odds = limit_chance.safe(s)
     st, aside, sug = s.sts, svc.set_aside(s), svc.suggested_daily_minor(s)
+    strategies = _strategies(s)
+    chosen = next((x for x in (strategies or {}).get("items", []) if x["id"] == s.user.spend_strategy), None)
+    if chosen is not None and chosen["setAside"] is not None:  # the plan of the month under the pace the person picked
+        aside = svc.set_aside(s, round(chosen["daily"] * 100))
     week = svc.last_week(s)
     foreign = sum(s.available_kzt_minor(a) for a in s.usable_accounts
                   if is_liquid(a, s.goal_account_ids) and a.currency != "KZT")
@@ -89,8 +93,9 @@ def money_plan(db: Session, u: User) -> dict:
         "setAside": {"amount": None if aside["amountMinor"] is None else to_major(aside["amountMinor"]),
                      "free": None if aside["freeMinor"] is None else to_major(aside["freeMinor"]),
                      "missing": aside["missing"], "items": items_out(aside["items"]), "days": svc.SET_ASIDE_DAYS,
-                     "hasTargets": bool(svc.targets(s))},
-        "strategies": _strategies(s)}
+                     "hasTargets": bool(svc.targets(s)),
+                     "strategy": s.user.spend_strategy if chosen is not None and chosen["setAside"] is not None else None},
+        "strategies": strategies}
 
 
 def _liquid_accounts(s: Snapshot) -> list[dict]:
@@ -141,6 +146,7 @@ def _strategies(s: Snapshot) -> dict | None:
             "enoughDays": out.enough_days,
             "needsPerDay": _money(out.needs_per_day_minor), "goalReserve": to_major(out.goal_reserve_minor),
             "items": [{"id": p.id, "daily": _money(p.daily_minor), "source": p.source, "capped": p.capped,
+                       "setAside": _money(p.set_aside_minor), "setAsideItems": items_out(p.set_aside_items),
                        "goal": goal(p)} for p in out.presets]}
 
 

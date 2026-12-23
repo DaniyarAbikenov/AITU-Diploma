@@ -942,6 +942,7 @@ export interface MoneyPlan {
     items: SplitItem[];
     days: number;
     hasTargets: boolean;
+    strategy?: "save" | "normal" | "max" | null;
   };
   /** The three spending paces on top of the limit (server: services/spend_strategy.py, SoT-015); null = no limit. */
   strategies: SpendStrategies | null;

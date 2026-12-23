@@ -97,8 +97,10 @@ def suggested_daily_minor(s: Snapshot) -> int | None:
     return int(median(per.values()))
 
 
-def lowest_balance(s: Snapshot) -> int:
-    """Lowest projected free money over SET_ASIDE_DAYS: payments and needs first, incomes by their lower bound."""
+def lowest_balance(s: Snapshot, pace_minor: int | None = None) -> int:
+    """Lowest projected free money over SET_ASIDE_DAYS: payments and needs first, incomes by their lower bound.
+    `pace_minor`: a chosen spending pace per day (services/spend_strategy); a day costs the pace when it is above the needs
+    (the pace already contains them)."""
     flows: dict[date, int] = {}
     end = s.as_of + timedelta(days=SET_ASIDE_DAYS - 1)
 
@@ -120,7 +122,7 @@ def lowest_balance(s: Snapshot) -> int:
     for k in range(SET_ASIDE_DAYS):
         d = s.as_of + timedelta(days=k)
         free += flows.get(d, 0)
-        needs += s.need_on(d)
+        needs += max(s.need_on(d), pace_minor or 0)
         low = min(low, free - round(needs))
     return low
 
@@ -286,8 +288,9 @@ def distribute(pool: int, where: list[dict]) -> list[dict]:
     return out
 
 
-def set_aside(s: Snapshot) -> dict:
-    """Suggestion only. Not computed while an input is unknown: needs and a confirmed income are required."""
+def set_aside(s: Snapshot, pace_minor: int | None = None) -> dict:
+    """Suggestion only. Not computed while an input is unknown: needs and a confirmed income are required.
+    With `pace_minor` the same suggestion for a spending pace (the strategies, SoT-015)."""
     missing = []
     if s.liquid_minor is None:
         missing.append("accounts")
@@ -297,6 +300,6 @@ def set_aside(s: Snapshot) -> dict:
         missing.append("income")
     if missing:
         return {"amountMinor": None, "missing": missing, "items": [], "freeMinor": None}
-    free = max(0, lowest_balance(s))
+    free = max(0, lowest_balance(s, pace_minor))
     items = distribute(free, targets(s))
     return {"amountMinor": sum(x["amountMinor"] for x in items), "missing": [], "items": items, "freeMinor": free}
