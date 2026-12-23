@@ -846,6 +846,25 @@ export const api = {
     call("/me/delete-account", () => ({ ok: true }), body("POST", { password })),
   /** Everything stored about the person (JSON from the server, without the password hash). */
   giveConsent: () => call<T.User>("/me/consent", () => m.db.me, { method: "POST" }),
+  telegram: () =>
+    call<T.TelegramStatus>("/me/telegram", () => ({
+      configured: false,
+      linked: false,
+      linkedAt: null,
+    })),
+  linkTelegram: () =>
+    call<T.TelegramLink>(
+      "/me/telegram/link",
+      () => ({ url: "https://t.me/", expiresAt: new Date(Date.now() + 6e5).toISOString() }),
+      { method: "POST" },
+    ),
+  setTelegramTopics: (topics: T.TelegramTopics) =>
+    call<T.TelegramStatus>(
+      "/me/telegram",
+      () => ({ configured: false, linked: false, linkedAt: null }),
+      body("PATCH", topics),
+    ),
+  unlinkTelegram: () => call("/me/telegram", () => ({ ok: true }), { method: "DELETE" }),
   exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
   deleteAllData: () =>
     call(

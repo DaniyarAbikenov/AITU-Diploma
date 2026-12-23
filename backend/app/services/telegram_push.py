@@ -1,0 +1,163 @@
+"""What the bot says on its own: a morning digest and reminders, from the notification centre's facts.
+
+- the digest (once a day, from DIGEST_HOUR in the person's time zone): how much can be spent, payments of the next days,
+  the plan for the salary; the weekly total is added on the day the centre has it;
+- reminders: a payment due soon or not found, the money running out before the payout, an income that ends. Each fact
+  once (its id in `telegram_sent`); a fact the digest has told is not repeated.
+
+At most MAX_PER_DAY messages a day, none between QUIET_FROM and DIGEST_HOUR, and only the topics the person switched on.
+A person who blocked the bot is disconnected. Run by the loop in main.py, in the leader worker only."""
+import asyncio
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import delete, distinct, func, select
+
+from app.core.config import DEFAULT_TZ
+from app.core.db import SessionLocal
+from app.insights.snapshot import Snapshot
+from app.models import TelegramLink, TelegramSent, User
+from app.services import notifications as centre
+from app.services import nudge_feed, payday_plan, telegram_bot
+from app.services.assistant import day, money
+from app.services.limit_sentence import limit_sentence
+from app.services.telegram_api import Blocked, TelegramError, tg
+from app.services.telegram_text import words
+
+log = logging.getLogger("app.telegram")
+
+DIGEST_HOUR = 9
+QUIET_FROM = 22
+MAX_PER_DAY = 2
+KEEP_DAYS = 45
+ALERT_KINDS = ("payment_due", "planned_due", "payment_late", "income_ends", "gap_ahead")
+DIGEST_KINDS = ("payment_due", "planned_due", "payment_late", "gap_ahead")  # told in the digest, so not again
+NO_NUMBER = "Лимит пока не посчитан"
+
+
+@dataclass
+class Message:
+    keys: list[str]
+    text: str
+
+
+def _salary_line(db, u: User) -> str | None:
+    """The plan for the latest payout, in one or two lines (the same plan as «План на зарплату» on the site)."""
+    if not nudge_feed.enabled(db, u):
+        return None
+    out = payday_plan.out(payday_plan.build(Snapshot(db, u)))
+    if out["status"] == "gap" and out.get("until"):
+        return f"План на зарплату: до {day(datetime.fromisoformat(out['until']))} не хватает {money(out['shortfall'])}."
+    if out["status"] != "ready":
+        return None
+    line = f"План на зарплату: свободно {money(out['free'])} до {day(datetime.fromisoformat(out['until']))}."
+    heavy = [f"«{h['name']}» {money(h['amount'])} к {day(datetime.fromisoformat(h['due']))}" for h in out["heavy"][:3] if h["amount"] > 0]
+    return line + (" Отложить: " + ", ".join(heavy) + "." if heavy else "")
+
+
+def digest(db, u: User, items: list[centre.Item]) -> tuple[str, list[str]] | None:
+    """The digest text and the ids of the notifications it tells; None when there is nothing to say."""
+    lines, keys = [], []
+    limit = limit_sentence(db, u)
+    if not limit.startswith(NO_NUMBER):
+        lines.append(limit)
+    told = [i for i in items if i.kind in DIGEST_KINDS]
+    if told:
+        lines.append("")
+        lines += [f"• {words(i)}" for i in told if words(i)]
+        keys += [i.id for i in told]
+    if (salary := _salary_line(db, u)):
+        lines += ["", salary]
+    weekly = [i for i in items if i.kind == "weekly"]
+    if weekly:
+        lines += ["", words(weekly[0])]
+        keys.append(weekly[0].id)
+    return ("\n".join(["Сводка на сегодня", "", *lines]), keys) if lines else None
+
+
+def on_request(db, u: User) -> str:
+    """`/today`: the digest now, whatever was sent before."""
+    got = digest(db, u, centre.build(db, u))
+    return got[0] if got else "Пока нечего показать: добавьте счёт и остаток на сайте."
+
+
+def plan_for(db, link: TelegramLink, now: datetime) -> list[Message]:
+    """The messages to send to this person now. Nothing is written."""
+    u = db.get(User, link.user_id)
+    if u is None or not u.is_active or u.role not in telegram_bot.BOT_ROLES:
+        return []
+    local = now.astimezone(ZoneInfo(u.timezone or DEFAULT_TZ))
+    if not DIGEST_HOUR <= local.hour < QUIET_FROM:
+        return []
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    today = db.scalar(select(func.count(distinct(TelegramSent.sent_at))).where(
+        TelegramSent.user_id == u.id, TelegramSent.sent_at >= midnight)) or 0
+    room = MAX_PER_DAY - today
+    if room <= 0:
+        return []
+    sent = set(db.scalars(select(TelegramSent.key).where(TelegramSent.user_id == u.id)))
+    items = centre.build(db, u, now)
+    out: list[Message] = []
+    digest_key = f"digest:{local.date().isoformat()}"
+    if link.digest_on and digest_key not in sent:
+        fresh = [i for i in items if i.id not in sent and (i.kind != "weekly" or link.weekly_on)]
+        got = digest(db, u, fresh)
+        if got:
+            out.append(Message([digest_key, *got[1]], got[0]))
+            sent |= set(got[1])
+    alerts = [i for i in items if i.id not in sent and (
+        (i.kind in ALERT_KINDS and link.alerts_on) or (i.kind == "weekly" and link.weekly_on))]
+    if alerts:
+        text = "\n".join(f"• {words(i)}" for i in alerts if words(i))
+        out.append(Message([i.id for i in alerts], text))
+    return out[:room]
+
+
+def _plan(user_id: int, now: datetime) -> tuple[int, list[Message]]:
+    with SessionLocal() as db:
+        link = db.scalar(select(TelegramLink).where(TelegramLink.user_id == user_id))
+        return (link.chat_id, plan_for(db, link, now)) if link else (0, [])
+
+
+def _record(user_id: int, keys: list[str], now: datetime) -> None:
+    with SessionLocal() as db:
+        have = set(db.scalars(select(TelegramSent.key).where(TelegramSent.user_id == user_id, TelegramSent.key.in_(keys))))
+        db.add_all(TelegramSent(user_id=user_id, key=k, sent_at=now) for k in keys if k not in have)
+        db.commit()
+
+
+def _unlink(user_id: int) -> None:
+    with SessionLocal() as db:
+        u = db.get(User, user_id)
+        if u is not None:
+            telegram_bot.unlink(db, u)
+
+
+def _prune(now: datetime) -> list[int]:
+    with SessionLocal() as db:
+        db.execute(delete(TelegramSent).where(TelegramSent.sent_at < now - timedelta(days=KEEP_DAYS)))
+        db.commit()
+        return list(db.scalars(select(TelegramLink.user_id)))
+
+
+async def run_once(now: datetime | None = None) -> int:
+    """Sends what is due to everybody who connected the bot. Returns the number of messages."""
+    now = now or datetime.now(timezone.utc)
+    count = 0
+    for user_id in await asyncio.to_thread(_prune, now):
+        try:
+            chat, messages = await asyncio.to_thread(_plan, user_id, now)
+            for m in messages:
+                await tg.send(chat, m.text)
+                await asyncio.to_thread(_record, user_id, m.keys, now)
+                count += 1
+        except Blocked:
+            await asyncio.to_thread(_unlink, user_id)  # the person blocked the bot: nothing more is sent
+        except TelegramError:
+            log.warning("telegram: a message was not delivered")
+        except Exception:  # noqa: BLE001 (one person's failure must not stop the others)
+            log.exception("telegram: the digest of a person failed")
+        await asyncio.sleep(0.05)  # far below the limits of the Bot API (about 30 messages a second)
+    return count

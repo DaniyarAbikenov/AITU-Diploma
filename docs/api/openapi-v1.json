@@ -16646,6 +16646,107 @@
     "title": "TargetIn",
     "type": "object"
    },
+   "TelegramLinkOut": {
+    "properties": {
+     "expiresAt": {
+      "title": "Expiresat",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "expiresAt"
+    ],
+    "title": "TelegramLinkOut",
+    "type": "object"
+   },
+   "TelegramStatusOut": {
+    "properties": {
+     "alertsOn": {
+      "default": true,
+      "title": "Alertson",
+      "type": "boolean"
+     },
+     "configured": {
+      "title": "Configured",
+      "type": "boolean"
+     },
+     "digestOn": {
+      "default": true,
+      "title": "Digeston",
+      "type": "boolean"
+     },
+     "linked": {
+      "title": "Linked",
+      "type": "boolean"
+     },
+     "linkedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Linkedat"
+     },
+     "weeklyOn": {
+      "default": true,
+      "title": "Weeklyon",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "configured",
+     "linked"
+    ],
+    "title": "TelegramStatusOut",
+    "type": "object"
+   },
+   "TelegramTopicsIn": {
+    "properties": {
+     "alertsOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alertson"
+     },
+     "digestOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Digeston"
+     },
+     "weeklyOn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weeklyon"
+     }
+    },
+    "title": "TelegramTopicsIn",
+    "type": "object"
+   },
    "TopCategory": {
     "properties": {
      "amount": {
@@ -27673,6 +27774,274 @@
     "summary": "Export My Data",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/me/telegram": {
+   "delete": {
+    "operationId": "telegram_unlink_api_v1_me_telegram_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Unlink",
+    "tags": [
+     "telegram"
+    ]
+   },
+   "get": {
+    "operationId": "telegram_status_api_v1_me_telegram_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelegramStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Status",
+    "tags": [
+     "telegram"
+    ]
+   },
+   "patch": {
+    "description": "The person's switches of what the bot may say on its own.",
+    "operationId": "telegram_topics_api_v1_me_telegram_patch",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TelegramTopicsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelegramStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Topics",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/me/telegram/link": {
+   "post": {
+    "description": "«Привязать Telegram»: a one-time code (10 minutes) in the address that opens the bot. The person still confirms in the chat.",
+    "operationId": "telegram_link_api_v1_me_telegram_link_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelegramLinkOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Link",
+    "tags": [
+     "telegram"
     ]
    }
   },

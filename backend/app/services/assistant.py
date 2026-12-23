@@ -1,4 +1,5 @@
-"""The assistant's chips: the code counts and words the answer; a model may only retell it. The model's text is taken only when every number in it stands in the answer the code wrote; otherwise that answer is shown as is.
+"""The assistant's chips: the code counts and words the answer; a model may only retell it. The model's text is taken only
+when every number in it stands in the answer the code wrote; otherwise that answer is shown as is.
 
 The model comes from services/llm (a local Ollama by default; an external provider only when the environment names one:
 then one finished sentence with numbers leaves the server, never a statement). The admin turns it off with the variable

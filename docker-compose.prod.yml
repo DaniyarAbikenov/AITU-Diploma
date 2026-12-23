@@ -27,6 +27,9 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}  # empty: no errors are sent anywhere
       BACKUP_STATUS_DIR: /backups
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}  # empty: no push reminders (docs/deployment.md)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}  # empty: no Telegram bot (docs/deployment.md)
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
       LLM_PROVIDER: ${LLM_PROVIDER:-}  # empty: ollama when OLLAMA_URL is set; anthropic / openai_compat send text out

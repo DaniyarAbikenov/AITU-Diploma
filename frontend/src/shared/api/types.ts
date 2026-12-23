@@ -39,6 +39,9 @@ export interface User {
   indexIncome?: boolean;
 }
 export type ProfilePatch = S["ProfilePatch"];
+export type TelegramStatus = S["TelegramStatusOut"];
+export type TelegramLink = S["TelegramLinkOut"];
+export type TelegramTopics = S["TelegramTopicsIn"];
 /** One place where the person is signed in; `current` is this browser. */
 export interface AuthSessionInfo {
   id: string;

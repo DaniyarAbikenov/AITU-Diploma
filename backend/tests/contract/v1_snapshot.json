@@ -14,6 +14,7 @@
   "DELETE /income-sources/{inc_id}": "200 Ok",
   "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
+  "DELETE /me/telegram": "200 Ok",
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
   "DELETE /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
@@ -85,6 +86,7 @@
   "GET /macro/series/{code}": "200 any",
   "GET /me": "200 UserOut",
   "GET /me/export": "200 any",
+  "GET /me/telegram": "200 TelegramStatusOut",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 MoneyPlanOut",
   "GET /notifications": "200 NotificationsOut",
@@ -135,6 +137,7 @@
   "PATCH /income-sources/{inc_id}": "200 IncomeSourceOut",
   "PATCH /insights/settings": "200 InsightSettingsOut",
   "PATCH /me": "200 UserOut",
+  "PATCH /me/telegram": "200 TelegramStatusOut",
   "PATCH /obligations/{ob_id}": "200 ObligationOut",
   "PATCH /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "PATCH /path/settings": "200 PathOut",
@@ -186,6 +189,7 @@
   "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
+  "POST /me/telegram/link": "200 TelegramLinkOut",
   "POST /notifications/read": "200 NotificationsOut",
   "POST /obligations": "201 ObligationOut",
   "POST /obligations/match-preview": "200 MatchPreviewOut",
@@ -2046,6 +2050,18 @@
    "dailyCap": "integer | null?",
    "paymentsExceed": "boolean?",
    "setAside": "integer?"
+  },
+  "TelegramLinkOut": {
+   "expiresAt": "string",
+   "url": "string"
+  },
+  "TelegramStatusOut": {
+   "alertsOn": "boolean?",
+   "configured": "boolean",
+   "digestOn": "boolean?",
+   "linked": "boolean",
+   "linkedAt": "null | string?",
+   "weeklyOn": "boolean?"
   },
   "TopCategory": {
    "amount": "integer | number",
