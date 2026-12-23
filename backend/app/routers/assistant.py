@@ -15,9 +15,16 @@ from app.deps import gate
 from app.domain import forecast as fc
 from app.domain import montecarlo as mc
 from app.models import User
-from app.schemas import AssistantAnswerOut, AssistantAskIn, AssistantOut, AssistantQuestionOut
+from app.schemas import (
+    AssistantAnswerOut,
+    AssistantAskIn,
+    AssistantChatIn,
+    AssistantChatOut,
+    AssistantOut,
+    AssistantQuestionOut,
+)
 from app.services import assistant as svc
-from app.services import categories, challenge, decisions, subcategories
+from app.services import assistant_agent, categories, challenge, decisions, subcategories
 from app.services.ledger import context_for
 from app.services.limit_sentence import limit_sentence
 from app.services.plan_view import money_plan
@@ -95,3 +102,24 @@ def ask(body: AssistantAskIn, u: User = Depends(current_user), db: Session = Dep
     text, build = QUESTIONS[body.question]
     answer, source = svc.retell(db, text, build(db, u))
     return AssistantAnswerOut(question=body.question, answer=answer, source=source, asOf=as_of(u).isoformat())
+
+
+TOOL_CHIP = {"get_spending_limit": "limit", "get_shortfall_risk": "gap", "get_month_spending": "top",
+             "get_reserve": "reserve", "get_saving_suggestion": "save"}
+
+
+@router.post("/assistant/chat", response_model=AssistantChatOut)
+def chat(body: AssistantChatIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A free question: the model picks the figures, the code checks its words. Without a model the chips are the way."""
+    if not svc.enabled(db):
+        raise ApiError(409, "Свободные вопросы работают, когда подключена модель. Выберите вопрос из списка.")
+    hit(db, [(10, ("assistant-chat", str(u.id))), (300, ("assistant-chat-all",))])
+    answer, used = assistant_agent.ask(db, u, body.text)
+    if answer is not None:
+        return AssistantChatOut(answer=answer, source="model" if used else "template", tools=used,
+                                asOf=as_of(u).isoformat())
+    if not used:
+        return AssistantChatOut(answer="Не получилось ответить на этот вопрос. Выберите вопрос из списка.",
+                                source="template", tools=[], asOf=as_of(u).isoformat())
+    chips = " ".join(QUESTIONS[TOOL_CHIP[t]][1](db, u) for t in used)
+    return AssistantChatOut(answer=chips, source="template", tools=used, asOf=as_of(u).isoformat())

@@ -1337,6 +1337,56 @@
     "title": "AssistantAskIn",
     "type": "object"
    },
+   "AssistantChatIn": {
+    "properties": {
+     "text": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "AssistantChatIn",
+    "type": "object"
+   },
+   "AssistantChatOut": {
+    "properties": {
+     "answer": {
+      "title": "Answer",
+      "type": "string"
+     },
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "model",
+       "template"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "tools": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Tools",
+      "type": "array"
+     }
+    },
+    "required": [
+     "answer",
+     "source",
+     "tools",
+     "asOf"
+    ],
+    "title": "AssistantChatOut",
+    "type": "object"
+   },
    "AssistantOut": {
     "properties": {
      "model": {
@@ -21905,6 +21955,82 @@
      }
     },
     "summary": "Ask",
+    "tags": [
+     "assistant"
+    ]
+   }
+  },
+  "/api/v1/assistant/chat": {
+   "post": {
+    "description": "A free question: the model picks the figures, the code checks its words. Without a model the chips are the way.",
+    "operationId": "chat_api_v1_assistant_chat_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssistantChatIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssistantChatOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat",
     "tags": [
      "assistant"
     ]

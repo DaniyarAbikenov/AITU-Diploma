@@ -159,6 +159,7 @@
   "POST /admin/users/{user_id}/password": "200 PasswordSetOut",
   "POST /assets": "201 AssetOut",
   "POST /assistant/ask": "200 AssistantAnswerOut",
+  "POST /assistant/chat": "200 AssistantChatOut",
   "POST /assistant/messages/{message_id}/actions": "200 FeedOut",
   "POST /assistant/plan/apply": "200 Ok",
   "POST /auth/back": "200 AuthOut",
@@ -350,6 +351,12 @@
    "asOf": "string",
    "question": "string",
    "source": "enum(model,template)"
+  },
+  "AssistantChatOut": {
+   "answer": "string",
+   "asOf": "string",
+   "source": "enum(model,template)",
+   "tools": "[string]"
   },
   "AssistantOut": {
    "model": "boolean",

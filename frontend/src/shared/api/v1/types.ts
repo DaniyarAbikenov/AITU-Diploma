@@ -732,6 +732,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat
+         * @description A free question: the model picks the figures, the code checks its words. Without a model the chips are the way.
+         */
+        post: operations["chat_api_v1_assistant_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistant/messages": {
         parameters: {
             query?: never;
@@ -4352,6 +4372,25 @@ export interface components {
         AssistantAskIn: {
             /** Question */
             question: string;
+        };
+        /** AssistantChatIn */
+        AssistantChatIn: {
+            /** Text */
+            text: string;
+        };
+        /** AssistantChatOut */
+        AssistantChatOut: {
+            /** Answer */
+            answer: string;
+            /** Asof */
+            asOf: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "model" | "template";
+            /** Tools */
+            tools: string[];
         };
         /** AssistantOut */
         AssistantOut: {
@@ -11462,6 +11501,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_api_v1_assistant_chat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatOut"];
                 };
             };
             /** @description Validation Error */

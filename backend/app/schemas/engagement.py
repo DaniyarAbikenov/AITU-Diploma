@@ -120,6 +120,17 @@ class AssistantAnswerOut(BaseModel):
     asOf: str
 
 
+class AssistantChatIn(InModel):
+    text: str = Field(min_length=1, max_length=300)
+
+
+class AssistantChatOut(BaseModel):
+    answer: str
+    source: Literal["model", "template"]
+    tools: list[str]  # which figures the answer rests on
+    asOf: str
+
+
 class MessageOut(BaseModel):
     id: str
     kind: Literal["payday_plan", "milestone", "missed", "no_income"]
