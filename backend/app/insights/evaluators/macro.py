@@ -132,3 +132,67 @@ def a022(s: Snapshot) -> Signal:
                   values={"inflation": infl, "incomeMinor": income, "lossMinor": loss},
                   evidence_ids=["macro:cpi"], summary=text, entity="macro:cpi", period=s.month,
                   root_cause="income_inflation", effort=0.0, urgency=0.05)
+
+
+DEPOSIT_KINDS = ("deposit", "savings")
+RATE_CUT_PP = 0.5  # the base rate fell by this much or more over RATE_CUT_MONTHS: a fact worth saying
+RATE_CUT_MONTHS = 6
+
+
+@signal("A023")
+def a023(s: Snapshot) -> Signal:
+    """A deposit or savings account in tenge with a rate the person typed that is lower than the latest published
+    inflation. Silent without the rate, with a small balance or without fresh inflation."""
+    got = _inflation(s)
+    if got is None:
+        return not_ready("A023", "нет свежей инфляции")
+    month, infl = got
+    found = []
+    for a in s.usable_accounts:
+        if a.kind in DEPOSIT_KINDS and a.currency == "KZT" and a.interest_rate is not None:
+            minor = s.account_views[a.id].currentBalance
+            minor = round((minor or 0) * 100)
+            if minor >= MIN_IDLE_MINOR and a.interest_rate < infl:
+                found.append((minor, a))
+    base = Signal("A023", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="deposit_vs_inflation")
+    if not found:
+        return base
+    minor, a = max(found, key=lambda x: x[0])
+    gap = round(a.interest_rate - infl, 2)
+    text = (f"Ставка по счёту «{a.name}» {num(a.interest_rate)} % годовых, инфляция за {month:%m.%Y} {num(infl)} % к году "
+            f"назад: разница {pp(gap)}. Деньги на счёте ({tenge(minor)}) растут в номинале медленнее цен. "
+            f"Ставку вы указали сами, условия вклада могли измениться.")
+    return Signal("A023", ready=True, triggered=True, evidence_valid=True,
+                  values={"rate": a.interest_rate, "inflation": infl, "spreadPp": gap, "balanceMinor": minor},
+                  evidence_ids=[f"account:{a.id}", "macro:cpi"], summary=text, entity=f"account:{a.id}",
+                  period=s.month, root_cause="deposit_vs_inflation", effort=0.0, urgency=0.05)
+
+
+@signal("A024")
+def a024(s: Snapshot) -> Signal:
+    """The base rate fell by RATE_CUT_PP or more over RATE_CUT_MONTHS, and a credit of the person has a typed rate above
+    the current base rate. The loan with the highest rate speaks. Only the official decisions; nothing is forecast."""
+    from app.domain.months import add_months
+    from app.services import key_rate
+
+    cur = key_rate.current(s.db, s.as_of)
+    if cur is None or cur["stale"]:
+        return not_ready("A024", "нет свежей базовой ставки")
+    before = key_rate.in_force(key_rate.stored(s.db), add_months(s.as_of, -RATE_CUT_MONTHS))
+    if before is None:
+        return not_ready("A024", "нет решения по ставке полгода назад")
+    cut = round(before.rate - cur["value"], 2)
+    loans = [o for o in s.obligations if o.confirmed and o.kind in ("credit", "installment")
+             and (o.ends_at is None or o.ends_at >= s.month) and o.interest_rate is not None
+             and o.interest_rate > cur["value"]]
+    base = Signal("A024", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="loan_vs_base_rate")
+    if cut < RATE_CUT_PP or not loans:
+        return base
+    o = max(loans, key=lambda x: x.interest_rate)
+    text = (f"Базовая ставка НБ РК снизилась с {num(before.rate)} % ({before.on:%d.%m.%Y}) до {num(cur['value'])} % "
+            f"({cur['asOf']}). У кредита «{o.name}» ставка {num(o.interest_rate)} % годовых, вы указали её сами. "
+            f"Если у договора есть пересмотр ставки, можно уточнить условия в банке.")
+    return Signal("A024", ready=True, triggered=True, evidence_valid=True,
+                  values={"before": before.rate, "now": cur["value"], "cutPp": cut, "loanRate": o.interest_rate},
+                  evidence_ids=["macro:rate", f"obligation:{o.id}"], summary=text, entity=f"obligation:{o.id}",
+                  period=s.month, root_cause="loan_vs_base_rate", effort=0.0, urgency=0.05)

@@ -563,3 +563,49 @@ def test_a022_inflation_and_an_income_that_is_not_indexed(w):
     assert s.triggered and "42 857,1 ₸" in s.summary
     w.u.index_income = True
     assert w.sig("A022").triggered is False
+
+
+def _rate_world(w, decisions, cpi=12.0):
+    from app.models import MacroSeries, SystemVariable, SystemVariableVersion
+    from app.services import sysvars
+
+    ids = [i for (i,) in w.db.query(SystemVariable.id).filter(SystemVariable.key.like("rate.%"))]
+    w.db.query(SystemVariableVersion).filter(SystemVariableVersion.variable_id.in_(ids)).delete()
+    w.db.query(SystemVariable).filter(SystemVariable.id.in_(ids)).delete()
+    w.db.query(MacroSeries).filter_by(code="cpi").delete()
+    sysvars.put(w.db, "rate.decisions", decisions, None, category="other", title_ru="t")
+    sysvars.put(w.db, "rate.checked", T.isoformat(), None, category="other", title_ru="t")
+    w.db.add(MacroSeries(code="cpi", as_of=date(T.year, T.month - 1, 1) if T.month > 1 else date(T.year - 1, 12, 1),
+                         value=cpi, source="stat"))
+    w.db.flush()
+
+
+def test_a023_a_deposit_below_inflation(w):
+    _rate_world(w, [{"on": "2026-01-01", "rate": 16.5}], cpi=12.0)
+    dep = w.account(name="Вклад", kind="deposit", balance=500_000)
+    assert w.sig("A023").triggered is False  # no rate typed
+    dep.interest_rate = 14.0
+    assert w.sig("A023").triggered is False  # above inflation: nothing to say
+    dep.interest_rate = 9.0
+    s = w.sig("A023")  # 9 - 12 = -3
+    assert s.triggered and "−3,00 п.п." in s.summary and "500 000 ₸" in s.summary and f"account:{dep.id}" in s.evidence_ids
+    dep.balance_minor = 50_000 * K
+    w.db.flush()
+    assert w.sig("A023").triggered is False  # too little money to speak about
+
+
+def test_a024_a_loan_above_a_lowered_base_rate(w):
+    _rate_world(w, [{"on": "2025-12-01", "rate": 18.0}, {"on": "2026-06-01", "rate": 17.0}, {"on": "2026-09-01", "rate": 16.5}])
+    assert w.sig("A024").triggered is False  # no loan
+    o = w.obligation(10, 80_000, kind="credit", name="Кредит наличными", debt_left=900_000)
+    assert w.sig("A024").triggered is False  # no rate typed
+    o.interest_rate = 19.0
+    s = w.sig("A024")  # 18 -> 16.5 over six months: a cut of 1.5
+    assert s.triggered and "18 %" in s.summary and "16,5 %" in s.summary and "19 %" in s.summary
+    o.interest_rate = 16.0  # below the base rate: nothing to say
+    assert w.sig("A024").triggered is False
+    _rate_world(w, [{"on": "2026-01-01", "rate": 16.5}])  # no cut
+    o.interest_rate = 19.0
+    assert w.sig("A024").triggered is False
+    _rate_world(w, [{"on": "2026-09-01", "rate": 16.5}])  # nothing was decided half a year ago: not enough to say
+    assert w.sig("A024").ready is False
