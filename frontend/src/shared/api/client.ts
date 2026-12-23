@@ -804,6 +804,17 @@ export const api = {
       () => m.updateGoal(id, patch),
       body("PATCH", patch),
     ),
+  prices: (city: string) =>
+    call<T.Prices>(`/prices${qs({ city })}`, () => ({ city, minPeople: 3, rows: [] })),
+  putPrice: (p: T.PriceIn) =>
+    call<T.Prices>("/prices", () => ({ city: p.city, minPeople: 3, rows: [] }), {
+      method: "PUT",
+      body: JSON.stringify(p),
+    }),
+  deletePrice: (city: string, item: string) =>
+    call<T.Prices>(`/prices${qs({ city, item })}`, () => ({ city, minPeople: 3, rows: [] }), {
+      method: "DELETE",
+    }),
   dreams: () => call<T.Dream[]>("/dreams", () => []),
   addDream: (d: T.DreamIn) => call<T.Dream>("/dreams", () => ({}) as T.Dream, body("POST", d)),
   deleteDream: (id: string) => call(`/dreams/${id}`, () => ({ ok: true }), { method: "DELETE" }),

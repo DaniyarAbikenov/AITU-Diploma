@@ -2820,6 +2820,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prices
+         * @description Per item: the official price, the median of several people (null while there are too few) and the person's own.
+         */
+        get: operations["prices_api_v1_prices_get"];
+        /**
+         * Put Price
+         * @description The price the person saw in the city; no store is asked or kept. Replaces their earlier entry for the item.
+         */
+        put: operations["put_price_api_v1_prices_put"];
+        post?: never;
+        /** Delete Price */
+        delete: operations["delete_price_api_v1_prices_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/basis": {
         parameters: {
             query?: never;
@@ -8263,6 +8288,53 @@ export interface components {
             plan: components["schemas"]["PaceOutcomeOut"];
             /** Runwaymonths */
             runwayMonths?: number | null;
+        };
+        /** PriceIn */
+        PriceIn: {
+            /** City */
+            city: string;
+            /** Item */
+            item: string;
+            /** Price */
+            price: number;
+        };
+        /** PriceRowOut */
+        PriceRowOut: {
+            /** Item */
+            item: string;
+            /**
+             * Mine
+             * @description The person's own entry; visible only to them
+             */
+            mine: number | null;
+            /**
+             * Official
+             * @description stat.gov.kz, tenge per unit; null = the bureau has no figure for the city
+             */
+            official: number | null;
+            /** Officialasof */
+            officialAsOf?: string | null;
+            /**
+             * People
+             * @description Median of several different people; null while fewer than `minPeople` gave a price
+             */
+            people: number | null;
+            /**
+             * Peoplecount
+             * @description How many different people gave a price (shown even when it is below the threshold)
+             */
+            peopleCount: number;
+            /** Unit */
+            unit: string;
+        };
+        /** PricesOut */
+        PricesOut: {
+            /** City */
+            city: string;
+            /** Minpeople */
+            minPeople: number;
+            /** Rows */
+            rows: components["schemas"]["PriceRowOut"][];
         };
         /**
          * ProfilePatch
@@ -16215,6 +16287,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlannedPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prices_api_v1_prices_get: {
+        parameters: {
+            query: {
+                city: string;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_price_api_v1_prices_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_api_v1_prices_delete: {
+        parameters: {
+            query: {
+                city: string;
+                item: string;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesOut"];
                 };
             };
             /** @description Validation Error */

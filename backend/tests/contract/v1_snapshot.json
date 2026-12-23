@@ -23,6 +23,7 @@
   "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "DELETE /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
+  "DELETE /prices": "200 PricesOut",
   "DELETE /push/subscriptions": "200 Ok",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
@@ -102,6 +103,7 @@
   "GET /obligations/{ob_id}/payments": "200 [ObligationPaymentOut]",
   "GET /path": "200 PathOut",
   "GET /planned-payments": "200 [PlannedPaymentOut]",
+  "GET /prices": "200 PricesOut",
   "GET /profile/basis": "200 PlanBasisOut",
   "GET /push/key": "200 PushKeyOut",
   "GET /radar": "200 any",
@@ -245,6 +247,7 @@
   "PUT /obligations/{ob_id}/amounts/{month}": "200 ObligationOut",
   "PUT /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "PUT /overrides/{target_type}/{target_id}/{month}": "200 Ok",
+  "PUT /prices": "200 PricesOut",
   "PUT /rules/{target_type}/{target_id}": "200 RuleInfoOut",
   "PUT /savings-start/hide": "200 Ok",
   "PUT /savings-start/merge": "200 Ok",
@@ -1693,6 +1696,20 @@
    "rule": "RuleInfoOut | null?",
    "settlements": "[SettlementOut]?",
    "status": "enum(cancelled,paid,partial,planned)"
+  },
+  "PriceRowOut": {
+   "item": "string",
+   "mine": "null | number",
+   "official": "null | number",
+   "officialAsOf": "null | string?",
+   "people": "null | number",
+   "peopleCount": "integer",
+   "unit": "string"
+  },
+  "PricesOut": {
+   "city": "string",
+   "minPeople": "integer",
+   "rows": "[PriceRowOut]"
   },
   "PushKeyOut": {
    "key": "null | string?"

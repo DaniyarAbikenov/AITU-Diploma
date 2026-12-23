@@ -63,6 +63,7 @@ from app.models.reference import (  # noqa: F401
     FxRate,
     FxRateHistory,
     MacroSeries,
+    PeoplePrice,
     ScenarioEntry,
     SystemVariable,
     SystemVariableVersion,

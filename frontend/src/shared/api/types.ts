@@ -1310,3 +1310,8 @@ export type StatementLink = S["StatementLinkOut"];
 /** A dream: stages (goals) in order with the dates of each as a range (server: services/dreams.py). */
 export type Dream = S["DreamOut"];
 export type DreamIn = S["DreamIn"];
+
+/** Prices of a city: official, from people (several different), own (server: services/people_prices.py). */
+export type Prices = S["PricesOut"];
+export type PriceRow = S["PriceRowOut"];
+export type PriceIn = S["PriceIn"];

@@ -178,6 +178,7 @@ from app.schemas.operations import (  # noqa: F401
     TxKindIn,
     TxTotalsOut,
 )
+from app.schemas.prices import PriceIn, PriceRowOut, PricesOut  # noqa: F401
 from app.schemas.rules import (  # noqa: F401
     LinkCandidatesOut,
     MatchPreviewIn,

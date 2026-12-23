@@ -1,6 +1,7 @@
 import { useFeatures } from "@/shared/lib/features";
 import { useEffect, useMemo, useState } from "react";
 import { PersonalInflation } from "@/features/inflation";
+import { PricesPanel } from "@/features/prices";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronLeft, ChevronRight, Tags, Upload } from "lucide-react";
 import { q } from "@/shared/api/client";
@@ -474,6 +475,7 @@ export function LiveTransactions({
           <>
             <CoveragePanel today={today} />
             <TransferPairsPanel notify={notify} />
+            <PricesPanel />
             {features.on("personal_inflation") && (
               <PersonalInflation
                 onSort={() => {

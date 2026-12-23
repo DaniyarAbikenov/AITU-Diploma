@@ -3385,6 +3385,15 @@
 ],
 "status": 200
 },
+"GET /prices": {
+"body": {
+"detail": "query.city: Field required",
+"status": 422,
+"title": "Некорректные данные",
+"type": "about:blank"
+},
+"status": 422
+},
 "GET /profile/basis?month=2026-10": {
 "body": {
 "asOf": "2026-10-20",
@@ -16053,6 +16062,15 @@
 "GET /planned-payments": {
 "body": [],
 "status": 200
+},
+"GET /prices": {
+"body": {
+"detail": "query.city: Field required",
+"status": 422,
+"title": "Некорректные данные",
+"type": "about:blank"
+},
+"status": 422
 },
 "GET /profile/basis?month=2026-10": {
 "body": {
@@ -30827,6 +30845,15 @@
 }
 ],
 "status": 200
+},
+"GET /prices": {
+"body": {
+"detail": "query.city: Field required",
+"status": 422,
+"title": "Некорректные данные",
+"type": "about:blank"
+},
+"status": 422
 },
 "GET /profile/basis?month=2026-10": {
 "body": {

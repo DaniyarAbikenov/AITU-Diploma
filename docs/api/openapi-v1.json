@@ -13543,6 +13543,135 @@
     "title": "PlannedPaymentPatch",
     "type": "object"
    },
+   "PriceIn": {
+    "properties": {
+     "city": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "City",
+      "type": "string"
+     },
+     "item": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Item",
+      "type": "string"
+     },
+     "price": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000000.0,
+      "title": "Price",
+      "type": "number"
+     }
+    },
+    "required": [
+     "city",
+     "item",
+     "price"
+    ],
+    "title": "PriceIn",
+    "type": "object"
+   },
+   "PriceRowOut": {
+    "properties": {
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "mine": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The person's own entry; visible only to them",
+      "title": "Mine"
+     },
+     "official": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "stat.gov.kz, tenge per unit; null = the bureau has no figure for the city",
+      "title": "Official"
+     },
+     "officialAsOf": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Officialasof"
+     },
+     "people": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Median of several different people; null while fewer than `minPeople` gave a price",
+      "title": "People"
+     },
+     "peopleCount": {
+      "description": "How many different people gave a price (shown even when it is below the threshold)",
+      "title": "Peoplecount",
+      "type": "integer"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item",
+     "unit",
+     "official",
+     "people",
+     "peopleCount",
+     "mine"
+    ],
+    "title": "PriceRowOut",
+    "type": "object"
+   },
+   "PricesOut": {
+    "properties": {
+     "city": {
+      "title": "City",
+      "type": "string"
+     },
+     "minPeople": {
+      "title": "Minpeople",
+      "type": "integer"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/PriceRowOut"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "city",
+     "minPeople",
+     "rows"
+    ],
+    "title": "PricesOut",
+    "type": "object"
+   },
    "ProfilePatch": {
     "description": "Only the fields sent are changed. Sending null for a plan field marks it as unknown again.",
     "properties": {
@@ -32103,6 +32232,242 @@
     "summary": "Settle",
     "tags": [
      "planning"
+    ]
+   }
+  },
+  "/api/v1/prices": {
+   "delete": {
+    "operationId": "delete_price_api_v1_prices_delete",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "city",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "minLength": 1,
+       "title": "City",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "item",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "minLength": 1,
+       "title": "Item",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Price",
+    "tags": [
+     "macro"
+    ]
+   },
+   "get": {
+    "description": "Per item: the official price, the median of several people (null while there are too few) and the person's own.",
+    "operationId": "prices_api_v1_prices_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "city",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "minLength": 1,
+       "title": "City",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Prices",
+    "tags": [
+     "macro"
+    ]
+   },
+   "put": {
+    "description": "The price the person saw in the city; no store is asked or kept. Replaces their earlier entry for the item.",
+    "operationId": "put_price_api_v1_prices_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PriceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Price",
+    "tags": [
+     "macro"
     ]
    }
   },
