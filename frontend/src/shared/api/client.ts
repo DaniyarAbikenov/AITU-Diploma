@@ -296,11 +296,11 @@ export const api = {
       body: form,
     });
   },
-  applyCertificate: (issuedOn: string, items: T.CertificateItem[]) =>
-    call<{ updated: number; created: number }>(
+  applyCertificate: (issuedOn: string, items: T.CertificateItem[], closedLoans: string[] = []) =>
+    call<{ updated: number; created: number; closed: number }>(
       "/loans/certificate",
-      () => ({ updated: 0, created: 0 }),
-      body("POST", { issuedOn, items }),
+      () => ({ updated: 0, created: 0, closed: 0 }),
+      body("POST", { issuedOn, items, closedLoans }),
     ),
   /** accountId: "auto" | "new" | an account id chosen in the preview. */
   importStatement: (bank: string, file?: File, accountId = "auto") => {

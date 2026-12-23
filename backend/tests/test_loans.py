@@ -224,3 +224,49 @@ def test_prepay_what_if_shortens_the_term(client, kaspi):
     assert r["monthsAfter"] < r["monthsBefore"] and r["paid"] == 50_000
     # a loan without a typed debt cannot be calculated
     assert client.post(f"{API}/loans/{laptop}/prepay", headers=h, json={"amount": 1000}).status_code == 422
+
+
+def test_two_loans_that_fit_alike_are_a_question_not_a_guess(client, new_user):
+    h = new_user
+    card = ok(client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi", "name": "Gold", "kind": "current",
+                                                               "balance": 500_000}), 201)
+    a, b = (ok(client.post(f"{API}/obligations", headers=h, json={
+        "name": name, "kind": "installment", "amount": 20_000, "dayOfMonth": day, "debtLeft": 100_000,
+        "debtLeftOn": "2026-09-01"}), 201) for name, day in (("Холодильник", 15), ("Пылесос", 16)))
+    for ob in (a, b):
+        ok(client.post(f"{API}/obligations/{ob['id']}/match-rules", headers=h, json={"pattern": "каспи кредит"}), 201)
+    tx = ok(client.post(f"{API}/transactions", headers=h, json={"accountId": card["id"], "date": "2026-09-15",
+                                                                "amount": -20_000, "merchant": "Каспи Кредит",
+                                                                "category": "credit"}), 201)
+    got = ok(client.get(f"{API}/loans", headers=h))
+    assert [(x["transactionId"], sorted(x["loans"])) for x in got["unassigned"]] == [(tx["id"], sorted([a["id"], b["id"]]))]
+    # due days far apart tell the loans apart again
+    ok(client.patch(f"{API}/obligations/{b['id']}", headers=h, json={"dayOfMonth": 28}))
+    assert ok(client.get(f"{API}/loans", headers=h))["unassigned"] == []
+
+
+def test_the_import_report_asks_about_the_payments_of_this_statement(client, new_user):
+    from datetime import timedelta
+
+    from app.models import ImportBatch
+    from app.parsers.base import ParsedRow, ParsedStatement
+    from app.services import statements
+    from app.services.imports import import_statement
+
+    h = new_user
+    for name in ("Холодильник", "Пылесос"):
+        ob = ok(client.post(f"{API}/obligations", headers=h, json={
+            "name": name, "kind": "installment", "amount": 20_000, "dayOfMonth": 15, "debtLeft": 100_000,
+            "debtLeftOn": "2026-09-01"}), 201)
+        ok(client.post(f"{API}/obligations/{ob['id']}/match-rules", headers=h, json={"pattern": "каспи кредит"}), 201)
+    with SessionLocal() as db:
+        u = user_of(db, h, client)
+        rows = [ParsedRow(date(2026, 10, 15), -20_000 * 100, "Каспи Кредит"), ParsedRow(date(2026, 10, 16), -3_000 * 100, "MAGNUM")]
+        b = import_statement(db, u, ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Gold", rows=rows,
+                                                    closing_balance_minor=0, period_from=date(2026, 10, 1),
+                                                    period_to=date(2026, 10, 19)))
+        db.commit()
+        r = statements.report(b, db=db)
+    q, = r.loanQuestions
+    assert (q.amount, q.merchant, len(q.loans)) == (20_000, "Каспи Кредит", 2)
+    assert {x.name for x in q.loans} == {"Холодильник", "Пылесос"} and all(x.payment == 20_000 for x in q.loans)

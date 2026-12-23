@@ -79,7 +79,7 @@ def test_preview_writes_nothing_and_confirming_updates_the_loans(client, new_use
         {"key": buy["key"], "action": "update", "loanId": ob["id"], "debt": buy["debt"], "overdue": 0},
         {"key": card["key"], "action": "create", "name": "Карта Kaspi", "kind": "credit", "payment": 8_000,
          "dayOfMonth": 2, "debt": card["debt"], "overdue": card["overdue"]}]}))
-    assert done == {"updated": 1, "created": 1}
+    assert done == {"updated": 1, "created": 1, "closed": 0}
     phone, new = ok(client.get(f"{API}/loans", headers=h))["items"]
     assert (phone["debtLeft"], phone["debtTypedOn"], phone["certificateOn"], phone["overdue"], phone["payment"]) == \
         (214_281.5, "2026-10-18", "2026-10-18", 0, 25_000)
@@ -110,3 +110,33 @@ def test_saving_checks_the_owner_and_the_fields(client, new_user):
     ok(send({**good, "debt": 0, "overdue": 0, "closedOn": "2026-09-05"}))
     loan, = ok(client.get(f"{API}/loans", headers=h))["items"]
     assert (loan["debtLeft"], loan["endsAt"]) == (0, "2026-09")
+
+
+def test_a_loan_an_earlier_certificate_named_and_this_one_lacks_is_asked_about():
+    from types import SimpleNamespace as NS
+
+    from app.parsers.base import ParsedStatement
+    from app.services import debt_certificate as dc
+
+    def loan(i, ref, on=date(2026, 9, 18), ends=None):
+        return NS(id=i, contract_ref=ref, certificate_on=on, ends_at=ends)
+
+    parsed = ParsedStatement(bank="Kaspi Bank", account_name="c", rows=[], issued_on=date(2026, 10, 18))
+    obs = [loan(1, "a"), loan(2, "b"), loan(3, None), loan(4, "d", on=date(2026, 10, 18)), loan(5, "e", ends="2026-08"),
+           loan(6, "f")]
+    got = dc.missing(obs, parsed, seen={"a"}, matched={6}, month="2026-10")
+    # b: named before, not listed now. a: listed. 3: no certificate before. 4: confirmed the same day. 5: ended. 6: matched
+    assert [o.id for o in got] == [2]
+
+
+def test_the_person_confirms_a_loan_closed_and_the_app_does_not_close_it_itself(client, new_user):
+    h = new_user
+    ob = ok(client.post(f"{API}/obligations", headers=h, json={
+        "name": "Пылесос", "kind": "installment", "amount": 9_000, "dayOfMonth": 12, "debtLeft": 18_000,
+        "debtLeftOn": "2026-09-01"}), 201)
+    assert ok(client.get(f"{API}/loans", headers=h))["items"][0]["endsAt"] is None
+    ok(client.post(f"{API}/loans/certificate", headers=h, json={"issuedOn": "2026-10-18"}), 422)  # nothing to save
+    done = ok(client.post(f"{API}/loans/certificate", headers=h, json={"issuedOn": "2026-10-18", "closedLoans": [ob["id"]]}))
+    assert done == {"updated": 0, "created": 0, "closed": 1}
+    got = next(x for x in ok(client.get(f"{API}/loans", headers=h))["items"] if x["id"] == ob["id"])
+    assert got["endsAt"] == "2026-10" and got["debtLeft"] == 0

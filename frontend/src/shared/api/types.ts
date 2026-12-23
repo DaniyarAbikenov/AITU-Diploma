@@ -230,7 +230,10 @@ export interface ImportReport {
   goalProposal?: GoalProposal | null;
   topupPayment?: TopupPayment | null;
   /** operations waiting for review that have a hint from other people */ hinted?: number;
+  /** payments of this statement that fit several loans alike: the person says whose each is */
+  loanQuestions?: LoanQuestion[];
 }
+export type LoanQuestion = S["LoanQuestionOut"];
 /** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
 export type GoalProposal = S["GoalProposalOut"];
 /** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */
@@ -285,6 +288,8 @@ export interface Certificate {
     debtLeft?: number | null;
     debtTypedOn?: string | null;
   }[];
+  /** loans an earlier certificate named that this one does not list: closed? the person says */
+  missing?: Certificate["loans"];
 }
 export interface CertificateItem {
   key: string;

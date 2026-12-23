@@ -97,6 +97,8 @@ from app.schemas.imports import (  # noqa: F401
     CertificateIn,
     CertificateItemIn,
     CertificateLoanOut,
+    LoanOptionOut,
+    LoanQuestionOut,
     CertificateOut,
     CoverageOut,
     CoverageSpan,

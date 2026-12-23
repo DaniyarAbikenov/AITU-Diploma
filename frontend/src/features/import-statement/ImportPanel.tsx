@@ -16,6 +16,7 @@ import { Panel, Progress } from "@/shared/ui/shared";
 import { accountTypeLabel } from "@/entities/account";
 import { CertificateReview } from "./CertificateReview";
 import { confirmed } from "@/shared/ui/hooks";
+import { LoanQuestions } from "./LoanQuestions";
 import { TopupProposal } from "./TopupProposal";
 import type { LiveProps } from "@/shared/model/types";
 import { Select } from "@/shared/ui/select";
@@ -378,11 +379,12 @@ function ItemBody({
           </p>
         ))}
         <TopupProposal report={r} go={go} />
+        <LoanQuestions items={r.loanQuestions ?? []} />
       </div>
     );
   }
   if (item.state === "done" && item.saved)
-    return <p role="status">{ru.cert.done(item.saved.updated, item.saved.created)}</p>;
+    return <p role="status">{ru.cert.done(item.saved.updated, item.saved.created, item.saved.closed)}</p>;
   const p = item.preview;
   if (!p) return null;
   if (p.certificate)

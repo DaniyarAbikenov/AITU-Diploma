@@ -26,6 +26,22 @@ class TopupPaymentOut(BaseModel):
     estimated: bool = False
 
 
+class LoanOptionOut(BaseModel):
+    id: str
+    name: str
+    payment: int | float
+    debtLeft: int | float | None = None
+
+
+class LoanQuestionOut(BaseModel):
+    """A payment of this statement that fits several loans alike: the person says whose it is."""
+    transactionId: str
+    date: str
+    merchant: str
+    amount: int | float
+    loans: list[LoanOptionOut]
+
+
 class ImportReportOut(BaseModel):
     id: str
     status: Literal["processing", "done", "failed"]
@@ -43,6 +59,7 @@ class ImportReportOut(BaseModel):
     goalProposal: GoalProposalOut | None = None
     topupPayment: TopupPaymentOut | None = None
     hinted: int = 0  # operations of this statement waiting for review that have a hint from other people
+    loanQuestions: list[LoanQuestionOut] = []  # payments of this statement whose loan is not clear
 
 
 class CoverageSpan(BaseModel):
@@ -107,6 +124,7 @@ class CertificateOut(BaseModel):
     issuedOn: str
     contracts: list[CertificateContractOut]
     loans: list[CertificateLoanOut]
+    missing: list[CertificateLoanOut] = []  # loans an earlier certificate named that this one does not: closed? the person says
 
 
 class CertificateItemIn(InModel):
@@ -126,12 +144,14 @@ class CertificateItemIn(InModel):
 
 class CertificateIn(InModel):
     issuedOn: IsoDate
-    items: list[CertificateItemIn] = Field(min_length=1, max_length=50)
+    items: list[CertificateItemIn] = Field(default=[], max_length=50)
+    closedLoans: list[str] = Field(default=[], max_length=50)  # loans the person confirmed closed (the contract is absent)
 
 
 class CertificateDoneOut(BaseModel):
     updated: int
     created: int
+    closed: int = 0
 
 
 class ImportPreviewOut(BaseModel):

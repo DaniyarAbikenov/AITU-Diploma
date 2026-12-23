@@ -4794,6 +4794,11 @@ export interface components {
         };
         /** CertificateDoneOut */
         CertificateDoneOut: {
+            /**
+             * Closed
+             * @default 0
+             */
+            closed?: number;
             /** Created */
             created: number;
             /** Updated */
@@ -4801,10 +4806,18 @@ export interface components {
         };
         /** CertificateIn */
         CertificateIn: {
+            /**
+             * Closedloans
+             * @default []
+             */
+            closedLoans?: string[];
             /** Issuedon */
             issuedOn: string;
-            /** Items */
-            items: components["schemas"]["CertificateItemIn"][];
+            /**
+             * Items
+             * @default []
+             */
+            items?: components["schemas"]["CertificateItemIn"][];
         };
         /**
          * CertificateItemIn
@@ -4862,6 +4875,11 @@ export interface components {
             issuedOn: string;
             /** Loans */
             loans: components["schemas"]["CertificateLoanOut"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing?: components["schemas"]["CertificateLoanOut"][];
         };
         /** ChallengeChoiceOut */
         ChallengeChoiceOut: {
@@ -5941,6 +5959,11 @@ export interface components {
             hinted?: number;
             /** Id */
             id: string;
+            /**
+             * Loanquestions
+             * @default []
+             */
+            loanQuestions?: components["schemas"]["LoanQuestionOut"][];
             /** Needsreview */
             needsReview: number;
             /**
@@ -6323,6 +6346,17 @@ export interface components {
              */
             overdue?: boolean;
         };
+        /** LoanOptionOut */
+        LoanOptionOut: {
+            /** Debtleft */
+            debtLeft?: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Payment */
+            payment: number;
+        };
         /**
          * LoanOut
          * @description A loan or an instalment (services/loans): every figure in tenge, computed by the server.
@@ -6464,6 +6498,22 @@ export interface components {
             paymentAfter: number;
             /** Paymentbefore */
             paymentBefore: number;
+        };
+        /**
+         * LoanQuestionOut
+         * @description A payment of this statement that fits several loans alike: the person says whose it is.
+         */
+        LoanQuestionOut: {
+            /** Amount */
+            amount: number;
+            /** Date */
+            date: string;
+            /** Loans */
+            loans: components["schemas"]["LoanOptionOut"][];
+            /** Merchant */
+            merchant: string;
+            /** Transactionid */
+            transactionId: string;
         };
         /**
          * LoanScheduleRow

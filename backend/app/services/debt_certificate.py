@@ -73,16 +73,33 @@ def preview(db: Session, user: User, parsed: ParsedStatement) -> dict:
             "debt": to_major(c.debt_minor), "closed": c.closed,
             "closedOn": c.closed_on.isoformat() if c.closed_on else None,
             "loanId": str(o.id) if o else None, "matchedBy": how})
-    return {"issuedOn": parsed.issued_on.isoformat(), "contracts": contracts, "loans": [
-        {"id": str(o.id), "name": o.name,
-         "payment": to_major(loans.due_minor(db, user, o, month) or pm.ob_minor(db, o, month)),
-         "dayOfMonth": o.day_of_month,
-         "debtLeft": None if now[o.id] is None else to_major(now[o.id]),
-         "debtTypedOn": o.debt_left_on.isoformat() if o.debt_left_on else None} for o in obs]}
+    seen = {key_of(c) for c in parsed.contracts}
+    matched = {o.id for o, _how in found.values()}
+
+    def out(o: Obligation) -> dict:
+        return {"id": str(o.id), "name": o.name,
+                "payment": to_major(loans.due_minor(db, user, o, month) or pm.ob_minor(db, o, month)),
+                "dayOfMonth": o.day_of_month,
+                "debtLeft": None if now[o.id] is None else to_major(now[o.id]),
+                "debtTypedOn": o.debt_left_on.isoformat() if o.debt_left_on else None}
+
+    return {"issuedOn": parsed.issued_on.isoformat(), "contracts": contracts, "loans": [out(o) for o in obs],
+            "missing": [out(o) for o in missing(obs, parsed, seen, matched, month)]}
 
 
-def apply(db: Session, user: User, issued_on: str, items: list) -> tuple[int, int]:
-    """Save what the person confirmed. All or nothing; the caller commits. Returns (updated, created)."""
+def missing(obs: list[Obligation], parsed: ParsedStatement, seen: set[str], matched: set[int], month: str) -> list[Obligation]:
+    """Loans an earlier certificate named (`contract_ref`) that this certificate does not list: the contract may be
+    closed. The app never closes it itself: the person is asked. A loan already ended, or confirmed by an equal or newer
+    certificate, is not asked about."""
+    return [o for o in obs if o.contract_ref and o.contract_ref not in seen and o.id not in matched
+            and o.certificate_on is not None and o.certificate_on < parsed.issued_on
+            and (o.ends_at is None or o.ends_at >= month)]
+
+
+def apply(db: Session, user: User, issued_on: str, items: list, closed_loans: list[str] | None = None) -> tuple[int, int, int]:
+    """Save what the person confirmed. All or nothing; the caller commits. Returns (updated, created, closed).
+    `closed_loans`: loans the person said are closed (the contract is no longer in the certificate): they end this
+    month with no debt left."""
     day = date.fromisoformat(issued_on)
     if day > as_of(user):
         raise ApiError(422, "Дата справки ещё не наступила")
@@ -115,5 +132,19 @@ def apply(db: Session, user: User, issued_on: str, items: list) -> tuple[int, in
                 o.ends_at = max(month, o.starts_at or month)
         db.flush()
         used.add(o.id)
+    shut = 0
+    for raw in closed_loans or []:
+        o = mine.get(parse_id(raw))
+        if o is None:
+            raise ApiError(404, "Кредит не найден")
+        if o.id in used:
+            raise ApiError(422, "Кредит нельзя обновить по договору и закрыть одновременно")
+        o.debt_left_minor, o.debt_left_on, o.certificate_on, o.overdue_minor = 0, day, day, None
+        month = month_key(day)
+        if o.ends_at is None or o.ends_at > month:
+            o.ends_at = max(month, o.starts_at or month)
+        shut += 1
+    if not items and not shut:
+        raise ApiError(422, "Нечего сохранять")
     matching.sync(db, user)
-    return updated, created
+    return updated, created, shut

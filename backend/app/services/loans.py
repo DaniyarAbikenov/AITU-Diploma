@@ -117,9 +117,12 @@ def planned_by_month(parts: list[Part]) -> dict[int, dict[str, int]]:
 
 # ---- which loan a payment belongs to
 
+TIE_DAYS = 3  # two fitting loans whose due days are this close are not told apart by the day
+
+
 def choose(db: Session, user: User, t: Transaction, obligations: list[Obligation]) -> Obligation | None:
     """The loan of a payment that fits the masks of several loans: the one whose planned amount it matches (±5 %),
-    the nearest due day first; None when it matches none (the user is asked)."""
+    the nearest due day first; None when it matches none or when two fit alike (the user is asked)."""
     from app.domain.safe_to_spend import monthly_date
     from app.services import matching
     from app.services.accounts import tx_date
@@ -134,7 +137,12 @@ def choose(db: Session, user: User, t: Transaction, obligations: list[Obligation
         if fits(paid, due_minor(db, user, o, month)):
             y, m = (int(x) for x in month.split("-"))
             hits.append((abs((monthly_date(y, m, o.day_of_month) - on).days), o.id, o))
-    return min(hits, key=lambda h: (h[0], h[1]))[2] if hits else None
+    if not hits:
+        return None
+    hits.sort(key=lambda h: (h[0], h[1]))
+    if len(hits) > 1 and hits[1][0] - hits[0][0] <= TIE_DAYS:
+        return None  # two loans fit the amount and the day alike: a guess would put the payment on the wrong debt
+    return hits[0][2]
 
 
 @dataclass

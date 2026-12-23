@@ -19,9 +19,11 @@ from app.schemas import (
     Ok,
     StatementLinkIn,
     StatementLinkOut,
+    LoanOptionOut,
+    LoanQuestionOut,
     TopupPaymentOut,
 )
-from app.services import coverage, import_undo, merchant_hints, regular_topup
+from app.services import coverage, import_undo, loans, matching, merchant_hints, regular_topup
 from app.services.account_edit import own_account
 
 
@@ -40,7 +42,25 @@ def report(b: ImportBatch, warnings: list[str] | None = None, db: Session | None
     if owner is not None and b.needs_review:
         waiting = db.scalars(select(Transaction).where(Transaction.batch_id == b.id, Transaction.needs_review.is_(True)))
         hinted = len(merchant_hints.for_transactions(db, owner, list(waiting)))
-    return ImportReportOut(notes=notes or [], goalProposal=goal, topupPayment=topup, hinted=hinted, id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
+    questions = []
+    if owner is not None and (b.parsed or 0):
+        from app.domain.months import month_key
+        from app.services import plan_money as pm
+        from app.services.accounts import tx_date
+
+        month = month_key(as_of(owner))
+        for x in loans.unassigned(db, owner):
+            if x.transaction.batch_id != b.id:
+                continue
+            opts = []
+            for o in x.loans:
+                left = loans.balance(db, owner, o).value
+                opts.append(LoanOptionOut(id=str(o.id), name=o.name, debtLeft=None if left is None else to_major(left),
+                                          payment=to_major(loans.due_minor(db, owner, o, month) or pm.ob_minor(db, o, month))))
+            questions.append(LoanQuestionOut(transactionId=str(x.transaction.id), date=tx_date(x.transaction).isoformat(),
+                                             merchant=x.transaction.merchant or "",
+                                             amount=to_major(matching.kzt_minor(db, x.transaction) or 0), loans=opts))
+    return ImportReportOut(notes=notes or [], loanQuestions=questions, goalProposal=goal, topupPayment=topup, hinted=hinted, id=str(b.id), status=b.status, parsed=b.parsed, needsReview=b.needs_review, bank=b.bank,
                            period={"from": (b.period_from or as_of(owner)).isoformat(), "to": (b.period_to or as_of(owner)).isoformat()},
                            warnings=warnings or b.warnings or [], skipped=b.skipped or 0, duplicates=b.duplicates or 0,
                            accountId=str(acc.id) if acc else None,

@@ -111,9 +111,9 @@ def list_loans(db: Session, u: User) -> LoansOut:
 
 
 def apply_certificate(db: Session, u: User, body: CertificateIn) -> CertificateDoneOut:
-    updated, created = debt_certificate.apply(db, u, body.issuedOn, body.items)
+    updated, created, closed = debt_certificate.apply(db, u, body.issuedOn, body.items, body.closedLoans)
     db.commit()
-    return CertificateDoneOut(updated=updated, created=created)
+    return CertificateDoneOut(updated=updated, created=created, closed=closed)
 
 
 def loan_prepay(db: Session, u: User, ob_id: int, body: LoanPrepayIn) -> LoanPrepayOut:

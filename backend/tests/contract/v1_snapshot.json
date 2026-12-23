@@ -530,6 +530,7 @@
    "title": "string"
   },
   "CertificateDoneOut": {
+   "closed": "integer?",
    "created": "integer",
    "updated": "integer"
   },
@@ -544,7 +545,8 @@
   "CertificateOut": {
    "contracts": "[CertificateContractOut]",
    "issuedOn": "string",
-   "loans": "[CertificateLoanOut]"
+   "loans": "[CertificateLoanOut]",
+   "missing": "[CertificateLoanOut]?"
   },
   "ChallengeChoiceOut": {
    "category": "string",
@@ -935,6 +937,7 @@
    "goalProposal": "GoalProposalOut | null?",
    "hinted": "integer?",
    "id": "string",
+   "loanQuestions": "[LoanQuestionOut]?",
    "needsReview": "integer",
    "notes": "[string]?",
    "parsed": "integer",
@@ -1062,6 +1065,12 @@
    "date": "string",
    "overdue": "boolean?"
   },
+  "LoanOptionOut": {
+   "debtLeft": "integer | null | number?",
+   "id": "string",
+   "name": "string",
+   "payment": "integer | number"
+  },
   "LoanOut": {
    "certificateOn": "null | string?",
    "closesAt": "null | string?",
@@ -1111,6 +1120,13 @@
    "paid": "integer | number",
    "paymentAfter": "integer | number",
    "paymentBefore": "integer | number"
+  },
+  "LoanQuestionOut": {
+   "amount": "integer | number",
+   "date": "string",
+   "loans": "[LoanOptionOut]",
+   "merchant": "string",
+   "transactionId": "string"
   },
   "LoanScheduleRow": {
    "date": "string",

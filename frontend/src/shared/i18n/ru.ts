@@ -352,9 +352,25 @@ export const ru = {
     },
     save: "Сохранить остатки",
     keeps: "Файл и ваши личные данные из него не сохраняются.",
-    done: (updated: number, created: number) =>
-      `Остатки сохранены. Обновлено: ${updated}, добавлено: ${created}.`,
+    done: (updated: number, created: number, closed = 0) =>
+      `Остатки сохранены. Обновлено: ${updated}, добавлено: ${created}${closed ? `, закрыто: ${closed}` : ""}.`,
+    missingTitle: (n: number) =>
+      n === 1 ? "Один кредит пропал из справки" : `Кредитов, которых нет в справке: ${n}`,
+    missingHint:
+      "Раньше они были в справке, а в этой их нет. Возможно, вы их закрыли. Приложение само ничего не закрывает: скажите вы.",
+    missingRow: (name: string, debt: string | null) => (debt ? `${name}, остаток ${debt}` : name),
+    missingClosed: "Закрыт",
+    missingOpen: "Нет, плачу",
+    missingNote: "Закрытый кредит уйдёт из плана платежей и расчёта нагрузки с этого месяца.",
     onLoan: (day: string) => `По справке от ${day}`,
+  },
+  loanAsk: {
+    title: (n: number) =>
+      n === 1 ? "Чей это платёж по кредиту?" : `Чьи эти платежи по кредитам? (${n})`,
+    hint: "Название и сумма подходят к нескольким рассрочкам. Пока вы не выбрали, остатки не меняются.",
+    pick: "Выберите кредит",
+    option: (name: string, payment: string, left: string | null) =>
+      `${name}, платёж ${payment}${left ? `, остаток ${left}` : ""}`,
   },
   imp: {
     title: "Импорт выписки",

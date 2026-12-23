@@ -2814,6 +2814,11 @@
    },
    "CertificateDoneOut": {
     "properties": {
+     "closed": {
+      "default": 0,
+      "title": "Closed",
+      "type": "integer"
+     },
      "created": {
       "title": "Created",
       "type": "integer"
@@ -2832,24 +2837,33 @@
    },
    "CertificateIn": {
     "properties": {
+     "closedLoans": {
+      "default": [],
+      "items": {
+       "maxLength": 1000,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Closedloans",
+      "type": "array"
+     },
      "issuedOn": {
       "maxLength": 1000,
       "title": "Issuedon",
       "type": "string"
      },
      "items": {
+      "default": [],
       "items": {
        "$ref": "#/components/schemas/CertificateItemIn"
       },
       "maxItems": 50,
-      "minItems": 1,
       "title": "Items",
       "type": "array"
      }
     },
     "required": [
-     "issuedOn",
-     "items"
+     "issuedOn"
     ],
     "title": "CertificateIn",
     "type": "object"
@@ -3056,6 +3070,14 @@
        "$ref": "#/components/schemas/CertificateLoanOut"
       },
       "title": "Loans",
+      "type": "array"
+     },
+     "missing": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CertificateLoanOut"
+      },
+      "title": "Missing",
       "type": "array"
      }
     },
@@ -6439,6 +6461,14 @@
       "title": "Id",
       "type": "string"
      },
+     "loanQuestions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/LoanQuestionOut"
+      },
+      "title": "Loanquestions",
+      "type": "array"
+     },
      "needsReview": {
       "title": "Needsreview",
       "type": "integer"
@@ -7610,6 +7640,50 @@
     "title": "LoanNext",
     "type": "object"
    },
+   "LoanOptionOut": {
+    "properties": {
+     "debtLeft": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Debtleft"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "payment": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Payment"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "payment"
+    ],
+    "title": "LoanOptionOut",
+    "type": "object"
+   },
    "LoanOut": {
     "description": "A loan or an instalment (services/loans): every figure in tenge, computed by the server.",
     "properties": {
@@ -8124,6 +8198,50 @@
      "interestSaved"
     ],
     "title": "LoanPrepayOut",
+    "type": "object"
+   },
+   "LoanQuestionOut": {
+    "description": "A payment of this statement that fits several loans alike: the person says whose it is.",
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Amount"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "loans": {
+      "items": {
+       "$ref": "#/components/schemas/LoanOptionOut"
+      },
+      "title": "Loans",
+      "type": "array"
+     },
+     "merchant": {
+      "title": "Merchant",
+      "type": "string"
+     },
+     "transactionId": {
+      "title": "Transactionid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "transactionId",
+     "date",
+     "merchant",
+     "amount",
+     "loans"
+    ],
+    "title": "LoanQuestionOut",
     "type": "object"
    },
    "LoanScheduleRow": {
