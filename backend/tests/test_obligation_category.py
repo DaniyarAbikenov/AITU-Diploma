@@ -51,7 +51,7 @@ def _tax(client, h, category=None):
 
 def test_linked_payment_takes_the_category_of_its_obligation(client, h):
     ids = _import(h, [ParsedRow(date(2026, 10, 20), -2100000, FEE)])
-    assert _tx(ids[FEE])[0] == "other"  # the dictionary does not know it
+    assert _tx(ids[FEE])[:2] == ("taxes", "model")  # the word list knows pension contributions
     ob = _tax(client, h)
     assert _tx(ids[FEE]) == ("taxes", matching.INHERITED, False)
     # the obligation without a category got the one of its kind
@@ -94,7 +94,7 @@ def test_unlinked_payment_goes_back_to_the_dictionary(client, h):
     ob = _tax(client, h)
     assert _tx(ids[FEE])[0] == "taxes"
     ok(client.post(f"{API}/obligations/{ob}/payments/{ids[FEE]}/reject", headers=h))
-    assert _tx(ids[FEE])[:2] == ("other", "none")
+    assert _tx(ids[FEE])[:2] == ("taxes", "model")  # back to the word list
 
 
 @pytest.mark.parametrize("kind,category", [("credit", "credit"), ("installment", "credit"), ("utility", "housing"),

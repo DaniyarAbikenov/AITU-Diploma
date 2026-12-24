@@ -277,6 +277,11 @@ def leader(db: Session, keys: set[str]) -> dict[str, Hint]:
     return out
 
 
+def known(db: Session, k: str) -> bool:
+    """Whether the shared registry has anything about the merchant (the seed, people's votes): it speaks before the word list."""
+    return k in SEED or db.scalar(select(MerchantRegistry.key).where(MerchantRegistry.key == k).limit(1)) is not None
+
+
 def for_transactions(db: Session, user: User, txs) -> dict[int, Hint]:
     """Operation id -> hint, for the operations of the review queue that may have one."""
     waiting = [t for t in txs if t.needs_review and _votes_for(t)]

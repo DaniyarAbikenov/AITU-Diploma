@@ -70,6 +70,10 @@ class Profile:
     subscriptions: tuple[tuple[str, float, int], ...] = (("Yandex Plus", 2_490, 3), ("Spotify", 1_990, 17))
     yearly: tuple[tuple[str, float, int, int], ...] = (("Apple iCloud год", 14_900, 4, 11),)  # name, amount, month, day
     kindergarten: float = 0.0
+    quarter: tuple[float, float, float, float] = (1.0, 1.0, 1.0, 1.0)  # spending by quarter of the year (synthetic_kz.json)
+    shock: tuple[date, float] | None = None  # (day, share): from that day the level of spending is higher by the share
+    ratio: float = 0.0  # share of the income spent over the life (synthetic_kz fits the level to it; 0 = not used)
+    pension_day: int = 10  # income = "pension": the day of the month
 
 
 def _shares(**kw) -> dict[str, tuple[float, float, float]]:
@@ -190,6 +194,10 @@ def generate(profile: str | Profile, start: date, end: date, seed: int) -> Life:
                 d = _shift_weekday(date(y, m, min(day, last)))
                 pay.append(d)
                 txs.append(Tx(d, round(p.income_amount * infl * part, -2), "income", merchant=name))
+        elif p.income == "pension":
+            d = date(y, m, min(p.pension_day, last))
+            pay.append(d)
+            txs.append(Tx(d, round(p.income_amount * infl, -2), "income", merchant="Пенсионные выплаты"))
         elif p.income == "stipend":
             d = date(y, m, min(25, last))
             pay.append(d)
@@ -209,14 +217,15 @@ def generate(profile: str | Profile, start: date, end: date, seed: int) -> Life:
     for ym in months:
         x = p.drift_rho * x + rng.normal(0, p.drift_sd)
         drift[ym] = math.exp(x)
-    level = np.array([p.level * price_index(d, start) * drift[(d.year, d.month)] for d in days])
+    level = np.array([p.level * price_index(d, start) * drift[(d.year, d.month)]
+                      * (1 + p.shock[1] if p.shock and d >= p.shock[0] else 1.0) for d in days])
 
     expected = np.zeros(n)
     k_pay = 0
     for i, d in enumerate(days):
         while k_pay + 1 < len(pay) and pay[k_pay + 1] <= d:
             k_pay += 1
-        mult = p.weekday[d.weekday()] * p.season.get(d.month, 1.0)
+        mult = p.weekday[d.weekday()] * p.season.get(d.month, 1.0) * p.quarter[(d.month - 1) // 3]
         if pay and pay[k_pay] <= d and (d - pay[k_pay]).days < 3:
             mult *= p.payday_boost
         hk = cal.holiday_kind(d)

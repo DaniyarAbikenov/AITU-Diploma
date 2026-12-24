@@ -11,7 +11,9 @@ afterEach(() => {
 });
 
 it("shows the difference with the loan and saves only what was confirmed", async () => {
-  const apply = vi.spyOn(api, "applyCertificate").mockResolvedValue({ updated: 1, created: 0, closed: 0 });
+  const apply = vi
+    .spyOn(api, "applyCertificate")
+    .mockResolvedValue({ updated: 1, created: 0, closed: 0 });
   const saved = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -54,13 +56,17 @@ it("shows the difference with the loan and saves only what was confirmed", async
   expect(apply).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Сохранить остатки" }));
   await waitFor(() => expect(saved).toHaveBeenCalled());
-  expect(apply).toHaveBeenCalledWith("2026-10-18", [
-    { key: "a", action: "update", loanId: "7", debt: 214000, overdue: 0, closedOn: null },
-  ], []);
+  expect(apply).toHaveBeenCalledWith(
+    "2026-10-18",
+    [{ key: "a", action: "update", loanId: "7", debt: 214000, overdue: 0, closedOn: null }],
+    [],
+  );
 });
 
 it("asks about a loan the certificate no longer lists and closes it only on the person's word", async () => {
-  const apply = vi.spyOn(api, "applyCertificate").mockResolvedValue({ updated: 0, created: 0, closed: 1 });
+  const apply = vi
+    .spyOn(api, "applyCertificate")
+    .mockResolvedValue({ updated: 0, created: 0, closed: 1 });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CertificateReview
@@ -84,7 +90,9 @@ it("asks about a loan the certificate no longer lists and closes it only on the 
 });
 
 it("counts the payment of a new loan from the term and takes the day of the known loans", async () => {
-  const apply = vi.spyOn(api, "applyCertificate").mockResolvedValue({ updated: 0, created: 1, closed: 0 });
+  const apply = vi
+    .spyOn(api, "applyCertificate")
+    .mockResolvedValue({ updated: 0, created: 1, closed: 0 });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CertificateReview

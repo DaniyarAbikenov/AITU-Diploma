@@ -43,6 +43,8 @@ class TelegramPending(Base):
     chat_id: Mapped[int] = mapped_column(BigInteger)
     file: Mapped[bytes] = mapped_column(LargeBinary)
     suggested_account_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    file_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # the person's message with the file
+    ask_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # our question «into which account?»
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 

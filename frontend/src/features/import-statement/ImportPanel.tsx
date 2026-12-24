@@ -384,7 +384,9 @@ function ItemBody({
     );
   }
   if (item.state === "done" && item.saved)
-    return <p role="status">{ru.cert.done(item.saved.updated, item.saved.created, item.saved.closed)}</p>;
+    return (
+      <p role="status">{ru.cert.done(item.saved.updated, item.saved.created, item.saved.closed)}</p>
+    );
   const p = item.preview;
   if (!p) return null;
   if (p.certificate)

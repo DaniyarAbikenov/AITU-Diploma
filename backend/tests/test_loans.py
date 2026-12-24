@@ -246,9 +246,7 @@ def test_two_loans_that_fit_alike_are_a_question_not_a_guess(client, new_user):
 
 
 def test_the_import_report_asks_about_the_payments_of_this_statement(client, new_user):
-    from datetime import timedelta
 
-    from app.models import ImportBatch
     from app.parsers.base import ParsedRow, ParsedStatement
     from app.services import statements
     from app.services.imports import import_statement

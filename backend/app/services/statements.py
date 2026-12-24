@@ -16,11 +16,11 @@ from app.schemas import (
     ImportItemOut,
     ImportReportOut,
     ImportUndoOut,
+    LoanOptionOut,
+    LoanQuestionOut,
     Ok,
     StatementLinkIn,
     StatementLinkOut,
-    LoanOptionOut,
-    LoanQuestionOut,
     TopupPaymentOut,
 )
 from app.services import coverage, import_undo, loans, matching, merchant_hints, regular_topup

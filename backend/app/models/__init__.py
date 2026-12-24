@@ -37,7 +37,7 @@ from app.models.engagement import (  # noqa: F401
     StoryView,
     SubscriptionDecision,
 )
-from app.models.goals import Goal, GoalContribution  # noqa: F401
+from app.models.goals import Dream, Goal, GoalContribution  # noqa: F401
 from app.models.operations import ImportBatch, SavingsMask, Transaction, TransactionEdit, TransferRequest  # noqa: F401
 from app.models.people import AccountShare, AuthSession, RateCounter, User  # noqa: F401
 from app.models.plan import (  # noqa: F401
@@ -63,6 +63,7 @@ from app.models.reference import (  # noqa: F401
     FxRate,
     FxRateHistory,
     MacroSeries,
+    PeoplePrice,
     ScenarioEntry,
     SystemVariable,
     SystemVariableVersion,

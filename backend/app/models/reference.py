@@ -53,6 +53,20 @@ class CityPrice(Base):
     source: Mapped[str] = mapped_column(String(20), default="demo-seed")
 
 
+class PeoplePrice(Base):
+    """A price a person saw in their city: an item and a price, no store and no receipt. One row per person, city and item
+    (a new entry replaces the old one). Only the owner sees a single row; others see a median of several people
+    (services/people_prices.py)."""
+    __tablename__ = "people_prices"
+    __table_args__ = (UniqueConstraint("user_id", "city_key", "item"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    city_key: Mapped[str] = mapped_column(String(80), index=True)
+    item: Mapped[str] = mapped_column(String(80))
+    price: Mapped[float] = mapped_column(Float)
+    entered_on: Mapped[date] = mapped_column(Date)
+
+
 class SystemVariable(Base):
     """A value set by the admin that calculations read (taxes, rates, liquidity, thresholds); every change is a version."""
     __tablename__ = "system_variables"

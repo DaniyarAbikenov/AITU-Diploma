@@ -296,6 +296,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     # a fixed demo date (APP_AS_OF) must not turn the real days of a statement into "future"
     today = max(app_today(user), date.today())
     decided = merchant_hints.all_admin_rules(db)
+    known: dict[str, bool] = {}
     for n, row in enumerate(parsed.rows, 1):
         problem = row_problem(row, today)
         if problem:
@@ -314,6 +315,11 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
             continue
         merchant = fit(row.merchant or "Без описания", Transaction.merchant)
         cat = categorize(merchant, rules)
+        if cat.layer == "dictionary" and (k := merchant_hints.key(merchant)) is not None:
+            if k not in known:  # the shared registry (people's votes, the seed) is above the word list: its hint is shown in the queue
+                known[k] = merchant_hints.known(db, k)
+            if known[k]:
+                cat = Categorized("other", "none", True, "unknown")
         if cat.source != "user" and decided and (k := merchant_hints.key(merchant)) in decided:
             cat = Categorized(decided[k], "model", False)  # the administrator's default beats the dictionary
         elif row.category and cat.source != "user":

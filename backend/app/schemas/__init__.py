@@ -83,6 +83,11 @@ from app.schemas.forecast import (  # noqa: F401
     TopCategory,
 )
 from app.schemas.goals import (  # noqa: F401
+    DreamIn,
+    DreamOut,
+    DreamPatch,
+    DreamStageIn,
+    DreamStageOut,
     GoalContributionIn,
     GoalContributionOut,
     GoalFundOut,
@@ -175,6 +180,7 @@ from app.schemas.operations import (  # noqa: F401
     TxKindIn,
     TxTotalsOut,
 )
+from app.schemas.prices import PriceIn, PriceRowOut, PricesOut  # noqa: F401
 from app.schemas.rules import (  # noqa: F401
     LinkCandidatesOut,
     MatchPreviewIn,
