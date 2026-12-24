@@ -18,6 +18,7 @@ HOOK = {"X-Telegram-Bot-Api-Secret-Token": SECRET}
 class FakeTelegram:
     def __init__(self):
         self.sent, self.deleted, self.files, self.log, self.documents = [], [], {}, [], []
+        self.delete_fails = False
 
     async def send(self, chat, text, buttons=None):
         self.sent.append((chat, text, buttons))
@@ -34,6 +35,10 @@ class FakeTelegram:
         pass
 
     async def delete(self, chat, mid):
+        if self.delete_fails:
+            from app.services.telegram_api import TelegramError
+
+            raise TelegramError("deleteMessage: 400 message can't be deleted")
         self.deleted.append((chat, mid))
 
     async def download(self, file_id, limit):
@@ -172,7 +177,8 @@ def test_a_statement_from_an_unconnected_chat_is_refused(client, tgbot, pdf):
 def test_the_statement_waits_for_the_answer_then_imports_and_can_be_undone(client, tgbot, new_user, pdf):
     chat = connect(client, tgbot, new_user)
     send_pdf(client, tgbot, chat, pdf)
-    assert tgbot.deleted == [(chat, 7)]  # the message with the file is removed from the chat
+    assert tgbot.deleted == []  # the file stays until the person has answered
+    ask_mid = len(tgbot.sent)
     text, _ = tgbot.last()
     assert "операций: 6" in text and "Kaspi" in text
     assert operations(client, new_user) == []  # nothing is added before the tap
@@ -182,6 +188,9 @@ def test_the_statement_waits_for_the_answer_then_imports_and_can_be_undone(clien
     assert len(operations(client, new_user)) == 6
     text, buttons = tgbot.last()
     assert "Добавлено операций: 6" in text
+    assert sorted(tgbot.deleted) == sorted([(chat, 7), (chat, ask_mid)])  # the file and our question are gone from the chat
+    assert len(tgbot.sent) == ask_mid + 1 and tgbot.sent[-1][1] == text  # the result is a new message
+    assert "Баланс счёта после импорта:" in text
     with SessionLocal() as db:
         assert db.scalars(select(TelegramPending).where(TelegramPending.chat_id == chat)).first() is None  # the file is gone
     tap(client, tgbot, chat, tgbot.data("Отменить импорт"))
@@ -310,3 +319,44 @@ def test_a_bare_start_explains_how_to_connect_and_a_connected_chat_gets_the_help
     chat = connect(client, tgbot, new_user)
     say(client, chat, "/start")
     assert "/limit" in tgbot.sent[-1][1] and "PDF" in tgbot.sent[-1][1]
+
+
+def test_a_message_that_cannot_be_deleted_does_not_break_the_import(client, tgbot, new_user, pdf):
+    chat = connect(client, tgbot, new_user)
+    send_pdf(client, tgbot, chat, pdf)
+    tgbot.delete_fails = True  # older than 48 hours, or already deleted by the person
+    tap(client, tgbot, chat, tgbot.data("Новый счёт"))
+    assert len(operations(client, new_user)) == 6
+    assert "Добавлено операций: 6" in tgbot.last()[0]
+
+
+def test_cancel_cleans_the_chat(client, tgbot, new_user, pdf):
+    chat = connect(client, tgbot, new_user)
+    send_pdf(client, tgbot, chat, pdf)
+    ask_mid = len(tgbot.sent)
+    tap(client, tgbot, chat, tgbot.data("Отмена"))
+    assert sorted(tgbot.deleted) == sorted([(chat, 7), (chat, ask_mid)])
+    assert "Отменено" in tgbot.last()[0]
+
+
+def test_a_button_that_fails_tells_the_person_and_answers_the_tap(client, tgbot, new_user, pdf, monkeypatch):
+    from app.services import imports, telegram_bot
+
+    answered = []
+
+    async def answer(callback_id):
+        answered.append(callback_id)
+
+    monkeypatch.setattr(tgbot, "answer", answer)
+    chat = connect(client, tgbot, new_user)
+    send_pdf(client, tgbot, chat, pdf)
+
+    def boom(*a, **k):
+        raise ValueError("boom")
+
+    monkeypatch.setattr(imports, "import_statement", boom)
+    r = tap(client, tgbot, chat, tgbot.data("Новый счёт"))
+    assert r.status_code == 200 and answered  # the tap is answered first (the spinner stops)
+    assert "Не получилось" in tgbot.last()[0]  # and the person is not left with a silent button
+    with SessionLocal() as db:
+        assert db.scalars(select(TelegramPending).where(TelegramPending.chat_id == chat)).first() is not None  # they can retry
