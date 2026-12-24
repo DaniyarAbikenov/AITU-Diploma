@@ -182,7 +182,7 @@ class Snapshot:
         out: dict[date, int] = {}
         for p in self.planned:
             d = p.due_to or p.due_on
-            if p.direction == "income" and d > self.as_of and (left := self.planned_left_minor(p)) > 0:
+            if p.direction == "income" and d > self.as_of and (left := self.planned_sure_minor(p)) > 0:
                 out[d] = out.get(d, 0) + left
         return out
 
@@ -249,6 +249,14 @@ class Snapshot:
         from app.services.planned import out
 
         return fx.kzt(self.db, to_minor(out(self.db, p).amount), p.currency)
+
+    def planned_sure_minor(self, p: PlannedPayment) -> int:
+        """What of a planned income is certain and still to come, in tenge: the part the person said comes for sure, less
+        what has already come. Only this goes into the limit; the rest of the amount is only expected."""
+        from app.services.planned import out
+
+        paid = fx.kzt(self.db, to_minor(out(self.db, p).paid), p.currency)
+        return max(0, fx.kzt(self.db, p.min_minor or 0, p.currency) - paid)
 
     def planned_left_minor(self, p: PlannedPayment) -> int:
         from app.services.planned import out

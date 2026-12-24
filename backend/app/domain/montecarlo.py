@@ -135,8 +135,8 @@ def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | Non
             span = (p.on_to - p.on).days if p.on_to else 0
             amount = p.lo + (p.hi - p.lo) * rng.random(n) if p.hi > p.lo else np.full(n, p.lo)
             col = first + (rng.random(n) * (span + 1)).astype(int) if span else np.full(n, first)
-            ok = exists & (col >= 1) & (col <= days)  # an income due today is already in the balance
-            out[np.flatnonzero(ok), col[ok] - 1] += amount[ok] * kk
+            ok = (exists | (p.sure > 0)) & (col >= 1) & (col <= days)  # an income due today is already in the balance
+            out[np.flatnonzero(ok), col[ok] - 1] += (np.where(exists, amount, 0.0) + p.sure)[ok] * kk
     return out
 
 
