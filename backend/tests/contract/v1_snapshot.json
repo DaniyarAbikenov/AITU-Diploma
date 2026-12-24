@@ -1748,6 +1748,7 @@
    "id": "string",
    "left": "integer | number",
    "mandatory": "boolean",
+   "minimum": "integer | null | number?",
    "movable": "boolean",
    "name": "string",
    "paid": "integer | number",

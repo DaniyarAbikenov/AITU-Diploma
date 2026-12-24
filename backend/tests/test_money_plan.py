@@ -166,7 +166,7 @@ def test_a_planned_income_is_counted_from_the_day_after_it_comes(client, h, no_e
     client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 100_000, "dayOfMonth": 25})
     before = plan(client, h)
     assert before["plan"]["deficit"] == 70_000 and before["expected"] == {"deficit": 70_000, "items": []}
-    add = {"name": "Подработка", "direction": "income", "amount": 90_000}
+    add = {"name": "Подработка", "direction": "income", "amount": 90_000, "minimum": 90_000}
     item = client.post(f"{API}/planned-payments", headers=h, json={**add, "dueOn": "2026-10-23"}).json()
     got = plan(client, h)
     assert (got["plan"]["until"], got["plan"]["days"]) == (before["plan"]["until"], before["plan"]["days"])
@@ -174,7 +174,7 @@ def test_a_planned_income_is_counted_from_the_day_after_it_comes(client, h, no_e
     assert got["expected"]["deficit"] == 0 and got["expected"]["items"][0]["date"] == "2026-10-23"
     client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-25"})
     assert plan(client, h)["plan"]["deficit"] == 70_000  # same day: the payment comes first
-    client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-23", "amount": 50_000})
+    client.patch(f"{API}/planned-payments/{item['id']}", headers=h, json={"dueOn": "2026-10-23", "amount": 50_000, "minimum": 50_000})
     assert plan(client, h)["plan"]["deficit"] == 20_000
 
 

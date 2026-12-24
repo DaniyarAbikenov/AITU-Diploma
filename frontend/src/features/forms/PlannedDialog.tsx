@@ -39,9 +39,12 @@ export function PlannedDialog({
   const [error, setError] = useState("");
   const [rule, setRule] = useState<RuleState>(() => ruleStateFrom(current?.rule));
   const [picked, setCurrency] = useState<Currency | null>(null);
+  const [direction, setDirection] = useState<PlannedIn["direction"] | null>(null);
+  const income = (direction ?? current?.direction ?? "expense") === "income";
   const currency = picked ?? current?.currency ?? "KZT";
   const close = () => {
     setCurrency(null);
+    setDirection(null);
     onClose();
   };
   const obs = useQuery(q.obligations);
@@ -82,13 +85,18 @@ export function PlannedDialog({
             dueOn: str(f.get("dueOn")),
             dueTo: str(f.get("dueTo")) || null,
             repeat: str(f.get("repeat")) as PlannedIn["repeat"],
-            category: str(f.get("category")) || null,
             accountId: str(f.get("account")) || null,
-            mandatory: f.get("mandatory") === "on",
-            movable: f.get("movable") === "on",
-            reservedAccountId: str(f.get("reservedAccount")) || null,
-            reserved: str(f.get("reserved")) ? Number(f.get("reserved")) : null,
+            ...(income
+              ? { minimum: Number(f.get("minimum")) || 0 }
+              : {
+                  category: str(f.get("category")) || null,
+                  mandatory: f.get("mandatory") === "on",
+                  movable: f.get("movable") === "on",
+                  reservedAccountId: str(f.get("reservedAccount")) || null,
+                  reserved: str(f.get("reserved")) ? Number(f.get("reserved")) : null,
+                }),
           };
+          if (income && (item.minimum ?? 0) > item.amount) return setError(p.minimumTooBig);
           if (item.dueTo && item.dueTo < item.dueOn)
             return setError("Конец интервала раньше начала.");
           setError("");
@@ -101,7 +109,11 @@ export function PlannedDialog({
         </label>
         <label className="nav-field">
           {p.direction}
-          <Select name="direction" defaultValue={current?.direction ?? "expense"}>
+          <Select
+            name="direction"
+            defaultValue={current?.direction ?? "expense"}
+            onChange={(e) => setDirection(e.target.value as PlannedIn["direction"])}
+          >
             <option value="expense">{c.tx.expense}</option>
             <option value="income">{c.tx.income}</option>
           </Select>
@@ -133,7 +145,21 @@ export function PlannedDialog({
             <option value="yearly">{p.yearly}</option>
           </Select>
         </label>
-        <CategorySelect value={current?.categoryId} />
+        {income && (
+          <>
+            <label className="nav-field">
+              {p.minimum}
+              <MoneyInput
+                name="minimum"
+                min={0}
+                step={currency === "KZT" ? 1 : "any"}
+                defaultValue={current?.minimum ?? 0}
+              />
+            </label>
+            <p className="nav-small">{p.minimumHint}</p>
+          </>
+        )}
+        {!income && <CategorySelect value={current?.categoryId} />}
         <AccountSelect accounts={accounts} value={current?.accountId ?? ""} optional />
         <RuleEditor
           value={rule}
@@ -142,26 +168,30 @@ export function PlannedDialog({
           obligations={obs.data}
           planned={pls.data}
         />
-        <AccountSelect
-          accounts={accounts.filter((a) => a.kind === "savings" || a.kind === "deposit")}
-          name="reservedAccount"
-          label={p.reservedAccount}
-          value={current?.reservedAccountId ?? ""}
-          optional
-        />
-        <label className="nav-field">
-          {p.reserved}
-          <MoneyInput name="reserved" min={1} defaultValue={current?.reserved ?? ""} />
-        </label>
-        <p className="nav-small">{p.reservedHint}</p>
-        <label className="nav-checkbox">
-          <input type="checkbox" name="mandatory" defaultChecked={current?.mandatory ?? true} />
-          {p.mandatory}
-        </label>
-        <label className="nav-checkbox">
-          <input type="checkbox" name="movable" defaultChecked={current?.movable ?? false} />
-          {p.movable}
-        </label>
+        {!income && (
+          <>
+            <AccountSelect
+              accounts={accounts.filter((a) => a.kind === "savings" || a.kind === "deposit")}
+              name="reservedAccount"
+              label={p.reservedAccount}
+              value={current?.reservedAccountId ?? ""}
+              optional
+            />
+            <label className="nav-field">
+              {p.reserved}
+              <MoneyInput name="reserved" min={1} defaultValue={current?.reserved ?? ""} />
+            </label>
+            <p className="nav-small">{p.reservedHint}</p>
+            <label className="nav-checkbox">
+              <input type="checkbox" name="mandatory" defaultChecked={current?.mandatory ?? true} />
+              {p.mandatory}
+            </label>
+            <label className="nav-checkbox">
+              <input type="checkbox" name="movable" defaultChecked={current?.movable ?? false} />
+              {p.movable}
+            </label>
+          </>
+        )}
         <DialogActions>
           <button className="nav-primary" disabled={save.isPending}>
             {ru.common.save}

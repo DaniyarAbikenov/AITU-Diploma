@@ -41,6 +41,9 @@ class Payout:
     # days its past payouts came after the calendar date (negative: early); a draw picks one. () = on the date.
     # Filled by services/limit_chance only: the balance forecast keeps the calendar dates it was measured with
     delays: tuple[int, ...] = ()
+    # a one-off income: the part the person said comes for sure (tenge). It comes in every draw; `lo`..`hi` and `prob`
+    # are only for the rest of the amount
+    sure: float = 0.0
 
     @property
     def monthly(self) -> bool:
@@ -53,7 +56,7 @@ class Payout:
     @property
     def expected(self) -> float:
         """Probability-weighted middle: what the payout is worth on average."""
-        return self.prob * self.mid
+        return self.sure + self.prob * self.mid
 
     def bounds(self, month: str) -> tuple[float, float] | None:
         """(lo, hi) of the payout in a month "YYYY-MM"; None when the source pays nothing then."""
@@ -73,8 +76,11 @@ def monthly_payout(name: str, amount: float, day: int, confirmed: bool, detected
     return Payout(name, EXPECTED, lo, hi, P_DETECTED if detected else P_MANUAL, day=day, currency=currency)
 
 
-def planned_payout(name: str, amount: float, on: date, on_to: date | None = None) -> Payout:
-    return Payout(name, PLANNED, amount * UNCONFIRMED_LOW, amount, P_PLANNED, on=on, on_to=on_to)
+def planned_payout(name: str, amount: float, on: date, on_to: date | None = None, sure: float = 0.0) -> Payout:
+    """A planned one-off income. `sure` of `amount` comes in every future; only the rest is discounted."""
+    sure = min(max(sure, 0.0), amount)
+    rest = amount - sure
+    return Payout(name, PLANNED, rest * UNCONFIRMED_LOW, rest, P_PLANNED, on=on, on_to=on_to, sure=sure)
 
 
 def split(payouts: list[Payout]) -> tuple[list[Payout], list[Payout]]:

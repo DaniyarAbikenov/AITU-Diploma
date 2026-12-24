@@ -33,6 +33,11 @@ def _check_window(p: PlannedPayment) -> None:
         raise ApiError(422, "Конец интервала раньше начала")
 
 
+def _check_minimum(p: PlannedPayment) -> None:
+    if p.min_minor is not None and p.min_minor > p.amount_minor:
+        raise ApiError(422, "Сумма, которая точно придёт, больше ожидаемой")
+
+
 def list_planned(db: Session, u: User) -> list[PlannedPaymentOut]:
     rows = db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == u.id)
                       .order_by(PlannedPayment.due_on, PlannedPayment.id))
@@ -47,7 +52,12 @@ def add_planned(db: Session, u: User, body: PlannedPaymentIn) -> PlannedPaymentO
                        account_id=_account(db, u, body.accountId), mandatory=body.mandatory, movable=body.movable,
                        reserved_account_id=_account(db, u, body.reservedAccountId),
                        reserved_minor=to_minor(body.reserved) if body.reserved and body.reservedAccountId else None)
+    if body.direction == "income":  # an income has no category, priority or money set aside: only what comes for sure
+        p.category_id = p.reserved_account_id = p.reserved_minor = None
+        p.mandatory, p.movable = False, False
+        p.min_minor = to_minor(body.minimum) if body.minimum else None
     _check_window(p)
+    _check_minimum(p)
     db.add(p)
     sinking.sync(db, u, as_of(u))  # a yearly mandatory expense gets its sinking fund
     db.commit()
@@ -90,7 +100,15 @@ def update_planned(db: Session, u: User, pid: int, body: PlannedPaymentPatch) ->
             p.reserved_minor = None
     if "reserved" in sent and p.reserved_account_id is not None:
         p.reserved_minor = to_minor(body.reserved) if body.reserved else None
+    if "minimum" in sent:
+        p.min_minor = to_minor(body.minimum) if body.minimum else None
+    if p.direction == "income":
+        p.category_id = p.reserved_account_id = p.reserved_minor = None
+        p.mandatory, p.movable = False, False
+    else:
+        p.min_minor = None
     _check_window(p)
+    _check_minimum(p)
     sinking.sync(db, u, as_of(u))  # the fund follows the amount and the date; it goes when the item stops being yearly and mandatory
     db.commit()
     return planned_svc.out(db, p)

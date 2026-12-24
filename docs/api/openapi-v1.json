@@ -13483,6 +13483,19 @@
       "title": "Mandatory",
       "type": "boolean"
      },
+     "minimum": {
+      "anyOf": [
+       {
+        "maximum": 1000000000000.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimum"
+     },
      "movable": {
       "default": false,
       "title": "Movable",
@@ -13638,6 +13651,20 @@
      "mandatory": {
       "title": "Mandatory",
       "type": "boolean"
+     },
+     "minimum": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimum"
      },
      "movable": {
       "title": "Movable",
@@ -13857,6 +13884,19 @@
        }
       ],
       "title": "Mandatory"
+     },
+     "minimum": {
+      "anyOf": [
+       {
+        "maximum": 1000000000000.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimum"
      },
      "movable": {
       "anyOf": [
