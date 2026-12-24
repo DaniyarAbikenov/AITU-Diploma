@@ -12,7 +12,12 @@ const DEFAULT_SCOPES = ["search_knowledge"]; // nothing about the person is tick
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 const url = () => `${window.location.origin}/api/v1/mcp`;
 const command = (token: string) =>
   `claude mcp add --transport http navigator ${url()} --header "Authorization: Bearer ${token}"`;
@@ -41,7 +46,10 @@ export function McpPanel() {
       return refresh();
     },
   });
-  const revoke = useMutation({ mutationFn: (id: number) => api.revokeMcpToken(id), onSuccess: refresh });
+  const revoke = useMutation({
+    mutationFn: (id: number) => api.revokeMcpToken(id),
+    onSuccess: refresh,
+  });
   if (list.isError || !list.data) return null;
   const toggle = (id: string, on: boolean) =>
     setScopes((was) => (on ? [...was, id] : was.filter((x) => x !== id)));
@@ -64,7 +72,11 @@ export function McpPanel() {
             <button type="button" className="nav-primary" onClick={() => copy("token", made.token)}>
               {t.copyToken}
             </button>
-            <button type="button" className="nav-secondary" onClick={() => copy("command", command(made.token))}>
+            <button
+              type="button"
+              className="nav-secondary"
+              onClick={() => copy("command", command(made.token))}
+            >
               {t.copyCommand}
             </button>
             <button type="button" className="nav-secondary" onClick={() => setMade(null)}>

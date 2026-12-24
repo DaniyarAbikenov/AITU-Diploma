@@ -27,7 +27,9 @@ const tokens = {
 
 const show = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <McpPanel />
     </QueryClientProvider>,
   );
@@ -57,7 +59,7 @@ describe("McpPanel", () => {
       token: "mcp_secret-token",
     });
     show();
-    expect(await screen.findByText(/Claude Code/)).toBeInTheDocument();
+    expect(await screen.findByText(/mcp_Hk3d/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Новый доступ" }));
     const submit = screen.getByRole("button", { name: "Разрешить и создать доступ" });
     expect(submit).toBeDisabled(); // no name yet
