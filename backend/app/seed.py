@@ -8,7 +8,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.catalog import CATEGORIES
+from app.catalog import CATEGORIES, RENAMED
 from app.core.config import DEMO_EMAIL, as_of, demo_allowed
 from app.core.security import hash_password
 from app.domain.months import add_months, month_key
@@ -58,6 +58,10 @@ def ensure_reference_data(db: Session) -> None:
     for cid, name, color, cpi, fx in CATEGORIES:  # added one by one so new categories reach existing databases
         if cid not in known:
             db.add(Category(id=cid, name=name, color=color, cpi_group=cpi, fx_sensitivity=fx))
+    for cid, old in RENAMED.items():  # only a name nobody changed: a person's own wording is theirs (renames are per person in CategoryPref)
+        row = db.get(Category, cid)
+        if row is not None and row.name == old:
+            row.name = next(c[1] for c in CATEGORIES if c[0] == cid)
     if not demo_allowed():  # the series and prices below are placeholders: production shows only ingested official data
         db.commit()
         return

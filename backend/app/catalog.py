@@ -7,17 +7,22 @@ CATEGORIES: list[tuple[str, str, str, str | None, float]] = [
     ("transport", "Транспорт", "chart-3", "cpi_transport", 0.30),
     ("housing", "Жильё и ЖКУ", "chart-4", "cpi_housing", 0.0),
     ("credit", "Кредиты и рассрочки", "chart-5", None, 0.0),
-    ("health", "Здоровье", "chart-3", "cpi_health", 0.45),
+    ("health", "Здоровье и красота", "chart-3", "cpi_health", 0.45),
     ("education", "Образование", "chart-4", "cpi_services", 0.15),
     ("shopping", "Покупки", "chart-2", "cpi_nonfood", 0.60),
     ("subscriptions", "Подписки и сервисы", "chart-1", "cpi_services", 0.90),
     ("leisure", "Досуг и путешествия", "chart-4", "cpi_services", 0.30),
     ("taxes", "Налоги и взносы", "chart-1", None, 0.0),
+    ("finance", "Финансы и страхование", "chart-4", "cpi_services", 0.10),
+    ("charity", "Благотворительность", "chart-2", None, 0.0),
     ("transfers", "Переводы", "chart-5", None, 0.0),
     ("savings", "Накопления", "chart-2", None, 0.0),
     ("income", "Доход", "chart-3", None, 0.0),
     ("other", "Другое", "chart-5", None, 0.0),
 ]
+
+# Built-in categories renamed after they first shipped: {id: previous name}. A database that still has the old default name gets the new one.
+RENAMED = {"health": "Здоровье"}
 
 # Categories whose payments are modelled explicitly as obligations (not as variable spending).
 FIXED_CATEGORIES = {"housing", "credit"}

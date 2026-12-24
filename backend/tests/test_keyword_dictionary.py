@@ -69,9 +69,11 @@ def test_a_high_word_beats_a_low_one(monkeypatch):
     assert (hit.category, hit.high) == ("cafe", True)
 
 
-def test_unmapped_categories_do_nothing():
-    assert kd.app_category("beauty") is None and kd.app_category("insurance") is None
+def test_every_category_of_the_file_has_a_home_in_the_app():
+    assert kd.app_category("beauty") == "health" and kd.app_category("insurance") == "finance"
+    assert kd.app_category("charity") == "charity" and kd.app_category("finance") == "finance"
     assert kd.app_category("telecom", "internet") == "housing" and kd.app_category("telecom", "mobile") == "subscriptions"
+    assert all(v is not None for v in kd.CATEGORY_MAP.values())
 
 
 def test_the_user_rule_and_curated_words_stay_above():

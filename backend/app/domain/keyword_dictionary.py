@@ -4,8 +4,7 @@ categorization: user rules, then the curated KEYWORDS of catalog.py, then this d
 The dictionary was written from memory and is not checked on real statements: its words are a guess, a weak one
 when `confidence = low`. A `high` hit sets the category; a `low` hit only suggests it and sends the operation to the
 review queue. The column `category` of the file is its own list, mapped onto the categories of the app below; a
-category the app does not have (beauty, finance, insurance, charity) is not mapped and its words do nothing, until the
-owner decides (docs/architecture/keyword-dictionary.md). Banks as payees are not in the file on purpose."""
+word of a category the app lacks would be dropped (None in the table; none now). Banks as payees are not in the file on purpose."""
 import csv
 import re
 from dataclasses import dataclass
@@ -21,10 +20,10 @@ CATEGORY_MAP: dict[str, str | None] = {
     "telecom": "subscriptions",          # mobile operators are subscriptions in the app; home internet is below
     "entertainment": "leisure", "travel": "leisure",
     "government": "taxes",               # all of its words are taxes_fines
-    "beauty": None,                      # proposal: shopping, or a new category «Красота и уход»
-    "finance": None,                     # proposal: other (bank fees are «other» already)
-    "insurance": None,                   # proposal: a new category, or an obligation of the kind «insurance»
-    "charity": None,                     # proposal: a new category «Благотворительность», or other
+    "beauty": "health",                  # «Здоровье и красота», subcategory «Уход за собой»
+    "finance": "finance",                # «Финансы и страхование»: fees, interest, exchange
+    "insurance": "finance",              # the same category, subcategory «Страхование»
+    "charity": "charity",                # «Благотворительность»
 }
 # (file category, subcategory) -> category of the app, where the subcategory goes elsewhere than its category
 SUBCATEGORY_MAP: dict[tuple[str, str], str] = {

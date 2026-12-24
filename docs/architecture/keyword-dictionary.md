@@ -13,7 +13,9 @@
 | entertainment, travel | leisure | «Досуг и путешествия» |
 | transport.air, health.fitness | leisure | как `Air Astana`, «фитнес» в `catalog.KEYWORDS` |
 | government | taxes | все слова из `taxes_fines` |
-| beauty, finance, insurance, charity | **нет, слова не используются** | вариант: beauty → shopping или новая «Красота и уход»; insurance и charity — новые категории; finance → other. Решение за владельцем |
+| beauty | health | «Здоровье и красота», подкатегория «Уход за собой» (решение владельца 2026-12-24, вариант A) |
+| finance, insurance | finance | новая «Финансы и страхование» |
+| charity | charity | новая «Благотворительность» |
 
 ## Проверка на 4 локальных выписках (только агрегаты)
 
