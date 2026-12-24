@@ -340,7 +340,7 @@ def test_cancel_cleans_the_chat(client, tgbot, new_user, pdf):
 
 
 def test_a_button_that_fails_tells_the_person_and_answers_the_tap(client, tgbot, new_user, pdf, monkeypatch):
-    from app.services import imports, telegram_bot
+    from app.services import imports
 
     answered = []
 

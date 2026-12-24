@@ -1,6 +1,5 @@
 """The large word list as the last layer of categorization. Only synthetic descriptions."""
 import csv
-import re
 
 from app.domain import keyword_dictionary as kd
 from app.domain.categorization import categorize

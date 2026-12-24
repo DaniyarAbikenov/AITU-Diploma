@@ -31,6 +31,7 @@ def test_every_profile_in_every_region(profile, region):
 
 def test_the_income_follows_the_config_and_the_region():
     import numpy as np
+
     from app.parsers import synthetic_life as sl
 
     c = kz.CONFIG["income"]
