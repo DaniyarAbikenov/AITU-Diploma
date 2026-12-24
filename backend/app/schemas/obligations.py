@@ -174,6 +174,7 @@ class PlannedPaymentIn(InModel):
     movable: bool = False
     reservedAccountId: str | None = None
     reserved: float | None = Field(default=None, gt=0, le=1e12)
+    minimum: float | None = Field(default=None, ge=0, le=1e12)  # income: what comes for sure (0 = nothing)
 
 
 class PlannedPaymentPatch(InModel):
@@ -191,6 +192,7 @@ class PlannedPaymentPatch(InModel):
     cancelled: bool | None = None
     reservedAccountId: str | None = None
     reserved: float | None = Field(default=None, gt=0, le=1e12)
+    minimum: float | None = Field(default=None, ge=0, le=1e12)
 
 
 class SettleIn(InModel):
@@ -230,6 +232,7 @@ class PlannedPaymentOut(BaseModel):
     rule: RuleInfoOut | None = None
     reservedAccountId: str | None = None  # the account that holds money set aside for this payment
     reserved: int | float | None = None  # what is set aside in tenge: the typed part, or the whole payment left
+    minimum: int | float | None = None  # income: the part that comes for sure, in the currency of amount
 
 
 class CalendarMonth(BaseModel):

@@ -1337,6 +1337,64 @@
     "title": "AssistantAskIn",
     "type": "object"
    },
+   "AssistantChatIn": {
+    "properties": {
+     "text": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "AssistantChatIn",
+    "type": "object"
+   },
+   "AssistantChatOut": {
+    "properties": {
+     "answer": {
+      "title": "Answer",
+      "type": "string"
+     },
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "model",
+       "template"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "tools": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Tools",
+      "type": "array"
+     }
+    },
+    "required": [
+     "answer",
+     "source",
+     "tools",
+     "sources",
+     "asOf"
+    ],
+    "title": "AssistantChatOut",
+    "type": "object"
+   },
    "AssistantOut": {
     "properties": {
      "model": {
@@ -3241,6 +3299,86 @@
      "known"
     ],
     "title": "ChallengeStateOut",
+    "type": "object"
+   },
+   "ChatHistoryOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ChatTurnOut"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ChatHistoryOut",
+    "type": "object"
+   },
+   "ChatTurnOut": {
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "role": {
+      "enum": [
+       "user",
+       "assistant"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "enum": [
+         "model",
+         "template"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "tools": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Tools",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "role",
+     "text",
+     "source",
+     "tools",
+     "sources",
+     "createdAt"
+    ],
+    "title": "ChatTurnOut",
     "type": "object"
    },
    "CheckpointIn": {
@@ -13100,6 +13238,19 @@
       "title": "Mandatory",
       "type": "boolean"
      },
+     "minimum": {
+      "anyOf": [
+       {
+        "maximum": 1000000000000.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimum"
+     },
      "movable": {
       "default": false,
       "title": "Movable",
@@ -13255,6 +13406,20 @@
      "mandatory": {
       "title": "Mandatory",
       "type": "boolean"
+     },
+     "minimum": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimum"
      },
      "movable": {
       "title": "Movable",
@@ -13474,6 +13639,19 @@
        }
       ],
       "title": "Mandatory"
+     },
+     "minimum": {
+      "anyOf": [
+       {
+        "maximum": 1000000000000.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimum"
      },
      "movable": {
       "anyOf": [
@@ -22257,6 +22435,210 @@
      }
     },
     "summary": "Ask",
+    "tags": [
+     "assistant"
+    ]
+   }
+  },
+  "/api/v1/assistant/chat": {
+   "post": {
+    "description": "A free question: the model picks the figures, the code checks its words. Without a model the chips are the way.",
+    "operationId": "chat_api_v1_assistant_chat_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssistantChatIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssistantChatOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat",
+    "tags": [
+     "assistant"
+    ]
+   }
+  },
+  "/api/v1/assistant/chat/history": {
+   "delete": {
+    "operationId": "chat_history_clear_api_v1_assistant_chat_history_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChatHistoryOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat History Clear",
+    "tags": [
+     "assistant"
+    ]
+   },
+   "get": {
+    "operationId": "chat_history_get_api_v1_assistant_chat_history_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChatHistoryOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chat History Get",
     "tags": [
      "assistant"
     ]

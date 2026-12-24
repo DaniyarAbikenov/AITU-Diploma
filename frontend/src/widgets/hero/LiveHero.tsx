@@ -9,7 +9,15 @@ import { parseTarget } from "@/shared/routing/url-state";
 import { PayHero } from "@/entities/plan";
 import { liveStops } from "@/entities/plan";
 import { FactChip, FactSheet } from "@/shared/ui/FactChip";
-import { AccountsFact, FreeFact, NeedsFact, PaymentsFact, ProtectedFact } from "./HeroFacts";
+import {
+  AccountsFact,
+  ChanceFact,
+  LateFact,
+  FreeFact,
+  NeedsFact,
+  PaymentsFact,
+  ProtectedFact,
+} from "./HeroFacts";
 import { chancePercent, lateLimit } from "@/shared/lib/limit-chance";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "@/features/income";
 import { DelayButton, LateAnswers, type Payout } from "@/features/income";
@@ -118,10 +126,28 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
             {survival ? f.lastsHow : f.untilMonthEnd(formatDayShort(p.until), dayCount(p.days))}
           </span>
           {chance !== null && (
-            <span className="nv-hero-chance"> · {f.chanceLine(`${chance}%`)}</span>
+            <>
+              {" · "}
+              <FactChip
+                className="nv-hero-chance"
+                title={f.chanceTitle}
+                sheet={() => <ChanceFact limit={p.limitDaily} />}
+              >
+                {f.chanceLine(`${chance}%`)}
+              </FactChip>
+            </>
           )}
           {lateSum !== null && (
-            <span className="nv-hero-chance"> · {f.lateLine(money(lateSum))}</span>
+            <>
+              {" · "}
+              <FactChip
+                className="nv-hero-chance"
+                title={f.lateTitle}
+                sheet={() => <LateFact sum={lateSum} />}
+              >
+                {f.lateLine(money(lateSum))}
+              </FactChip>
+            </>
           )}
         </>
       }

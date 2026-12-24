@@ -45,7 +45,6 @@ export function ProfileTab({ s, m, open, change, pending }: DemoTabProps) {
             <p>Стоимость часа = чистый месячный доход ÷ рабочие часы.</p>
             <p className="nav-small">
               Покупка за 10 000 ₸ — примерно {(10000 / (s.income / s.hours)).toFixed(1)} ч. работы.
-              Это способ сравнения, а не оценка ваших решений.
             </p>
           </Panel>
           <Panel title="Ваши счета">

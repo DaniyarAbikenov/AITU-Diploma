@@ -118,8 +118,42 @@
   margin: 0;
 }
 .nv-chat-question {
-  font-weight: 600;
-  margin-bottom: 4px !important;
+  justify-self: end;
+  max-width: 80%;
+  padding: 8px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--nv-ink);
+  color: var(--nv-surface);
+}
+.nv-chat-answer {
+  justify-self: start;
+  max-width: 90%;
+  padding: 8px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--nv-soft, oklch(0.965 0 0));
+}
+.nv-chat .nav-small {
+  margin-top: 4px !important;
+}
+.nv-chat-form {
+  display: flex;
+  gap: 8px;
+}
+.nv-chat-form input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--nv-line);
+  border-radius: 12px;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+}
+.nv-chat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
 }
 .nv-chips {
   display: flex;

@@ -766,6 +766,15 @@ export const api = {
       () => ({ question, answer: "", source: "template", asOf: "" }),
       body("POST", { question }),
     ),
+  chatHistory: () => call<T.ChatHistory>("/assistant/chat/history", () => ({ items: [] })),
+  chat: (text: string) =>
+    call<T.AssistantChatAnswer>(
+      "/assistant/chat",
+      () => ({ answer: "", source: "template", tools: [], sources: [], asOf: "" }),
+      body("POST", { text }),
+    ),
+  clearChat: () =>
+    call<T.ChatHistory>("/assistant/chat/history", () => ({ items: [] }), { method: "DELETE" }),
   challenge: () => call<T.Challenge>("/challenge", () => ({ current: null, choices: [] })),
   startChallenge: (category: string, limit: number) =>
     call<T.Challenge>(
@@ -933,6 +942,7 @@ export const q = {
   }),
   /** NBK publishes one official rate a day; the server re-reads it hourly, the page re-asks every 10 minutes. */
   assistant: queryOptions({ queryKey: ["assistant"], queryFn: api.assistant }),
+  chatHistory: queryOptions({ queryKey: ["assistant", "chat"], queryFn: api.chatHistory }),
   challenge: queryOptions({ queryKey: ["challenge"], queryFn: api.challenge }),
   storyBanner: queryOptions({ queryKey: ["stories", "banner"], queryFn: api.storyBanner }),
   monthStory: (month: string) =>

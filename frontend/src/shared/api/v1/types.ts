@@ -732,6 +732,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat
+         * @description A free question: the model picks the figures, the code checks its words. Without a model the chips are the way.
+         */
+        post: operations["chat_api_v1_assistant_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/chat/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat History Get */
+        get: operations["chat_history_get_api_v1_assistant_chat_history_get"];
+        put?: never;
+        post?: never;
+        /** Chat History Clear */
+        delete: operations["chat_history_clear_api_v1_assistant_chat_history_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistant/messages": {
         parameters: {
             query?: never;
@@ -4457,6 +4495,27 @@ export interface components {
             /** Question */
             question: string;
         };
+        /** AssistantChatIn */
+        AssistantChatIn: {
+            /** Text */
+            text: string;
+        };
+        /** AssistantChatOut */
+        AssistantChatOut: {
+            /** Answer */
+            answer: string;
+            /** Asof */
+            asOf: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "model" | "template";
+            /** Sources */
+            sources: string[];
+            /** Tools */
+            tools: string[];
+        };
         /** AssistantOut */
         AssistantOut: {
             /** Model */
@@ -5038,6 +5097,31 @@ export interface components {
             startsOn: string;
             /** Usual */
             usual: number;
+        };
+        /** ChatHistoryOut */
+        ChatHistoryOut: {
+            /** Items */
+            items: components["schemas"]["ChatTurnOut"][];
+        };
+        /** ChatTurnOut */
+        ChatTurnOut: {
+            /** Createdat */
+            createdAt: string;
+            /** Id */
+            id: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Source */
+            source: ("model" | "template") | null;
+            /** Sources */
+            sources: string[];
+            /** Text */
+            text: string;
+            /** Tools */
+            tools: string[];
         };
         /** CheckpointIn */
         CheckpointIn: {
@@ -8157,6 +8241,8 @@ export interface components {
              * @default true
              */
             mandatory?: boolean;
+            /** Minimum */
+            minimum?: number | null;
             /**
              * Movable
              * @default false
@@ -8206,6 +8292,8 @@ export interface components {
             left: number;
             /** Mandatory */
             mandatory: boolean;
+            /** Minimum */
+            minimum?: number | null;
             /** Movable */
             movable: boolean;
             /** Name */
@@ -8258,6 +8346,8 @@ export interface components {
             dueTo?: string | null;
             /** Mandatory */
             mandatory?: boolean | null;
+            /** Minimum */
+            minimum?: number | null;
             /** Movable */
             movable?: boolean | null;
             /** Name */
@@ -11682,6 +11772,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_api_v1_assistant_chat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_history_get_api_v1_assistant_chat_history_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_history_clear_api_v1_assistant_chat_history_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHistoryOut"];
                 };
             };
             /** @description Validation Error */

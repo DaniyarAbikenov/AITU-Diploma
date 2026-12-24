@@ -375,7 +375,7 @@ def subcategory_breakdown(s: Snapshot, ref_id: str | None) -> Trace:
                    note=f"{SUB_SOURCES[x['source']]}; операций с известным местом: {x['fact_ops']}") for x in b["lines"]]
     steps = [step("Расходы категории в месяц", b["monthly_minor"],
                   expr=f"среднее за {b['months']} мес., операций {b['ops']}")]
-    notes = ["Оценка, а не чек: суммы приблизительные."]
+    notes: list[str] = []
     if b["unknown_ops"]:
         notes.append(f"Операций без известного места: {b['unknown_ops']}, они разделены по вероятности.")
     return Trace(money(b["monthly_minor"]), inputs=inputs, steps=steps, notes=notes)

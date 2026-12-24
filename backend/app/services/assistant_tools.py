@@ -102,6 +102,11 @@ TOOLS: dict[str, Tool] = {t.name: t for t in (
 )}
 
 
+# Not about the person: the same for everyone, so it takes the question's words and no access check
+PUBLIC = {"search_knowledge": "Объяснения в приложении: как считается число, что значит термин, чем отличаются понятия, "
+                              "что делать, если данных не хватает."}
+
+
 def definitions() -> list[dict]:
     """What a provider is told about the tools: a name, a line, and no parameters at all."""
     return [{"name": t.name, "description": t.description, "input_schema": {"type": "object", "properties": {}}}
