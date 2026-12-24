@@ -18,7 +18,7 @@ from app.core.errors import ApiError
 from app.core.ratelimit import hit
 from app.models import Account, ImportBatch, TelegramCode, TelegramLink, TelegramPending, User
 from app.parsers import sandbox
-from app.services import account_edit, imports, statements
+from app.services import account_edit, accounts, imports, statements
 from app.services.limit_sentence import limit_sentence
 from app.services.telegram_api import Blocked, TelegramError, tg
 
@@ -178,22 +178,31 @@ async def _callback(db: Session, cb: dict) -> None:
     except TelegramError:
         pass
     parts = str(cb.get("data", "")).split(":")
+    try:  # only the number of the callback is parsed here: a ValueError from the work below must not be taken for a foreign button
+        nums = [int(x) for x in (parts[2:] if parts[0] == "lk" else parts[1:])] if parts[0] != "rp" else []
+    except ValueError:
+        return  # callback_data that is not ours
     try:
         if parts[0] == "lk" and len(parts) == 3:
-            await _link_answer(db, chat, mid, parts[1], int(parts[2]))
+            await _link_answer(db, chat, mid, parts[1], nums[0])
         elif parts[0] in ("ok", "ot", "nw", "no") and len(parts) == 2:
-            await _pending_answer(db, chat, mid, parts[0], int(parts[1]), None)
+            await _pending_answer(db, chat, mid, parts[0], nums[0], None)
         elif parts[0] == "ac" and len(parts) == 3:
-            await _pending_answer(db, chat, mid, "ac", int(parts[1]), int(parts[2]))
+            await _pending_answer(db, chat, mid, "ac", nums[0], nums[1])
         elif parts[0] == "rp" and len(parts) >= 2:
             await _report_answer(db, chat, mid, parts[1:])
         elif parts[0] == "un" and len(parts) == 2:
-            await _undo(db, chat, mid, int(parts[1]))
-    except ValueError:
-        return
+            await _undo(db, chat, mid, nums[0])
     except Blocked:
         db.execute(delete(TelegramPending).where(TelegramPending.chat_id == chat))
         db.commit()
+    except Exception:  # noqa: BLE001 (a button must never go silent: the person is told, the update is logged without its content)
+        db.rollback()
+        log.exception("telegram: a button failed")
+        try:
+            await tg.send(chat, "Не получилось выполнить действие. Нажмите кнопку ещё раз или отправьте выписку заново.")
+        except TelegramError:
+            pass
 
 
 async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: int) -> None:
@@ -250,10 +259,6 @@ async def _document(db: Session, chat: int, msg: dict) -> None:
     except TelegramError:
         await tg.send(chat, "Не удалось получить файл от Telegram. Отправьте его ещё раз.")
         return
-    try:
-        await tg.delete(chat, msg["message_id"])  # our side of the chat is cleaned; Telegram and the phone keep their copy
-    except TelegramError:
-        pass
     parsed = await _parse(chat, data)
     if parsed is None:
         return
@@ -262,7 +267,7 @@ async def _document(db: Session, chat: int, msg: dict) -> None:
         return
     acc, how = imports.match_account(db, u, parsed)
     row = TelegramPending(user_id=u.id, chat_id=chat, file=data, suggested_account_id=acc.id if acc else None,
-                          expires_at=_now() + PENDING_TTL)
+                          file_message_id=msg.get("message_id"), expires_at=_now() + PENDING_TTL)
     db.add(row)
     db.commit()
     dates = [r.booked_on for r in parsed.rows]
@@ -276,11 +281,12 @@ async def _document(db: Session, chat: int, msg: dict) -> None:
                 "saved": "\nВы привязывали эту карту раньше."}.get(how, "")
         buttons = [[{"text": f"Да, в «{acc.name}»"[:60], "callback_data": f"ok:{pid}"}],
                    [{"text": "Другой счёт", "callback_data": f"ot:{pid}"}, {"text": "Новый счёт", "callback_data": f"nw:{pid}"}], [cancel]]
-        await tg.send(chat, head + f"Добавить в счёт «{acc.name}»?{note}", buttons)
+        row.ask_message_id = await tg.send(chat, head + f"Добавить в счёт «{acc.name}»?{note}", buttons)
     else:
         first = [{"text": "Выбрать счёт", "callback_data": f"ot:{pid}"}] if account_edit.accounts_of(db, u) else []
-        await tg.send(chat, head + "Такого счёта у вас ещё нет. Куда добавить?",
-                      [[*first, {"text": "Новый счёт", "callback_data": f"nw:{pid}"}], [cancel]])
+        row.ask_message_id = await tg.send(chat, head + "Такого счёта у вас ещё нет. Куда добавить?",
+                                           [[*first, {"text": "Новый счёт", "callback_data": f"nw:{pid}"}], [cancel]])
+    db.commit()
 
 
 async def _parse(chat: int, data: bytes):
@@ -308,9 +314,11 @@ async def _pending_answer(db: Session, chat: int, mid: int, action: str, pid: in
         return
     own = {a.id: a for a in account_edit.accounts_of(db, u)}
     if action == "no":
+        file_mid = row.file_message_id
         db.delete(row)
         db.commit()
-        await tg.edit(chat, mid, "Отменено, выписка удалена.")
+        await _forget(chat, file_mid, mid)
+        await tg.send(chat, "Отменено, выписка удалена.")
         return
     if action == "ot":
         if not own:
@@ -347,6 +355,7 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
         db.delete(row)
         db.commit()
         return
+    file_mid = row.file_message_id
     db.delete(row)  # the only copy of the file goes now
     db.commit()
     acc = db.get(Account, batch.account_id) if batch.account_id else None
@@ -357,12 +366,41 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
         lines.append(f"Не удалось прочитать строк: {batch.skipped}.")
     if batch.needs_review:
         lines.append(f"Ждут проверки категории: {batch.needs_review} (на сайте).")
+    if acc is not None and (balance := _balance_line(db, acc)):
+        lines.append(balance)
     lines.append("")
     lines.append(_limit_text(db, u))
     buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}]]
     if settings.app_url.startswith("https://"):
         buttons.append([{"text": "Открыть на сайте", "url": settings.app_url}])
-    await tg.edit(chat, mid, "\n".join(lines), buttons)
+    # the file and our question go from the chat; the result is a new message (the question it would edit is gone)
+    await _forget(chat, file_mid, mid)
+    await tg.send(chat, "\n".join(lines), buttons)
+
+
+async def _forget(chat: int, *message_ids: int | None) -> None:
+    """Delete messages of the chat. A message older than 48 hours or already gone cannot be deleted: that is not an error."""
+    for m in message_ids:
+        if m is None:
+            continue
+        try:
+            await tg.delete(chat, m)
+        except Blocked:
+            raise
+        except TelegramError:
+            log.info("telegram: a message could not be deleted")
+
+
+def _balance_line(db: Session, acc: Account) -> str | None:
+    """The balance of the account after the import, as the site shows it; nothing when the balance is not known."""
+    try:
+        out = accounts.account_out(db, acc)
+    except Exception:  # noqa: BLE001 (the balance must not hide the result of the import)
+        log.exception("telegram: the balance could not be computed")
+        return None
+    if not out.balanceKnown or out.currentBalance is None:
+        return None
+    return f"Баланс счёта после импорта: {out.currentBalance:,.2f} {out.currency}".replace(",", " ")
 
 
 async def _undo(db: Session, chat: int, mid: int, batch_id: int) -> None:

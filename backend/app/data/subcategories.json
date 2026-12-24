@@ -392,6 +392,25 @@
       "sigma": 0.5
      },
      "typical_share": 0.02
+    },
+    {
+     "id": "transport.service",
+     "order": 7,
+     "label": "Автосервис",
+     "emoji": "🔧",
+     "keywords": [
+      "автосервис",
+      "шиномонтаж",
+      "автомойка",
+      "сто ",
+      "car service"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 1800000,
+      "sigma": 0.7
+     },
+     "typical_share": 0.1
     }
    ]
   },
@@ -631,6 +650,42 @@
       "sigma": 0.5
      },
      "typical_share": 0.1
+    },
+    {
+     "id": "shopping.kids",
+     "order": 6,
+     "label": "Детям",
+     "emoji": "🧸",
+     "keywords": [
+      "детский мир",
+      "детские",
+      "игрушк",
+      "lego"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 1200000,
+      "sigma": 0.6
+     },
+     "typical_share": 0.08
+    },
+    {
+     "id": "shopping.pets",
+     "order": 7,
+     "label": "Питомцам",
+     "emoji": "🐾",
+     "keywords": [
+      "зоомагазин",
+      "зоо",
+      "ветеринар",
+      "корм"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 700000,
+      "sigma": 0.6
+     },
+     "typical_share": 0.05
     }
    ]
   },
@@ -726,6 +781,48 @@
       "sigma": 0.5
      },
      "typical_share": 0.15
+    },
+    {
+     "id": "leisure.trips",
+     "order": 5,
+     "label": "Поездки и жильё",
+     "emoji": "🧳",
+     "keywords": [
+      "hotel",
+      "отель",
+      "booking",
+      "airbnb",
+      "хостел",
+      "tourist",
+      "туроператор"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 3500000,
+      "sigma": 0.8
+     },
+     "typical_share": 0.2
+    },
+    {
+     "id": "leisure.air",
+     "order": 6,
+     "label": "Авиа и ЖД",
+     "emoji": "✈",
+     "keywords": [
+      "aviata",
+      "air astana",
+      "fly arystan",
+      "scat",
+      "железная дорога",
+      "ktj",
+      "авиабилет"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 4000000,
+      "sigma": 0.6
+     },
+     "typical_share": 0.2
     }
    ]
   },
@@ -807,6 +904,28 @@
       "sigma": 0.5
      },
      "typical_share": 0.2
+    },
+    {
+     "id": "health.care",
+     "order": 4,
+     "label": "Уход за собой",
+     "emoji": "💇",
+     "keywords": [
+      "салон красоты",
+      "парикмахерская",
+      "барбершоп",
+      "маникюр",
+      "косметолог",
+      "массаж",
+      "депиляция",
+      "эпиляция"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 900000,
+      "sigma": 0.5
+     },
+     "typical_share": 0.15
     }
    ]
   },
@@ -1128,6 +1247,114 @@
      "merchant_seed": [],
      "ticket": null,
      "typical_share": 0.2
+    }
+   ]
+  },
+  {
+   "key": "finance",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "finance.insurance",
+     "order": 0,
+     "label": "Страхование",
+     "emoji": "🛡",
+     "keywords": [
+      "страхов",
+      "insurance",
+      "нск",
+      "jusan garant",
+      "евразия страхование"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 2500000,
+      "sigma": 0.8
+     },
+     "typical_share": 0.4
+    },
+    {
+     "id": "finance.fees",
+     "order": 1,
+     "label": "Комиссии и проценты",
+     "emoji": "🏦",
+     "keywords": [
+      "комиссия",
+      "процент",
+      "обслуживание счета",
+      "годовое обслуживание"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 300000,
+      "sigma": 0.8
+     },
+     "typical_share": 0.4
+    },
+    {
+     "id": "finance.exchange",
+     "order": 2,
+     "label": "Обмен валюты",
+     "emoji": "💱",
+     "keywords": [
+      "обмен валют",
+      "обменник",
+      "exchange",
+      "конвертация"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 5000000,
+      "sigma": 1.0
+     },
+     "typical_share": 0.2
+    }
+   ]
+  },
+  {
+   "key": "charity",
+   "basket": false,
+   "subcategories": [
+    {
+     "id": "charity.donation",
+     "order": 0,
+     "label": "Пожертвования",
+     "emoji": "🤝",
+     "keywords": [
+      "благотворительн",
+      "пожертвован",
+      "фонд",
+      "donat",
+      "wwf",
+      "unicef"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 500000,
+      "sigma": 0.8
+     },
+     "typical_share": 0.7
+    },
+    {
+     "id": "charity.religious",
+     "order": 1,
+     "label": "Религиозные",
+     "emoji": "🕌",
+     "keywords": [
+      "садака",
+      "закят",
+      "фитр",
+      "хадж",
+      "умра",
+      "zakat",
+      "sadaka"
+     ],
+     "merchant_seed": [],
+     "ticket": {
+      "median_minor": 1000000,
+      "sigma": 0.8
+     },
+     "typical_share": 0.3
     }
    ]
   }

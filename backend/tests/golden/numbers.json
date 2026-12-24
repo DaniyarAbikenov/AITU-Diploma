@@ -200,7 +200,7 @@
 "essentialDefault": true,
 "hidden": false,
 "id": "health",
-"name": "Здоровье",
+"name": "Здоровье и красота",
 "system": false,
 "used": 0
 },
@@ -261,6 +261,30 @@
 "hidden": false,
 "id": "taxes",
 "name": "Налоги и взносы",
+"system": false,
+"used": 0
+},
+{
+"builtinName": null,
+"color": "chart-4",
+"custom": false,
+"essential": false,
+"essentialDefault": false,
+"hidden": false,
+"id": "finance",
+"name": "Финансы и страхование",
+"system": false,
+"used": 0
+},
+{
+"builtinName": null,
+"color": "chart-2",
+"custom": false,
+"essential": false,
+"essentialDefault": false,
+"hidden": false,
+"id": "charity",
+"name": "Благотворительность",
 "system": false,
 "used": 0
 },
@@ -3949,6 +3973,15 @@
 "id": "transport.scooter",
 "keywords": [],
 "label": "Самокаты"
+},
+{
+"category": "transport",
+"custom": false,
+"emoji": "🔧",
+"hidden": false,
+"id": "transport.service",
+"keywords": [],
+"label": "Автосервис"
 }
 ]
 },
@@ -4099,6 +4132,15 @@
 "id": "health.fitness",
 "keywords": [],
 "label": "Фитнес"
+},
+{
+"category": "health",
+"custom": false,
+"emoji": "💇",
+"hidden": false,
+"id": "health.care",
+"keywords": [],
+"label": "Уход за собой"
 }
 ]
 },
@@ -4208,6 +4250,24 @@
 "id": "shopping.hobby",
 "keywords": [],
 "label": "Хобби"
+},
+{
+"category": "shopping",
+"custom": false,
+"emoji": "🧸",
+"hidden": false,
+"id": "shopping.kids",
+"keywords": [],
+"label": "Детям"
+},
+{
+"category": "shopping",
+"custom": false,
+"emoji": "🐾",
+"hidden": false,
+"id": "shopping.pets",
+"keywords": [],
+"label": "Питомцам"
 }
 ]
 },
@@ -4326,6 +4386,24 @@
 "id": "leisure.bars",
 "keywords": [],
 "label": "Бары и клубы"
+},
+{
+"category": "leisure",
+"custom": false,
+"emoji": "🧳",
+"hidden": false,
+"id": "leisure.trips",
+"keywords": [],
+"label": "Поездки и жильё"
+},
+{
+"category": "leisure",
+"custom": false,
+"emoji": "✈",
+"hidden": false,
+"id": "leisure.air",
+"keywords": [],
+"label": "Авиа и ЖД"
 }
 ]
 },
@@ -4367,6 +4445,61 @@
 "id": "taxes.social",
 "keywords": [],
 "label": "Пенсионные и соцвзносы"
+}
+]
+},
+{
+"category": "finance",
+"subcategories": [
+{
+"category": "finance",
+"custom": false,
+"emoji": "🛡",
+"hidden": false,
+"id": "finance.insurance",
+"keywords": [],
+"label": "Страхование"
+},
+{
+"category": "finance",
+"custom": false,
+"emoji": "🏦",
+"hidden": false,
+"id": "finance.fees",
+"keywords": [],
+"label": "Комиссии и проценты"
+},
+{
+"category": "finance",
+"custom": false,
+"emoji": "💱",
+"hidden": false,
+"id": "finance.exchange",
+"keywords": [],
+"label": "Обмен валюты"
+}
+]
+},
+{
+"category": "charity",
+"subcategories": [
+{
+"category": "charity",
+"custom": false,
+"emoji": "🤝",
+"hidden": false,
+"id": "charity.donation",
+"keywords": [],
+"label": "Пожертвования"
+},
+{
+"category": "charity",
+"custom": false,
+"emoji": "🕌",
+"hidden": false,
+"id": "charity.religious",
+"keywords": [],
+"label": "Религиозные"
 }
 ]
 },
@@ -12398,7 +12531,7 @@
 "essentialDefault": true,
 "hidden": false,
 "id": "health",
-"name": "Здоровье",
+"name": "Здоровье и красота",
 "system": false,
 "used": 0
 },
@@ -12459,6 +12592,30 @@
 "hidden": false,
 "id": "taxes",
 "name": "Налоги и взносы",
+"system": false,
+"used": 0
+},
+{
+"builtinName": null,
+"color": "chart-4",
+"custom": false,
+"essential": false,
+"essentialDefault": false,
+"hidden": false,
+"id": "finance",
+"name": "Финансы и страхование",
+"system": false,
+"used": 0
+},
+{
+"builtinName": null,
+"color": "chart-2",
+"custom": false,
+"essential": false,
+"essentialDefault": false,
+"hidden": false,
+"id": "charity",
+"name": "Благотворительность",
 "system": false,
 "used": 0
 },
@@ -16681,6 +16838,15 @@
 "id": "transport.scooter",
 "keywords": [],
 "label": "Самокаты"
+},
+{
+"category": "transport",
+"custom": false,
+"emoji": "🔧",
+"hidden": false,
+"id": "transport.service",
+"keywords": [],
+"label": "Автосервис"
 }
 ]
 },
@@ -16831,6 +16997,15 @@
 "id": "health.fitness",
 "keywords": [],
 "label": "Фитнес"
+},
+{
+"category": "health",
+"custom": false,
+"emoji": "💇",
+"hidden": false,
+"id": "health.care",
+"keywords": [],
+"label": "Уход за собой"
 }
 ]
 },
@@ -16940,6 +17115,24 @@
 "id": "shopping.hobby",
 "keywords": [],
 "label": "Хобби"
+},
+{
+"category": "shopping",
+"custom": false,
+"emoji": "🧸",
+"hidden": false,
+"id": "shopping.kids",
+"keywords": [],
+"label": "Детям"
+},
+{
+"category": "shopping",
+"custom": false,
+"emoji": "🐾",
+"hidden": false,
+"id": "shopping.pets",
+"keywords": [],
+"label": "Питомцам"
 }
 ]
 },
@@ -17058,6 +17251,24 @@
 "id": "leisure.bars",
 "keywords": [],
 "label": "Бары и клубы"
+},
+{
+"category": "leisure",
+"custom": false,
+"emoji": "🧳",
+"hidden": false,
+"id": "leisure.trips",
+"keywords": [],
+"label": "Поездки и жильё"
+},
+{
+"category": "leisure",
+"custom": false,
+"emoji": "✈",
+"hidden": false,
+"id": "leisure.air",
+"keywords": [],
+"label": "Авиа и ЖД"
 }
 ]
 },
@@ -17099,6 +17310,61 @@
 "id": "taxes.social",
 "keywords": [],
 "label": "Пенсионные и соцвзносы"
+}
+]
+},
+{
+"category": "finance",
+"subcategories": [
+{
+"category": "finance",
+"custom": false,
+"emoji": "🛡",
+"hidden": false,
+"id": "finance.insurance",
+"keywords": [],
+"label": "Страхование"
+},
+{
+"category": "finance",
+"custom": false,
+"emoji": "🏦",
+"hidden": false,
+"id": "finance.fees",
+"keywords": [],
+"label": "Комиссии и проценты"
+},
+{
+"category": "finance",
+"custom": false,
+"emoji": "💱",
+"hidden": false,
+"id": "finance.exchange",
+"keywords": [],
+"label": "Обмен валюты"
+}
+]
+},
+{
+"category": "charity",
+"subcategories": [
+{
+"category": "charity",
+"custom": false,
+"emoji": "🤝",
+"hidden": false,
+"id": "charity.donation",
+"keywords": [],
+"label": "Пожертвования"
+},
+{
+"category": "charity",
+"custom": false,
+"emoji": "🕌",
+"hidden": false,
+"id": "charity.religious",
+"keywords": [],
+"label": "Религиозные"
 }
 ]
 },
@@ -25094,7 +25360,7 @@
 "essentialDefault": true,
 "hidden": false,
 "id": "health",
-"name": "Здоровье",
+"name": "Здоровье и красота",
 "system": false,
 "used": 20
 },
@@ -25155,6 +25421,30 @@
 "hidden": false,
 "id": "taxes",
 "name": "Налоги и взносы",
+"system": false,
+"used": 0
+},
+{
+"builtinName": null,
+"color": "chart-4",
+"custom": false,
+"essential": false,
+"essentialDefault": false,
+"hidden": false,
+"id": "finance",
+"name": "Финансы и страхование",
+"system": false,
+"used": 0
+},
+{
+"builtinName": null,
+"color": "chart-2",
+"custom": false,
+"essential": false,
+"essentialDefault": false,
+"hidden": false,
+"id": "charity",
+"name": "Благотворительность",
 "system": false,
 "used": 0
 },
@@ -25232,7 +25522,7 @@
 },
 {
 "category": "health",
-"name": "Здоровье",
+"name": "Здоровье и красота",
 "suggested": 5000.0,
 "usual": 6450.0
 },
@@ -29292,7 +29582,7 @@
 "share": 0.0405
 },
 {
-"category": "Здоровье",
+"category": "Здоровье и красота",
 "categoryId": "health",
 "pp": 0.4,
 "rate": 9.0,
@@ -31836,6 +32126,15 @@
 "id": "transport.scooter",
 "keywords": [],
 "label": "Самокаты"
+},
+{
+"category": "transport",
+"custom": false,
+"emoji": "🔧",
+"hidden": false,
+"id": "transport.service",
+"keywords": [],
+"label": "Автосервис"
 }
 ]
 },
@@ -31986,6 +32285,15 @@
 "id": "health.fitness",
 "keywords": [],
 "label": "Фитнес"
+},
+{
+"category": "health",
+"custom": false,
+"emoji": "💇",
+"hidden": false,
+"id": "health.care",
+"keywords": [],
+"label": "Уход за собой"
 }
 ]
 },
@@ -32095,6 +32403,24 @@
 "id": "shopping.hobby",
 "keywords": [],
 "label": "Хобби"
+},
+{
+"category": "shopping",
+"custom": false,
+"emoji": "🧸",
+"hidden": false,
+"id": "shopping.kids",
+"keywords": [],
+"label": "Детям"
+},
+{
+"category": "shopping",
+"custom": false,
+"emoji": "🐾",
+"hidden": false,
+"id": "shopping.pets",
+"keywords": [],
+"label": "Питомцам"
 }
 ]
 },
@@ -32213,6 +32539,24 @@
 "id": "leisure.bars",
 "keywords": [],
 "label": "Бары и клубы"
+},
+{
+"category": "leisure",
+"custom": false,
+"emoji": "🧳",
+"hidden": false,
+"id": "leisure.trips",
+"keywords": [],
+"label": "Поездки и жильё"
+},
+{
+"category": "leisure",
+"custom": false,
+"emoji": "✈",
+"hidden": false,
+"id": "leisure.air",
+"keywords": [],
+"label": "Авиа и ЖД"
 }
 ]
 },
@@ -32254,6 +32598,61 @@
 "id": "taxes.social",
 "keywords": [],
 "label": "Пенсионные и соцвзносы"
+}
+]
+},
+{
+"category": "finance",
+"subcategories": [
+{
+"category": "finance",
+"custom": false,
+"emoji": "🛡",
+"hidden": false,
+"id": "finance.insurance",
+"keywords": [],
+"label": "Страхование"
+},
+{
+"category": "finance",
+"custom": false,
+"emoji": "🏦",
+"hidden": false,
+"id": "finance.fees",
+"keywords": [],
+"label": "Комиссии и проценты"
+},
+{
+"category": "finance",
+"custom": false,
+"emoji": "💱",
+"hidden": false,
+"id": "finance.exchange",
+"keywords": [],
+"label": "Обмен валюты"
+}
+]
+},
+{
+"category": "charity",
+"subcategories": [
+{
+"category": "charity",
+"custom": false,
+"emoji": "🤝",
+"hidden": false,
+"id": "charity.donation",
+"keywords": [],
+"label": "Пожертвования"
+},
+{
+"category": "charity",
+"custom": false,
+"emoji": "🕌",
+"hidden": false,
+"id": "charity.religious",
+"keywords": [],
+"label": "Религиозные"
 }
 ]
 },
@@ -32340,6 +32739,26 @@
 "level": 0,
 "ticket": null,
 "typical": 5000.0
+},
+{
+"custom": false,
+"emoji": "🧸",
+"hint": null,
+"id": "shopping.kids",
+"label": "Детям",
+"level": 0,
+"ticket": null,
+"typical": 12000.0
+},
+{
+"custom": false,
+"emoji": "🐾",
+"hint": null,
+"id": "shopping.pets",
+"label": "Питомцам",
+"level": 0,
+"ticket": null,
+"typical": 7000.0
 }
 ],
 "firstChips": 6,

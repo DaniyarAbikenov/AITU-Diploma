@@ -1,0 +1,2294 @@
+keyword,category,subcategory,confidence
+barbershop,beauty,salon,high
+beauty salon,beauty,salon,high
+brows,beauty,salon,high
+cosmetology,beauty,salon,high
+epilation,beauty,salon,high
+haircut,beauty,salon,high
+hairdresser,beauty,salon,high
+laser hair,beauty,salon,high
+lashes,beauty,salon,high
+manicure,beauty,salon,low
+massage,beauty,salon,low
+nails,beauty,salon,low
+pedicure,beauty,salon,high
+piercing,beauty,salon,high
+salon,beauty,salon,low
+solarium,beauty,salon,high
+spa salon,beauty,salon,high
+spa-салон,beauty,salon,high
+sugaring,beauty,salon,high
+tattoo,beauty,salon,high
+waxing,beauty,salon,high
+барбершоп,beauty,salon,high
+брови,beauty,salon,high
+депиляция,beauty,salon,high
+косметология,beauty,salon,high
+лазерная эпиляция,beauty,salon,high
+маникюр,beauty,salon,low
+массаж,beauty,salon,low
+ногти,beauty,salon,low
+парикмахерская,beauty,salon,high
+педикюр,beauty,salon,high
+пирсинг,beauty,salon,high
+ресницы,beauty,salon,high
+салон,beauty,salon,low
+салон красоты,beauty,salon,high
+солярий,beauty,salon,high
+стрижка,beauty,salon,high
+тату,beauty,salon,high
+шугаринг,beauty,salon,high
+эпиляция,beauty,salon,high
+aroma,cafe,coffee,high
+bahandi,cafe,coffee,high
+bahandi coffee,cafe,coffee,high
+boba,cafe,coffee,high
+bon coffee,cafe,coffee,high
+bonjour,cafe,coffee,high
+bubble tea,cafe,coffee,high
+cafe,cafe,coffee,low
+caffe,cafe,coffee,high
+café,cafe,coffee,high
+cappuccino,cafe,coffee,high
+chaikhana,cafe,coffee,high
+chaplin,cafe,coffee,high
+chayhana,cafe,coffee,high
+chocolate,cafe,coffee,high
+cinnabon,cafe,coffee,high
+coffee,cafe,coffee,low
+coffee boom,cafe,coffee,high
+coffee house,cafe,coffee,high
+coffee point,cafe,coffee,high
+coffee to go,cafe,coffee,high
+coffeeboom,cafe,coffee,high
+costa,cafe,coffee,high
+dodo coffee,cafe,coffee,high
+doppio,cafe,coffee,high
+dunkin,cafe,coffee,high
+espresso,cafe,coffee,high
+kolachi,cafe,coffee,high
+l'amour,cafe,coffee,high
+latte,cafe,coffee,high
+rise coffee,cafe,coffee,high
+so coffee,cafe,coffee,high
+starbucks,cafe,coffee,high
+state coffee,cafe,coffee,high
+stories coffee,cafe,coffee,high
+tim hortons,cafe,coffee,high
+tomo,cafe,coffee,low
+арома,cafe,coffee,high
+ароматный,cafe,coffee,high
+бабл ти,cafe,coffee,high
+бонжур,cafe,coffee,high
+данкин,cafe,coffee,high
+доппио,cafe,coffee,high
+капучино,cafe,coffee,high
+кафе,cafe,coffee,low
+коста,cafe,coffee,high
+кофе,cafe,coffee,low
+кофе бум,cafe,coffee,high
+кофе с собой,cafe,coffee,high
+кофе хаус,cafe,coffee,high
+кофе-пойнт,cafe,coffee,high
+кофейня,cafe,coffee,high
+латте,cafe,coffee,high
+синнабон,cafe,coffee,high
+старбакс,cafe,coffee,high
+тим хортонс,cafe,coffee,high
+томо,cafe,coffee,low
+чайхана,cafe,coffee,high
+чаплин,cafe,coffee,high
+шоколад,cafe,coffee,high
+шоколадница,cafe,coffee,high
+эспрессо,cafe,coffee,high
+choco,cafe,delivery,high
+choco food,cafe,delivery,high
+chocofood,cafe,delivery,high
+delivery club,cafe,delivery,high
+dostavka,cafe,delivery,high
+food band,cafe,delivery,high
+foodband,cafe,delivery,high
+glovo,cafe,delivery,high
+iiko,cafe,delivery,high
+jowi,cafe,delivery,high
+wolt,cafe,delivery,high
+yandex eda,cafe,delivery,high
+yandex.eda,cafe,delivery,high
+волт,cafe,delivery,high
+глово,cafe,delivery,high
+деливери клаб,cafe,delivery,high
+джови,cafe,delivery,high
+доставка,cafe,delivery,low
+доставка еды,cafe,delivery,high
+чокофуд,cafe,delivery,high
+яндекс еда,cafe,delivery,high
+яндекс.еда,cafe,delivery,high
+beshbarmak,cafe,fastfood,high
+bosco,cafe,fastfood,high
+burger,cafe,fastfood,low
+burger king,cafe,fastfood,high
+carl's jr,cafe,fastfood,high
+carls jr,cafe,fastfood,high
+chicken,cafe,fastfood,high
+crispy,cafe,fastfood,high
+dodo,cafe,fastfood,high
+dodo pizza,cafe,fastfood,high
+domino,cafe,fastfood,high
+doner,cafe,fastfood,high
+fast food,cafe,fastfood,high
+fastfood,cafe,fastfood,high
+hesburger,cafe,fastfood,high
+hot dog,cafe,fastfood,high
+ilyas,cafe,fastfood,high
+kebab,cafe,fastfood,high
+kfc,cafe,fastfood,high
+kroshka,cafe,fastfood,high
+lagman,cafe,fastfood,high
+mantı,cafe,fastfood,high
+mcdonald,cafe,fastfood,high
+mcdonalds,cafe,fastfood,high
+papa john,cafe,fastfood,high
+pita,cafe,fastfood,low
+pizza,cafe,fastfood,low
+pizza hut,cafe,fastfood,high
+plov,cafe,fastfood,high
+rakhmat,cafe,fastfood,high
+rolls,cafe,fastfood,low
+salam bro,cafe,fastfood,high
+samsa,cafe,fastfood,high
+sbarro,cafe,fastfood,high
+shashlik,cafe,fastfood,high
+shaurma,cafe,fastfood,high
+shawarma,cafe,fastfood,high
+subway,cafe,fastfood,high
+sushi,cafe,fastfood,low
+vkusno,cafe,fastfood,high
+wok,cafe,fastfood,high
+zheka,cafe,fastfood,high
+баурсак,cafe,fastfood,high
+бахнди,cafe,fastfood,high
+бешбармак,cafe,fastfood,high
+боско,cafe,fastfood,high
+бургер,cafe,fastfood,low
+бургер кинг,cafe,fastfood,high
+вкусно и точка,cafe,fastfood,high
+вок,cafe,fastfood,high
+додо,cafe,fastfood,high
+додо пицца,cafe,fastfood,high
+доминос,cafe,fastfood,high
+донер,cafe,fastfood,high
+жека,cafe,fastfood,high
+карлс джуниор,cafe,fastfood,high
+кебаб,cafe,fastfood,high
+крошка картошка,cafe,fastfood,high
+лагман,cafe,fastfood,high
+лепешка,cafe,fastfood,high
+лепёшка,cafe,fastfood,high
+макдак,cafe,fastfood,high
+макдоналдс,cafe,fastfood,high
+манты,cafe,fastfood,high
+мясной дворик,cafe,fastfood,high
+папа джонс,cafe,fastfood,high
+пита,cafe,fastfood,low
+пицца,cafe,fastfood,low
+пицца хат,cafe,fastfood,high
+плов,cafe,fastfood,high
+рахмат,cafe,fastfood,low
+роллы,cafe,fastfood,low
+сабвей,cafe,fastfood,high
+салам бро,cafe,fastfood,high
+самса,cafe,fastfood,high
+сбарро,cafe,fastfood,high
+суши,cafe,fastfood,low
+фастфуд,cafe,fastfood,high
+хесбургер,cafe,fastfood,high
+хот-дог,cafe,fastfood,high
+чикен,cafe,fastfood,high
+шаверма,cafe,fastfood,high
+шаурма,cafe,fastfood,high
+шашлык,cafe,fastfood,high
+aroma bar,cafe,restaurant,high
+asia,cafe,restaurant,low
+banquet,cafe,restaurant,high
+beer,cafe,restaurant,high
+bierhaus,cafe,restaurant,high
+bistro,cafe,restaurant,high
+brasserie,cafe,restaurant,high
+brew,cafe,restaurant,high
+canteen,cafe,restaurant,high
+catering,cafe,restaurant,high
+craft,cafe,restaurant,low
+food court,cafe,restaurant,high
+georgian,cafe,restaurant,high
+grill,cafe,restaurant,high
+hanoi,cafe,restaurant,high
+hookah,cafe,restaurant,high
+italian,cafe,restaurant,high
+karaoke,cafe,restaurant,high
+khachapuri,cafe,restaurant,high
+khinkali,cafe,restaurant,high
+lounge,cafe,restaurant,high
+osteria,cafe,restaurant,high
+pub,cafe,restaurant,low
+restaurant,cafe,restaurant,low
+shisha,cafe,restaurant,high
+steak,cafe,restaurant,high
+steakhouse,cafe,restaurant,high
+tandoor,cafe,restaurant,high
+tandyr,cafe,restaurant,high
+trattoria,cafe,restaurant,high
+turkish,cafe,restaurant,high
+wine,cafe,restaurant,high
+азиатская,cafe,restaurant,high
+азия,cafe,restaurant,low
+банкетный,cafe,restaurant,high
+бар,cafe,restaurant,low
+бирхаус,cafe,restaurant,high
+бистро,cafe,restaurant,high
+вино,cafe,restaurant,low
+винотека,cafe,restaurant,high
+гриль,cafe,restaurant,high
+грузинская,cafe,restaurant,high
+итальянская,cafe,restaurant,high
+кальян,cafe,restaurant,high
+кальянная,cafe,restaurant,high
+караоке,cafe,restaurant,high
+кейтеринг,cafe,restaurant,high
+крафт,cafe,restaurant,low
+лаунж,cafe,restaurant,high
+паб,cafe,restaurant,low
+пиво,cafe,restaurant,high
+пивоварня,cafe,restaurant,high
+ресторан,cafe,restaurant,low
+ресторация,cafe,restaurant,high
+стейк,cafe,restaurant,high
+столовая,cafe,restaurant,high
+тандур,cafe,restaurant,high
+тандыр,cafe,restaurant,high
+турецкая,cafe,restaurant,high
+фудкорт,cafe,restaurant,high
+ханой,cafe,restaurant,high
+хачапури,cafe,restaurant,high
+хинкали,cafe,restaurant,high
+шиша,cafe,restaurant,high
+aktau,charity,donation,high
+bi foundation,charity,donation,high
+bi group foundation,charity,donation,high
+charity,charity,donation,low
+children fund,charity,donation,high
+church,charity,donation,high
+church donation,charity,donation,high
+dobrye dela,charity,donation,high
+erekshe,charity,donation,high
+erekshe bala,charity,donation,high
+fitr,charity,donation,high
+greenpeace,charity,donation,high
+hajj,charity,donation,high
+hospice,charity,donation,high
+kazakhstan charity,charity,donation,high
+kurban,charity,donation,high
+mosque,charity,donation,high
+mosque donation,charity,donation,high
+qurban,charity,donation,high
+red crescent,charity,donation,high
+red cross,charity,donation,high
+sadaqa,charity,donation,high
+temple,charity,donation,high
+umrah,charity,donation,high
+unicef,charity,donation,high
+wwf,charity,donation,high
+zakat,charity,donation,high
+акту,charity,donation,high
+благотворительность,charity,donation,low
+благотворительный фонд,charity,donation,high
+бог фонд,charity,donation,high
+вв.ф,charity,donation,high
+гринпис,charity,donation,high
+детский фонд,charity,donation,high
+добрые дела,charity,donation,high
+донат,charity,donation,high
+ерекше,charity,donation,high
+ерекше бала,charity,donation,high
+закят,charity,donation,high
+красный крест,charity,donation,high
+красный полумесяц,charity,donation,high
+курбан,charity,donation,high
+мечеть,charity,donation,high
+пожертвование,charity,donation,high
+пожертвование мечети,charity,donation,high
+пожертвование церкви,charity,donation,high
+помочь,charity,donation,high
+садака,charity,donation,high
+сделай добро,charity,donation,high
+сделайдобро,charity,donation,high
+умра,charity,donation,high
+фитр,charity,donation,high
+хадж,charity,donation,high
+хоспис,charity,donation,high
+храм,charity,donation,high
+церковь,charity,donation,high
+юнисеф,charity,donation,high
+қурбан,charity,donation,high
+aitu,education,courses,high
+algoritmika,education,courses,high
+alliance francaise,education,courses,high
+amazon books,education,courses,high
+astana it university,education,courses,high
+audible,education,courses,high
+audio books,education,courses,high
+baal,education,courses,high
+baaltoys,education,courses,high
+babbel,education,courses,high
+barbie,education,courses,high
+board game,education,courses,high
+bookmate,education,courses,high
+books,education,courses,low
+bookshop,education,courses,high
+bookstore,education,courses,high
+british council,education,courses,high
+bukvoed,education,courses,high
+busuu,education,courses,high
+cambridge,education,courses,high
+cambridge learning,education,courses,high
+canc,education,courses,low
+chitai-gorod,education,courses,high
+codim,education,courses,high
+coding,education,courses,high
+confucius,education,courses,high
+coursera,education,courses,high
+courses,education,courses,low
+detmir,education,courses,high
+detsky mir,education,courses,high
+duolingo plus,education,courses,high
+education center,education,courses,high
+englishdom,education,courses,high
+enu.kz,education,courses,high
+funko,education,courses,high
+geekbrains,education,courses,high
+gmat,education,courses,high
+goethe,education,courses,high
+haileybury,education,courses,high
+hasbro,education,courses,high
+hobby games,education,courses,high
+hot wheels,education,courses,high
+ielts,education,courses,high
+it school,education,courses,high
+italian lang,education,courses,high
+italki,education,courses,high
+japan foundation,education,courses,high
+kanctovary,education,courses,high
+kantstovary,education,courses,high
+kazakh lang,education,courses,high
+kbtu,education,courses,high
+kimep,education,courses,high
+kindle,education,courses,high
+kitap,education,courses,high
+kitap.kz,education,courses,high
+kitapkana,education,courses,high
+kodland,education,courses,high
+komus,education,courses,high
+korean center,education,courses,high
+kumon,education,courses,high
+labirint,education,courses,high
+language school,education,courses,high
+learning center,education,courses,high
+lego,education,courses,high
+library,education,courses,low
+lingualeo,education,courses,high
+litres,education,courses,high
+logiclike,education,courses,high
+marwin,education,courses,high
+mattel,education,courses,high
+mosigra,education,courses,high
+my-shop,education,courses,high
+mybook,education,courses,high
+nazarbayev university,education,courses,high
+nerf,education,courses,high
+nuet,education,courses,high
+office mag,education,courses,high
+office supplies,education,courses,high
+officemag,education,courses,high
+oxford,education,courses,high
+ozon books,education,courses,high
+playmobil,education,courses,high
+preply,education,courses,high
+programming,education,courses,high
+puzzle,education,courses,high
+quantum stem,education,courses,high
+ramazan,education,courses,high
+ravensburger,education,courses,high
+read.ru,education,courses,high
+robotics,education,courses,high
+russian lang,education,courses,high
+school,education,courses,low
+sdu,education,courses,high
+skillbox,education,courses,high
+skyeng,education,courses,high
+stationery,education,courses,high
+stem,education,courses,high
+stepik,education,courses,high
+storytel,education,courses,high
+testing center,education,courses,high
+toefl,education,courses,high
+toy store,education,courses,high
+toy.ru,education,courses,high
+toys,education,courses,high
+tumo,education,courses,high
+turkish lang,education,courses,high
+tutor,education,courses,high
+udemy,education,courses,high
+айелтс,education,courses,high
+айтолки,education,courses,high
+алгоритмика,education,courses,high
+альянс франсез,education,courses,high
+английский,education,courses,high
+арабский,education,courses,high
+аудибл,education,courses,high
+аудиокниги,education,courses,high
+барби,education,courses,high
+библиотека,education,courses,low
+британский совет,education,courses,high
+буквоед,education,courses,high
+букмейт,education,courses,high
+букшоп,education,courses,high
+бусуу,education,courses,high
+бэбл,education,courses,high
+гикбрейнс,education,courses,high
+гмат,education,courses,high
+гёте,education,courses,high
+детский мир,education,courses,high
+ент подготовка,education,courses,high
+игрушки,education,courses,high
+инглишдом,education,courses,high
+испанский,education,courses,high
+ит школа,education,courses,high
+итальянский язык,education,courses,high
+казахский язык,education,courses,high
+канц,education,courses,high
+канцелярия,education,courses,high
+канцтовары,education,courses,high
+кбту,education,courses,high
+квантум стем,education,courses,high
+кембридж,education,courses,high
+кимэп,education,courses,high
+киндл,education,courses,high
+китайский,education,courses,high
+китап,education,courses,high
+китапхана,education,courses,high
+книги,education,courses,low
+книжный,education,courses,high
+кодим,education,courses,high
+кодинг,education,courses,high
+кодленд,education,courses,high
+комус,education,courses,high
+конфуций,education,courses,high
+корейский,education,courses,high
+корейский центр,education,courses,high
+кумон,education,courses,high
+курсера,education,courses,high
+курсы,education,courses,low
+лабиринт,education,courses,high
+лего,education,courses,high
+лингвалео,education,courses,high
+литрес,education,courses,high
+логиклайк,education,courses,high
+магазин игрушек,education,courses,high
+майбук,education,courses,high
+майшоп,education,courses,high
+марвин,education,courses,high
+маттел,education,courses,high
+мосигра,education,courses,high
+назарбаев университет,education,courses,high
+настольные игры,education,courses,high
+немецкий,education,courses,high
+нерф,education,courses,high
+нует,education,courses,high
+образовательный центр,education,courses,high
+оксфорд,education,courses,high
+офис маг,education,courses,high
+офисные принадлежности,education,courses,high
+пазл,education,courses,high
+плеймобил,education,courses,high
+программирование,education,courses,high
+прэпли,education,courses,high
+равенсбургер,education,courses,high
+рамазан,education,courses,high
+репетитор,education,courses,high
+рид.ру,education,courses,high
+робототехника,education,courses,high
+русский язык,education,courses,high
+сду,education,courses,high
+скайэнг,education,courses,high
+скиллбокс,education,courses,high
+стем,education,courses,high
+степик,education,courses,high
+сторитэл,education,courses,high
+тестирование,education,courses,high
+тестовый центр,education,courses,high
+тофл,education,courses,high
+тумо,education,courses,high
+турецкий язык,education,courses,high
+учебный центр,education,courses,high
+фанко,education,courses,high
+французский,education,courses,high
+хасбро,education,courses,high
+хейлибери,education,courses,high
+хобби геймс,education,courses,high
+хот вилс,education,courses,high
+читай-город,education,courses,high
+школа,education,courses,low
+юдеми,education,courses,high
+языковая школа,education,courses,high
+японский,education,courses,high
+японский фонд,education,courses,high
+afisha,entertainment,cinema_events,high
+amusement park,entertainment,cinema_events,high
+aquarium,entertainment,cinema_events,high
+arcade,entertainment,cinema_events,high
+arman,entertainment,cinema_events,low
+attractions,entertainment,cinema_events,high
+ballet,entertainment,cinema_events,high
+bekmambetov,entertainment,cinema_events,high
+billiards,entertainment,cinema_events,high
+botanical,entertainment,cinema_events,high
+bounce,entertainment,cinema_events,high
+carousel,entertainment,cinema_events,high
+chaplin cinema,entertainment,cinema_events,high
+cinema,entertainment,cinema_events,low
+cinema city,entertainment,cinema_events,high
+cinemax,entertainment,cinema_events,high
+cineplex,entertainment,cinema_events,high
+circus,entertainment,cinema_events,high
+computer club,entertainment,cinema_events,high
+concert,entertainment,cinema_events,low
+cybersport,entertainment,cinema_events,high
+dendy,entertainment,cinema_events,high
+dendy.kz,entertainment,cinema_events,high
+detskaya komnata,entertainment,cinema_events,high
+disco,entertainment,cinema_events,high
+escape room,entertainment,cinema_events,high
+exhibition,entertainment,cinema_events,high
+ferris wheel,entertainment,cinema_events,high
+funpark,entertainment,cinema_events,high
+gallery,entertainment,cinema_events,high
+game club,entertainment,cinema_events,high
+imax,entertainment,cinema_events,high
+jumpy,entertainment,cinema_events,high
+karaoke bar,entertainment,cinema_events,high
+karting,entertainment,cinema_events,high
+kino,entertainment,cinema_events,high
+kino.kz,entertainment,cinema_events,high
+kinomax,entertainment,cinema_events,high
+kinopark,entertainment,cinema_events,high
+laser tag,entertainment,cinema_events,high
+lounge bar,entertainment,cinema_events,high
+lunapark,entertainment,cinema_events,high
+museum,entertainment,cinema_events,low
+nightclub,entertainment,cinema_events,high
+oceanarium,entertainment,cinema_events,high
+opera,entertainment,cinema_events,high
+paintball,entertainment,cinema_events,high
+party,entertainment,cinema_events,high
+philharmonic,entertainment,cinema_events,high
+planetarium,entertainment,cinema_events,high
+playground,entertainment,cinema_events,high
+quest,entertainment,cinema_events,high
+silk way cinema,entertainment,cinema_events,high
+sxodim,entertainment,cinema_events,high
+theater,entertainment,cinema_events,low
+theatre,entertainment,cinema_events,high
+ticketon,entertainment,cinema_events,high
+ticketon.kz,entertainment,cinema_events,high
+trampoline,entertainment,cinema_events,high
+virtual reality,entertainment,cinema_events,high
+zoo park,entertainment,cinema_events,high
+аквариум,entertainment,cinema_events,high
+аркада,entertainment,cinema_events,high
+арман,entertainment,cinema_events,low
+аттракционы,entertainment,cinema_events,high
+афиша,entertainment,cinema_events,high
+балет,entertainment,cinema_events,high
+батут,entertainment,cinema_events,high
+батутный,entertainment,cinema_events,high
+баунс,entertainment,cinema_events,high
+бекмамбетов,entertainment,cinema_events,high
+ботанический,entertainment,cinema_events,high
+вечеринка,entertainment,cinema_events,high
+виртуальная реальность,entertainment,cinema_events,high
+выставка,entertainment,cinema_events,high
+галерея,entertainment,cinema_events,high
+денди,entertainment,cinema_events,high
+детская комната,entertainment,cinema_events,high
+джампи,entertainment,cinema_events,high
+дискотека,entertainment,cinema_events,high
+зоопарк,entertainment,cinema_events,high
+игровая,entertainment,cinema_events,high
+игровой клуб,entertainment,cinema_events,high
+имакс,entertainment,cinema_events,high
+караоке бар,entertainment,cinema_events,high
+картинг,entertainment,cinema_events,high
+карусель,entertainment,cinema_events,high
+квест,entertainment,cinema_events,high
+киберспорт,entertainment,cinema_events,high
+кино,entertainment,cinema_events,low
+киномакс,entertainment,cinema_events,high
+кинопарк,entertainment,cinema_events,high
+кинотеатр,entertainment,cinema_events,high
+колесо обозрения,entertainment,cinema_events,high
+компьютерный клуб,entertainment,cinema_events,high
+концерт,entertainment,cinema_events,low
+лазертаг,entertainment,cinema_events,high
+лаунж бар,entertainment,cinema_events,high
+луна парк,entertainment,cinema_events,high
+музей,entertainment,cinema_events,low
+ночной клуб,entertainment,cinema_events,high
+океанариум,entertainment,cinema_events,high
+опера,entertainment,cinema_events,high
+парк аттракционов,entertainment,cinema_events,high
+пейнтбол,entertainment,cinema_events,high
+планетарий,entertainment,cinema_events,high
+синема сити,entertainment,cinema_events,high
+синемакс,entertainment,cinema_events,high
+синеплекс,entertainment,cinema_events,high
+стим,entertainment,cinema_events,high
+сходим,entertainment,cinema_events,high
+театр,entertainment,cinema_events,low
+тикетон,entertainment,cinema_events,high
+фанпарк,entertainment,cinema_events,high
+филармония,entertainment,cinema_events,high
+цирк,entertainment,cinema_events,high
+чаплин синема,entertainment,cinema_events,high
+alfa bank,finance,fees_interest,high
+alfa-bank,finance,fees_interest,high
+annual fee,finance,fees_interest,high
+aqsha.kz,finance,fees_interest,high
+bank rbk,finance,fees_interest,high
+bank.kz,finance,fees_interest,high
+cancellation,finance,fees_interest,high
+card maintenance,finance,fees_interest,high
+cashbox,finance,fees_interest,high
+center credit,finance,fees_interest,high
+centrcredit,finance,fees_interest,high
+chargeback,finance,fees_interest,high
+citibank,finance,fees_interest,high
+credit.kz,finance,fees_interest,high
+eubank,finance,fees_interest,high
+eurasian bank,finance,fees_interest,high
+ffin,finance,fees_interest,high
+forte bank,finance,fees_interest,high
+forte loan,finance,fees_interest,high
+fortebank,finance,fees_interest,high
+freedom bank,finance,fees_interest,high
+freedom finance,finance,fees_interest,high
+freedom holding,finance,fees_interest,high
+halyk credit,finance,fees_interest,high
+home bank,finance,fees_interest,high
+home credit,finance,fees_interest,high
+ing,finance,fees_interest,low
+installment,finance,fees_interest,high
+jusan bank,finance,fees_interest,high
+jusan credit,finance,fees_interest,high
+jusan loan,finance,fees_interest,high
+jusan pay,finance,fees_interest,high
+jysan,finance,fees_interest,high
+kaspi credit,finance,fees_interest,high
+kaspi red рассрочка,finance,fees_interest,high
+kaspi zaim,finance,fees_interest,high
+kaspi займ,finance,fees_interest,high
+kaspi кредит,finance,fees_interest,high
+kassa,finance,fees_interest,high
+kassa nova,finance,fees_interest,high
+kassanova,finance,fees_interest,high
+late fee,finance,fees_interest,high
+microcredit,finance,fees_interest,high
+microfinance,finance,fees_interest,high
+narodny bank,finance,fees_interest,high
+nurbank,finance,fees_interest,high
+overdue,finance,fees_interest,high
+red kaspi,finance,fees_interest,high
+reversal,finance,fees_interest,high
+reversing,finance,fees_interest,high
+reward,finance,fees_interest,high
+sber,finance,fees_interest,high
+sberbank,finance,fees_interest,high
+shinhan,finance,fees_interest,high
+sms banking,finance,fees_interest,high
+sms notifications,finance,fees_interest,high
+sms банкинг,finance,fees_interest,high
+sms-уведомления,finance,fees_interest,high
+tengri,finance,fees_interest,high
+tengri bank,finance,fees_interest,high
+tinkoff,finance,fees_interest,high
+vtb,finance,fees_interest,high
+zaimer,finance,fees_interest,high
+альфа банк,finance,fees_interest,high
+ақша,finance,fees_interest,high
+банк.кз,finance,fees_interest,high
+возврат средств,finance,fees_interest,high
+возвратный платеж,finance,fees_interest,high
+вознаграждение,finance,fees_interest,high
+втб,finance,fees_interest,high
+годовое обслуживание,finance,fees_interest,high
+евразийский,finance,fees_interest,high
+займ,finance,fees_interest,high
+займер,finance,fees_interest,high
+заём,finance,fees_interest,high
+каспи ред,finance,fees_interest,high
+касса,finance,fees_interest,high
+касса нова,finance,fees_interest,high
+кредит.кз,finance,fees_interest,high
+кэшбокс,finance,fees_interest,high
+микрокредит,finance,fees_interest,high
+микрофинанс,finance,fees_interest,high
+нурбанк,finance,fees_interest,high
+обслуживание карты,finance,fees_interest,high
+отмена операции,finance,fees_interest,high
+пеня,finance,fees_interest,high
+просрочка,finance,fees_interest,high
+проценты,finance,fees_interest,high
+рассрочка,finance,fees_interest,high
+реверс,finance,fees_interest,high
+сбер,finance,fees_interest,high
+сбербанк,finance,fees_interest,high
+ситибанк,finance,fees_interest,high
+смс уведомления,finance,fees_interest,high
+тенгри банк,finance,fees_interest,high
+тинькофф,finance,fees_interest,high
+форте кредит,finance,fees_interest,high
+халык кредит,finance,fees_interest,high
+хоум банк,finance,fees_interest,high
+хоум кредит,finance,fees_interest,high
+центркредит,finance,fees_interest,high
+чарджбэк,finance,fees_interest,high
+шинхан,finance,fees_interest,high
+19 литров,food,grocery,high
+alma market,food,grocery,high
+anvar,food,grocery,high
+aport,food,grocery,high
+aqua,food,grocery,high
+arbuz,food,grocery,high
+auchan,food,grocery,high
+ayan,food,grocery,high
+bakery,food,grocery,high
+baraholka,food,grocery,high
+bazaar,food,grocery,high
+beker,food,grocery,high
+bulak,food,grocery,high
+butcher,food,grocery,high
+cake,food,grocery,high
+coca-cola,food,grocery,high
+dairy,food,grocery,high
+dastarkhan,food,grocery,high
+dina,food,grocery,high
+el-market,food,grocery,high
+fix price,food,grocery,high
+fruits,food,grocery,high
+galmart,food,grocery,high
+globus,food,grocery,high
+ice cream,food,grocery,high
+interfood,food,grocery,high
+kaspi magnum,food,grocery,high
+konditer,food,grocery,high
+korzinka,food,grocery,high
+magnum,food,grocery,high
+market,food,grocery,low
+mechta market,food,grocery,high
+metro c&c,food,grocery,high
+metro cash,food,grocery,high
+pepsi,food,grocery,high
+rahat,food,grocery,high
+ramstore,food,grocery,high
+red bull,food,grocery,high
+redbull,food,grocery,high
+romat,food,grocery,high
+sary agash,food,grocery,high
+sladko,food,grocery,high
+small,food,grocery,high
+sulpak food,food,grocery,high
+supermarket,food,grocery,low
+tassay,food,grocery,high
+toimart,food,grocery,high
+water,food,grocery,low
+аква,food,grocery,high
+анвар,food,grocery,high
+апорт,food,grocery,high
+аптечка продукты,food,grocery,high
+арбуз,food,grocery,high
+ашан,food,grocery,high
+базар,food,grocery,high
+бахус,food,grocery,high
+бекер,food,grocery,high
+булочная,food,grocery,high
+бұлақ,food,grocery,high
+вода,food,grocery,low
+вода 19л,food,grocery,high
+галмарт,food,grocery,high
+гипермаркет,food,grocery,high
+глобус,food,grocery,high
+дастархан,food,grocery,high
+дина,food,grocery,high
+интерфуд,food,grocery,high
+кондитер,food,grocery,high
+корзинка,food,grocery,high
+магазин продуктов,food,grocery,high
+магнум,food,grocery,high
+маркет,food,grocery,low
+метро кэш,food,grocery,high
+мечта,food,grocery,high
+мини-маркет,food,grocery,high
+минимаркет,food,grocery,high
+молочный,food,grocery,high
+мороженое,food,grocery,high
+мясной,food,grocery,high
+мясо,food,grocery,high
+овощи,food,grocery,high
+пекарня,food,grocery,high
+продуктовый,food,grocery,high
+продукты,food,grocery,low
+рамстор,food,grocery,high
+рахат,food,grocery,high
+ромат,food,grocery,high
+рыба,food,grocery,high
+рынок,food,grocery,high
+сары агаш,food,grocery,high
+сладко,food,grocery,high
+смолл,food,grocery,high
+супермаркет,food,grocery,low
+тассай,food,grocery,high
+тоймарт,food,grocery,high
+торт,food,grocery,high
+фикс прайс,food,grocery,high
+фрукты,food,grocery,high
+хлеб,food,grocery,high
+ярмарка,food,grocery,high
+bio shop,food,pharmacy_food,high
+eco shop,food,pharmacy_food,high
+organic,food,pharmacy_food,high
+vitamin,food,pharmacy_food,high
+биошоп,food,pharmacy_food,high
+витамин,food,pharmacy_food,high
+органик,food,pharmacy_food,high
+эко шоп,food,pharmacy_food,high
+snack machine,food,self_service,high
+vending,food,self_service,high
+автомат,food,self_service,high
+аппарат самообслуживания,food,self_service,low
+вендинг,food,self_service,high
+кофейный аппарат,food,self_service,high
+самообслуживания,food,self_service,high
+alimony,government,taxes_fines,high
+attorney,government,taxes_fines,high
+bailiff,government,taxes_fines,high
+birth registration,government,taxes_fines,high
+child support,government,taxes_fines,high
+collection,government,taxes_fines,high
+collection agency,government,taxes_fines,high
+collectors,government,taxes_fines,high
+court,government,taxes_fines,low
+court costs,government,taxes_fines,high
+court fee,government,taxes_fines,high
+duty,government,taxes_fines,high
+e-gov,government,taxes_fines,high
+egov,government,taxes_fines,high
+egov.kz,government,taxes_fines,high
+enforcement,government,taxes_fines,high
+enpf,government,taxes_fines,high
+fee gov,government,taxes_fines,high
+gosuslugi,government,taxes_fines,high
+gov fee,government,taxes_fines,high
+gov services,government,taxes_fines,high
+lawyer,government,taxes_fines,low
+legal,government,taxes_fines,low
+legal aid,government,taxes_fines,high
+legal services,government,taxes_fines,high
+marriage registration,government,taxes_fines,high
+migration,government,taxes_fines,high
+migration service,government,taxes_fines,high
+nalog,government,taxes_fines,high
+notarial,government,taxes_fines,high
+notarius,government,taxes_fines,high
+notary,government,taxes_fines,high
+notary office,government,taxes_fines,high
+osms contributions,government,taxes_fines,high
+pension contributions,government,taxes_fines,high
+population service center,government,taxes_fines,high
+public service,government,taxes_fines,high
+registry office,government,taxes_fines,high
+so отчисления,government,taxes_fines,high
+social contributions,government,taxes_fines,high
+social payments,government,taxes_fines,high
+state duty,government,taxes_fines,high
+taxes,government,taxes_fines,high
+upsz,government,taxes_fines,high
+zags,government,taxes_fines,high
+адвокат,government,taxes_fines,low
+алименты,government,taxes_fines,high
+взыскание,government,taxes_fines,high
+госпошлина,government,taxes_fines,high
+государственная пошлина,government,taxes_fines,high
+государственные доходы,government,taxes_fines,high
+государственные услуги,government,taxes_fines,high
+госуслуги,government,taxes_fines,high
+егов,government,taxes_fines,high
+загс,government,taxes_fines,high
+исполнительное производство,government,taxes_fines,high
+коллекторы,government,taxes_fines,high
+комитет государственных доходов,government,taxes_fines,high
+коммунальные платежи гос,government,taxes_fines,high
+миграционная служба,government,taxes_fines,high
+налог,government,taxes_fines,low
+налоги,government,taxes_fines,low
+нотариальная контора,government,taxes_fines,high
+нотариальные,government,taxes_fines,high
+нотариус,government,taxes_fines,high
+нпфр,government,taxes_fines,high
+осмс взносы,government,taxes_fines,high
+пенсионные взносы,government,taxes_fines,high
+пошлина,government,taxes_fines,high
+правовая помощь,government,taxes_fines,high
+регистрация брака,government,taxes_fines,high
+регистрация рождения,government,taxes_fines,high
+социальные отчисления,government,taxes_fines,high
+соцплатежи,government,taxes_fines,high
+судебные расходы,government,taxes_fines,high
+судебный исполнитель,government,taxes_fines,high
+упсж,government,taxes_fines,high
+центр обслуживания населения,government,taxes_fines,high
+цон астана,government,taxes_fines,high
+частный судебный исполнитель,government,taxes_fines,high
+электронное правительство,government,taxes_fines,high
+энпф,government,taxes_fines,high
+юридические услуги,government,taxes_fines,high
+юрист,government,taxes_fines,low
+ambulance,health,clinic,high
+astana medical,health,clinic,high
+cardiology,health,clinic,high
+centr zdorovya,health,clinic,high
+city clinic,health,clinic,high
+city polyclinic,health,clinic,high
+citylab,health,clinic,high
+clinic,health,clinic,low
+covid,health,clinic,high
+dental,health,clinic,low
+dentist,health,clinic,low
+dermatology,health,clinic,high
+dostyk,health,clinic,high
+endocrinology,health,clinic,high
+fsms,health,clinic,high
+gorpoliklinika,health,clinic,high
+gynecology,health,clinic,high
+hospital,health,clinic,low
+invisalign,health,clinic,high
+invitro,health,clinic,high
+invivo,health,clinic,high
+kt,health,clinic,low
+laser vision,health,clinic,high
+medcenter,health,clinic,high
+medical center,health,clinic,high
+medical insurance,health,clinic,high
+medline,health,clinic,high
+medstrax,health,clinic,high
+meyirim,health,clinic,high
+mrt,health,clinic,high
+ncsm,health,clinic,high
+neurology,health,clinic,high
+oculus,health,clinic,high
+olymp,health,clinic,high
+olymp clinic,health,clinic,high
+olymp lab,health,clinic,high
+olymplab,health,clinic,high
+ortodont,health,clinic,high
+osms,health,clinic,high
+pediatric,health,clinic,high
+polyclinic,health,clinic,high
+psychologist,health,clinic,high
+psychotherapy,health,clinic,high
+rentgen,health,clinic,high
+sema,health,clinic,high
+sema hospital,health,clinic,high
+therapy,health,clinic,high
+trauma,health,clinic,high
+ultrasound,health,clinic,high
+umai,health,clinic,high
+urology,health,clinic,high
+vaccination,health,clinic,high
+vaccine,health,clinic,high
+xray,health,clinic,high
+биохимия,health,clinic,high
+больница,health,clinic,low
+вакцина,health,clinic,high
+гинеколог,health,clinic,high
+дерматолог,health,clinic,high
+достык,health,clinic,high
+зубной,health,clinic,high
+инвиво,health,clinic,high
+инвитро,health,clinic,high
+кардиолог,health,clinic,high
+клиника,health,clinic,low
+лазерная коррекция,health,clinic,high
+медицина,health,clinic,high
+медицинский центр,health,clinic,high
+медлайн,health,clinic,high
+медстрах,health,clinic,high
+медцентр,health,clinic,high
+мейірім,health,clinic,high
+мрт,health,clinic,high
+невролог,health,clinic,high
+нцсм,health,clinic,high
+окулист,health,clinic,high
+окулус,health,clinic,high
+олимп,health,clinic,high
+ортодонт,health,clinic,high
+осмс,health,clinic,high
+педиатр,health,clinic,high
+поликлиника,health,clinic,high
+прививки,health,clinic,high
+психолог,health,clinic,high
+психотерапевт,health,clinic,high
+рентген,health,clinic,high
+сема,health,clinic,high
+сити лаб,health,clinic,high
+скорая,health,clinic,high
+скорая помощь,health,clinic,high
+стомат,health,clinic,high
+стоматолог,health,clinic,high
+стоматология,health,clinic,low
+страхование медицинское,health,clinic,high
+терапия,health,clinic,high
+травматолог,health,clinic,high
+умай,health,clinic,high
+уролог,health,clinic,high
+фсмс,health,clinic,high
+центр здоровья,health,clinic,high
+эндокринолог,health,clinic,high
+adidas,health,fitness,high
+alatau,health,fitness,high
+alfa fitness,health,fitness,high
+aqua park,health,fitness,high
+asics,health,fitness,high
+billiard,health,fitness,high
+bowling,health,fitness,high
+boxing,health,fitness,high
+columbia,health,fitness,high
+crossfit,health,fitness,high
+decathlon,health,fitness,high
+fitness,health,fitness,low
+football school,health,fitness,high
+forward,health,fitness,high
+forward sport,health,fitness,high
+golf,health,fitness,high
+intersport,health,fitness,high
+kamp,health,fitness,high
+karate,health,fitness,high
+new balance,health,fitness,high
+nike,health,fitness,high
+north face,health,fitness,high
+pilates,health,fitness,high
+puma,health,fitness,high
+reebok,health,fitness,high
+salomon,health,fitness,high
+sauna,health,fitness,low
+shymbulak,health,fitness,high
+skating,health,fitness,high
+ski resort,health,fitness,high
+spa,health,fitness,low
+sport,health,fitness,low
+sport life,health,fitness,high
+sport master,health,fitness,high
+sportmaster,health,fitness,high
+swimming,health,fitness,high
+taekwondo,health,fitness,high
+tennis,health,fitness,high
+the north face,health,fitness,high
+trial sport,health,fitness,high
+under armour,health,fitness,high
+world class,health,fitness,high
+wrestling,health,fitness,high
+yoga,health,fitness,high
+адидас,health,fitness,high
+аквапарк,health,fitness,high
+алатау,health,fitness,high
+альфа фитнес,health,fitness,high
+баня,health,fitness,high
+бассейн,health,fitness,high
+бильярд,health,fitness,high
+бокс,health,fitness,high
+борьба,health,fitness,high
+боулинг,health,fitness,high
+ворлд класс,health,fitness,high
+гольф,health,fitness,high
+горнолыжный,health,fitness,high
+декатлон,health,fitness,high
+интерспорт,health,fitness,high
+йога,health,fitness,high
+карате,health,fitness,high
+каток,health,fitness,high
+кроссфит,health,fitness,high
+кэмп,health,fitness,high
+лыжи,health,fitness,high
+найк,health,fitness,high
+пилатес,health,fitness,high
+пума,health,fitness,high
+рибок,health,fitness,high
+сауна,health,fitness,low
+спа,health,fitness,low
+спорт,health,fitness,low
+спорт лайф,health,fitness,high
+спортзал,health,fitness,low
+спортмастер,health,fitness,high
+теннис,health,fitness,high
+тренажерный зал,health,fitness,high
+тренажёрный зал,health,fitness,high
+триал спорт,health,fitness,high
+тхэквондо,health,fitness,high
+фитнес,health,fitness,low
+футбольная школа,health,fitness,high
+шымбулак,health,fitness,high
+36.6,health,pharmacy,high
+alfa pharm,health,pharmacy,high
+alphapharm,health,pharmacy,high
+apteka,health,pharmacy,low
+apteka plus,health,pharmacy,high
+apteka.kz,health,pharmacy,high
+apteka24,health,pharmacy,high
+aptekamarket,health,pharmacy,high
+aptekaplus,health,pharmacy,high
+aqsha,health,pharmacy,high
+bagdat,health,pharmacy,high
+biosfera,health,pharmacy,high
+biosphere,health,pharmacy,high
+cosmo pharm,health,pharmacy,high
+doc+,health,pharmacy,high
+eco apteka,health,pharmacy,high
+europharma,health,pharmacy,high
+farmacia,health,pharmacy,high
+glasses,health,pharmacy,high
+gorzdrav,health,pharmacy,high
+ibn sina,health,pharmacy,high
+lenses,health,pharmacy,high
+maxima pharm,health,pharmacy,high
+medgroup apteka,health,pharmacy,high
+optic,health,pharmacy,high
+optika,health,pharmacy,high
+ortho,health,pharmacy,high
+orthopedic,health,pharmacy,high
+pharm,health,pharmacy,low
+pharmacy,health,pharmacy,low
+rigla,health,pharmacy,high
+sadykhan,health,pharmacy,high
+safepharm,health,pharmacy,high
+salem pharm,health,pharmacy,high
+sunrise,health,pharmacy,high
+vitamin city,health,pharmacy,high
+zdorovye,health,pharmacy,high
+аптека,health,pharmacy,low
+аптека 36.6,health,pharmacy,high
+аптека маркет,health,pharmacy,high
+аптека плюс,health,pharmacy,high
+аптека эко,health,pharmacy,high
+ақша аптека,health,pharmacy,high
+багдат,health,pharmacy,high
+биосфера,health,pharmacy,high
+витамин сити,health,pharmacy,high
+горздрав,health,pharmacy,high
+док плюс,health,pharmacy,high
+европхарма,health,pharmacy,high
+ибн сина,health,pharmacy,high
+линзы,health,pharmacy,high
+максима,health,pharmacy,high
+оптика,health,pharmacy,high
+ортопед,health,pharmacy,high
+ортопедия,health,pharmacy,high
+отбор,health,pharmacy,high
+очки,health,pharmacy,high
+ригла,health,pharmacy,high
+садыхан,health,pharmacy,high
+салем фарм,health,pharmacy,high
+санрайз,health,pharmacy,high
+фарм,health,pharmacy,low
+фармация,health,pharmacy,high
+air conditioner,housing,utilities,high
+apartment rent,housing,utilities,high
+astana su,housing,utilities,high
+astana su arnasy,housing,utilities,high
+astana teplotransit,housing,utilities,high
+astana tpp,housing,utilities,high
+astana-su,housing,utilities,high
+astanaenergosbyt,housing,utilities,high
+cctv,housing,utilities,high
+cleaning,housing,utilities,low
+cleaning company,housing,utilities,high
+concierge,housing,utilities,high
+ecology,housing,utilities,high
+electrician,housing,utilities,high
+electricity,housing,utilities,high
+energosbyt,housing,utilities,high
+energosbyt astana,housing,utilities,high
+energy sales,housing,utilities,high
+garbage,housing,utilities,high
+gas bill,housing,utilities,high
+gas service,housing,utilities,high
+gas supply,housing,utilities,high
+handyman,housing,utilities,high
+heat,housing,utilities,high
+heat network,housing,utilities,high
+heaters,housing,utilities,high
+heating,housing,utilities,high
+household services,housing,utilities,high
+intercom,housing,utilities,high
+jalgyz,housing,utilities,high
+kazakhmys,housing,utilities,high
+kazakhstan temir,housing,utilities,high
+kazgaz,housing,utilities,high
+kommunalka,housing,utilities,high
+osmd,housing,utilities,high
+plumber,housing,utilities,high
+qazaq gaz aimaq,housing,utilities,high
+rent,housing,utilities,low
+repair works,housing,utilities,high
+sewage,housing,utilities,high
+su arnasy,housing,utilities,high
+teplotransit,housing,utilities,high
+utilities,housing,utilities,high
+ventilation,housing,utilities,high
+vodokanal,housing,utilities,high
+waste,housing,utilities,high
+water bill,housing,utilities,high
+water supply,housing,utilities,high
+zhambyl,housing,utilities,high
+zhaylau,housing,utilities,high
+аренда,housing,utilities,low
+аренда жилья,housing,utilities,high
+аренда квартиры,housing,utilities,high
+астана су,housing,utilities,high
+астана теплотранзит,housing,utilities,high
+астана тэц,housing,utilities,high
+астанаэнергосбыт,housing,utilities,high
+вентиляция,housing,utilities,high
+видеонаблюдение,housing,utilities,high
+водоканал,housing,utilities,high
+водоснабжение,housing,utilities,high
+вывоз мусора,housing,utilities,high
+газовая служба,housing,utilities,high
+газоснабжение,housing,utilities,high
+домофон,housing,utilities,high
+жалгыз,housing,utilities,high
+казгаз,housing,utilities,high
+казгаз аймак,housing,utilities,high
+канализация,housing,utilities,high
+квартира,housing,utilities,high
+квартплата,housing,utilities,high
+клининг,housing,utilities,high
+коммуналка,housing,utilities,high
+коммунальные,housing,utilities,high
+коммунальные услуги,housing,utilities,high
+комуслуги,housing,utilities,high
+кондиционер,housing,utilities,high
+консьерж,housing,utilities,high
+мастер на час,housing,utilities,high
+мусор,housing,utilities,high
+осмд,housing,utilities,high
+отопительные приборы,housing,utilities,high
+отопление,housing,utilities,high
+ремонтные работы,housing,utilities,high
+сантехник,housing,utilities,high
+су арнасы,housing,utilities,high
+твердые бытовые отходы,housing,utilities,high
+тепло,housing,utilities,high
+теплосеть,housing,utilities,high
+теплотранзит,housing,utilities,high
+тоо жкх,housing,utilities,high
+уборка,housing,utilities,low
+хоз услуги,housing,utilities,high
+экология,housing,utilities,high
+электрик,housing,utilities,high
+электричество,housing,utilities,high
+электроэнергия,housing,utilities,high
+энергосбыт,housing,utilities,high
+allianz,insurance,insurance,high
+amanat,insurance,insurance,high
+amanat insurance,insurance,insurance,high
+asko,insurance,insurance,high
+basel,insurance,insurance,high
+bereke insurance,insurance,insurance,high
+bereke life,insurance,insurance,high
+cesna,insurance,insurance,high
+chubb,insurance,insurance,high
+eurasia,insurance,insurance,high
+eurasia insurance,insurance,insurance,high
+grand insurance,insurance,insurance,high
+halyk insurance,insurance,insurance,high
+halyk life,insurance,insurance,high
+ingosstrakh,insurance,insurance,high
+insurance,insurance,insurance,low
+insurer,insurance,insurance,high
+jusan garant,insurance,insurance,high
+kazakhstan insurance,insurance,insurance,high
+kazakhstan reinsurance,insurance,insurance,high
+kazkommerts policy,insurance,insurance,high
+kommesk,insurance,insurance,high
+kommesk omir,insurance,insurance,high
+nomad,insurance,insurance,high
+nomad insurance,insurance,insurance,high
+nomad life,insurance,insurance,high
+nsk life,insurance,insurance,high
+omir,insurance,insurance,high
+renaissance,insurance,insurance,high
+sentry,insurance,insurance,high
+sk insurance,insurance,insurance,high
+tsesna,insurance,insurance,high
+zurich,insurance,insurance,high
+альянс,insurance,insurance,high
+аманат,insurance,insurance,high
+аманат страхование,insurance,insurance,high
+аско,insurance,insurance,high
+базель,insurance,insurance,high
+береке лайф,insurance,insurance,high
+береке страхование,insurance,insurance,high
+гранд страхование,insurance,insurance,high
+евразия,insurance,insurance,high
+евразия страхование,insurance,insurance,high
+жусан гарант,insurance,insurance,high
+ингосстрах,insurance,insurance,high
+казахстан перестрахование,insurance,insurance,high
+казахстан страхование,insurance,insurance,high
+казкоммерц полис,insurance,insurance,high
+коммеск,insurance,insurance,high
+коммеск омир,insurance,insurance,high
+номад,insurance,insurance,high
+номад иншуранс,insurance,insurance,high
+номад лайф,insurance,insurance,high
+нск лайф,insurance,insurance,high
+омир,insurance,insurance,high
+ренессанс,insurance,insurance,high
+сентри,insurance,insurance,high
+ск страхование,insurance,insurance,high
+страхова,insurance,insurance,high
+страхование,insurance,insurance,low
+халык лайф,insurance,insurance,high
+халык страхование,insurance,insurance,high
+цесна,insurance,insurance,high
+цюрих,insurance,insurance,high
+чабб,insurance,insurance,high
+amway,shopping,beauty_goods,high
+avon,shopping,beauty_goods,high
+beautician,shopping,beauty_goods,high
+bodyshop,shopping,beauty_goods,high
+cosmetics,shopping,beauty_goods,high
+cosmetologist,shopping,beauty_goods,high
+dove,shopping,beauty_goods,high
+elseve,shopping,beauty_goods,high
+faberlic,shopping,beauty_goods,high
+fragrance,shopping,beauty_goods,high
+garnier,shopping,beauty_goods,high
+gold apple,shopping,beauty_goods,high
+goldapple,shopping,beauty_goods,high
+head and shoulders,shopping,beauty_goods,high
+head&shoulders,shopping,beauty_goods,high
+herbalife,shopping,beauty_goods,high
+kiko,shopping,beauty_goods,high
+l'etoile,shopping,beauty_goods,high
+l'oreal,shopping,beauty_goods,high
+letoile,shopping,beauty_goods,high
+loreal,shopping,beauty_goods,high
+lush,shopping,beauty_goods,high
+mary kay,shopping,beauty_goods,high
+maybelline,shopping,beauty_goods,high
+natura,shopping,beauty_goods,high
+natura siberica,shopping,beauty_goods,high
+nivea,shopping,beauty_goods,high
+nu skin,shopping,beauty_goods,high
+oriflame,shopping,beauty_goods,high
+pantene,shopping,beauty_goods,high
+parfum,shopping,beauty_goods,high
+perfume,shopping,beauty_goods,high
+podruzhka,shopping,beauty_goods,high
+rive gauche,shopping,beauty_goods,high
+schwarzkopf,shopping,beauty_goods,high
+sephora,shopping,beauty_goods,high
+skin care,shopping,beauty_goods,high
+the body shop,shopping,beauty_goods,high
+wella,shopping,beauty_goods,high
+yves rocher,shopping,beauty_goods,high
+амвей,shopping,beauty_goods,high
+боди шоп,shopping,beauty_goods,high
+велла,shopping,beauty_goods,high
+гарньер,shopping,beauty_goods,high
+гербалайф,shopping,beauty_goods,high
+духи,shopping,beauty_goods,high
+золотое яблоко,shopping,beauty_goods,high
+ив роше,shopping,beauty_goods,high
+кико,shopping,beauty_goods,high
+косметика,shopping,beauty_goods,high
+косметолог,shopping,beauty_goods,high
+лаш,shopping,beauty_goods,high
+летуаль,shopping,beauty_goods,high
+лореаль,shopping,beauty_goods,high
+мейкап,shopping,beauty_goods,high
+мэйбеллин,shopping,beauty_goods,high
+мэри кей,shopping,beauty_goods,high
+натура,shopping,beauty_goods,high
+натура сиберика,shopping,beauty_goods,high
+нивея,shopping,beauty_goods,high
+никс,shopping,beauty_goods,high
+ню скин,shopping,beauty_goods,high
+орифлейм,shopping,beauty_goods,high
+пантин,shopping,beauty_goods,high
+парфюм,shopping,beauty_goods,high
+парфюмерия,shopping,beauty_goods,high
+подружка,shopping,beauty_goods,high
+рив гош,shopping,beauty_goods,high
+сефора,shopping,beauty_goods,high
+скинкер,shopping,beauty_goods,high
+фаберлик,shopping,beauty_goods,high
+шварцкопф,shopping,beauty_goods,high
+эйвон,shopping,beauty_goods,high
+эльсев,shopping,beauty_goods,high
+585 золотой,shopping,clothes,high
+adamas,shopping,clothes,high
+armani,shopping,clothes,high
+atelier,shopping,clothes,high
+baon,shopping,clothes,high
+befree,shopping,clothes,high
+bershka,shopping,clothes,high
+boutique,shopping,clothes,high
+burberry,shopping,clothes,high
+calvin klein,shopping,clothes,high
+camper,shopping,clothes,high
+cartier,shopping,clothes,high
+casio,shopping,clothes,high
+chanel,shopping,clothes,high
+clarks,shopping,clothes,high
+clothes,shopping,clothes,high
+clothing,shopping,clothes,high
+colin's,shopping,clothes,high
+colins,shopping,clothes,high
+converse,shopping,clothes,high
+crocs,shopping,clothes,high
+cropp,shopping,clothes,high
+defacto,shopping,clothes,high
+diamond,shopping,clothes,high
+dior,shopping,clothes,high
+dr martens,shopping,clothes,high
+dry cleaning,shopping,clothes,high
+ecco,shopping,clothes,high
+esprit,shopping,clothes,high
+fossil,shopping,clothes,high
+furla,shopping,clothes,high
+geox,shopping,clothes,high
+gloria jeans,shopping,clothes,high
+gucci,shopping,clothes,high
+guess,shopping,clothes,high
+hugo boss,shopping,clothes,high
+incity,shopping,clothes,high
+jack and jones,shopping,clothes,high
+jack jones,shopping,clothes,high
+jack&jones,shopping,clothes,high
+jewellery,shopping,clothes,high
+jewelry,shopping,clothes,high
+kari,shopping,clothes,high
+koton,shopping,clothes,high
+lacoste,shopping,clothes,high
+laundry,shopping,clothes,low
+lc waikiki,shopping,clothes,high
+levi's,shopping,clothes,high
+levis,shopping,clothes,high
+louis vuitton,shopping,clothes,high
+love republic,shopping,clothes,high
+mango,shopping,clothes,high
+marco tozzi,shopping,clothes,high
+massimo dutti,shopping,clothes,high
+mavi,shopping,clothes,high
+michael kors,shopping,clothes,high
+mohito,shopping,clothes,high
+new yorker,shopping,clothes,high
+obuv,shopping,clothes,high
+ostin,shopping,clothes,high
+oysho,shopping,clothes,high
+pandora,shopping,clothes,high
+prada,shopping,clothes,high
+pull and bear,shopping,clothes,high
+pull&bear,shopping,clothes,high
+ralph lauren,shopping,clothes,high
+reserved,shopping,clothes,high
+rieker,shopping,clothes,high
+sela,shopping,clothes,high
+shoes,shopping,clothes,high
+silver,shopping,clothes,high
+sinsay,shopping,clothes,high
+skechers,shopping,clothes,high
+stradivarius,shopping,clothes,high
+sunlight,shopping,clothes,high
+swarovski,shopping,clothes,high
+swatch,shopping,clothes,high
+tamaris,shopping,clothes,high
+tiffany,shopping,clothes,high
+timberland,shopping,clothes,high
+tissot,shopping,clothes,high
+tom tailor,shopping,clothes,high
+tommy hilfiger,shopping,clothes,high
+vans,shopping,clothes,high
+vero moda,shopping,clothes,high
+versace,shopping,clothes,high
+watch,shopping,clothes,high
+watches,shopping,clothes,high
+wrangler,shopping,clothes,high
+zara,shopping,clothes,high
+zarina,shopping,clothes,high
+zolla,shopping,clothes,high
+адамас,shopping,clothes,high
+алмаз,shopping,clothes,high
+армани,shopping,clothes,high
+ателье,shopping,clothes,high
+баон,shopping,clothes,high
+берберри,shopping,clothes,high
+бершка,shopping,clothes,high
+бифри,shopping,clothes,high
+бутик,shopping,clothes,high
+ванс,shopping,clothes,high
+веро мода,shopping,clothes,high
+версаче,shopping,clothes,high
+вранглер,shopping,clothes,high
+геокс,shopping,clothes,high
+гесс,shopping,clothes,high
+глория джинс,shopping,clothes,high
+гуччи,shopping,clothes,high
+дефакто,shopping,clothes,high
+диор,shopping,clothes,high
+зара,shopping,clothes,high
+зарина,shopping,clothes,high
+золла,shopping,clothes,high
+инсити,shopping,clothes,high
+кари,shopping,clothes,high
+картье,shopping,clothes,high
+касио,shopping,clothes,high
+кельвин кляйн,shopping,clothes,high
+кемпер,shopping,clothes,high
+кларкс,shopping,clothes,high
+колинс,shopping,clothes,high
+конверс,shopping,clothes,high
+котон,shopping,clothes,high
+крокс,shopping,clothes,high
+кропп,shopping,clothes,high
+лав репаблик,shopping,clothes,high
+лакост,shopping,clothes,high
+ливайс,shopping,clothes,high
+луи виттон,shopping,clothes,high
+мави,shopping,clothes,high
+майкл корс,shopping,clothes,high
+манго,shopping,clothes,high
+марко тоцци,shopping,clothes,high
+мартинс,shopping,clothes,high
+массимо дутти,shopping,clothes,high
+мохито,shopping,clothes,high
+нью йоркер,shopping,clothes,high
+обувь,shopping,clothes,high
+одежда,shopping,clothes,high
+ойшо,shopping,clothes,high
+остин,shopping,clothes,high
+пандора,shopping,clothes,high
+пошив,shopping,clothes,high
+прада,shopping,clothes,high
+прачечная,shopping,clothes,low
+ральф лорен,shopping,clothes,high
+ремонт одежды,shopping,clothes,high
+ресервд,shopping,clothes,high
+рикер,shopping,clothes,high
+санлайт,shopping,clothes,high
+сваровски,shopping,clothes,high
+свотч,shopping,clothes,high
+села,shopping,clothes,high
+селектед,shopping,clothes,high
+серебро,shopping,clothes,high
+синсей,shopping,clothes,high
+скечерс,shopping,clothes,high
+стирка,shopping,clothes,high
+страдивариус,shopping,clothes,high
+тамарис,shopping,clothes,high
+тимберленд,shopping,clothes,high
+тиссо,shopping,clothes,high
+тиффани,shopping,clothes,high
+том тейлор,shopping,clothes,high
+томми хилфигер,shopping,clothes,high
+фоссил,shopping,clothes,high
+фурла,shopping,clothes,high
+химчистка,shopping,clothes,high
+хьюго босс,shopping,clothes,high
+часы,shopping,clothes,high
+шанель,shopping,clothes,high
+эйч энд эм,shopping,clothes,high
+экко,shopping,clothes,high
+эл си вайкики,shopping,clothes,high
+эсприт,shopping,clothes,high
+ювелирный,shopping,clothes,high
+amazon home,shopping,home,high
+askona,shopping,home,high
+bauhaus,shopping,home,high
+bedding,shopping,home,high
+bethowen,shopping,home,high
+bouquet,shopping,home,high
+brico,shopping,home,high
+candles,shopping,home,high
+castorama,shopping,home,high
+chappi,shopping,home,high
+dacha,shopping,home,high
+divan,shopping,home,high
+dream land,shopping,home,high
+dreamland,shopping,home,high
+electrical,shopping,home,high
+fabric,shopping,home,high
+fertilizer,shopping,home,high
+florist,shopping,home,high
+flowers,shopping,home,high
+flying tiger,shopping,home,high
+furniture,shopping,home,low
+garden center,shopping,home,high
+grooming,shopping,home,high
+h&m home,shopping,home,high
+happy paws,shopping,home,high
+hoff,shopping,home,high
+household,shopping,home,high
+hozmart,shopping,home,high
+ikea,shopping,home,high
+inditex,shopping,home,high
+jysk,shopping,home,high
+jysk.kz,shopping,home,high
+kitekat,shopping,home,high
+leroy merlin,shopping,home,high
+mattress,shopping,home,high
+pedigree,shopping,home,high
+pets,shopping,home,low
+petshop,shopping,home,high
+petstory,shopping,home,high
+plumbing,shopping,home,high
+pro plan,shopping,home,high
+purina,shopping,home,high
+royal canin,shopping,home,high
+seeds,shopping,home,high
+shatura,shopping,home,high
+stroy,shopping,home,high
+stroydvor,shopping,home,high
+stroymarket,shopping,home,high
+vases,shopping,home,high
+vet clinic,shopping,home,high
+vitalia,shopping,home,high
+wallpaper,shopping,home,high
+whiskas,shopping,home,high
+zara home,shopping,home,high
+zoomag,shopping,home,high
+аскона,shopping,home,high
+бауцентр,shopping,home,high
+бетховен,shopping,home,high
+брико,shopping,home,high
+букет,shopping,home,high
+вазы,shopping,home,high
+ветеринар,shopping,home,high
+ветклиника,shopping,home,high
+вискас,shopping,home,high
+витали,shopping,home,high
+груминг,shopping,home,high
+дача,shopping,home,high
+диван,shopping,home,high
+дизайн интерьера,shopping,home,high
+домашний,shopping,home,high
+зоомагазин,shopping,home,high
+икеа,shopping,home,high
+касторама,shopping,home,high
+китекет,shopping,home,high
+кровать,shopping,home,high
+леруа мерлен,shopping,home,high
+матрас,shopping,home,high
+мебель,shopping,home,low
+обои,shopping,home,high
+педигри,shopping,home,high
+питомец,shopping,home,high
+постельное,shopping,home,high
+про план,shopping,home,high
+пурина,shopping,home,high
+растения,shopping,home,high
+ремонт квартиры,shopping,home,high
+роял канин,shopping,home,high
+садовый центр,shopping,home,high
+сантехника,shopping,home,high
+свечи,shopping,home,high
+семена,shopping,home,high
+строительный,shopping,home,high
+строй,shopping,home,high
+стройдвор,shopping,home,high
+строймаркет,shopping,home,high
+стройматериалы,shopping,home,high
+ткани,shopping,home,high
+удобрения,shopping,home,high
+флаинг тайгер,shopping,home,high
+флорист,shopping,home,high
+хеппи паус,shopping,home,high
+хозмарт,shopping,home,high
+хофф,shopping,home,high
+цветочный,shopping,home,high
+цветы,shopping,home,high
+чаппи,shopping,home,high
+шатура,shopping,home,high
+электрика,shopping,home,high
+1688,shopping,marketplace,high
+acer,shopping,marketplace,high
+alibaba,shopping,marketplace,high
+aliexpress,shopping,marketplace,high
+alser,shopping,marketplace,high
+amazon,shopping,marketplace,high
+apple store,shopping,marketplace,high
+ariston,shopping,marketplace,high
+asus,shopping,marketplace,high
+avito,shopping,marketplace,high
+beko,shopping,marketplace,high
+beloy veter,shopping,marketplace,high
+bosch,shopping,marketplace,high
+candy,shopping,marketplace,high
+citilink,shopping,marketplace,high
+dell,shopping,marketplace,high
+dns,shopping,marketplace,high
+dyson,shopping,marketplace,high
+ebay,shopping,marketplace,high
+eldorado,shopping,marketplace,high
+electrolux,shopping,marketplace,high
+evrika,shopping,marketplace,high
+forte market,shopping,marketplace,high
+haier,shopping,marketplace,high
+halyk market,shopping,marketplace,high
+halykmarket,shopping,marketplace,high
+honor,shopping,marketplace,high
+hotpoint,shopping,marketplace,high
+huawei,shopping,marketplace,high
+indesit,shopping,marketplace,high
+infinix,shopping,marketplace,high
+jmart,shopping,marketplace,high
+jmart.kz,shopping,marketplace,high
+joom,shopping,marketplace,high
+jusan market,shopping,marketplace,high
+kaspi shop,shopping,marketplace,high
+kaspi магазин,shopping,marketplace,high
+krisha,shopping,marketplace,high
+kuppersbusch,shopping,marketplace,high
+lenovo,shopping,marketplace,high
+logitech,shopping,marketplace,high
+market.kz,shopping,marketplace,high
+mechta,shopping,marketplace,high
+mechta.kz,shopping,marketplace,high
+mi store,shopping,marketplace,high
+midea,shopping,marketplace,high
+miele,shopping,marketplace,high
+moulinex,shopping,marketplace,high
+mvideo,shopping,marketplace,high
+olx,shopping,marketplace,high
+olx.kz,shopping,marketplace,high
+oppo,shopping,marketplace,high
+ozon,shopping,marketplace,high
+philips,shopping,marketplace,high
+pinduoduo,shopping,marketplace,high
+polaris,shopping,marketplace,high
+realme,shopping,marketplace,high
+redmond,shopping,marketplace,high
+restore,shopping,marketplace,high
+samsung,shopping,marketplace,high
+satu,shopping,marketplace,high
+satu.kz,shopping,marketplace,high
+shein,shopping,marketplace,high
+shop.kz,shopping,marketplace,high
+siemens,shopping,marketplace,high
+smeg,shopping,marketplace,high
+sony,shopping,marketplace,high
+sulpak,shopping,marketplace,high
+taobao,shopping,marketplace,high
+technodom,shopping,marketplace,high
+tecno,shopping,marketplace,high
+tefal,shopping,marketplace,high
+temu,shopping,marketplace,high
+vitek,shopping,marketplace,high
+vivo,shopping,marketplace,high
+wildberries,shopping,marketplace,high
+xiaomi,shopping,marketplace,high
+zanussi,shopping,marketplace,high
+авито,shopping,marketplace,high
+алиэкспресс,shopping,marketplace,high
+алсер,shopping,marketplace,high
+амазон,shopping,marketplace,high
+аристон,shopping,marketplace,high
+беко,shopping,marketplace,high
+белый ветер,shopping,marketplace,high
+вайлдберриз,shopping,marketplace,high
+витек,shopping,marketplace,high
+дайсон,shopping,marketplace,high
+джум,shopping,marketplace,high
+днс,shopping,marketplace,high
+занусси,shopping,marketplace,high
+индезит,shopping,marketplace,high
+канди,shopping,marketplace,high
+китайский маркетплейс,shopping,marketplace,high
+крыша,shopping,marketplace,high
+купперсбуш,shopping,marketplace,high
+мвидео,shopping,marketplace,high
+мидеа,shopping,marketplace,high
+миле,shopping,marketplace,high
+мулинекс,shopping,marketplace,high
+озон,shopping,marketplace,high
+олх,shopping,marketplace,high
+поларис,shopping,marketplace,high
+редмонд,shopping,marketplace,high
+ресторе,shopping,marketplace,high
+самсунг,shopping,marketplace,high
+сату,shopping,marketplace,high
+сименс,shopping,marketplace,high
+ситилинк,shopping,marketplace,high
+смег,shopping,marketplace,high
+сулпак,shopping,marketplace,high
+сяоми,shopping,marketplace,high
+тао бао,shopping,marketplace,high
+тему,shopping,marketplace,high
+тефаль,shopping,marketplace,high
+технодом,shopping,marketplace,high
+филипс,shopping,marketplace,high
+форте маркет,shopping,marketplace,high
+хайер,shopping,marketplace,high
+халык маркет,shopping,marketplace,high
+хотпоинт,shopping,marketplace,high
+хуавей,shopping,marketplace,high
+шейн,shopping,marketplace,high
+эврика,shopping,marketplace,high
+электролюкс,shopping,marketplace,high
+эльдорадо,shopping,marketplace,high
+1password,subscriptions,software,high
+adobe,subscriptions,software,high
+anthropic,subscriptions,software,high
+canva,subscriptions,software,high
+chatgpt,subscriptions,software,high
+claude.ai,subscriptions,software,high
+cloudflare,subscriptions,software,high
+digitalocean,subscriptions,software,high
+dropbox,subscriptions,software,high
+epic games,subscriptions,software,high
+expressvpn,subscriptions,software,high
+figma,subscriptions,software,high
+github,subscriptions,software,high
+godaddy,subscriptions,software,high
+google cloud,subscriptions,software,high
+hetzner,subscriptions,software,high
+icloud,subscriptions,software,high
+jetbrains,subscriptions,software,high
+microsoft 365,subscriptions,software,high
+midjourney,subscriptions,software,high
+namecheap,subscriptions,software,high
+nintendo,subscriptions,software,high
+nordvpn,subscriptions,software,high
+notion,subscriptions,software,high
+office 365,subscriptions,software,high
+openai,subscriptions,software,high
+playstation,subscriptions,software,high
+protonvpn,subscriptions,software,high
+roblox,subscriptions,software,high
+slack,subscriptions,software,high
+steam,subscriptions,software,high
+supercell,subscriptions,software,high
+telegram premium,subscriptions,software,high
+xbox,subscriptions,software,high
+zoom,subscriptions,software,high
+amazon prime,subscriptions,video_music,high
+amediateka,subscriptions,video_music,high
+apple music,subscriptions,video_music,high
+apple tv,subscriptions,video_music,high
+apple.com/bill,subscriptions,video_music,high
+boom,subscriptions,video_music,high
+boosty,subscriptions,video_music,high
+deezer,subscriptions,video_music,high
+disney,subscriptions,video_music,high
+duolingo,subscriptions,video_music,high
+google *,subscriptions,video_music,high
+google one,subscriptions,video_music,high
+google play,subscriptions,video_music,high
+itunes,subscriptions,video_music,high
+kinopoisk,subscriptions,video_music,high
+kion,subscriptions,video_music,high
+max.ru,subscriptions,video_music,high
+megogo,subscriptions,video_music,high
+more.tv,subscriptions,video_music,high
+netflix,subscriptions,video_music,high
+okko,subscriptions,video_music,high
+patreon,subscriptions,video_music,high
+premier,subscriptions,video_music,high
+prime video,subscriptions,video_music,high
+spotify,subscriptions,video_music,high
+start.ru,subscriptions,video_music,high
+tidal,subscriptions,video_music,high
+twitch,subscriptions,video_music,high
+vk music,subscriptions,video_music,high
+wink,subscriptions,video_music,high
+yandex plus,subscriptions,video_music,high
+youtube premium,subscriptions,video_music,high
+zvuk,subscriptions,video_music,high
+звук,subscriptions,video_music,high
+кинопоиск,subscriptions,video_music,high
+яндекс плюс,subscriptions,video_music,high
+яндекс.плюс,subscriptions,video_music,high
+aitv,telecom,internet,high
+alma tv,telecom,internet,high
+beeline home,telecom,internet,high
+digital tv,telecom,internet,high
+home internet,telecom,internet,high
+id tv,telecom,internet,high
+idtv,telecom,internet,high
+jusan internet,telecom,internet,high
+kaztranscom,telecom,internet,high
+megaline,telecom,internet,high
+qazaqtelecom,telecom,internet,high
+sky tv,telecom,internet,high
+skytv,telecom,internet,high
+ttk,telecom,internet,high
+vega tv,telecom,internet,high
+wifi,telecom,internet,high
+алма тв,telecom,internet,high
+интернет провайдер,telecom,internet,high
+казактелеком,telecom,internet,high
+мегалайн,telecom,internet,high
+транском,telecom,internet,high
+ттк,telecom,internet,high
+цифровое тв,telecom,internet,high
+activ,telecom,mobile,high
+altel,telecom,mobile,high
+beeline,telecom,mobile,high
+beeline kz,telecom,mobile,high
+beeline.kz,telecom,mobile,high
+izi,telecom,mobile,high
+kazakhtelecom,telecom,mobile,high
+kcell,telecom,mobile,high
+magticom,telecom,mobile,high
+mobile top-up,telecom,mobile,high
+my kcell,telecom,mobile,high
+mybeeline,telecom,mobile,high
+tele2,telecom,mobile,high
+актив,telecom,mobile,high
+алтел,telecom,mobile,high
+билайн,telecom,mobile,high
+казахтелеком,telecom,mobile,high
+кселл,telecom,mobile,high
+мобильная связь,telecom,mobile,high
+оплата мобильной связи,telecom,mobile,high
+пополнение баланса,telecom,mobile,high
+теле2,telecom,mobile,high
+aeroflot,transport,air,high
+air astana,transport,air,high
+airport,transport,air,high
+avia,transport,air,high
+aviasales,transport,air,high
+aviata,transport,air,high
+bek air,transport,air,high
+booking flights,transport,air,high
+chocotravel,transport,air,high
+emirates,transport,air,high
+flight,transport,air,high
+flyarystan,transport,air,high
+flydubai,transport,air,high
+pegasus,transport,air,high
+qazaq air,transport,air,high
+ryanair,transport,air,high
+scat,transport,air,high
+skyscanner,transport,air,high
+tickets.kz,transport,air,high
+turkish airlines,transport,air,high
+wizz,transport,air,high
+авиа,transport,air,high
+авиабилет,transport,air,high
+авиасейлс,transport,air,high
+авиата,transport,air,high
+аэропорт,transport,air,high
+аэропорт астана,transport,air,high
+аэрофлот,transport,air,high
+бек эйр,transport,air,high
+казак эйр,transport,air,high
+скат,transport,air,high
+флайарыстан,transport,air,high
+чокотревел,transport,air,high
+эйр астана,transport,air,high
+autodoc,transport,car_service,high
+autoparts,transport,car_service,high
+autoservice,transport,car_service,high
+car service,transport,car_service,high
+car wash,transport,car_service,high
+detailing,transport,car_service,high
+driving school,transport,car_service,high
+emex,transport,car_service,high
+emex.kz,transport,car_service,high
+exist,transport,car_service,high
+kasko,transport,car_service,high
+kolesa,transport,car_service,high
+kolesa.kz,transport,car_service,high
+krisha auto,transport,car_service,high
+osago,transport,car_service,high
+parking,transport,car_service,low
+sto,transport,car_service,low
+tire,transport,car_service,high
+toll,transport,car_service,high
+tyres,transport,car_service,high
+автодок,transport,car_service,high
+автозапчасти,transport,car_service,high
+автомойка,transport,car_service,high
+автосервис,transport,car_service,high
+автошкола,transport,car_service,high
+гибдд,transport,car_service,high
+го авто,transport,car_service,high
+детейлинг,transport,car_service,high
+запчасти,transport,car_service,high
+каско,transport,car_service,high
+колёса,transport,car_service,high
+мойка,transport,car_service,high
+оплата штрафа,transport,car_service,high
+осаго,transport,car_service,high
+паркинг,transport,car_service,high
+парковка,transport,car_service,low
+паркомат,transport,car_service,high
+платная дорога,transport,car_service,high
+сто,transport,car_service,low
+страховка авто,transport,car_service,high
+технический осмотр,transport,car_service,high
+техосмотр,transport,car_service,high
+шиномонтаж,transport,car_service,high
+шины,transport,car_service,high
+штраф гибдд,transport,car_service,high
+экзист,transport,car_service,high
+anytime,transport,carsharing_scooter,high
+astana bike,transport,carsharing_scooter,high
+astana bikes,transport,carsharing_scooter,high
+bicycle,transport,carsharing_scooter,high
+bike,transport,carsharing_scooter,high
+byke,transport,carsharing_scooter,high
+carsharing,transport,carsharing_scooter,high
+city bike,transport,carsharing_scooter,high
+citybike,transport,carsharing_scooter,high
+electro bike,transport,carsharing_scooter,high
+ev scooter,transport,carsharing_scooter,high
+ipark,transport,carsharing_scooter,high
+kick,transport,carsharing_scooter,high
+kolo,transport,carsharing_scooter,high
+samokat,transport,carsharing_scooter,high
+scooter,transport,carsharing_scooter,high
+sharing,transport,carsharing_scooter,high
+urent,transport,carsharing_scooter,high
+whoosh,transport,carsharing_scooter,high
+yandex drive,transport,carsharing_scooter,high
+yandex scooter,transport,carsharing_scooter,high
+велосипед,transport,carsharing_scooter,high
+каршеринг,transport,carsharing_scooter,high
+самокат,transport,carsharing_scooter,high
+урбан,transport,carsharing_scooter,high
+шеринг,transport,carsharing_scooter,high
+эни тайм,transport,carsharing_scooter,high
+юрент,transport,carsharing_scooter,high
+яндекс драйв,transport,carsharing_scooter,high
+яндекс самокат,transport,carsharing_scooter,high
+яндекс.драйв,transport,carsharing_scooter,high
+яндекс.самокат,transport,carsharing_scooter,high
+ai-92,transport,fuel,high
+ai-95,transport,fuel,high
+ai-98,transport,fuel,high
+ai92,transport,fuel,high
+ai95,transport,fuel,high
+ai98,transport,fuel,high
+azs,transport,fuel,high
+charging,transport,fuel,high
+diesel,transport,fuel,high
+ecocharge,transport,fuel,high
+electric charging,transport,fuel,high
+ev charge,transport,fuel,high
+ev station,transport,fuel,high
+fuel,transport,fuel,low
+gas station,transport,fuel,low
+gazprom,transport,fuel,high
+helios,transport,fuel,high
+lukoil,transport,fuel,high
+petrol,transport,fuel,high
+petroleum,transport,fuel,high
+propane,transport,fuel,high
+qazaq gaz,transport,fuel,high
+qazaqgaz,transport,fuel,high
+qazaqoil,transport,fuel,high
+shell,transport,fuel,high
+sinooil,transport,fuel,high
+total,transport,fuel,high
+zaryad,transport,fuel,high
+а-92,transport,fuel,high
+а-95,transport,fuel,high
+азс,transport,fuel,high
+аи-92,transport,fuel,high
+аи-95,transport,fuel,high
+бензин,transport,fuel,high
+газпром,transport,fuel,high
+гелиос,transport,fuel,high
+дизель,transport,fuel,high
+заправка,transport,fuel,low
+заряд,transport,fuel,high
+зарядка,transport,fuel,high
+казакойл,transport,fuel,high
+лукойл,transport,fuel,high
+петролеум,transport,fuel,high
+плата за зарядку,transport,fuel,high
+пропан,transport,fuel,high
+синоойл,transport,fuel,high
+топливо,transport,fuel,low
+тотал,transport,fuel,high
+шелл,transport,fuel,high
+қазақ газ,transport,fuel,high
+astana lrt,transport,public,high
+autobus,transport,public,high
+avtobus,transport,public,high
+avtobys,transport,public,high
+bus,transport,public,low
+bus.kz,transport,public,high
+busgo,transport,public,high
+e-ticket,transport,public,high
+metro,transport,public,high
+onay,transport,public,high
+qr transport,transport,public,high
+railway,transport,public,high
+smartbus,transport,public,high
+suburban,transport,public,high
+tarlan,transport,public,high
+ticket bus,transport,public,high
+tickets ktz,transport,public,high
+train,transport,public,high
+tram,transport,public,high
+transport card,transport,public,high
+trolleybus,transport,public,high
+автобус,transport,public,low
+казахстан темир жолы,transport,public,high
+метро,transport,public,high
+онай,transport,public,high
+оңай,transport,public,high
+поезд,transport,public,high
+пригородный,transport,public,high
+проездной,transport,public,high
+смарт бус,transport,public,high
+тарлан,transport,public,high
+трамвай,transport,public,high
+транспортная карта,transport,public,high
+троллейбус,transport,public,high
+электричка,transport,public,high
+электронный билет,transport,public,high
+aiko,transport,taxi,high
+allo taxi,transport,taxi,high
+aqtaxi,transport,taxi,high
+bolt,transport,taxi,high
+citymobil,transport,taxi,high
+didi,transport,taxi,high
+gett,transport,taxi,high
+indrive,transport,taxi,high
+indriver,transport,taxi,high
+jumys,transport,taxi,high
+kolesa taxi,transport,taxi,high
+maxim,transport,taxi,high
+rocketgo,transport,taxi,high
+taxi,transport,taxi,low
+taxi 7777,transport,taxi,high
+uber,transport,taxi,high
+vezet,transport,taxi,high
+yandex go,transport,taxi,high
+yandex taxi,transport,taxi,high
+yandex.go,transport,taxi,high
+айко,transport,taxi,high
+алло такси,transport,taxi,high
+болт,transport,taxi,high
+везёт,transport,taxi,high
+гетт,transport,taxi,high
+диди,transport,taxi,high
+индрайв,transport,taxi,high
+максим,transport,taxi,high
+ситимобил,transport,taxi,high
+такси,transport,taxi,low
+такси 7777,transport,taxi,high
+убер,transport,taxi,high
+яндекс го,transport,taxi,high
+яндекс такси,transport,taxi,high
+яндекс.такси,transport,taxi,high
+101 отель,travel,stay,high
+101hotels,travel,stay,high
+agoda,travel,stay,high
+airbnb,travel,stay,high
+anex,travel,stay,high
+apartment,travel,stay,high
+aviata tour,travel,stay,high
+basecamp,travel,stay,high
+bekturs,travel,stay,high
+biblio globus,travel,stay,high
+booking,travel,stay,high
+booking.com,travel,stay,high
+camping,travel,stay,high
+carrental,travel,stay,high
+chocotravel tour,travel,stay,high
+coral,travel,stay,high
+expedia,travel,stay,high
+fun sun,travel,stay,high
+fun&sun,travel,stay,high
+guest house,travel,stay,high
+hostel,travel,stay,high
+hotellook,travel,stay,high
+hotels.com,travel,stay,high
+intourist,travel,stay,high
+kazakh tour,travel,stay,high
+kazakhtour,travel,stay,high
+kazunion,travel,stay,high
+kiwi,travel,stay,high
+level.travel,travel,stay,high
+oktogo,travel,stay,high
+ostrovok,travel,stay,high
+pegas,travel,stay,high
+recreation,travel,stay,high
+rent a car,travel,stay,high
+rent-a-car,travel,stay,high
+rentalcars,travel,stay,high
+resort,travel,stay,high
+sanatorium,travel,stay,high
+silk way travel,travel,stay,high
+tour,travel,stay,low
+tour operator,travel,stay,high
+tourist,travel,stay,high
+travel agency,travel,stay,high
+travelata,travel,stay,high
+trip.com,travel,stay,high
+tripadvisor,travel,stay,high
+trivago,travel,stay,high
+tui,travel,stay,high
+visa,travel,stay,high
+visa center,travel,stay,high
+zone otdyha,travel,stay,high
+агода,travel,stay,high
+анекс,travel,stay,high
+апартаменты,travel,stay,high
+аренда авто,travel,stay,high
+аренда машины,travel,stay,high
+база отдыха,travel,stay,high
+бектурс,travel,stay,high
+библио глобус,travel,stay,high
+букинг,travel,stay,high
+виза,travel,stay,high
+визовый центр,travel,stay,high
+гостевой дом,travel,stay,high
+зона отдыха,travel,stay,high
+интурист,travel,stay,high
+казюнион,travel,stay,high
+кемпинг,travel,stay,high
+киви,travel,stay,high
+корал,travel,stay,high
+курорт,travel,stay,high
+левел тревел,travel,stay,high
+октого,travel,stay,high
+островок,travel,stay,high
+отель,travel,stay,low
+пегас,travel,stay,high
+прокат авто,travel,stay,high
+рентал карс,travel,stay,high
+санаторий,travel,stay,high
+тривиаго,travel,stay,high
+трэвелата,travel,stay,high
+туи,travel,stay,high
+тур оператор,travel,stay,high
+турагентство,travel,stay,high
+туристический,travel,stay,high
+фан энд сан,travel,stay,high
+хостел,travel,stay,high
+эирбнб,travel,stay,high

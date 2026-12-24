@@ -24,7 +24,7 @@ def _ops(*amounts, fact=None):
 def test_catalog_is_valid_and_rejects_bad_entries():
     data = svc.catalog()
     assert {"cafe", "food", "transport", "subscriptions", "shopping", "leisure", "health", "housing", "education", "credit",
-            "taxes"} == set(data)  # every spending category but "other"
+            "taxes", "finance", "charity"} == set(data)  # every spending category but "other"
     assert len(data["cafe"]["subcategories"]) == 6 and data["food"]["basket"] is True
     bad = {"categories": [{"key": "cars", "subcategories": []}]}
     with pytest.raises(ValueError):

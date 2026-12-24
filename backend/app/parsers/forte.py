@@ -55,7 +55,7 @@ def _row(booked: date, amount: int, currency: str, op: str, lines: list[str]) ->
         shop = text.split(",")[0].strip() or op
         merchant = {"покупка бонусами": f"Оплата бонусами: {shop}", "возврат денег": f"Возврат: {shop}"}.get(low_op, shop)
         code = MCC_RE.search(glued)
-        if code and categorize(merchant).source == "none":
+        if code and categorize(merchant).layer != "keywords":  # a bank code beats the weaker layers
             category = MCC.get(code.group(1))
     return ParsedRow(booked, amount, merchant[:200], currency, internal=internal, category=category)
 

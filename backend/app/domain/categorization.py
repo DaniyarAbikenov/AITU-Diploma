@@ -1,4 +1,4 @@
-"""Transaction categorization: user rules -> keyword dictionary -> 'other' (flagged for review).
+"""Transaction categorization: user rules -> curated keywords (catalog.py) -> large dictionary (keyword_dictionary.py) -> 'other' (flagged for review).
 
 The keyword list is ordered on purpose (the first match wins: own savings before income, a cafe before food). An
 operation goes to the review queue with a reason:
@@ -11,6 +11,7 @@ docs/architecture.md section 4.3) can replace the keyword layer without touching
 from dataclasses import dataclass
 
 from app.catalog import KEYWORDS
+from app.domain import keyword_dictionary
 
 # Categories the dictionary order puts first on purpose: a hit of theirs decides alone.
 STRUCTURAL = {"income", "transfers", "credit", "housing", "other"}
@@ -25,6 +26,7 @@ class Categorized:
     needs_review: bool
     reason: str | None = None  # unknown | ambiguous: why the operation is in the review queue
     candidates: tuple[str, ...] = ()  # ambiguous: the categories that fit, the suggested one first
+    layer: str = "keywords"  # keywords | dictionary (the large word list, keyword_dictionary.py) | none
 
 
 def normalize(merchant: str) -> str:
@@ -57,4 +59,11 @@ def categorize(merchant: str, user_rules: dict[str, str] | None = None) -> Categ
             if others:
                 return Categorized(category, "model", True, "ambiguous", (category, *others))
             return Categorized(category, "model", False)
-    return Categorized("other", "none", True, "unknown")
+    hit = keyword_dictionary.find(merchant)
+    if hit is not None and hit.high:
+        if hit.candidates:  # two categories among the longest words: the first is only a suggestion
+            return Categorized(hit.category, "model", True, "ambiguous", hit.candidates, "dictionary")
+        return Categorized(hit.category, "model", False, layer="dictionary")
+    if hit is not None:  # a weak word: a suggestion for the review queue, never a decision
+        return Categorized(hit.category, "model", True, "ambiguous", hit.candidates or (hit.category,), "dictionary")
+    return Categorized("other", "none", True, "unknown", layer="none")
