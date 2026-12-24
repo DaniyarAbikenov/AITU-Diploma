@@ -39,6 +39,10 @@ export interface User {
   indexIncome?: boolean;
 }
 export type ProfilePatch = S["ProfilePatch"];
+export type McpTokens = S["McpTokensOut"];
+export type McpToken = S["McpTokenOut"];
+export type McpTokenCreated = S["McpTokenCreatedOut"];
+export type McpCalls = S["McpCallsOut"];
 export type TelegramStatus = S["TelegramStatusOut"];
 export type TelegramLink = S["TelegramLinkOut"];
 export type TelegramTopics = S["TelegramTopicsIn"];
