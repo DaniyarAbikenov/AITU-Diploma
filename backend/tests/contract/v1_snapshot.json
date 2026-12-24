@@ -4,6 +4,7 @@
   "DELETE /admin/merchant-defaults/{key}": "200 Ok",
   "DELETE /assets/{asset_id}": "200 Ok",
   "DELETE /assistant/chat/history": "200 ChatHistoryOut",
+  "DELETE /assistant/mcp/tokens/{token_id}": "200 McpTokensOut",
   "DELETE /auth/sessions/{session_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /challenge": "200 ChallengeOut",
@@ -57,6 +58,8 @@
   "GET /assets": "200 [AssetOut]",
   "GET /assistant": "200 AssistantOut",
   "GET /assistant/chat/history": "200 ChatHistoryOut",
+  "GET /assistant/mcp/calls": "200 McpCallsOut",
+  "GET /assistant/mcp/tokens": "200 McpTokensOut",
   "GET /assistant/messages": "200 FeedOut",
   "GET /assistant/plan": "200 PaydayOut",
   "GET /auth/session": "200 AuthOut",
@@ -168,6 +171,7 @@
   "POST /assets": "201 AssetOut",
   "POST /assistant/ask": "200 AssistantAnswerOut",
   "POST /assistant/chat": "200 AssistantChatOut",
+  "POST /assistant/mcp/tokens": "201 McpTokenCreatedOut",
   "POST /assistant/messages/{message_id}/actions": "200 FeedOut",
   "POST /assistant/plan/apply": "200 Ok",
   "POST /auth/back": "200 AuthOut",
@@ -1248,6 +1252,42 @@
    "operations": "integer?",
    "pattern": "string"
   },
+  "McpCallOut": {
+   "createdAt": "string",
+   "id": "integer",
+   "method": "string",
+   "ok": "boolean",
+   "token": "string",
+   "tool": "null | string"
+  },
+  "McpCallsOut": {
+   "items": "[McpCallOut]"
+  },
+  "McpTokenCreatedOut": {
+   "createdAt": "string",
+   "expiresAt": "string",
+   "id": "integer",
+   "lastUsedAt": "null | string",
+   "name": "string",
+   "prefix": "string",
+   "scopes": "[string]",
+   "token": "string"
+  },
+  "McpTokenOut": {
+   "createdAt": "string",
+   "expiresAt": "string",
+   "id": "integer",
+   "lastUsedAt": "null | string",
+   "name": "string",
+   "prefix": "string",
+   "scopes": "[string]"
+  },
+  "McpTokensOut": {
+   "days": "[integer]",
+   "items": "[McpTokenOut]",
+   "max": "integer",
+   "scopes": "[ScopeOut]"
+  },
   "MerchantDefaultOut": {
    "choices": "[app__routers__merchant_defaults__ChoiceOut]",
    "decidedAt": "null | string?",
@@ -1931,6 +1971,10 @@
    "deltas": "[Delta]",
    "model_version": "string",
    "scenario": "[BalancePointOut]"
+  },
+  "ScopeOut": {
+   "id": "string",
+   "title": "string"
   },
   "SessionOut": {
    "createdAt": "string",

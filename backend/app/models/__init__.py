@@ -29,6 +29,8 @@ from app.models.engagement import (  # noqa: F401
     AssistantMessage,
     Challenge,
     ChatTurn,
+    McpCall,
+    McpToken,
     MerchantAlias,
     ProgressAward,
     PushSubscription,

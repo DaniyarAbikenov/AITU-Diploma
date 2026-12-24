@@ -873,6 +873,30 @@ export const api = {
     call("/me/delete-account", () => ({ ok: true }), body("POST", { password })),
   /** Everything stored about the person (JSON from the server, without the password hash). */
   giveConsent: () => call<T.User>("/me/consent", () => m.db.me, { method: "POST" }),
+  mcpTokens: () =>
+    call<T.McpTokens>("/assistant/mcp/tokens", () => ({ items: [], scopes: [], days: [], max: 0 })),
+  createMcpToken: (b: { name: string; scopes: string[]; expiresInDays: 30 | 90 | 365 }) =>
+    call<T.McpTokenCreated>(
+      "/assistant/mcp/tokens",
+      () => ({
+        id: 0,
+        name: b.name,
+        prefix: "",
+        scopes: b.scopes,
+        createdAt: "",
+        expiresAt: "",
+        lastUsedAt: null,
+        token: "",
+      }),
+      body("POST", b),
+    ),
+  revokeMcpToken: (id: number) =>
+    call<T.McpTokens>(
+      `/assistant/mcp/tokens/${id}`,
+      () => ({ items: [], scopes: [], days: [], max: 0 }),
+      { method: "DELETE" },
+    ),
+  mcpCalls: () => call<T.McpCalls>("/assistant/mcp/calls", () => ({ items: [] })),
   telegram: () =>
     call<T.TelegramStatus>("/me/telegram", () => ({
       configured: false,

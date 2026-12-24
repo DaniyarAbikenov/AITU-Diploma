@@ -42,7 +42,9 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "POST /subcategories/survey/{category}/skip", "PUT /merchant-subs", "PUT /transactions/{tx_id}/sub",
                "GET /categories/{category}/breakdown", "POST /categories/{category}/not-this",
                "GET /assistant", "POST /assistant/ask", "POST /assistant/chat",
-               "GET /assistant/chat/history", "DELETE /assistant/chat/history",  # the assistant: v1 only
+               "GET /assistant/chat/history", "DELETE /assistant/chat/history",
+               "GET /assistant/mcp/tokens", "POST /assistant/mcp/tokens", "DELETE /assistant/mcp/tokens/{token_id}",
+               "GET /assistant/mcp/calls",  # the assistant: v1 only
                "GET /challenge", "POST /challenge", "DELETE /challenge",
                "GET /prices", "PUT /prices", "DELETE /prices",  # prices from people: v1 only
                "GET /dreams", "POST /dreams", "PATCH /dreams/{dream_id}", "DELETE /dreams/{dream_id}",  # dreams: v1 only

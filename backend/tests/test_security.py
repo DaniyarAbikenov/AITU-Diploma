@@ -224,6 +224,7 @@ def pair(client):
         post(h, "/goals", {"name": f"MARK-{who}", "target": 100, "deadline": "2028-01"})
         x["goal"] = client.get(f"{API}/goals", headers=h).json()[0]["id"]
         x["dream"] = client.post(f"{API}/dreams", headers=h, json={"name": "Мечта"}).json()["id"]
+        x["mcp"] = str(post(h, "/assistant/mcp/tokens", {"name": f"MARK-{who}", "scopes": ["get_reserve"], "expiresInDays": 90}).json()["id"])
         x["contribution"] = post(h, f"/goals/{x['goal']}/contributions", {"amount": 5, "date": d}).json()["contributions"][0]["id"]
         x["cat"] = post(h, "/categories", {"name": f"MARK-{who}"}).json()["id"]
         x["sub"] = post(h, "/subcategories/custom", {"category": x["cat"], "label": f"MARK-{who}"}).json()["id"]
@@ -259,7 +260,7 @@ def pair(client):
     return a, b, ids["a"], ids["b"], d
 
 
-PARAM = {"group_id": "group", "spend_target_id": "spend", "message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "dream_id": "dream", "pid": "pl", "need_id": "need",
+PARAM = {"token_id": "mcp", "group_id": "group", "spend_target_id": "spend", "message_id": "msg", "category_id": "cat", "contribution_id": "contribution", "mask_id": "mask", "month": "month", "account_id": "acc", "tx_id": "tx", "ob_id": "ob", "inc_id": "inc", "goal_id": "goal", "dream_id": "dream", "pid": "pl", "need_id": "need",
          "scenario_id": "sc", "rule_id": "rule", "target_id": "ob", "asset_id": "asset", "import_id": "imp", "link_id": "link",
          "sub_id": "sub", "category": "cat"}
 BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},

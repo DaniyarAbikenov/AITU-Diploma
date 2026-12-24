@@ -146,6 +146,51 @@ class ChatHistoryOut(BaseModel):
     items: list[ChatTurnOut]  # oldest first, at most the last hundred
 
 
+class McpTokenIn(InModel):
+    name: str = Field(min_length=1, max_length=40)
+    scopes: list[str] = Field(min_length=1, max_length=10)  # the tools the client may use
+    expiresInDays: Literal[30, 90, 365] = 90
+
+
+class McpTokenOut(BaseModel):
+    id: int
+    name: str
+    prefix: str
+    scopes: list[str]
+    createdAt: str
+    expiresAt: str
+    lastUsedAt: str | None
+
+
+class McpTokenCreatedOut(McpTokenOut):
+    token: str  # shown once, never again
+
+
+class ScopeOut(BaseModel):
+    id: str
+    title: str  # what the client sees through it, in plain words
+
+
+class McpTokensOut(BaseModel):
+    items: list[McpTokenOut]
+    scopes: list[ScopeOut]
+    days: list[int]
+    max: int
+
+
+class McpCallOut(BaseModel):
+    id: int
+    token: str
+    method: str
+    tool: str | None
+    ok: bool
+    createdAt: str
+
+
+class McpCallsOut(BaseModel):
+    items: list[McpCallOut]  # the last fifty, newest first
+
+
 class MessageOut(BaseModel):
     id: str
     kind: Literal["payday_plan", "milestone", "missed", "no_income"]
