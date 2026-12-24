@@ -133,3 +133,17 @@ class StoryView(Base):
     period: Mapped[str] = mapped_column(String(7))  # YYYY-MM
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+
+
+class ChatTurn(Base):
+    """One message of the person's chat with the assistant (services/chat_history.py): what they asked, and the answer
+    the code let through, with the figures and pages it rests on. The person can clear it; it goes with the account."""
+    __tablename__ = "chat_turns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    role: Mapped[str] = mapped_column(String(10))  # user | assistant
+    text: Mapped[str] = mapped_column(String(2000))
+    source: Mapped[str | None] = mapped_column(String(10), nullable=True)  # model | template, answers only
+    tools: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    sources: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
