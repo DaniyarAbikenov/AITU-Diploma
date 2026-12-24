@@ -354,3 +354,12 @@
   flex-direction: column;
   gap: 16px;
 }
+.navigator .nav-mcp code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.navigator .nav-mcp [role="status"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
