@@ -42,7 +42,8 @@ def out(db: Session, p: PlannedPayment) -> PlannedPaymentOut:
                                    period=s.period.isoformat()) for s in rows],
         baseAmount=to_major(p.amount_minor), rule=info,
         reservedAccountId=str(p.reserved_account_id) if p.reserved_account_id else None,
-        reserved=to_major(p.reserved_minor) if p.reserved_minor is not None else None)
+        reserved=to_major(p.reserved_minor) if p.reserved_minor is not None else None,
+        minimum=to_major(p.min_minor) if p.direction == "income" and p.min_minor is not None else None)
 
 
 def next_year(d: date) -> date:

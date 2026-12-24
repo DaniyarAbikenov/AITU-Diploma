@@ -1021,6 +1021,8 @@ const plannedStatus = (p: PlannedPayment): PlannedPayment => {
 export function addPlanned(i: PlannedIn): PlannedPayment {
   const p: PlannedPayment = {
     ...i,
+    mandatory: i.mandatory ?? false,
+    movable: i.movable ?? false,
     categoryId: i.category ?? null,
     id: "p" + Date.now(),
     status: "planned",

@@ -468,7 +468,7 @@ def test_what_was_moved_to_savings_is_not_held_twice(bonus):
 
 def planned_income(client, h, on, amount=200_000):
     r = client.post(f"{API}/planned-payments", headers=h, json={"name": "Премия", "direction": "income", "amount": amount,
-                                                              "dueOn": on, "repeat": "once", "mandatory": False})
+                                                              "minimum": amount, "dueOn": on, "repeat": "once", "mandatory": False})
     assert r.status_code == 201, r.text
 
 

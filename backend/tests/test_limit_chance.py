@@ -8,7 +8,7 @@ import pytest
 
 from app.domain import montecarlo as mc
 from app.domain.context import Context
-from app.domain.income_model import Payout
+from app.domain.income_model import Payout, planned_payout
 from app.insights.snapshot import Snapshot
 from app.models import FxRate, Obligation
 from app.services import limit_chance, sysvars
@@ -98,17 +98,42 @@ def test_an_advance_is_not_taken_for_a_late_salary(person):  # noqa: F811
     assert all(set(v) == {0} for v in limit_chance.payout_delays(snap(db, u)).values())
 
 
-def test_the_limit_counts_a_planned_income_the_odds_stay_careful(person):  # noqa: F811
+def _planned_income(client, h, **extra):
+    r = client.post(f"{API}/planned-payments", headers=h, json={"name": "Возврат долга", "direction": "income",
+                                                                "amount": 100_000, "dueOn": "2026-10-25", **extra})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_a_planned_income_counts_in_the_limit_only_by_what_comes_for_sure(person):  # noqa: F811
     client, h, db, u, acc = person
     rent(client, h, 290_000, 18)  # thirty days without a payout, nearly all of the money goes on the last ones
-    r = client.post(f"{API}/planned-payments", headers=h, json={"name": "Возврат долга", "direction": "income",
-                                                                    "amount": 100_000, "dueOn": "2026-10-25"})
-    assert r.status_code == 201, r.text
+    created = _planned_income(client, h)
+    assert created["minimum"] is None  # nothing is promised: the limit does not count it
+    alone = snap(db, u).sts.limit_daily_minor
+    client.patch(f"{API}/planned-payments/{created['id']}", headers=h, json={"minimum": 100_000})
     s = snap(db, u)
-    r = limit_chance.compute(s)
-    raw = 10_000_00 // s.sts.days // 100 * 100  # without the planned money
-    assert r.limit_daily_minor <= raw + 100 < s.sts.limit_daily_minor  # it fails to come in 2 futures of 10, more than alpha
-    assert r.chance < 0.8
+    assert s.sts.limit_daily_minor > alone  # the whole amount for sure: as the money on the account
+    client.patch(f"{API}/planned-payments/{created['id']}", headers=h, json={"minimum": 40_000})
+    mid = snap(db, u).sts.limit_daily_minor
+    assert alone <= mid <= s.sts.limit_daily_minor  # a smaller sure part counts for less
+
+
+def test_a_minimum_above_the_amount_and_expense_fields_on_an_income(person):  # noqa: F811
+    client, h, db, u, acc = person
+    bad = client.post(f"{API}/planned-payments", headers=h, json={"name": "X", "direction": "income", "amount": 100,
+                                                                  "dueOn": "2026-10-25", "minimum": 200})
+    assert bad.status_code == 422
+    ok = _planned_income(client, h, minimum=0, mandatory=True, movable=True)
+    assert ok["minimum"] is None and ok["mandatory"] is False and ok["movable"] is False
+
+
+def test_the_sure_part_comes_in_every_future():
+    ctx = Context(as_of=D, balance=0, obligations=[], incomes=[], txs=[], cat_names={}, cat_fx={},
+                  payouts=[planned_payout("Премия", 100_000, D + timedelta(days=3), sure=40_000)])
+    inc = mc.draw_income(ctx, 5, 500, 1)
+    assert (inc[:, 2] >= 40_000).all() and inc[:, 2].min() == 40_000  # some futures bring only the sure part
+    assert inc[:, 2].max() > 40_000
 
 
 def test_income_of_a_day_comes_after_its_payment(person):  # noqa: F811

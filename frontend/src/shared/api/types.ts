@@ -156,11 +156,16 @@ export interface PlannedPayment {
   /** The account that holds money set aside for this payment, and how much (null = the whole payment), in tenge. */
   reservedAccountId?: string | null;
   reserved?: number | null;
+  /** An income: the part that comes for sure (0 = nothing is promised). */
+  minimum?: number | null;
 }
 export type PlannedIn = Pick<
   PlannedPayment,
-  "name" | "direction" | "amount" | "dueOn" | "repeat" | "mandatory" | "movable"
+  "name" | "direction" | "amount" | "dueOn" | "repeat"
 > & {
+  mandatory?: boolean;
+  movable?: boolean;
+  minimum?: number | null;
   currency?: Currency;
   dueTo?: string | null;
   category?: string | null;

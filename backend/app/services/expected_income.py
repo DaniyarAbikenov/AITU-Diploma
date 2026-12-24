@@ -50,8 +50,10 @@ def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[P
         on = _next_occurrence(p.due_on, as_of) if p.repeat == "yearly" else p.due_on
         if on < as_of or on > until:  # a one-off that is overdue is not waited for
             continue
-        left = fx.kzt(db, to_minor(out(db, p).left), p.currency) / 100
+        o = out(db, p)
+        left = fx.kzt(db, to_minor(o.left), p.currency) / 100
         if left > 0:
             end = on + (p.due_to - p.due_on) if p.due_to else None
-            res.append(planned_payout(p.name, left, on, end))
+            sure = max(0, fx.kzt(db, p.min_minor or 0, p.currency) - fx.kzt(db, to_minor(o.paid), p.currency)) / 100
+            res.append(planned_payout(p.name, left, on, end, sure))
     return res
