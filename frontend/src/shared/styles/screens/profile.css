@@ -331,3 +331,26 @@
   border-color: var(--nv-line);
   cursor: default;
 }
+
+/* «ИИ-клиенты»: blocks sit apart so headings, forms and buttons do not touch. */
+.navigator .nav-mcp {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.navigator .nav-mcp h3 {
+  margin: 12px 0 0;
+}
+.navigator .nav-mcp fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.navigator .nav-mcp form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

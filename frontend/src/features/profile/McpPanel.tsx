@@ -58,7 +58,7 @@ export function McpPanel() {
     setCopied(what);
   };
   return (
-    <Panel title={t.title}>
+    <Panel title={t.title} className="nav-mcp">
       <p className="nav-small">{t.text}</p>
       {made && (
         <div role="status">
