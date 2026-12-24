@@ -8157,6 +8157,8 @@ export interface components {
              * @default true
              */
             mandatory?: boolean;
+            /** Minimum */
+            minimum?: number | null;
             /**
              * Movable
              * @default false
@@ -8206,6 +8208,8 @@ export interface components {
             left: number;
             /** Mandatory */
             mandatory: boolean;
+            /** Minimum */
+            minimum?: number | null;
             /** Movable */
             movable: boolean;
             /** Name */
@@ -8258,6 +8262,8 @@ export interface components {
             dueTo?: string | null;
             /** Mandatory */
             mandatory?: boolean | null;
+            /** Minimum */
+            minimum?: number | null;
             /** Movable */
             movable?: boolean | null;
             /** Name */

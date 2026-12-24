@@ -90,6 +90,7 @@ class Base:
         for p in self.expected if income else ():
             lo, hi = p.lo * 100, p.hi * 100
             got = p.prob * _mid(lo, hi) if rng is None else rng.uniform(lo, hi) if rng.random() < p.prob else 0.0
+            got += p.sure * 100
             if p.monthly:
                 inc += round(got)
             elif (m := self.month_of(p.on)) >= 1:

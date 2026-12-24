@@ -228,6 +228,8 @@ class PlannedPayment(Base):
     # (services/earmark.py): kept out of the calm reserve and the cushion; None = nothing is set aside
     reserved_account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), nullable=True, index=True)
     reserved_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # None with an account = the whole payment
+    # income only: the part that comes for sure (0 or None = nothing is promised); the rest of amount is only expected
+    min_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

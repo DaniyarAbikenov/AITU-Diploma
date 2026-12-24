@@ -12,6 +12,26 @@ import type { LiveProps } from "@/shared/model/types";
 const t = ru.plan.hero;
 type Plan = NonNullable<MoneyPlan["plan"]>;
 
+/** Where the chance under the limit comes from, and why it can be low next to an ordinary limit. */
+export function ChanceFact({ limit }: { limit: number }) {
+  return (
+    <>
+      <p className="nav-small">{t.chanceHow(money(limit))}</p>
+      <p className="nav-small">{t.chanceLow}</p>
+      <p className="nav-small">{t.chanceIncome}</p>
+    </>
+  );
+}
+
+export function LateFact({ sum }: { sum: number }) {
+  return (
+    <>
+      <p className="nav-small">{t.lateHow(money(sum))}</p>
+      <p className="nav-small">{t.chanceIncome}</p>
+    </>
+  );
+}
+
 /** What lies behind «на счетах»: the accounts of the limit with their available money. */
 export function AccountsFact({
   data,
