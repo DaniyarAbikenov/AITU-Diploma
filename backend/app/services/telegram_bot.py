@@ -459,7 +459,7 @@ async def _report_answer(db: Session, chat: int, mid: int, parts: list[str]) -> 
     chosen = [key for i, (key, _) in enumerate(SECTION_NAMES) if mask >> i & 1]
     data = capital_report.bank_report(db, u, ",".join(chosen))
     pdf = bank_report_pdf.render(data)
-    await tg.send_document(chat, f"report-{data['generatedOn']}.pdf", pdf, "Финансовый отчёт. Оценка, а не гарантия.")
+    await tg.send_document(chat, f"report-{data['generatedOn']}.pdf", pdf, "Финансовый отчёт.")
     await tg.edit(chat, mid, "Отчёт отправлен файлом.")
 
 
