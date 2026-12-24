@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 
 MAX_TOOLS = 4
 MAX_QUESTION = 300
-PICK_TOKENS = 60
+PICK_TOKENS = 120  # a list of names; Haiku 5.5 counts about 30% more tokens than its predecessor
 OFF_TOPIC = ("Я отвечаю только про ваши деньги в приложении: сколько можно тратить, когда могут закончиться деньги, "
              "на что они уходят, насколько хватит накоплений.")
 PICK_PROMPT = ("Ты выбираешь данные для ответа на вопрос о личных деньгах. Доступно:\n{tools}\n"

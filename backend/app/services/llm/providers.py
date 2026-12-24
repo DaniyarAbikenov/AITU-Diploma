@@ -7,6 +7,13 @@ import httpx
 from app.core.config import settings
 from app.services.llm.base import Limits, LLMError, LLMProvider, LLMResult
 
+MAX_PROMPT_CHARS = 40_000  # about 15 000 tokens: far below the size where a provider charges a higher price per token
+
+
+def _check_size(system: str, user: str) -> None:
+    if len(system) + len(user) > MAX_PROMPT_CHARS:
+        raise LLMError("prompt too long")
+
 
 def _timeout(limits: Limits) -> httpx.Timeout:
     return httpx.Timeout(limits.timeout, connect=1)
@@ -49,6 +56,7 @@ class Anthropic:
     name, external = "anthropic", True
 
     def complete(self, system: str, user: str, limits: Limits) -> LLMResult:
+        _check_size(system, user)
         base = (settings.llm_base_url or "https://api.anthropic.com").rstrip("/")
         data = _post(
             f"{base}/v1/messages",
@@ -56,7 +64,9 @@ class Anthropic:
             {
                 "model": settings.llm_model or "claude-haiku-5-5",
                 "max_tokens": limits.max_tokens,
-                "temperature": 0.2,
+                # no temperature, top_p or top_k: Claude Haiku 5.5 takes none of them. Its thinking is on unless
+                # switched off and is paid as output inside max_tokens: a short answer must not lose tokens to it
+                "thinking": {"type": "disabled"},
                 "system": system,
                 "messages": [{"role": "user", "content": user}],
             },
@@ -74,6 +84,7 @@ class OpenAICompat:
     name, external = "openai_compat", True
 
     def complete(self, system: str, user: str, limits: Limits) -> LLMResult:
+        _check_size(system, user)
         base = (settings.llm_base_url or "https://api.openai.com/v1").rstrip("/")
         cap = "max_completion_tokens" if "api.openai.com" in base else "max_tokens"
         data = _post(

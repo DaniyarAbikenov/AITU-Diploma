@@ -31,6 +31,8 @@ def test_anthropic(wire, monkeypatch):
     assert got == llm.LLMResult("Привет", 7, 2)
     assert wire["url"] == "https://api.anthropic.com/v1/messages" and wire["headers"]["x-api-key"] == "k"
     assert wire["json"]["max_tokens"] == 50 and wire["json"]["system"] == "sys"
+    assert wire["json"]["thinking"] == {"type": "disabled"}
+    assert not {"temperature", "top_p", "top_k"} & wire["json"].keys()  # Haiku 5.5 takes none of them
 
 
 def test_openai_compat(wire, monkeypatch):
@@ -63,3 +65,11 @@ def test_a_provider_is_used_only_when_complete(monkeypatch):
     monkeypatch.setattr(settings, "llm_provider", "")
     monkeypatch.setattr(settings, "ollama_url", "http://127.0.0.1:11434")
     assert llm.configured().name == "ollama" and llm.configured().external is False
+
+
+def test_a_huge_prompt_is_refused_before_it_is_sent(wire, monkeypatch):
+    monkeypatch.setattr(settings, "llm_api_key", "k")
+    for name in ("anthropic", "openai_compat"):
+        with pytest.raises(llm.LLMError):
+            llm.PROVIDERS[name].complete("s", "x" * 50_000, LIMITS)
+    assert "url" not in wire

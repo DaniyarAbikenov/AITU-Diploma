@@ -1138,6 +1138,9 @@ export interface Comparison extends Forecasted {
 // ---- the assistant's chips
 export type Assistant = S["AssistantOut"];
 export type AssistantAnswer = S["AssistantAnswerOut"];
+export type AssistantChatAnswer = S["AssistantChatOut"];
+export type ChatHistory = S["ChatHistoryOut"];
+export type ChatTurn = S["ChatTurnOut"];
 
 // ---- the weekly challenge: one category, a limit for seven days
 export interface ChallengeState {
