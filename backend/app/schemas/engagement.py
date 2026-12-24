@@ -128,6 +128,7 @@ class AssistantChatOut(BaseModel):
     answer: str
     source: Literal["model", "template"]
     tools: list[str]  # which figures the answer rests on
+    sources: list[str]  # the pages of general knowledge it quotes
     asOf: str
 
 

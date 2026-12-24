@@ -1370,6 +1370,13 @@
       "title": "Source",
       "type": "string"
      },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
      "tools": {
       "items": {
        "type": "string"
@@ -1382,6 +1389,7 @@
      "answer",
      "source",
      "tools",
+     "sources",
      "asOf"
     ],
     "title": "AssistantChatOut",

@@ -93,3 +93,17 @@ def test_a_free_question_is_limited_per_person(client, account, model, monkeypat
     model["replies"] = ["[]"] * 12
     codes = [chat(client, account).status_code for _ in range(12)]
     assert codes[:10] == [200] * 10 and codes[10:] == [429, 429]
+
+
+def test_a_question_about_a_term_is_answered_from_the_knowledge_and_names_its_sources(client, account, model):
+    model["replies"] = ['["search_knowledge"]', "Лимит считается из свободных денег и платежей до ближайшей выплаты."]
+    got = chat(client, account, "Как считается сколько можно тратить в день").json()
+    assert got["source"] == "model" and got["tools"] == ["search_knowledge"]
+    assert "Откуда это число: Можно тратить в день" in got["sources"]
+    assert "Данные:" in model["asked"][1][1]["content"] and "@example.com" not in model["asked"][1][1]["content"]
+
+
+def test_a_failed_model_still_shows_the_page_it_found(client, account, model):
+    model["replies"] = ['["search_knowledge"]', "Можно 777 888 ₸."]
+    got = chat(client, account, "Как считается сколько можно тратить в день").json()
+    assert got["source"] == "template" and "Можно тратить в день" in got["answer"]

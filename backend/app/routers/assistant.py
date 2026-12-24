@@ -114,12 +114,13 @@ def chat(body: AssistantChatIn, u: User = Depends(current_user), db: Session = D
     if not svc.enabled(db):
         raise ApiError(409, "Свободные вопросы работают, когда подключена модель. Выберите вопрос из списка.")
     hit(db, [(10, ("assistant-chat", str(u.id))), (300, ("assistant-chat-all",))])
-    answer, used = assistant_agent.ask(db, u, body.text)
-    if answer is not None:
-        return AssistantChatOut(answer=answer, source="model" if used else "template", tools=used,
-                                asOf=as_of(u).isoformat())
-    if not used:
+    got = assistant_agent.ask(db, u, body.text)
+    out = dict(tools=got.tools, sources=got.sources, asOf=as_of(u).isoformat())
+    if got.answer is not None:
+        return AssistantChatOut(answer=got.answer, source="model" if got.tools else "template", **out)
+    if not got.tools:
         return AssistantChatOut(answer="Не получилось ответить на этот вопрос. Выберите вопрос из списка.",
-                                source="template", tools=[], asOf=as_of(u).isoformat())
-    chips = " ".join(QUESTIONS[TOOL_CHIP[t]][1](db, u) for t in used)
-    return AssistantChatOut(answer=chips, source="template", tools=used, asOf=as_of(u).isoformat())
+                                source="template", **out)
+    parts = [QUESTIONS[TOOL_CHIP[t]][1](db, u) for t in got.tools if t in TOOL_CHIP]
+    parts += [f"{h['title']}. {h['text']}" for h in got.found.get("search_knowledge", [])[:1]]
+    return AssistantChatOut(answer=" ".join(parts), source="template", **out)

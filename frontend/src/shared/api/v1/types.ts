@@ -4389,6 +4389,8 @@ export interface components {
              * @enum {string}
              */
             source: "model" | "template";
+            /** Sources */
+            sources: string[];
             /** Tools */
             tools: string[];
         };
