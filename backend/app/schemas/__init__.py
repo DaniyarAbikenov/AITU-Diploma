@@ -40,6 +40,8 @@ from app.schemas.engagement import (  # noqa: F401
     ChallengeIn,
     ChallengeOut,
     ChallengeStateOut,
+    ChatHistoryOut,
+    ChatTurnOut,
     FeedOut,
     MessageActionIn,
     MessageOut,

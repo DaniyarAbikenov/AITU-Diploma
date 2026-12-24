@@ -132,6 +132,20 @@ class AssistantChatOut(BaseModel):
     asOf: str
 
 
+class ChatTurnOut(BaseModel):
+    id: int
+    role: Literal["user", "assistant"]
+    text: str
+    source: Literal["model", "template"] | None  # answers only
+    tools: list[str]
+    sources: list[str]
+    createdAt: str
+
+
+class ChatHistoryOut(BaseModel):
+    items: list[ChatTurnOut]  # oldest first, at most the last hundred
+
+
 class MessageOut(BaseModel):
     id: str
     kind: Literal["payday_plan", "milestone", "missed", "no_income"]

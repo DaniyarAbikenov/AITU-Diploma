@@ -22,9 +22,11 @@ from app.schemas import (
     AssistantChatOut,
     AssistantOut,
     AssistantQuestionOut,
+    ChatHistoryOut,
+    ChatTurnOut,
 )
 from app.services import assistant as svc
-from app.services import assistant_agent, categories, challenge, decisions, subcategories
+from app.services import assistant_agent, categories, challenge, chat_history, decisions, subcategories
 from app.services.ledger import context_for
 from app.services.limit_sentence import limit_sentence
 from app.services.plan_view import money_plan
@@ -114,13 +116,32 @@ def chat(body: AssistantChatIn, u: User = Depends(current_user), db: Session = D
     if not svc.enabled(db):
         raise ApiError(409, "Свободные вопросы работают, когда подключена модель. Выберите вопрос из списка.")
     hit(db, [(10, ("assistant-chat", str(u.id))), (300, ("assistant-chat-all",))])
-    got = assistant_agent.ask(db, u, body.text)
-    out = dict(tools=got.tools, sources=got.sources, asOf=as_of(u).isoformat())
+    before = [(t.role, t.text) for t in chat_history.recent(db, u, chat_history.CONTEXT)]
+    got = assistant_agent.ask(db, u, body.text, before)
     if got.answer is not None:
-        return AssistantChatOut(answer=got.answer, source="model" if got.tools else "template", **out)
-    if not got.tools:
-        return AssistantChatOut(answer="Не получилось ответить на этот вопрос. Выберите вопрос из списка.",
-                                source="template", **out)
-    parts = [QUESTIONS[TOOL_CHIP[t]][1](db, u) for t in got.tools if t in TOOL_CHIP]
-    parts += [f"{h['title']}. {h['text']}" for h in got.found.get("search_knowledge", [])[:1]]
-    return AssistantChatOut(answer=" ".join(parts), source="template", **out)
+        answer, source = got.answer, "model" if got.tools else "template"
+    elif not got.tools:
+        answer, source = "Не получилось ответить на этот вопрос. Выберите вопрос из списка.", "template"
+    else:
+        parts = [QUESTIONS[TOOL_CHIP[t]][1](db, u) for t in got.tools if t in TOOL_CHIP]
+        parts += [f"{h['title']}. {h['text']}" for h in got.found.get("search_knowledge", [])[:1]]
+        answer, source = " ".join(parts), "template"
+    chat_history.add(db, u, "user", body.text)
+    chat_history.add(db, u, "assistant", answer, source, got.tools, got.sources)
+    db.commit()
+    return AssistantChatOut(answer=answer, source=source, tools=got.tools, sources=got.sources,
+                            asOf=as_of(u).isoformat())
+
+
+@router.get("/assistant/chat/history", response_model=ChatHistoryOut)
+def chat_history_get(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return ChatHistoryOut(items=[ChatTurnOut(id=t.id, role=t.role, text=t.text, source=t.source, tools=t.tools or [],
+                                             sources=t.sources or [], createdAt=t.created_at.isoformat())
+                                 for t in chat_history.recent(db, u)])
+
+
+@router.delete("/assistant/chat/history", response_model=ChatHistoryOut)
+def chat_history_clear(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    chat_history.clear(db, u)
+    db.commit()
+    return ChatHistoryOut(items=[])

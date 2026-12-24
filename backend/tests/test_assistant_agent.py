@@ -107,3 +107,50 @@ def test_a_failed_model_still_shows_the_page_it_found(client, account, model):
     model["replies"] = ['["search_knowledge"]', "Можно 777 888 ₸."]
     got = chat(client, account, "Как считается сколько можно тратить в день").json()
     assert got["source"] == "template" and "Можно тратить в день" in got["answer"]
+
+
+def history(client, h):
+    r = client.get(f"{API}/assistant/chat/history", headers=h)
+    assert r.status_code == 200, r.text
+    return r.json()["items"]
+
+
+def test_the_conversation_is_kept_and_a_follow_up_sees_it(client, account, model):
+    assert history(client, account) == []
+    model["replies"] = ['["get_spending_limit"]', "У вас 300 000 ₸ на счетах."]
+    chat(client, account, "Сколько можно тратить?")
+    model["replies"] = ['["get_spending_limit"]', "Как и раньше, 300 000 ₸."]  # a number the first answer already had
+    got = chat(client, account, "А если без накоплений?").json()
+    assert got["source"] == "model"
+    asked = model["asked"][2][1]["content"]  # the third call: the follow-up's first step
+    assert "Человек: Сколько можно тратить?" in asked and "Помощник: У вас 300 000" in asked
+    items = history(client, account)
+    assert [i["role"] for i in items] == ["user", "assistant", "user", "assistant"]
+    assert items[1]["source"] == "model" and items[1]["tools"] == ["get_spending_limit"] and items[0]["source"] is None
+
+
+def test_the_history_is_the_persons_own_and_can_be_cleared(client, account, model):
+    import uuid
+
+    r = client.post(f"{API}/auth/register", json={"email": f"o-{uuid.uuid4().hex[:8]}@example.com",
+                                                  "password": "secret-test-12", "name": "Т"})
+    other = {"Authorization": f"Bearer {r.cookies['session']}"}
+    model["replies"] = ["[]"]
+    chat(client, account)
+    assert len(history(client, account)) == 2
+    assert history(client, other) == []  # another person sees nothing of it
+    assert client.delete(f"{API}/assistant/chat/history", headers=other).json() == {"items": []}
+    assert len(history(client, account)) == 2
+    assert client.delete(f"{API}/assistant/chat/history", headers=account).json() == {"items": []}
+    assert history(client, account) == []
+
+
+def test_only_the_last_hundred_turns_are_kept(client, account, model, monkeypatch):
+    from app.services import chat_history
+
+    monkeypatch.setattr(chat_history, "KEEP", 6)
+    model["replies"] = ["[]"] * 5
+    for i in range(5):
+        chat(client, account, f"вопрос {i}")
+    items = history(client, account)
+    assert len(items) == 6 and items[0]["text"] == "вопрос 2"

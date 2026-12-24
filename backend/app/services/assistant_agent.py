@@ -69,25 +69,30 @@ def _call(system: str, user: str, max_tokens: int, spent: list[int]) -> str:
     return got.text
 
 
-def ask(db: Session, u: User, question: str) -> Reply:
+def _transcript(history: list[tuple[str, str]]) -> str:
+    return "".join(f"{'Человек' if role == 'user' else 'Помощник'}: {text}\n" for role, text in history)
+
+
+def ask(db: Session, u: User, question: str, history: list[tuple[str, str]] = ()) -> Reply:
     """The off-topic sentence comes back as the answer with no tools."""
     question = question.strip()[:MAX_QUESTION]
+    before = _transcript(history)  # earlier turns: the person's words and answers the code already let through
     spent = [0, 0]
     names: list[str] = []
     found: dict = {}
     try:
         listing = "\n".join([f"{t.name}: {t.description}" for t in assistant_tools.TOOLS.values()]
                             + [f"{n}: {d}" for n, d in assistant_tools.PUBLIC.items()])
-        names = pick(_call(PICK_PROMPT.format(tools=listing), question, PICK_TOKENS, spent))
+        names = pick(_call(PICK_PROMPT.format(tools=listing), (f"Прошлый разговор:\n{before}\n" if before else "") + f"Вопрос: {question}", PICK_TOKENS, spent))
         if not names:
             return Reply(OFF_TOPIC)
         found = {n: knowledge_search.search(question) if n in assistant_tools.PUBLIC else assistant_tools.call(db, u, n)
                  for n in names}
         facts = json.dumps(found, ensure_ascii=False)
-        answer = _call(ANSWER_PROMPT, f"Вопрос: {question}\nДанные: {facts}", settings.llm_max_tokens, spent)
+        answer = _call(ANSWER_PROMPT, (f"Прошлый разговор:\n{before}\n" if before else "") + f"Вопрос: {question}\nДанные: {facts}", settings.llm_max_tokens, spent)
     except llm.LLMError:
         log.warning("the model did not answer a free question")
         return Reply(None)
     finally:
         log.info("llm agent: %d in, %d out tokens", *spent)
-    return Reply(answer if assistant.faithful(answer, facts) else None, names, found)
+    return Reply(answer if assistant.faithful(answer, facts + before) else None, names, found)

@@ -3,6 +3,7 @@
   "DELETE /accounts/{account_id}": "200 AccountDeleteOut",
   "DELETE /admin/merchant-defaults/{key}": "200 Ok",
   "DELETE /assets/{asset_id}": "200 Ok",
+  "DELETE /assistant/chat/history": "200 ChatHistoryOut",
   "DELETE /auth/sessions/{session_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /challenge": "200 ChallengeOut",
@@ -55,6 +56,7 @@
   "GET /allocation-rules": "200 [AllocationRuleOut]",
   "GET /assets": "200 [AssetOut]",
   "GET /assistant": "200 AssistantOut",
+  "GET /assistant/chat/history": "200 ChatHistoryOut",
   "GET /assistant/messages": "200 FeedOut",
   "GET /assistant/plan": "200 PaydayOut",
   "GET /auth/session": "200 AuthOut",
@@ -588,6 +590,18 @@
    "spent": "number",
    "startsOn": "string",
    "usual": "number"
+  },
+  "ChatHistoryOut": {
+   "items": "[ChatTurnOut]"
+  },
+  "ChatTurnOut": {
+   "createdAt": "string",
+   "id": "integer",
+   "role": "enum(assistant,user)",
+   "source": "enum(model,template) | null",
+   "sources": "[string]",
+   "text": "string",
+   "tools": "[string]"
   },
   "CheckpointOut": {
    "accountId": "string",

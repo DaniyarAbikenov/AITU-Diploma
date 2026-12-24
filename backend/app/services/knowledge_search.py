@@ -58,7 +58,7 @@ def search(query: str, top: int = TOP) -> list[dict]:
     docs, tf, df, avg = _index()
     q = set(words(query))
     scored = []
-    for d, c in zip(docs, tf):
+    for d, c in zip(docs, tf, strict=True):
         length = sum(c.values())
         score = sum(math.log(1 + (len(docs) - df[w] + 0.5) / (df[w] + 0.5)) * c[w] * (K1 + 1)
                     / (c[w] + K1 * (1 - B + B * length / avg)) for w in q if w in c)
