@@ -16699,6 +16699,11 @@
       ],
       "title": "Maintenance"
      },
+     "passkeys": {
+      "default": false,
+      "title": "Passkeys",
+      "type": "boolean"
+     },
      "registration": {
       "anyOf": [
        {

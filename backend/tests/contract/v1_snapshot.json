@@ -2082,6 +2082,7 @@
   "SiteStateOut": {
    "announcement": "null | string",
    "maintenance": "null | string",
+   "passkeys": "boolean?",
    "registration": "null | string"
   },
   "SmartCardOut": {
