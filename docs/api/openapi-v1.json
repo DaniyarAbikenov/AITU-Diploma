@@ -14589,6 +14589,202 @@
     "title": "RegisterIn",
     "type": "object"
    },
+   "ResearchForgetOut": {
+    "properties": {
+     "deleted": {
+      "title": "Deleted",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "deleted"
+    ],
+    "title": "ResearchForgetOut",
+    "type": "object"
+   },
+   "ResearchPreviewOut": {
+    "properties": {
+     "row": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResearchRowOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "row"
+    ],
+    "title": "ResearchPreviewOut",
+    "type": "object"
+   },
+   "ResearchRowOut": {
+    "properties": {
+     "banks": {
+      "title": "Banks",
+      "type": "integer"
+     },
+     "err30": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Err30"
+     },
+     "err60": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Err60"
+     },
+     "err90": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Err90"
+     },
+     "historyMonths": {
+      "title": "Historymonths",
+      "type": "integer"
+     },
+     "incomeBand": {
+      "title": "Incomeband",
+      "type": "string"
+     },
+     "month": {
+      "title": "Month",
+      "type": "string"
+     },
+     "shares": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Shares",
+      "type": "object"
+     },
+     "spendPct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spendpct"
+     }
+    },
+    "required": [
+     "month",
+     "incomeBand",
+     "spendPct",
+     "shares",
+     "err30",
+     "err60",
+     "err90",
+     "banks",
+     "historyMonths"
+    ],
+    "title": "ResearchRowOut",
+    "type": "object"
+   },
+   "ResearchRowsOut": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ResearchRowOut"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "ResearchRowsOut",
+    "type": "object"
+   },
+   "ResearchStatusOut": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "consentAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consentat"
+     },
+     "consentVersion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consentversion"
+     },
+     "currentVersion": {
+      "title": "Currentversion",
+      "type": "string"
+     },
+     "lastAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastat"
+     },
+     "months": {
+      "title": "Months",
+      "type": "integer"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "on",
+     "consentAt",
+     "consentVersion",
+     "currentVersion",
+     "available",
+     "months",
+     "lastAt"
+    ],
+    "title": "ResearchStatusOut",
+    "type": "object"
+   },
    "ReserveOut": {
     "description": "The savings reserve: how many days the savings cover the essential expenses of a month with no income.",
     "properties": {
@@ -18744,7 +18940,7 @@
       "type": "string"
      },
      "shareCategoryVotes": {
-      "default": true,
+      "default": false,
       "title": "Sharecategoryvotes",
       "type": "boolean"
      },
@@ -34090,6 +34286,330 @@
     "summary": "Bank Report",
     "tags": [
      "assets"
+    ]
+   }
+  },
+  "/api/v1/research-share": {
+   "delete": {
+    "description": "Withdraw: the rows are deleted now, the key dropped, sharing is off.",
+    "operationId": "research_withdraw_api_v1_research_share_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchForgetOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Withdraw",
+    "tags": [
+     "research"
+    ]
+   },
+   "get": {
+    "operationId": "research_status_api_v1_research_share_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Status",
+    "tags": [
+     "research"
+    ]
+   },
+   "post": {
+    "operationId": "research_agree_api_v1_research_share_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Agree",
+    "tags": [
+     "research"
+    ]
+   }
+  },
+  "/api/v1/research-share/preview": {
+   "get": {
+    "description": "The newest month on the person's own numbers, before anything is agreed to or stored.",
+    "operationId": "research_preview_api_v1_research_share_preview_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchPreviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Preview",
+    "tags": [
+     "research"
+    ]
+   }
+  },
+  "/api/v1/research-share/rows": {
+   "get": {
+    "description": "Everything that was passed on, as stored.",
+    "operationId": "research_rows_api_v1_research_share_rows_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchRowsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Rows",
+    "tags": [
+     "research"
     ]
    }
   },

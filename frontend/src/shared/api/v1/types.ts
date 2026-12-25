@@ -3097,6 +3097,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research-share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Research Status */
+        get: operations["research_status_api_v1_research_share_get"];
+        put?: never;
+        /** Research Agree */
+        post: operations["research_agree_api_v1_research_share_post"];
+        /**
+         * Research Withdraw
+         * @description Withdraw: the rows are deleted now, the key dropped, sharing is off.
+         */
+        delete: operations["research_withdraw_api_v1_research_share_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-share/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Research Preview
+         * @description The newest month on the person's own numbers, before anything is agreed to or stored.
+         */
+        get: operations["research_preview_api_v1_research_share_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-share/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Research Rows
+         * @description Everything that was passed on, as stored.
+         */
+        get: operations["research_rows_api_v1_research_share_rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resilience": {
         parameters: {
             query?: never;
@@ -8726,6 +8788,60 @@ export interface components {
              */
             role?: "user";
         };
+        /** ResearchForgetOut */
+        ResearchForgetOut: {
+            /** Deleted */
+            deleted: number;
+        };
+        /** ResearchPreviewOut */
+        ResearchPreviewOut: {
+            row: components["schemas"]["ResearchRowOut"] | null;
+        };
+        /** ResearchRowOut */
+        ResearchRowOut: {
+            /** Banks */
+            banks: number;
+            /** Err30 */
+            err30: number | null;
+            /** Err60 */
+            err60: number | null;
+            /** Err90 */
+            err90: number | null;
+            /** Historymonths */
+            historyMonths: number;
+            /** Incomeband */
+            incomeBand: string;
+            /** Month */
+            month: string;
+            /** Shares */
+            shares: {
+                [key: string]: number;
+            };
+            /** Spendpct */
+            spendPct: number | null;
+        };
+        /** ResearchRowsOut */
+        ResearchRowsOut: {
+            /** Rows */
+            rows: components["schemas"]["ResearchRowOut"][];
+        };
+        /** ResearchStatusOut */
+        ResearchStatusOut: {
+            /** Available */
+            available: boolean;
+            /** Consentat */
+            consentAt: string | null;
+            /** Consentversion */
+            consentVersion: string | null;
+            /** Currentversion */
+            currentVersion: string;
+            /** Lastat */
+            lastAt: string | null;
+            /** Months */
+            months: number;
+            /** On */
+            on: boolean;
+        };
         /**
          * ReserveOut
          * @description The savings reserve: how many days the savings cover the essential expenses of a month with no income.
@@ -10194,7 +10310,7 @@ export interface components {
             role?: string;
             /**
              * Sharecategoryvotes
-             * @default true
+             * @default false
              */
             shareCategoryVotes?: boolean;
             /**
@@ -17211,6 +17327,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_status_api_v1_research_share_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_agree_api_v1_research_share_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_withdraw_api_v1_research_share_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchForgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_preview_api_v1_research_share_preview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_rows_api_v1_research_share_rows_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchRowsOut"];
                 };
             };
             /** @description Validation Error */

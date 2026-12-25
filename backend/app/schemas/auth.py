@@ -54,7 +54,7 @@ class UserOut(BaseModel):
     language: str = "ru"
     avatar: str | None = None  # data URL of a small image, null = initials
     # category choices help other people as anonymous hints (services/merchant_hints.py)
-    shareCategoryVotes: bool = True
+    shareCategoryVotes: bool = False
 
 
 class SessionOut(BaseModel):

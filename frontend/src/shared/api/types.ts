@@ -39,6 +39,8 @@ export interface User {
   indexIncome?: boolean;
 }
 export type ProfilePatch = S["ProfilePatch"];
+export type ResearchStatus = S["ResearchStatusOut"];
+export type ResearchRow = S["ResearchRowOut"];
 export type McpTokens = S["McpTokensOut"];
 export type McpToken = S["McpTokenOut"];
 export type McpTokenCreated = S["McpTokenCreatedOut"];
