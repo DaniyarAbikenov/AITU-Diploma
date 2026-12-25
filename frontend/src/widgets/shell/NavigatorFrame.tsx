@@ -1,5 +1,6 @@
 import { tap } from "@/shared/lib/haptics";
-import { useEffect, useState, type ReactNode } from "react";
+import { useTelegramBack } from "@/shared/lib/telegram";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronLeft, Compass, Database, FlaskConical, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ru } from "@/shared/i18n/ru";
@@ -188,6 +189,13 @@ export function NavigatorFrame({
   const mine = useFeatures();
   const features = mode === "live" ? mine : ALL_OPEN;
   const section = sectionOf(tab);
+  // the Mini App's back arrow: a view under «Ещё» goes back to it, any other but the first goes to the first
+  const back = useMemo(
+    () =>
+      signedOut || tab === "home" ? null : () => go(MORE_TABS.includes(tab) ? "more" : "home"),
+    [signedOut, tab, go],
+  );
+  useTelegramBack(back);
   const planButton = (view: Tab) => (
     <button
       key={view}
