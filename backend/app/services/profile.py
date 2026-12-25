@@ -359,6 +359,9 @@ def load_export(db: Session, u: User, body, *, commit: bool) -> dict:
                     tail = old.split("-", 1)[1] if old_uid is not None and old.startswith(f"u{old_uid}-") else uuid.uuid4().hex[:10]
                     maps["categories"][old] = f"u{u.id}-{tail}"
             ids, params = [], []
+            if t.name == "transactions":
+                rows = sorted(rows, key=lambda r: r.get("id") or 0)  # the order the statements were read in
+            seen_keys: dict = {}
             for r in rows:
                 try:
                     p = _typed(t, r)
@@ -368,6 +371,8 @@ def load_export(db: Session, u: User, body, *, commit: bool) -> dict:
                     for c in t.c:
                         _relink(t, c, p, maps)
                     _relink_json(t.name, p, maps)
+                    if t.name == "transactions":
+                        _rekey(r, old_uid, p, seen_keys)
                 except _Dangling:
                     skipped += 1
                     continue
@@ -435,6 +440,28 @@ def _relink(t, c, p: dict, maps: dict) -> None:
             return
         raise _Dangling
     p[name] = new
+
+
+def _rekey(r: dict, old_uid: int | None, p: dict, seen: dict) -> None:
+    """The protection against loading a statement twice (`Transaction.dedup_key`) holds the account's id. Recompute it
+    for the new ids, with the algorithm of the import (services/imports.dedup_key), so the same statement loaded into
+    the new account adds no copies. The statement's own document number is not stored, so a key made from it cannot be
+    recomputed: it is found only when the old key is reproduced from what is stored, otherwise it stays as it was."""
+    from types import SimpleNamespace
+
+    from app.services.imports import dedup_key
+
+    key, old_acc, new_acc = r.get("dedup_key"), r.get("account_id"), p.get("account_id")
+    if old_uid is None or not key or key.startswith("manual-") or old_acc is None or new_acc is None or not isinstance(r.get("booked_on"), str):
+        return
+    day, amount, merchant = date.fromisoformat(r["booked_on"][:10]), r["amount_minor"], r["merchant"]
+    n = seen[(r.get("batch_id"), day, amount, merchant)] = seen.get((r.get("batch_id"), day, amount, merchant), -1) + 1
+    for what in {(None, merchant), (r.get("deal_ref"), merchant)}:
+        row = SimpleNamespace(ref=what[0], booked_on=day, amount_minor=amount, merchant=merchant)
+        for seq in (n, 0, 1, 2, 3):
+            if dedup_key(old_uid, old_acc, row, seq) == key:
+                p["dedup_key"] = dedup_key(p["user_id"], new_acc, row, seq)
+                return
 
 
 def _relink_json(table: str, p: dict, maps: dict) -> None:

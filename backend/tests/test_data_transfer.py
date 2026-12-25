@@ -177,3 +177,29 @@ def test_every_table_of_a_person_is_carried_or_left_on_purpose():
     mine = {t.name for t in Base.metadata.sorted_tables if "user_id" in t.c} - {"users"}
     assert mine == carried | left, f"decide for {mine - carried - left}"
     assert profile.NOT_TRANSFERRED <= mine
+
+
+def test_the_same_statement_loaded_after_a_transfer_adds_no_copies(client, new_user):
+    """The key against loading a statement twice holds the account's id: the transfer makes it again for the new ids."""
+    from datetime import date
+
+    from app.models import User
+    from app.parsers.base import ParsedRow, ParsedStatement
+    from app.services import imports
+
+    def statement():
+        rows = [ParsedRow(date(2026, 9, d), -1000_00 * d, f"Магазин {d}") for d in (3, 5, 7)]
+        rows.append(ParsedRow(date(2026, 9, 7), -1000_00 * 7, "Магазин 7"))  # two equal rows: the second has its own number
+        return ParsedStatement(bank="Halyk Bank", account_name="Halyk карта *1111", account_mask="*1111",
+                               closing_balance_minor=50_000_00, rows=rows, period_from=date(2026, 9, 1), period_to=date(2026, 9, 30))
+
+    email, a = reg(client, "src")
+    with SessionLocal() as db:
+        imports.import_statement(db, db.query(User).filter(User.email == email).one(), statement(), "pdf", target="auto")
+    file = export(client, a)
+    email_c, c = reg(client, "dst")
+    assert load(client, c, file).status_code == 200
+    with SessionLocal() as db:
+        batch = imports.import_statement(db, db.query(User).filter(User.email == email_c).one(), statement(), "pdf", target="auto")
+        assert (batch.parsed, batch.duplicates) == (0, 4)
+    assert len(client.get(f"{API}/transactions", headers=c).json()) == 4
