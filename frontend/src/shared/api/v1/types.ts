@@ -2349,6 +2349,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money-plan/spend-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spend Check
+         * @description «Могу ли я потратить»: the amount today against the daily limit. Reads only, changes nothing.
+         */
+        get: operations["spend_check__api_v1_money_plan_spend_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money-plan/strategy": {
         parameters: {
             query?: never;
@@ -9299,6 +9319,54 @@ export interface components {
             };
         };
         /**
+         * SpendCheckOut
+         * @description «Могу ли я потратить»: one purchase today against the limit. The server decides; the screen only words it.
+         */
+        SpendCheckOut: {
+            /** Amount */
+            amount: number;
+            /** Asof */
+            asOf: string;
+            /** Days */
+            days: number;
+            /** Deficitafter */
+            deficitAfter: number;
+            /** Deficitbefore */
+            deficitBefore: number;
+            /**
+             * Deficitdate
+             * @description The first day the money runs out with the purchase; null when it lasts.
+             */
+            deficitDate: string | null;
+            /** Limitafter */
+            limitAfter: number;
+            /** Limitbefore */
+            limitBefore: number;
+            /**
+             * Maxtoday
+             * @description The most that can be spent today without a shortage (0 when there is one already).
+             */
+            maxToday: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "normal" | "needs" | "survival";
+            /**
+             * Modeafter
+             * @enum {string}
+             */
+            modeAfter: "normal" | "needs" | "survival";
+            /** Until */
+            until: string;
+            /**
+             * Verdict
+             * @description "no" when the purchase makes a shortage, makes it larger, or makes the mode worse.
+             * @enum {string}
+             */
+            verdict: "yes" | "no";
+        };
+        /**
          * SpendLimitOut
          * @description «С чего начать экономить» (GET /savings-start); sums are in tenge.
          */
@@ -15472,6 +15540,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spend_check__api_v1_money_plan_spend_check_get: {
+        parameters: {
+            query: {
+                amount: number;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendCheckOut"];
                 };
             };
             /** @description Validation Error */

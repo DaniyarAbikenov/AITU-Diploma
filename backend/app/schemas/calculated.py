@@ -570,3 +570,20 @@ class XpOut(BaseModel):
 
 class GroupIdOut(BaseModel):
     id: int
+
+
+class SpendCheckOut(BaseModel):
+    """«Могу ли я потратить»: one purchase today against the limit. The server decides; the screen only words it."""
+    asOf: str
+    amount: float
+    verdict: Literal["yes", "no"] = Field(description="\"no\" when the purchase makes a shortage, makes it larger, or makes the mode worse.")
+    mode: Literal["normal", "needs", "survival"]
+    modeAfter: Literal["normal", "needs", "survival"]
+    limitBefore: float
+    limitAfter: float
+    deficitBefore: float
+    deficitAfter: float
+    deficitDate: str | None = Field(description="The first day the money runs out with the purchase; null when it lasts.")
+    until: str
+    days: int
+    maxToday: float = Field(description="The most that can be spent today without a shortage (0 when there is one already).")
