@@ -20,7 +20,7 @@ def check(client, h, amount):
     return r.json()
 
 
-def test_a_small_purchase_is_fine_and_lowers_the_limit_by_its_share(client, h):
+def test_a_small_purchase_is_fine_and_lowers_the_limit_by_its_share(client, h, no_estimated_needs):
     acc(client, h, balance=240_000)
     income(client, h, 1, 400_000)  # 12 days to the payout: 20 000 a day
     assert plan(client, h)["plan"]["limitDaily"] == 20_000
@@ -29,7 +29,7 @@ def test_a_small_purchase_is_fine_and_lowers_the_limit_by_its_share(client, h):
     assert c["maxToday"] == 240_000 and c["days"] == 12
 
 
-def test_a_purchase_over_the_money_makes_a_shortage_and_names_the_day(client, h):
+def test_a_purchase_over_the_money_makes_a_shortage_and_names_the_day(client, h, no_estimated_needs):
     acc(client, h, balance=30_000)
     income(client, h, 1, 400_000)
     c = check(client, h, 50_000)

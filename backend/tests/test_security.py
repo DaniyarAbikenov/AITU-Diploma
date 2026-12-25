@@ -354,7 +354,7 @@ def test_lists_and_summaries_do_not_mix_users(client, pair):
     _, b, _, _, _ = pair
     for path, methods in app.openapi()["paths"].items():
         if "get" in methods and "{" not in path and not path.removeprefix(API).startswith(ROLE_PREFIXES) and path != f"{API}/me/export":
-            r = client.get(path, headers=b, params={"month": as_of().isoformat()[:7], "city": "Алматы"})
+            r = client.get(path, headers=b, params={"month": as_of().isoformat()[:7], "city": "Алматы", "amount": 100})
             assert r.status_code == 200 and "MARK-a" not in r.text, path
 
 

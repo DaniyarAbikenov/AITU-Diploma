@@ -190,6 +190,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /push/subscriptions` | остаётся в v1 | — | Подписать браузер на напоминания | позже | S |
 | `DELETE /push/subscriptions` | остаётся в v1 | — | Отключить напоминания | позже | S |
 | `POST /plan/compare` | остаётся в v1 | — | «Сравнить два варианта»: до четырёх наборов решений (покупка, рассрочка, платёж или доход, досрочное погашение, обмен долларов) на одном прогнозе до выбранной даты; новый график кредита (SoT-018, 2026-12-10). Вместе с ним убраны маршруты второй модели риска и экранов, которых больше нет: `GET /cushion`, `GET /assets/options`, `GET /stress/scenarios`, `GET /stress/scenarios/{sc_id}`, `GET /debts/plan`, `GET /scenarios/catalog*`, `POST /scenarios/catalog/{sid}/run`, `POST /scenarios/tree`, `POST /scenarios/compare`, `GET /fx-position` | позже | M |
+| `GET /money-plan/spend-check` | остаётся в v1 | — | «Могу ли я потратить»: сумма против дневного лимита, только чтение (вердикт, лимит до и после, нехватка, максимум на сегодня) | позже | S |
 | `GET /subcategories` | остаётся в v1 | — | подкатегории внутри категорий: общие из каталога и свои (2026-12-16) | позже | S |
 | `POST /subcategories/custom` | остаётся в v1 | — | своя подкатегория | позже | S |
 | `PATCH /subcategories/custom/{sub_id}` | остаётся в v1 | — | переименовать или скрыть | позже | S |

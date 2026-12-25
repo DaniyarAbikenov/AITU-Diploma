@@ -8,7 +8,6 @@ answer can never disagree with the number on the overview. No second model, no m
 
 `max_today` is the most that can be spent today without a shortage: the lowest balance of the horizon less nothing but
 this day's spending, in whole tenge (0 when there is already a shortage)."""
-from datetime import timedelta
 
 from app.core.money import to_major
 from app.domain import safe_to_spend as sts_svc

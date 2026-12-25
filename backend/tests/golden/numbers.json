@@ -3113,6 +3113,24 @@
 },
 "status": 200
 },
+"GET /money-plan/spend-check?amount=5000": {
+"body": {
+"amount": 5000,
+"asOf": "2026-10-20",
+"days": 14,
+"deficitAfter": 0,
+"deficitBefore": 0,
+"deficitDate": null,
+"limitAfter": 72468,
+"limitBefore": 72825,
+"maxToday": 995825,
+"mode": "normal",
+"modeAfter": "normal",
+"until": "2026-11-02",
+"verdict": "yes"
+},
+"status": 200
+},
 "GET /notifications": {
 "body": {
 "items": [
@@ -15639,6 +15657,24 @@
 },
 "suggestedDaily": null,
 "week": null
+},
+"status": 200
+},
+"GET /money-plan/spend-check?amount=5000": {
+"body": {
+"amount": 5000,
+"asOf": "2026-10-20",
+"days": 21,
+"deficitAfter": 177000,
+"deficitBefore": 172000,
+"deficitDate": "2026-10-25",
+"limitAfter": 2857,
+"limitBefore": 2857,
+"maxToday": 0,
+"mode": "survival",
+"modeAfter": "survival",
+"until": "2026-11-09",
+"verdict": "no"
 },
 "status": 200
 },
@@ -29911,6 +29947,24 @@
 "date": "2026-10-19"
 }
 ]
+},
+"status": 200
+},
+"GET /money-plan/spend-check?amount=5000": {
+"body": {
+"amount": 5000,
+"asOf": "2026-10-20",
+"days": 16,
+"deficitAfter": 0,
+"deficitBefore": 0,
+"deficitDate": null,
+"limitAfter": 68863,
+"limitBefore": 69175,
+"maxToday": 1026458,
+"mode": "normal",
+"modeAfter": "normal",
+"until": "2026-11-04",
+"verdict": "yes"
 },
 "status": 200
 },

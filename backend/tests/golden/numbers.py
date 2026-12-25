@@ -20,7 +20,8 @@ VOLATILE = re.compile(r"(createdAt|updatedAt|lastSeen|importedAt|uploadedAt|cons
 PARAMS = {"/dashboard/summary": ["?month=2026-09", "?month=2026-10"], "/obligations/dti-payments": ["?month=2026-09"],
           "/stories/month": ["?month=2026-09"], "/macro/city-prices": ["?city=Алматы"],
           "/forecast/balance": ["?days=30", "?days=90"], "/transactions": ["?limit=40", "?category=food&limit=10"],
-          "/profile/basis": ["?month=2026-10"], "/radar": [""]}
+          "/profile/basis": ["?month=2026-10"], "/radar": [""],
+          "/money-plan/spend-check": ["?amount=5000"]}
 
 
 def env() -> dict:
