@@ -183,6 +183,9 @@
   "POST /auth/register": "201 AuthOut",
   "POST /auth/sessions/all": "200 Ok",
   "POST /auth/sessions/others": "200 Ok",
+  "POST /auth/telegram": "200 TelegramAuthOut",
+  "POST /auth/telegram/link": "200 AuthOut",
+  "POST /auth/telegram/register": "201 AuthOut",
   "POST /categories": "201 CategoryOut",
   "POST /categories/{category}/not-this": "200 Ok",
   "POST /challenge": "200 ChallengeOut",
@@ -2210,6 +2213,11 @@
    "dailyCap": "integer | null?",
    "paymentsExceed": "boolean?",
    "setAside": "integer?"
+  },
+  "TelegramAuthOut": {
+   "auth": "AuthOut | null?",
+   "firstName": "null | string?",
+   "status": "enum(new,signed_in)"
   },
   "TelegramLinkOut": {
    "expiresAt": "string",
