@@ -360,3 +360,21 @@ def test_a_button_that_fails_tells_the_person_and_answers_the_tap(client, tgbot,
     assert "Не получилось" in tgbot.last()[0]  # and the person is not left with a silent button
     with SessionLocal() as db:
         assert db.scalars(select(TelegramPending).where(TelegramPending.chat_id == chat)).first() is not None  # they can retry
+
+
+def test_the_bot_greets_by_name_and_offers_actions(client, tgbot, new_user, monkeypatch):
+    monkeypatch.setattr(settings, "app_url", "https://navigator.test")
+    chat = random.randint(10**9, 10**10)
+    hook(client, {"message": {"message_id": 1, "chat": {"id": chat, "type": "private"}, "from": {"first_name": "Данияр"}, "text": "/start"}})
+    text, buttons = tgbot.sent[-1][1], tgbot.sent[-1][2]
+    assert text.startswith("Привет, Данияр!") and "Привязать Telegram" in text
+    assert buttons[0][0]["text"] == "Открыть Navigator" and buttons[0][0]["url"] == "https://navigator.test"
+    chat = connect(client, tgbot, new_user)
+    say(client, chat, "привет")
+    assert "Привет" in tgbot.sent[-1][1] and tgbot.data("Сводка") == "cm:today"
+    say(client, chat, "что-то непонятное")
+    assert "выписку PDF" in tgbot.sent[-1][1]
+    tap(client, tgbot, chat, "cm:limit")
+    assert tgbot.sent[-1][1]  # the limit sentence, as /limit
+    tap(client, tgbot, chat, "cm:report")
+    assert "Отчёт для банка" in tgbot.sent[-1][1]
