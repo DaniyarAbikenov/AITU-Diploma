@@ -16,6 +16,7 @@ import { NumberRef } from "@/entities/explain";
 import { FormError, Shell } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 import "./subcategories.css";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.subs;
 
@@ -80,7 +81,7 @@ function Breakdown({
   );
   const b = data.data;
   if (data.error) return <FormError error={data.error} />;
-  if (!b) return <p className="nav-small">{ru.common.loading}</p>;
+  if (!b) return <Loading rows={2} h={44} />;
   if (!b.hasSubcategories)
     return (
       <>
@@ -325,7 +326,7 @@ export function Survey({
 }) {
   const card = useQuery(q.subCard(category));
   if (card.error) return <FormError error={card.error} />;
-  if (!card.data) return <p className="nav-small">{ru.common.loading}</p>;
+  if (!card.data) return <Loading rows={2} h={44} />;
   return <SurveyCards card={card.data} onDone={onDone} notify={notify} />;
 }
 

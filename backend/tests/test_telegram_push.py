@@ -36,7 +36,7 @@ def test_the_digest_is_sent_once_and_names_the_payment(client, tgbot, new_user):
     before = len(_to(tgbot, chat))
     _run(MORNING)
     got = _to(tgbot, chat)[before:]
-    assert len(got) == 1 and got[0].startswith("Сводка на сегодня") and "Через 2 дня платёж «Аренда»" in got[0]
+    assert len(got) == 1 and "сводка на сегодня" in got[0] and "Через 2 дня платёж «Аренда»" in got[0]
     _run(MORNING)
     assert len(_to(tgbot, chat)) == before + 1  # not again: neither the digest nor the payment it told
 

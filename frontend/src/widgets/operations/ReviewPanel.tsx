@@ -12,6 +12,7 @@ import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { Select } from "@/shared/ui/select";
 import { leaving, useHoldSpace } from "@/shared/ui/useHoldSpace";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.tools;
 
@@ -69,7 +70,7 @@ export function ReviewPanel({
       notify(ru.crud.saved);
     },
   );
-  if (all.isPending) return bare ? <p className="nav-small">{ru.common.loading}</p> : null;
+  if (all.isPending) return bare ? <Loading rows={2} h={44} /> : null;
   const groups = groupByMerchant(rows);
   const row = (x: Transaction) => (
     <ReviewRow

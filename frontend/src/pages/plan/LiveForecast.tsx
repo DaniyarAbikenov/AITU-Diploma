@@ -6,7 +6,7 @@ import type { PlanSummary } from "@/shared/api/types";
 import { outcomes, type Outcomes } from "@/shared/lib/outcomes";
 import { initialPace, summaryText, type Pace } from "@/shared/lib/plan-summary";
 import { Chart, FanChart } from "@/shared/ui/charts";
-import { EstimateNote } from "@/shared/ui/kit";
+import { EstimateNote, Loading } from "@/shared/ui/kit";
 import { ru } from "@/shared/i18n/ru";
 import { useFeature } from "@/shared/lib/features";
 import { formatPercent } from "@/shared/lib/format";
@@ -80,7 +80,7 @@ function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today"
         }
       >
         {fc.isPending ? (
-          <p className="nav-small">{ru.common.loading}</p>
+          <Loading rows={2} h={44} />
         ) : fc.isError ? (
           <p className="nav-error" role="alert">
             {fc.error.message}
@@ -234,7 +234,7 @@ function Resilience() {
   return (
     <Panel title={t.resilienceTitle}>
       {r.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : r.isError || !d ? (
         <p className="nav-error" role="alert">
           {r.error?.message}

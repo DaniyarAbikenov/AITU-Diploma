@@ -41,6 +41,7 @@ NO_NUMBER = "Лимит пока не посчитан"
 class Message:
     keys: list[str]
     text: str
+    buttons: list[list[dict]] | None = None
 
 
 def _salary_line(db, u: User) -> str | None:
@@ -74,13 +75,16 @@ def digest(db, u: User, items: list[centre.Item]) -> tuple[str, list[str]] | Non
     if weekly:
         lines += ["", words(weekly[0])]
         keys.append(weekly[0].id)
-    return ("\n".join(["Сводка на сегодня", "", *lines]), keys) if lines else None
+    n = telegram_bot.first_name(u.name)
+    head = f"Привет, {n}! Вот сводка на сегодня." if n else "Привет! Вот сводка на сегодня."
+    tail = ["", "Откроем Navigator и посмотрим подробнее?"] if telegram_bot.open_button() else []
+    return ("\n".join([head, "", *lines, *tail]), keys) if lines else None
 
 
 def on_request(db, u: User) -> str:
     """`/today`: the digest now, whatever was sent before."""
     got = digest(db, u, centre.build(db, u))
-    return got[0] if got else "Пока нечего показать: добавьте счёт и остаток на сайте."
+    return got[0] if got else "Пока нечего показать. Добавьте счёт и остаток в Navigator или пришлите выписку PDF прямо сюда."
 
 
 def plan_for(db, link: TelegramLink, now: datetime) -> list[Message]:
@@ -105,13 +109,13 @@ def plan_for(db, link: TelegramLink, now: datetime) -> list[Message]:
         fresh = [i for i in items if i.id not in sent and (i.kind != "weekly" or link.weekly_on)]
         got = digest(db, u, fresh)
         if got:
-            out.append(Message([digest_key, *got[1]], got[0]))
+            out.append(Message([digest_key, *got[1]], got[0], telegram_bot._open_row() or None))
             sent |= set(got[1])
     alerts = [i for i in items if i.id not in sent and (
         (i.kind in ALERT_KINDS and link.alerts_on) or (i.kind == "weekly" and link.weekly_on))]
     if alerts:
         text = "\n".join(f"• {words(i)}" for i in alerts if words(i))
-        out.append(Message([i.id for i in alerts], text))
+        out.append(Message([i.id for i in alerts], text, telegram_bot._open_row() or None))
     return out[:room]
 
 
@@ -150,7 +154,7 @@ async def run_once(now: datetime | None = None) -> int:
         try:
             chat, messages = await asyncio.to_thread(_plan, user_id, now)
             for m in messages:
-                await tg.send(chat, m.text)
+                await tg.send(chat, m.text, m.buttons)
                 await asyncio.to_thread(_record, user_id, m.keys, now)
                 count += 1
         except Blocked:
