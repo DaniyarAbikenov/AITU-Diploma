@@ -8,6 +8,9 @@ import { q } from "@/shared/api/client";
 import type { Transaction, TxKind } from "@/shared/api/types";
 import { bankName, ru } from "@/shared/i18n/ru";
 import { MonthStoryButton } from "@/features/month-story";
+import { formatDate } from "@/shared/lib/format";
+import { PeriodInput } from "@/shared/ui/PeriodInput";
+import { presetPeriod, type Period } from "@/shared/lib/period";
 import { formatMonth, monthRange, recentMonths, txKind } from "@/shared/lib/navigator-live";
 import { matchesMask } from "@/shared/lib/match-mask";
 import { money } from "@/shared/model/model";
@@ -34,6 +37,8 @@ const KINDS = Object.keys(ru.txKind) as TxKind[];
 /** "transfers": moves between own accounts and transfers to people the app has no account for. */
 const isTransfer = (k: TxKind) => k === "transfer_own" || k === "transfer_third_party";
 const ALL = "all";
+const CUSTOM = "custom";
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Where an exact address (?focus=) leads on this screen when the block lives in a window or another section. */
 type Arrival = { to: "categories"; tab: CategoryTab } | { to: "uploads" } | { to: "import" } | null;
@@ -66,9 +71,11 @@ export function LiveTransactions({
   const features = useFeatures();
   const months = useMemo(() => recentMonths(today), [today]);
   // the filters live in the address (?month=&bank=&account=&kind=&q=&review=1): a link from a hint arrives with them set
-  const [monthParam, setMonth] = useUrlParam("month", months[0]),
+  const [monthParam, setMonthParam] = useUrlParam("month", months[0]),
     [bank, setBank] = useUrlParam("bank"),
     [account, setAccount] = useUrlParam("account"),
+    [fromParam, setFrom] = useUrlParam("from"),
+    [toParam, setTo] = useUrlParam("to"),
     [kindParam, setKind] = useUrlParam("kind"),
     [categoryParam, setCategory] = useUrlParam("category"),
     [subParam, setSubcategory] = useUrlParam("subcategory"),
@@ -76,6 +83,20 @@ export function LiveTransactions({
     [review, setReview] = useUrlParam("review"),
     [opId, setOpId] = useUrlParam("op"),
     [viewParam, setView] = useUrlParam("view");
+  // any two days instead of a month: ?from=&to= (a month in the address is dropped then)
+  const custom: Period | null =
+    ISO_DAY.test(fromParam) && ISO_DAY.test(toParam) && fromParam <= toParam
+      ? { from: fromParam, to: toParam }
+      : null;
+  const setMonth = (v: string) => {
+    setFrom("");
+    setTo("");
+    setMonthParam(v);
+  };
+  const setCustom = (p: Period) => {
+    setFrom(p.from);
+    setTo(p.to);
+  };
   const view = viewParam === "categories" ? "categories" : "operations";
   const waiting = useReviewCount();
   const month = monthParam === ALL || months.includes(monthParam) ? monthParam : months[0];
@@ -147,12 +168,13 @@ export function LiveTransactions({
     onSharedTaken?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per file
   }, [sharedFile]);
-  const everything = month === ALL;
+  const everything = month === ALL && !custom;
   // the comparison needs a real month: for "all months" it takes the latest one with data
-  const compareMonth = (everything ? months[0] : month) ?? "";
+  const compareMonth = (custom ? custom.to.slice(0, 7) : everything ? months[0] : month) ?? "";
+  const span = custom ?? monthRange(everything ? months[0] : month);
   const monthly = useQuery({
     ...q.transactionsFor({
-      ...monthRange(everything ? months[0] : month),
+      ...span,
       bank: bank || undefined,
       account: account || undefined,
     }),
@@ -161,7 +183,7 @@ export function LiveTransactions({
   // income, spending and own moves of the month and filter: the server's (services/analytics.totals)
   const totalsQ = useQuery({
     ...q.transactionTotals({
-      ...monthRange(everything ? months[0] : month),
+      ...span,
       bank: bank || undefined,
       account: account || undefined,
     }),
@@ -195,7 +217,7 @@ export function LiveTransactions({
   // which operations belong to a subcategory only the server knows (marks, places, the catalogue)
   const subQ = useQuery({
     ...q.transactionsFor({
-      ...(everything ? {} : monthRange(month)),
+      ...(everything ? {} : span),
       bank: bank || undefined,
       account: account || undefined,
       category,
@@ -273,13 +295,22 @@ export function LiveTransactions({
         <button
           type="button"
           aria-label={ru.opsTools.prevMonth}
-          disabled={everything || month === months[months.length - 1]}
+          disabled={everything || !!custom || month === months[months.length - 1]}
           onClick={() => setMonth(months[months.indexOf(month) + 1])}
         >
           <ChevronLeft size={18} />
         </button>
-        <Select aria-label={t.month} value={month} onChange={(e) => setMonth(e.target.value)}>
+        <Select
+          aria-label={t.month}
+          value={custom ? CUSTOM : month}
+          onChange={(e) =>
+            e.target.value === CUSTOM
+              ? setCustom(presetPeriod("thisMonth", today, true))
+              : setMonth(e.target.value)
+          }
+        >
           <option value={ALL}>{t.allMonths}</option>
+          <option value={CUSTOM}>{ru.period.custom}</option>
           {months.map((m) => (
             <option key={m} value={m}>
               {formatMonth(m)}
@@ -289,12 +320,13 @@ export function LiveTransactions({
         <button
           type="button"
           aria-label={ru.opsTools.nextMonth}
-          disabled={everything || month === months[0]}
+          disabled={everything || !!custom || month === months[0]}
           onClick={() => setMonth(months[months.indexOf(month) - 1])}
         >
           <ChevronRight size={18} />
         </button>
       </div>
+      {custom && <PeriodInput value={custom} onChange={setCustom} max={today} past today={today} />}
       <Dialog open={view === "categories"} onOpenChange={(open) => !open && setView("")}>
         <DialogContent className="navigator nav-dialog nv-sheet-full" aria-describedby={undefined}>
           <DialogHeader>
@@ -313,7 +345,7 @@ export function LiveTransactions({
         tools={
           <>
             {features.on("month_story") && (
-              <MonthStoryButton month={everything ? null : month} today={today} go={go} />
+              <MonthStoryButton month={everything || custom ? null : month} today={today} go={go} />
             )}
             <button
               type="button"
@@ -330,6 +362,7 @@ export function LiveTransactions({
             {!importing && features.on("survey") && <SurveyPrompt notify={notify} />}
             {!importing &&
               !everything &&
+              !custom &&
               !query.isPending &&
               month === months[0] &&
               !query.data?.length && (
@@ -358,7 +391,7 @@ export function LiveTransactions({
             <p className="nv-hint">{ru.fx.unconverted(totals.unconverted)}</p>
           )
         }
-        listTitle={`История операций · ${everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
+        listTitle={`История операций · ${custom ? `${formatDate(custom.from, true)} – ${formatDate(custom.to, true)}` : everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
         search={{ label: t.search, value: search, onChange: setSearch }}
         filters={
           <>

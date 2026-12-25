@@ -2360,6 +2360,8 @@
 "as_of": "2026-10-20",
 "basis": "history",
 "creditSoFar": 0,
+"dateFrom": "2026-10-01",
+"dateTo": "2026-10-31",
 "drivers": [
 {
 "delta": 61000.0,
@@ -14855,6 +14857,8 @@
 "as_of": "2026-10-20",
 "basis": "stated",
 "creditSoFar": 0,
+"dateFrom": "2026-10-01",
+"dateTo": "2026-10-31",
 "drivers": [],
 "high": 202000.0,
 "low": 202000.0,
@@ -28659,6 +28663,8 @@
 "as_of": "2026-10-20",
 "basis": "history",
 "creditSoFar": 141800,
+"dateFrom": "2026-10-01",
+"dateTo": "2026-10-31",
 "drivers": [
 {
 "delta": -87000.0,

@@ -24,6 +24,20 @@ describe("presetPeriod", () => {
     expect(presetPeriod("days30", "2026-12-12")).toEqual({ from: "2026-12-12", to: "2027-01-11" });
     expect(presetPeriod("days90", "2026-12-12").to).toBe("2027-03-12");
   });
+  it("looks back from today for a history", () => {
+    expect(presetPeriod("thisMonth", "2026-12-12", true)).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-12",
+    });
+    expect(presetPeriod("prevMonth", "2026-12-12", true)).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+    expect(presetPeriod("last30", "2026-12-12", true)).toEqual({
+      from: "2026-11-13",
+      to: "2026-12-12",
+    });
+  });
   it("names what is wrong with a pair", () => {
     expect(periodProblem({ from: "2026-12-10", to: "2026-12-01" })).toBe("order");
     expect(periodProblem({ from: "", to: "2026-12-01" })).toBe("empty");
@@ -66,6 +80,11 @@ describe("PeriodInput", () => {
     fireEvent.change(screen.getByLabelText("По"), { target: { value: "01.11.2026" } });
     expect(seen).toHaveLength(1);
     expect(screen.getByRole("alert").textContent).toContain("раньше начала");
+  });
+  it("offers back-looking buttons in past mode and nothing after today", () => {
+    render(<Host onChange={() => {}} past max="2026-12-12" />);
+    expect(screen.getByRole("button", { name: "Последние 30 дней" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Следующий месяц" })).toBeNull();
   });
   it("locks the start when it is fixed and keeps the quick buttons inside the bounds", () => {
     render(<Host onChange={() => {}} fixedFrom max="2027-02-01" />);

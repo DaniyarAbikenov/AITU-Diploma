@@ -13,7 +13,8 @@ import { todayIn } from "@/shared/lib/safe-to-spend";
 import "./period-input.css";
 
 const t = ru.period;
-const ALL: PeriodPreset[] = ["thisMonth", "nextMonth", "days30", "days90"];
+const AHEAD: PeriodPreset[] = ["thisMonth", "nextMonth", "days30", "days90"];
+const BEHIND: PeriodPreset[] = ["thisMonth", "prevMonth", "last30", "last90"];
 
 type Props = {
   value: Period;
@@ -26,6 +27,8 @@ type Props = {
   fixedFrom?: boolean;
   /** Longest period in days */
   maxDays?: number;
+  /** A history, not a forecast: the quick buttons look back from today. */
+  past?: boolean;
   presets?: PeriodPreset[];
   today?: string;
   label?: string;
@@ -42,7 +45,8 @@ export function PeriodInput({
   max,
   fixedFrom,
   maxDays,
-  presets = ALL,
+  past,
+  presets = past ? BEHIND : AHEAD,
   today = todayIn(),
   label,
 }: Props) {
@@ -65,7 +69,7 @@ export function PeriodInput({
   const quick = presets
     .map((k) => ({
       k,
-      p: fixedFrom ? { ...presetPeriod(k, today), from: value.from } : presetPeriod(k, today),
+      p: fixedFrom ? { ...presetPeriod(k, today, past), from: value.from } : presetPeriod(k, today),
     }))
     .filter(
       ({ p }) =>
