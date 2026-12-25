@@ -849,6 +849,8 @@ export type LiquidAccount = S["LiquidAccountOut"];
 /** The savings reserve: how many days the savings cover the essential expenses of a month with no income. */
 export type Reserve = S["ReserveOut"];
 export type LimitMessage = S["LimitMessageOut"];
+/** «Могу ли я потратить»: one purchase today against the daily limit; the server decides, the screen words it. */
+export type SpendCheck = S["SpendCheckOut"];
 export interface MoneyPlan {
   asOf: string;
   liquid: number | null;

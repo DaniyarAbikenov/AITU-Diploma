@@ -16305,6 +16305,104 @@
     "title": "SmartCardOut",
     "type": "object"
    },
+   "SpendCheckOut": {
+    "description": "«Могу ли я потратить»: one purchase today against the limit. The server decides; the screen only words it.",
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     },
+     "deficitAfter": {
+      "title": "Deficitafter",
+      "type": "number"
+     },
+     "deficitBefore": {
+      "title": "Deficitbefore",
+      "type": "number"
+     },
+     "deficitDate": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The first day the money runs out with the purchase; null when it lasts.",
+      "title": "Deficitdate"
+     },
+     "limitAfter": {
+      "title": "Limitafter",
+      "type": "number"
+     },
+     "limitBefore": {
+      "title": "Limitbefore",
+      "type": "number"
+     },
+     "maxToday": {
+      "description": "The most that can be spent today without a shortage (0 when there is one already).",
+      "title": "Maxtoday",
+      "type": "number"
+     },
+     "mode": {
+      "enum": [
+       "normal",
+       "needs",
+       "survival"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "modeAfter": {
+      "enum": [
+       "normal",
+       "needs",
+       "survival"
+      ],
+      "title": "Modeafter",
+      "type": "string"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     },
+     "verdict": {
+      "description": "\"no\" when the purchase makes a shortage, makes it larger, or makes the mode worse.",
+      "enum": [
+       "yes",
+       "no"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "asOf",
+     "amount",
+     "verdict",
+     "mode",
+     "modeAfter",
+     "limitBefore",
+     "limitAfter",
+     "deficitBefore",
+     "deficitAfter",
+     "deficitDate",
+     "until",
+     "days",
+     "maxToday"
+    ],
+    "title": "SpendCheckOut",
+    "type": "object"
+   },
    "SpendLimitOut": {
     "description": "«С чего начать экономить» (GET /savings-start); sums are in tenge.",
     "properties": {
@@ -30231,6 +30329,83 @@
      }
     },
     "summary": "Money Plan",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/money-plan/spend-check": {
+   "get": {
+    "description": "«Могу ли я потратить»: the amount today against the daily limit. Reads only, changes nothing.",
+    "operationId": "spend_check__api_v1_money_plan_spend_check_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "amount",
+      "required": true,
+      "schema": {
+       "exclusiveMinimum": 0,
+       "maximum": 1000000000.0,
+       "title": "Amount",
+       "type": "number"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SpendCheckOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Spend Check ",
     "tags": [
      "planning"
     ]

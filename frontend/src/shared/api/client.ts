@@ -492,6 +492,11 @@ export const api = {
   setOverride: (type: "obligation" | "planned", id: string, month: string, amount: number | null) =>
     call(`/overrides/${type}/${id}/${month}`, () => ({ ok: true }), body("PUT", { amount })),
   moneyPlan: () => call<T.MoneyPlan>("/money-plan", m.moneyPlan),
+  /** «Могу ли я потратить»: the amount today against the limit (reads only). */
+  spendCheck: (amount: number) =>
+    call<T.SpendCheck>(`/money-plan/spend-check?amount=${encodeURIComponent(amount)}`, () =>
+      m.spendCheck(amount),
+    ),
   /** «Обновить данные»: the server forgets what it kept for this person; the screens then ask again. */
   refresh: () => call("/refresh", () => ({ ok: true }), body("POST", {})),
   setWindfall: (transactionId: string, include: boolean) =>

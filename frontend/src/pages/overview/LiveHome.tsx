@@ -27,6 +27,7 @@ import { IncomeSplitPanel } from "@/widgets/money-plan";
 import { StaleReminder } from "@/features/stale-balance";
 import { MonthStoryBanner } from "@/features/month-story";
 import { ReserveCard } from "@/features/reserve";
+import { SpendCheck } from "@/features/spend-check";
 import type { LiveProps } from "@/shared/model/types";
 
 const t = ru.live.home;
@@ -193,6 +194,7 @@ export function LiveHome(props: LiveProps) {
       hero={<LiveHero {...props} fixed={fixed} />}
       attention={
         <>
+          {snap.usable.length > 0 && <SpendCheck />}
           {features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}
           {!fixed && (
             <StaleReminder

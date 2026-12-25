@@ -98,6 +98,7 @@
   "GET /me/telegram": "200 TelegramStatusOut",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 MoneyPlanOut",
+  "GET /money-plan/spend-check": "200 SpendCheckOut",
   "GET /notifications": "200 NotificationsOut",
   "GET /obligations": "200 [ObligationOut]",
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
@@ -2024,6 +2025,21 @@
    "tierName": "string",
    "title": "string",
    "why": "object"
+  },
+  "SpendCheckOut": {
+   "amount": "number",
+   "asOf": "string",
+   "days": "integer",
+   "deficitAfter": "number",
+   "deficitBefore": "number",
+   "deficitDate": "null | string",
+   "limitAfter": "number",
+   "limitBefore": "number",
+   "maxToday": "number",
+   "mode": "enum(needs,normal,survival)",
+   "modeAfter": "enum(needs,normal,survival)",
+   "until": "string",
+   "verdict": "enum(no,yes)"
   },
   "SpendLimitOut": {
    "id": "number",

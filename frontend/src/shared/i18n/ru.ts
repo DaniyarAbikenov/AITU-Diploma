@@ -2075,6 +2075,20 @@ export const ru = {
     done: "Сделано",
     yesterday: "Вчера",
   },
+  spendCheck: {
+    title: "Могу ли я потратить",
+    placeholder: "Сумма, ₸",
+    check: "Проверить",
+    yes: "Можно",
+    no: "Лучше нет",
+    error: "Не удалось проверить. Попробуйте ещё раз.",
+    limitMoves: (before: string, after: string) => `Лимит в день был ${before}, станет ${after}.`,
+    lasts: (until: string) => `Денег хватает до ${until}.`,
+    maxToday: (max: string) => `Сегодня можно потратить до ${max}.`,
+    alreadyShort: (before: string, after: string) =>
+      `Денег и так не хватает ${before}, с этой тратой не хватит ${after}.`,
+    runsOut: (day: string, short: string) => `Деньги закончатся ${day}, не хватит ${short}.`,
+  },
   reserveCard: {
     step: (sum: string) => `+3 дня, если отложить ${sum}`,
     lead: "Столько вы проживёте на накоплениях, если доход пропадёт и вы будете платить только обязательное.",
