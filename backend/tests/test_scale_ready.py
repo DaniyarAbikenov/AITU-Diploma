@@ -11,10 +11,14 @@ def test_pool_defaults_are_the_single_instance_values():
 
 
 def test_jobs_in_web_can_be_turned_off(monkeypatch):
+    keep = config.settings  # a reload makes a new settings object: the other tests (and their monkeypatches) hold this one
     monkeypatch.setenv("JOBS_IN_WEB", "0")
-    assert importlib.reload(config).Settings.jobs_in_web is False
-    monkeypatch.delenv("JOBS_IN_WEB")
-    importlib.reload(config)
+    try:
+        assert importlib.reload(config).Settings.jobs_in_web is False
+    finally:
+        monkeypatch.delenv("JOBS_IN_WEB")
+        importlib.reload(config)
+        config.settings = keep
 
 
 def test_start_jobs_starts_only_configured_loops(monkeypatch):
