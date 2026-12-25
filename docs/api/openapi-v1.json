@@ -1715,12 +1715,22 @@
       "title": "Model Version",
       "type": "string"
      },
+     "needDays": {
+      "default": 90,
+      "title": "Needdays",
+      "type": "integer"
+     },
      "payments": {
       "items": {
        "$ref": "#/components/schemas/PaymentOut"
       },
       "title": "Payments",
       "type": "array"
+     },
+     "probabilistic": {
+      "default": true,
+      "title": "Probabilistic",
+      "type": "boolean"
      },
      "quality": {
       "anyOf": [
@@ -2343,8 +2353,15 @@
       "type": "array"
      },
      "pShortfall": {
-      "title": "Pshortfall",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfall"
      },
      "runwayMonths": {
       "title": "Runwaymonths",
@@ -2357,7 +2374,6 @@
     },
     "required": [
      "score",
-     "pShortfall",
      "runwayMonths",
      "components"
     ],
@@ -12111,8 +12127,15 @@
       "title": "Nextincome"
      },
      "pShortfall": {
-      "title": "Pshortfall",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfall"
      },
      "recovers": {
       "default": true,
@@ -12128,8 +12151,7 @@
     "required": [
      "daily",
      "minBalance",
-     "minDate",
-     "pShortfall"
+     "minDate"
     ],
     "title": "PaceOutcomeOut",
     "type": "object"
@@ -14825,13 +14847,35 @@
       "title": "Components",
       "type": "array"
      },
+     "historyDays": {
+      "default": 0,
+      "title": "Historydays",
+      "type": "integer"
+     },
      "model_version": {
       "title": "Model Version",
       "type": "string"
      },
+     "needDays": {
+      "default": 90,
+      "title": "Needdays",
+      "type": "integer"
+     },
      "pShortfall": {
-      "title": "Pshortfall",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfall"
+     },
+     "probabilistic": {
+      "default": true,
+      "title": "Probabilistic",
+      "type": "boolean"
      },
      "runwayMonths": {
       "title": "Runwaymonths",
@@ -14846,7 +14890,6 @@
      "as_of",
      "model_version",
      "score",
-     "pShortfall",
      "runwayMonths",
      "components"
     ],

@@ -39,6 +39,8 @@ def _shortfall_chance(db: Session, u: User, until: date) -> int | None:
     """The forecast's probability of running out before the payment's day, in percent; None when unknown."""
     try:
         ctx = context_for(db, u)
+        if not fc.enough_history(ctx):  # ADR-0003
+            return None
         days = max(7, min(180, (until - ctx.as_of).days + 1))
         pct = round(mc.p_shortfall(mc.simulate(ctx, days, settings.mc_paths, fc.seed_for(u.id, ctx))) * 100)
     except ApiError:

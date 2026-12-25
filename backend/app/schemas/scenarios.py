@@ -21,7 +21,10 @@ class ResilienceOut(BaseModel):
     as_of: str
     model_version: str
     score: int
-    pShortfall: float
+    pShortfall: float | None = None  # None under 90 days of history (ADR-0003): the score is then built without it
+    probabilistic: bool = True
+    historyDays: int = 0
+    needDays: int = 90
     runwayMonths: float
     components: list[ResilienceComponentOut]
 
