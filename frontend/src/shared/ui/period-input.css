@@ -1,0 +1,16 @@
+/* Two date fields side by side; on a narrow screen one under the other, with the quick buttons below. */
+.period-input {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.period-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.period-fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}

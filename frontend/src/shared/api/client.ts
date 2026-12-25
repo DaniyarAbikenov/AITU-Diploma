@@ -358,10 +358,16 @@ export const api = {
       needDays: 90,
       enough: false,
     })),
-  monthEnd: () => call<T.MonthEndForecast>("/forecast/month-end", m.monthEnd),
+  monthEnd: (range?: { from: string; to: string }) =>
+    call<T.MonthEndForecast>(
+      range ? `/forecast/month-end?from=${range.from}&to=${range.to}` : "/forecast/month-end",
+      m.monthEnd,
+    ),
   scenarioPresets: () => call<T.ScenarioPreset[]>("/scenarios/presets", () => []),
-  balance: (days: number) =>
-    call<T.BalanceForecast>(`/forecast/balance?days=${days}`, () => m.balance(days)),
+  balance: (days: number, to?: string) =>
+    call<T.BalanceForecast>(`/forecast/balance?${to ? `to=${to}` : `days=${days}`}`, () =>
+      m.balance(days),
+    ),
   insights: () => call<T.Insight[]>("/insights", m.insights),
   dismissInsight: (id: string) =>
     call(
@@ -1027,7 +1033,13 @@ export const q = {
     queryKey: ["transactions", "importLinks"],
     queryFn: api.importLinks,
   }),
-  monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: api.monthEnd, ...KEPT }),
+  monthEnd: queryOptions({ queryKey: ["monthEnd"], queryFn: () => api.monthEnd(), ...KEPT }),
+  monthEndRange: (from: string, to: string) =>
+    queryOptions({
+      queryKey: ["monthEnd", from, to],
+      queryFn: () => api.monthEnd({ from, to }),
+      ...KEPT,
+    }),
   scenarioPresets: queryOptions({
     queryKey: ["scenarioPresets"],
     queryFn: api.scenarioPresets,
@@ -1035,6 +1047,13 @@ export const q = {
   }),
   balance: (days: number) =>
     queryOptions({ queryKey: ["balance", days], queryFn: () => api.balance(days), ...KEPT }),
+  /** to: the last day of the balance forecast, 7..180 days from today */
+  balanceTo: (to: string, days: number) =>
+    queryOptions({
+      queryKey: ["balance", "to", to],
+      queryFn: () => api.balance(days, to),
+      ...KEPT,
+    }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights, ...KEPT }),
   obligations: queryOptions({ queryKey: ["obligations"], queryFn: api.obligations, ...KEPT }),
   paymentCandidates: (id: string, query: string, limit: number) =>

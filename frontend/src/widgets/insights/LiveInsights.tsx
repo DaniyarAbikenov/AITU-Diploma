@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, X } from "lucide-react";
 import { api, q } from "@/shared/api/client";
@@ -11,6 +12,10 @@ import { hereAddress, parseTarget } from "@/shared/routing/url-state";
 import { cardTab } from "@/shared/routing/card-tab";
 import { Missing } from "@/shared/ui/common";
 import { useWrite } from "@/shared/ui/hooks";
+import { PeriodInput } from "@/shared/ui/PeriodInput";
+import { shiftDay } from "@/shared/lib/date-input";
+import { presetPeriod, samePeriod, type Period } from "@/shared/lib/period";
+import { todayIn } from "@/shared/lib/safe-to-spend";
 
 const t = ru.insights;
 /** Insight links from the server still use the old page paths: map them to Navigator tabs. */
@@ -36,10 +41,20 @@ function CreditPart({ value }: { value?: number }) {
 }
 
 export function MonthEndPanel() {
-  const me = useQuery(q.monthEnd);
+  const today = todayIn();
+  const [period, setPeriod] = useState<Period>(() => presetPeriod("thisMonth", today));
+  const isMonth = samePeriod(period, presetPeriod("thisMonth", today));
+  const me = useQuery(isMonth ? q.monthEnd : q.monthEndRange(period.from, period.to));
   const f = me.data;
   return (
-    <Panel title={t.monthTitle}>
+    <Panel title={isMonth ? t.monthTitle : t.periodTitle}>
+      <PeriodInput
+        value={period}
+        onChange={setPeriod}
+        max={shiftDay(today, 180)}
+        maxDays={366}
+        today={today}
+      />
       {me.isPending ? (
         <p className="nav-small">{ru.common.loading}</p>
       ) : me.isError || !f ? (
@@ -59,14 +74,14 @@ export function MonthEndPanel() {
           <div className="nav-formula">
             <div>
               <span>
-                {t.spent}
+                {isMonth ? t.spent : t.spentPeriod}
                 <CreditPart value={f.creditSoFar} />
               </span>
               <strong>{money(f.spentSoFar)}</strong>
             </div>
             <div>
               <span>
-                {t.prev}
+                {isMonth ? t.prev : t.prevPeriod}
                 <CreditPart value={f.prevCredit} />
               </span>
               <strong>{money(f.prevMonth)}</strong>

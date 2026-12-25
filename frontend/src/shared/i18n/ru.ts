@@ -182,6 +182,18 @@ export const ru = {
     none: "Файл не выбран",
   },
   /** The date and month fields: typed by hand or picked in the calendar under the field. */
+  period: {
+    label: "Период",
+    from: "С",
+    to: "По",
+    quick: "Быстрый выбор",
+    thisMonth: "Этот месяц",
+    nextMonth: "Следующий месяц",
+    days30: "30 дней",
+    days90: "90 дней",
+    order: "Конец периода раньше начала",
+    long: (n: number) => `Период длиннее ${n} дн.`,
+  },
   dateInput: {
     dayPlaceholder: "дд.мм.гггг",
     monthPlaceholder: "мм.гггг",
@@ -991,9 +1003,11 @@ export const ru = {
     empty: "Новых выводов нет. Загрузите свежую выписку, чтобы обновить картину.",
     hide: "Скрыть вывод",
     monthTitle: "Расходы до конца месяца",
+    periodTitle: "Расходы за период",
     monthLine: (m: string) => `≈ ${m}`,
     monthStated: (m: string) => `≈ ${m} по ежедневным нуждам`,
     spent: "Уже потрачено",
+    spentPeriod: "Потрачено в периоде",
     ofWhichCredit: "из них кредиты и рассрочки",
     everyday: {
       title: "Повседневные траты в день",
@@ -1016,6 +1030,7 @@ export const ru = {
       toNeeds: "Указать потребности",
     },
     prev: "Прошлый месяц, факт",
+    prevPeriod: "Такой же период раньше, факт",
     versus: "К прошлому месяцу:",
     monthEmpty: "Для прогноза месяца нужны операции за прошлые месяцы.",
   },
