@@ -3,7 +3,7 @@ from app import models  # noqa: F401  (registers tables)
 from app.core import errorlog
 from app.core.config import settings
 from app.core.db import SessionLocal, engine
-from app.core.migrate import prepare_schema, resync_savings_topups
+from app.core.migrate import prepare_schema, resync_savings_topups, switch_off_category_votes
 from app.scenario_catalog import loader as catalog_loader
 from app.seed import ensure_reference_data, seed_all
 from app.services import (
@@ -53,4 +53,5 @@ def prepare_database() -> None:
         errorlog.ensure_variables(db)  # errors.keep_days
         errorlog.prune(db, errorlog.keep_days())
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
+        switch_off_category_votes(db)  # once: sharing category choices is by consent now
         resync_savings_topups(db)  # once: top-ups of savings accounts are spending, past months too

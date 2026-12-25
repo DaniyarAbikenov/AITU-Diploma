@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 """Sharing monthly numbers for the forecast model (services/research_share.py).
 
 Invariants:
@@ -129,3 +130,22 @@ def test_only_the_person_agrees(client):
         token = create_token(db, uid, "t", impersonator_id=admin.id)
     r = client.post(f"{API}/research-share", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 403
+=======
+
+
+def test_category_sharing_is_switched_off_once_for_everybody(client):
+    from app.core.migrate import switch_off_category_votes
+    _, email = person(client, with_history=False)
+    with SessionLocal() as db:
+        u = db.scalar(select(User).where(User.email == email))
+        u.share_category_votes = True
+        db.execute(delete(SystemVariable).where(SystemVariable.key == "migration.category_votes_off"))  # the first start
+        db.commit()
+    with SessionLocal() as db:
+        assert switch_off_category_votes(db) >= 1
+        assert db.scalar(select(User.share_category_votes).where(User.email == email)) is False
+        db.scalar(select(User).where(User.email == email)).share_category_votes = True  # the person switches it on again
+        db.commit()
+        assert switch_off_category_votes(db) == 0  # and it stays on
+        assert db.scalar(select(User.share_category_votes).where(User.email == email)) is True
+>>>>>>> Stashed changes
