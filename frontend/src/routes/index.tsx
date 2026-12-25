@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { FileText, LineChart, ShieldCheck } from "lucide-react";
+import { CalendarCheck, Compass, Sun } from "lucide-react";
 import { PublicFrame } from "@/widgets/shell";
 import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
@@ -10,16 +10,16 @@ import { initialNavigator, navMetrics } from "@/shared/lib/navigator";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Financial Life Navigator — финансовая устойчивость по выписке банка" },
+      { title: "Navigator — знайте, на сколько хватит ваших денег" },
       { name: "description", content: ru.pub.landingText },
-      { property: "og:title", content: "Financial Life Navigator" },
+      { property: "og:title", content: "Navigator" },
       { property: "og:description", content: ru.pub.landingTitle },
     ],
   }),
   component: Landing,
 });
 
-const ICONS = [FileText, LineChart, ShieldCheck];
+const ICONS = [Sun, CalendarCheck, Compass];
 
 function Landing() {
   const session = useSession();
@@ -40,12 +40,11 @@ function Landing() {
     >
       <section className="nav-landing">
         <div>
-          <p className="nav-eyebrow">{t.landingEyebrow}</p>
           <h1>{t.landingTitle}</h1>
           <p>{t.landingText}</p>
           <div className="nav-actions nv-landing-actions">
             <Link to={session ? "/navigator" : "/register"} className="nav-primary">
-              {session ? ru.brand.app : t.register}
+              {session ? ru.brand.app : t.landingCta}
             </Link>
             {demoEnabled() && (
               <a href="/navigator?mode=demo" className="nav-secondary">
@@ -56,12 +55,9 @@ function Landing() {
         </div>
         {demoEnabled() && (
           <div className="nav-panel">
-            <p className="nav-small">Можно тратить в день · пример из демо</p>
+            <p className="nav-small">{t.landingExample}</p>
             <p className="nav-large">{formatMoney(navMetrics(initialNavigator()).daily)}</p>
-            <p className="nav-small">
-              до 24 декабря включительно, после аренды и коммунальных услуг; взносы на цели не
-              вычтены
-            </p>
+            <p className="nav-small">{t.landingExampleNote}</p>
           </div>
         )}
       </section>
