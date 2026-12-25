@@ -3846,6 +3846,82 @@
     "title": "DashboardSummaryOut",
     "type": "object"
    },
+   "DataFileIn": {
+    "description": "A file made by GET /me/export. Not an InModel: the file holds long texts (the photo) and many rows; the service\nchecks the format, the tables and every value (services/profile.load_export), and the body has its own size limit.",
+    "properties": {
+     "exportedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exportedat"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "tables": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Tables",
+      "type": "object"
+     }
+    },
+    "required": [
+     "format",
+     "tables"
+    ],
+    "title": "DataFileIn",
+    "type": "object"
+   },
+   "DataFileOut": {
+    "description": "What a file carries (preview) or carried (load), in rows. `skipped` = rows that pointed at rows not in the file.",
+    "properties": {
+     "accounts": {
+      "title": "Accounts",
+      "type": "integer"
+     },
+     "goals": {
+      "title": "Goals",
+      "type": "integer"
+     },
+     "other": {
+      "title": "Other",
+      "type": "integer"
+     },
+     "payments": {
+      "title": "Payments",
+      "type": "integer"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+     },
+     "transactions": {
+      "title": "Transactions",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "accounts",
+     "transactions",
+     "payments",
+     "goals",
+     "other",
+     "skipped"
+    ],
+    "title": "DataFileOut",
+    "type": "object"
+   },
    "DecisionIn": {
     "properties": {
      "amount": {
@@ -29776,6 +29852,158 @@
      }
     },
     "summary": "Export My Data",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/me/import": {
+   "post": {
+    "description": "Loads a file made by GET /me/export into this account, which must have no accounts and no operations. New ids,\nthis account as the owner; the password, the sign-in, sessions, Telegram, MCP tokens and the chat stay as they are.\nAll or nothing.",
+    "operationId": "import_my_data_api_v1_me_import_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DataFileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataFileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import My Data",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/me/import/preview": {
+   "post": {
+    "description": "What a file made by GET /me/export would bring into this account, without changing anything. 409 when the\naccount already has accounts or operations.",
+    "operationId": "preview_my_import_api_v1_me_import_preview_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DataFileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataFileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview My Import",
     "tags": [
      "auth"
     ]

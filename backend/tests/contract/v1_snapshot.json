@@ -205,6 +205,8 @@
   "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
+  "POST /me/import": "200 DataFileOut",
+  "POST /me/import/preview": "200 DataFileOut",
   "POST /me/telegram/link": "200 TelegramLinkOut",
   "POST /notifications/read": "200 NotificationsOut",
   "POST /obligations": "201 ObligationOut",
@@ -669,6 +671,14 @@
    "prevExpense": "integer | number",
    "prevIncome": "integer | number?",
    "topCategories": "[TopCategory]"
+  },
+  "DataFileOut": {
+   "accounts": "integer",
+   "goals": "integer",
+   "other": "integer",
+   "payments": "integer",
+   "skipped": "integer",
+   "transactions": "integer"
   },
   "Delta": {
    "base": "string",

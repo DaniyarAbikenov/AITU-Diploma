@@ -43,6 +43,7 @@ export type McpTokens = S["McpTokensOut"];
 export type McpToken = S["McpTokenOut"];
 export type McpTokenCreated = S["McpTokenCreatedOut"];
 export type McpCalls = S["McpCallsOut"];
+export type DataFileCounts = S["DataFileOut"];
 export type TelegramStatus = S["TelegramStatusOut"];
 export type TelegramLink = S["TelegramLinkOut"];
 export type TelegramTopics = S["TelegramTopicsIn"];

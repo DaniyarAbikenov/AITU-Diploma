@@ -2239,6 +2239,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import My Data
+         * @description Loads a file made by GET /me/export into this account, which must have no accounts and no operations. New ids,
+         *     this account as the owner; the password, the sign-in, sessions, Telegram, MCP tokens and the chat stay as they are.
+         *     All or nothing.
+         */
+        post: operations["import_my_data_api_v1_me_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview My Import
+         * @description What a file made by GET /me/export would bring into this account, without changing anything. 409 when the
+         *     account already has accounts or operations.
+         */
+        post: operations["preview_my_import_api_v1_me_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/telegram": {
         parameters: {
             query?: never;
@@ -5356,6 +5399,41 @@ export interface components {
             prevIncome?: number;
             /** Topcategories */
             topCategories: components["schemas"]["TopCategory"][];
+        };
+        /**
+         * DataFileIn
+         * @description A file made by GET /me/export. Not an InModel: the file holds long texts (the photo) and many rows; the service
+         *     checks the format, the tables and every value (services/profile.load_export), and the body has its own size limit.
+         */
+        DataFileIn: {
+            /** Exportedat */
+            exportedAt?: string | null;
+            /** Format */
+            format: string;
+            /** Tables */
+            tables: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+        };
+        /**
+         * DataFileOut
+         * @description What a file carries (preview) or carried (load), in rows. `skipped` = rows that pointed at rows not in the file.
+         */
+        DataFileOut: {
+            /** Accounts */
+            accounts: number;
+            /** Goals */
+            goals: number;
+            /** Other */
+            other: number;
+            /** Payments */
+            payments: number;
+            /** Skipped */
+            skipped: number;
+            /** Transactions */
+            transactions: number;
         };
         /** DecisionIn */
         DecisionIn: {
@@ -15274,6 +15352,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_my_data_api_v1_me_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataFileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_my_import_api_v1_me_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataFileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataFileOut"];
                 };
             };
             /** @description Validation Error */

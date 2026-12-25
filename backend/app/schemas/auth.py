@@ -1,5 +1,5 @@
 """Sign-in and the profile."""
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -94,3 +94,21 @@ class ProfilePatch(InModel):
     language: Literal["ru", "kk", "en"] | None = None
     avatar: str | None = Field(default=None, max_length=200_000)  # "" or null removes it
     shareCategoryVotes: bool | None = None
+
+
+class DataFileIn(BaseModel):
+    """A file made by GET /me/export. Not an InModel: the file holds long texts (the photo) and many rows; the service
+    checks the format, the tables and every value (services/profile.load_export), and the body has its own size limit."""
+    format: str
+    exportedAt: str | None = None
+    tables: dict[str, list[dict[str, Any]]]
+
+
+class DataFileOut(BaseModel):
+    """What a file carries (preview) or carried (load), in rows. `skipped` = rows that pointed at rows not in the file."""
+    accounts: int
+    transactions: int
+    payments: int
+    goals: int
+    other: int
+    skipped: int

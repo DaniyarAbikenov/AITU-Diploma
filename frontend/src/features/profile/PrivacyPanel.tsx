@@ -8,6 +8,7 @@ import { signOut, useSession } from "@/shared/lib/auth";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
+import { DataTransfer } from "./DataTransfer";
 
 const t = ru.privacy;
 
@@ -89,6 +90,7 @@ export function PrivacyPanel({ email }: { email: string }) {
           <Trash2 size={16} /> {t.wipe}
         </button>
       </div>
+      {!session?.back && <DataTransfer />}
       <FormError error={exportJson.error || wipe.error || share.error} />
     </Panel>
   );

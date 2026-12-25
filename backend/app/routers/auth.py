@@ -32,6 +32,8 @@ from app.models import AuditLog, AuthSession, User
 from app.schemas import (
     AuthOut,
     CsrfOut,
+    DataFileIn,
+    DataFileOut,
     LoginIn,
     Ok,
     PasswordChangeIn,
@@ -228,3 +230,20 @@ def export_my_data(u: User = Depends(current_user), db: Session = Depends(get_db
     """Everything stored about the person, as JSON: the profile (without the password hash) and every table that has
     their user_id. Money is in minor units (tiyn), as stored."""
     return JSONResponse(profile.export(db, u), headers={"Content-Disposition": 'attachment; filename="zapas-export.json"'})
+
+
+@router.post("/me/import/preview", response_model=DataFileOut)
+def preview_my_import(body: DataFileIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What a file made by GET /me/export would bring into this account, without changing anything. 409 when the
+    account already has accounts or operations."""
+    hit(db, [(30, ("data-import", str(u.id)))])
+    return profile.load_export(db, u, body.model_dump(), commit=False)
+
+
+@router.post("/me/import", response_model=DataFileOut)
+def import_my_data(body: DataFileIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Loads a file made by GET /me/export into this account, which must have no accounts and no operations. New ids,
+    this account as the owner; the password, the sign-in, sessions, Telegram, MCP tokens and the chat stay as they are.
+    All or nothing."""
+    hit(db, [(10, ("data-import", str(u.id)))])
+    return profile.load_export(db, u, body.model_dump(), commit=True)

@@ -3,7 +3,7 @@ import re
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import delete, select
+from sqlalchemy import Boolean, Date, DateTime, Float, Integer, String, Text, delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import pinned_today
@@ -204,3 +204,254 @@ def export(db: Session, u: User) -> dict:
         rows = db.execute(select(table).where(cond)).mappings().all()
         out["tables"][table.name] = [{k: _plain(v) for k, v in r.items() if k not in hidden} for r in rows]
     return out
+
+
+# ---- loading an export into another account -------------------------------------------------------------------------
+
+TRANSFER_FORMAT = "zapas-export-1"
+MAX_TRANSFER_ROWS = 400_000
+# Tables with a user_id that are not carried over: the sign-in and what is tied to a device or a messenger (sessions, push
+# subscriptions, Telegram, MCP tokens), the mail queue and the assistant's chat (they say things to the old account),
+# the person's votes in the shared merchant registry, derived caches (forecast runs, insight states: their keys hold old
+# ids), the idempotency keys of transfers. tests/test_data_transfer.py makes every new table choose a side.
+NOT_TRANSFERRED = {
+    "auth_sessions", "email_outbox", "assistant_events", "assistant_messages", "chat_turns", "mcp_calls", "mcp_tokens",
+    "push_subscriptions", "telegram_codes", "telegram_links", "telegram_pending", "telegram_sent", "merchant_votes",
+    "merchant_hint_dismissals", "insight_dismissals", "insight_states", "forecast_runs", "transfer_requests",
+}
+# columns of `users` that stay the new account's own: sign-in, role, consent, the clock, read marks of the old feed
+KEPT_OF_USER = {"id", "email", "password_hash", "role", "is_active", "must_change_password", "created_at", "last_seen_at",
+                "consent_at", "consent_version", "notifications_read", "share_category_votes"}
+# a column that holds the id of a row of another table without a foreign key in the schema
+EXTRA_REFS = {
+    ("account_checkpoints", "batch_id"): "import_batches", ("statement_links", "batch_id"): "import_batches",
+    ("transaction_edits", "transaction_id"): "transactions", ("income_allocations", "transaction_id"): "transactions",
+    ("goal_contributions", "transaction_id"): "transactions", ("tx_subs", "tx_id"): "transactions",
+    ("obligation_links", "rule_id"): "obligation_match_rules",
+}
+TARGET_TABLES = {"obligation": "obligations", "planned": "planned_payments"}  # amount_rules / amount_overrides by target_type
+# a column that holds a category id: the person's own categories get new ids, built-in ones keep theirs
+CATEGORY_COLUMNS = {("challenges", "category_id"), ("obligations", "category_id"), ("user_subcategories", "category_key"),
+                    ("subcategory_answers", "category_key"), ("subcategory_skips", "category_key")}
+TRANSFER_GROUPS = {
+    "accounts": {"accounts", "account_checkpoints", "statement_links", "import_batches"},
+    "transactions": {"transactions", "transaction_edits", "tx_subs", "merchant_subs", "savings_masks"},
+    "payments": {"obligations", "obligation_amounts", "obligation_links", "obligation_match_rules", "obligation_paid_marks",
+                 "income_sources", "income_links", "planned_payments", "planned_settlements", "amount_rules",
+                 "amount_overrides", "daily_needs", "allocation_rules", "income_allocations"},
+    "goals": {"goals", "goal_contributions", "dreams"},
+}
+
+
+class _Dangling(Exception):
+    """A row points at a row that is not in the file: the row is left out."""
+
+
+def _transfer_tables() -> list:
+    """The tables to carry, parents before children."""
+    from graphlib import TopologicalSorter
+
+    tables = {t.name: t for t in Base.metadata.sorted_tables if "user_id" in t.c and t.name not in NOT_TRANSFERRED and t.name != "users"}
+    deps: dict[str, set[str]] = {n: set() for n in tables}
+    for n, t in tables.items():
+        for c in t.c:
+            for fk in c.foreign_keys:
+                if fk.column.table.name in tables and fk.column.table.name != n:
+                    deps[n].add(fk.column.table.name)
+            if (n, c.name) in EXTRA_REFS:
+                deps[n].add(EXTRA_REFS[(n, c.name)])
+            if (n, c.name) in CATEGORY_COLUMNS:
+                deps[n].add("categories")
+    deps["amount_rules"] |= {"obligations", "planned_payments"}
+    deps["amount_overrides"] |= {"obligations", "planned_payments"}
+    deps["income_allocations"] |= {"goals"}
+    deps["daily_needs"] |= {"obligations", "planned_payments"}
+    return [tables[n] for n in TopologicalSorter(deps).static_order()]
+
+
+def _referenced() -> set[str]:
+    """Tables whose new ids the other rows need."""
+    out = {"categories", "obligations", "planned_payments", "goals"}
+    for t in Base.metadata.tables.values():
+        for c in t.c:
+            out |= {fk.column.table.name for fk in c.foreign_keys}
+    return (out | set(EXTRA_REFS.values())) - {"users"}
+
+
+def _typed(table, row: dict) -> dict:
+    """The values of one exported row as the columns want them (dates come as text)."""
+    out = {}
+    for k, v in row.items():
+        c = table.c.get(k)
+        if c is None:
+            continue
+        if isinstance(v, str) and isinstance(c.type, (Date, DateTime)):
+            try:
+                v = datetime.fromisoformat(v) if isinstance(c.type, DateTime) else date.fromisoformat(v[:10])
+            except ValueError:
+                raise ApiError(422, "В файле есть дата, которую не удалось прочитать") from None
+        elif v is not None and not _fits(c.type, v):
+            raise ApiError(422, f"Файл не подходит: в поле «{k}» значение другого вида")
+        out[k] = v
+    return out
+
+
+def _fits(kind, v) -> bool:
+    """A value of the kind the column holds (SQLite takes anything, PostgreSQL would refuse it half way)."""
+    if isinstance(kind, Boolean):
+        return isinstance(v, bool)
+    if isinstance(kind, Integer):
+        return isinstance(v, int) and not isinstance(v, bool)
+    if isinstance(kind, Float):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    if isinstance(kind, (String, Text)):
+        return isinstance(v, str)
+    return True
+
+
+def _read_export(body) -> tuple[dict, int | None]:
+    """The file, checked: our format, the tables as lists of rows. Returns the tables and the old account's id."""
+    if not isinstance(body, dict) or body.get("format") != TRANSFER_FORMAT:
+        raise ApiError(422, "Это не файл выгрузки Navigator или его версия не поддерживается")
+    tables = body.get("tables")
+    if not isinstance(tables, dict) or not all(isinstance(v, list) and all(isinstance(r, dict) for r in v) for v in tables.values()):
+        raise ApiError(422, "Файл повреждён: таблицы записаны неверно")
+    if sum(len(v) for v in tables.values()) > MAX_TRANSFER_ROWS:
+        raise ApiError(422, "В файле слишком много записей")
+    users = tables.get("users") or []
+    old = users[0].get("id") if users else None
+    return tables, old if isinstance(old, int) else None
+
+
+def transfer_blocker(db: Session, u: User) -> str | None:
+    """Why this account cannot take a file: it already has accounts or operations."""
+    if db.scalar(select(Account.id).where(Account.user_id == u.id).limit(1)) is not None \
+            or db.scalar(select(Transaction.id).where(Transaction.user_id == u.id).limit(1)) is not None:
+        return "В этом аккаунте уже есть счета или операции. Загрузить файл можно только в пустой аккаунт."
+    return None
+
+
+def _group(name: str) -> str:
+    return next((g for g, names in TRANSFER_GROUPS.items() if name in names), "other")
+
+
+def load_export(db: Session, u: User, body, *, commit: bool) -> dict:
+    """Put the rows of an export into the (empty) account `u`, with new ids and `u` as the owner. All or nothing: any
+    failure rolls the whole thing back. With commit=False it only reports what would be carried and rolls back."""
+    import uuid
+
+    from sqlalchemy.exc import SQLAlchemyError
+
+    if why := transfer_blocker(db, u):
+        raise ApiError(409, why)
+    file, old_uid = _read_export(body)
+    tables = _transfer_tables()
+    maps: dict[str, dict] = {t.name: {} for t in tables}
+    need_map, counts, skipped = _referenced(), {"accounts": 0, "transactions": 0, "payments": 0, "goals": 0, "other": 0}, 0
+    try:
+        for t in reversed(tables):  # what the first steps of the app left (needs, prefs...) is replaced by the file
+            db.execute(delete(t).where(t.c.user_id == u.id))
+        for t in tables:
+            rows = [r for r in file.get(t.name, []) if (old_uid is None or r.get("user_id") in (None, old_uid))]
+            if t.name == "categories":
+                for r in rows:
+                    old = str(r.get("id"))
+                    tail = old.split("-", 1)[1] if old_uid is not None and old.startswith(f"u{old_uid}-") else uuid.uuid4().hex[:10]
+                    maps["categories"][old] = f"u{u.id}-{tail}"
+            ids, params = [], []
+            for r in rows:
+                try:
+                    p = _typed(t, r)
+                    p["user_id"] = u.id
+                    if t.name == "categories":
+                        p["id"] = maps["categories"][str(r.get("id"))]
+                    for c in t.c:
+                        _relink(t, c, p, maps)
+                    _relink_json(t.name, p, maps)
+                except _Dangling:
+                    skipped += 1
+                    continue
+                single_id = t.c.get("id") is not None and isinstance(t.c.id.type, Integer) and t.c.id.primary_key
+                ids.append(r.get("id"))
+                if single_id:
+                    p.pop("id", None)
+                params.append(p)
+            if not params:
+                continue
+            if t.name in need_map and t.c.get("id") is not None and isinstance(t.c.id.type, Integer):
+                new = []
+                for i in range(0, len(params), 1000):
+                    new += [x[0] for x in db.execute(t.insert().returning(t.c.id, sort_by_parameter_order=True), params[i:i + 1000])]
+                maps[t.name] = dict(zip(ids, new, strict=True))
+            else:
+                for i in range(0, len(params), 1000):
+                    db.execute(t.insert(), params[i:i + 1000])
+            counts[_group(t.name)] += len(params)
+        users = file.get("users") or []
+        if users:
+            for k, v in _typed(User.__table__, users[0]).items():
+                if k not in KEPT_OF_USER:
+                    setattr(u, k, v)
+        db.flush()
+    except ApiError:
+        _undo(db, u)
+        raise
+    except (SQLAlchemyError, ValueError, TypeError, KeyError, AttributeError):
+        _undo(db, u)
+        raise ApiError(422, "Файл не подходит: данные в нём не сходятся между собой") from None
+    if commit:
+        db.commit()
+    else:
+        _undo(db, u)
+    return {**counts, "skipped": skipped}
+
+
+def _undo(db: Session, u: User) -> None:
+    db.rollback()
+    db.refresh(u)  # the request still reads the person (journal, cache) after the answer is made
+
+
+def _relink(t, c, p: dict, maps: dict) -> None:
+    """Replace the old id in column `c` of the row `p` by the new one."""
+    name = c.name
+    if name not in p or p[name] is None:
+        return
+    target = EXTRA_REFS.get((t.name, name))
+    for fk in c.foreign_keys:
+        target = fk.column.table.name
+    if t.name in ("amount_rules", "amount_overrides") and name == "target_id":
+        target = TARGET_TABLES.get(p.get("target_type"))
+        if target is None:
+            raise _Dangling
+    if target == "users" or target is None and (t.name, name) not in CATEGORY_COLUMNS:
+        return
+    if target == "categories" or (t.name, name) in CATEGORY_COLUMNS:
+        p[name] = maps["categories"].get(p[name], p[name])  # a built-in category keeps its id
+        return
+    new = maps.get(target, {}).get(p[name])
+    if new is None:
+        if c.nullable:
+            p[name] = None
+            return
+        raise _Dangling
+    p[name] = new
+
+
+def _relink_json(table: str, p: dict, maps: dict) -> None:
+    """Ids that live inside a text or JSON field."""
+    import re
+
+    if table == "daily_needs" and p.get("covered_by"):
+        m = re.fullmatch(r"(ob|pl)_(\d+)", p["covered_by"])
+        new = maps.get("obligations" if m and m[1] == "ob" else "planned_payments", {}).get(int(m[2])) if m else None
+        p["covered_by"] = f"{m[1]}_{new}" if new else None
+    if table == "income_allocations":
+        items = []
+        for it in p.get("items") or []:
+            if isinstance(it, dict) and it.get("type") == "goal":
+                new = maps["goals"].get(int(it["id"])) if str(it.get("id")).isdigit() else None
+                if new is None:
+                    continue
+                it = {**it, "id": str(new)}
+            items.append(it)
+        p["items"] = items

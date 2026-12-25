@@ -922,6 +922,19 @@ export const api = {
     ),
   unlinkTelegram: () => call("/me/telegram", () => ({ ok: true }), { method: "DELETE" }),
   exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
+  /** What a file from `exportMyData` would bring into this (empty) account; changes nothing. */
+  previewMyImport: (file: unknown) =>
+    call<T.DataFileCounts>(
+      "/me/import/preview",
+      () => ({ accounts: 0, transactions: 0, payments: 0, goals: 0, other: 0, skipped: 0 }),
+      body("POST", file),
+    ),
+  importMyData: (file: unknown) =>
+    call<T.DataFileCounts>(
+      "/me/import",
+      () => ({ accounts: 0, transactions: 0, payments: 0, goals: 0, other: 0, skipped: 0 }),
+      body("POST", file),
+    ),
   deleteAllData: () =>
     call(
       "/me",

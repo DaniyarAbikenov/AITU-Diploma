@@ -1046,6 +1046,26 @@ export const ru = {
     text: "Выписки не хранятся после разбора. Хранятся только операции, нужные для расчётов; данные не передаются третьим лицам.",
     export: "Экспорт данных (JSON)",
     wipe: "Удалить все мои данные",
+    /** Loading an export made in another account. Technical screen: figures only. */
+    transfer: {
+      pick: "Загрузить из файла",
+      reading: "Проверяем файл…",
+      loading: "Загружаем…",
+      unreadable: "Файл не читается: нужен JSON, который скачан кнопкой «Экспорт данных».",
+      title: "Проверьте перед загрузкой",
+      doneTitle: "Загружено",
+      accounts: "Счета",
+      transactions: "Операции",
+      payments: "Платежи и доходы",
+      goals: "Цели и мечты",
+      other: "Прочее",
+      skipped: (n: number) => `Не загружено записей без связи: ${n}`,
+      replaces:
+        "Пароль, вход, доступ других людей, Telegram, ключи MCP и чат не переносятся. Загрузка идёт целиком: при ошибке ничего не изменится.",
+      confirm: "Загрузить",
+      cancel: "Отмена",
+      close: "Закрыть",
+    },
     /** Sharing category choices with the shared registry (SoT-016). */
     shareVotes: "Помогать другим с категориями",
     shareVotesText:
