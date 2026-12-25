@@ -124,6 +124,8 @@ def enqueue(db: Session, to: str, template: str, *, lang: str = "ru", params: di
             user_id: int | None = None) -> EmailOutbox:
     """Adds a letter; the caller commits. With the switch off it is stored as skipped and never leaves."""
     to = safe_address(to)
+    if to.endswith(".invalid"):  # the placeholder address of a Telegram Mini App account (services/telegram_webapp.py)
+        raise MailError("У аккаунта нет почты")
     if template not in mail_templates.TEMPLATES:
         raise MailError(f"Нет шаблона {template}")
     row = EmailOutbox(to_email=to, template=template, lang=lang if lang in mail_templates.LANGS else "ru", user_id=user_id,

@@ -12,7 +12,9 @@ from app.core.monitoring import route_of
 log = logging.getLogger("app.guard")
 MAX_BODY = 256 * 1024
 MAX_UPLOAD_BODY = 11 * 1024 * 1024
+MAX_TRANSFER_BODY = 40 * 1024 * 1024  # a whole export of the person (POST /me/import)
 UPLOADS = ("/api/v1/imports", "/api/v1/imports/preview", "/api/v1/admin/scenarios/validate", "/api/v1/admin/scenarios/import")
+TRANSFERS = ("/api/v1/me/import", "/api/v1/me/import/preview")
 HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store", "Cross-Origin-Resource-Policy": "cross-origin",
@@ -52,7 +54,7 @@ class GuardMiddleware:
                     h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
             await send(message)
 
-        limit = MAX_UPLOAD_BODY if path in UPLOADS else MAX_BODY
+        limit = MAX_TRANSFER_BODY if path in TRANSFERS else MAX_UPLOAD_BODY if path in UPLOADS else MAX_BODY
         length = dict(scope["headers"]).get(b"content-length", b"0")
         seen = 0
 
@@ -66,7 +68,7 @@ class GuardMiddleware:
             return message
 
         async def too_large():
-            what = f"Файл больше {limit // (1024 * 1024) - 1} МБ" if path in UPLOADS else "Запрос больше допустимого размера"
+            what = f"Файл больше {limit // (1024 * 1024) - 1} МБ" if path in UPLOADS or path in TRANSFERS else "Запрос больше допустимого размера"
             await problem(413, "Слишком большой запрос", what)(scope, receive, send_guarded)
 
         if not length.isdigit() or int(length) > limit:

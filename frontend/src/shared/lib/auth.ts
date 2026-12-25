@@ -159,6 +159,10 @@ export async function register(
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: false });
 }
+/** The Mini App signs in with a Bearer token it keeps in memory (shared/lib/telegram.ts): the page only takes the answer. */
+export function adoptSession(p: AuthAnswer) {
+  write(toSession(p));
+}
 export const getSession = () => (typeof window === "undefined" ? null : (read() ?? null));
 export const getRole = () => read()?.user.role ?? "user";
 export function updateSession(patch: Omit<Partial<Session>, "user"> & { user?: Partial<User> }) {

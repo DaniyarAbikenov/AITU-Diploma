@@ -111,7 +111,7 @@ def test_impersonation(client):
     account(client, {"h": h})
     for method, path, body in (("POST", "/auth/password", {"current": PASSWORD, "new": "another-pass-77"}),
                                ("DELETE", "/me", None), ("POST", "/me/delete-account", {"password": PASSWORD}),
-                               ("GET", "/me/export", None), ("POST", "/me/consent", None),
+                               ("GET", "/me/export", None), ("POST", "/me/import", {"format": "zapas-export-1", "tables": {}}), ("POST", "/me/consent", None),
                                ("GET", "/auth/sessions", None), ("POST", "/auth/sessions/all", None),
                                ("POST", "/shares", {"accountId": 1, "observerEmail": "x@example.com"}),
                                ("GET", "/admin/users", None)):

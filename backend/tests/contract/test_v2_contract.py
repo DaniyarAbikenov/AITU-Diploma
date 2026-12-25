@@ -21,8 +21,11 @@ IDS = [f"{m.upper()} {p}" for p, m, _ in OPS]
 SCHEMAS = SPEC["components"]["schemas"]
 # not part of v2: auth stays in v1 (ADR-0005); «Откуда это число» is new in v1 and gets its v2 place with the number
 # registry (research/number-cards-design.md)
-STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
-               "GET /me/telegram", "POST /me/telegram/link", "DELETE /me/telegram", "PATCH /me/telegram",  # the Telegram bot: a channel, not data
+STAYS_IN_V1 = {"POST /client-errors",
+               "GET /research-share", "POST /research-share", "DELETE /research-share", "GET /research-share/preview", "GET /research-share/rows",  # consent to share monthly numbers (data-sharing): not data of the model API  # operations, not part of the data API
+               "GET /me/telegram", "POST /me/telegram/link", "DELETE /me/telegram", "PATCH /me/telegram",
+               "POST /auth/telegram", "POST /auth/telegram/register", "POST /auth/telegram/link",  # sign-in of the Mini App (ADR-0014)
+               # the Telegram bot: a channel, not data
                "POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/password",
                "GET /auth/session", "POST /auth/cookie", "POST /auth/back",
                "POST /me/delete-account", "GET /auth/sessions", "POST /auth/sessions/others", "POST /auth/sessions/all",
@@ -54,10 +57,11 @@ STAYS_IN_V1 = {"POST /client-errors",  # operations, not part of the data API
                "POST /loans/{ob_id}/prepay",  # «что если погасить досрочно» in the loan window: v1 only
                "POST /loans/certificate",  # save the debts of a bank's certificate: v1 only
                "POST /plan/compare",  # «Сравнить два варианта», decisions on the forecast (SoT-018): no v2 place yet
+               "GET /money-plan/spend-check",  # «Могу ли я потратить»: a read of the daily limit with one amount, no v2 place yet
                "POST /notifications/read",  # read marks of the notification centre: no v2 place yet
                "GET /assistant/messages", "POST /assistant/messages/{message_id}/actions", "PUT /assistant/nudges",
                "GET /assistant/plan", "POST /assistant/plan/apply",
-               "GET /me/export", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
+               "GET /me/export", "POST /me/import", "POST /me/import/preview", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
                # admin tools: one user, imports, alerts, health, the journal
                "GET /admin/users/{user_id}", "POST /admin/users/{user_id}/password", "POST /admin/users/{user_id}/logout", "POST /admin/users/{user_id}/impersonate", "POST /admin/users/{user_id}/erase", "GET /admin/imports", "GET /admin/alerts", "GET /admin/health", "GET /admin/audit/actions", "GET /admin/audit/export", "GET /admin/errors", "GET /admin/errors/groups", "GET /admin/errors/{error_id}", "POST /admin/errors/prune", "GET /admin/mail", "PUT /admin/mail", "POST /admin/mail/test", "GET /admin/mail/outbox",
                "GET /system/variables", "GET /system/variables/{key}", "GET /system/variables/{key}/versions",

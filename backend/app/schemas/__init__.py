@@ -19,6 +19,8 @@ from app.schemas.assets import AssetIn, AssetKind, AssetOut, AssetPatch, Capital
 from app.schemas.auth import (  # noqa: F401
     AuthOut,
     CsrfOut,
+    DataFileIn,
+    DataFileOut,
     LoginIn,
     PasswordChangeIn,
     PasswordIn,

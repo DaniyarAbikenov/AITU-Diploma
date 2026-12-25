@@ -354,12 +354,12 @@ def test_lists_and_summaries_do_not_mix_users(client, pair):
     _, b, _, _, _ = pair
     for path, methods in app.openapi()["paths"].items():
         if "get" in methods and "{" not in path and not path.removeprefix(API).startswith(ROLE_PREFIXES) and path != f"{API}/me/export":
-            r = client.get(path, headers=b, params={"month": as_of().isoformat()[:7], "city": "Алматы"})
+            r = client.get(path, headers=b, params={"month": as_of().isoformat()[:7], "city": "Алматы", "amount": 100})
             assert r.status_code == 200 and "MARK-a" not in r.text, path
 
 
 def test_only_the_expected_routes_work_without_signing_in(client):
-    open_ = {"POST /api/v1/auth/register", "POST /api/v1/auth/login", "GET /api/v1/rates", "GET /healthz",
+    open_ = {"POST /api/v1/auth/register", "POST /api/v1/auth/login", "POST /api/v1/auth/telegram", "POST /api/v1/auth/telegram/register", "POST /api/v1/auth/telegram/link", "GET /api/v1/rates", "GET /healthz",
              "POST /api/v1/client-errors", "GET /api/v1/features/public"}
     for path, methods in app.openapi()["paths"].items():
         for m in methods:

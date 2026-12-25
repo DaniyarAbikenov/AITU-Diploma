@@ -6,15 +6,15 @@ from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.errors import ApiError
 from app.core.inputs import Month, PathId
+from app.core.money import to_minor
 from app.core.security import current_user
 from app.deps import documented
+from app.insights.snapshot import Snapshot
 from app.models import User
 from app.schemas import InModel, Ok
 from app.schemas.calculated import AllocationRuleOut, IncomeAllocationsOut, MoneyPlanOut, PlanBasisOut, SpendCheckOut
-from app.core.errors import ApiError
-from app.core.money import to_minor
-from app.insights.snapshot import Snapshot
 from app.services import allocations, plan_edit, plan_view, spend_check
 
 router = APIRouter(tags=["planning"])

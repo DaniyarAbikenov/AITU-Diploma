@@ -6,7 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core import logs, passwords
-from app.core.config import RESERVED_EMAILS, demo_account_off, settings
+from app.core.config import CONSENT_VERSION, RESERVED_EMAILS, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.ratelimit import clear, client_ip, hit
@@ -32,6 +32,8 @@ from app.models import AuditLog, AuthSession, User
 from app.schemas import (
     AuthOut,
     CsrfOut,
+    DataFileIn,
+    DataFileOut,
     LoginIn,
     Ok,
     PasswordChangeIn,
@@ -44,7 +46,6 @@ from app.schemas import (
 from app.services import features, profile
 
 router = APIRouter(tags=["auth"])
-CONSENT_VERSION = "2026-12-08-ga"  # version of the consent text shown at sign-up (frontend/src/i18n/legal.ts)
 
 
 @router.post("/auth/register", response_model=AuthOut, status_code=201)
@@ -228,3 +229,20 @@ def export_my_data(u: User = Depends(current_user), db: Session = Depends(get_db
     """Everything stored about the person, as JSON: the profile (without the password hash) and every table that has
     their user_id. Money is in minor units (tiyn), as stored."""
     return JSONResponse(profile.export(db, u), headers={"Content-Disposition": 'attachment; filename="zapas-export.json"'})
+
+
+@router.post("/me/import/preview", response_model=DataFileOut)
+def preview_my_import(body: DataFileIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What a file made by GET /me/export would bring into this account, without changing anything. 409 when the
+    account already has accounts or operations."""
+    hit(db, [(30, ("data-import", str(u.id)))])
+    return profile.load_export(db, u, body.model_dump(), commit=False)
+
+
+@router.post("/me/import", response_model=DataFileOut)
+def import_my_data(body: DataFileIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Loads a file made by GET /me/export into this account, which must have no accounts and no operations. New ids,
+    this account as the owner; the password, the sign-in, sessions, Telegram, MCP tokens and the chat stay as they are.
+    All or nothing."""
+    hit(db, [(10, ("data-import", str(u.id)))])
+    return profile.load_export(db, u, body.model_dump(), commit=True)

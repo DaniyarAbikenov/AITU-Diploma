@@ -128,7 +128,9 @@ export function LiveHome(props: LiveProps) {
       label: t.scoreTitle,
       value: resilience.data ? `${resilience.data.score} / 100` : undefined,
       hint: resilience.data
-        ? t.scoreShortfall(formatPercent(resilience.data.pShortfall))
+        ? resilience.data.pShortfall == null
+          ? t.scoreNoChance(resilience.data.historyDays ?? 0, resilience.data.needDays ?? 90)
+          : t.scoreShortfall(formatPercent(resilience.data.pShortfall))
         : resilience.isFetching
           ? ru.common.loading
           : t.scoreEmpty,

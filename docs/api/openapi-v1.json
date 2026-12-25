@@ -1715,12 +1715,22 @@
       "title": "Model Version",
       "type": "string"
      },
+     "needDays": {
+      "default": 90,
+      "title": "Needdays",
+      "type": "integer"
+     },
      "payments": {
       "items": {
        "$ref": "#/components/schemas/PaymentOut"
       },
       "title": "Payments",
       "type": "array"
+     },
+     "probabilistic": {
+      "default": true,
+      "title": "Probabilistic",
+      "type": "boolean"
      },
      "quality": {
       "anyOf": [
@@ -2343,8 +2353,15 @@
       "type": "array"
      },
      "pShortfall": {
-      "title": "Pshortfall",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfall"
      },
      "runwayMonths": {
       "title": "Runwaymonths",
@@ -2357,7 +2374,6 @@
     },
     "required": [
      "score",
-     "pShortfall",
      "runwayMonths",
      "components"
     ],
@@ -3844,6 +3860,82 @@
      "topCategories"
     ],
     "title": "DashboardSummaryOut",
+    "type": "object"
+   },
+   "DataFileIn": {
+    "description": "A file made by GET /me/export. Not an InModel: the file holds long texts (the photo) and many rows; the service\nchecks the format, the tables and every value (services/profile.load_export), and the body has its own size limit.",
+    "properties": {
+     "exportedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exportedat"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "tables": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Tables",
+      "type": "object"
+     }
+    },
+    "required": [
+     "format",
+     "tables"
+    ],
+    "title": "DataFileIn",
+    "type": "object"
+   },
+   "DataFileOut": {
+    "description": "What a file carries (preview) or carried (load), in rows. `skipped` = rows that pointed at rows not in the file.",
+    "properties": {
+     "accounts": {
+      "title": "Accounts",
+      "type": "integer"
+     },
+     "goals": {
+      "title": "Goals",
+      "type": "integer"
+     },
+     "other": {
+      "title": "Other",
+      "type": "integer"
+     },
+     "payments": {
+      "title": "Payments",
+      "type": "integer"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+     },
+     "transactions": {
+      "title": "Transactions",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "accounts",
+     "transactions",
+     "payments",
+     "goals",
+     "other",
+     "skipped"
+    ],
+    "title": "DataFileOut",
     "type": "object"
    },
    "DecisionIn": {
@@ -7595,6 +7687,20 @@
     "title": "IncomeSourcePatch",
     "type": "object"
    },
+   "InitIn": {
+    "properties": {
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     }
+    },
+    "required": [
+     "initData"
+    ],
+    "title": "InitIn",
+    "type": "object"
+   },
    "InsightOut": {
     "properties": {
      "action": {
@@ -7912,6 +8018,32 @@
      "inId"
     ],
     "title": "LinkIn",
+    "type": "object"
+   },
+   "LinkTgIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 200,
+      "title": "Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "initData",
+     "email",
+     "password"
+    ],
+    "title": "LinkTgIn",
     "type": "object"
    },
    "LiquidAccountOut": {
@@ -12035,8 +12167,15 @@
       "title": "Nextincome"
      },
      "pShortfall": {
-      "title": "Pshortfall",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfall"
      },
      "recovers": {
       "default": true,
@@ -12052,8 +12191,7 @@
     "required": [
      "daily",
      "minBalance",
-     "minDate",
-     "pShortfall"
+     "minDate"
     ],
     "title": "PaceOutcomeOut",
     "type": "object"
@@ -14589,6 +14727,233 @@
     "title": "RegisterIn",
     "type": "object"
    },
+   "RegisterTgIn": {
+    "properties": {
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "initData"
+    ],
+    "title": "RegisterTgIn",
+    "type": "object"
+   },
+   "ResearchForgetOut": {
+    "properties": {
+     "deleted": {
+      "title": "Deleted",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "deleted"
+    ],
+    "title": "ResearchForgetOut",
+    "type": "object"
+   },
+   "ResearchPreviewOut": {
+    "properties": {
+     "row": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResearchRowOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "row"
+    ],
+    "title": "ResearchPreviewOut",
+    "type": "object"
+   },
+   "ResearchRowOut": {
+    "properties": {
+     "banks": {
+      "title": "Banks",
+      "type": "integer"
+     },
+     "err30": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Err30"
+     },
+     "err60": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Err60"
+     },
+     "err90": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Err90"
+     },
+     "historyMonths": {
+      "title": "Historymonths",
+      "type": "integer"
+     },
+     "incomeBand": {
+      "title": "Incomeband",
+      "type": "string"
+     },
+     "month": {
+      "title": "Month",
+      "type": "string"
+     },
+     "shares": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Shares",
+      "type": "object"
+     },
+     "spendPct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spendpct"
+     }
+    },
+    "required": [
+     "month",
+     "incomeBand",
+     "spendPct",
+     "shares",
+     "err30",
+     "err60",
+     "err90",
+     "banks",
+     "historyMonths"
+    ],
+    "title": "ResearchRowOut",
+    "type": "object"
+   },
+   "ResearchRowsOut": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ResearchRowOut"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "ResearchRowsOut",
+    "type": "object"
+   },
+   "ResearchStatusOut": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "consentAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consentat"
+     },
+     "consentVersion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consentversion"
+     },
+     "currentVersion": {
+      "title": "Currentversion",
+      "type": "string"
+     },
+     "lastAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastat"
+     },
+     "months": {
+      "title": "Months",
+      "type": "integer"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "on",
+     "consentAt",
+     "consentVersion",
+     "currentVersion",
+     "available",
+     "months",
+     "lastAt"
+    ],
+    "title": "ResearchStatusOut",
+    "type": "object"
+   },
    "ReserveOut": {
     "description": "The savings reserve: how many days the savings cover the essential expenses of a month with no income.",
     "properties": {
@@ -14749,13 +15114,35 @@
       "title": "Components",
       "type": "array"
      },
+     "historyDays": {
+      "default": 0,
+      "title": "Historydays",
+      "type": "integer"
+     },
      "model_version": {
       "title": "Model Version",
       "type": "string"
      },
+     "needDays": {
+      "default": 90,
+      "title": "Needdays",
+      "type": "integer"
+     },
      "pShortfall": {
-      "title": "Pshortfall",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfall"
+     },
+     "probabilistic": {
+      "default": true,
+      "title": "Probabilistic",
+      "type": "boolean"
      },
      "runwayMonths": {
       "title": "Runwaymonths",
@@ -14770,7 +15157,6 @@
      "as_of",
      "model_version",
      "score",
-     "pShortfall",
      "runwayMonths",
      "components"
     ],
@@ -17691,6 +18077,44 @@
     "title": "TargetIn",
     "type": "object"
    },
+   "TelegramAuthOut": {
+    "properties": {
+     "auth": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AuthOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "firstName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Firstname"
+     },
+     "status": {
+      "enum": [
+       "signed_in",
+       "new"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "TelegramAuthOut",
+    "type": "object"
+   },
    "TelegramLinkOut": {
     "properties": {
      "expiresAt": {
@@ -18744,7 +19168,7 @@
       "type": "string"
      },
      "shareCategoryVotes": {
-      "default": true,
+      "default": false,
       "title": "Sharecategoryvotes",
       "type": "boolean"
      },
@@ -24202,6 +24626,131 @@
     "summary": "End Session",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram": {
+   "post": {
+    "operationId": "telegram_sign_in_api_v1_auth_telegram_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InitIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelegramAuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Sign In",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/link": {
+   "post": {
+    "description": "«У меня уже есть аккаунт»: the password proves it, then this Telegram is connected to that account.",
+    "operationId": "telegram_link_existing_api_v1_auth_telegram_link_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkTgIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Link Existing",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/register": {
+   "post": {
+    "description": "A new person: an account made from the signed Telegram data, after the same consent as on the site.",
+    "operationId": "telegram_register_api_v1_auth_telegram_register_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterTgIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Register",
+    "tags": [
+     "telegram"
     ]
    }
   },
@@ -29781,6 +30330,158 @@
     ]
    }
   },
+  "/api/v1/me/import": {
+   "post": {
+    "description": "Loads a file made by GET /me/export into this account, which must have no accounts and no operations. New ids,\nthis account as the owner; the password, the sign-in, sessions, Telegram, MCP tokens and the chat stay as they are.\nAll or nothing.",
+    "operationId": "import_my_data_api_v1_me_import_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DataFileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataFileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import My Data",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/me/import/preview": {
+   "post": {
+    "description": "What a file made by GET /me/export would bring into this account, without changing anything. 409 when the\naccount already has accounts or operations.",
+    "operationId": "preview_my_import_api_v1_me_import_preview_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DataFileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataFileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview My Import",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/me/telegram": {
    "delete": {
     "operationId": "telegram_unlink_api_v1_me_telegram_delete",
@@ -34090,6 +34791,330 @@
     "summary": "Bank Report",
     "tags": [
      "assets"
+    ]
+   }
+  },
+  "/api/v1/research-share": {
+   "delete": {
+    "description": "Withdraw: the rows are deleted now, the key dropped, sharing is off.",
+    "operationId": "research_withdraw_api_v1_research_share_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchForgetOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Withdraw",
+    "tags": [
+     "research"
+    ]
+   },
+   "get": {
+    "operationId": "research_status_api_v1_research_share_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Status",
+    "tags": [
+     "research"
+    ]
+   },
+   "post": {
+    "operationId": "research_agree_api_v1_research_share_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Agree",
+    "tags": [
+     "research"
+    ]
+   }
+  },
+  "/api/v1/research-share/preview": {
+   "get": {
+    "description": "The newest month on the person's own numbers, before anything is agreed to or stored.",
+    "operationId": "research_preview_api_v1_research_share_preview_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchPreviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Preview",
+    "tags": [
+     "research"
+    ]
+   }
+  },
+  "/api/v1/research-share/rows": {
+   "get": {
+    "description": "Everything that was passed on, as stored.",
+    "operationId": "research_rows_api_v1_research_share_rows_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchRowsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Research Rows",
+    "tags": [
+     "research"
     ]
    }
   },
