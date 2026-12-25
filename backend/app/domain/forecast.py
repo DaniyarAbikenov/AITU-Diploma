@@ -1,7 +1,7 @@
 """Month-end spending forecast and balance forecast on top of the Monte Carlo engine."""
 import calendar
 from dataclasses import dataclass, replace
-from datetime import timedelta
+from datetime import date, timedelta
 
 import numpy as np
 
@@ -32,6 +32,8 @@ class MonthEnd:
     basis: str = "history"
     credit_so_far: float = 0.0  # of spent_so_far: loan and instalment payments, early repayments included
     prev_credit: float = 0.0  # the same in prev_month
+    date_from: str = ""  # the period, ISO days; prev_month is the period of the same length before it
+    date_to: str = ""
 
 
 def _month_expense(ctx: Context, key: str, category: str | None = None, variable: bool = False) -> float:
@@ -41,33 +43,50 @@ def _month_expense(ctx: Context, key: str, category: str | None = None, variable
                and not (variable and t.obligation))
 
 
-def month_end(ctx: Context, user_id: int, n: int) -> MonthEnd:
+def month_end(ctx: Context, user_id: int, n: int, date_from: date | None = None, date_to: date | None = None) -> MonthEnd:
+    """Spending over a period (default: the current month). The part up to today is fact from the operations, the part
+    after it is the forecast; a period wholly in the past is fact only, wholly ahead is forecast only."""
     today = ctx.as_of
-    key = month_key(today)
     dim = calendar.monthrange(today.year, today.month)[1]
-    spent = _month_expense(ctx, key)
-    # obligations and planned expenses still to be paid this month (not yet visible in the statement)
-    remaining_obl = sum(
-        ob.due(key) for ob in ctx.obligations
-        if clamp_day(today.year, today.month, ob.day) > today.day and not (ob.ends_at and key > ob.ends_at)
-    )
-    left = dim - today.day
+    start = date_from or today.replace(day=1)
+    end = date_to or today.replace(day=dim)
+    whole_month = start.day == 1 and end == start.replace(day=calendar.monthrange(start.year, start.month)[1])
+    key = month_key(start)
+    length = (end - start).days + 1
+    spent = _spent_between(ctx, start, min(end, today))
+    first = max(today + timedelta(days=1), start)  # the first day that is still ahead
+    days = [first + timedelta(days=i) for i in range((end - first).days + 1)] if end >= first else []
+    left = len(days)
+    # obligations and planned expenses still to be paid in the period (not yet visible in the statement)
+    remaining_obl = sum(ob.due(k) for d in days for ob in ctx.obligations for k in mc.due_months(ob, d))
     src = _spend_basis(ctx)
     draws = mc.draw_spend(src, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
-    last = today.replace(day=dim)
-    remaining_planned = sum(p.amount for p in ctx.planned if p.on <= last)
-    totals = spent + remaining_obl + remaining_planned + sum(mc.uncovered_on(ctx, today + timedelta(days=i)) for i in range(1, left + 1)) + draws.sum(axis=1)
+    remaining_planned = sum(p.amount for p in ctx.planned if first <= p.on <= end)
+    totals = spent + remaining_obl + remaining_planned + sum(mc.uncovered_on(ctx, d) for d in days) + draws.sum(axis=1)
     rnd = lambda v: float(round(v / 1000.0) * 1000)  # noqa: E731
-    prev_key = month_key(add_months(today.replace(day=1), -1))
-    prev_total = _month_expense(ctx, prev_key)
-    drivers = _drivers(ctx, key, prev_key, today.day, dim)
+    elapsed = max(1, (min(end, today) - start).days + 1) if today >= start else 1
+    if whole_month:
+        prev_start = add_months(start, -1)
+        prev_end = start - timedelta(days=1)
+        prev_key = month_key(prev_start)
+        drivers = _drivers(ctx, key, prev_key, elapsed, length) if start <= today else []
+    else:
+        prev_start, prev_end = start - timedelta(days=length), start - timedelta(days=1)
+        drivers = []
     return MonthEnd(
         month=key, spent_so_far=spent, median=rnd(np.percentile(totals, 50)), low=rnd(np.percentile(totals, 10)),
-        high=rnd(np.percentile(totals, 90)), prev_month=prev_total, pace_per_day=spent / max(today.day, 1),
-        drivers=drivers, naive=spent / max(today.day, 1) * dim,
+        high=rnd(np.percentile(totals, 90)), prev_month=_spent_between(ctx, prev_start, prev_end), pace_per_day=spent / elapsed,
+        drivers=drivers, naive=spent / elapsed * length,
         basis="stated" if src.planned_daily is not None else "history",
-        credit_so_far=_month_expense(ctx, key, "credit"), prev_credit=_month_expense(ctx, prev_key, "credit"),
+        credit_so_far=_spent_between(ctx, start, min(end, today), "credit"),
+        prev_credit=_spent_between(ctx, prev_start, prev_end, "credit"),
+        date_from=start.isoformat(), date_to=end.isoformat(),
     )
+
+
+def _spent_between(ctx: Context, start: date, end: date, category: str | None = None) -> float:
+    """Spending as the overview counts it, over days start..end (a refund lowers it, income is not spending)."""
+    return sum(t.spent for t in ctx.txs if start <= t.on <= end and (category is None or t.category == category))
 
 
 def _spend_basis(ctx: Context) -> Context:

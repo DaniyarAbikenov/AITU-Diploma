@@ -1466,6 +1466,8 @@
    "as_of": "string",
    "basis": "enum(history,stated)?",
    "creditSoFar": "integer | number?",
+   "dateFrom": "string?",
+   "dateTo": "string?",
    "drivers": "[Driver]",
    "high": "integer | number",
    "low": "integer | number",

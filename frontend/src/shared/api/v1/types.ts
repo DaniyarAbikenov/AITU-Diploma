@@ -1566,7 +1566,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Balance */
+        /**
+         * Balance
+         * @description `to` (an end date, 7..180 days ahead) replaces `days`.
+         */
         get: operations["balance_api_v1_forecast_balance_get"];
         put?: never;
         post?: never;
@@ -1583,7 +1586,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Month End */
+        /**
+         * Month End
+         * @description Spending over a period: the current month by default; past days are fact, the days ahead (up to half a year) a forecast.
+         */
         get: operations["month_end_api_v1_forecast_month_end_get"];
         put?: never;
         post?: never;
@@ -7742,6 +7748,16 @@ export interface components {
              * @default 0
              */
             creditSoFar?: number;
+            /**
+             * Datefrom
+             * @default
+             */
+            dateFrom?: string;
+            /**
+             * Dateto
+             * @default
+             */
+            dateTo?: string;
             /** Drivers */
             drivers: components["schemas"]["Driver"][];
             /** High */
@@ -14082,6 +14098,7 @@ export interface operations {
         parameters: {
             query?: {
                 days?: number;
+                to?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -14114,7 +14131,10 @@ export interface operations {
     };
     month_end_api_v1_forecast_month_end_get: {
         parameters: {
-            query?: never;
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
             header?: {
                 authorization?: string | null;
                 "x-view-as"?: string | null;

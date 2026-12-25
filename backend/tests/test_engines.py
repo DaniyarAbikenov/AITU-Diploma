@@ -1,3 +1,4 @@
+import calendar
 from datetime import date, timedelta
 
 import numpy as np
@@ -192,3 +193,24 @@ def test_month_end_drivers_leave_out_linked_payments():
     ctx.txs.append(Tx(AS_OF - timedelta(days=1), -50_000.0, "taxes", True))  # a linked payment: known, not a habit
     me = fc.month_end(ctx, user_id=1, n=100)
     assert "Налоги и взносы" not in [n for n, _ in me.drivers]
+
+
+def test_month_end_default_period_is_the_current_month():
+    ctx = make_ctx()
+    today = ctx.as_of
+    last = today.replace(day=calendar.monthrange(today.year, today.month)[1])
+    default = fc.month_end(ctx, user_id=1, n=300)
+    explicit = fc.month_end(ctx, user_id=1, n=300, date_from=today.replace(day=1), date_to=last)
+    assert (default.median, default.low, default.high, default.spent_so_far) == (explicit.median, explicit.low, explicit.high, explicit.spent_so_far)
+    assert (default.date_from, default.date_to) == (today.replace(day=1).isoformat(), last.isoformat())
+
+
+def test_month_end_custom_period_past_is_fact_and_ahead_is_forecast():
+    ctx = make_ctx()
+    today = ctx.as_of
+    past = fc.month_end(ctx, user_id=1, n=300, date_from=today - timedelta(days=20), date_to=today - timedelta(days=5))
+    assert past.low == past.median == past.high  # nothing ahead: fact only, no band
+    ahead = fc.month_end(ctx, user_id=1, n=300, date_from=today + timedelta(days=1), date_to=today + timedelta(days=30))
+    assert ahead.spent_so_far == 0 and ahead.low <= ahead.median <= ahead.high and ahead.median > 0
+    longer = fc.month_end(ctx, user_id=1, n=300, date_from=today + timedelta(days=1), date_to=today + timedelta(days=90))
+    assert longer.median > ahead.median

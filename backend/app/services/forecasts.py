@@ -35,19 +35,34 @@ def log_run(db: Session, u: User, kind: str, ctx: Context, params: dict, result:
     db.commit()
 
 
-def month_end(db: Session, u: User) -> MonthEndForecastOut:
+def month_end(db: Session, u: User, date_from: date | None = None, date_to: date | None = None) -> MonthEndForecastOut:
     ctx = context_for(db, u)
-    me = fc.month_end(ctx, u.id, settings.mc_paths)
-    log_run(db, u, "month-end", ctx, {"paths": settings.mc_paths}, {"median": me.median, "low": me.low, "high": me.high, "naive": me.naive, "basis": me.basis})
+    if date_from or date_to:
+        start = date_from or ctx.as_of.replace(day=1)
+        end = date_to or ctx.as_of
+        if end < start:
+            raise ApiError(422, "Конец периода раньше начала")
+        if (end - start).days > 366:
+            raise ApiError(422, "Период длиннее года")
+        if (end - ctx.as_of).days > 180:
+            raise ApiError(422, "Конец периода дальше, чем на полгода вперёд")
+        date_from, date_to = start, end
+    me = fc.month_end(ctx, u.id, settings.mc_paths, date_from, date_to)
+    log_run(db, u, "month-end", ctx, {"paths": settings.mc_paths, "from": me.date_from, "to": me.date_to}, {"median": me.median, "low": me.low, "high": me.high, "naive": me.naive, "basis": me.basis})
     return MonthEndForecastOut(
         as_of=ctx.as_of.isoformat(), model_version=MODEL, month=me.month, spentSoFar=round(me.spent_so_far), median=me.median,
         low=me.low, high=me.high, prevMonth=round(me.prev_month), pacePerDay=round(me.pace_per_day),
         drivers=[{"label": n, "delta": d} for n, d in me.drivers], basis=me.basis,
-        creditSoFar=round(me.credit_so_far), prevCredit=round(me.prev_credit))
+        creditSoFar=round(me.credit_so_far), prevCredit=round(me.prev_credit),
+        dateFrom=me.date_from, dateTo=me.date_to)
 
 
-def balance(db: Session, u: User, days: int) -> BalanceForecastOut:
+def balance(db: Session, u: User, days: int, date_to: date | None = None) -> BalanceForecastOut:
     ctx = context_for(db, u)
+    if date_to is not None:
+        days = (date_to - ctx.as_of).days
+        if not 7 <= days <= 180:
+            raise ApiError(422, "Выберите дату от недели до полугода вперёд")
     out = fc.balance_forecast(ctx, u.id, days, settings.mc_paths)
     log_run(db, u, "balance", ctx, {"days": days, "paths": settings.mc_paths},
             {"pShortfall": mc.p_shortfall(out["paths"]), "riskDays": len(out["risk_days"])})
