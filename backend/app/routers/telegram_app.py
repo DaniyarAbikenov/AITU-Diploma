@@ -3,6 +3,7 @@ The session is a Bearer token kept in the page's memory (a cookie does not trave
 from datetime import datetime, timezone
 from typing import Literal
 
+import jwt
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
@@ -14,13 +15,12 @@ from app.core.config import CONSENT_VERSION, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.ratelimit import clear, client_ip, hit
-from app.core.security import DUMMY_HASH, create_token, csrf_for, device_label, verify_password
+from app.core.security import DUMMY_HASH, create_token, csrf_for, verify_password
 from app.models import TelegramLink, TelegramPending, User
 from app.schemas import AuthOut, InModel
-from app.services import profile, telegram_webapp as webapp
+from app.services import profile
+from app.services import telegram_webapp as webapp
 from app.services.telegram_api import configured
-
-import jwt
 
 router = APIRouter(tags=["telegram"])
 

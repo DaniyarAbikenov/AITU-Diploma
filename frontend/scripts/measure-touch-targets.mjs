@@ -47,7 +47,13 @@ const collect = () => {
       const c = el.querySelector("input[type=checkbox],input[type=radio]");
       if (!c) continue;
     }
-    if (el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.closest("label") && visible(el.closest("label"))) continue;
+    if (
+      el.tagName === "INPUT" &&
+      /checkbox|radio/.test(el.type) &&
+      el.closest("label") &&
+      visible(el.closest("label"))
+    )
+      continue;
     // Controls nested in another control are one target (the outer one).
     if (el.parentElement?.closest("button, a[href], summary, [role=button]")) continue;
     const r = el.getBoundingClientRect();
@@ -67,8 +73,14 @@ const collect = () => {
       const right = num(s.right);
       const top = num(s.top);
       const bottom = num(s.bottom);
-      const ew = Number.isFinite(left) && Number.isFinite(right) ? c.width - left - right : parseFloat(s.width);
-      const eh = Number.isFinite(top) && Number.isFinite(bottom) ? c.height - top - bottom : parseFloat(s.height);
+      const ew =
+        Number.isFinite(left) && Number.isFinite(right)
+          ? c.width - left - right
+          : parseFloat(s.width);
+      const eh =
+        Number.isFinite(top) && Number.isFinite(bottom)
+          ? c.height - top - bottom
+          : parseFloat(s.height);
       if (ew > w) w = ew;
       if (eh > h) h = eh;
     }
@@ -76,12 +88,24 @@ const collect = () => {
       el.tagName === "A" &&
       getComputedStyle(el).display === "inline" &&
       !!el.parentElement &&
-      [...el.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
-    const chrome = !!el.closest(".nav-tabbar, .nav-bottombar, nav[aria-label], .nav-phonebar, .nav-sidebar, header");
+      [...el.parentElement.childNodes].some(
+        (n) => n.nodeType === 3 && n.textContent.trim().length > 0,
+      );
+    const chrome = !!el.closest(
+      ".nav-tabbar, .nav-bottombar, nav[aria-label], .nav-phonebar, .nav-sidebar, header",
+    );
     out.push({
       tag: el.tagName.toLowerCase(),
       cls: String(el.className?.baseVal ?? el.className).slice(0, 70),
-      text: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("placeholder") || "").trim().replace(/\s+/g, " ").slice(0, 40),
+      text: (
+        el.getAttribute("aria-label") ||
+        el.textContent ||
+        el.getAttribute("placeholder") ||
+        ""
+      )
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 40),
       w: Math.round(w * 10) / 10,
       h: Math.round(h * 10) / 10,
       inline,
@@ -91,8 +115,15 @@ const collect = () => {
   return out;
 };
 
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+const browser = await chromium.launch(
+  process.env.CHROME ? { executablePath: process.env.CHROME } : {},
+);
+const ctx = await browser.newContext({
+  viewport: { width: 375, height: 812 },
+  hasTouch: true,
+  isMobile: true,
+  deviceScaleFactor: 2,
+});
 const page = await ctx.newPage();
 const report = [];
 // The first-launch tour covers the screen and starts by itself on some views: measured as its own screen only if
@@ -129,7 +160,11 @@ for (const [name, q, steps = [], dismiss] of SCREENS) {
   } else await page.goto(BASE + address);
   await page.waitForTimeout(Number(process.env.WAIT ?? 4000));
   if (!dismiss && (await page.locator(".nv-tour-veil").count())) {
-    await page.getByRole("button", { name: "Пропустить" }).first().click({ timeout: 3000 }).catch(() => {});
+    await page
+      .getByRole("button", { name: "Пропустить" })
+      .first()
+      .click({ timeout: 3000 })
+      .catch(() => {});
     await page.waitForTimeout(800);
   }
   for (const step of steps) {
@@ -142,23 +177,45 @@ for (const [name, q, steps = [], dismiss] of SCREENS) {
   const els = await page.evaluate(collect);
   if (dismiss) {
     const b = page.getByRole("button", { name: dismiss });
-    if (await b.count()) await b.first().click({ timeout: 3000 }).catch(() => {});
+    if (await b.count())
+      await b
+        .first()
+        .click({ timeout: 3000 })
+        .catch(() => {});
     await page.waitForTimeout(800);
   }
   if (process.env.SHOTS && process.env.TAG)
-    await page.screenshot({ path: `${process.env.SHOTS}/${process.env.TAG}-${name.replace(/[^\p{L}\d]+/gu, "_")}.png` });
+    await page.screenshot({
+      path: `${process.env.SHOTS}/${process.env.TAG}-${name.replace(/[^\p{L}\d]+/gu, "_")}.png`,
+    });
   if (steps.length) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
   }
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
   const small = els.filter((e) => Math.min(e.w, e.h) < MIN && !e.inline);
   const inlineSmall = els.filter((e) => Math.min(e.w, e.h) < MIN && e.inline);
-  report.push({ name, total: els.filter((e) => !e.inline).length, small, inlineSmall: inlineSmall.length, overflow });
-  console.log(`${name}: ${small.length} of ${els.filter((e) => !e.inline).length} under ${MIN}px` + (overflow > 0 ? `, horizontal overflow ${overflow}px` : "") + (inlineSmall.length ? `, inline links skipped: ${inlineSmall.length}` : ""));
-  for (const e of small) console.log(`    ${e.w}x${e.h}  ${e.tag}.${e.cls.split(" ")[0]}  «${e.text}»${e.chrome ? "  [chrome]" : ""}`);
+  report.push({
+    name,
+    total: els.filter((e) => !e.inline).length,
+    small,
+    inlineSmall: inlineSmall.length,
+    overflow,
+  });
+  console.log(
+    `${name}: ${small.length} of ${els.filter((e) => !e.inline).length} under ${MIN}px` +
+      (overflow > 0 ? `, horizontal overflow ${overflow}px` : "") +
+      (inlineSmall.length ? `, inline links skipped: ${inlineSmall.length}` : ""),
+  );
+  for (const e of small)
+    console.log(
+      `    ${e.w}x${e.h}  ${e.tag}.${e.cls.split(" ")[0]}  «${e.text}»${e.chrome ? "  [chrome]" : ""}`,
+    );
 }
 const sum = report.reduce((a, r) => [a[0] + r.small.length, a[1] + r.total], [0, 0]);
 console.log(`\nTotal: ${sum[0]} of ${sum[1]} under ${MIN}px (repeated chrome counted per screen)`);
-if (process.env.OUT) (await import("node:fs")).writeFileSync(process.env.OUT, JSON.stringify(report, null, 1));
+if (process.env.OUT)
+  (await import("node:fs")).writeFileSync(process.env.OUT, JSON.stringify(report, null, 1));
 await browser.close();

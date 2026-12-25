@@ -76,7 +76,7 @@ describe("analytics", () => {
   });
 
   it("has the same consent version as the server", () => {
-    expect(readFileSync("../backend/app/routers/auth.py", "utf8")).toContain(
+    expect(readFileSync("../backend/app/core/config.py", "utf8")).toContain(
       `CONSENT_VERSION = "${CONSENT_VERSION}"`,
     );
   });

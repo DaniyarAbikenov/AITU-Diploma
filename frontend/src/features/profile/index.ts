@@ -7,3 +7,4 @@ export { SecurityPanel } from "./SecurityPanel";
 export { StaffLink } from "./SharingPanel";
 export { McpPanel } from "./McpPanel";
 export { TelegramPanel } from "./TelegramPanel";
+export { ResearchSharePanel } from "./ResearchSharePanel";

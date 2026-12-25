@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, queryOptions } from "@tanstack/react-query";
-import { ResearchSharePanel } from "@/features/profile/ResearchSharePanel";
+import { ResearchSharePanel } from "@/features/profile";
 
 const state = vi.hoisted(() => ({
   status: { on: false, available: true, months: 0, consentAt: null, lastAt: null } as Record<

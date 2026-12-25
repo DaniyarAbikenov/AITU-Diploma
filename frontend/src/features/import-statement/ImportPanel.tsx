@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp, Lock, X } from "lucide-react";
 import { api, q } from "@/shared/api/client";
 import type { ImportPreview, ImportReport } from "@/shared/api/types";
-import { ResearchSharePanel } from "@/features/profile/ResearchSharePanel";
+import { ResearchSharePanel } from "@/features/profile";
 import { bankName, ru } from "@/shared/i18n/ru";
 import { track } from "@/shared/lib/analytics";
 import { demoEnabled } from "@/shared/lib/env";
