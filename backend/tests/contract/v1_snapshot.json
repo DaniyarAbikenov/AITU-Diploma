@@ -418,7 +418,9 @@
    "historyRiskDays": "[RiskDay] | null?",
    "macro": "MacroUseOut | null?",
    "model_version": "string",
+   "needDays": "integer?",
    "payments": "[PaymentOut]",
+   "probabilistic": "boolean?",
    "quality": "ForecastQualityOut | null?",
    "riskDays": "[RiskDay]",
    "shortHistory": "boolean?",
@@ -499,7 +501,7 @@
   },
   "BankReportResilienceOut": {
    "components": "[BankReportResilienceComponentOut]",
-   "pShortfall": "number",
+   "pShortfall": "null | number?",
    "runwayMonths": "number",
    "score": "number"
   },
@@ -1563,7 +1565,7 @@
    "minBalance": "integer",
    "minDate": "string",
    "nextIncome": "null | string?",
-   "pShortfall": "number",
+   "pShortfall": "null | number?",
    "recovers": "boolean?",
    "shortfall": "integer?"
   },
@@ -1834,8 +1836,11 @@
   "ResilienceOut": {
    "as_of": "string",
    "components": "[ResilienceComponentOut]",
+   "historyDays": "integer?",
    "model_version": "string",
-   "pShortfall": "number",
+   "needDays": "integer?",
+   "pShortfall": "null | number?",
+   "probabilistic": "boolean?",
    "runwayMonths": "number",
    "score": "integer"
   },

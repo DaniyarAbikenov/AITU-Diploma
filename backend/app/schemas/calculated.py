@@ -377,7 +377,7 @@ class BankReportResilienceComponentOut(BaseModel):
 
 class BankReportResilienceOut(BaseModel):
     score: float
-    pShortfall: float
+    pShortfall: float | None = None  # None under 90 days of history (ADR-0003)
     runwayMonths: float
     components: list[BankReportResilienceComponentOut]
 

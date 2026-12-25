@@ -4728,8 +4728,18 @@ export interface components {
             macro?: components["schemas"]["MacroUseOut"] | null;
             /** Model Version */
             model_version: string;
+            /**
+             * Needdays
+             * @default 90
+             */
+            needDays?: number;
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
+            /**
+             * Probabilistic
+             * @default true
+             */
+            probabilistic?: boolean;
             quality?: components["schemas"]["ForecastQualityOut"] | null;
             /** Riskdays */
             riskDays: components["schemas"]["RiskDay"][];
@@ -4896,7 +4906,7 @@ export interface components {
             /** Components */
             components: components["schemas"]["BankReportResilienceComponentOut"][];
             /** Pshortfall */
-            pShortfall: number;
+            pShortfall?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */
@@ -8014,7 +8024,7 @@ export interface components {
             /** Nextincome */
             nextIncome?: string | null;
             /** Pshortfall */
-            pShortfall: number;
+            pShortfall?: number | null;
             /**
              * Recovers
              * @default true
@@ -8861,10 +8871,25 @@ export interface components {
             as_of: string;
             /** Components */
             components: components["schemas"]["ResilienceComponentOut"][];
+            /**
+             * Historydays
+             * @default 0
+             */
+            historyDays?: number;
             /** Model Version */
             model_version: string;
+            /**
+             * Needdays
+             * @default 90
+             */
+            needDays?: number;
+            /**
+             * Probabilistic
+             * @default true
+             */
+            probabilistic?: boolean;
             /** Pshortfall */
-            pShortfall: number;
+            pShortfall?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */

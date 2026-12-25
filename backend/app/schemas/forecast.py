@@ -89,7 +89,7 @@ class PaceOutcomeOut(BaseModel):
     minDate: str
     nextIncome: str | None = None
     cause: list[PaymentOut] = []  # the largest payments between the last income and that day
-    pShortfall: float
+    pShortfall: float | None = None  # None under 90 days of history (ADR-0003)
 
 
 class SummaryFixesOut(BaseModel):
@@ -137,6 +137,10 @@ class BalanceForecastOut(BaseModel):
     historyDays: int = 0  # days of operations the everyday spending is taken from
     shortHistory: bool = False  # spending from history shorter than 30 days: a rough forecast, bands hold less often
     historyRiskDays: list[RiskDay] | None = None  # risk days at the pace of the last months
+    # ADR-0003: false under needDays of history. Then every percentile of `days` and `history` is the median, there are no
+    # risk days and no chances: only the line and the first day below zero
+    probabilistic: bool = True
+    needDays: int = 90
     summary: PlanSummaryOut | None = None
     macro: MacroUseOut | None = None
 

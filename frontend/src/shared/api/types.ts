@@ -353,6 +353,9 @@ export interface BalanceForecast extends Forecasted {
   /** Days of operations the everyday spending comes from; shortHistory: under 30 of them, a rough forecast. */
   historyDays?: number;
   shortHistory?: boolean;
+  /** ADR-0003: false under `needDays` of history; every percentile is then the median and there are no risk days. */
+  probabilistic?: boolean;
+  needDays?: number;
   /** Risk days at the pace of the last months (when `history` is there). */
   historyRiskDays?: { date: string; reason: string; pBelowZero: number }[] | null;
   summary?: PlanSummary | null;
@@ -367,7 +370,8 @@ export interface PaceOutcome {
   minDate: string;
   nextIncome: string | null;
   cause: { date: string; name: string; amount: number; confirmed?: boolean }[];
-  pShortfall: number;
+  /** null under 90 days of history (ADR-0003). */
+  pShortfall?: number | null;
 }
 /** The summary of the balance forecast; the screen only puts it into words (SoT-018). */
 export interface PlanSummary {
@@ -622,7 +626,7 @@ export interface BankReport {
   currency: "KZT";
   resilience?: {
     score: number;
-    pShortfall: number;
+    pShortfall?: number | null;
     runwayMonths: number;
     components: { name: string; status: Status; value: string }[];
   } | null;

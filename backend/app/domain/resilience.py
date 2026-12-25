@@ -25,7 +25,7 @@ def _fmt_months(x: float) -> str:
 @dataclass
 class Result:
     score: int
-    p_shortfall: float
+    p_shortfall: float | None
     runway_months: float
     dti: float
     components: list[dict]
@@ -42,7 +42,7 @@ def _monthly_income(ctx: Context) -> float:
     return sum(totals) / len(totals) if totals else 0.0
 
 
-def compute(ctx: Context, p_shortfall: float, shocks: Shocks | None = None) -> Result:
+def compute(ctx: Context, p_shortfall: float | None, shocks: Shocks | None = None) -> Result:
     shocks = shocks or Shocks()
     k = shocks.fx / 100  # a foreign currency is worth (1 + k) times more tenge
     income = (_monthly_income(ctx) + ctx.fx_income * k) * (1 - shocks.income_cut / 100)  # foreign income follows the rate
@@ -114,8 +114,12 @@ def compute(ctx: Context, p_shortfall: float, shocks: Shocks | None = None) -> R
                   "action": "Следить за покупками импортной техники" if st != "ok" else "Зависимость от курса небольшая"})
 
     parts = {
-        "shortfall": 1 - _clamp01(p_shortfall), "buffer": _clamp01(runway / 6), "dti": 1 - _clamp01(dti / debt_load.RISK_FROM),
+        "buffer": _clamp01(runway / 6), "dti": 1 - _clamp01(dti / debt_load.RISK_FROM),
         "volatility": vol_score, "income": income_months / 3, "fx": 1 - _clamp01(fx_share / 0.5),
     }
-    score = int(round(100 * sum(WEIGHTS[k] * v for k, v in parts.items())))
+    if p_shortfall is not None:
+        parts["shortfall"] = 1 - _clamp01(p_shortfall)
+    # without a probability (ADR-0003: history under 90 days) the index is the rest of the components, weights rescaled
+    total = sum(WEIGHTS[k] for k in parts)
+    score = int(round(100 * sum(WEIGHTS[k] * v for k, v in parts.items()) / total))
     return Result(score=score, p_shortfall=p_shortfall, runway_months=round(runway, 1), dti=dti, components=comps)
