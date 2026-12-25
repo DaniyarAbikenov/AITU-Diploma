@@ -1,3 +1,4 @@
+import { tap } from "@/shared/lib/haptics";
 import {
   Children,
   isValidElement,
@@ -132,6 +133,7 @@ export function Select({
     setOpen(false);
     trigger.current?.focus();
     if (o.value === selected) return;
+    tap();
     if (value === undefined) setOwn(o.value);
     const target = { value: o.value, name: name ?? "" };
     onChange?.({ target, currentTarget: target });

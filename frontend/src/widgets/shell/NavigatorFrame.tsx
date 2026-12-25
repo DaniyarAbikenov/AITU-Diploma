@@ -1,3 +1,4 @@
+import { tap } from "@/shared/lib/haptics";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, Compass, Database, FlaskConical, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -125,6 +126,7 @@ function PhoneBar({
         aria-current={active ? "page" : undefined}
         onClick={() => {
           setAdding(false);
+          if (!active) tap();
           go(target);
         }}
       >
