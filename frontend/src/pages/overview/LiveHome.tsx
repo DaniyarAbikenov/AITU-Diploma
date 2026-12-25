@@ -27,6 +27,7 @@ import { IncomeSplitPanel } from "@/widgets/money-plan";
 import { StaleReminder } from "@/features/stale-balance";
 import { MonthStoryBanner } from "@/features/month-story";
 import { ReserveCard } from "@/features/reserve";
+import { SpendCheck } from "@/features/spend-check";
 import type { LiveProps } from "@/shared/model/types";
 
 const t = ru.live.home;
@@ -127,7 +128,9 @@ export function LiveHome(props: LiveProps) {
       label: t.scoreTitle,
       value: resilience.data ? `${resilience.data.score} / 100` : undefined,
       hint: resilience.data
-        ? t.scoreShortfall(formatPercent(resilience.data.pShortfall))
+        ? resilience.data.pShortfall == null
+          ? t.scoreNoChance(resilience.data.historyDays ?? 0, resilience.data.needDays ?? 90)
+          : t.scoreShortfall(formatPercent(resilience.data.pShortfall))
         : resilience.isFetching
           ? ru.common.loading
           : t.scoreEmpty,
@@ -193,6 +196,7 @@ export function LiveHome(props: LiveProps) {
       hero={<LiveHero {...props} fixed={fixed} />}
       attention={
         <>
+          {snap.usable.length > 0 && <SpendCheck />}
           {features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}
           {!fixed && (
             <StaleReminder

@@ -170,3 +170,26 @@ def drop_progress(engine: Engine) -> list[str]:
             conn.execute(text("ALTER TABLE users DROP COLUMN companion_hidden"))
             done.append("users.companion_hidden")
     return done
+
+
+def switch_off_category_votes(db) -> int:
+    """Sharing category choices became opt-in (2026-12-25): once, everybody who had it on by default is switched off and
+    their votes leave the shared registry. A mark in the system variables keeps later starts from repeating it, so a
+    person who switches it on again stays on. Returns the users switched off."""
+    from sqlalchemy import select
+
+    from app.models import User
+    from app.services import merchant_hints, sysvars
+
+    key = "migration.category_votes_off"
+    if sysvars.get(db, key) is not None:
+        return 0
+    users = db.scalars(select(User).where(User.share_category_votes.is_(True))).all()
+    for u in users:
+        u.share_category_votes = False
+        merchant_hints.forget(db, u)
+    sysvars.put(db, key, True, None, title_ru="Подсказки категорий выключены у всех (стали по согласию)")
+    db.commit()
+    if users:
+        log.info("Switched off category sharing for %d users", len(users))
+    return len(users)

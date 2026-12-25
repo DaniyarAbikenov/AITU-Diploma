@@ -27,6 +27,7 @@
   "DELETE /planned-payments/{pid}": "200 Ok",
   "DELETE /prices": "200 PricesOut",
   "DELETE /push/subscriptions": "200 Ok",
+  "DELETE /research-share": "200 ResearchForgetOut",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
   "DELETE /savings-start/groups/{group_id}": "200 Ok",
@@ -98,6 +99,7 @@
   "GET /me/telegram": "200 TelegramStatusOut",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 MoneyPlanOut",
+  "GET /money-plan/spend-check": "200 SpendCheckOut",
   "GET /notifications": "200 NotificationsOut",
   "GET /obligations": "200 [ObligationOut]",
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
@@ -114,6 +116,9 @@
   "GET /radar": "200 any",
   "GET /rates": "200 RatesOut",
   "GET /report/bank": "200 BankReportOut",
+  "GET /research-share": "200 ResearchStatusOut",
+  "GET /research-share/preview": "200 ResearchPreviewOut",
+  "GET /research-share/rows": "200 ResearchRowsOut",
   "GET /resilience": "200 ResilienceOut",
   "GET /resilience/history": "200 [ResilienceHistoryPoint]",
   "GET /rules/variables": "200 [RuleVariableOut]",
@@ -182,6 +187,9 @@
   "POST /auth/register": "201 AuthOut",
   "POST /auth/sessions/all": "200 Ok",
   "POST /auth/sessions/others": "200 Ok",
+  "POST /auth/telegram": "200 TelegramAuthOut",
+  "POST /auth/telegram/link": "200 AuthOut",
+  "POST /auth/telegram/register": "201 AuthOut",
   "POST /categories": "201 CategoryOut",
   "POST /categories/{category}/not-this": "200 Ok",
   "POST /challenge": "200 ChallengeOut",
@@ -204,6 +212,8 @@
   "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
+  "POST /me/import": "200 DataFileOut",
+  "POST /me/import/preview": "200 DataFileOut",
   "POST /me/telegram/link": "200 TelegramLinkOut",
   "POST /notifications/read": "200 NotificationsOut",
   "POST /obligations": "201 ObligationOut",
@@ -219,6 +229,7 @@
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /push/subscriptions": "200 Ok",
   "POST /refresh": "200 Ok",
+  "POST /research-share": "201 ResearchStatusOut",
   "POST /rules/preview": "200 RulePreviewOut",
   "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /savings-start/done": "200 XpOut",
@@ -415,7 +426,9 @@
    "historyRiskDays": "[RiskDay] | null?",
    "macro": "MacroUseOut | null?",
    "model_version": "string",
+   "needDays": "integer?",
    "payments": "[PaymentOut]",
+   "probabilistic": "boolean?",
    "quality": "ForecastQualityOut | null?",
    "riskDays": "[RiskDay]",
    "shortHistory": "boolean?",
@@ -496,7 +509,7 @@
   },
   "BankReportResilienceOut": {
    "components": "[BankReportResilienceComponentOut]",
-   "pShortfall": "number",
+   "pShortfall": "null | number?",
    "runwayMonths": "number",
    "score": "number"
   },
@@ -668,6 +681,14 @@
    "prevExpense": "integer | number",
    "prevIncome": "integer | number?",
    "topCategories": "[TopCategory]"
+  },
+  "DataFileOut": {
+   "accounts": "integer",
+   "goals": "integer",
+   "other": "integer",
+   "payments": "integer",
+   "skipped": "integer",
+   "transactions": "integer"
   },
   "Delta": {
    "base": "string",
@@ -1552,7 +1573,7 @@
    "minBalance": "integer",
    "minDate": "string",
    "nextIncome": "null | string?",
-   "pShortfall": "number",
+   "pShortfall": "null | number?",
    "recovers": "boolean?",
    "shortfall": "integer?"
   },
@@ -1799,6 +1820,35 @@
    "url": "string",
    "value": "string"
   },
+  "ResearchForgetOut": {
+   "deleted": "integer"
+  },
+  "ResearchPreviewOut": {
+   "row": "ResearchRowOut | null"
+  },
+  "ResearchRowOut": {
+   "banks": "integer",
+   "err30": "null | number",
+   "err60": "null | number",
+   "err90": "null | number",
+   "historyMonths": "integer",
+   "incomeBand": "string",
+   "month": "string",
+   "shares": "map<integer>",
+   "spendPct": "integer | null"
+  },
+  "ResearchRowsOut": {
+   "rows": "[ResearchRowOut]"
+  },
+  "ResearchStatusOut": {
+   "available": "boolean",
+   "consentAt": "null | string",
+   "consentVersion": "null | string",
+   "currentVersion": "string",
+   "lastAt": "null | string",
+   "months": "integer",
+   "on": "boolean"
+  },
   "ReserveOut": {
    "days": "null | number",
    "earmarked": "null | number?",
@@ -1823,8 +1873,11 @@
   "ResilienceOut": {
    "as_of": "string",
    "components": "[ResilienceComponentOut]",
+   "historyDays": "integer?",
    "model_version": "string",
-   "pShortfall": "number",
+   "needDays": "integer?",
+   "pShortfall": "null | number?",
+   "probabilistic": "boolean?",
    "runwayMonths": "number",
    "score": "integer"
   },
@@ -2025,6 +2078,21 @@
    "title": "string",
    "why": "object"
   },
+  "SpendCheckOut": {
+   "amount": "number",
+   "asOf": "string",
+   "days": "integer",
+   "deficitAfter": "number",
+   "deficitBefore": "number",
+   "deficitDate": "null | string",
+   "limitAfter": "number",
+   "limitBefore": "number",
+   "maxToday": "number",
+   "mode": "enum(needs,normal,survival)",
+   "modeAfter": "enum(needs,normal,survival)",
+   "until": "string",
+   "verdict": "enum(no,yes)"
+  },
   "SpendLimitOut": {
    "id": "number",
    "limit": "number",
@@ -2179,6 +2247,11 @@
    "dailyCap": "integer | null?",
    "paymentsExceed": "boolean?",
    "setAside": "integer?"
+  },
+  "TelegramAuthOut": {
+   "auth": "AuthOut | null?",
+   "firstName": "null | string?",
+   "status": "enum(new,signed_in)"
   },
   "TelegramLinkOut": {
    "expiresAt": "string",

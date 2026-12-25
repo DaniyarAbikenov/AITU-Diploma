@@ -49,7 +49,7 @@ IMPERSONATION_TTL = timedelta(minutes=30)
 SEEN_EVERY = timedelta(minutes=5)
 
 # what an administrator working in someone's account cannot do: sign-in, consent, giving access, taking all the data
-IMPERSONATION_NEVER = ("/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/me/delete-account", "/api/v1/me/export",
+IMPERSONATION_NEVER = ("/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/me/delete-account", "/api/v1/me/export", "/api/v1/me/import",
                        "/api/v1/me/consent", "/api/v1/admin", "/api/v1/who-is-boss", "/api/v1/push")
 
 

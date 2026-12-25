@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isMiniApp } from "@/shared/lib/telegram";
 import { Download, Share } from "lucide-react";
 import {
   Dialog,
@@ -103,8 +104,9 @@ export function InstallNudge() {
 /** Counts the visit of a signed-in person and lets the notice appear while `allowed` holds. */
 export function useInstallNudgeAllowed(allowed: boolean) {
   useEffect(() => {
-    if (allowed) countVisit();
-    allowInstallNudge(allowed);
+    const ok = allowed && !isMiniApp(); // Telegram is already the app: there is nothing to install
+    if (ok) countVisit();
+    allowInstallNudge(ok);
     return () => allowInstallNudge(false);
   }, [allowed]);
 }

@@ -18,12 +18,13 @@ import { useOpenDay } from "@/entities/day";
 import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
 import { Compare } from "@/features/compare";
+import { ConfirmIncomeHint } from "@/features/income";
 import type { LiveProps } from "@/shared/model/types";
 
 const t = ru.live.forecast;
 const pill = (s: string) => (s === "ok" ? "ok" : s === "warn" ? "warn" : "off");
 /** Forecast and decisions: the summary in words, the balance fan with the day it goes below zero, risk days, and «Сравнить два варианта». */
-export function LiveForecast({ snap, go, today, incomes }: LiveProps) {
+export function LiveForecast({ snap, go, today, incomes, notify }: LiveProps) {
   const ready = snap.usable.length > 0;
   const comparing = useFeature("compare");
   if (!ready)
@@ -39,14 +40,14 @@ export function LiveForecast({ snap, go, today, incomes }: LiveProps) {
     );
   return (
     <>
-      <Balance />
+      <Balance incomes={incomes} today={today} notify={notify} />
       {comparing && <Compare today={today} incomes={incomes} />}
       <Resilience />
     </>
   );
 }
 
-function Balance() {
+function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today" | "notify">) {
   const [days, setDays] = useState(90);
   const openDay = useOpenDay();
   const fc = useQuery(q.balance(days));
@@ -88,8 +89,12 @@ function Balance() {
           <Missing>{t.empty}</Missing>
         ) : (
           <>
+            <ConfirmIncomeHint incomes={incomes} asOf={today} notify={notify} />
             {d.summary && <Summary s={d.summary} />}
             {futures && <Futures o={futures} />}
+            {d.probabilistic === false && (
+              <p className="nav-small">{t.needHistory(d.historyDays ?? 0, d.needDays ?? 90)}</p>
+            )}
             {d.shortHistory && (
               <p className="nav-small">
                 <span className="nav-pill warn">{t.shortHistoryPill}</span>{" "}
@@ -241,10 +246,12 @@ function Resilience() {
               <span>{t.score}</span>
               <strong>{d.score} / 100</strong>
             </div>
-            <div>
-              <span>{t.pShortfall}</span>
-              <strong>{formatPercent(d.pShortfall)}</strong>
-            </div>
+            {d.pShortfall != null && (
+              <div>
+                <span>{t.pShortfall}</span>
+                <strong>{formatPercent(d.pShortfall)}</strong>
+              </div>
+            )}
           </div>
           <details>
             <summary>{t.parts}</summary>

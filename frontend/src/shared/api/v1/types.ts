@@ -1123,6 +1123,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Telegram Sign In */
+        post: operations["telegram_sign_in_api_v1_auth_telegram_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telegram Link Existing
+         * @description «У меня уже есть аккаунт»: the password proves it, then this Telegram is connected to that account.
+         */
+        post: operations["telegram_link_existing_api_v1_auth_telegram_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telegram Register
+         * @description A new person: an account made from the signed Telegram data, after the same consent as on the site.
+         */
+        post: operations["telegram_register_api_v1_auth_telegram_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capital": {
         parameters: {
             query?: never;
@@ -2239,6 +2296,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import My Data
+         * @description Loads a file made by GET /me/export into this account, which must have no accounts and no operations. New ids,
+         *     this account as the owner; the password, the sign-in, sessions, Telegram, MCP tokens and the chat stay as they are.
+         *     All or nothing.
+         */
+        post: operations["import_my_data_api_v1_me_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview My Import
+         * @description What a file made by GET /me/export would bring into this account, without changing anything. 409 when the
+         *     account already has accounts or operations.
+         */
+        post: operations["preview_my_import_api_v1_me_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/telegram": {
         parameters: {
             query?: never;
@@ -2341,6 +2441,26 @@ export interface paths {
         };
         /** Money Plan */
         get: operations["money_plan_api_v1_money_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money-plan/spend-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spend Check
+         * @description «Могу ли я потратить»: the amount today against the daily limit. Reads only, changes nothing.
+         */
+        get: operations["spend_check__api_v1_money_plan_spend_check_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3069,6 +3189,68 @@ export interface paths {
          *     included. Every number states the date it stands on and the model that estimated the resilience.
          */
         get: operations["bank_report_api_v1_report_bank_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Research Status */
+        get: operations["research_status_api_v1_research_share_get"];
+        put?: never;
+        /** Research Agree */
+        post: operations["research_agree_api_v1_research_share_post"];
+        /**
+         * Research Withdraw
+         * @description Withdraw: the rows are deleted now, the key dropped, sharing is off.
+         */
+        delete: operations["research_withdraw_api_v1_research_share_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-share/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Research Preview
+         * @description The newest month on the person's own numbers, before anything is agreed to or stored.
+         */
+        get: operations["research_preview_api_v1_research_share_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-share/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Research Rows
+         * @description Everything that was passed on, as stored.
+         */
+        get: operations["research_rows_api_v1_research_share_rows_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4665,8 +4847,18 @@ export interface components {
             macro?: components["schemas"]["MacroUseOut"] | null;
             /** Model Version */
             model_version: string;
+            /**
+             * Needdays
+             * @default 90
+             */
+            needDays?: number;
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
+            /**
+             * Probabilistic
+             * @default true
+             */
+            probabilistic?: boolean;
             quality?: components["schemas"]["ForecastQualityOut"] | null;
             /** Riskdays */
             riskDays: components["schemas"]["RiskDay"][];
@@ -4833,7 +5025,7 @@ export interface components {
             /** Components */
             components: components["schemas"]["BankReportResilienceComponentOut"][];
             /** Pshortfall */
-            pShortfall: number;
+            pShortfall?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */
@@ -5336,6 +5528,41 @@ export interface components {
             prevIncome?: number;
             /** Topcategories */
             topCategories: components["schemas"]["TopCategory"][];
+        };
+        /**
+         * DataFileIn
+         * @description A file made by GET /me/export. Not an InModel: the file holds long texts (the photo) and many rows; the service
+         *     checks the format, the tables and every value (services/profile.load_export), and the body has its own size limit.
+         */
+        DataFileIn: {
+            /** Exportedat */
+            exportedAt?: string | null;
+            /** Format */
+            format: string;
+            /** Tables */
+            tables: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+        };
+        /**
+         * DataFileOut
+         * @description What a file carries (preview) or carried (load), in rows. `skipped` = rows that pointed at rows not in the file.
+         */
+        DataFileOut: {
+            /** Accounts */
+            accounts: number;
+            /** Goals */
+            goals: number;
+            /** Other */
+            other: number;
+            /** Payments */
+            payments: number;
+            /** Skipped */
+            skipped: number;
+            /** Transactions */
+            transactions: number;
         };
         /** DecisionIn */
         DecisionIn: {
@@ -6503,6 +6730,11 @@ export interface components {
             /** Startsat */
             startsAt?: string | null;
         };
+        /** InitIn */
+        InitIn: {
+            /** Initdata */
+            initData: string;
+        };
         /** InsightOut */
         InsightOut: {
             /** Action */
@@ -6622,6 +6854,15 @@ export interface components {
             inId: string;
             /** Outid */
             outId: string;
+        };
+        /** LinkTgIn */
+        LinkTgIn: {
+            /** Email */
+            email: string;
+            /** Initdata */
+            initData: string;
+            /** Password */
+            password: string;
         };
         /**
          * LiquidAccountOut
@@ -7916,7 +8157,7 @@ export interface components {
             /** Nextincome */
             nextIncome?: string | null;
             /** Pshortfall */
-            pShortfall: number;
+            pShortfall?: number | null;
             /**
              * Recovers
              * @default true
@@ -8706,6 +8947,72 @@ export interface components {
              */
             role?: "user";
         };
+        /** RegisterTgIn */
+        RegisterTgIn: {
+            /**
+             * Consent
+             * @default false
+             */
+            consent?: boolean;
+            /** Initdata */
+            initData: string;
+            /** Name */
+            name?: string | null;
+        };
+        /** ResearchForgetOut */
+        ResearchForgetOut: {
+            /** Deleted */
+            deleted: number;
+        };
+        /** ResearchPreviewOut */
+        ResearchPreviewOut: {
+            row: components["schemas"]["ResearchRowOut"] | null;
+        };
+        /** ResearchRowOut */
+        ResearchRowOut: {
+            /** Banks */
+            banks: number;
+            /** Err30 */
+            err30: number | null;
+            /** Err60 */
+            err60: number | null;
+            /** Err90 */
+            err90: number | null;
+            /** Historymonths */
+            historyMonths: number;
+            /** Incomeband */
+            incomeBand: string;
+            /** Month */
+            month: string;
+            /** Shares */
+            shares: {
+                [key: string]: number;
+            };
+            /** Spendpct */
+            spendPct: number | null;
+        };
+        /** ResearchRowsOut */
+        ResearchRowsOut: {
+            /** Rows */
+            rows: components["schemas"]["ResearchRowOut"][];
+        };
+        /** ResearchStatusOut */
+        ResearchStatusOut: {
+            /** Available */
+            available: boolean;
+            /** Consentat */
+            consentAt: string | null;
+            /** Consentversion */
+            consentVersion: string | null;
+            /** Currentversion */
+            currentVersion: string;
+            /** Lastat */
+            lastAt: string | null;
+            /** Months */
+            months: number;
+            /** On */
+            on: boolean;
+        };
         /**
          * ReserveOut
          * @description The savings reserve: how many days the savings cover the essential expenses of a month with no income.
@@ -8763,10 +9070,25 @@ export interface components {
             as_of: string;
             /** Components */
             components: components["schemas"]["ResilienceComponentOut"][];
+            /**
+             * Historydays
+             * @default 0
+             */
+            historyDays?: number;
             /** Model Version */
             model_version: string;
+            /**
+             * Needdays
+             * @default 90
+             */
+            needDays?: number;
+            /**
+             * Probabilistic
+             * @default true
+             */
+            probabilistic?: boolean;
             /** Pshortfall */
-            pShortfall: number;
+            pShortfall?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */
@@ -9299,6 +9621,54 @@ export interface components {
             };
         };
         /**
+         * SpendCheckOut
+         * @description «Могу ли я потратить»: one purchase today against the limit. The server decides; the screen only words it.
+         */
+        SpendCheckOut: {
+            /** Amount */
+            amount: number;
+            /** Asof */
+            asOf: string;
+            /** Days */
+            days: number;
+            /** Deficitafter */
+            deficitAfter: number;
+            /** Deficitbefore */
+            deficitBefore: number;
+            /**
+             * Deficitdate
+             * @description The first day the money runs out with the purchase; null when it lasts.
+             */
+            deficitDate: string | null;
+            /** Limitafter */
+            limitAfter: number;
+            /** Limitbefore */
+            limitBefore: number;
+            /**
+             * Maxtoday
+             * @description The most that can be spent today without a shortage (0 when there is one already).
+             */
+            maxToday: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "normal" | "needs" | "survival";
+            /**
+             * Modeafter
+             * @enum {string}
+             */
+            modeAfter: "normal" | "needs" | "survival";
+            /** Until */
+            until: string;
+            /**
+             * Verdict
+             * @description "no" when the purchase makes a shortage, makes it larger, or makes the mode worse.
+             * @enum {string}
+             */
+            verdict: "yes" | "no";
+        };
+        /**
          * SpendLimitOut
          * @description «С чего начать экономить» (GET /savings-start); sums are in tenge.
          */
@@ -9745,6 +10115,17 @@ export interface components {
             /** Ref */
             ref: string;
         };
+        /** TelegramAuthOut */
+        TelegramAuthOut: {
+            auth?: components["schemas"]["AuthOut"] | null;
+            /** Firstname */
+            firstName?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "signed_in" | "new";
+        };
         /** TelegramLinkOut */
         TelegramLinkOut: {
             /** Expiresat */
@@ -10126,7 +10507,7 @@ export interface components {
             role?: string;
             /**
              * Sharecategoryvotes
-             * @default true
+             * @default false
              */
             shareCategoryVotes?: boolean;
             /**
@@ -12661,6 +13042,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_sign_in_api_v1_auth_telegram_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramAuthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_link_existing_api_v1_auth_telegram_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkTgIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_register_api_v1_auth_telegram_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterTgIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOut"];
                 };
             };
             /** @description Validation Error */
@@ -15219,6 +15699,78 @@ export interface operations {
             };
         };
     };
+    import_my_data_api_v1_me_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataFileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_my_import_api_v1_me_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataFileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     telegram_status_api_v1_me_telegram_get: {
         parameters: {
             query?: never;
@@ -15472,6 +16024,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spend_check__api_v1_money_plan_spend_check_get: {
+        parameters: {
+            query: {
+                amount: number;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendCheckOut"];
                 };
             };
             /** @description Validation Error */
@@ -17109,6 +17695,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_status_api_v1_research_share_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_agree_api_v1_research_share_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_withdraw_api_v1_research_share_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchForgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_preview_api_v1_research_share_preview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_rows_api_v1_research_share_rows_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchRowsOut"];
                 };
             };
             /** @description Validation Error */

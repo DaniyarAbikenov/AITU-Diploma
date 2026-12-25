@@ -1,18 +1,21 @@
 """Overview plan, everyday needs and the user's rules for splitting a payout. Nothing here moves money."""
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.errors import ApiError
 from app.core.inputs import Month, PathId
+from app.core.money import to_minor
 from app.core.security import current_user
 from app.deps import documented
+from app.insights.snapshot import Snapshot
 from app.models import User
 from app.schemas import InModel, Ok
-from app.schemas.calculated import AllocationRuleOut, IncomeAllocationsOut, MoneyPlanOut, PlanBasisOut
-from app.services import allocations, plan_edit, plan_view
+from app.schemas.calculated import AllocationRuleOut, IncomeAllocationsOut, MoneyPlanOut, PlanBasisOut, SpendCheckOut
+from app.services import allocations, plan_edit, plan_view, spend_check
 
 router = APIRouter(tags=["planning"])
 
@@ -38,6 +41,15 @@ class AllocationRuleIn(InModel):
 @router.get("/money-plan", responses=documented(MoneyPlanOut))
 def money_plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return plan_view.money_plan(db, u)
+
+
+@router.get("/money-plan/spend-check", responses=documented(SpendCheckOut))
+def spend_check_(amount: float = Query(gt=0, le=1e9), u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """«Могу ли я потратить»: the amount today against the daily limit. Reads only, changes nothing."""
+    out = spend_check.check(Snapshot(db, u), to_minor(amount))
+    if out is None:
+        raise ApiError(409, "Лимит не считается: нет текущего счёта с известным остатком.", code="no_limit")
+    return out
 
 
 class WindfallIn(InModel):

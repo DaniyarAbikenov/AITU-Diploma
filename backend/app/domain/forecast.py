@@ -98,6 +98,26 @@ def _drivers(ctx: Context, key: str, prev_key: str, day: int, dim: int) -> list[
 # the 30-day sum is 34-39% and the 80% band holds the truth about half the time (evaluation/results/README.md, task 9).
 SHORT_HISTORY_DAYS = 30
 
+# ADR-0003: the chance of a shortfall and the spread of futures (P10..P90) open after this many days of history. The
+# threshold does not prove quality (ADR-0008), it only keeps a number from being shown on a few weeks of operations.
+PROBABILITY_MIN_DAYS = 90
+
+
+def history_days(ctx: Context) -> int:
+    """Days of operations the everyday spending is read from (as in the balance forecast's `historyDays`)."""
+    return spend_models.series(ctx.txs, ctx.as_of).n
+
+
+def enough_history(ctx: Context) -> bool:
+    return history_days(ctx) >= PROBABILITY_MIN_DAYS
+
+
+def flatten(points: list[dict] | None) -> list[dict] | None:
+    """A line without a spread: every percentile is the median."""
+    if points is None:
+        return None
+    return [{"date": p["date"], **{k: p["p50"] for k in ("p10", "p25", "p50", "p75", "p90")}} for p in points]
+
 
 def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
     paths = mc.simulate(ctx, days, n, seed_for(user_id, ctx))

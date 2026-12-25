@@ -1,0 +1,70 @@
+/* Touch targets: on a phone (or any touch screen) everything pressed is at least 44x44 px (WCAG 2.5.5, Apple HIG).
+   One place for the rule, so a new control does not need its own fix:
+   - real buttons and fields get min-height / min-width 44px;
+   - text actions that stand in a line (a date in a sentence, «Ещё», a number with «Откуда это число») keep their
+     look: the box stays, the hit area grows through an invisible ::after;
+   - the measuring script is scripts/measure-touch-targets.mjs. */
+@media (max-width: 650px), (pointer: coarse) {
+  .navigator .nav-rate-chip,
+  .navigator .nav-mode-switch button,
+  .navigator .nv-switch button,
+  .navigator .nav-modebar .nv-fresh,
+  .navigator .nav-subnav button,
+  .navigator .nv-chip,
+  .navigator button.nav-pill,
+  .navigator .nav-toast-button,
+  .navigator main summary,
+  .navigator .nv-indicator details summary,
+  [role="dialog"] summary,
+  .navigator main .nav-text-button,
+  .date-input .date-input-toggle,
+  .nav-toast-close {
+    min-height: 44px;
+  }
+  .navigator .nav-mode-switch button,
+  .navigator .nv-switch button,
+  .navigator .nav-bell,
+  .date-input .date-input-toggle,
+  .nav-toast-close,
+  [data-dialog-close] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .navigator .nav-bell {
+    width: 44px;
+    height: 44px;
+  }
+  [data-dialog-close] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    top: 4px;
+    right: 4px;
+  }
+
+  /* text actions inside a line */
+  .navigator .nv-day:not(.nv-date),
+  .navigator .nav-text-button,
+  .navigator .num-ref,
+  .nv-day-dialog .nav-text-button {
+    position: relative;
+  }
+  .navigator .nv-day:not(.nv-date)::after,
+  .navigator .nav-text-button::after,
+  .navigator .num-ref::after,
+  .nv-day-dialog .nav-text-button::after {
+    content: "";
+    position: absolute;
+    inset: -14px -6px;
+  }
+
+  /* a date tile in a list: the column is narrower than a finger, the hit area grows sideways */
+  .navigator :not(.nav-calendar) > .nv-day.nv-date {
+    position: relative;
+  }
+  .navigator :not(.nav-calendar) > .nv-day.nv-date::after {
+    content: "";
+    position: absolute;
+    inset: 0 -4px;
+  }
+}

@@ -12,7 +12,7 @@ from app.services import assistant_tools as tools
 API = "/api/v1"
 KEYS = {"known", "mode", "until", "liquid", "runwayDays", "deficit", "limitDaily", "committed", "horizonDays",
         "chancePercent", "minBalance", "minDate", "firstNegative", "since", "total", "top", "category", "amount",
-        "savings", "days", "essentialMonth", "targetDays", "missingToTarget", "usualPerWeek", "suggestedPerWeek"}
+        "savings", "days", "historyDays", "needDays", "essentialMonth", "targetDays", "missingToTarget", "usualPerWeek", "suggestedPerWeek"}
 
 
 def ok(r, code=200):

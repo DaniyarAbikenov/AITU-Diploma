@@ -30,7 +30,7 @@ from app.schemas import (
     StatementLinkIn,
     StatementLinkOut,
 )
-from app.services import account_edit, debt_certificate, imports, statements
+from app.services import account_edit, debt_certificate, imports, research_share, statements
 from app.services.statements import report
 
 router = APIRouter(tags=["data"])
@@ -156,6 +156,11 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
             raise ApiError(404, str(e)) from None
         logs.event("import_done", bank=batch.bank, count=batch.parsed, skipped=batch.skipped, duplicates=batch.duplicates,
                    review=batch.needs_review, duration_ms=round((time.perf_counter() - began) * 1000))
+        try:
+            research_share.sync(db, u)  # only for a person who agreed: the months that are complete now
+        except Exception:  # sharing must never break an import
+            db.rollback()
+            logs.event("research_sync_failed")
         return report(batch, parsed.warnings, db, parsed.notes)
     if not demo_allowed():  # the JSON form generates made-up operations: never in production
         raise ApiError(404, "Не найдено")

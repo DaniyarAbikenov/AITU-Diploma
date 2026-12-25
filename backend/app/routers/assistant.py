@@ -41,6 +41,9 @@ def _limit(db: Session, u: User) -> str:
 
 def _gap(db: Session, u: User) -> str:
     ctx = context_for(db, u)
+    if not fc.enough_history(ctx):  # ADR-0003
+        return (f"Прогноз с вероятностями открывается после {fc.PROBABILITY_MIN_DAYS} дней истории, сейчас их "
+                f"{fc.history_days(ctx)}. Загрузите выписки за больший период.")
     paths = mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx))
     m = decisions.metrics(ctx, paths)
     chance = f"Шанс хоть раз уйти в минус за 90 дней {round(m['pShortfall'] * 100)}%."

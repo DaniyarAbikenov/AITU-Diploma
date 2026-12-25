@@ -136,6 +136,33 @@ jobs:
         if: always() && hashFiles('.env') != ''
         run: docker compose down -v
 
+  load:
+    name: Load check
+    # does not stop a release: the limits are tuned on the first runs (continue-on-error), the table is in the log
+    if: vars.FAST_DEPLOY != 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: aitu-diploma-load
+      COMPOSE_FILE: docker-compose.yml:deploy/ci/load.yml
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Start Compose with PostgreSQL
+        run: |
+          printf 'JWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+          docker compose up --build --wait --wait-timeout 120
+      - name: Load 20 people for 60 seconds through the gateway
+        run: python3 scripts/loadtest.py --base http://127.0.0.1:8080 --users 20 --seconds 60 --p95-ms 1500
+      - name: Compose logs on failure
+        if: failure() && hashFiles('.env') != ''
+        run: docker compose logs --no-color --tail 200 backend
+      - name: Remove test stack
+        if: always() && hashFiles('.env') != ''
+        run: docker compose down -v
+
   publish:
     name: Publish ${{ matrix.service }} image
     # dev images are published only when stage is switched on; they carry the tag stage-<sha>

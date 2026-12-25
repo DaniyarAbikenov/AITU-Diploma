@@ -50,8 +50,11 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /system/scenarios`<br>`POST /admin/scenarios/validate`<br>`POST /admin/scenarios/import`<br>`PATCH /admin/scenarios/{scenario_id}` | остаётся в v1 | — | Справочник сценариев и событий, загрузка JSON с отчётом об ошибках | после первого среза | M |
 | `GET /shares`<br>`POST /shares`<br>`DELETE /shares/{share_id}`<br>`GET /shared/accounts`<br>`GET /shared/accounts/{account_id}/transactions` | остаётся в v1 | — | Доступ наблюдателя к выбранным счетам: выдать, отозвать, читать | после первого среза | M |
 | `GET /me/export`<br>`POST /me/consent` | остаётся в v1 | — | Выгрузка всех своих данных (JSON) и согласие на обработку данных | после первого среза | S |
+| `POST /me/import`<br>`POST /me/import/preview` | остаётся в v1 | — | Загрузка выгрузки (`zapas-export-1`) в пустой аккаунт и проверка файла без изменений | после первого среза | S |
 | `GET /path`<br>`POST /path/sync`<br>`POST /path/event`<br>`PATCH /path/settings` | остаются в v1 | — | «Мой путь»: уровень, XP, пять станций и ежедневные действия на сервере; начисление один раз за станцию и раз в день за действие; место в v2 решается вместе с остальным прогрессом | после справочника | S |
 | `DELETE /accounts/{account_id}`<br>`GET /accounts/{account_id}/usage`<br>`POST /transactions/attach` | остаются в v1 | — | удаление счёта с тремя вариантами для операций (отвязать, перенести, удалить с подтверждённым числом) и привязка операций без счёта; в v2 появятся вместе с командами счёта | после команд счёта | M |
+| `POST /auth/telegram`<br>`POST /auth/telegram/register`<br>`POST /auth/telegram/link` | остаётся в v1 | — | вход Telegram Mini App по подписанным initData (ADR-0014): вход, новый аккаунт, привязка существующего; Bearer-сессия, не данные | — | S |
+| `GET /research-share`<br>`POST /research-share`<br>`DELETE /research-share`<br>`GET /research-share/preview`<br>`GET /research-share/rows` | остаётся в v1 | — | согласие делиться числами за месяц для модели прогноза: статус, включение, отзыв, предпросмотр, переданные строки; не данные модели | — | S |
 | `POST /auth/login` | остаётся в v1 | — | cookie, восстановление доступа | до пилота | M |
 | `POST /auth/logout`, `POST /auth/password`, `POST /me/delete-account` | остаются в v1 | — | добавлены с сессиями (ADR-0005) | — | — |
 | `GET /auth/session`<br>`POST /auth/cookie`<br>`POST /auth/back` | остаются в v1 | — | сессия в httpOnly-cookie (ADR-0005): CSRF-токен сессии, перенос старого Bearer-входа в cookie, возврат администратора после входа от имени | — | — |
@@ -80,7 +83,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /daily-needs/{need_id}` | `DELETE /daily-needs/{id}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `PUT /daily-needs/{need_id}` | `PUT /daily-needs/{id}` | implemented | единицы, обёртка meta, expectedVersion | 3 | S |
 | `GET /dashboard/summary` | `GET /dashboard` | partial | чистый капитал и резерв считает клиент; долг неизвестен | 4 | M |
-| `GET /forecast/balance` | `GET /cashflow`<br>`POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | дневной прогноз без плана; календарь — месячный агрегат; синхронно; нет порога 90 дней; запуск сохраняется, но не читается по id; качества нет. С 2026-12-10 в v1 есть `summary` (когда остаток уходит в минус, на сколько, какие платежи перед этим, ближайший доход, дневной потолок и сколько отложить, подушка и КДН; SoT-018) и `historyRiskDays` (дни риска в темпе последних месяцев), в v2 места пока нет | 3 | L |
+| `GET /forecast/balance` | `GET /cashflow`<br>`POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | дневной прогноз без плана; календарь — месячный агрегат; синхронно; порог 90 дней есть с 2026-12-25 (`probabilistic`, `needDays`); запуск сохраняется, но не читается по id; качества нет. С 2026-12-10 в v1 есть `summary` (когда остаток уходит в минус, на сколько, какие платежи перед этим, ближайший доход, дневной потолок и сколько отложить, подушка и КДН; SoT-018) и `historyRiskDays` (дни риска в темпе последних месяцев), в v2 места пока нет | 3 | L |
 | `GET /forecast/month-end` | `POST /forecast-runs`<br>`GET /forecast-runs/{id}` | partial | синхронно; нет порога 90 дней; запуск сохраняется, но не читается по id; качества нет | 5 | L |
 | `GET /goals` | `GET /goals` | partial | saved — введённое число, не allocations | 2 | M |
 | `POST /goals` | `POST /goals` | partial | ответ без id; saved принимается от клиента | 2 | M |
@@ -189,6 +192,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `POST /push/subscriptions` | остаётся в v1 | — | Подписать браузер на напоминания | позже | S |
 | `DELETE /push/subscriptions` | остаётся в v1 | — | Отключить напоминания | позже | S |
 | `POST /plan/compare` | остаётся в v1 | — | «Сравнить два варианта»: до четырёх наборов решений (покупка, рассрочка, платёж или доход, досрочное погашение, обмен долларов) на одном прогнозе до выбранной даты; новый график кредита (SoT-018, 2026-12-10). Вместе с ним убраны маршруты второй модели риска и экранов, которых больше нет: `GET /cushion`, `GET /assets/options`, `GET /stress/scenarios`, `GET /stress/scenarios/{sc_id}`, `GET /debts/plan`, `GET /scenarios/catalog*`, `POST /scenarios/catalog/{sid}/run`, `POST /scenarios/tree`, `POST /scenarios/compare`, `GET /fx-position` | позже | M |
+| `GET /money-plan/spend-check` | остаётся в v1 | — | «Могу ли я потратить»: сумма против дневного лимита, только чтение (вердикт, лимит до и после, нехватка, максимум на сегодня) | позже | S |
 | `GET /subcategories` | остаётся в v1 | — | подкатегории внутри категорий: общие из каталога и свои (2026-12-16) | позже | S |
 | `POST /subcategories/custom` | остаётся в v1 | — | своя подкатегория | позже | S |
 | `PATCH /subcategories/custom/{sub_id}` | остаётся в v1 | — | переименовать или скрыть | позже | S |
@@ -271,7 +275,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 
 ## Другие расхождения с ТЗ
 
-- **D03:** вероятности и индекс выдаются без проверки 90 дней истории.
+- **D03:** вероятности и индекс баланса и устойчивости ждут 90 дней истории (с 2026-12-25); полоса месячного прогноза `month-end` и сравнение вариантов порог не проверяют.
 - **Индекс:** при нехватке месяцев компонент волатильности заменяется на 0,5; ТЗ требует не выдавать балл.
 - **Точность предела:** `safeDaily` округляется вниз до тенге на сервере; ТЗ — до тиына, тенге только в интерфейсе.
 - **Горизонт:** без подтверждённого дохода конец месяца берётся автоматически; ТЗ — пользователь выбирает явно.

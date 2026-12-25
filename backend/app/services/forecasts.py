@@ -54,14 +54,21 @@ def balance(db: Session, u: User, days: int) -> BalanceForecastOut:
     r = res.compute(ctx, mc.p_shortfall(out["paths"]))
     summary = plan_summary.build(ctx, fc.seed_for(u.id, ctx), days, settings.mc_paths, out["paths"], out["history_paths"],
                                  out["payments"], r.runway_months, r.dti)
-    return BalanceForecastOut(as_of=ctx.as_of.isoformat(), model_version=MODEL, days=out["points"], riskDays=out["risk_days"],
+    enough = out["history_days"] >= fc.PROBABILITY_MIN_DAYS
+    if not enough:  # ADR-0003: the line stays, the spread and every chance wait for 90 days of history
+        for pace in ("plan", "fact"):
+            if summary.get(pace):
+                summary[pace]["pShortfall"] = None
+    return BalanceForecastOut(as_of=ctx.as_of.isoformat(), model_version=MODEL,
+                              days=out["points"] if enough else fc.flatten(out["points"]),
+                              riskDays=out["risk_days"] if enough else [], probabilistic=enough, needDays=fc.PROBABILITY_MIN_DAYS,
                               payments=out["payments"], spendBasis=out["spend_basis"], dailySpend=out["daily_spend"],
-                              history=out["history"], historyDaily=out["history_daily"],
+                              history=out["history"] if enough else fc.flatten(out["history"]), historyDaily=out["history_daily"],
                               uncoveredMonthly=out["uncovered_monthly"],
                               quality=calibration.quality_of(ctx.spend_model)
                               if out["spend_basis"] == "history" and ctx.calibrate and not out["short_history"] else None,
                               historyDays=out["history_days"], shortHistory=out["short_history"],
-                              historyRiskDays=out["history_risk_days"], summary=summary,
+                              historyRiskDays=out["history_risk_days"] if enough else None, summary=summary,
                               macro=ctx.macro_used.api() if ctx.macro_used and (ctx.macro_used.enabled or ctx.macro_used.index_rate is not None) else None)
 
 
@@ -84,7 +91,9 @@ def compare_variants(db: Session, u: User, body: CompareIn) -> CompareOut:
 def resilience(db: Session, u: User) -> ResilienceOut:
     ctx = context_for(db, u)
     paths = mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx))
-    r = res.compute(ctx, mc.p_shortfall(paths))
+    seen = fc.history_days(ctx)
+    enough = seen >= fc.PROBABILITY_MIN_DAYS
+    r = res.compute(ctx, mc.p_shortfall(paths) if enough else None)
     key = month_key(ctx.as_of)
     snap = db.scalar(select(ResilienceSnapshot).where(ResilienceSnapshot.user_id == u.id, ResilienceSnapshot.month == key))
     if snap:
@@ -92,7 +101,9 @@ def resilience(db: Session, u: User) -> ResilienceOut:
     else:
         db.add(ResilienceSnapshot(user_id=u.id, month=key, score=r.score, source="computed"))
     db.commit()
-    return ResilienceOut(as_of=ctx.as_of.isoformat(), model_version=MODEL, score=r.score, pShortfall=round(r.p_shortfall, 3),
+    return ResilienceOut(as_of=ctx.as_of.isoformat(), model_version=MODEL, score=r.score,
+                         pShortfall=None if r.p_shortfall is None else round(r.p_shortfall, 3),
+                         probabilistic=enough, historyDays=seen, needDays=fc.PROBABILITY_MIN_DAYS,
                          runwayMonths=r.runway_months, components=r.components)
 
 

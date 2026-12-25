@@ -45,6 +45,7 @@ from app.routers import (
     path,
     planned,
     prices,
+    research,
     rules,
     savings_masks,
     shared,
@@ -52,6 +53,7 @@ from app.routers import (
     stories,
     subcategories,
     telegram,
+    telegram_app,
     transfers,
 )
 from app.routers import (
@@ -105,31 +107,48 @@ async def _rates_loop() -> None:
         await asyncio.sleep(settings.nbk_rates_interval)
 
 
-def _refresh_labor() -> None:
+STAT_RETRY = 3600  # seconds: a failed run of the stat.gov.kz loaders is tried again in an hour, not tomorrow
+STAT_ALERT_AFTER = 3  # runs in a row; before that a silent site is a warning, not an error that reaches Sentry
+_stat_failures = 0
+
+
+def _stat_level() -> int:
+    return logging.ERROR if _stat_failures + 1 >= STAT_ALERT_AFTER else logging.WARNING
+
+
+def _refresh_labor() -> bool:
     try:
         with SessionLocal() as db:
             labor_stats.load(db)
         logs.event("job_prices", job="labor", ok=True)
+        return True
     except Exception:  # noqa: BLE001 (a page change keeps the previous numbers)
         logs.event("job_prices", job="labor", ok=False)
-        log.exception("labour stats refresh from stat.gov.kz failed")
+        log.log(_stat_level(), "labour stats refresh from stat.gov.kz failed", exc_info=True)
+        return False
 
 
-def _refresh_prices() -> None:
-    _refresh_labor()
+def _refresh_prices() -> bool:
+    """True when the labour numbers and all price datasets were read."""
+    ok = _refresh_labor()
     with SessionLocal() as db:
-        for name, (ok, message) in price_stats.refresh(db).items():
-            log.log(logging.INFO if ok else logging.ERROR, "prices from stat.gov.kz, %s: %s", name, message)
-            logs.event("job_prices", job=f"prices:{name}", ok=bool(ok))
+        for name, (done, message) in price_stats.refresh(db).items():
+            log.log(logging.INFO if done else _stat_level(), "prices from stat.gov.kz, %s: %s", name, message)
+            logs.event("job_prices", job=f"prices:{name}", ok=bool(done))
+            ok = ok and bool(done)
+    return ok
 
 
 async def _prices_loop() -> None:
+    global _stat_failures
     while True:
+        ok = False
         try:
-            await asyncio.to_thread(_refresh_prices)
+            ok = await asyncio.to_thread(_refresh_prices)
         except Exception:  # keep the previous values and try again next time
             log.exception("price refresh from stat.gov.kz failed")
-        await asyncio.sleep(settings.price_stats_interval)
+        _stat_failures = 0 if ok else _stat_failures + 1
+        await asyncio.sleep(settings.price_stats_interval if ok else min(STAT_RETRY, settings.price_stats_interval))
 
 
 def _remind() -> None:
@@ -176,6 +195,14 @@ async def _telegram_loop() -> None:
         await asyncio.sleep(600)
 
 
+def start_jobs() -> list[asyncio.Task]:
+    """Starts the periodic jobs that are configured; the caller must hold the leader lock (core/leader.py)."""
+    return [asyncio.create_task(loop()) for enabled, loop in
+            ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
+             (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop),
+             (telegram_api.configured(), _telegram_loop)) if enabled]
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     logs.configure(settings.production)
@@ -183,12 +210,9 @@ async def lifespan(_: FastAPI):
     monitoring.init()
     with startup_lock():
         prepare_database()
-    leader = become_leader()  # periodic jobs run in one worker only
-    log.info("started: production=%s leader=%s", settings.production, leader)
-    tasks = [asyncio.create_task(loop()) for enabled, loop in
-             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
-              (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop),
-             (telegram_api.configured(), _telegram_loop)) if enabled and leader]
+    leader = settings.jobs_in_web and become_leader()  # periodic jobs run in one worker only
+    log.info("started: production=%s leader=%s jobs_in_web=%s", settings.production, leader, settings.jobs_in_web)
+    tasks = start_jobs() if leader else []
     yield
     for task in tasks:
         task.cancel()
@@ -209,7 +233,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, savings_start_router.router, stories.router, features.router, merchant_defaults.router, telegram.router):
+for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, savings_start_router.router, research.router, stories.router, features.router, merchant_defaults.router, telegram.router, telegram_app.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

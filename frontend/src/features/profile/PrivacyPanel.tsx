@@ -8,6 +8,8 @@ import { signOut, useSession } from "@/shared/lib/auth";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
+import { DataTransfer } from "./DataTransfer";
+import { ResearchSharePanel } from "./ResearchSharePanel";
 
 const t = ru.privacy;
 
@@ -64,7 +66,7 @@ export function PrivacyPanel({ email }: { email: string }) {
           <label className="nav-checkbox">
             <input
               type="checkbox"
-              checked={me.data.shareCategoryVotes !== false}
+              checked={me.data.shareCategoryVotes === true}
               disabled={share.isPending}
               onChange={(e) => share.mutate(e.target.checked)}
             />{" "}
@@ -73,6 +75,7 @@ export function PrivacyPanel({ email }: { email: string }) {
           <p className="nav-small">{t.shareVotesText}</p>
         </>
       )}
+      <ResearchSharePanel />
       <div className="nav-actions">
         <button
           className="nav-secondary"
@@ -89,6 +92,7 @@ export function PrivacyPanel({ email }: { email: string }) {
           <Trash2 size={16} /> {t.wipe}
         </button>
       </div>
+      {!session?.back && <DataTransfer />}
       <FormError error={exportJson.error || wipe.error || share.error} />
     </Panel>
   );

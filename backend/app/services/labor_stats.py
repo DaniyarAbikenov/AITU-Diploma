@@ -11,13 +11,12 @@ from __future__ import annotations
 import html
 import logging
 import re
-import urllib.request
 from collections.abc import Callable
 from datetime import date, datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from app.services import sysvars
+from app.services import stat_http, sysvars
 
 SITE = "https://stat.gov.kz"
 EMPLOYMENT = SITE + "/ru/industries/labor-and-income/stat-empt-unempl/"
@@ -30,9 +29,7 @@ last_run: dict = {}
 
 
 def fetch(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "labor-loader/1.0"})
-    with urllib.request.urlopen(req, timeout=40) as r:  # noqa: S310 (fixed https host)
-        return r.read(3_000_000).decode("utf-8", "replace")
+    return stat_http.read(url, "labor-loader/1.0", 40, 3_000_000).decode("utf-8", "replace")
 
 
 def plain(page: str) -> str:

@@ -54,6 +54,9 @@ def spending_limit(db: Session, u: User) -> dict:
 
 def shortfall_risk(db: Session, u: User) -> dict:
     ctx = context_for(db, u)
+    if not fc.enough_history(ctx):  # ADR-0003: no chance on a short history
+        return {"horizonDays": 90, "known": False, "historyDays": fc.history_days(ctx),
+                "needDays": fc.PROBABILITY_MIN_DAYS}
     m = decisions.metrics(ctx, mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx)))
     return {"horizonDays": 90, "chancePercent": round(m["pShortfall"] * 100), "minBalance": _round(m["minBalance"]),
             "minDate": m["minDate"], "firstNegative": m["firstNegative"]}
