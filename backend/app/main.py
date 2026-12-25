@@ -105,31 +105,48 @@ async def _rates_loop() -> None:
         await asyncio.sleep(settings.nbk_rates_interval)
 
 
-def _refresh_labor() -> None:
+STAT_RETRY = 3600  # seconds: a failed run of the stat.gov.kz loaders is tried again in an hour, not tomorrow
+STAT_ALERT_AFTER = 3  # runs in a row; before that a silent site is a warning, not an error that reaches Sentry
+_stat_failures = 0
+
+
+def _stat_level() -> int:
+    return logging.ERROR if _stat_failures + 1 >= STAT_ALERT_AFTER else logging.WARNING
+
+
+def _refresh_labor() -> bool:
     try:
         with SessionLocal() as db:
             labor_stats.load(db)
         logs.event("job_prices", job="labor", ok=True)
+        return True
     except Exception:  # noqa: BLE001 (a page change keeps the previous numbers)
         logs.event("job_prices", job="labor", ok=False)
-        log.exception("labour stats refresh from stat.gov.kz failed")
+        log.log(_stat_level(), "labour stats refresh from stat.gov.kz failed", exc_info=True)
+        return False
 
 
-def _refresh_prices() -> None:
-    _refresh_labor()
+def _refresh_prices() -> bool:
+    """True when the labour numbers and all price datasets were read."""
+    ok = _refresh_labor()
     with SessionLocal() as db:
-        for name, (ok, message) in price_stats.refresh(db).items():
-            log.log(logging.INFO if ok else logging.ERROR, "prices from stat.gov.kz, %s: %s", name, message)
-            logs.event("job_prices", job=f"prices:{name}", ok=bool(ok))
+        for name, (done, message) in price_stats.refresh(db).items():
+            log.log(logging.INFO if done else _stat_level(), "prices from stat.gov.kz, %s: %s", name, message)
+            logs.event("job_prices", job=f"prices:{name}", ok=bool(done))
+            ok = ok and bool(done)
+    return ok
 
 
 async def _prices_loop() -> None:
+    global _stat_failures
     while True:
+        ok = False
         try:
-            await asyncio.to_thread(_refresh_prices)
+            ok = await asyncio.to_thread(_refresh_prices)
         except Exception:  # keep the previous values and try again next time
             log.exception("price refresh from stat.gov.kz failed")
-        await asyncio.sleep(settings.price_stats_interval)
+        _stat_failures = 0 if ok else _stat_failures + 1
+        await asyncio.sleep(settings.price_stats_interval if ok else min(STAT_RETRY, settings.price_stats_interval))
 
 
 def _remind() -> None:

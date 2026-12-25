@@ -12,7 +12,6 @@ one is reported and leaves its previous values in place. Run by hand: `python -m
 import io
 import logging
 import re
-import urllib.request
 import zipfile
 from collections.abc import Callable
 from datetime import date, datetime, timezone
@@ -23,7 +22,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import CityPrice, MacroSeries
-from app.services import sysvars
+from app.services import stat_http, sysvars
 
 SITE = "https://stat.gov.kz"
 LISTING = SITE + "/ru/industries/economy/prices/spreadsheets/?year={}&name={}&period=&type="
@@ -56,13 +55,15 @@ class PriceError(Exception):
     """A message a person can act on: what was being loaded and what is wrong."""
 
 
+class PriceFetchError(PriceError):
+    """The site did not answer (timeout, refused, 5xx): usually passes by itself, unlike a changed page."""
+
+
 def fetch(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "price-loader/1.0"})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 (fixed https host)
-            data = r.read(MAX_BYTES + 1)
+        data = stat_http.read(url, "price-loader/1.0", 60, MAX_BYTES)
     except OSError as e:
-        raise PriceError(f"не удалось скачать {url}: {e}") from e
+        raise PriceFetchError(f"не удалось скачать {url}: {e}") from e
     if len(data) > MAX_BYTES:
         raise PriceError(f"файл больше {MAX_BYTES // 1_000_000} МБ: {url}")
     return data
@@ -319,7 +320,8 @@ def refresh(db: Session, get: Get = fetch, today: date | None = None) -> dict[st
         except PriceError as e:
             db.rollback()
             out[name] = (False, str(e))
-            log.error("price stats, %s: %s", name, e)
+            # a silent site is expected now and then (the loop tries again, main.py raises the alarm if it lasts); a changed page is ours to fix
+            log.log(logging.WARNING if isinstance(e, PriceFetchError) else logging.ERROR, "price stats, %s: %s", name, e)
         except Exception as e:  # noqa: BLE001 (one broken dataset must not stop the others)
             db.rollback()
             out[name] = (False, f"неожиданная ошибка: {e!r}")
