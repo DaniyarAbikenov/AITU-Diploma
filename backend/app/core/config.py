@@ -20,6 +20,11 @@ class Settings:
         if o.strip()
     ]
     seed_demo: bool = os.getenv("SEED_DEMO", "0") == "1" and os.getenv("APP_ENV", "") != "production"
+    db_pool_size: int = max(1, int(os.getenv("DB_POOL_SIZE", "10")))
+    db_max_overflow: int = max(0, int(os.getenv("DB_MAX_OVERFLOW", "20")))
+    # 1: the periodic jobs (rates, prices, reminders, mail, Telegram) run inside the web worker that is the leader;
+    # 0: only `python -m app.worker` runs them, so web instances can be added and stopped freely
+    jobs_in_web: bool = os.getenv("JOBS_IN_WEB", "1") == "1"
     mc_paths: int = int(os.getenv("MC_PATHS", "2000"))
     # official USD/KZT from nationalbank.kz: loaded at startup and then every NBK_RATES_INTERVAL seconds
     nbk_rates: bool = os.getenv("NBK_RATES", "1") == "1"

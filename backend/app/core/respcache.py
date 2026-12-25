@@ -3,8 +3,8 @@
 An answer lives until the end of the reader's own day (their time zone) or until the reader's data change: any commit
 that touches rows of this person (an operation, a daily need, a payment…) drops only their answers; a change of shared
 data (rates, system variables) drops everybody's. A new day makes a new answer by itself, and `POST /refresh` is the
-button «Обновить данные». The store is the memory of this process (one uvicorn process in production); `get`/`put`/`drop`
-are the whole interface, so another store can replace it.
+button «Обновить данные». The store is the memory of this process (one uvicorn process in production); with REDIS_URL the answers are also
+kept in Redis for all instances (core/respshared.py), and what is stale is still decided by the counters in the database.
 
 Older notes, still true:
 
@@ -35,6 +35,7 @@ from sqlalchemy import event, inspect, text
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from app.core import respshared
 from app.core.db import engine
 from app.core.errors import problem
 from app.core.timing import request_now
@@ -334,6 +335,10 @@ class ResponseCacheMiddleware:
     @staticmethod
     async def _hit(key):
         entry = _store.get(key)
+        if entry is None and respshared.url():  # built by another instance? the counters below decide if it is still true
+            remote = await run_in_threadpool(respshared.get, key)
+            if remote is not None:
+                entry = _store[key] = (time.monotonic() + remote[0], *remote[1:])
         if entry and entry[0] > time.monotonic():
             uid = entry[2]
             now = await run_in_threadpool(versions, uid) if uid is not None else None
@@ -369,8 +374,10 @@ class ResponseCacheMiddleware:
             if len(_store) >= MAX_ENTRIES:
                 _store.pop(next(iter(_store)))
             kept = [{**m, "headers": list(m["headers"])} if "headers" in m else m for m in messages]
-            _store[key] = (now + min(until_midnight(getattr(who, "timezone", None)), MAX_KEEP_SECONDS), kept, reader,
-                           counters)
+            lifetime = min(until_midnight(getattr(who, "timezone", None)), MAX_KEEP_SECONDS)
+            _store[key] = (now + lifetime, kept, reader, counters)
+            if respshared.url():
+                await run_in_threadpool(respshared.put, key, lifetime, kept, reader, counters)
         _building.pop(key, None)
         for message in messages:
             await send(_tagged(message, b"miss"))

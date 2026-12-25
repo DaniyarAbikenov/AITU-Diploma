@@ -12,6 +12,7 @@ python-multipart>=0.0.9
 psycopg[binary]>=3.2   # only needed with DATABASE_URL=postgresql+psycopg://...
 defusedxml>=0.7
 sentry-sdk>=2.35,<3
+redis>=5          # the answers shared by several instances (core/respshared.py), only with REDIS_URL
 httpx>=0.27          # push reminders (services/push.py) and the local model (services/assistant.py)
 cryptography>=43     # VAPID keys of the push reminders
 httpx>=0.27          # push reminders (services/push.py) and the local model (services/assistant.py)

@@ -1,0 +1,8 @@
+# Only for the load check in CI (scripts/loadtest.py): sign-ups from one address are not limited. Never for a server:
+# RATE_LIMIT=0 is refused in production anyway (app/core/config.py).
+services:
+  backend:
+    environment:
+      RATE_LIMIT: "0"
+      NBK_RATES: "0"
+      PRICE_STATS: "0"

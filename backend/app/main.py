@@ -193,6 +193,14 @@ async def _telegram_loop() -> None:
         await asyncio.sleep(600)
 
 
+def start_jobs() -> list[asyncio.Task]:
+    """Starts the periodic jobs that are configured; the caller must hold the leader lock (core/leader.py)."""
+    return [asyncio.create_task(loop()) for enabled, loop in
+            ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
+             (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop),
+             (telegram_api.configured(), _telegram_loop)) if enabled]
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     logs.configure(settings.production)
@@ -200,12 +208,9 @@ async def lifespan(_: FastAPI):
     monitoring.init()
     with startup_lock():
         prepare_database()
-    leader = become_leader()  # periodic jobs run in one worker only
-    log.info("started: production=%s leader=%s", settings.production, leader)
-    tasks = [asyncio.create_task(loop()) for enabled, loop in
-             ((settings.nbk_rates, _rates_loop), (settings.price_stats, _prices_loop),
-              (bool(settings.vapid_private_key), _reminders_loop), (mail.configured(), _mail_loop),
-             (telegram_api.configured(), _telegram_loop)) if enabled and leader]
+    leader = settings.jobs_in_web and become_leader()  # periodic jobs run in one worker only
+    log.info("started: production=%s leader=%s jobs_in_web=%s", settings.production, leader, settings.jobs_in_web)
+    tasks = start_jobs() if leader else []
     yield
     for task in tasks:
         task.cancel()

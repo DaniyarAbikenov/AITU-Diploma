@@ -1,0 +1,72 @@
+# Several backend instances and a separate worker for the periodic jobs. Not used by default: a server runs as before
+# until it is started with this file on top of the others (docs/deployment.md, «Масштабирование»):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.scale.yml up -d
+# The web instances stop running the jobs (JOBS_IN_WEB=0); `worker` runs them, and a second worker is a hot standby.
+x-backend-image: &backend-image ${IMAGE_REPOSITORY:-aitu-diploma}-backend:${IMAGE_TAG:-latest}
+
+services:
+  backend:
+    deploy:
+      replicas: ${BACKEND_REPLICAS:-2}
+    environment:
+      JOBS_IN_WEB: "0"
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
+      # one process per instance: the instances are the unit of scaling here, not WEB_CONCURRENCY
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+      # answers shared by the instances (core/respshared.py); without the redis service below, delete this line
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in the server .env}@redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # only a cache: it is not saved to disk and may be emptied at any time, nothing is lost (the counters are in PostgreSQL)
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in the server .env}
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    image: *backend-image
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    deploy:
+      replicas: ${WORKER_REPLICAS:-1}
+    environment:
+      DATABASE_URL: postgresql+psycopg://diploma:${POSTGRES_PASSWORD:-diploma-local}@db:5432/diploma
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      APP_ENV: ${APP_ENV:-production}
+      SEED_DEMO: "0"
+      DB_POOL_SIZE: "3"  # the jobs use a few connections at a time
+      DB_MAX_OVERFLOW: "2"
+      APP_VERSION: ${IMAGE_TAG:-dev}
+      APP_URL: https://${PUBLIC_HOST:-localhost}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      NBK_RATES: ${NBK_RATES:-1}
+      PRICE_STATS: ${PRICE_STATS:-1}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: https://${PUBLIC_HOST:-localhost}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Financial Life Navigator}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  gateway:
+    volumes:
+      - ./deploy/scale/Caddyfile:/etc/caddy/Caddyfile:ro  # the same site, with the load balancer over the replicas
