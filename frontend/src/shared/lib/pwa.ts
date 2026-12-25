@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isMiniApp } from "./telegram";
 import { safeBack } from "./nav-target";
 import { openAddress } from "@/shared/routing/url-state";
 import { noteTyping, readMoment, safeMoment, screenChanged } from "./silent-update";
@@ -98,6 +99,7 @@ let started = false;
 /** Registers the worker: only in a production build and only in a browser that has workers. */
 export function registerServiceWorker() {
   if (started || !import.meta.env.PROD || typeof window === "undefined") return;
+  if (isMiniApp()) return; // the webview of Telegram keeps its own cache: a worker would only serve old versions
   if (!("serviceWorker" in navigator)) return;
   started = true;
   const sw = navigator.serviceWorker;

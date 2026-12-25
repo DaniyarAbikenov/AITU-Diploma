@@ -7687,6 +7687,20 @@
     "title": "IncomeSourcePatch",
     "type": "object"
    },
+   "InitIn": {
+    "properties": {
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     }
+    },
+    "required": [
+     "initData"
+    ],
+    "title": "InitIn",
+    "type": "object"
+   },
    "InsightOut": {
     "properties": {
      "action": {
@@ -8004,6 +8018,32 @@
      "inId"
     ],
     "title": "LinkIn",
+    "type": "object"
+   },
+   "LinkTgIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 200,
+      "title": "Password",
+      "type": "string"
+     }
+    },
+    "required": [
+     "initData",
+     "email",
+     "password"
+    ],
+    "title": "LinkTgIn",
     "type": "object"
    },
    "LiquidAccountOut": {
@@ -14687,6 +14727,37 @@
     "title": "RegisterIn",
     "type": "object"
    },
+   "RegisterTgIn": {
+    "properties": {
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "initData"
+    ],
+    "title": "RegisterTgIn",
+    "type": "object"
+   },
    "ResearchForgetOut": {
     "properties": {
      "deleted": {
@@ -18004,6 +18075,44 @@
      "limit"
     ],
     "title": "TargetIn",
+    "type": "object"
+   },
+   "TelegramAuthOut": {
+    "properties": {
+     "auth": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AuthOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "firstName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Firstname"
+     },
+     "status": {
+      "enum": [
+       "signed_in",
+       "new"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "TelegramAuthOut",
     "type": "object"
    },
    "TelegramLinkOut": {
@@ -24517,6 +24626,131 @@
     "summary": "End Session",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram": {
+   "post": {
+    "operationId": "telegram_sign_in_api_v1_auth_telegram_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InitIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelegramAuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Sign In",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/link": {
+   "post": {
+    "description": "«У меня уже есть аккаунт»: the password proves it, then this Telegram is connected to that account.",
+    "operationId": "telegram_link_existing_api_v1_auth_telegram_link_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkTgIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Link Existing",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/register": {
+   "post": {
+    "description": "A new person: an account made from the signed Telegram data, after the same consent as on the site.",
+    "operationId": "telegram_register_api_v1_auth_telegram_register_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterTgIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Register",
+    "tags": [
+     "telegram"
     ]
    }
   },

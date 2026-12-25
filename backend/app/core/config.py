@@ -65,6 +65,8 @@ class Settings:
     telegram_token: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
     telegram_bot_username: str = os.getenv("TELEGRAM_BOT_USERNAME", "").lstrip("@")
     telegram_webhook_secret: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")  # Telegram repeats it in a header of every update
+    # the Telegram Mini App (routers/telegram_app.py): off by default; needs the bot above. A signed `initData` is the sign-in.
+    telegram_miniapp_enabled: bool = os.getenv("TELEGRAM_MINIAPP_ENABLED", "0").lower() in ("1", "true", "yes")
     model_version: str = "fc-2.0-oneoff-cal-1"
 
 
@@ -95,6 +97,7 @@ def check_settings() -> None:
 
 DEMO_EMAIL = "demo@zapas.kz"
 DEV_EMAIL = "navigator-test@example.com"  # app/dev_user.py
+CONSENT_VERSION = "2026-12-08-ga"  # version of the consent text shown at sign-up (frontend/src/i18n/legal.ts)
 RESERVED_EMAILS = (DEMO_EMAIL, DEV_EMAIL)  # nobody signs up with them in production
 
 

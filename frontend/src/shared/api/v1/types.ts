@@ -1123,6 +1123,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Telegram Sign In */
+        post: operations["telegram_sign_in_api_v1_auth_telegram_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telegram Link Existing
+         * @description «У меня уже есть аккаунт»: the password proves it, then this Telegram is connected to that account.
+         */
+        post: operations["telegram_link_existing_api_v1_auth_telegram_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/telegram/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Telegram Register
+         * @description A new person: an account made from the signed Telegram data, after the same consent as on the site.
+         */
+        post: operations["telegram_register_api_v1_auth_telegram_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capital": {
         parameters: {
             query?: never;
@@ -6673,6 +6730,11 @@ export interface components {
             /** Startsat */
             startsAt?: string | null;
         };
+        /** InitIn */
+        InitIn: {
+            /** Initdata */
+            initData: string;
+        };
         /** InsightOut */
         InsightOut: {
             /** Action */
@@ -6792,6 +6854,15 @@ export interface components {
             inId: string;
             /** Outid */
             outId: string;
+        };
+        /** LinkTgIn */
+        LinkTgIn: {
+            /** Email */
+            email: string;
+            /** Initdata */
+            initData: string;
+            /** Password */
+            password: string;
         };
         /**
          * LiquidAccountOut
@@ -8876,6 +8947,18 @@ export interface components {
              */
             role?: "user";
         };
+        /** RegisterTgIn */
+        RegisterTgIn: {
+            /**
+             * Consent
+             * @default false
+             */
+            consent?: boolean;
+            /** Initdata */
+            initData: string;
+            /** Name */
+            name?: string | null;
+        };
         /** ResearchForgetOut */
         ResearchForgetOut: {
             /** Deleted */
@@ -10031,6 +10114,17 @@ export interface components {
             limit: number;
             /** Ref */
             ref: string;
+        };
+        /** TelegramAuthOut */
+        TelegramAuthOut: {
+            auth?: components["schemas"]["AuthOut"] | null;
+            /** Firstname */
+            firstName?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "signed_in" | "new";
         };
         /** TelegramLinkOut */
         TelegramLinkOut: {
@@ -12948,6 +13042,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_sign_in_api_v1_auth_telegram_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramAuthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_link_existing_api_v1_auth_telegram_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkTgIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    telegram_register_api_v1_auth_telegram_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterTgIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOut"];
                 };
             };
             /** @description Validation Error */

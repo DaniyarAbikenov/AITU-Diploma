@@ -22,7 +22,7 @@ async function getServerEntry(): Promise<ServerEntry> {
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
 /** Protective headers of every page. In development the dev server needs inline evaluation and a socket. */
-function withSecurityHeaders(response: Response, nonce: string): Response {
+function withSecurityHeaders(response: Response, nonce: string, miniApp = false): Response {
   if (!import.meta.env.PROD) return response;
   const api = import.meta.env.VITE_API_URL as string | undefined;
   const origin = api?.startsWith("http") ? " " + new URL(api).origin : "";
@@ -34,7 +34,8 @@ function withSecurityHeaders(response: Response, nonce: string): Response {
   const csp = [
     "default-src 'self'",
     // inline scripts run only with the nonce of this response; styles stay inline (React, charts)
-    `script-src 'self' 'nonce-${nonce}'${ga}`,
+    // the Mini App page loads Telegram's own script (telegram.org/js/telegram-web-app.js), no other page does
+    `script-src 'self' 'nonce-${nonce}'${ga}${miniApp ? " https://telegram.org" : ""}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:", // blob: the picked profile photo before it is shrunk
@@ -44,12 +45,16 @@ function withSecurityHeaders(response: Response, nonce: string): Response {
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    // only the Mini App page may sit inside Telegram's frame (Telegram Web); everything else stays unframeable
+    miniApp
+      ? "frame-ancestors https://web.telegram.org https://*.telegram.org"
+      : "frame-ancestors 'none'",
   ].join("; ");
   const headers = new Headers(response.headers);
   headers.set("Content-Security-Policy", csp);
   headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("X-Frame-Options", "DENY");
+  if (miniApp) headers.delete("X-Frame-Options");
+  else headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
   headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
@@ -84,6 +89,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/** The address of the Telegram Mini App and nothing else (`/tg`, `/tg/...`). */
+const isMiniAppPath = (pathname: string) => pathname === "/tg" || pathname.startsWith("/tg/");
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     // a PDF shared from another app before the service worker took over: open the import, do not read the body
@@ -97,7 +105,11 @@ export default {
       request.headers.set(NONCE_HEADER, nonce); // read by getRouter; replaces what a client sent
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), nonce);
+      return withSecurityHeaders(
+        await normalizeCatastrophicSsrResponse(response),
+        nonce,
+        isMiniAppPath(new URL(request.url).pathname),
+      );
     } catch (error) {
       console.error(error);
       return withSecurityHeaders(

@@ -6,7 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core import logs, passwords
-from app.core.config import RESERVED_EMAILS, demo_account_off, settings
+from app.core.config import CONSENT_VERSION, RESERVED_EMAILS, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.ratelimit import clear, client_ip, hit
@@ -46,7 +46,6 @@ from app.schemas import (
 from app.services import features, profile
 
 router = APIRouter(tags=["auth"])
-CONSENT_VERSION = "2026-12-08-ga"  # version of the consent text shown at sign-up (frontend/src/i18n/legal.ts)
 
 
 @router.post("/auth/register", response_model=AuthOut, status_code=201)
