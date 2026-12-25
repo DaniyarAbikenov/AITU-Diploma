@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import * as Popover from "@radix-ui/react-popover";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Check, ChevronDown } from "lucide-react";
 import { ru } from "@/shared/i18n/ru";
 import "./select.css";
@@ -65,6 +66,23 @@ function optionsOf(children: ReactNode, out: Option[] = []): Option[] {
   return out;
 }
 
+/** On a phone the list is a sheet at the bottom: a list under the field is cut off by the keyboard and the edge. */
+const PHONE = "(pointer: coarse) and (max-width: 650px)";
+function usePhone() {
+  const [phone, setPhone] = useState(
+    () => typeof window !== "undefined" && !!window.matchMedia?.(PHONE).matches,
+  );
+  useEffect(() => {
+    const m = window.matchMedia?.(PHONE);
+    if (!m?.addEventListener) return;
+    const on = () => setPhone(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
 const str = (v: string | number | null | undefined) =>
   v === null || v === undefined ? undefined : String(v);
 
@@ -96,6 +114,7 @@ export function Select({
     options.find((o) => o.value === wanted) ?? options.find((o) => o.value === firstEnabled);
   const selected = current?.value ?? "";
 
+  const phone = usePhone();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
@@ -187,12 +206,44 @@ export function Select({
       ?.scrollIntoView?.({ block: "nearest" });
   }, [open, active]);
 
+  const listEl = (
+    <ul
+      ref={list}
+      id={listId}
+      role="listbox"
+      tabIndex={-1}
+      aria-labelledby={id ?? triggerId}
+      aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+      onKeyDown={onListKey}
+      // inside a <label> the click would go on to the field's button and open the list again
+      onClick={(e) => e.preventDefault()}
+    >
+      {options.map((o, i) => (
+        <li
+          key={`${o.value}\u0000${i}`}
+          id={`${listId}-${i}`}
+          data-index={i}
+          data-value={o.value}
+          role="option"
+          aria-selected={o.value === selected}
+          aria-disabled={o.disabled || undefined}
+          data-active={i === active || undefined}
+          onPointerMove={() => !o.disabled && i !== active && setActive(i)}
+          onClick={() => pick(o)}
+        >
+          <span>{o.label}</span>
+          {o.value === selected && <Check size={16} aria-hidden />}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <span
       className={"ui-select" + (className ? " " + className : "")}
       data-open={open || undefined}
     >
-      <Popover.Root open={open} onOpenChange={(v) => (v ? openList() : setOpen(false))}>
+      <Popover.Root open={open && !phone} onOpenChange={(v) => (v ? openList() : setOpen(false))}>
         <Popover.Trigger asChild>
           <button
             {...aria}
@@ -210,6 +261,7 @@ export function Select({
             // the chosen value, readable as `button.value` like `select.value` (a plain button is never submitted)
             value={selected}
             onKeyDown={onTriggerKey}
+            onClick={phone ? () => (open ? setOpen(false) : openList()) : undefined}
           >
             <span className="ui-select-value" data-placeholder={!current || undefined}>
               {current ? current.label : t.placeholder}
@@ -233,37 +285,33 @@ export function Select({
             trigger.current?.focus();
           }}
         >
-          <ul
-            ref={list}
-            id={listId}
-            role="listbox"
-            tabIndex={-1}
-            aria-labelledby={id ?? triggerId}
-            aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-            onKeyDown={onListKey}
-            // inside a <label> the click would go on to the field's button and open the list again
-            onClick={(e) => e.preventDefault()}
-          >
-            {options.map((o, i) => (
-              <li
-                key={`${o.value}\u0000${i}`}
-                id={`${listId}-${i}`}
-                data-index={i}
-                data-value={o.value}
-                role="option"
-                aria-selected={o.value === selected}
-                aria-disabled={o.disabled || undefined}
-                data-active={i === active || undefined}
-                onPointerMove={() => !o.disabled && i !== active && setActive(i)}
-                onClick={() => pick(o)}
-              >
-                <span>{o.label}</span>
-                {o.value === selected && <Check size={16} aria-hidden />}
-              </li>
-            ))}
-          </ul>
+          {listEl}
         </Popover.Content>
       </Popover.Root>
+      {phone && (
+        <DialogPrimitive.Root open={open} onOpenChange={(v) => !v && setOpen(false)}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="ui-select-backdrop" />
+            <DialogPrimitive.Content
+              className="ui-select-sheet"
+              aria-describedby={undefined}
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                list.current?.focus({ preventScroll: true });
+              }}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                trigger.current?.focus({ preventScroll: true });
+              }}
+            >
+              <DialogPrimitive.Title className="ui-select-sheet-title">
+                {title ?? aria["aria-label"] ?? t.placeholder}
+              </DialogPrimitive.Title>
+              {listEl}
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      )}
       {name !== undefined && (
         <input
           ref={proxy}

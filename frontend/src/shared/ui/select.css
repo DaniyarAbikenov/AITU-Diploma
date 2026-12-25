@@ -149,3 +149,66 @@
     min-width: 0;
   }
 }
+
+/* phone: the list is a sheet at the bottom, above the keyboard (shared/ui/select.tsx) */
+.ui-select-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgb(0 0 0 / 45%);
+}
+.ui-select-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  max-height: min(70dvh, 480px);
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0;
+  background: var(--nv-surface, Canvas);
+  color: var(--nv-ink, CanvasText);
+  font-size: 16px;
+  box-shadow: 0 -8px 24px var(--nv-shadow, rgb(0 0 0 / 12%));
+}
+.ui-select-sheet:focus {
+  outline: none;
+}
+.ui-select-sheet-title {
+  flex: none;
+  margin: 0;
+  padding: 8px 12px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nv-graphite, GrayText);
+}
+.ui-select-sheet ul {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.ui-select-sheet ul:focus {
+  outline: none;
+}
+.ui-select-sheet li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  line-height: 1.35;
+}
+.ui-select-sheet li[aria-selected="true"] {
+  font-weight: 600;
+  background: var(--nv-inset, Highlight);
+}
+.ui-select-sheet li[aria-disabled] {
+  color: var(--nv-graphite, GrayText);
+}
