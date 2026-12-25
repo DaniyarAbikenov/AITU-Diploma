@@ -8,6 +8,7 @@
 @import "./base/public.css";
 @import "./base/pickers-and-notices.css";
 @import "./base/installed-app.css";
+@import "./base/app-feel.css";
 @import "./base/plan.css";
 @import "./base/loading-and-loans.css";
 @import "./base/touch-targets.css";

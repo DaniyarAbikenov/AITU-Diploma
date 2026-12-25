@@ -6,6 +6,7 @@ on for anybody, so a new one can be tried before the others get it."""
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.errors import ApiError
 from app.features import AUDIENCES, BY_KEY, FEATURES, PREFIX, SECTIONS, Feature
 from app.models import SystemVariable, SystemVariableVersion, User
@@ -81,7 +82,8 @@ def public(db: Session) -> dict:
     ann, mnt, reg = now["announcement"], now["maintenance"], now["registration"]
     return {"announcement": ann["text"] if ann["on"] and ann["text"] else None,
             "maintenance": (mnt["text"] or MAINTENANCE_TEXT) if mnt["on"] else None,
-            "registration": None if reg["on"] else (reg["text"] or REGISTRATION_TEXT)}
+            "registration": None if reg["on"] else (reg["text"] or REGISTRATION_TEXT),
+            "passkeys": settings.passkeys_enabled}
 
 
 def check_registration(db: Session) -> None:

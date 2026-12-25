@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { API_BASE } from "./env";
 
 /** The part of Telegram's WebApp object this app uses (https://core.telegram.org/bots/webapps). */
@@ -18,7 +19,10 @@ export type TelegramWebApp = {
     onClick: (f: () => void) => void;
     offClick: (f: () => void) => void;
   };
-  HapticFeedback?: { notificationOccurred: (kind: "success" | "error" | "warning") => void };
+  HapticFeedback?: {
+    notificationOccurred: (kind: "success" | "error" | "warning") => void;
+    impactOccurred?: (style: "light" | "medium" | "heavy") => void;
+  };
   onEvent?: (name: string, f: () => void) => void;
 };
 declare global {
@@ -102,3 +106,17 @@ export function installBearer(t: string) {
 
 export const haptic = (kind: "success" | "error" | "warning") =>
   webApp()?.HapticFeedback?.notificationOccurred(kind);
+
+/** Telegram's own back arrow in the header of the Mini App: shown while `back` is given, calls it. Outside Telegram nothing happens. */
+export function useTelegramBack(back: (() => void) | null) {
+  useEffect(() => {
+    const button = webApp()?.BackButton;
+    if (!button || !back) return;
+    button.onClick(back);
+    button.show();
+    return () => {
+      button.offClick(back);
+      button.hide();
+    };
+  }, [back]);
+}

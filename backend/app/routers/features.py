@@ -27,6 +27,7 @@ class SiteStateOut(BaseModel):
     announcement: str | None
     maintenance: str | None
     registration: str | None
+    passkeys: bool = False  # sign-in with a passkey is on: the sign-in page offers it
 
 
 @router.get("/features", response_model=FeaturesOut)

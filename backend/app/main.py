@@ -42,6 +42,7 @@ from app.routers import (
     nudge_feed,
     obligations,
     operations,
+    passkeys,
     path,
     planned,
     prices,
@@ -233,7 +234,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, savings_start_router.router, research.router, stories.router, features.router, merchant_defaults.router, telegram.router, telegram_app.router):
+for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, savings_start_router.router, research.router, stories.router, features.router, merchant_defaults.router, telegram.router, telegram_app.router, passkeys.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

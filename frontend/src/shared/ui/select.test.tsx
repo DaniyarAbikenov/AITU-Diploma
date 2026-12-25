@@ -90,3 +90,19 @@ it("keeps the click on an option from reaching the label, which would open the l
   fireEvent.click(screen.getByLabelText("Фрукт"));
   expect(fireEvent.click(screen.getByRole("option", { name: "Вишня" }))).toBe(false);
 });
+
+it("opens as a sheet at the bottom on a phone and still picks", () => {
+  const real = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ ...real(q), matches: true })) as typeof real;
+  try {
+    const onChange = vi.fn();
+    render(<Fruits onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText("Фрукт"));
+    expect(document.querySelector(".ui-select-sheet")).not.toBeNull();
+    fireEvent.click(screen.getByRole("option", { name: "Вишня" }));
+    expect(onChange).toHaveBeenCalled();
+    expect(form().get("fruit")).toBe("c");
+  } finally {
+    window.matchMedia = real;
+  }
+});

@@ -786,6 +786,7 @@ export const api = {
       announcement: null,
       maintenance: null,
       registration: null,
+      passkeys: false,
     })),
   assistant: () => call<T.Assistant>("/assistant", () => ({ questions: [], model: false })),
   ask: (question: string) =>
@@ -943,6 +944,21 @@ export const api = {
       () => ({ configured: false, linked: false, linkedAt: null }),
       body("PATCH", topics),
     ),
+  passkeys: () => call<T.Passkeys>("/auth/passkeys", () => ({ enabled: false, items: [] })),
+  passkeyOptions: () =>
+    call<T.PasskeyOptions>(
+      "/auth/passkeys/options",
+      () => ({ challengeId: "", options: {} }),
+      body("POST", {}),
+    ),
+  addPasskey: (challengeId: string, credential: unknown, name: string) =>
+    call<T.Passkey>(
+      "/auth/passkeys",
+      () => ({ id: 0, name, createdAt: "", lastUsedAt: null }),
+      body("POST", { challengeId, credential, name }),
+    ),
+  removePasskey: (id: number) =>
+    call("/auth/passkeys/" + id, () => ({ ok: true }), { method: "DELETE" }),
   unlinkTelegram: () => call("/me/telegram", () => ({ ok: true }), { method: "DELETE" }),
   exportMyData: () => call<unknown>("/me/export", () => ({ mock: true })),
   /** What a file from `exportMyData` would bring into this (empty) account; changes nothing. */
@@ -997,6 +1013,7 @@ export const q = {
     retryOnMount: false, // many components read it: a failed read must not restart on each of them
     retry: false, // the screen must not wait on it: the defaults of the code apply until it answers
   }),
+  passkeys: queryOptions({ queryKey: ["passkeys"], queryFn: () => api.passkeys() }),
   siteState: queryOptions({
     queryKey: ["siteState"],
     queryFn: () => api.siteState(),

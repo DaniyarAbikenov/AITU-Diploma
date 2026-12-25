@@ -5,6 +5,7 @@
   "DELETE /assets/{asset_id}": "200 Ok",
   "DELETE /assistant/chat/history": "200 ChatHistoryOut",
   "DELETE /assistant/mcp/tokens/{token_id}": "200 McpTokensOut",
+  "DELETE /auth/passkeys/{passkey_id}": "200 Ok",
   "DELETE /auth/sessions/{session_id}": "200 Ok",
   "DELETE /categories/{category_id}": "200 Ok",
   "DELETE /challenge": "200 ChallengeOut",
@@ -63,6 +64,7 @@
   "GET /assistant/mcp/tokens": "200 McpTokensOut",
   "GET /assistant/messages": "200 FeedOut",
   "GET /assistant/plan": "200 PaydayOut",
+  "GET /auth/passkeys": "200 PasskeysOut",
   "GET /auth/session": "200 AuthOut",
   "GET /auth/sessions": "200 [SessionOut]",
   "GET /capital": "200 CapitalOut",
@@ -183,6 +185,10 @@
   "POST /auth/cookie": "200 CsrfOut",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
+  "POST /auth/passkey/login": "200 AuthOut",
+  "POST /auth/passkey/options": "200 OptionsOut",
+  "POST /auth/passkeys": "201 PasskeyOut",
+  "POST /auth/passkeys/options": "200 OptionsOut",
   "POST /auth/password": "200 AuthOut",
   "POST /auth/register": "201 AuthOut",
   "POST /auth/sessions/all": "200 Ok",
@@ -1558,6 +1564,10 @@
   "Ok": {
    "ok": "boolean?"
   },
+  "OptionsOut": {
+   "challengeId": "string",
+   "options": "object"
+  },
   "OutboxOut": {
    "attempts": "integer",
    "createdAt": "string",
@@ -1578,6 +1588,16 @@
    "pShortfall": "null | number?",
    "recovers": "boolean?",
    "shortfall": "integer?"
+  },
+  "PasskeyOut": {
+   "createdAt": "string",
+   "id": "integer",
+   "lastUsedAt": "null | string?",
+   "name": "string"
+  },
+  "PasskeysOut": {
+   "enabled": "boolean",
+   "items": "[PasskeyOut]?"
   },
   "PasswordSetOut": {
    "temporary": "null | string"
@@ -2062,6 +2082,7 @@
   "SiteStateOut": {
    "announcement": "null | string",
    "maintenance": "null | string",
+   "passkeys": "boolean?",
    "registration": "null | string"
   },
   "SmartCardOut": {

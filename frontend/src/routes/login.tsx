@@ -4,7 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { PublicFrame } from "@/widgets/shell";
 import { ru } from "@/shared/i18n/ru";
-import { getRole, signIn } from "@/shared/lib/auth";
+import { useQuery } from "@tanstack/react-query";
+import { Fingerprint } from "lucide-react";
+import { q } from "@/shared/api/client";
+import { getRole, signIn, signInWithPasskey } from "@/shared/lib/auth";
+import { cancelled, passkeysSupported } from "@/shared/lib/passkeys";
 import { demoEnabled } from "@/shared/lib/env";
 
 export const Route = createFileRoute("/login")({
@@ -38,10 +42,27 @@ function Login() {
     setError,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
+  const passkeys = useQuery(q.siteState).data?.passkeys && passkeysSupported();
+  const withPasskey = async () => {
+    try {
+      await signInWithPasskey();
+      navigate({ to: getRole() === "observer" ? "/observer" : safeNext() });
+    } catch (e) {
+      if (!cancelled(e)) setError("password", { message: (e as Error).message });
+    }
+  };
   return (
     <PublicFrame>
       <div className="nav-panel nav-public-card">
         <h1>{t.loginTitle}</h1>
+        {passkeys && (
+          <>
+            <button type="button" className="nav-primary" onClick={withPasskey}>
+              <Fingerprint size={18} aria-hidden="true" /> {t.passkeyLogin}
+            </button>
+            <p className="nav-small">{t.passkeyOr}</p>
+          </>
+        )}
         <form
           className="nav-form"
           onSubmit={handleSubmit(async (v) => {

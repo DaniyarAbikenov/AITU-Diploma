@@ -59,10 +59,26 @@ function useVisibleViewport() {
 const DialogBody = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ style, ...props }, ref) => {
+>(({ style, onFocus, ...props }, ref) => {
   const visible = useVisibleViewport();
+  // the keyboard takes a big part of the screen: the dialog gets compact (see dialog.css) and keeps the field in view
+  const typing = parseInt(String((visible as Record<string, unknown>)["--kb"] ?? 0), 10) > 120;
   return (
-    <DialogPrimitive.Content ref={ref} data-dialog="" style={{ ...visible, ...style }} {...props} />
+    <DialogPrimitive.Content
+      ref={ref}
+      data-dialog=""
+      data-typing={typing || undefined}
+      style={{ ...visible, ...style }}
+      onFocus={(e) => {
+        onFocus?.(e);
+        const el = e.target;
+        if (el.matches?.("input:not([type=checkbox]):not([type=radio]), textarea")) {
+          // after the keyboard has opened and the dialog has been resized
+          setTimeout(() => el.scrollIntoView?.({ block: "center", behavior: "smooth" }), 250);
+        }
+      }}
+      {...props}
+    />
   );
 });
 DialogBody.displayName = "DialogBody";

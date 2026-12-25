@@ -25,6 +25,8 @@ STAYS_IN_V1 = {"POST /client-errors",
                "GET /research-share", "POST /research-share", "DELETE /research-share", "GET /research-share/preview", "GET /research-share/rows",  # consent to share monthly numbers (data-sharing): not data of the model API  # operations, not part of the data API
                "GET /me/telegram", "POST /me/telegram/link", "DELETE /me/telegram", "PATCH /me/telegram",
                "POST /auth/telegram", "POST /auth/telegram/register", "POST /auth/telegram/link",  # sign-in of the Mini App (ADR-0014)
+               "GET /auth/passkeys", "POST /auth/passkeys/options", "POST /auth/passkeys", "DELETE /auth/passkeys/{passkey_id}",
+               "POST /auth/passkey/options", "POST /auth/passkey/login",  # sign-in with a passkey: auth stays in v1
                # the Telegram bot: a channel, not data
                "POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/password",
                "GET /auth/session", "POST /auth/cookie", "POST /auth/back",
