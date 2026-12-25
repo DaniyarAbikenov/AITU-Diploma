@@ -3696,6 +3696,33 @@
     "title": "CoverageSpan",
     "type": "object"
    },
+   "CredentialIn": {
+    "description": "What `navigator.credentials` returned, as the browser's JSON; the checks are the library's.",
+    "properties": {
+     "challengeId": {
+      "maxLength": 64,
+      "title": "Challengeid",
+      "type": "string"
+     },
+     "credential": {
+      "additionalProperties": true,
+      "title": "Credential",
+      "type": "object"
+     },
+     "name": {
+      "default": "",
+      "maxLength": 80,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "challengeId",
+     "credential"
+    ],
+    "title": "CredentialIn",
+    "type": "object"
+   },
    "CsrfOut": {
     "properties": {
      "csrf": {
@@ -12049,6 +12076,25 @@
     "title": "Ok",
     "type": "object"
    },
+   "OptionsOut": {
+    "properties": {
+     "challengeId": {
+      "title": "Challengeid",
+      "type": "string"
+     },
+     "options": {
+      "additionalProperties": true,
+      "title": "Options",
+      "type": "object"
+     }
+    },
+    "required": [
+     "challengeId",
+     "options"
+    ],
+    "title": "OptionsOut",
+    "type": "object"
+   },
    "OutboxOut": {
     "properties": {
      "attempts": {
@@ -12204,6 +12250,61 @@
      "minDate"
     ],
     "title": "PaceOutcomeOut",
+    "type": "object"
+   },
+   "PasskeyOut": {
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "lastUsedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastusedat"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "createdAt"
+    ],
+    "title": "PasskeyOut",
+    "type": "object"
+   },
+   "PasskeysOut": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "items": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PasskeyOut"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "enabled"
+    ],
+    "title": "PasskeysOut",
     "type": "object"
    },
    "PasswordChangeIn": {
@@ -24240,6 +24341,346 @@
     "summary": "Logout",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/passkey/login": {
+   "post": {
+    "operationId": "login_with_passkey_api_v1_auth_passkey_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CredentialIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login With Passkey",
+    "tags": [
+     "passkeys"
+    ]
+   }
+  },
+  "/api/v1/auth/passkey/options": {
+   "post": {
+    "operationId": "login_options_api_v1_auth_passkey_options_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OptionsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Login Options",
+    "tags": [
+     "passkeys"
+    ]
+   }
+  },
+  "/api/v1/auth/passkeys": {
+   "get": {
+    "operationId": "list_passkeys_api_v1_auth_passkeys_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PasskeysOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Passkeys",
+    "tags": [
+     "passkeys"
+    ]
+   },
+   "post": {
+    "operationId": "add_passkey_api_v1_auth_passkeys_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CredentialIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PasskeyOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Passkey",
+    "tags": [
+     "passkeys"
+    ]
+   }
+  },
+  "/api/v1/auth/passkeys/options": {
+   "post": {
+    "operationId": "add_options_api_v1_auth_passkeys_options_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OptionsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Options",
+    "tags": [
+     "passkeys"
+    ]
+   }
+  },
+  "/api/v1/auth/passkeys/{passkey_id}": {
+   "delete": {
+    "description": "Another person's id answers 404, never 403.",
+    "operationId": "remove_passkey_api_v1_auth_passkeys__passkey_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "passkey_id",
+      "required": true,
+      "schema": {
+       "title": "Passkey Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Passkey",
+    "tags": [
+     "passkeys"
     ]
    }
   },
