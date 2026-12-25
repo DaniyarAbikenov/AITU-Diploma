@@ -611,13 +611,14 @@ class Snapshot:
             g["output"] = to_major(st.safe_daily_minor)
         return st
 
-    def _sts(self, without_minor: int | None = None) -> sts_svc.SafeToSpend:
-        """without_minor: the limit as if this money had not come (limit_inputs.windfall asks it); None = the real one."""
+    def _sts(self, without_minor: int | None = None, extra: list[sts_svc.Payment] = ()) -> sts_svc.SafeToSpend:
+        """without_minor: the limit as if this money had not come (limit_inputs.windfall asks it); None = the real one.
+        extra: payments that are not in the plan (services/spend_check asks «what if I spend this today»)."""
         from app.services import limit_inputs
 
         held = self.limit_held_minor if without_minor is None else self.protected_minor + without_minor
         return sts_svc.compute(self.as_of, self.liquid_minor - held,
-                               self.pay_days, self.sts_monthly(), self.sts_one_off(), self.limit_need_on,
+                               self.pay_days, self.sts_monthly(), self.sts_one_off() + list(extra), self.limit_need_on,
                                self.settled_payouts, no_income_days=self.no_income_days, delayed=self.delayed_days, levels=limit_inputs.levels(self),
                                flexible=limit_inputs.flexible(self), incoming=list(self.planned_income.items()))
 

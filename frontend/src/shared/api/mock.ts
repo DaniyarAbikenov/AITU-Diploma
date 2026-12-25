@@ -42,6 +42,7 @@ import type {
   DailyNeed,
   DailyNeedIn,
   MoneyPlan,
+  SpendCheck,
   SpendStrategies,
   SpendStrategyId,
   AllocationRule,
@@ -1437,6 +1438,28 @@ export function addNeed(n: DailyNeedIn) {
     perMonth: 0,
   });
   return { ok: true };
+}
+/** Mock of GET /money-plan/spend-check: the server decides in real mode; here the same rule on the mock's figures. */
+export function spendCheck(amount: number): SpendCheck {
+  const p = moneyPlan().plan;
+  const days = p?.days ?? 1;
+  const budget = (p?.limitDaily ?? 0) * days;
+  const left = Math.max(0, budget - amount);
+  return {
+    asOf: AS_OF,
+    amount,
+    verdict: amount <= budget ? "yes" : "no",
+    mode: p?.mode ?? "normal",
+    modeAfter: p?.mode ?? "normal",
+    limitBefore: p?.limitDaily ?? 0,
+    limitAfter: Math.floor(left / days),
+    deficitBefore: p?.deficit ?? 0,
+    deficitAfter: (p?.deficit ?? 0) + Math.max(0, amount - budget),
+    deficitDate: amount > budget ? AS_OF : null,
+    until: p?.until ?? AS_OF,
+    days,
+    maxToday: budget,
+  };
 }
 /** Mock of GET /money-plan: the server computes it in real mode. */
 export function moneyPlan(): MoneyPlan {
