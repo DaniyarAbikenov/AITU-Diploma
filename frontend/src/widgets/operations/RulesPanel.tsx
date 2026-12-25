@@ -6,6 +6,7 @@ import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
 import { FormError } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.tools;
 
@@ -20,7 +21,7 @@ export function RulesPanel({ notify, bare }: { notify: (m: string) => void; bare
   return (
     <Panel anchor="rules" title={t.rulesTitle} bare={bare}>
       {rules.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !rules.data?.length ? (
         <Missing>{t.rulesEmpty}</Missing>
       ) : (

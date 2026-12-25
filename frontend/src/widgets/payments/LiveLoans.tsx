@@ -13,6 +13,7 @@ import { Missing } from "@/shared/ui/common";
 import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { Select } from "@/shared/ui/select";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.debts;
 
@@ -127,7 +128,7 @@ export function LiveLoans({ notify }: { notify: (m: string) => void }) {
   return (
     <Panel title={t.loansTitle} anchor="loans">
       {loans.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : loans.isError ? (
         <p className="nav-error" role="alert">
           {loans.error.message}

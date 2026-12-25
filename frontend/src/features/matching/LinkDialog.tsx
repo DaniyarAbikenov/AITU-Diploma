@@ -8,6 +8,7 @@ import { moneyIn } from "@/shared/model/model";
 import { FormError, Shell } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { LinkedPayments, MatchRules } from "./MatchRules";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.match;
 const PAGE = 20,
@@ -53,7 +54,7 @@ function PickOperations({
       </label>
       <FormError error={list.error || pick.error} />
       {list.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !list.data?.items.length ? (
         !list.isError && <p className="nav-small">{query ? t.candidatesEmpty : t.noOperations}</p>
       ) : (

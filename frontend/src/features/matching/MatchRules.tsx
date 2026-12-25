@@ -8,6 +8,7 @@ import { maskTooShort } from "@/shared/lib/match-mask";
 import { moneyIn } from "@/shared/model/model";
 import { FormError } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.match;
 const SHOWN = 8;
@@ -34,7 +35,7 @@ function Preview({ pattern, obligationId }: { pattern: string; obligationId: str
   }, [pattern, obligationId, short]);
   if (!pattern.trim()) return null;
   if (short) return <p className="nav-small">{t.tooShort}</p>;
-  if (!result) return <p className="nav-small">{ru.common.loading}</p>;
+  if (!result) return <Loading rows={2} h={44} />;
   if (result.error) return <p className="nav-error">{result.error}</p>;
   return (
     <div role="status" aria-live="polite">
@@ -117,7 +118,7 @@ export function LinkedPayments({ id, notify }: { id: string; notify: (m: string)
     ({ tx, reject }: { tx: string; reject: boolean }) => api.decideMatch(id, tx, reject),
     () => notify(ru.crud.saved),
   );
-  if (list.isPending) return <p className="nav-small">{ru.common.loading}</p>;
+  if (list.isPending) return <Loading rows={2} h={44} />;
   if (list.isError) return <FormError error={list.error} />;
   if (!list.data.length) return <p className="nav-small">{t.noPayments}</p>;
   const rows = all ? list.data : list.data.slice(0, SHOWN);

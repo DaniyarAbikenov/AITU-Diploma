@@ -28,6 +28,7 @@ import { shareProblemOf } from "@/shared/lib/shared-file";
 import { CompareMonths, CoveragePanel, TransferPairsPanel } from "@/widgets/operations";
 import type { LiveProps } from "@/shared/model/types";
 import { Select } from "@/shared/ui/select";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.live.transactions;
 const KINDS = Object.keys(ru.txKind) as TxKind[];
@@ -443,7 +444,7 @@ export function LiveTransactions({
         rows={chosenRows}
         state={
           query.isPending || (subcategory && subQ.isPending) ? (
-            <p className="nav-small">{ru.common.loading}</p>
+            <Loading rows={2} h={44} />
           ) : query.isError || (subcategory && subQ.isError) ? (
             <p className="nav-error" role="alert">
               {(query.error ?? subQ.error)?.message}

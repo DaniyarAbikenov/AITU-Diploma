@@ -12,6 +12,7 @@ import { FormError, Shell } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 import { IconAction } from "@/shared/ui/IconAction";
 import { Select } from "@/shared/ui/select";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.paidMarks;
 const OPEN: PaymentStatus[] = ["unpaid", "partial", "unknown"];
@@ -100,7 +101,7 @@ function History({
       </label>
       <FormError error={list.error || save.error} />
       {list.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !shown.length ? (
         !list.isError && (
           <p className="nav-small">

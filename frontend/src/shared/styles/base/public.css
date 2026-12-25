@@ -128,3 +128,36 @@
 @container (max-width: 640px) {
   /* A long name keeps a readable column; the amount moves to its own line instead. */
 }
+
+/* Consent line: the box stays in its own column, the text wraps beside it, «Подробнее» is a full-width tap target. */
+.nav-consent {
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.nav-form > .nav-consent {
+  align-items: flex-start;
+}
+.nav-consent input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+}
+.nav-consent span {
+  min-width: 0;
+}
+.nav-consent-more {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: -8px;
+  padding-left: 34px;
+  font-size: 14px;
+}
+.nav-public-card .nav-primary,
+.nav-public-card .nav-secondary {
+  width: 100%;
+  min-height: 48px;
+}

@@ -6,6 +6,7 @@ import { signOut } from "@/shared/lib/auth";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.prof;
 const when = (iso: string) =>
@@ -36,7 +37,7 @@ export function SessionsPanel() {
     <Panel title={t.sessionsTitle}>
       <p className="nav-small">{t.sessionsText}</p>
       {list.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !rows.length ? (
         <p className="nav-small">{t.sessionsEmpty}</p>
       ) : (

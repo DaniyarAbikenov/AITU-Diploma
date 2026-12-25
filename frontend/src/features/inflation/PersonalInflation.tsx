@@ -7,6 +7,7 @@ import { ru } from "@/shared/i18n/ru";
 import { formatPercent } from "@/shared/lib/format";
 import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.macro;
 const TOP = 5;
@@ -39,11 +40,7 @@ export function PersonalInflation({ onSort }: { onSort: () => void }) {
   if (pi.isPending || !p || pi.isError)
     return (
       <Panel title={t.inflationTitle}>
-        {pi.isPending ? (
-          <p className="nav-small">{ru.common.loading}</p>
-        ) : (
-          <Missing>{t.empty}</Missing>
-        )}
+        {pi.isPending ? <Loading rows={2} h={44} /> : <Missing>{t.empty}</Missing>}
       </Panel>
     );
   const sortButton = (

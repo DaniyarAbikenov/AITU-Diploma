@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, X } from "lucide-react";
 import { api, q } from "@/shared/api/client";
 import type { SmartCard } from "@/shared/api/types";
-import { EstimateNote } from "@/shared/ui/kit";
+import { EstimateNote, Loading } from "@/shared/ui/kit";
 import { ru } from "@/shared/i18n/ru";
 import type { Go, Tab } from "@/shared/model/model";
 import { money } from "@/shared/model/model";
@@ -41,7 +41,7 @@ export function MonthEndPanel() {
   return (
     <Panel title={t.monthTitle}>
       {me.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : me.isError || !f ? (
         <Missing>{t.monthEmpty}</Missing>
       ) : (
@@ -102,7 +102,7 @@ export function InsightsPanel({ go, compact }: { go: Go; compact?: boolean }) {
   return (
     <Panel title={t.title}>
       {smart.isPending && ins.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !cards.length && !legacy.length ? (
         <p className="nav-small">{t.empty}</p>
       ) : (

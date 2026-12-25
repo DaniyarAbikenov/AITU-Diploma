@@ -1,3 +1,4 @@
+import { Skel } from "@/shared/ui/Skel";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/shared/api/client";
@@ -56,7 +57,16 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
         title={title}
         state={
           isPending ? (
-            <p>{ru.common.loading}</p>
+            <div
+              className="nv-skel-stack"
+              aria-busy="true"
+              role="status"
+              aria-label={ru.common.loading}
+            >
+              <Skel h={48} w="60%" />
+              <Skel h={20} w="40%" />
+              <Skel h={44} />
+            </div>
           ) : error ? (
             <p className="nav-error" role="alert">
               {error.message}
