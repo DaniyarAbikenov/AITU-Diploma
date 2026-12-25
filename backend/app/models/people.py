@@ -69,7 +69,12 @@ class User(Base):
     # the guided tour of the interface: when it was finished or skipped (NULL = not shown yet)
     tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # the person's category choices help others as anonymous hints (services/merchant_hints.py); off takes them back
-    share_category_votes: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    share_category_votes: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # separate consent to share monthly numbers for the forecast model (services/research_share.py): off by default
+    research_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    research_consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    research_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    research_key: Mapped[str | None] = mapped_column(String(32), nullable=True)  # random, links only the person's rows
 
 
 class AuthSession(Base):

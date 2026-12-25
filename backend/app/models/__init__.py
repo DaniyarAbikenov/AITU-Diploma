@@ -10,6 +10,7 @@ from app.models.analytics import (  # noqa: F401
     SavedScenario,
 )
 from app.models.base import utcnow  # noqa: F401
+from app.models.research import ResearchRow  # noqa: F401
 from app.models.categories import (  # noqa: F401
     Category,
     CategoryPref,

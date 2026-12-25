@@ -39,6 +39,7 @@ def person(client, days_old: int = 90):
     with SessionLocal() as db:
         u = db.scalar(select(User).where(User.email == email))
         u.created_at = datetime.now(timezone.utc) - timedelta(days=days_old)
+        u.share_category_votes = True  # sharing is off by default: these tests are about people who switched it on
         db.commit()
     return {"Authorization": f"Bearer {r.cookies['session']}"}, email
 

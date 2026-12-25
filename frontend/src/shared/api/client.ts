@@ -52,6 +52,23 @@ export const api = {
   me: () => call<T.User>("/me", () => m.db.me),
   updateMe: (patch: T.ProfilePatch) =>
     call<T.User>("/me", () => Object.assign(m.db.me, patch), body("PATCH", patch)),
+  researchStatus: () =>
+    call<T.ResearchStatus>("/research-share", () => ({
+      on: false,
+      consentAt: null,
+      consentVersion: null,
+      currentVersion: "",
+      available: false,
+      months: 0,
+      lastAt: null,
+    })),
+  researchPreview: () =>
+    call<{ row: T.ResearchRow | null }>("/research-share/preview", () => ({ row: null })),
+  researchRows: () => call<{ rows: T.ResearchRow[] }>("/research-share/rows", () => ({ rows: [] })),
+  researchAgree: () =>
+    call<T.ResearchStatus>("/research-share", () => ({}) as T.ResearchStatus, { method: "POST" }),
+  researchWithdraw: () =>
+    call<{ deleted: number }>("/research-share", () => ({ deleted: 0 }), { method: "DELETE" }),
   sessions: () => call<T.AuthSessionInfo[]>("/auth/sessions", () => m.sessions),
   endSession: (id: string) =>
     call("/auth/sessions/" + id, () => m.endSession(id), { method: "DELETE" }),
@@ -996,6 +1013,12 @@ export const q = {
   pushKey: queryOptions({ queryKey: ["pushKey"], queryFn: api.pushKey, staleTime: Infinity }),
   rates: queryOptions({ queryKey: ["rates"], queryFn: api.rates, refetchInterval: 10 * 60 * 1000 }),
   me: queryOptions({ queryKey: ["me"], queryFn: api.me }),
+  researchStatus: queryOptions({ queryKey: ["research", "status"], queryFn: api.researchStatus }),
+  researchPreview: queryOptions({
+    queryKey: ["research", "preview"],
+    queryFn: api.researchPreview,
+  }),
+  researchRows: queryOptions({ queryKey: ["research", "rows"], queryFn: api.researchRows }),
   savingsMasks: queryOptions({
     queryKey: ["transactions", "savingsMasks"],
     queryFn: api.savingsMasks,

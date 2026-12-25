@@ -2916,7 +2916,7 @@
 "pinnedToday": "2026-10-20",
 "plannedIncome": 452590,
 "role": "user",
-"shareCategoryVotes": true,
+"shareCategoryVotes": false,
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
@@ -3612,6 +3612,29 @@
 "obligations",
 "capital"
 ]
+},
+"status": 200
+},
+"GET /research-share": {
+"body": {
+"available": true,
+"consentVersion": null,
+"currentVersion": "2026-12-25-research",
+"lastAt": null,
+"months": 0,
+"on": false
+},
+"status": 200
+},
+"GET /research-share/preview": {
+"body": {
+"row": null
+},
+"status": 200
+},
+"GET /research-share/rows": {
+"body": {
+"rows": []
 },
 "status": 200
 },
@@ -15396,7 +15419,7 @@
 "pinnedToday": "2026-10-20",
 "plannedIncome": 250000,
 "role": "user",
-"shareCategoryVotes": true,
+"shareCategoryVotes": false,
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
@@ -16438,6 +16461,29 @@
 "obligations",
 "capital"
 ]
+},
+"status": 200
+},
+"GET /research-share": {
+"body": {
+"available": true,
+"consentVersion": null,
+"currentVersion": "2026-12-25-research",
+"lastAt": null,
+"months": 0,
+"on": false
+},
+"status": 200
+},
+"GET /research-share/preview": {
+"body": {
+"row": null
+},
+"status": 200
+},
+"GET /research-share/rows": {
+"body": {
+"rows": []
 },
 "status": 200
 },
@@ -29610,7 +29656,7 @@
 "pinnedToday": "2026-10-20",
 "plannedIncome": 800000,
 "role": "user",
-"shareCategoryVotes": true,
+"shareCategoryVotes": false,
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
@@ -31476,6 +31522,46 @@
 "obligations",
 "capital"
 ]
+},
+"status": 200
+},
+"GET /research-share": {
+"body": {
+"available": true,
+"consentVersion": null,
+"currentVersion": "2026-12-25-research",
+"lastAt": null,
+"months": 0,
+"on": false
+},
+"status": 200
+},
+"GET /research-share/preview": {
+"body": {
+"row": {
+"banks": 2,
+"err30": 0.01,
+"err60": null,
+"err90": null,
+"historyMonths": 8,
+"incomeBand": "800–1200",
+"month": "2026-09",
+"shares": {
+"cafe": 5,
+"food": 10,
+"housing": 30,
+"other": 30,
+"shopping": 15,
+"transport": 10
+},
+"spendPct": 95
+}
+},
+"status": 200
+},
+"GET /research-share/rows": {
+"body": {
+"rows": []
 },
 "status": 200
 },

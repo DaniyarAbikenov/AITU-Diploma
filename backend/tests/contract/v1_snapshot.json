@@ -27,6 +27,7 @@
   "DELETE /planned-payments/{pid}": "200 Ok",
   "DELETE /prices": "200 PricesOut",
   "DELETE /push/subscriptions": "200 Ok",
+  "DELETE /research-share": "200 ResearchForgetOut",
   "DELETE /rules/{target_type}/{target_id}": "200 Ok",
   "DELETE /savings-masks/{mask_id}": "200 [SavingsMaskOut]",
   "DELETE /savings-start/groups/{group_id}": "200 Ok",
@@ -115,6 +116,9 @@
   "GET /radar": "200 any",
   "GET /rates": "200 RatesOut",
   "GET /report/bank": "200 BankReportOut",
+  "GET /research-share": "200 ResearchStatusOut",
+  "GET /research-share/preview": "200 ResearchPreviewOut",
+  "GET /research-share/rows": "200 ResearchRowsOut",
   "GET /resilience": "200 ResilienceOut",
   "GET /resilience/history": "200 [ResilienceHistoryPoint]",
   "GET /rules/variables": "200 [RuleVariableOut]",
@@ -222,6 +226,7 @@
   "POST /planned-payments/{pid}/settle": "200 PlannedPaymentOut",
   "POST /push/subscriptions": "200 Ok",
   "POST /refresh": "200 Ok",
+  "POST /research-share": "201 ResearchStatusOut",
   "POST /rules/preview": "200 RulePreviewOut",
   "POST /savings-masks": "201 [SavingsMaskOut]",
   "POST /savings-start/done": "200 XpOut",
@@ -1811,6 +1816,35 @@
    "source": "string",
    "url": "string",
    "value": "string"
+  },
+  "ResearchForgetOut": {
+   "deleted": "integer"
+  },
+  "ResearchPreviewOut": {
+   "row": "ResearchRowOut | null"
+  },
+  "ResearchRowOut": {
+   "banks": "integer",
+   "err30": "null | number",
+   "err60": "null | number",
+   "err90": "null | number",
+   "historyMonths": "integer",
+   "incomeBand": "string",
+   "month": "string",
+   "shares": "map<integer>",
+   "spendPct": "integer | null"
+  },
+  "ResearchRowsOut": {
+   "rows": "[ResearchRowOut]"
+  },
+  "ResearchStatusOut": {
+   "available": "boolean",
+   "consentAt": "null | string",
+   "consentVersion": "null | string",
+   "currentVersion": "string",
+   "lastAt": "null | string",
+   "months": "integer",
+   "on": "boolean"
   },
   "ReserveOut": {
    "days": "null | number",

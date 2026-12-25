@@ -78,7 +78,7 @@ from app.models import (
     UserSubcategory,
 )
 from app.schemas import ProfilePatch, UserOut
-from app.services import basis, merchant_hints
+from app.services import basis, merchant_hints, research_share
 
 
 def _major(minor: int | None):
@@ -156,6 +156,7 @@ def update(db: Session, u: User, body: ProfilePatch) -> UserOut:
 
 
 def erase(db: Session, u: User) -> None:
+    research_share.forget(db, u, commit=False)  # the shared numbers go too; the rows are tied to the person by a key only
     merchant_hints.forget(db, u)  # before the votes are deleted below: the shared registry is rebuilt without them
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
@@ -203,6 +204,7 @@ def export(db: Session, u: User) -> dict:
         hidden = SECRET_COLUMNS.get(table.name, set())
         rows = db.execute(select(table).where(cond)).mappings().all()
         out["tables"][table.name] = [{k: _plain(v) for k, v in r.items() if k not in hidden} for r in rows]
+    out["tables"]["research_rows"] = [research_share.public(r) for r in research_share.rows_of(db, u)]
     return out
 
 
