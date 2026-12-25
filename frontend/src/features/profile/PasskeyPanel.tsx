@@ -3,6 +3,7 @@ import { Fingerprint, Trash2 } from "lucide-react";
 import { api, q } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
 import { cancelled, makePasskey, passkeysSupported } from "@/shared/lib/passkeys";
+import { isMiniApp } from "@/shared/lib/telegram";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
@@ -32,7 +33,8 @@ export function PasskeyPanel() {
     mutationFn: (id: number) => api.removePasskey(id),
     onSuccess: refresh,
   });
-  if (!list.data?.enabled) return null;
+  // inside Telegram the sign-in is Telegram's own, and the browser's passkey sheet is not reliable in its window
+  if (!list.data?.enabled || isMiniApp()) return null;
   const items = list.data.items ?? [];
   const supported = passkeysSupported();
   return (

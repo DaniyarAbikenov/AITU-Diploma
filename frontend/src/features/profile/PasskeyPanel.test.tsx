@@ -29,4 +29,12 @@ describe("PasskeyPanel", () => {
     expect(await screen.findByText(/iPhone/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Удалить/ })).toBeInTheDocument();
   });
+  it("is hidden inside the Telegram Mini App", async () => {
+    sessionStorage.setItem("tg_miniapp", "1");
+    vi.spyOn(api, "passkeys").mockResolvedValue({ enabled: true, items: [] });
+    const { container } = show();
+    await new Promise((r) => setTimeout(r, 20));
+    sessionStorage.removeItem("tg_miniapp");
+    expect(container).toBeEmptyDOMElement();
+  });
 });
