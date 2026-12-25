@@ -14,6 +14,7 @@ import { confirmed, useWrite } from "@/shared/ui/hooks";
 import { Select } from "@/shared/ui/select";
 import { useUrlParam } from "@/shared/routing/url-state";
 import { CategorySheet, SUBLESS, SubcategoryList } from "./Subcategories";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.cats;
 
@@ -92,7 +93,7 @@ export function CategoriesPanel({ notify, bare }: { notify: (m: string) => void;
       <details open>
         <summary>{t.list(rows.length)}</summary>
         {cats.isPending ? (
-          <p className="nav-small">{ru.common.loading}</p>
+          <Loading rows={2} h={44} />
         ) : !rows.length ? (
           <Missing>{t.empty}</Missing>
         ) : (

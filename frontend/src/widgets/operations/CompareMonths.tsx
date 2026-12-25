@@ -5,6 +5,7 @@ import { ru } from "@/shared/i18n/ru";
 import { compareMonths } from "@/shared/lib/month-compare";
 import { compact, money } from "@/shared/model/model";
 import { Missing } from "@/shared/ui/common";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.tools;
 
@@ -30,7 +31,7 @@ export function CompareMonths({ month }: { month: string }) {
   return (
     <>
       {s.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : s.isError ? (
         <p className="nav-error" role="alert">
           {s.error.message}

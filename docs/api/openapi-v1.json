@@ -10711,6 +10711,16 @@
       "default": 0,
       "title": "Creditsofar"
      },
+     "dateFrom": {
+      "default": "",
+      "title": "Datefrom",
+      "type": "string"
+     },
+     "dateTo": {
+      "default": "",
+      "title": "Dateto",
+      "type": "string"
+     },
      "drivers": {
       "items": {
        "$ref": "#/components/schemas/Driver"
@@ -26738,6 +26748,7 @@
   },
   "/api/v1/forecast/balance": {
    "get": {
+    "description": "`to` (an end date, 7..180 days ahead) replaces `days`.",
     "operationId": "balance_api_v1_forecast_balance_get",
     "parameters": [
      {
@@ -26750,6 +26761,23 @@
        "minimum": 7,
        "title": "Days",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
       }
      },
      {
@@ -26815,8 +26843,43 @@
   },
   "/api/v1/forecast/month-end": {
    "get": {
+    "description": "Spending over a period: the current month by default; past days are fact, the days ahead (up to half a year) a forecast.",
     "operationId": "month_end_api_v1_forecast_month_end_get",
     "parameters": [
+     {
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
      {
       "in": "header",
       "name": "x-view-as",

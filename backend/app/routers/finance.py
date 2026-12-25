@@ -1,4 +1,6 @@
 """Overview figures, forecasts, resilience, scenarios."""
+from datetime import date
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -34,13 +36,17 @@ def summary(month: Month, u: User = Depends(current_user), db: Session = Depends
 
 
 @router.get("/forecast/month-end", response_model=MonthEndForecastOut)
-def month_end(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return forecasts.month_end(db, u)
+def month_end(date_from: date | None = Query(default=None, alias="from"), date_to: date | None = Query(default=None, alias="to"),
+              u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Spending over a period: the current month by default; past days are fact, the days ahead (up to half a year) a forecast."""
+    return forecasts.month_end(db, u, date_from, date_to)
 
 
 @router.get("/forecast/balance", response_model=BalanceForecastOut)
-def balance(days: int = Query(default=60, ge=7, le=180), u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return forecasts.balance(db, u, days)
+def balance(days: int = Query(default=60, ge=7, le=180), date_to: date | None = Query(default=None, alias="to"),
+            u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """`to` (an end date, 7..180 days ahead) replaces `days`."""
+    return forecasts.balance(db, u, days, date_to)
 
 
 @router.post("/plan/compare", response_model=CompareOut, dependencies=[Depends(gate("compare"))])

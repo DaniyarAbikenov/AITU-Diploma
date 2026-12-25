@@ -22,6 +22,7 @@ import { track, trackScreen } from "@/shared/lib/analytics";
 import { updateSession, useSession } from "@/shared/lib/auth";
 import { formatDate } from "@/shared/lib/format";
 import { todayIn } from "@/shared/lib/safe-to-spend";
+import { Loading } from "@/shared/ui/kit";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -359,7 +360,7 @@ function Result({
       <section className="nav-panel">
         <h1>{t.resultTitle}</h1>
         {loading ? (
-          <p className="nav-small">{ru.common.loading}</p>
+          <Loading rows={2} h={44} />
         ) : p ? (
           <>
             <p className="nav-large">

@@ -12,6 +12,10 @@ import { FormError, Shell } from "@/features/forms";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
 import { IconAction } from "@/shared/ui/IconAction";
 import { Select } from "@/shared/ui/select";
+import { Loading } from "@/shared/ui/kit";
+import { PeriodInput } from "@/shared/ui/PeriodInput";
+import { shiftDay } from "@/shared/lib/date-input";
+import type { Period } from "@/shared/lib/period";
 
 const t = ru.paidMarks;
 const OPEN: PaymentStatus[] = ["unpaid", "partial", "unknown"];
@@ -75,32 +79,42 @@ function History({
   onLink: (id: string) => void;
   notify: (m: string) => void;
 }) {
-  const [months, setMonths] = useState(6),
-    [onlyOpen, setOnlyOpen] = useState(true);
+  const today = todayIn();
+  // any two days; the server counts whole months back from today, so it is asked for as many as reach the start
+  const [period, setPeriod] = useState<Period>(() => ({
+    from: shiftDay(`${today.slice(0, 7)}-01`, 0, -5),
+    to: today,
+  }));
+  const [onlyOpen, setOnlyOpen] = useState(true);
+  const months = Math.min(
+    24,
+    (+today.slice(0, 4) - +period.from.slice(0, 4)) * 12 +
+      (+today.slice(5, 7) - +period.from.slice(5, 7)) +
+      1,
+  );
   const list = useQuery(q.paymentHistory(months));
   const save = useMark(notify);
   const shown = (list.data ?? [])
+    .filter((m) => m.month >= period.from.slice(0, 7) && m.month <= period.to.slice(0, 7))
     .map((m) => ({ ...m, items: m.items.filter((x) => !onlyOpen || OPEN.includes(x.status)) }))
     .filter((m) => m.items.length);
   return (
     <div className="nav-form">
-      <label className="nav-field">
-        {t.months}
-        <Select value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-          {[3, 6, 12, 24].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <PeriodInput
+        value={period}
+        onChange={setPeriod}
+        min={shiftDay(`${today.slice(0, 7)}-01`, 0, -23)}
+        max={today}
+        past
+        today={today}
+      />
       <label className="nav-checkbox">
         <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
         {t.onlyUnpaid}
       </label>
       <FormError error={list.error || save.error} />
       {list.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !shown.length ? (
         !list.isError && (
           <p className="nav-small">

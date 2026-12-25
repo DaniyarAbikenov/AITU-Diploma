@@ -9,6 +9,7 @@ import { moneyIn } from "@/shared/model/model";
 import { FormError, Shell } from "@/features/forms";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.receipts;
 const PAGE = 20,
@@ -72,7 +73,7 @@ export function PickReceipt({
       </label>
       <FormError error={list.error || pick.error} />
       {list.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !list.data?.items.length ? (
         !list.isError && <p className="nav-small">{query ? t.empty : t.none}</p>
       ) : (

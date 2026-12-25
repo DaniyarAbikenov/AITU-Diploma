@@ -421,6 +421,7 @@ export IMAGE_REPOSITORY=ghcr.io/daniyarabikenov/aitu-diploma
 export IMAGE_TAG='<sha>'
 docker compose -p aitu-diploma --env-file .env \
   -f "$release/docker-compose.yml" -f "$release/docker-compose.prod.yml" \
+  `# при SCALE_ENABLED=true ещё: -f "$release/docker-compose.scale.yml"` \
   up --no-build --pull missing --wait --wait-timeout 120
 ```
 
@@ -551,7 +552,7 @@ API внешних провайдеров не используются.
 Запуск на сервере (после слияния в `main`; на сервере сейчас ничего не меняется):
 
 1. В `.env` добавить `REDIS_PASSWORD` (`openssl rand -hex 24`, без спецсимволов: он входит в URL).
-2. `docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.scale.yml up -d`. Вернуться: та же команда без последнего `-f` и `docker compose ... up -d --remove-orphans`.
+2. В настройках репозитория (Settings, Variables) создать `SCALE_ENABLED=true`. Следующий выкат из `main` сам скопирует scale-файлы и поднимет прод с третьим `-f`; если `REDIS_PASSWORD` нет в `.env`, выкат остановится до перезапуска. Вернуться: поменять переменную на `false` (или удалить) и выкатить снова; `up --remove-orphans` уберёт redis и worker. Вручную: та же команда с `-f` на файлы релиза из `~/aitu-diploma/releases/<релиз>/`, и обязательно с теми же файлами, что в CI, иначе следующий выкат пересоздаст сервисы по-другому.
 
 Бюджет соединений с PostgreSQL: `(BACKEND_REPLICAS × WEB_CONCURRENCY × (DB_POOL_SIZE + DB_MAX_OVERFLOW)) + воркеры × 5` должно быть меньше `max_connections` (100) с запасом на бэкап и админа. По умолчанию в scale-файле 2 × 1 × 15 + 5 = 35.
 

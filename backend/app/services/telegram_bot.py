@@ -30,9 +30,19 @@ MAX_FILE = 10 * 1024 * 1024  # as on the site
 MAX_PENDING = 5
 BOT_ROLES = ("user", "admin")  # an observer has no data of their own, an operator only reads
 
-HELP = ("Пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего "
-        "подтверждения.\n\n/limit — сколько можно тратить сегодня\n/today — сводка: лимит, платежи, план на зарплату\n/report — отчёт для банка (PDF)\n/stop — отвязать Telegram")
-NOT_LINKED = "Аккаунт не подключён. На сайте: Профиль → «Привязать Telegram». Выписки без подключения я не принимаю."
+HELP = ("Вот что я умею:\n"
+        "• пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего подтверждения;\n"
+        "• /limit — сколько можно тратить сегодня;\n"
+        "• /today — сводка: лимит, платежи, план на зарплату;\n"
+        "• /report — отчёт для банка (PDF);\n"
+        "• /stop — отвязать Telegram.\n\n"
+        "Или просто нажмите кнопку ниже.")
+NOT_LINKED = ("Этот чат пока не подключён к аккаунту, поэтому ничего показать не могу. Откройте Navigator → Профиль → "
+              "«Привязать Telegram»: это минута, и я сразу начну работать.")
+WELCOME_NEW = ("{hello} Я бот Navigator. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю "
+               "выписки прямо из банка, без копирования в приложение.\n\n"
+               "Чтобы начать, подключите аккаунт: Navigator → Профиль → «Привязать Telegram». Это минута.")
+GREETINGS = ("привет", "здравствуй", "добрый", "доброе", "хай", "hi", "hello", "салам", "сәлем", "здорово", "/hi")
 EXPIRED = "Время ответа вышло, выписка удалена. Пришлите её ещё раз."
 
 
@@ -46,6 +56,38 @@ def _aware(d: datetime) -> datetime:
 
 def _hash(code: str) -> str:
     return hashlib.sha256(code.encode()).hexdigest()
+
+
+def first_name(name: str | None) -> str:
+    """The first word of a name for a greeting; nothing for the placeholder the Mini App gives to a nameless person."""
+    word = (name or "").strip().split(" ")[0]
+    return "" if word in ("", "Пользователь") else word
+
+
+def open_button() -> dict | None:
+    """«Открыть Navigator»: inside Telegram when the Mini App is on, a plain link otherwise; none without an https address."""
+    url = settings.app_url
+    if not url.startswith("https://"):
+        return None
+    if settings.telegram_miniapp_enabled:
+        return {"text": "Открыть Navigator", "web_app": {"url": url + "/tg"}}
+    return {"text": "Открыть Navigator", "url": url}
+
+
+def _open_row() -> list[list[dict]]:
+    b = open_button()
+    return [[b]] if b else []
+
+
+def _menu() -> list[list[dict]]:
+    """The quick actions of a connected chat: the same as the commands, one tap."""
+    return [[{"text": "Сколько можно тратить?", "callback_data": "cm:limit"}, {"text": "Сводка", "callback_data": "cm:today"}],
+            [{"text": "Отчёт для банка", "callback_data": "cm:report"}], *_open_row()]
+
+
+def _hello(name: str | None) -> str:
+    n = first_name(name)
+    return f"Привет, {n}!" if n else "Привет!"
 
 
 def _mask(email: str) -> str:
@@ -107,12 +149,13 @@ async def handle_update(db: Session, update: dict) -> None:
         return  # a flood from one chat: no answer, nothing is done
     try:
         text = (msg.get("text") or "").strip()
+        who = (msg.get("from") or {}).get("first_name")
         if text.startswith("/"):
-            await _command(db, chat, text)
+            await _command(db, chat, text, who)
         elif msg.get("document"):
             await _document(db, chat, msg)
         else:
-            await tg.send(chat, HELP)
+            await _chat(db, chat, text, who)
     except Blocked:
         db.execute(delete(TelegramPending).where(TelegramPending.chat_id == chat))
         db.commit()
@@ -124,7 +167,21 @@ def _user_of(db: Session, chat: int) -> User | None:
     return u if u is not None and u.is_active and u.role in BOT_ROLES else None
 
 
-async def _command(db: Session, chat: int, text: str) -> None:
+async def _chat(db: Session, chat: int, text: str, who: str | None) -> None:
+    """Free text: a greeting gets a greeting, anything else gets the list of what the bot can do."""
+    u = _user_of(db, chat)
+    if u is None:
+        await tg.send(chat, WELCOME_NEW.format(hello=_hello(who)), _open_row() or None)
+        return
+    name = u.name or who
+    if text.lower().startswith(GREETINGS):
+        await tg.send(chat, f"{_hello(name)} Рад вас видеть. Что сделаем: посмотрим лимит на сегодня или добавим выписку?", _menu())
+    else:
+        await tg.send(chat, "Я не умею вести беседу, зато умею быстро отвечать на главное. Выберите, что показать, "
+                      "или пришлите выписку PDF.", _menu())
+
+
+async def _command(db: Session, chat: int, text: str, who: str | None = None) -> None:
     cmd, _, arg = text.partition(" ")
     cmd = cmd.split("@")[0].lower()
     if cmd == "/start" and arg.strip():
@@ -133,23 +190,29 @@ async def _command(db: Session, chat: int, text: str) -> None:
         u = _user_of(db, chat)
         if u is not None:
             unlink(db, u)
-        await tg.send(chat, "Telegram отвязан, выписки в этом чате больше не принимаются. Данные на сайте остались.")
+        await tg.send(chat, "Telegram отвязан, выписки в этом чате больше не принимаются. Данные в Navigator остались. "
+                      "Захотите вернуться: Профиль → «Привязать Telegram». Хорошего дня!", _open_row() or None)
     elif cmd == "/today":
         from app.services import telegram_push  # here: telegram_push uses this module
 
         u = _user_of(db, chat)
-        await tg.send(chat, telegram_push.on_request(db, u) if u else NOT_LINKED)
+        await tg.send(chat, telegram_push.on_request(db, u) if u else NOT_LINKED, (_open_row() or None))
     elif cmd == "/report":
         u = _user_of(db, chat)
         if u is None:
-            await tg.send(chat, NOT_LINKED)
+            await tg.send(chat, NOT_LINKED, _open_row() or None)
         else:
             await tg.send(chat, REPORT_ASK, _report_buttons(ALL_SECTIONS))
     elif cmd == "/limit":
         u = _user_of(db, chat)
-        await tg.send(chat, _limit_text(db, u) if u else NOT_LINKED)
-    else:
-        await tg.send(chat, HELP if _user_of(db, chat) else NOT_LINKED)
+        await tg.send(chat, _limit_text(db, u) if u else NOT_LINKED, (_open_row() or None))
+    else:  # /start, /help and anything unknown
+        u = _user_of(db, chat)
+        if u is None:
+            await tg.send(chat, WELCOME_NEW.format(hello=_hello(who)), _open_row() or None)
+        else:
+            lead = "С возвращением" + (f", {first_name(u.name or who)}" if first_name(u.name or who) else "") + "! "
+            await tg.send(chat, lead + HELP, _menu())
 
 
 async def _start_with_code(db: Session, chat: int, code: str) -> None:
@@ -179,7 +242,7 @@ async def _callback(db: Session, cb: dict) -> None:
         pass
     parts = str(cb.get("data", "")).split(":")
     try:  # only the number of the callback is parsed here: a ValueError from the work below must not be taken for a foreign button
-        nums = [int(x) for x in (parts[2:] if parts[0] == "lk" else parts[1:])] if parts[0] != "rp" else []
+        nums = [int(x) for x in (parts[2:] if parts[0] == "lk" else parts[1:])] if parts[0] not in ("rp", "cm") else []
     except ValueError:
         return  # callback_data that is not ours
     try:
@@ -191,6 +254,8 @@ async def _callback(db: Session, cb: dict) -> None:
             await _pending_answer(db, chat, mid, "ac", nums[0], nums[1])
         elif parts[0] == "rp" and len(parts) >= 2:
             await _report_answer(db, chat, mid, parts[1:])
+        elif parts[0] == "cm" and len(parts) == 2:
+            await _quick(db, chat, parts[1])
         elif parts[0] == "un" and len(parts) == 2:
             await _undo(db, chat, mid, nums[0])
     except Blocked:
@@ -203,6 +268,21 @@ async def _callback(db: Session, cb: dict) -> None:
             await tg.send(chat, "Не получилось выполнить действие. Нажмите кнопку ещё раз или отправьте выписку заново.")
         except TelegramError:
             pass
+
+
+async def _quick(db: Session, chat: int, what: str) -> None:
+    """A button of the menu: the same as the command of that name."""
+    u = _user_of(db, chat)
+    if u is None:
+        await tg.send(chat, NOT_LINKED, _open_row() or None)
+    elif what == "limit":
+        await tg.send(chat, _limit_text(db, u), _open_row() or None)
+    elif what == "today":
+        from app.services import telegram_push  # here: telegram_push uses this module
+
+        await tg.send(chat, telegram_push.on_request(db, u), _open_row() or None)
+    elif what == "report":
+        await tg.send(chat, REPORT_ASK, _report_buttons(ALL_SECTIONS))
 
 
 async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: int) -> None:
@@ -229,7 +309,8 @@ async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: i
             await tg.send(old.chat_id, "Аккаунт подключён к другому чату, здесь он отвязан.")
         except TelegramError:
             pass
-    await tg.edit(chat, mid, "Готово, аккаунт подключён.\n\n" + HELP)
+    await tg.edit(chat, mid, "Отлично, аккаунт подключён! Теперь я на связи.\n\n"
+                   "Для начала пришлите выписку из банка или нажмите «Сколько можно тратить?».\n\n" + HELP, _menu())
 
 
 # ---- a statement
@@ -359,7 +440,7 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
     db.delete(row)  # the only copy of the file goes now
     db.commit()
     acc = db.get(Account, batch.account_id) if batch.account_id else None
-    lines = [f"Добавлено операций: {batch.parsed}" + (f", в счёт «{acc.name}»" if acc else "") + "."]
+    lines = [f"Готово! Добавлено операций: {batch.parsed}" + (f", в счёт «{acc.name}»" if acc else "") + "."]
     if batch.duplicates:
         lines.append(f"Уже были загружены ранее: {batch.duplicates}.")
     if batch.skipped:
@@ -370,9 +451,8 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
         lines.append(balance)
     lines.append("")
     lines.append(_limit_text(db, u))
-    buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}]]
-    if settings.app_url.startswith("https://"):
-        buttons.append([{"text": "Открыть на сайте", "url": settings.app_url}])
+    lines += ["", "Загляните в Navigator: там видно, как эти операции изменили прогноз."]
+    buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}], *_open_row()]
     # the file and our question go from the chat; the result is a new message (the question it would edit is gone)
     await _forget(chat, file_mid, mid)
     await tg.send(chat, "\n".join(lines), buttons)

@@ -192,3 +192,17 @@ def test_pdf_preview_writes_nothing_and_suggests_the_account(client, new_user):
     assert r.json()["accountName"]
     p = client.post(f"{API}/imports/preview", headers=new_user, data={"bank": "Kaspi Bank"}, files=files).json()
     assert p["suggestedAccountId"] == r.json()["accountId"]
+
+
+def test_forecast_periods_by_dates(client, auth):
+    from datetime import date, timedelta
+    today = date.fromisoformat(get(client, auth, "/forecast/month-end")["as_of"])
+    a, b = (today + timedelta(days=1)).isoformat(), (today + timedelta(days=45)).isoformat()
+    me = get(client, auth, f"/forecast/month-end?from={a}&to={b}")
+    assert me["dateFrom"] == a and me["dateTo"] == b and me["low"] <= me["median"] <= me["high"]
+    assert client.get(f"{API}/forecast/month-end?from={b}&to={a}", headers=auth).status_code == 422
+    far = (today + timedelta(days=400)).isoformat()
+    assert client.get(f"{API}/forecast/month-end?to={far}", headers=auth).status_code == 422
+    bal = get(client, auth, f"/forecast/balance?to={b}")
+    assert len(bal["days"]) == 46
+    assert client.get(f"{API}/forecast/balance?to={(today + timedelta(days=2)).isoformat()}", headers=auth).status_code == 422

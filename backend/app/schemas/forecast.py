@@ -43,6 +43,8 @@ class MonthEndForecastOut(BaseModel):
     basis: Literal["history", "stated"] = "history"
     creditSoFar: int | float = 0  # of spentSoFar: loan and instalment payments, early repayments included
     prevCredit: int | float = 0  # the same in prevMonth
+    dateFrom: str = ""  # the period the figures cover (prevMonth: the period of the same length before it)
+    dateTo: str = ""
 
 
 class BalancePointOut(BaseModel):

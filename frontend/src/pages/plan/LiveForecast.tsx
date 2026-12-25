@@ -6,7 +6,7 @@ import type { PlanSummary } from "@/shared/api/types";
 import { outcomes, type Outcomes } from "@/shared/lib/outcomes";
 import { initialPace, summaryText, type Pace } from "@/shared/lib/plan-summary";
 import { Chart, FanChart } from "@/shared/ui/charts";
-import { EstimateNote } from "@/shared/ui/kit";
+import { EstimateNote, Loading } from "@/shared/ui/kit";
 import { ru } from "@/shared/i18n/ru";
 import { useFeature } from "@/shared/lib/features";
 import { formatPercent } from "@/shared/lib/format";
@@ -16,6 +16,8 @@ import { NumberRef } from "@/entities/explain";
 import { DayButton } from "@/entities/day";
 import { useOpenDay } from "@/entities/day";
 import { Panel } from "@/shared/ui/shared";
+import { PeriodInput } from "@/shared/ui/PeriodInput";
+import { shiftDay } from "@/shared/lib/date-input";
 import { Missing } from "@/shared/ui/common";
 import { Compare } from "@/features/compare";
 import { ConfirmIncomeHint } from "@/features/income";
@@ -48,9 +50,10 @@ export function LiveForecast({ snap, go, today, incomes, notify }: LiveProps) {
 }
 
 function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today" | "notify">) {
-  const [days, setDays] = useState(90);
+  const [to, setTo] = useState(() => shiftDay(today, 90));
+  const days = Math.round((Date.parse(to) - Date.parse(today)) / 86_400_000);
   const openDay = useOpenDay();
-  const fc = useQuery(q.balance(days));
+  const fc = useQuery(q.balanceTo(to, days));
   const d = fc.data;
   const payout = useQuery(q.moneyPlan).data?.plan;
   const futures = outcomes(d, payout);
@@ -61,26 +64,19 @@ function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today"
   const outcome = shown === "fact" ? d?.summary?.fact : d?.summary?.plan;
   return (
     <>
-      <Panel
-        title={t.balanceTitle(days)}
-        action={
-          <div className="nav-mode-switch" role="group" aria-label={t.horizon}>
-            {[30, 60, 90].map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={days === n ? "active" : ""}
-                aria-pressed={days === n}
-                onClick={() => setDays(n)}
-              >
-                {t.days(n)}
-              </button>
-            ))}
-          </div>
-        }
-      >
+      <Panel title={t.balanceTitle(days)}>
+        <PeriodInput
+          value={{ from: today, to }}
+          onChange={(p) => setTo(p.to)}
+          min={shiftDay(today, 7)}
+          max={shiftDay(today, 180)}
+          fixedFrom
+          presets={["thisMonth", "nextMonth", "days30", "days90"]}
+          today={today}
+          label={t.horizon}
+        />
         {fc.isPending ? (
-          <p className="nav-small">{ru.common.loading}</p>
+          <Loading rows={2} h={44} />
         ) : fc.isError ? (
           <p className="nav-error" role="alert">
             {fc.error.message}
@@ -234,7 +230,7 @@ function Resilience() {
   return (
     <Panel title={t.resilienceTitle}>
       {r.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : r.isError || !d ? (
         <p className="nav-error" role="alert">
           {r.error?.message}

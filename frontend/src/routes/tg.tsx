@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Loading } from "@/shared/ui/kit";
 import { PublicFrame } from "@/widgets/shell";
 import { API_BASE } from "@/shared/lib/env";
 import { adoptSession } from "@/shared/lib/auth";
@@ -89,7 +90,7 @@ function TelegramStart() {
     </PublicFrame>
   );
 
-  if (step === "loading") return card(<p>Открываем Navigator…</p>);
+  if (step === "loading") return card(<Loading rows={3} h={48} />);
   if (step === "closed")
     return card(
       <>
@@ -184,20 +185,20 @@ function TelegramStart() {
           void submit("/auth/telegram/register", { consent, name });
         }}
       >
-        <label className="nav-check">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{" "}
-          Согласен на обработку персональных данных (
-          <a
-            href="/consent"
-            onClick={(e) => {
-              e.preventDefault();
-              webApp()?.openLink(location.origin + "/consent");
-            }}
-          >
-            подробнее
-          </a>
-          )
+        <label className="nav-checkbox nav-consent">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>Согласен на обработку персональных данных</span>
         </label>
+        <a
+          className="nav-consent-more"
+          href="/consent"
+          onClick={(e) => {
+            e.preventDefault();
+            webApp()?.openLink(location.origin + "/consent");
+          }}
+        >
+          Подробнее
+        </a>
         {message && (
           <span className="nav-field-error" role="alert">
             {message}

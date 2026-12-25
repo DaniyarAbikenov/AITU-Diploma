@@ -101,6 +101,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Validate the production Compose files, with and without docker-compose.scale.yml
+        env:
+          IMAGE_REPOSITORY: ghcr.io/example/app
+          IMAGE_TAG: ci
+          POSTGRES_PASSWORD: ci
+          JWT_SECRET: ci
+          PUBLIC_HOST: example.test
+          REDIS_PASSWORD: ci
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.scale.yml config --quiet
       - name: Start Compose with PostgreSQL
         run: |
           printf 'JWT_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
@@ -234,6 +245,8 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # true: replicas, worker and Redis (docker-compose.scale.yml); anything else: one instance as before
+          SCALE_ENABLED: ${{ vars.SCALE_ENABLED }}
         run: |
           : "${DEPLOY_HOST:?set DEPLOY_HOST}" "${DEPLOY_USER:?set DEPLOY_USER}"
           : "${DEPLOY_SSH_KEY:?set DEPLOY_SSH_KEY}" "${DEPLOY_KNOWN_HOSTS:?set DEPLOY_KNOWN_HOSTS}"
@@ -250,24 +263,31 @@ jobs:
           scp "${ssh_options[@]}" -- docker-compose.yml docker-compose.prod.yml Caddyfile "$target:aitu-diploma/releases/$release/"
           scp "${ssh_options[@]}" -- deploy/backup.sh "$target:aitu-diploma/releases/$release/deploy/"
           scp -r "${ssh_options[@]}" -- deploy/caddy-sites "$target:aitu-diploma/releases/$release/deploy/"
+          scp "${ssh_options[@]}" -- docker-compose.scale.yml "$target:aitu-diploma/releases/$release/"
+          scp -r "${ssh_options[@]}" -- deploy/scale "$target:aitu-diploma/releases/$release/deploy/"
           # the job token reads the images (private packages too); it is kept apart and removed after the deploy
           docker_config="aitu-diploma/releases/$release/.docker"
           trap 'ssh "${ssh_options[@]}" -- "$target" "rm -rf $docker_config"' EXIT
           printf '%s' "$GHCR_TOKEN" | ssh "${ssh_options[@]}" -- "$target" \
             "docker --config $docker_config login ghcr.io -u $GITHUB_ACTOR --password-stdin"
-          ssh "${ssh_options[@]}" -- "$target" bash -s -- "$release" "$image_repository" "$GITHUB_SHA" <<'REMOTE'
+          ssh "${ssh_options[@]}" -- "$target" bash -s -- "$release" "$image_repository" "$GITHUB_SHA" "${SCALE_ENABLED:-false}" <<'REMOTE'
           set -euo pipefail
           cd "$HOME/aitu-diploma"
           release_dir="$PWD/releases/$1"
           export IMAGE_REPOSITORY="$2" IMAGE_TAG="$3"
           compose=(docker compose --project-name aitu-diploma --env-file "$PWD/.env"
             -f "$release_dir/docker-compose.yml" -f "$release_dir/docker-compose.prod.yml")
+          if [[ $4 == true ]]; then
+            # fail before anything is pulled or restarted: the Redis service cannot start without its password
+            grep -Eq '^REDIS_PASSWORD=.+' "$PWD/.env" || { echo "SCALE_ENABLED=true needs REDIS_PASSWORD in ~/aitu-diploma/.env" >&2; exit 1; }
+            compose+=(-f "$release_dir/docker-compose.scale.yml")
+          fi
           DOCKER_CONFIG="$release_dir/.docker" "${compose[@]}" pull
           # the new version may change the schema at start-up: dump the running database first
           if [[ -n $("${compose[@]}" ps --status running --quiet db) ]]; then
             "${compose[@]}" run --rm --no-deps -T backup once "before-${3:0:7}" </dev/null
           fi
-          "${compose[@]}" up --no-build --pull never --wait --wait-timeout 120
+          "${compose[@]}" up --remove-orphans --no-build --pull never --wait --wait-timeout 120
           # without </dev/null exec reads the rest of this script from stdin, and the checks below never run
           public_host=$("${compose[@]}" exec -T gateway printenv SITE_ADDRESS </dev/null)
           curl --retry 10 --retry-delay 3 --retry-all-errors --max-time 10 --fail --silent --show-error "https://$public_host/navigator" -o /dev/null

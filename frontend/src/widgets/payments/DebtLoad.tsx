@@ -11,6 +11,7 @@ import { Panel } from "@/shared/ui/shared";
 import { Missing } from "@/shared/ui/common";
 import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
+import { Loading } from "@/shared/ui/kit";
 
 const t = ru.debts;
 
@@ -63,7 +64,7 @@ export function DebtLoad({ notify }: { notify: (m: string) => void }) {
   return (
     <Panel title={t.dtiTitle}>
       {dti.isPending ? (
-        <p className="nav-small">{ru.common.loading}</p>
+        <Loading rows={2} h={44} />
       ) : !last ? (
         <Missing>{t.dtiEmpty}</Missing>
       ) : (
