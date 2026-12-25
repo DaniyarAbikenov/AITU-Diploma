@@ -50,6 +50,8 @@ from app.models import (
     ObligationLink,
     ObligationMatchRule,
     ObligationPaidMark,
+    PasskeyChallenge,
+    PasskeyCredential,
     PeoplePrice,
     PlannedPayment,
     PlannedSettlement,
@@ -164,7 +166,7 @@ def erase(db: Session, u: User) -> None:
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
-                  AssistantMessage, AssistantEvent, ChatTurn, McpCall, McpToken, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink, TelegramSent):
+                  AssistantMessage, AssistantEvent, ChatTurn, McpCall, McpToken, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink, TelegramSent, PasskeyCredential, PasskeyChallenge):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":
@@ -178,7 +180,7 @@ def erase(db: Session, u: User) -> None:
 
 
 # a statement waiting for the answer in Telegram and the hash of a link code are not exported
-SECRET_COLUMNS = {"users": {"password_hash"}, "telegram_pending": {"file"}, "telegram_codes": {"code_hash"}}
+SECRET_COLUMNS = {"users": {"password_hash"}, "passkey_credentials": {"credential_id", "public_key"}, "passkey_challenges": {"challenge"}, "telegram_pending": {"file"}, "telegram_codes": {"code_hash"}}
 
 
 def _plain(v):
@@ -218,7 +220,7 @@ MAX_TRANSFER_ROWS = 400_000
 # ids), the idempotency keys of transfers. tests/test_data_transfer.py makes every new table choose a side.
 NOT_TRANSFERRED = {
     "auth_sessions", "email_outbox", "assistant_events", "assistant_messages", "chat_turns", "mcp_calls", "mcp_tokens",
-    "push_subscriptions", "telegram_codes", "telegram_links", "telegram_pending", "telegram_sent", "merchant_votes",
+    "push_subscriptions", "passkey_credentials", "passkey_challenges", "telegram_codes", "telegram_links", "telegram_pending", "telegram_sent", "merchant_votes",
     "merchant_hint_dismissals", "insight_dismissals", "insight_states", "forecast_runs", "transfer_requests",
 }
 # columns of `users` that stay the new account's own: sign-in, role, consent, the clock, read marks of the old feed

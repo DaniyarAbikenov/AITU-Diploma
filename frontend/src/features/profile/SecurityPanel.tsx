@@ -9,6 +9,7 @@ import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
 import { SessionsPanel } from "./SessionsPanel";
 import { McpPanel } from "./McpPanel";
+import { PasskeyPanel } from "./PasskeyPanel";
 import { TelegramPanel } from "./TelegramPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 
@@ -99,6 +100,7 @@ export function SecurityPanel({ email }: { email: string }) {
         <FormError error={password.error || removeAccount.error} />
       </Panel>
       <SessionsPanel />
+      <PasskeyPanel />
       <TelegramPanel />
       <McpPanel />
       {/* «Доступ наблюдателям» is hidden from the profile (2026-12-16). The server, the observer role and the page stay;

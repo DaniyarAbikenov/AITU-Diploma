@@ -1,0 +1,63 @@
+/* A phone app does not behave like a web page: no text selection on the controls, no grey flash on a tap, no
+   rubber band of the whole page, no double-tap zoom, a small press response. Fields and the text of the
+   content stay selectable. */
+@media (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  nav,
+  summary,
+  .nav-bar,
+  .nav-subnav {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  a,
+  img,
+  svg {
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  button:not(:disabled):active,
+  [role="button"]:active,
+  .nav-bar button:active {
+    transform: scale(0.97);
+    transition: transform 0.08s ease-out;
+  }
+}
+/* the installed app and the Telegram window have no browser to pull down: the page itself does not bounce */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+
+/* between screens: the new one fades in, the old one leaves (View Transitions) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  button:active {
+    transform: none !important;
+  }
+}

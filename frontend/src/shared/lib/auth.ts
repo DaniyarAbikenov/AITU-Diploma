@@ -1,4 +1,5 @@
 import { API_BASE } from "@/shared/lib/env";
+import { getPasskey } from "./passkeys";
 import { useSyncExternalStore } from "react";
 import type { User } from "@/shared/api/types";
 import { isProduction } from "./env";
@@ -145,6 +146,17 @@ export async function signIn(email: string, password = "", name = "Айгери�
   }
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: true });
+}
+/** Signs in with a passkey (Face ID, fingerprint, screen lock): the device says who it is, no e-mail or password. */
+export async function signInWithPasskey() {
+  const o = await fetch(API_BASE + "/auth/passkey/options", {
+    method: "POST",
+    credentials: "include",
+  });
+  const asked = await o.json().catch(() => ({}));
+  if (!o.ok) throw new Error(asked.detail ?? asked.title ?? o.statusText);
+  const credential = await getPasskey(asked.options);
+  write(await authCall("/auth/passkey/login", { challengeId: asked.challengeId, credential }));
 }
 export async function register(
   email: string,

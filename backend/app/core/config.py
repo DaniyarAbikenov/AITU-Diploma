@@ -67,6 +67,11 @@ class Settings:
     telegram_webhook_secret: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")  # Telegram repeats it in a header of every update
     # the Telegram Mini App (routers/telegram_app.py): off by default; needs the bot above. A signed `initData` is the sign-in.
     telegram_miniapp_enabled: bool = os.getenv("TELEGRAM_MINIAPP_ENABLED", "0").lower() in ("1", "true", "yes")
+    # sign-in with a passkey (routers/passkeys.py): off by default. The site's own address(es) are the allowed origins; the
+    # relying-party id is their host unless PASSKEY_RP_ID says otherwise (a passkey is bound to it, change it and every key is lost).
+    passkeys_enabled: bool = os.getenv("PASSKEYS_ENABLED", "0").lower() in ("1", "true", "yes")
+    passkey_rp_id: str = os.getenv("PASSKEY_RP_ID", "")
+    passkey_origins: list[str] = [o.strip().rstrip("/") for o in os.getenv("PASSKEY_ORIGINS", "").split(",") if o.strip()]
     model_version: str = "fc-2.0-oneoff-cal-1"
 
 

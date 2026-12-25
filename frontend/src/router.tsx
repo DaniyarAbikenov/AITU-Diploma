@@ -21,6 +21,8 @@ export const getRouter = () => {
     context: { queryClient },
     ssr: { nonce: cspNonce() },
     scrollRestoration: true,
+    // a short cross-fade between screens where the browser can (View Transitions), none with reduced motion
+    defaultViewTransition: true,
     defaultPreloadStaleTime: 0,
   });
 

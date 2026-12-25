@@ -31,6 +31,7 @@ services:
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       TELEGRAM_MINIAPP_ENABLED: ${TELEGRAM_MINIAPP_ENABLED:-0}  # 1: the Mini App sign-in /auth/telegram* (ADR-0014); needs the bot above
+      PASSKEYS_ENABLED: ${PASSKEYS_ENABLED:-0}  # 1: sign-in with a passkey (Face ID, fingerprint) /auth/passkey*; the site address is APP_URL, a passkey is bound to its host
       OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
       LLM_PROVIDER: ${LLM_PROVIDER:-}  # empty: ollama when OLLAMA_URL is set; anthropic / openai_compat send text out

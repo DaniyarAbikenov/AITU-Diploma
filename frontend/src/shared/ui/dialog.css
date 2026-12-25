@@ -113,6 +113,20 @@
   [data-dialog].nav-dialog .nav-history-list {
     max-height: none;
   }
+  /* the keyboard is open: less chrome, more room for the field */
+  [data-dialog][data-typing] {
+    --pad: 14px;
+  }
+  [data-dialog][data-typing] [id^="radix-"][id$="description"],
+  [data-dialog][data-typing] .nav-hint {
+    display: none;
+  }
+  [data-dialog][data-typing].nav-dialog .nav-foot {
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  [data-dialog][data-typing].nav-dialog {
+    scroll-padding-block: 48px 72px;
+  }
   /* 16px keeps iOS from zooming the page when a field gets focus */
   [data-dialog] input,
   [data-dialog] select,
