@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, LogIn, Plus, Upload } from "lucide-react";
 import { API_MODE, q } from "@/shared/api/client";
-import { Loading } from "@/shared/ui/kit";
+import { PageSkeleton } from "@/shared/ui/kit";
 import { ru } from "@/shared/i18n/ru";
 import { demoEnabled } from "@/shared/lib/env";
 import { trackScreen } from "@/shared/lib/analytics";
@@ -220,12 +220,7 @@ export function LiveNavigator({
       </Panel>,
     );
   if (results.some((r) => r.isPending) || !features.ready || closed)
-    return frame(
-      "",
-      <Panel title={ru.common.loading}>
-        <Loading />
-      </Panel>,
-    );
+    return frame("", <PageSkeleton />);
   const failed = results.find((r) => r.isError);
   if (failed || !meQ.data)
     return frame(
