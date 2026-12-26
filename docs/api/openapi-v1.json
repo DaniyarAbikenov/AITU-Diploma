@@ -3624,6 +3624,26 @@
     "title": "CompareOut",
     "type": "object"
    },
+   "CompleteIn": {
+    "properties": {
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "ticket": {
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Ticket",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ticket"
+    ],
+    "title": "CompleteIn",
+    "type": "object"
+   },
    "Contribution": {
     "properties": {
      "category": {
@@ -6729,6 +6749,64 @@
      "dti"
     ],
     "title": "IdeaMetricsOut",
+    "type": "object"
+   },
+   "IdentitiesOut": {
+    "properties": {
+     "available": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Available",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityOut"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "available",
+     "items"
+    ],
+    "title": "IdentitiesOut",
+    "type": "object"
+   },
+   "IdentityOut": {
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "title",
+     "createdAt"
+    ],
+    "title": "IdentityOut",
     "type": "object"
    },
    "ImportAccountOption": {
@@ -16837,6 +16915,14 @@
       ],
       "title": "Maintenance"
      },
+     "oauth": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Oauth",
+      "type": "array"
+     },
      "passkeys": {
       "default": false,
       "title": "Passkeys",
@@ -17506,6 +17592,19 @@
      "consentAt"
     ],
     "title": "StaffUserOut",
+    "type": "object"
+   },
+   "StartOut": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "StartOut",
     "type": "object"
    },
    "StateIn": {
@@ -24615,6 +24714,158 @@
     ]
    }
   },
+  "/api/v1/auth/oauth/complete": {
+   "post": {
+    "description": "A person the provider vouches for gives the consent and gets an account.",
+    "operationId": "complete_api_v1_auth_oauth_complete_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompleteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Complete",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/{key}/callback": {
+   "get": {
+    "operationId": "callback_api_v1_auth_oauth__key__callback_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "code",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "State",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "error",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Error",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Callback",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/{key}/start": {
+   "get": {
+    "operationId": "start_api_v1_auth_oauth__key__start_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
   "/api/v1/auth/passkey/login": {
    "post": {
     "operationId": "login_with_passkey_api_v1_auth_passkey_login_post",
@@ -31421,6 +31672,221 @@
     "summary": "Export My Data",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/me/identities": {
+   "get": {
+    "operationId": "my_identities_api_v1_me_identities_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentitiesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "My Identities",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/me/identities/{key}": {
+   "delete": {
+    "description": "Not the last way in: another identity, Telegram, a passkey or a proved address (the password can be reset) must remain.",
+    "operationId": "disconnect_api_v1_me_identities__key__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Disconnect",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/me/identities/{key}/start": {
+   "post": {
+    "description": "A signed-in person connects the provider to the account they are in.",
+    "operationId": "start_link_api_v1_me_identities__key__start_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Link",
+    "tags": [
+     "oauth"
     ]
    }
   },

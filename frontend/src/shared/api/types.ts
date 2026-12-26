@@ -40,6 +40,7 @@ export interface User {
   indexPayments?: boolean;
   indexIncome?: boolean;
 }
+export type Identities = S["IdentitiesOut"];
 export type ProfilePatch = S["ProfilePatch"];
 export type ResearchStatus = S["ResearchStatusOut"];
 export type ResearchRow = S["ResearchRowOut"];

@@ -8,6 +8,7 @@ import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
 import { AddEmailPanel } from "./AddEmailPanel";
+import { IdentitiesPanel } from "./IdentitiesPanel";
 import { SessionsPanel } from "./SessionsPanel";
 import { McpPanel } from "./McpPanel";
 import { PasskeyPanel } from "./PasskeyPanel";
@@ -126,6 +127,7 @@ export function SecurityPanel({
         </Panel>
       )}
       <SessionsPanel />
+      <IdentitiesPanel />
       <PasskeyPanel />
       <TelegramPanel />
       <McpPanel />

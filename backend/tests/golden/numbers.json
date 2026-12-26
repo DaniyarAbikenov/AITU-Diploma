@@ -1289,6 +1289,7 @@
 "announcement": null,
 "mail": false,
 "maintenance": null,
+"oauth": [],
 "passkeys": false,
 "registration": null
 },
@@ -2925,6 +2926,13 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/identities": {
+"body": {
+"available": [],
+"items": []
 },
 "status": 200
 },
@@ -13662,6 +13670,7 @@
 "announcement": null,
 "mail": false,
 "maintenance": null,
+"oauth": [],
 "passkeys": false,
 "registration": null
 },
@@ -15433,6 +15442,13 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/identities": {
+"body": {
+"available": [],
+"items": []
 },
 "status": 200
 },
@@ -27431,6 +27447,7 @@
 "announcement": null,
 "mail": false,
 "maintenance": null,
+"oauth": [],
 "passkeys": false,
 "registration": null
 },
@@ -29675,6 +29692,13 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/identities": {
+"body": {
+"available": [],
+"items": []
 },
 "status": 200
 },

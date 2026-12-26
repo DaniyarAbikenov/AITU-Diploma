@@ -9,7 +9,7 @@ import { Fingerprint } from "lucide-react";
 import { q } from "@/shared/api/client";
 import { getRole, signIn, signInWithPasskey } from "@/shared/lib/auth";
 import { cancelled, passkeysSupported } from "@/shared/lib/passkeys";
-import { demoEnabled } from "@/shared/lib/env";
+import { API_BASE, demoEnabled } from "@/shared/lib/env";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -44,6 +44,8 @@ function Login() {
   } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
   const site = useQuery(q.siteState).data;
   const passkeys = site?.passkeys && passkeysSupported();
+  const oauthError =
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("oauth");
   const withPasskey = async () => {
     try {
       await signInWithPasskey();
@@ -56,6 +58,16 @@ function Login() {
     <PublicFrame>
       <div className="nav-panel nav-public-card">
         <h1>{t.loginTitle}</h1>
+        {oauthError && (
+          <p className="nav-field-error" role="alert">
+            {t.oauthErrors[oauthError] ?? t.oauthErrors.failed}
+          </p>
+        )}
+        {site?.oauth?.includes("google") && (
+          <a className="nav-secondary" href={`${API_BASE}/auth/oauth/google/start`}>
+            {t.googleLogin}
+          </a>
+        )}
         {passkeys && (
           <>
             <button type="button" className="nav-primary" onClick={withPasskey}>

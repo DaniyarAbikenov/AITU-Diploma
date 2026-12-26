@@ -22,6 +22,7 @@ import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MacroRouteImport } from './routes/macro'
 import { Route as NavigatorRouteImport } from './routes/navigator'
+import { Route as OauthConsentRouteImport } from './routes/oauth-consent'
 import { Route as ObserverRouteImport } from './routes/observer'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -97,6 +98,11 @@ const NavigatorRoute = NavigatorRouteImport.update({
   path: '/navigator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth-consent',
+  path: '/oauth-consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ObserverRoute = ObserverRouteImport.update({
   id: '/observer',
   path: '/observer',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/oauth-consent': typeof OauthConsentRoute
   '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/oauth-consent': typeof OauthConsentRoute
   '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/oauth-consent': typeof OauthConsentRoute
   '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/oauth-consent'
     | '/observer'
     | '/onboarding'
     | '/privacy'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/oauth-consent'
     | '/observer'
     | '/onboarding'
     | '/privacy'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/oauth-consent'
     | '/observer'
     | '/onboarding'
     | '/privacy'
@@ -305,6 +317,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MacroRoute: typeof MacroRoute
   NavigatorRoute: typeof NavigatorRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   ObserverRoute: typeof ObserverRoute
   OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -409,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NavigatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth-consent': {
+      id: '/oauth-consent'
+      path: '/oauth-consent'
+      fullPath: '/oauth-consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/observer': {
       id: '/observer'
       path: '/observer'
@@ -489,6 +509,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MacroRoute: MacroRoute,
   NavigatorRoute: NavigatorRoute,
+  OauthConsentRoute: OauthConsentRoute,
   ObserverRoute: ObserverRoute,
   OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,

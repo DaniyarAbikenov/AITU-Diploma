@@ -19,6 +19,7 @@
   "DELETE /income-sources/{inc_id}": "200 Ok",
   "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
+  "DELETE /me/identities/{key}": "200 Ok",
   "DELETE /me/telegram": "200 Ok",
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
@@ -64,6 +65,8 @@
   "GET /assistant/mcp/tokens": "200 McpTokensOut",
   "GET /assistant/messages": "200 FeedOut",
   "GET /assistant/plan": "200 PaydayOut",
+  "GET /auth/oauth/{key}/callback": "200 any",
+  "GET /auth/oauth/{key}/start": "200 any",
   "GET /auth/passkeys": "200 PasskeysOut",
   "GET /auth/session": "200 AuthOut",
   "GET /auth/sessions": "200 [SessionOut]",
@@ -98,6 +101,7 @@
   "GET /macro/series/{code}": "200 any",
   "GET /me": "200 UserOut",
   "GET /me/export": "200 any",
+  "GET /me/identities": "200 IdentitiesOut",
   "GET /me/telegram": "200 TelegramStatusOut",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 MoneyPlanOut",
@@ -187,6 +191,7 @@
   "POST /auth/email/send": "200 Ok",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
+  "POST /auth/oauth/complete": "201 AuthOut",
   "POST /auth/passkey/login": "200 AuthOut",
   "POST /auth/passkey/options": "200 OptionsOut",
   "POST /auth/passkeys": "201 PasskeyOut",
@@ -226,6 +231,7 @@
   "POST /me/delete-account": "200 Ok",
   "POST /me/email": "200 Ok",
   "POST /me/email/verify": "200 Ok",
+  "POST /me/identities/{key}/start": "200 StartOut",
   "POST /me/import": "200 DataFileOut",
   "POST /me/import/preview": "200 DataFileOut",
   "POST /me/telegram/link": "200 TelegramLinkOut",
@@ -982,6 +988,16 @@
    "pShortfall": "number",
    "runwayMonths": "number",
    "score": "integer"
+  },
+  "IdentitiesOut": {
+   "available": "[string]",
+   "items": "[IdentityOut]"
+  },
+  "IdentityOut": {
+   "createdAt": "string",
+   "email": "null | string?",
+   "provider": "string",
+   "title": "string"
   },
   "ImportAccountOption": {
    "bank": "string",
@@ -2091,6 +2107,7 @@
    "announcement": "null | string",
    "mail": "boolean?",
    "maintenance": "null | string",
+   "oauth": "[string]?",
    "passkeys": "boolean?",
    "registration": "null | string"
   },
@@ -2194,6 +2211,9 @@
    "name": "string",
    "operations": "integer?",
    "role": "string"
+  },
+  "StartOut": {
+   "url": "string"
   },
   "StatementLinkOut": {
    "accountId": "string",

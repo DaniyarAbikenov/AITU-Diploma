@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.errors import ApiError
 from app.features import AUDIENCES, BY_KEY, FEATURES, PREFIX, SECTIONS, Feature
 from app.models import SystemVariable, SystemVariableVersion, User
-from app.services import mail, sysvars
+from app.services import mail, oauth, sysvars
 
 MAX_TEXT = 500
 MAX_USERS = 100
@@ -83,7 +83,7 @@ def public(db: Session) -> dict:
     return {"announcement": ann["text"] if ann["on"] and ann["text"] else None,
             "maintenance": (mnt["text"] or MAINTENANCE_TEXT) if mnt["on"] else None,
             "registration": None if reg["on"] else (reg["text"] or REGISTRATION_TEXT),
-            "passkeys": settings.passkeys_enabled, "mail": mail.enabled(db)}
+            "passkeys": settings.passkeys_enabled, "mail": mail.enabled(db), "oauth": oauth.available()}
 
 
 def check_registration(db: Session) -> None:

@@ -15,10 +15,10 @@ from app.core.config import CONSENT_VERSION, DEMO_EMAIL, demo_account_off, setti
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.ratelimit import clear, client_ip, hit
-from app.core.security import DUMMY_HASH, create_token, csrf_for, revoke_sessions, verify_password
-from app.models import AuthSession, PasskeyCredential, TelegramLink, TelegramPending, User
+from app.core.security import DUMMY_HASH, create_token, csrf_for, verify_password
+from app.models import AuthSession, TelegramLink, TelegramPending, User
 from app.schemas import AuthOut, InModel, Ok
-from app.services import email_codes, profile
+from app.services import email_codes, identities, profile
 from app.services import telegram_webapp as webapp
 from app.services.telegram_api import configured
 
@@ -185,11 +185,8 @@ def telegram_email_verify(body: EmailVerifyTg, request: Request, db: Session = D
     elif not u.is_active or demo_account_off(u.email) or u.email == DEMO_EMAIL:
         db.rollback()
         raise ApiError(400, "Код неверный или устарел")
-    elif u.email_verified_at is None:
-        u.email_verified_at = now
-        u.password_hash = webapp.unusable_password()
-        db.execute(delete(PasskeyCredential).where(PasskeyCredential.user_id == u.id))
-        revoke_sessions(db, u.id)
+    else:
+        identities.take_back_unproved(db, u)
     try:
         db.flush()
         old = db.scalar(select(TelegramLink).where(TelegramLink.user_id == u.id))
