@@ -3,6 +3,7 @@
 [data-dialog] {
   max-height: calc(var(--vvh, 100dvh) - 32px);
   overflow-x: hidden;
+  overflow-x: clip; /* clip cannot be scrolled even by a script: a wide list inside must not move the dialog */
   overflow-y: auto;
   overscroll-behavior: contain;
 }

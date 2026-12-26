@@ -74,7 +74,10 @@ const DialogBody = React.forwardRef<
         const el = e.target;
         if (el.matches?.("input:not([type=checkbox]):not([type=radio]), textarea")) {
           // after the keyboard has opened and the dialog has been resized
-          setTimeout(() => el.scrollIntoView?.({ block: "center", behavior: "smooth" }), 250);
+          setTimeout(
+            () => el.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "smooth" }),
+            250,
+          );
         }
       }}
       {...props}
