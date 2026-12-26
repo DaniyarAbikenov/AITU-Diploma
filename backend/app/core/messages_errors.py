@@ -269,3 +269,9 @@ PATTERNS: list[tuple[str, str, str]] = [
      "Мақсат «{1}» шотының қалдығы бойынша есептеледі: қолмен салу қажет емес, шоттың өзін толтырыңыз. Жарналарды қолмен жүргізу үшін мақсатты шоттан ажыратыңыз.",
      "The goal is counted from the balance of the account «{1}»: no need to add money by hand, top up the account itself. To keep contributions by hand, unlink the goal from the account."),
 ]
+
+
+from app.core import messages_support as _support  # noqa: E402  (the support chat shares this catalogue)
+
+ERRORS.update(_support.LINES)
+PATTERNS.extend(_support.PATTERNS)

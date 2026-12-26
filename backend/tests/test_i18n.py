@@ -96,3 +96,32 @@ def test_signal_facts_are_translated_and_keep_their_numbers():
         pieces = ru.count("{}")
         for t in (kk, en_):
             assert all(f"{{{i}}}" in t for i in range(1, pieces + 1)), ru
+
+
+def test_support_chat_speaks_the_language_of_the_visitor():
+    from app.services import support
+
+    token = lang.use("en")
+    try:
+        title, answer = support.faq_text("upload")
+        assert title == "How to upload a statement" and "PDF" in answer
+        assert support.faq_list()[0]["title"] == title
+        assert messages.tr("Другое") == "Other"
+        assert messages.tr("Готово, обращение отправлено. Ответ придёт на a@b.kz.").startswith("Done, the request is sent")
+        assert support.is_done("That is all")
+        assert "upload" in support.match("how to upload my statement")
+    finally:
+        lang.reset(token)
+    token = lang.use("kk")
+    try:
+        assert support.faq_text("login")[0] == "Кіре алмаймын"
+    finally:
+        lang.reset(token)
+    assert support.faq_text("login")[0] == "Не могу войти"
+    assert set(messages_support_faq("kk")) == set(support.FAQ) == set(messages_support_faq("en"))
+
+
+def messages_support_faq(code):
+    from app.core import messages_support
+
+    return messages_support.FAQ[code]
