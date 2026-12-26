@@ -54,6 +54,9 @@ class User(Base):
     # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
     role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # soft deletion (admin): the row and its data stay, the person cannot sign in and is hidden from the lists; the
+    # administrator can restore them. NULL = not deleted. Different from `is_active` (a block that is shown in the list)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     # set for an administrator created from the environment: the password was set by whoever deployed, the person is asked to change it
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # consent to personal data processing: when and to which text version (NULL = not given yet)

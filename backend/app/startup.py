@@ -15,6 +15,7 @@ from app.services import (
     mail,
     matching,
     nudges,
+    problems,
     savings_start,
     sinking,
     spend_strategy,
@@ -51,6 +52,7 @@ def prepare_database() -> None:
         assistant_svc.ensure_variables(db)  # assistant.llm: the admin turns the local model off
         mail.ensure_variables(db)  # mail.enabled = off until the administrator turns it on
         errorlog.ensure_variables(db)  # errors.keep_days
+        problems.ensure_variables(db)  # problems.keep_days: how long the files of failed imports are kept
         errorlog.prune(db, errorlog.keep_days())
         sinking.backfill(db)  # sinking funds of yearly mandatory payments typed before funds existed
         switch_off_category_votes(db)  # once: sharing category choices is by consent now

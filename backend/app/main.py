@@ -19,6 +19,7 @@ from app.core.timing import TimingMiddleware
 from app.routers import (
     accounts,
     admin,
+    admin_crm,
     admin_ops,
     assets,
     assistant,
@@ -53,6 +54,7 @@ from app.routers import (
     smart,
     stories,
     subcategories,
+    support,
     telegram,
     telegram_app,
     transfers,
@@ -66,6 +68,7 @@ from app.services import (
     mail,
     nbk,
     price_stats,
+    problems,
     push,
     telegram_api,
     telegram_push,
@@ -182,6 +185,7 @@ async def _mail_loop() -> None:
                 with SessionLocal() as db:
                     mail.prune(db)
                     errorlog.prune(db, errorlog.keep_days())
+                    problems.prune(db)
         except Exception:
             log.exception("sending mail failed")
         await asyncio.sleep(20)
@@ -234,7 +238,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_ops.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, savings_start_router.router, research.router, stories.router, features.router, merchant_defaults.router, telegram.router, telegram_app.router, passkeys.router):
+for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_crm.router, admin_ops.router, support.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, savings_start_router.router, research.router, stories.router, features.router, merchant_defaults.router, telegram.router, telegram_app.router, passkeys.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

@@ -55,6 +55,7 @@ from app.models import (
     PeoplePrice,
     PlannedPayment,
     PlannedSettlement,
+    ProblemCapture,
     ProgressAward,
     PushSubscription,
     ResilienceSnapshot,
@@ -68,6 +69,7 @@ from app.models import (
     SubcategoryAnswer,
     SubcategorySkip,
     SubscriptionDecision,
+    SupportThread,
     TelegramCode,
     TelegramLink,
     TelegramPending,
@@ -158,6 +160,10 @@ def update(db: Session, u: User, body: ProfilePatch) -> UserOut:
 
 
 def erase(db: Session, u: User) -> None:
+    from app.services import problems, support
+
+    support.forget(db, u)
+    problems.forget(db, u)  # the saved files of failed imports are deleted from the disk
     research_share.forget(db, u, commit=False)  # the shared numbers go too; the rows are tied to the person by a key only
     merchant_hints.forget(db, u)  # before the votes are deleted below: the shared registry is rebuilt without them
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
@@ -166,7 +172,7 @@ def erase(db: Session, u: User) -> None:
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
-                  AssistantMessage, AssistantEvent, ChatTurn, McpCall, McpToken, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink, TelegramSent, PasskeyCredential, PasskeyChallenge):
+                  AssistantMessage, AssistantEvent, ChatTurn, McpCall, McpToken, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink, TelegramSent, PasskeyCredential, PasskeyChallenge, ProblemCapture, SupportThread):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":
@@ -219,7 +225,7 @@ MAX_TRANSFER_ROWS = 400_000
 # the person's votes in the shared merchant registry, derived caches (forecast runs, insight states: their keys hold old
 # ids), the idempotency keys of transfers. tests/test_data_transfer.py makes every new table choose a side.
 NOT_TRANSFERRED = {
-    "auth_sessions", "email_outbox", "assistant_events", "assistant_messages", "chat_turns", "mcp_calls", "mcp_tokens",
+    "auth_sessions", "support_threads", "problem_captures", "email_outbox", "assistant_events", "assistant_messages", "chat_turns", "mcp_calls", "mcp_tokens",
     "push_subscriptions", "passkey_credentials", "passkey_challenges", "telegram_codes", "telegram_links", "telegram_pending", "telegram_sent", "merchant_votes",
     "merchant_hint_dismissals", "insight_dismissals", "insight_states", "forecast_runs", "transfer_requests",
 }

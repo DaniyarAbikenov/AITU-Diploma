@@ -131,3 +131,90 @@ body:has(.adm-banner) .navigator .nav-rail {
   align-items: center;
   min-height: 44px;
 }
+.navigator .adm-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.navigator .adm-tile {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--nv-line);
+  border-radius: 12px;
+}
+.navigator .adm-tile[data-warn] {
+  border-color: var(--nv-amber);
+}
+.navigator .adm-tile-value {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .adm-tile-label {
+  font-size: 13px;
+  color: var(--nv-muted);
+}
+.navigator .adm-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.navigator .adm-chart {
+  margin: 8px 0;
+}
+.navigator .adm-chart figcaption {
+  font-size: 13px;
+  color: var(--nv-muted);
+  margin-bottom: 4px;
+}
+.navigator .adm-chart svg {
+  display: block;
+  width: 100%;
+  height: 96px;
+  fill: var(--nv-deep);
+}
+.navigator .adm-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--nv-muted);
+}
+.navigator .adm-list li[data-severity="high"] {
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+}
+.navigator .adm-thread {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.navigator .adm-msg {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--nv-inset);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.navigator .adm-msg-user {
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-line);
+}
+.navigator .adm-msg-staff {
+  background: var(--nv-soft, var(--nv-inset));
+}
+.navigator .adm-problems {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.navigator .adm-problem {
+  padding: 12px 0;
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .adm-problem p {
+  margin: 0 0 4px;
+}

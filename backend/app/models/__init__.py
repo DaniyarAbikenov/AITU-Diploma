@@ -74,4 +74,5 @@ from app.models.reference import (  # noqa: F401
 )
 from app.models.research import ResearchRow  # noqa: F401
 from app.models.staff import AuditLog, EmailOutbox, ErrorLog  # noqa: F401
+from app.models.support import ProblemCapture, SupportMessage, SupportThread  # noqa: F401
 from app.models.telegram import TelegramCode, TelegramLink, TelegramPending, TelegramSent  # noqa: F401
