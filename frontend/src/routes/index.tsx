@@ -17,7 +17,13 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-const ICONS = { today: Wallet, month: CalendarDays, forecast: TrendingUp, spend: Receipt, goals: Target } as const;
+const ICONS = {
+  today: Wallet,
+  month: CalendarDays,
+  forecast: TrendingUp,
+  spend: Receipt,
+  goals: Target,
+} as const;
 
 function Landing() {
   const session = useSession();
@@ -97,7 +103,9 @@ function Landing() {
         <h2>{t.landingTrustTitle}</h2>
         <div>
           <p>{t.landingTrustText}</p>
-          <a href={demoEnabled() ? "/navigator?mode=demo&tab=faq" : "/navigator?tab=faq"}>{t.landingTrustLink}</a>
+          <a href={demoEnabled() ? "/navigator?mode=demo&tab=faq" : "/navigator?tab=faq"}>
+            {t.landingTrustLink}
+          </a>
         </div>
       </section>
 
