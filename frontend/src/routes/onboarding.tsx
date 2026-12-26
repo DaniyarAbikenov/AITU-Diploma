@@ -106,6 +106,7 @@ function Onboarding() {
   const finish = (to?: string) => {
     track("onboarding_finish", { how: step === RESULT ? "completed" : "skipped" });
     updateSession({ onboarded: true });
+    void api.finishOnboarding().catch(() => undefined); // remembered on the server: a new device or Telegram window does not start over
     void Promise.resolve(navigate({ to: "/navigator" })).then(() => to && openAddress(to));
   };
   // accounts created by a statement import are still unconfirmed proposals, but they are the step done too
