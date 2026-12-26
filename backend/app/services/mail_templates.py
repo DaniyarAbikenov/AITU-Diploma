@@ -4,7 +4,7 @@ from html import escape
 
 LANGS = ("ru", "en", "kk")
 
-# {name} {link} {hours} {app}: the only places where a value is put in
+# {name} {link} {hours} {app} {text}: the only places where a value is put in
 TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
     "test": {
         "ru": {"subject": "Проверка почты", "body": "Это проверочное письмо из «{app}». Если вы его получили, отправка почты настроена верно."},
@@ -21,6 +21,16 @@ TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
         "en": {"subject": "Password changed", "body": "Hello, {name}!\n\nThe password of your {app} account was changed. If it was not you, contact support right away."},
         "kk": {"subject": "Құпиясөз өзгертілді", "body": "Сәлем, {name}!\n\n{app} тіркелгісінің құпиясөзі өзгертілді. Егер мұны сіз жасамасаңыз, дереу қолдау қызметіне жазыңыз."},
     },
+    "support_reply": {
+        "ru": {"subject": "Ответ службы поддержки", "body": "Здравствуйте!\n\n{text}\n\nЕсли остались вопросы, напишите в чат поддержки в «{app}».\n\n{name}, поддержка"},
+        "en": {"subject": "Support reply", "body": "Hello!\n\n{text}\n\nIf you have more questions, write to the support chat in {app}.\n\n{name}, support"},
+        "kk": {"subject": "Қолдау қызметінің жауабы", "body": "Сәлем!\n\n{text}\n\nСұрақтар болса, {app} ішіндегі қолдау чатына жазыңыз.\n\n{name}, қолдау қызметі"},
+    },
+    "support_new": {
+        "ru": {"subject": "Новое обращение в поддержку", "body": "Здравствуйте, {name}!\n\nНовое обращение: {text}\n\nОтветить можно в админке: {link}"},
+        "en": {"subject": "New support request", "body": "Hello, {name}!\n\nNew request: {text}\n\nReply in the admin: {link}"},
+        "kk": {"subject": "Қолдауға жаңа өтініш", "body": "Сәлем, {name}!\n\nЖаңа өтініш: {text}\n\nЖауап беру: {link}"},
+    },
     # ready for the e-mail confirmation (not sent yet: nothing calls it)
     "confirm_email": {
         "ru": {"subject": "Подтвердите почту", "body": "Здравствуйте, {name}!\n\nЧтобы подтвердить почту, откройте ссылку:\n{link}\n\nСсылка действует {hours} ч. Если вы не регистрировались, просто проигнорируйте письмо."},
@@ -28,7 +38,7 @@ TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
         "kk": {"subject": "Поштаны растаңыз", "body": "Сәлем, {name}!\n\nПоштаны растау үшін сілтемені ашыңыз:\n{link}\n\nСілтеме {hours} сағат жарамды. Егер сіз тіркелмеген болсаңыз, бұл хатқа мән бермеңіз."},
     },
 }
-DEFAULTS = {"name": "", "link": "", "hours": "24", "app": "Financial Life Navigator"}
+DEFAULTS = {"name": "", "link": "", "hours": "24", "app": "Financial Life Navigator", "text": ""}
 
 
 class Missing(ValueError):

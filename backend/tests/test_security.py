@@ -285,7 +285,7 @@ BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
 NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
                "GET /explain/{number_id}", "GET /stress/scenarios/{sc_id}", "GET /scenarios/catalog/{sid}", "POST /scenarios/catalog/{sid}/run",
                "DELETE /auth/sessions/{session_id}", "DELETE /auth/passkeys/{passkey_id}"}  # a session of the signed-in person; another one's id answers 404 (tests/test_profile_sessions.py); a number name (its ?ref= object is tested in test_explain); a catalogue scenario id, not an object
-ROLE_PREFIXES = ("/admin", "/system", "/shared", "/shares")  # tested by role, not by owner: tests/test_roles.py
+ROLE_PREFIXES = ("/admin", "/system", "/shared", "/shares", "/support")  # /support: the chat belongs to whoever holds its token (tests/test_support_crm.py)  # tested by role, not by owner: tests/test_roles.py
 
 
 def _state(client, h):
@@ -360,7 +360,7 @@ def test_lists_and_summaries_do_not_mix_users(client, pair):
 
 def test_only_the_expected_routes_work_without_signing_in(client):
     open_ = {"POST /api/v1/auth/register", "POST /api/v1/auth/login", "POST /api/v1/auth/telegram", "POST /api/v1/auth/telegram/register", "POST /api/v1/auth/telegram/link", "POST /api/v1/auth/passkey/options", "POST /api/v1/auth/passkey/login", "GET /api/v1/rates", "GET /healthz",
-             "POST /api/v1/client-errors", "GET /api/v1/features/public"}
+             "POST /api/v1/client-errors", "GET /api/v1/features/public", "GET /api/v1/support/faq", "GET /api/v1/support/thread", "POST /api/v1/support/say"}
     for path, methods in app.openapi()["paths"].items():
         for m in methods:
             r = client.request(m, re.sub(r"{\w+}", "1", path))

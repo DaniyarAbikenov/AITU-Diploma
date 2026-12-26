@@ -21,7 +21,7 @@ ID_PARAMS = ("_id", "pid", "month")
 NAMES = {("app.routers.accounts", "delete_account"): "delete_bank_account",
          ("app.routers.categories", "delete_rule"): "delete_merchant_rule",
          ("app.routers.rules", "delete_rule"): "delete_amount_rule"}
-OWN_JOURNAL = ("app.routers.admin", "app.routers.admin_ops", "app.routers.features", "app.routers.hidden")
+OWN_JOURNAL = ("app.routers.admin", "app.routers.admin_ops", "app.routers.admin_crm", "app.routers.support", "app.routers.features", "app.routers.hidden")
 
 
 def _write(actor: dict, action: str, detail: str | None) -> None:
