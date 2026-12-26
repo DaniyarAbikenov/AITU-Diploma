@@ -3,6 +3,9 @@ import { dictionaries, ruDict } from "./ru";
 import { kkDict } from "./kk";
 import { enDict } from "./en";
 import { LANGS, normalizeLang, plural } from "./lang";
+import { dataConsentEn, privacyPolicyEn } from "./legal-en";
+import { dataConsentKk, privacyPolicyKk } from "./legal-kk";
+import { dataConsentOf, privacyPolicyOf } from "./legal";
 
 type Node = Record<string, unknown>;
 const isObj = (v: unknown): v is Node => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -78,5 +81,17 @@ describe("dictionaries", () => {
 
   it("reports nothing missing when a dictionary is the Russian one", () => {
     expect(missing(ruDict, ruDict)).toEqual([]);
+  });
+});
+
+describe("legal texts", () => {
+  it("each translation has the sections of the original, in the same shape", () => {
+    const shape = (d: { sections: { body: (string | string[])[] }[] }) =>
+      d.sections.map((s) => s.body.map((b) => (Array.isArray(b) ? b.length : 0)));
+    const ru = { policy: privacyPolicyOf(), consent: dataConsentOf() };
+    expect(shape(privacyPolicyKk)).toEqual(shape(ru.policy));
+    expect(shape(privacyPolicyEn)).toEqual(shape(ru.policy));
+    expect(shape(dataConsentKk)).toEqual(shape(ru.consent));
+    expect(shape(dataConsentEn)).toEqual(shape(ru.consent));
   });
 });
