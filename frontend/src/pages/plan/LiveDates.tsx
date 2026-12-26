@@ -45,7 +45,11 @@ export function LiveDates(props: LiveProps) {
     if (offset > 0)
       return (
         <section className="nv-block nv-feed" aria-label="Лента событий">
-          {events.length ? <EventList onCancel={cancelRow} events={events} /> : <p>В этом месяце событий нет.</p>}
+          {events.length ? (
+            <EventList onCancel={cancelRow} events={events} />
+          ) : (
+            <p>В этом месяце событий нет.</p>
+          )}
         </section>
       );
     const last = addDays(today, AHEAD - 1);
