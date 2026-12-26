@@ -4,7 +4,8 @@ import re
 from functools import lru_cache
 
 from app.core import lang
-from app.core.messages_bot import LINES, PATTERNS as BOT_PATTERNS
+from app.core.messages_bot import LINES
+from app.core.messages_bot import PATTERNS as BOT_PATTERNS
 from app.core.messages_errors import ERRORS, PATTERNS
 
 _COMPILED = [(re.compile(rf"^{p}$", re.S), kk, en) for p, kk, en in PATTERNS]

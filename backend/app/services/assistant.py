@@ -35,10 +35,10 @@ MONTHS_EN = ("January", "February", "March", "April", "May", "June", "July", "Au
 
 def day(value) -> str:
     """«26 декабря», «26 желтоқсан», «December 26»: in the language of the request or the chat (core/lang.py)."""
-    l = lang.current()
-    if l == "en":
+    code = lang.current()
+    if code == "en":
         return f"{MONTHS_EN[value.month - 1]} {value.day}"
-    return f"{value.day} {(MONTHS_KK if l == 'kk' else MONTHS)[value.month - 1]}"
+    return f"{value.day} {(MONTHS_KK if code == 'kk' else MONTHS)[value.month - 1]}"
 
 
 def enabled(db: Session) -> bool:

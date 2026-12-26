@@ -56,16 +56,16 @@ def reset(token) -> None:
 
 
 def pick(ru: str, kk: str | None = None, en: str | None = None, lang: str | None = None) -> str:
-    l = lang or current()
-    return (kk if l == "kk" else en if l == "en" else ru) or ru
+    code = lang or current()
+    return (kk if code == "kk" else en if code == "en" else ru) or ru
 
 
 def plural(n: int, ru_forms: tuple[str, str, str], kk: str, en_forms: tuple[str, str], lang: str | None = None) -> str:
     """The noun after a number: Russian has three forms, Kazakh one (a noun after a number stays singular), English two."""
-    l = lang or current()
-    if l == "kk":
+    code = lang or current()
+    if code == "kk":
         return kk
-    if l == "en":
+    if code == "en":
         return en_forms[0] if abs(n) == 1 else en_forms[1]
     a = abs(n) % 100
     b = a % 10
@@ -77,5 +77,5 @@ def overlay(base, over):
     if isinstance(base, dict) and isinstance(over, dict):
         return {k: overlay(v, over[k]) if k in over else v for k, v in base.items()}
     if isinstance(base, list) and isinstance(over, list) and len(base) == len(over):
-        return [overlay(b, o) for b, o in zip(base, over)]
+        return [overlay(b, o) for b, o in zip(base, over, strict=True)]
     return base if over is None else over

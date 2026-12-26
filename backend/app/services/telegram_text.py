@@ -3,7 +3,7 @@ turns them into text in the browser (frontend/src/shared/lib/notifications.ts), 
 in the language of the chat (core/lang.py)."""
 from datetime import date
 
-from app.core.lang import current, pick
+from app.core.lang import pick
 from app.core.lang import plural as _plural
 from app.services.assistant import day, money
 from app.services.notifications import Item

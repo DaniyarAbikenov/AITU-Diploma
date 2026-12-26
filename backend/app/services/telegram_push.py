@@ -17,8 +17,8 @@ from sqlalchemy import delete, distinct, func, select
 
 from app.core import lang
 from app.core.config import DEFAULT_TZ
-from app.core.lang import pick
 from app.core.db import SessionLocal
+from app.core.lang import pick
 from app.insights.snapshot import Snapshot
 from app.models import TelegramLink, TelegramSent, User
 from app.services import notifications as centre

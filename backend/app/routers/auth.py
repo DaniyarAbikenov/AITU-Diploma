@@ -5,8 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core import logs, passwords
-from app.core import lang
+from app.core import lang, logs, passwords
 from app.core.config import CONSENT_VERSION, RESERVED_EMAILS, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
