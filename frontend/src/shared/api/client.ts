@@ -28,6 +28,8 @@ type CustomReportArgs = {
   group: T.CustomReport["group"];
   split: T.CustomReport["split"];
   withoutNeeds?: boolean;
+  accountId?: string;
+  minAmount?: number;
 };
 /** The demo has no statement history: the screen says so. */
 const emptySavings: T.SavingsStart = {
@@ -548,6 +550,8 @@ export const api = {
       group: a.group,
       split: a.split,
       ...(a.withoutNeeds ? { withoutNeeds: "true" } : {}),
+      ...(a.accountId ? { accountId: a.accountId } : {}),
+      ...(a.minAmount ? { minAmount: String(a.minAmount) } : {}),
     });
     return call<T.CustomReport>(`/reports/custom?${qs}`, () => ({
       from: a.from,

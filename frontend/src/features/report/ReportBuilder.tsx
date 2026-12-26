@@ -8,6 +8,7 @@ import { presetPeriod, type Period } from "@/shared/lib/period";
 import { Chart } from "@/shared/ui/charts";
 import { PeriodInput } from "@/shared/ui/PeriodInput";
 import { Loading } from "@/shared/ui/kit";
+import { MoneyInput } from "@/shared/ui/money-input";
 import { dayWords } from "@/shared/lib/notifications";
 import { reportCsv, bucketLabel, reportTitle } from "./words";
 import "./report.css";
@@ -51,7 +52,20 @@ export function ReportBuilder({ today }: { today: string }) {
   const [split, setSplit] = useState<Split>("month");
   const [shape, setShape] = useState<Shape>("bars");
   const [withoutNeeds, setWithoutNeeds] = useState(false);
-  const query = useQuery(q.customReport({ ...period, measure, group, split, withoutNeeds }));
+  const [accountId, setAccountId] = useState("");
+  const [minAmount, setMinAmount] = useState("");
+  const accounts = useQuery(q.accounts).data ?? [];
+  const query = useQuery(
+    q.customReport({
+      ...period,
+      measure,
+      group,
+      split,
+      withoutNeeds,
+      accountId,
+      minAmount: Number(minAmount) || 0,
+    }),
+  );
   const d = query.data;
   const unit = measure === "count" ? "" : " ₸";
   const fmt = (v: number) => (measure === "count" ? String(v) : formatMoney(v));
@@ -96,6 +110,25 @@ export function ReportBuilder({ today }: { today: string }) {
           ["week", t.byWeek],
         ]}
       />
+      <div className="rp-row">
+        <label className="rp-label" htmlFor="rp-account">
+          {t.account}
+        </label>
+        <select id="rp-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          <option value="">{t.allAccounts}</option>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="rp-row">
+        <label className="rp-label" htmlFor="rp-min">
+          {t.minAmount}
+        </label>
+        <MoneyInput id="rp-min" value={minAmount} onValueChange={setMinAmount} placeholder="0" />
+      </div>
       {measure !== "income" && (
         <label className="rp-check">
           <input
