@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatDate, formatDayShort } from "@/shared/lib/format";
+import { ru } from "@/shared/i18n/ru";
 import { DayButton } from "@/entities/day";
 
 export type Figure = {
@@ -31,6 +32,8 @@ export type DatedEvent = {
   pending?: boolean;
   /** Its date has passed with money still owed. */
   overdue?: boolean;
+  /** A one-off planned payment that can be cancelled from this row: its id. */
+  cancelId?: string;
 };
 
 export function Figures({ figures }: { figures: Figure[] }) {
@@ -112,7 +115,14 @@ export function PlanMonthScreen({
   );
 }
 
-export function EventList({ events }: { events: DatedEvent[] }) {
+export function EventList({
+  events,
+  onCancel,
+}: {
+  events: DatedEvent[];
+  /** Shows a cancel button on the rows that have a `cancelId`. */
+  onCancel?: (e: DatedEvent) => void;
+}) {
   return (
     <ol className="nv-dates">
       {events.map((e) => (
@@ -135,6 +145,11 @@ export function EventList({ events }: { events: DatedEvent[] }) {
               {e.next ? "ближайший платёж · " : ""}
               {e.note}
             </small>
+            {onCancel && e.cancelId && (
+              <button type="button" className="nv-row-cancel" onClick={() => onCancel(e)}>
+                {ru.crud.payments.cancel}
+              </button>
+            )}
           </span>
           <strong className={`nv-amount ${e.positive ? "positive" : ""}`}>{e.amount}</strong>
         </li>

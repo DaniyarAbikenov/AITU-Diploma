@@ -4,6 +4,7 @@ import { formatDay, formatMonth } from "@/shared/lib/navigator-live";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { compact, initialDatesView, money } from "@/shared/model/model";
 import { useUrlDatesView } from "@/shared/routing/url-state";
+import { useRowCancel } from "@/features/plan-edit";
 import { DayButton } from "@/entities/day";
 import { DatesScreen, MonthGrid, type CalendarCell } from "@/widgets/dates";
 import { EventList } from "@/entities/plan";
@@ -16,6 +17,8 @@ const AHEAD = 30;
 
 export function LiveDates(props: LiveProps) {
   const { obligations, incomes, planned, today, snap, go } = props;
+  const cancel = useRowCancel(props.notify);
+  const cancelRow = (e: { cancelId?: string }) => e.cancelId && cancel.planned(e.cancelId);
   const [view, setView] = useUrlDatesView(initialDatesView),
     [offset, setOffset] = useState(0);
   const monthAt = (n: number) => {
@@ -42,7 +45,7 @@ export function LiveDates(props: LiveProps) {
     if (offset > 0)
       return (
         <section className="nv-block nv-feed" aria-label="Лента событий">
-          {events.length ? <EventList events={events} /> : <p>В этом месяце событий нет.</p>}
+          {events.length ? <EventList onCancel={cancelRow} events={events} /> : <p>В этом месяце событий нет.</p>}
         </section>
       );
     const last = addDays(today, AHEAD - 1);
@@ -61,22 +64,22 @@ export function LiveDates(props: LiveProps) {
         {late.length > 0 && (
           <>
             <h3>Срок прошёл</h3>
-            <EventList events={late} />
+            <EventList onCancel={cancelRow} events={late} />
           </>
         )}
         {late.length > 0 && here.length > 0 && <h3>Впереди</h3>}
-        {here.length > 0 && <EventList events={here} />}
+        {here.length > 0 && <EventList onCancel={cancelRow} events={here} />}
         {after.length > 0 && (
           <>
             <h3 className="nv-feed-month">{formatMonth(monthAt(1))}</h3>
-            <EventList events={after} />
+            <EventList onCancel={cancelRow} events={after} />
           </>
         )}
         {!ahead.length && <p>На {AHEAD} дней вперёд событий нет.</p>}
         {past.length > 0 && (
           <details className="nv-past">
             <summary>Прошедшие дни этого месяца: {past.length}</summary>
-            <EventList events={past} />
+            <EventList onCancel={cancelRow} events={past} />
           </details>
         )}
       </section>
@@ -101,6 +104,7 @@ export function LiveDates(props: LiveProps) {
           cells={cells}
           pendingDays={events.filter((e) => e.pending).map((e) => +e.date.slice(8))}
           events={events}
+          onCancel={cancelRow}
           empty={<p>В этом месяце событий нет.</p>}
         />
       }

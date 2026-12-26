@@ -1832,6 +1832,7 @@ export const ru = {
       unplanned: "Внеплановый расход: не считать привычкой",
       original: (amount: string, date: string) => `В выписке: ${amount}, ${date}`,
       delete: "Удалить операцию",
+      cancelManual: "Отменить расход",
       deleteConfirm: (name: string) => `Удалить операцию «${name}»? Это действие нельзя отменить.`,
       void: "Отменить операцию",
       voidConfirm: (name: string) =>
@@ -1915,6 +1916,7 @@ export const ru = {
       deletePlannedConfirm: (name: string) =>
         `Удалить плановую статью «${name}»? Привязанные операции останутся в истории.`,
       cancel: "Отменить статью",
+      cancelled: "Статья отменена. Вернуть её можно в «Платежах и доходах».",
       uncancel: "Вернуть статью",
       pay: "Отметить оплату",
       payTitle: (name: string) => `Оплата: ${name}`,
