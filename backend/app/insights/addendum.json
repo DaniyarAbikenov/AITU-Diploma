@@ -15,7 +15,7 @@
   {
    "id": "K202",
    "version": "1.1.0",
-   "title": "Неиспользованный остаток месяца → в цель или резерв",
+   "title": "Остаток месяца можно направить в цель",
    "topic": "Профицит после плана",
    "module": "monthly_plan",
    "entry_type": "financial_insight",
@@ -49,7 +49,7 @@
     "language": "mathematical_pseudocode"
    },
    "message": {
-    "base_text": "По плану месяца остаётся свободная сумма. Её можно направить туда, где не хватает: в цель или резерв.",
+    "base_text": "По плану месяца остаётся свободная сумма. Её можно отдать цели или резерву.",
     "evidence_slot": "evidence_summary",
     "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
    },
@@ -122,7 +122,7 @@
     "language": "mathematical_pseudocode"
    },
    "message": {
-    "base_text": "В этом месяце пришёл доход, а по вашему правилу с него полагается отложить сумму. Ставку задаёте вы — приложение её не утверждает.",
+    "base_text": "В этом месяце пришёл доход, а по вашему правилу с него нужно отложить налог. Ставку задаёте вы.",
     "evidence_slot": "evidence_summary",
     "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
    },
@@ -161,7 +161,7 @@
   {
    "id": "K204",
    "version": "1.1.0",
-   "title": "Проверьте доход месяца перед расчётом долговой нагрузки",
+   "title": "Доход месяца выглядит неполным",
    "topic": "Защита КДН от неполных данных",
    "module": "debts",
    "entry_type": "data_clarification",
@@ -195,7 +195,7 @@
     "language": "mathematical_pseudocode"
    },
    "message": {
-    "base_text": "Долю дохода на кредиты сейчас не считаем: доход месяца в выписках выглядит неполным.",
+    "base_text": "Долю дохода на кредиты не считаем: доход в выписках за этот месяц выглядит неполным.",
     "evidence_slot": "evidence_summary",
     "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
    },
@@ -234,7 +234,7 @@
   {
    "id": "K205",
    "version": "1.1.0",
-   "title": "Пора пополнить сберегательный депозит",
+   "title": "Пора пополнить депозит",
    "topic": "Регулярное пополнение накоплений",
    "module": "calendar",
    "entry_type": "financial_insight",
@@ -416,7 +416,7 @@
     "language": "mathematical_pseudocode"
    },
    "message": {
-    "base_text": "Что значат ставка и инфляция для ваших денег.",
+    "base_text": "Что ставка и инфляция делают с вашими деньгами.",
     "evidence_slot": "evidence_summary",
     "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
    },
@@ -490,7 +490,7 @@
     "language": "mathematical_pseudocode"
    },
    "message": {
-    "base_text": "Курс изменил сумму ваших платежей.",
+    "base_text": "Из-за курса изменилась сумма платежей в валюте.",
     "evidence_slot": "evidence_summary",
     "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
    },
@@ -564,7 +564,7 @@
     "language": "mathematical_pseudocode"
    },
    "message": {
-    "base_text": "Что инфляция значит для вашего дохода.",
+    "base_text": "Что инфляция делает с вашим доходом.",
     "evidence_slot": "evidence_summary",
     "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
    },
@@ -638,7 +638,7 @@
     "language": "mathematical_pseudocode"
    },
    "message": {
-    "base_text": "Этот счёт не привязан к платежу: если деньги на него отложены, укажите это.",
+    "base_text": "Этот счёт не привязан к платежу. Если деньги на нём отложены, укажите это.",
     "evidence_slot": "evidence_summary",
     "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
    },
