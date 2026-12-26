@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from app.core import lang
+
 HERE = Path(__file__).parent
 KB_FILE = HERE / "knowledge_base.json"
 ADDENDUM_FILE = HERE / "addendum.json"
@@ -85,12 +87,18 @@ def _merge_addendum(raw: dict) -> str | None:
     return add.get("version")
 
 
-@lru_cache(maxsize=1)
-def load() -> KnowledgeBase:
+@lru_cache(maxsize=3)
+def load(language: str = "ru") -> KnowledgeBase:
+    """The base in a language: titles, texts and action labels of the entries come from knowledge_base.<lang>.json
+    (an entry that is not there stays Russian). Conditions, formulas and ids are the same in every language."""
     raw = json.loads(KB_FILE.read_text(encoding="utf-8"))
     if raw.get("contains_personal_records") is not False:
         raise KnowledgeBaseError("база знаний не должна содержать личных записей")
     addendum = _merge_addendum(raw)
+    over = HERE / f"knowledge_base.{language}.json"
+    if language != "ru" and over.exists():
+        words = json.loads(over.read_text(encoding="utf-8"))["entries"]
+        raw["entries"] = [lang.overlay(e, words.get(e["id"], {})) for e in raw["entries"]]
     problems = validate(raw)
     if problems:
         raise KnowledgeBaseError("; ".join(problems[:10]))

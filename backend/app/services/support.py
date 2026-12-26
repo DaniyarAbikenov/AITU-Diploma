@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core import lang
 from app.core.errors import ApiError
 from app.models import SupportMessage, SupportThread, User
 from app.services import mail
@@ -99,7 +100,7 @@ def get_thread(db: Session, token: str) -> SupportThread:
 def start_thread(db: Session, user: User | None, page: str | None) -> tuple[SupportThread, str]:
     token = secrets.token_urlsafe(24)
     row = SupportThread(user_id=user.id if user else None, token_hash=token_hash(token),
-                        page=re.sub(r"[?#].*|/\d+", "", page or "")[:200] or None, status="chatting")
+                        page=re.sub(r"[?#].*|/\d+", "", page or "")[:200] or None, status="chatting", lang=lang.current())
     db.add(row)
     db.flush()
     return row, token
@@ -198,7 +199,7 @@ def notify_staff(db: Session, t: SupportThread) -> None:
     for a in db.scalars(select(User).where(User.role == "admin", User.is_active.is_(True), User.deleted_at.is_(None))):
         try:
             mail.enqueue(db, a.email, "support_new", params={"name": a.name, "text": f"{t.email}: " + _first_user_text(db, t)[:300],
-                                                            "link": f"{_app_url()}/navigator/admin"}, user_id=None)
+                                                            "link": f"{_app_url()}/navigator/admin"}, lang=a.language, user_id=None)
         except mail.MailError:
             continue
 
@@ -210,7 +211,7 @@ def reply(db: Session, t: SupportThread, staff: User, text: str) -> SupportMessa
     m = add(db, t, "staff", _clean(text), author_id=staff.id)
     t.status, t.staff_unread = "answered", 0
     try:
-        mail.enqueue(db, t.email, "support_reply", params={"text": m.text, "name": staff.name}, user_id=None)
+        mail.enqueue(db, t.email, "support_reply", params={"text": m.text, "name": staff.name}, lang=t.lang, user_id=None)
     except mail.MailError:
         pass
     return m

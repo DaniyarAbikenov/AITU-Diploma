@@ -157,3 +157,26 @@
   margin: 4px 0 8px;
   white-space: pre-line;
 }
+
+/* language switch: three small buttons, each in its own language */
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--nv-line);
+  border-radius: 999px;
+}
+.lang-switch__btn {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.lang-switch__btn[aria-pressed="true"] {
+  background: var(--nv-deep);
+  color: var(--nv-on-deep);
+}

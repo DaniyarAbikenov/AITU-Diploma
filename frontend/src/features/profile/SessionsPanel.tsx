@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Monitor, ShieldOff } from "lucide-react";
 import { api } from "@/shared/api/client";
@@ -10,7 +11,7 @@ import { Loading } from "@/shared/ui/kit";
 
 const t = ru.prof;
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("ru-RU", {
+  new Date(iso).toLocaleString(localeOf(), {
     day: "numeric",
     month: "long",
     hour: "2-digit",

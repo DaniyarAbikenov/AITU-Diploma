@@ -8,6 +8,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from app.core import lang
 from app.services.assistant import day, money
 
 PATH = Path(__file__).with_name("limit_messages.json")
@@ -15,9 +16,17 @@ FIELD = re.compile(r"\{(\w+)\}")
 MODES = ("normal", "needs", "survival")
 
 
-@lru_cache(maxsize=1)
-def catalog() -> dict:
-    return json.loads(PATH.read_text(encoding="utf-8"))
+@lru_cache(maxsize=3)
+def catalog(language: str = "ru") -> dict:
+    """The messages in a language: the Russian original with the translated title, text and label of each id on top
+    (limit_messages.kk.json, limit_messages.en.json). A message that is not translated stays Russian."""
+    base = json.loads(PATH.read_text(encoding="utf-8"))
+    over_path = PATH.with_name(f"limit_messages.{language}.json")
+    if language == "ru" or not over_path.exists():
+        return base
+    over = json.loads(over_path.read_text(encoding="utf-8"))
+    messages = [lang.overlay(m, over["messages"].get(m["id"], {})) for m in base["messages"]]
+    return {**base, "disclaimer": over.get("disclaimer") or base["disclaimer"], "messages": messages}
 
 
 def fields(m: dict) -> set[str]:
@@ -25,10 +34,8 @@ def fields(m: dict) -> set[str]:
 
 
 def days(n: int) -> str:
-    """«11 дней», the number of days after «на»."""
-    if n % 10 == 1 and n % 100 != 11:
-        return f"{n} день"
-    return f"{n} дня" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else f"{n} дней"
+    """«11 дней», «11 күн», «11 days»: the number of days after «на»."""
+    return f"{n} " + lang.plural(n, ("день", "дня", "дней"), "күн", ("day", "days"))
 
 
 def _tenge(minor: int) -> str:
@@ -49,16 +56,17 @@ def words(s, found: dict) -> dict[str, str]:
         out["deficit_on"] = day(st.first_deficit_day)
     if st.runway_days:
         out["runway"] = days(st.runway_days)
-    kinds = {"minor": _tenge, "share": _percent, "on": day, "rate": lambda v: f"{v:g}%".replace(".", ","), "text": str}
+    kinds = {"minor": _tenge, "share": _percent, "on": day, "rate": lambda v: f"{v:g}%".replace(".", ","), "text": str}  # the decimal comma stays: tenge, KZ
     return out | {k: kinds[kind](v) for k, (kind, v) in found.items()}
 
 
 def pick(tags: list[str], mode: str, known: dict[str, str]) -> dict | None:
-    for m in catalog()["messages"]:
+    cat = catalog(lang.current())
+    for m in cat["messages"]:
         if mode in m["modes"] and (m["tag"] is None or m["tag"] in tags) and fields(m) <= known.keys():
             fill = lambda t: FIELD.sub(lambda x: known[x[1]], t)  # noqa: B023, E731
             return {"id": m["id"], "tag": m["tag"], "title": fill(m["title"]), "text": fill(m["text"]),
-                    "action": m["action"], "disclaimer": catalog()["disclaimer"] if m.get("disclaimer") else None}
+                    "action": m["action"], "disclaimer": cat["disclaimer"] if m.get("disclaimer") else None}
     return None
 
 

@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { confirmed, useWrite } from "@/shared/ui/hooks";
@@ -398,7 +399,7 @@ export function TxDialog({
               ) : (
                 history.data!.map((h, i) => (
                   <p key={i} className="nav-small">
-                    {new Date(h.at).toLocaleString("ru-RU")} ·{" "}
+                    {new Date(h.at).toLocaleString(localeOf())} ·{" "}
                     {c.tx.historyAction[h.action] ?? h.action}
                     {h.before && h.after ? `: ${diff(h.before, h.after)}` : ""}
                   </p>

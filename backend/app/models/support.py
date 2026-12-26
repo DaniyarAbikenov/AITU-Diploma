@@ -19,6 +19,7 @@ class SupportThread(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     status: Mapped[str] = mapped_column(String(14), default="chatting", index=True)
+    lang: Mapped[str] = mapped_column(String(2), default="ru", server_default="ru")  # the language of the chat: the answer letter is written in it
     page: Mapped[str | None] = mapped_column(String(200), nullable=True)  # the screen the chat was opened on, without ids
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

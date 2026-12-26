@@ -19,17 +19,13 @@ import type {
   navMetrics,
 } from "@/shared/lib/navigator";
 import { formatMoney, formatMoneyShort } from "@/shared/lib/format";
-import { ru } from "@/shared/i18n/ru";
+import { counted, ru } from "@/shared/i18n/ru";
 
 /** One tenge format for the whole app (src/shared/lib/format.ts): "1 080 000 ₸" and "1,08 млн ₸". */
 export const money = (n: number) => formatMoney(n);
 export const compact = (n: number) => formatMoneyShort(n);
-const dayForms = new Intl.PluralRules("ru-RU");
-/** "1 день", "3 дня", "28 дней". */
-export const dayCount = (n: number) => {
-  const form = dayForms.select(n);
-  return `${n} ${form === "one" ? "день" : form === "few" ? "дня" : "дней"}`;
-};
+/** "1 день", "3 дня", "28 дней" (kk, en: "3 күн", "3 days"). */
+export const dayCount = (n: number) => counted(n, ru.units.day);
 /** Money in a given currency (accounts and operations keep their own currency). */
 export const moneyIn = (n: number, currency = "KZT") =>
   formatMoney(n, (["KZT", "USD", "EUR", "RUB"].includes(currency) ? currency : "KZT") as "KZT");

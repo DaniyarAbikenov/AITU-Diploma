@@ -1,3 +1,4 @@
+import { LanguageSwitch } from "@/features/language";
 import type { ReactNode } from "react";
 import { ru } from "@/shared/i18n/ru";
 import { Brand } from "./NavigatorFrame";
@@ -11,7 +12,10 @@ export function PublicFrame({ children, actions }: { children: ReactNode; action
         <a href="/" className="nav-brand">
           <Brand tagline={ru.pub.brandTagline} />
         </a>
-        {actions && <div className="nav-actions">{actions}</div>}
+        <div className="nav-actions">
+          <LanguageSwitch />
+          {actions}
+        </div>
       </header>
       {children}
     </div>

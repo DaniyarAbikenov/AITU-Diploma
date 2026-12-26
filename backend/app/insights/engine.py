@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import lang
 from app.insights import kb as kb_mod
 from app.insights.signals import REGISTRY, Signal, evaluate_all
 from app.insights.snapshot import Snapshot
@@ -144,7 +145,7 @@ def _fingerprint(sigs: list[Signal]) -> str:
 
 
 def build_cards(s: Snapshot, settings: dict | None = None) -> list[Card]:
-    base = kb_mod.load()
+    base = kb_mod.load(lang.current())
     active = [e for e in base.entries if disabled_reason(e, settings) is None]
     needed = set().union(*(kb_mod.referenced_signals(e) for e in active)) if active else set()
     signals = evaluate_all(s, needed)
@@ -225,7 +226,7 @@ def set_state(db: Session, user: User, key: str, state: str, days: int, fingerpr
 
 def catalog(settings: dict | None = None) -> dict:
     """Which entries are enabled, which are not and why (no evaluation of user data)."""
-    base = kb_mod.load()
+    base = kb_mod.load(lang.current())
     enabled, disabled = [], []
     for e in base.entries:
         reason = disabled_reason(e, settings)

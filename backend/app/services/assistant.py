@@ -10,6 +10,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import lang
 from app.core.config import settings
 from app.models import SystemVariable
 from app.services import llm, sysvars
@@ -28,8 +29,16 @@ def money(value: float) -> str:
     return f"{round(value):,}".replace(",", " ") + " ₸"
 
 
+MONTHS_KK = ("қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан")
+MONTHS_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
 def day(value) -> str:
-    return f"{value.day} {MONTHS[value.month - 1]}"
+    """«26 декабря», «26 желтоқсан», «December 26»: in the language of the request or the chat (core/lang.py)."""
+    l = lang.current()
+    if l == "en":
+        return f"{MONTHS_EN[value.month - 1]} {value.day}"
+    return f"{value.day} {(MONTHS_KK if l == 'kk' else MONTHS)[value.month - 1]}"
 
 
 def enabled(db: Session) -> bool:

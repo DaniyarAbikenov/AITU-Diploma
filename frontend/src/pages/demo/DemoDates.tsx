@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { EstimateNote } from "@/shared/ui/kit";
 import { DEMO_DATE, calendarMonth, navMetrics, type NavigatorState } from "@/shared/lib/navigator";
 import { DatesScreen, MonthGrid, type CalendarCell } from "@/widgets/dates";
@@ -68,7 +69,7 @@ export function DemoDates({
   const now = december(s);
   return (
     <DatesScreen
-      title={new Date(year, month - 1, 1).toLocaleDateString("ru-RU", {
+      title={new Date(year, month - 1, 1).toLocaleDateString(localeOf(), {
         month: "long",
         year: "numeric",
       })}

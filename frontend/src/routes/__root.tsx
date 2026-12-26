@@ -1,3 +1,5 @@
+import { getLang } from "@/shared/i18n/lang";
+import { LangSync } from "@/features/language";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -131,7 +133,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang={getLang()}>
       <head>
         <HeadContent />
       </head>
@@ -188,6 +190,7 @@ function RootComponent() {
       <AnalyticsGate />
       <ConfirmHost />
       <SupportWidget />
+      <LangSync />
       <ScreenWatch />
     </QueryClientProvider>
   );

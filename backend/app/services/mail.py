@@ -18,6 +18,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core import errorlog
+from app.core import lang as _lang
 from app.core.config import settings
 from app.models import EmailOutbox
 from app.services import mail_templates, sysvars
@@ -120,7 +121,7 @@ def _why(exc: Exception) -> str:
     return f"{type(exc).__name__}: {text}".strip(": ")[:300]
 
 
-def enqueue(db: Session, to: str, template: str, *, lang: str = "ru", params: dict | None = None,
+def enqueue(db: Session, to: str, template: str, *, lang: str | None = None, params: dict | None = None,
             user_id: int | None = None) -> EmailOutbox:
     """Adds a letter; the caller commits. With the switch off it is stored as skipped and never leaves."""
     to = safe_address(to)
@@ -128,7 +129,7 @@ def enqueue(db: Session, to: str, template: str, *, lang: str = "ru", params: di
         raise MailError("У аккаунта нет почты")
     if template not in mail_templates.TEMPLATES:
         raise MailError(f"Нет шаблона {template}")
-    row = EmailOutbox(to_email=to, template=template, lang=lang if lang in mail_templates.LANGS else "ru", user_id=user_id,
+    row = EmailOutbox(to_email=to, template=template, lang=lang if lang in mail_templates.LANGS else _lang.current(), user_id=user_id,
                       params=params or None)
     if not enabled(db):
         row.status, row.params = "skipped", None

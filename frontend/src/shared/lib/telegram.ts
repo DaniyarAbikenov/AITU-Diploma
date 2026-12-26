@@ -4,6 +4,7 @@ import { API_BASE } from "./env";
 /** The part of Telegram's WebApp object this app uses (https://core.telegram.org/bots/webapps). */
 export type TelegramWebApp = {
   initData: string;
+  initDataUnsafe?: { user?: { language_code?: string } };
   themeParams: Record<string, string | undefined>;
   colorScheme?: "light" | "dark";
   ready: () => void;

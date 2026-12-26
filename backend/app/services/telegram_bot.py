@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core import lang
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.ratelimit import hit
@@ -70,8 +71,8 @@ def open_button() -> dict | None:
     if not url.startswith("https://"):
         return None
     if settings.telegram_miniapp_enabled:
-        return {"text": "Открыть Navigator", "web_app": {"url": url + "/tg"}}
-    return {"text": "Открыть Navigator", "url": url}
+        return {"text": "Открыть Navigator", "web_app": {"url": f"{url}/tg?lang={lang.current()}"}}  # the page speaks the chat's language
+    return {"text": "Открыть Navigator", "url": f"{url}/?lang={lang.current()}" if lang.current() != lang.DEFAULT else url}
 
 
 def _open_row() -> list[list[dict]]:
@@ -134,7 +135,19 @@ def prune(db: Session) -> None:
     db.commit()
 
 
+def chat_language(db: Session, update: dict) -> str:
+    """The language of a chat: the one the person chose on the site (users.language) when the chat is connected, otherwise
+    the language of their Telegram app (`language_code`), otherwise Russian."""
+    obj = update.get("callback_query") or update.get("message") or {}
+    chat = ((obj.get("message") or obj).get("chat") or {}).get("id")
+    u = _user_of(db, chat) if chat is not None else None
+    if u is not None and lang.normalize(u.language):
+        return lang.normalize(u.language) or lang.DEFAULT
+    return lang.normalize((obj.get("from") or {}).get("language_code")) or lang.DEFAULT
+
+
 async def handle_update(db: Session, update: dict) -> None:
+    lang.use(chat_language(db, update))  # every text and button of this update is sent in it (services/telegram_api.py)
     prune(db)
     if cb := update.get("callback_query"):
         await _callback(db, cb)

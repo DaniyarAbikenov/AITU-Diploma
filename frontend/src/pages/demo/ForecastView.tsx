@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { Chart, baseAxis } from "@/shared/ui/charts";
 import { EstimateNote } from "@/shared/ui/kit";
 import { DEMO_DATE, projectNavigator, type NavigatorState } from "@/shared/lib/navigator";
@@ -45,7 +46,7 @@ export function ForecastView({
           xAxis: {
             type: "category",
             data: series.map((d) =>
-              new Date(2026, 10 + d.month, 27).toLocaleDateString("ru-RU", { month: "short" }),
+              new Date(2026, 10 + d.month, 27).toLocaleDateString(localeOf(), { month: "short" }),
             ),
             boundaryGap: false,
             axisLine: { show: false },

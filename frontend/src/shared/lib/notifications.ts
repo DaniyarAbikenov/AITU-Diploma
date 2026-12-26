@@ -3,7 +3,8 @@
  * in how many days, what a statement brought; this file turns them into a title, a line and the button's label.
  */
 import type { AppNotification } from "@/shared/api/types";
-import { ru } from "@/shared/i18n/ru";
+import { counted, ru } from "@/shared/i18n/ru";
+import { localeOf, plural as pluralOf } from "@/shared/i18n/lang";
 import { formatMoney } from "./format";
 
 const t = ru.notifications;
@@ -14,17 +15,12 @@ export interface NotificationWords {
   action: string;
 }
 
-const forms = new Intl.PluralRules("ru-RU");
-const count = (n: number, one: string, few: string, many: string) => {
-  const f = forms.select(n);
-  return `${n} ${f === "one" ? one : f === "few" ? few : many}`;
-};
-const days = (n: number) => count(n, "день", "дня", "дней");
-const operations = (n: number) => count(n, "операция", "операции", "операций");
+const days = (n: number) => counted(n, ru.units.day);
+const operations = (n: number) => counted(n, ru.units.operation);
 
 /** «12 декабря» from YYYY-MM-DD, the same for every time zone. */
 export const dayWords = (iso: string) =>
-  new Date(iso + "T12:00:00Z").toLocaleDateString("ru-RU", {
+  new Date(iso + "T12:00:00Z").toLocaleDateString(localeOf(), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -54,7 +50,7 @@ export function notificationWords(n: AppNotification): NotificationWords {
       };
     case "review":
       return {
-        title: t.review(operations(num(f.count)), forms.select(num(f.count)) === "one"),
+        title: t.review(operations(num(f.count)), pluralOf(num(f.count), { one: "1", few: "0", many: "0" }) === "1"),
         text: t.reviewText,
         action: t.reviewAction,
       };

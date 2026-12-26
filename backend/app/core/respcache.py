@@ -35,7 +35,7 @@ from sqlalchemy import event, inspect, text
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app.core import respshared
+from app.core import lang, respshared
 from app.core.db import engine
 from app.core.errors import problem
 from app.core.timing import request_now
@@ -307,7 +307,7 @@ class ResponseCacheMiddleware:
         token = _token(headers)
         if token is None:
             return await self._limited(scope, receive, send)
-        key = (scope["path"], scope.get("query_string", b""), token)
+        key = (scope["path"], scope.get("query_string", b""), token, lang.current())  # texts differ by language
         reader = _reader(headers)  # unverified, only to pick the counters; the answer is kept only if it proves right
         hit = await self._hit(key)
         if hit is None:

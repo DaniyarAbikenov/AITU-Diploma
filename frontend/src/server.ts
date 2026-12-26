@@ -1,3 +1,4 @@
+import { langOfRequest, runWithLang } from "@/shared/i18n/lang";
 import "@/shared/lib/error-capture";
 
 import { consumeLastCapturedError } from "@/shared/lib/error-capture";
@@ -104,7 +105,8 @@ export default {
     try {
       request.headers.set(NONCE_HEADER, nonce); // read by getRouter; replaces what a client sent
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      // everything rendered for this request speaks its language (cookie nav_lang or ?lang=, see shared/i18n/lang.ts)
+      const response = await runWithLang(langOfRequest(request), () => handler.fetch(request, env, ctx));
       return withSecurityHeaders(
         await normalizeCatastrophicSsrResponse(response),
         nonce,
