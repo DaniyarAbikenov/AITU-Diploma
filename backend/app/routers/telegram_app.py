@@ -16,7 +16,7 @@ from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.ratelimit import clear, client_ip, hit
 from app.core.security import DUMMY_HASH, create_token, csrf_for, verify_password
-from app.models import TelegramLink, TelegramPending, User
+from app.models import AuthSession, TelegramLink, TelegramPending, User
 from app.schemas import AuthOut, InModel
 from app.services import profile
 from app.services import telegram_webapp as webapp
@@ -60,6 +60,10 @@ def _verified(body: InitIn, request: Request, db: Session) -> dict:
 
 def _session(request: Request, db: Session, u: User) -> AuthOut:
     # a Bearer session: no cookie, so no CSRF check is needed for it (core/security.current_session)
+    # every open of the Mini App signs in again (Telegram keeps nothing between opens): the earlier Telegram sessions of the
+    # person go, so the list of sessions shows one «Telegram», not a row per open
+    db.execute(delete(AuthSession).where(AuthSession.user_id == u.id, AuthSession.device == "Telegram")
+               .execution_options(synchronize_session=False))
     token = create_token(db, u.id, "Telegram")
     request.state.actor = {"id": u.id, "role": u.role}
     logs.user_id.set(u.id)
