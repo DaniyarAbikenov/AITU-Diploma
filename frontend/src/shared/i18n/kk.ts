@@ -8,5 +8,7 @@ import { kkE } from "./kk/e";
 import { kkF } from "./kk/f";
 import { kkG } from "./kk/g";
 import { kkH } from "./kk/h";
+import { kkI } from "./kk/i";
+import { kkJ } from "./kk/j";
 
-export const kkDict: PartialDict = { ...kkA, ...kkB, ...kkC, ...kkD, ...kkE, ...kkF, ...kkG, ...kkH };
+export const kkDict: PartialDict = { ...kkA, ...kkB, ...kkC, ...kkD, ...kkE, ...kkF, ...kkG, ...kkH, ...kkI, ...kkJ };

@@ -8,5 +8,7 @@ import { enE } from "./en/e";
 import { enF } from "./en/f";
 import { enG } from "./en/g";
 import { enH } from "./en/h";
+import { enI } from "./en/i";
+import { enJ } from "./en/j";
 
-export const enDict: PartialDict = { ...enA, ...enB, ...enC, ...enD, ...enE, ...enF, ...enG, ...enH };
+export const enDict: PartialDict = { ...enA, ...enB, ...enC, ...enD, ...enE, ...enF, ...enG, ...enH, ...enI, ...enJ };
