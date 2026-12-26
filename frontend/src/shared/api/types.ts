@@ -778,7 +778,9 @@ export type NotificationKind =
   | "import"
   | "gap_ahead"
   | "income_ends"
-  | "weekly";
+  | "weekly"
+  | "budget"
+  | "unusual";
 export interface AppNotification {
   id: string;
   kind: NotificationKind;

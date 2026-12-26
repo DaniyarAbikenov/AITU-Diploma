@@ -90,6 +90,22 @@ export function notificationWords(n: AppNotification): NotificationWords {
         text: t.weeklyText,
         action: t.weeklyAction,
       };
+    case "budget":
+      return {
+        title: f.over ? t.budgetOver(str(f.name)) : t.budgetNear(str(f.name)),
+        text: t.budgetText(formatMoney(num(f.spent)), formatMoney(num(f.limit))),
+        action: t.budgetAction,
+      };
+    case "unusual":
+      return {
+        title: t.unusual(str(f.merchant)),
+        text: t.unusualText(
+          formatMoney(num(f.amount)),
+          str(f.category),
+          formatMoney(num(f.typical)),
+        ),
+        action: t.unusualAction,
+      };
     case "gap_ahead":
       return {
         title: f.level === "deep" ? t.gapDeep : t.gapAhead,

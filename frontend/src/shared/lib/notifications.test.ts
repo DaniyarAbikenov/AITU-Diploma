@@ -31,6 +31,23 @@ describe("notification words", () => {
     );
   });
 
+  it("tells a limit near and over", () => {
+    const f = { name: "Еда", spent: 42000, limit: 50000 };
+    const near = notificationWords(n("budget", { ...f, over: false }));
+    expect(near.title).toBe("Лимит «Еда» почти исчерпан");
+    expect(near.text).toContain("при лимите");
+    expect(notificationWords(n("budget", { ...f, over: true })).title).toBe("Лимит «Еда» превышен");
+  });
+
+  it("tells an unusual expense with the habit", () => {
+    const w = notificationWords(
+      n("unusual", { merchant: "Нобу", category: "Кафе", amount: 60000, typical: 11000 }),
+    );
+    expect(w.title).toBe("Необычная трата: Нобу");
+    expect(w.text).toContain("«Кафе»");
+    expect(w.action).toBe("Открыть операции");
+  });
+
   it("names a payment by how soon it is due", () => {
     const base = { name: "Аренда", amount: 150000 };
     expect(notificationWords(n("payment_due", { ...base, days: 0 })).title).toBe(

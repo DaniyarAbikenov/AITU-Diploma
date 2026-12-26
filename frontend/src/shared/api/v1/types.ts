@@ -7941,7 +7941,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import" | "gap_ahead" | "income_ends" | "weekly";
+            kind: "payment_due" | "payment_late" | "planned_due" | "insight" | "review" | "import" | "gap_ahead" | "income_ends" | "weekly" | "budget" | "unusual";
             /**
              * Level
              * @enum {string}

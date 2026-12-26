@@ -10982,7 +10982,9 @@
        "import",
        "gap_ahead",
        "income_ends",
-       "weekly"
+       "weekly",
+       "budget",
+       "unusual"
       ],
       "title": "Kind",
       "type": "string"

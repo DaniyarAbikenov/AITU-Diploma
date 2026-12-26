@@ -882,6 +882,15 @@ export const ru = {
     weekly: (sum: string) => `За 7 дней ушло ${sum}`,
     weeklyText: "Без обязательных платежей и переводов себе.",
     weeklyAction: "Открыть «С чего начать»",
+    budgetNear: (name: string) => `Лимит «${name}» почти исчерпан`,
+    budgetOver: (name: string) => `Лимит «${name}» превышен`,
+    budgetText: (spent: string, limit: string) =>
+      `За этот месяц потрачено ${spent} при лимите ${limit}.`,
+    budgetAction: "Открыть лимиты",
+    unusual: (merchant: string) => `Необычная трата: ${merchant}`,
+    unusualText: (amount: string, category: string, typical: string) =>
+      `${amount} в категории «${category}», обычно около ${typical}. Если это разовая крупная покупка, отметьте её в операции, и она не станет привычкой в расчётах.`,
+    unusualAction: "Открыть операции",
     bell: "Уведомления",
     bellUnread: (n: number) => `Уведомления, непрочитанных: ${n}`,
     title: "Уведомления",

@@ -1496,7 +1496,7 @@
    "date": "string",
    "facts": "object",
    "id": "string",
-   "kind": "enum(gap_ahead,import,income_ends,insight,payment_due,payment_late,planned_due,review,weekly)",
+   "kind": "enum(budget,gap_ahead,import,income_ends,insight,payment_due,payment_late,planned_due,review,unusual,weekly)",
    "level": "enum(danger,info,warn)",
    "read": "boolean",
    "target": "string"
