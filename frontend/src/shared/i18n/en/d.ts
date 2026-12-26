@@ -5,22 +5,34 @@ export const enD: PartialDict = {
     searchLabel: "City",
     placeholder: "Start typing: Kokshetau, Kostanay, Taraz…",
     listLabel: "Cities of Kazakhstan",
-    empty: "There is no such city in the list. Check the spelling: Russian, Kazakh or Latin letters work.",
+    empty:
+      "There is no such city in the list. Check the spelling: Russian, Kazakh or Latin letters work.",
     count: (n: number) => (n === 1 ? "1 city found" : `Cities found: ${n}`),
-    status: ["", "city of republican significance", "regional centre", "city of regional significance", "district centre", "city of district significance"],
+    status: [
+      "",
+      "city of republican significance",
+      "regional centre",
+      "city of regional significance",
+      "district centre",
+      "city of district significance",
+    ],
   },
   macro: {
     inflationTitle: "Your inflation",
-    inflationLine: (p: string, rough: boolean) => `Your prices rose ${rough ? "by about " : "by "}${p} over the year`,
+    inflationLine: (p: string, rough: boolean) =>
+      `Your prices rose ${rough ? "by about " : "by "}${p} over the year`,
     country: (o: string, diff: string | null, higher: boolean) =>
-      diff === null ? `Nationwide: ${o}. Yours is the same as the country's.` : `Nationwide: ${o}. Yours is ${diff} ${higher ? "higher" : "lower"}.`,
+      diff === null
+        ? `Nationwide: ${o}. Yours is the same as the country's.`
+        : `Nationwide: ${o}. Yours is ${diff} ${higher ? "higher" : "lower"}.`,
     how: "How is this calculated?",
     howSteps: [
       "We take your spending of the last 3 months and split it by category.",
       "For each category we take how much it rose in price over the year (data of the Bureau of National Statistics).",
       "We multiply the price growth by the category's share in your spending and add it up.",
     ],
-    howExample: (category: string, share: string, rate: string, pp: string) => `${category}: ${share} of spending × ${rate} = ${pp}`,
+    howExample: (category: string, share: string, rate: string, pp: string) =>
+      `${category}: ${share} of spending × ${rate} = ${pp}`,
     howTotal: (p: string) => `Total: ${p}`,
     howSource: "Prices: stat.gov.kz, once a month. Exchange rate: National Bank of Kazakhstan.",
     contributionsTitle: "What got more expensive for you the most",
@@ -39,7 +51,8 @@ export const enD: PartialDict = {
       untilMonthEnd: (date: string, days: string) => `until ${date} · ${days}`,
       needsTile: "of it for needs",
       perDayUnit: "a day",
-      lateLine: (sum: string) => `If your salary arrives later than usual, up to ${sum} a day is safe`,
+      lateLine: (sum: string) =>
+        `If your salary arrives later than usual, up to ${sum} a day is safe`,
       chanceTitle: "Where this chance comes from",
       lateTitle: "If your salary arrives later",
       chanceHow: (limit: string) =>
@@ -62,10 +75,14 @@ export const enD: PartialDict = {
       lastsToday: "there is not enough money even today",
       stretch: (date: string) => `a day to last until ${date}`,
       orderTitle: "What to close first",
-      order: (cover: string, total: string) => `After needs, ${cover} of ${total} is left for payments.`,
-      orderNote: "The order is conditional. If you cannot make a payment, write to the lender in advance.",
-      skipped: (names: string) => `Not in the calculation, there is no money for it yet: ${names}. Such a payment can be postponed by agreement.`,
-      dependents: (n: number) => `Dependents are counted in the calculation: ${n}. When 14 days of spending appear, we will use them instead of the subsistence minimum.`,
+      order: (cover: string, total: string) =>
+        `After needs, ${cover} of ${total} is left for payments.`,
+      orderNote:
+        "The order is conditional. If you cannot make a payment, write to the lender in advance.",
+      skipped: (names: string) =>
+        `Not in the calculation, there is no money for it yet: ${names}. Such a payment can be postponed by agreement.`,
+      dependents: (n: number) =>
+        `Dependents are counted in the calculation: ${n}. When 14 days of spending appear, we will use them instead of the subsistence minimum.`,
       windfallAll: "Count it all in the limit",
       windfallPart: "Set a part aside",
       windfallBack: "Set aside a part of the one-off sum",
@@ -111,16 +128,23 @@ export const enD: PartialDict = {
     },
     addNeeds: "Enter needs",
     protected: "Protected in the limit",
-    foreign: (v: string) => `Of it, ${v} is in foreign currency: converting is needed to spend it in tenge.`,
+    foreign: (v: string) =>
+      `Of it, ${v} is in foreign currency: converting is needed to spend it in tenge.`,
     aside: "We suggest setting aside",
-    asideNone: "There is nothing to set aside now: in the coming weeks no free money remains after needs and payments.",
+    asideNone:
+      "There is nothing to set aside now: in the coming weeks no free money remains after needs and payments.",
     asideNoTargets: (v: string) => `${v} is free. Create a goal to set it aside.`,
     asideMissing: "To calculate how much to set aside, these are missing:",
-    missing: { accounts: "confirmed accounts", needs: "daily needs", income: "a confirmed income payout" },
+    missing: {
+      accounts: "confirmed accounts",
+      needs: "daily needs",
+      income: "a confirmed income payout",
+    },
     view: "See the allocation",
     createGoal: "Create a goal",
     needsTitle: "Daily needs",
-    suggest: (v: string) => `By your statements ≈ ${v} a day (the 60-day median, without housing and loans).`,
+    suggest: (v: string) =>
+      `By your statements ≈ ${v} a day (the 60-day median, without housing and loans).`,
     useSuggest: "Add as «Everyday spending»",
     everyday: "Everyday spending",
     perDay: "a day",
@@ -145,12 +169,17 @@ export const enD: PartialDict = {
     addRule: "Add a rule",
     noRules: "No rules.",
     rest: (v: string) => `The rest for living: ${v}`,
-    splitKind: { tax: "Set aside for tax", reserve: "Set aside to the reserve", goal: "Set aside for a goal" },
+    splitKind: {
+      tax: "Set aside for tax",
+      reserve: "Set aside to the reserve",
+      goal: "Set aside for a goal",
+    },
     splitRule: (r: string) => `by your rule ${r}`,
     proposal: (n: string, v: string) => `Allocate the receipt: ${n}, ${v}`,
     confirm: "Confirm the allocation",
     skip: "Do not allocate",
-    confirmNote: "After you confirm, this money is not offered for spending. You make the transfer yourself.",
+    confirmNote:
+      "After you confirm, this money is not offered for spending. You make the transfer yourself.",
     protectedTitle: "Set aside by your decision",
     done: "The transfer is made",
   },

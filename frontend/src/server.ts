@@ -106,7 +106,9 @@ export default {
       request.headers.set(NONCE_HEADER, nonce); // read by getRouter; replaces what a client sent
       const handler = await getServerEntry();
       // everything rendered for this request speaks its language (cookie nav_lang or ?lang=, see shared/i18n/lang.ts)
-      const response = await runWithLang(langOfRequest(request), () => handler.fetch(request, env, ctx));
+      const response = await runWithLang(langOfRequest(request), () =>
+        handler.fetch(request, env, ctx),
+      );
       return withSecurityHeaders(
         await normalizeCatastrophicSsrResponse(response),
         nonce,

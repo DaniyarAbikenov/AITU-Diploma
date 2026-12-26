@@ -50,7 +50,10 @@ export function notificationWords(n: AppNotification): NotificationWords {
       };
     case "review":
       return {
-        title: t.review(operations(num(f.count)), pluralOf(num(f.count), { one: "1", few: "0", many: "0" }) === "1"),
+        title: t.review(
+          operations(num(f.count)),
+          pluralOf(num(f.count), { one: "1", few: "0", many: "0" }) === "1",
+        ),
         text: t.reviewText,
         action: t.reviewAction,
       };

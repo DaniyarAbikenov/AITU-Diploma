@@ -6,7 +6,8 @@ export const enH: PartialDict = {
     close: "Close",
     reopen: "Undo closing",
     amountTitle: (name: string) => `New amount: ${name}`,
-    amountHint: "The new amount applies from the chosen month. Past months keep the old amount, history is not rewritten.",
+    amountHint:
+      "The new amount applies from the chosen month. Past months keep the old amount, history is not rewritten.",
     newAmount: "New amount per month, ₸",
     from: "Applies from month",
     history: "How the amount changed",
@@ -16,7 +17,8 @@ export const enH: PartialDict = {
     upcoming: (month: string, amount: string) => `from ${month} it will be ${amount}`,
     byRule: "The amount is calculated by a rule. To change it, open «Edit» and fix the rule.",
     closeTitle: (name: string) => `Close the payment: ${name}`,
-    closeHint: "For a repaid loan or a cancelled service. After the last month the payment is no longer subtracted from the limit, and past months stay in history.",
+    closeHint:
+      "For a repaid loan or a cancelled service. After the last month the payment is no longer subtracted from the limit, and past months stay in history.",
     lastMonth: "Last month we still pay",
     closeSave: "Close the payment",
     closed: "The payment is closed",
@@ -27,47 +29,58 @@ export const enH: PartialDict = {
     closedSince: (month: string) => `closed, last month: ${month}`,
     startsFrom: (month: string) => `starts from month: ${month}`,
     startsAt: "First month of the payment",
-    editAmountHint: "The amount is changed with a separate «Change the amount» button so that past months are not rewritten.",
-    deleteConfirm: (name: string) => `Delete «${name}» completely, with its payment history? If the payment simply ended, press «Cancel» and use «Close».`,
+    editAmountHint:
+      "The amount is changed with a separate «Change the amount» button so that past months are not rewritten.",
+    deleteConfirm: (name: string) =>
+      `Delete «${name}» completely, with its payment history? If the payment simply ended, press «Cancel» and use «Close».`,
   },
   paymentIcons: {
     obligation: {
       confirm: "This is my payment",
-      confirmTip: "The payment was found in a statement. Confirm it and it joins the daily limit, the forecast and the gap probability.",
+      confirmTip:
+        "The payment was found in a statement. Confirm it and it joins the daily limit, the forecast and the gap probability.",
       reject: "Not my payment",
-      rejectTip: "The payment was found in a statement, but it is not a regular payment: it will not enter the plan. You can bring it back.",
+      rejectTip:
+        "The payment was found in a statement, but it is not a regular payment: it will not enter the plan. You can bring it back.",
       foundHint: (n: number) => `Found in statements: ${n}. Confirm to count it in the limit.`,
       restore: "Bring back",
       restoreTip: "Return the payment to the list for confirmation.",
     },
     income: {
       confirm: "This is my income",
-      confirmTip: "The payout was found in a statement. Confirm it and it joins the daily limit and the forecast in full, not by probability.",
+      confirmTip:
+        "The payout was found in a statement. Confirm it and it joins the daily limit and the forecast in full, not by probability.",
       reject: "Not my income",
-      rejectTip: "The payout was found in a statement, but it is not your regular income: it will not enter the plan. You can bring it back.",
+      rejectTip:
+        "The payout was found in a statement, but it is not your regular income: it will not enter the plan. You can bring it back.",
       foundHint: (n: number) => `Found in statements: ${n}. Confirm to count it in the limit.`,
       restore: "Bring back",
       restoreTip: "Return the payout to the list for confirmation.",
     },
-    markTip: "The payment has already gone out and the account balance reflects it: it will stop being subtracted from the limit this month.",
+    markTip:
+      "The payment has already gone out and the account balance reflects it: it will stop being subtracted from the limit this month.",
     unmarkTip: "Count the payment as unpaid again this month.",
     linkTip: "Link statement operations to the payment so it is marked paid by itself.",
     amountTip: "A new amount from the chosen month. Past months do not change.",
     termTip: "Change the payment's last month or close it if it has ended.",
-    closeTip: "The payment has ended: after the last month it will stop being subtracted from the limit.",
+    closeTip:
+      "The payment has ended: after the last month it will stop being subtracted from the limit.",
     reopenTip: "Return the payment to the active ones.",
     editTip: "Change the name, day, category and other data.",
-    deleteTip: "Delete completely, with history. If the payment simply ended, it is better to close it.",
+    deleteTip:
+      "Delete completely, with history. If the payment simply ended, it is better to close it.",
     receiptsTip: "Choose the operations this payout came in.",
     historyTip: "Which payments of past months were not found as paid.",
-    cancelTip: "The item is not needed this month: it will not reduce «free per day». You can bring it back.",
+    cancelTip:
+      "The item is not needed this month: it will not reduce «free per day». You can bring it back.",
     uncancelTip: "Count the item in the plan again.",
   },
   paidMarks: {
     mark: "Mark as paid",
     unmark: "Remove the mark",
     pill: "Marked as paid",
-    confirm: (name: string) => `Mark «${name}» as paid this month? The payment will stop being subtracted from the limit. Mark it when the money has already gone and the account balance reflects it.`,
+    confirm: (name: string) =>
+      `Mark «${name}» as paid this month? The payment will stop being subtracted from the limit. Mark it when the money has already gone and the account balance reflects it.`,
     open: "Past months",
     title: "Payment by month",
     hint: "A payment counts as paid if an operation is linked to it or you marked it yourself. No new operation is created when you mark it.",
@@ -92,10 +105,14 @@ export const enH: PartialDict = {
     always: "Top-ups of this account count as spending",
     forGoalsBadge: "for a goal",
     onGoalAccounts: (a: string) => (a ? `on goal accounts ${a}` : "On accounts linked to goals"),
-    kindHint: "A deposit is included in «can spend» until it is linked to a goal. A savings account is not included in «can spend». You can link an account to a goal in the goal window.",
-    depositFree: "A free deposit: its available part is included in «can spend». To set this money aside, link the deposit to a goal or choose the «Savings» type.",
-    depositForGoal: "The deposit is linked to a goal: it is not included in «can spend», top-ups do not count as spending.",
-    countHint: "Transfers to this account go to expenses («Savings» category). Money on accounts and savings are counted as before.",
+    kindHint:
+      "A deposit is included in «can spend» until it is linked to a goal. A savings account is not included in «can spend». You can link an account to a goal in the goal window.",
+    depositFree:
+      "A free deposit: its available part is included in «can spend». To set this money aside, link the deposit to a goal or choose the «Savings» type.",
+    depositForGoal:
+      "The deposit is linked to a goal: it is not included in «can spend», top-ups do not count as spending.",
+    countHint:
+      "Transfers to this account go to expenses («Savings» category). Money on accounts and savings are counted as before.",
     title: "Savings top-ups by operation description",
     hint: "If a deposit is not set up here as a separate account, give a description mask: such debits count as spending, category «Savings». Case does not matter, * replaces any text. A type chosen manually on an operation beats the rule.",
     mask: "Top-up mask",
@@ -112,11 +129,13 @@ export const enH: PartialDict = {
     empty: "There are no receipts with this description.",
     none: "There are no receipts yet: upload a statement or add an operation.",
     pick: "This is this payout",
-    farDate: (date: string, period: string) => `The money came on ${date}, and the payout is for ${period}. It may be another payout. Link it anyway?`,
+    farDate: (date: string, period: string) =>
+      `The money came on ${date}, and the payout is for ${period}. It may be another payout. Link it anyway?`,
     mine: "linked to this payout",
     taken: (name: string) => `linked to «${name}»`,
     linked: "Linked operations",
-    line: (period: string, date: string, amount: string, merchant: string) => `Payout ${period}: came ${date}, +${amount} · ${merchant}`,
+    line: (period: string, date: string, amount: string, merchant: string) =>
+      `Payout ${period}: came ${date}, +${amount} · ${merchant}`,
     picked: "The receipt is linked",
     unlinked: "The receipt is unlinked",
     received: "The receipt is linked, the limit is recalculated",
@@ -127,7 +146,8 @@ export const enH: PartialDict = {
   match: {
     open: "Linking",
     title: (name: string) => `Linking: ${name}`,
-    intro: "Choose operations that already happened or set a mask: it links both past and future operations.",
+    intro:
+      "Choose operations that already happened or set a mask: it links both past and future operations.",
     byOperation: "Choose from operations",
     byMask: "By mask",
     summary: (ops: number, masks: number) => `Operations linked: ${ops} · masks: ${masks}`,
@@ -149,11 +169,13 @@ export const enH: PartialDict = {
     add: "Add mask",
     change: "Change mask",
     remove: "Delete mask",
-    deleteConfirm: (p: string) => `Delete the mask «${p}»? The operations stay, the link is removed.`,
+    deleteConfirm: (p: string) =>
+      `Delete the mask «${p}»? The operations stay, the link is removed.`,
     tooShort: "Enter at least 3 letters or digits.",
     found: (n: number) => `Matching operations: ${n}.`,
     foundNone: "There are no matching operations yet.",
-    skipped: (n: number) => `${n} more with this description do not fit: receipts, your own transfers, cancelled ones or already in planned items.`,
+    skipped: (n: number) =>
+      `${n} more with this description do not fit: receipts, your own transfers, cancelled ones or already in planned items.`,
     taken: (name: string) => `currently linked to «${name}»`,
     more: (n: number) => `and ${n} more`,
     linked: (n: number) => `operations: ${n}`,
@@ -209,6 +231,7 @@ export const enH: PartialDict = {
     overridden: "set manually for the month",
     monthAmount: "Amount for this month",
     monthAmountField: (m: string) => `Amount for ${m}, ₸ (empty — by rule)`,
-    removeConfirm: "Remove the rule? From this month the entered amount will be used; past months will not change.",
+    removeConfirm:
+      "Remove the rule? From this month the entered amount will be used; past months will not change.",
   },
 };

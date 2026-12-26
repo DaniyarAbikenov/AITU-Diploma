@@ -436,7 +436,9 @@ function LimitForm({
               <span>{money(m.amount)}</span>
               <i style={{ height: `${(Math.max(0, m.amount) / top) * 56}px` }} />
               <small>
-                {new Date(`${m.month}-01T00:00:00`).toLocaleDateString(localeOf(), { month: "short" })}
+                {new Date(`${m.month}-01T00:00:00`).toLocaleDateString(localeOf(), {
+                  month: "short",
+                })}
               </small>
             </li>
           ))}

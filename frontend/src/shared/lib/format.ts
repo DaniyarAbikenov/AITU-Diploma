@@ -31,7 +31,8 @@ export function formatMoney(
 export function formatMoneyShort(amount: number): string {
   const abs = Math.abs(amount);
   const sign = amount < 0 ? "−" : "";
-  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(2).replace(".", ",")} ${units().million} ₸`;
+  if (abs >= 1_000_000)
+    return `${sign}${(abs / 1_000_000).toFixed(2).replace(".", ",")} ${units().million} ₸`;
   if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)} ${units().thousand} ₸`;
   return `${sign}${Math.round(abs)} ₸`;
 }
@@ -55,7 +56,9 @@ export function formatDayShort(iso: string): string {
 /** "2026-10" -> "октябрь 2026" */
 export function formatMonth(ym: string, short = false): string {
   const [y, m] = ym.split("-").map(Number);
-  return short ? `${units().monthsShort[m - 1]} ${String(y).slice(2)}` : `${units().monthsNom[m - 1]} ${y}`;
+  return short
+    ? `${units().monthsShort[m - 1]} ${String(y).slice(2)}`
+    : `${units().monthsNom[m - 1]} ${y}`;
 }
 /** A moment from the server: date and time in the reader's zone. */
 export const formatDateTime = (iso: string) => new Date(iso).toLocaleString(localeOf());

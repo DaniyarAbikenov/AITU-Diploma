@@ -14,9 +14,48 @@ import { enDict } from "./en";
 export const ruDict = {
   /** Words that code assembles: months, counted nouns, short money units. Counted nouns: [one, few, many]; Kazakh and English use [one, many]. */
   units: {
-    monthsGen: ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"],
-    monthsNom: ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"],
-    monthsShort: ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"],
+    monthsGen: [
+      "января",
+      "февраля",
+      "марта",
+      "апреля",
+      "мая",
+      "июня",
+      "июля",
+      "августа",
+      "сентября",
+      "октября",
+      "ноября",
+      "декабря",
+    ],
+    monthsNom: [
+      "январь",
+      "февраль",
+      "март",
+      "апрель",
+      "май",
+      "июнь",
+      "июль",
+      "август",
+      "сентябрь",
+      "октябрь",
+      "ноябрь",
+      "декабрь",
+    ],
+    monthsShort: [
+      "янв",
+      "фев",
+      "мар",
+      "апр",
+      "май",
+      "июн",
+      "июл",
+      "авг",
+      "сен",
+      "окт",
+      "ноя",
+      "дек",
+    ],
     million: "млн",
     thousand: "тыс",
     day: ["день", "дня", "дней"],
@@ -2883,7 +2922,8 @@ export const ru: Dict = new Proxy(ruDict, {
   get: (_, key) => (dictionaries[getLang()] as Record<string | symbol, unknown>)[key],
   has: (_, key) => key in dictionaries[getLang()],
   ownKeys: () => Reflect.ownKeys(dictionaries[getLang()]),
-  getOwnPropertyDescriptor: (_, key) => Reflect.getOwnPropertyDescriptor(dictionaries[getLang()], key),
+  getOwnPropertyDescriptor: (_, key) =>
+    Reflect.getOwnPropertyDescriptor(dictionaries[getLang()], key),
 });
 
 export const bankName = (bank: string) => ru.banks[bank] ?? bank;

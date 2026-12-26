@@ -4,9 +4,12 @@ export const enF: PartialDict = {
   nudges: {
     planTitle: "Salary plan",
     planButton: "Salary plan",
-    payday: (received: string, saved: string) => `A payout of ${received} arrived. We suggest setting aside ${saved}.`,
-    perDay: (day: string, amount: string) => `Until ${day} you will have ${amount} a day to live on.`,
-    heavyLine: (name: string, day: string, amount: string, left: string) => `«${name}», ${day}: ${amount} from this payout, ${left} is short in total.`,
+    payday: (received: string, saved: string) =>
+      `A payout of ${received} arrived. We suggest setting aside ${saved}.`,
+    perDay: (day: string, amount: string) =>
+      `Until ${day} you will have ${amount} a day to live on.`,
+    heavyLine: (name: string, day: string, amount: string, left: string) =>
+      `«${name}», ${day}: ${amount} from this payout, ${left} is short in total.`,
     partial: (asked: string) => `By the schedule ${asked}.`,
     chance: (pct: number, day: string) => `Risk of a gap until ${day}: about ${pct} %.`,
     openPlan: "Open the plan",
@@ -14,7 +17,8 @@ export const enF: PartialDict = {
     milestoneToday: (name: string) => `The payment «${name}» is today`,
     milestoneText: (left: string, total: string) => `${left} of ${total} is short.`,
     missed: (name: string) => `Payment «${name}»: not everything is saved`,
-    missedText: (day: string, saved: string, total: string) => `The date was ${day}, the pot has ${saved} of ${total}.`,
+    missedText: (day: string, saved: string, total: string) =>
+      `The date was ${day}, the pot has ${saved} of ${total}.`,
     noIncome: (name: string) => `Large payment «${name}»`,
     noIncomeText: "Add income to calculate the contribution from a payout.",
     addIncome: "Add income",
@@ -37,7 +41,8 @@ export const enF: PartialDict = {
       cushion: "Cushion for the unexpected",
       free: "Free beyond this",
       heavy: "For large payments",
-      heavyHint: (name: string, day: string, payouts: number) => `«${name}», ${day}, payouts before the date: ${payouts}`,
+      heavyHint: (name: string, day: string, payouts: number) =>
+        `«${name}», ${day}, payouts before the date: ${payouts}`,
       goals: "For goals",
       variants: "How much to set aside",
       names: { careful: "Cautious", usual: "As usual", active: "More active" },
@@ -55,7 +60,8 @@ export const enF: PartialDict = {
       apply: "Apply the plan",
       applied: "The plan for this payout is already applied.",
       done: "The plan is recorded",
-      nothing: "There is nothing to set aside from this payout: no free money beyond payments and needs.",
+      nothing:
+        "There is nothing to set aside from this payout: no free money beyond payments and needs.",
       gap: (amount: string) => `About ${amount} is short until the next payout.`,
       needNeeds: "Enter daily needs to calculate how much can be set aside.",
       noPlan: "There is no plan for this payout now.",
@@ -81,12 +87,16 @@ export const enF: PartialDict = {
       empty: "This month has no days covered by a statement or operations.",
       how: "How it is calculated",
       formula: (total: string, days: string, v: string) => `${total} ÷ ${days} = ${v}`,
-      covered: (days: number, cal: number) => `Since the 1st there is data for ${days} of ${cal} days. Days without data are not divided.`,
+      covered: (days: number, cal: number) =>
+        `Since the 1st there is data for ${days} of ${cal} days. Days without data are not divided.`,
       last: (d: string) => `Last operation: ${d}.`,
-      excluded: "Housing, loans, confirmed payments, paid planned items and transfers between your own accounts are not included. Transfers to other people are included.",
-      foreign: (v: string) => `From foreign-currency accounts ${v}: at the National Bank rate of the operation's day, or the current one if there is none.`,
+      excluded:
+        "Housing, loans, confirmed payments, paid planned items and transfers between your own accounts are not included. Transfers to other people are included.",
+      foreign: (v: string) =>
+        `From foreign-currency accounts ${v}: at the National Bank rate of the operation's day, or the current one if there is none.`,
       unconverted: (n: number) => `Operations without a rate, not counted: ${n}.`,
-      split: "This is the fact by statements. «Daily needs» is your plan, «can spend no more than» is the limit until payday; these are three different numbers.",
+      split:
+        "This is the fact by statements. «Daily needs» is your plan, «can spend no more than» is the limit until payday; these are three different numbers.",
       toNeeds: "Enter needs",
     },
     prev: "Last month, actual",
@@ -108,25 +118,35 @@ export const enF: PartialDict = {
     intro:
       "By default the forecast counts the plan's sums as you entered them. You can take official inflation into account: payments and income in the forecast will grow by its amount. We guess nothing: the latest published figure of stat.gov.kz is used, and if it is out of date, indexation is not applied.",
     payments: "Grow planned payments by inflation",
-    paymentsHint: "Rent, utilities, subscriptions. Loans and instalment plans do not grow: their payment is fixed by the contract.",
+    paymentsHint:
+      "Rent, utilities, subscriptions. Loans and instalment plans do not grow: their payment is fixed by the contract.",
     income: "Grow income by inflation",
     incomeHint: "Fits if your salary is usually indexed. If not, leave it off.",
-    applied: (rate: string, month: string) => `Now in the forecast: +${rate}% a year (inflation for ${month}).`,
+    applied: (rate: string, month: string) =>
+      `Now in the forecast: +${rate}% a year (inflation for ${month}).`,
     notApplied: "Indexation is not applied now: there is no fresh official figure.",
   },
   research: {
     title: "Help improve the forecast",
     askTitle: "Would you like to help improve the forecast for everyone?",
-    askText: "If you wish, you can give us a few anonymised numbers for a month. Not the statement itself and not the operations. You will see exactly what before you agree.",
+    askText:
+      "If you wish, you can give us a few anonymised numbers for a month. Not the statement itself and not the operations. You will see exactly what before you agree.",
     same: "The app works the same with consent and without it.",
     show: "See what is shared",
     no: "No, thanks",
     later: "Not now",
     agree: "I agree, share",
     sub: "One row for each month. Here is your latest one from your data:",
-    noRow: "There is no full month with data yet: we will show the row when it appears. You can give consent now too.",
+    noRow:
+      "There is no full month with data yet: we will show the row when it appears. You can give consent now too.",
     never: "Never shared",
-    neverList: ["the statement file and operations", "exact sums and dates", "payees and payment descriptions", "full name, ID number, card and account numbers", "name, email, city"],
+    neverList: [
+      "the statement file and operations",
+      "exact sums and dates",
+      "payees and payment descriptions",
+      "full name, ID number, card and account numbers",
+      "name, email, city",
+    ],
     month: "Month",
     income: "Income in a range",
     ratio: "Spending to income",
@@ -140,7 +160,8 @@ export const enF: PartialDict = {
     showAll: "Show everything that was shared",
     download: "Download this as a file",
     withdraw: "Withdraw and delete what was shared",
-    withdrawText: "We will stop sharing the numbers and delete the rows already shared right away. Your account, statements and forecast stay as they were.",
+    withdrawText:
+      "We will stop sharing the numbers and delete the rows already shared right away. Your account, statements and forecast stay as they were.",
     withdrawConfirm: "Withdraw consent and delete the shared rows?",
     done: (n: number) => `Done: what was shared is deleted. Rows deleted: ${n}. Sharing is off.`,
     policy: "More in the privacy policy",

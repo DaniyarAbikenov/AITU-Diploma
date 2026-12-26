@@ -38,7 +38,8 @@ export const enB: PartialDict = {
     noOverdue: "nothing overdue",
     overdue: (sum: string) => `overdue ${sum}`,
     overdueUnknown: "overdue amount not given",
-    closed: (day: string | null) => (day ? `The contract was closed on ${day}, no debt` : "No debt"),
+    closed: (day: string | null) =>
+      day ? `The contract was closed on ${day}, no debt` : "No debt",
     action: "What to do",
     skip: "Skip",
     update: (name: string) => `Update «${name}»`,
@@ -55,9 +56,11 @@ export const enB: PartialDict = {
     termLeft: "In how many months you will repay it",
     termOther: "Other",
     termOwn: "Your own number of months",
-    payment: (payment: string, sum: string, n: string) => `Payment ${payment} a month: ${sum} over ${n} mo.`,
+    payment: (payment: string, sum: string, n: string) =>
+      `Payment ${payment} a month: ${sum} over ${n} mo.`,
     paymentsLeft: (n: number) => `Payments left: about ${n}.`,
-    noInterest: "Interest is not counted: the exact payment can be set later in «Payments and income».",
+    noInterest:
+      "Interest is not counted: the exact payment can be set later in «Payments and income».",
     day: "Payment day",
     dayKnown: "Same as your loans.",
     dayOneOf: "Taken from your loans: their days differ, please check.",
@@ -69,8 +72,12 @@ export const enB: PartialDict = {
     keeps: "The file and your personal data from it are not stored.",
     done: (updated: number, created: number, closed = 0) =>
       `Balances saved. Updated: ${updated}, added: ${created}${closed ? `, closed: ${closed}` : ""}.`,
-    missingTitle: (n: number) => (n === 1 ? "One loan disappeared from the certificate" : `Loans missing from the certificate: ${n}`),
-    missingHint: "They were in the certificate before, but are not in this one. Maybe you closed them. The app closes nothing by itself: you tell it.",
+    missingTitle: (n: number) =>
+      n === 1
+        ? "One loan disappeared from the certificate"
+        : `Loans missing from the certificate: ${n}`,
+    missingHint:
+      "They were in the certificate before, but are not in this one. Maybe you closed them. The app closes nothing by itself: you tell it.",
     missingRow: (name: string, debt: string | null) => (debt ? `${name}, balance ${debt}` : name),
     missingClosed: "Closed",
     missingOpen: "No, still paying",
@@ -78,7 +85,8 @@ export const enB: PartialDict = {
     onLoan: (day: string) => `By the certificate of ${day}`,
   },
   loanAsk: {
-    title: (n: number) => (n === 1 ? "Whose loan payment is this?" : `Whose loan payments are these? (${n})`),
+    title: (n: number) =>
+      n === 1 ? "Whose loan payment is this?" : `Whose loan payments are these? (${n})`,
     hint: "The name and amount fit several instalment plans. Until you choose, the balances do not change.",
     pick: "Choose a loan",
     option: (name: string, payment: string, left: string | null) =>
@@ -102,17 +110,20 @@ export const enB: PartialDict = {
     count: (n: number) => `(${n} people)`,
     few: (n: number, min: number) => `so far ${n} of ${min} people`,
     byStat: (p: string) => `by statistics ${p}`,
-    noOfficial: (city: string) => `There are no official prices for «${city}» yet: only prices from people will be here.`,
+    noOfficial: (city: string) =>
+      `There are no official prices for «${city}» yet: only prices from people will be here.`,
   },
   dream: {
     title: "Dreams",
     add: "New dream",
-    empty: "A dream joins several goals into stages: for example, a cushion, small debts, the main debt.",
+    empty:
+      "A dream joins several goals into stages: for example, a cushion, small debts, the main debt.",
     name: "What is the dream about",
     namePlaceholder: "For example: pay off the family's debt",
     why: "Why it matters to you (optional)",
     whyPlaceholder: "For example: so that mom stops fearing the calls",
-    whyHint: "Visible only to you. It does not go into the bank report, to observers or into hints.",
+    whyHint:
+      "Visible only to you. It does not go into the bank report, to observers or into hints.",
     saved: "Dream saved",
     noStages: "No stages yet: add goals as stages.",
     overall: (when: string) => `All stages at the current pace: ${when}`,

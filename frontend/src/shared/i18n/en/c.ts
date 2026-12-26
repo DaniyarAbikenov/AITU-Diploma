@@ -10,17 +10,21 @@ export const enC: PartialDict = {
     files: (n: number) => `Statement files: ${n}`,
     remove: (name: string) => `Remove the file ${name}`,
     queued: "Waiting in the queue…",
-    tooMany: (n: number) => `Up to ${n} files can be uploaded at a time: add the rest after the upload.`,
+    tooMany: (n: number) =>
+      `Up to ${n} files can be uploaded at a time: add the rest after the upload.`,
     syntheticName: "Synthetic statement",
     categorizing: "Finding the categories…",
     synthetic: "No statement at hand? Upload a synthetic one",
-    syntheticConfirm: "Add a made-up statement (synthetic operations) to your account? You will have to delete them by hand later. To try the app it is better to use the demo mode.",
+    syntheticConfirm:
+      "Add a made-up statement (synthetic operations) to your account? You will have to delete them by hand later. To try the app it is better to use the demo mode.",
     added: (n: number) => `Operations added: ${n}`,
     none: "There are no new operations: all operations of this statement were uploaded earlier.",
     review: (n: number) => `Categories need a check: ${n}`,
-    skipped: (n: number) => `Rows not uploaded: ${n}. The other operations were uploaded, the reasons are below.`,
+    skipped: (n: number) =>
+      `Rows not uploaded: ${n}. The other operations were uploaded, the reasons are below.`,
     duplicates: (n: number) => `Already uploaded earlier: ${n}`,
-    hinted: (n: number) => `For ${n} of them there is a hint about how other people usually mark them: see «Check the categories».`,
+    hinted: (n: number) =>
+      `For ${n} of them there is a hint about how other people usually mark them: see «Check the categories».`,
     period: (a: string, b: string) => `Statement period: ${a} — ${b}`,
     again: "Upload more",
     howTo: "How to download a statement in Kaspi",
@@ -30,24 +34,29 @@ export const enC: PartialDict = {
       "Pick the period (6 months is best) and the PDF format.",
       "Press «Download» and upload the file here.",
     ],
-    privacy: "The file is read on the server and is not stored after the operations are extracted. The data is not given to third parties.",
+    privacy:
+      "The file is read on the server and is not stored after the operations are extracted. The data is not given to third parties.",
     nextStep: "Check the accounts in the profile and the list in «Payments and income».",
     previewTitle: "Check before uploading",
     reading2: "Reading the statement…",
     slow: "A large statement takes longer: on a free server it may take up to a minute. Do not close the page.",
-    inStatement: (bank: string, name: string, mask: string) => `In the statement: ${bank} · ${name}${mask ? ` · number ${mask}` : ""}`,
+    inStatement: (bank: string, name: string, mask: string) =>
+      `In the statement: ${bank} · ${name}${mask ? ` · number ${mask}` : ""}`,
     summary: (n: number, from: string, to: string) => `Operations: ${n} · period ${from} — ${to}`,
     opening: (v: string) => `Opening balance in the header: ${v}`,
     closing: (v: string) => `Closing balance in the header: ${v}`,
     target: "This is the account",
     newAccount: "Create a new account",
     byNumber: "Found by the number from the statement.",
-    bySaved: "You have already chosen an account for this card, the statement will go there. You can change the link in «Uploaded statements».",
-    byName: "The account number is not found in the statement — the account was picked by name. Check that it is the right one.",
+    bySaved:
+      "You have already chosen an account for this card, the statement will go there. You can change the link in «Uploaded statements».",
+    byName:
+      "The account number is not found in the statement — the account was picked by name. Check that it is the right one.",
     noMatch: "There is no similar account — a new one will be created, or choose your own account.",
     confirm: "Upload to the chosen account",
     confirmAll: (n: number) => `Upload all (${n})`,
-    sameNew: "Another statement of this account is in this upload: both will go to one new account.",
+    sameNew:
+      "Another statement of this account is in this upload: both will go to one new account.",
     cancel: "Cancel",
     linkedTo: (name: string) => `Linked to the account: ${name}`,
     topup: {
@@ -60,27 +69,37 @@ export const enC: PartialDict = {
         `We suggest a required payment: a top-up of ${amount} around the ${day}th of every month. Confirm it in «Payments and income» and a reminder will come.`,
       estimated: "The top-ups varied: the amount is approximate, refine it before confirming.",
       openPayments: "Refine and confirm the payment",
-      estimatedRow: "The amount is approximate: the top-ups in the statement varied. Refine it (pencil) and confirm.",
+      estimatedRow:
+        "The amount is approximate: the top-ups in the statement varied. Refine it (pencil) and confirm.",
     },
     moveTitle: "Move operations to another account",
     moveTo: "To the account",
-    moveConfirm: (from: string, to: string) => `Move all operations of the account «${from}» to «${to}»? The link with future statements moves too.`,
+    moveConfirm: (from: string, to: string) =>
+      `Move all operations of the account «${from}» to «${to}»? The link with future statements moves too.`,
   },
   debts: {
     dtiTitle: "Share of income for debts (DTI)",
-    dtiEmpty: "There are no months where the statements have both income and loan payments — we do not calculate the share.",
-    dtiBreakdown: (m: string, debt: string, income: string) => `${m}: payments ${debt} ÷ income ${income} (by the month's operations)`,
-    dtiNoIncome: (m: string) => `In ${m} the statements have no income, so we do not calculate the share. Income is needed: upload the statement of the account where your salary arrives, or check the type of receipts in «Operations».`,
-    dtiIncomplete: (m: string, inc: string, exp: string) => `In ${m} the income in the statements (${inc}) is far below the confirmed expected one (${exp}) — part of the receipts is probably marked as transfers between your own accounts or not uploaded. We do not calculate the share.`,
+    dtiEmpty:
+      "There are no months where the statements have both income and loan payments — we do not calculate the share.",
+    dtiBreakdown: (m: string, debt: string, income: string) =>
+      `${m}: payments ${debt} ÷ income ${income} (by the month's operations)`,
+    dtiNoIncome: (m: string) =>
+      `In ${m} the statements have no income, so we do not calculate the share. Income is needed: upload the statement of the account where your salary arrives, or check the type of receipts in «Operations».`,
+    dtiIncomplete: (m: string, inc: string, exp: string) =>
+      `In ${m} the income in the statements (${inc}) is far below the confirmed expected one (${exp}) — part of the receipts is probably marked as transfers between your own accounts or not uploaded. We do not calculate the share.`,
     dtiCheck: "check the data",
-    dtiCheckHint: "Payments are larger than the month's income: check that no extra operations got into debts and that all income is uploaded.",
+    dtiCheckHint:
+      "Payments are larger than the month's income: check that no extra operations got into debts and that all income is uploaded.",
     dtiPayments: (n: number) => `Which payments were included (${n})`,
     notDebt: "This is not a debt payment",
     dtiStatus: { ok: "Comfortable", warn: "Attention", risk: "High load" },
-    dtiExtra: (sum: string) => `Early repayments of ${sum} are not part of DTI: they reduce the debt, not the load.`,
-    debtUnknown: "The debt balance on loans is not given. You can enter it in the required payment.",
+    dtiExtra: (sum: string) =>
+      `Early repayments of ${sum} are not part of DTI: they reduce the debt, not the load.`,
+    debtUnknown:
+      "The debt balance on loans is not given. You can enter it in the required payment.",
     loansTitle: "Loans and instalment plans",
-    loansEmpty: "There are no loans or instalment plans. They are added in «Payments and income» as a required payment of the «Loan» or «Instalment plan» kind.",
+    loansEmpty:
+      "There are no loans or instalment plans. They are added in «Payments and income» as a required payment of the «Loan» or «Instalment plan» kind.",
     loanPayment: (sum: string, day: number) => `Payment ${sum}, on the ${day}th`,
     loanLeft: "Left",
     loanLeftUnknown: "Balance not given",
@@ -93,12 +112,15 @@ export const enC: PartialDict = {
     loanRateNone: "Rate not given",
     loanPaidShare: (share: string, of: string) => `Repaid ${share} of ${of}`,
     loanNextTitle: "Nearest payment",
-    loanNextIn: (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`),
+    loanNextIn: (days: number) =>
+      days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`,
     loanNextOverdue: "the date has passed, the payment is not found in the operations",
     loanNextNone: "The loan is repaid or no payment is set",
     loanScheduleTitle: "Repayment schedule",
-    loanScheduleNote: "An approximate schedule from the balance, payment and rate. The bank may calculate differently: check with the contract.",
-    loanScheduleNone: "There is no schedule: enter the debt balance, and with a rate make sure the payment covers the interest.",
+    loanScheduleNote:
+      "An approximate schedule from the balance, payment and rate. The bank may calculate differently: check with the contract.",
+    loanScheduleNone:
+      "There is no schedule: enter the debt balance, and with a rate make sure the payment covers the interest.",
     loanScheduleInterest: (sum: string) => `Interest until the end of the term: about ${sum}`,
     loanScheduleChart: "Schedule: how much of each payment goes to the debt and to interest",
     loanPrincipalPart: "To the debt",
@@ -115,7 +137,8 @@ export const enC: PartialDict = {
     loanPenaltyRate: "Late fee per day",
     loanPenaltyRateValue: (r: number) => `${r} % of the payment`,
     loanPenaltyExample: (sum: string) => `Being 10 days late will cost about ${sum}.`,
-    loanPenaltyHint: "The terms are in the contract. The app does not know them and makes nothing up.",
+    loanPenaltyHint:
+      "The terms are in the contract. The app does not know them and makes nothing up.",
     loanEdit: "Change the terms",
     loanEditPenalty: "Enter penalties",
     loanWhatIf: "What if you repay early",
@@ -139,10 +162,13 @@ export const enC: PartialDict = {
     },
     loanNotFound: "This loan was not found: maybe it was deleted.",
     loanClose: "Close",
-    loansTotal: (sum: string, known: number, total: number) => `${sum} left in total (known for ${known} of ${total})`,
-    loansExtraNote: "Early repayment reduces the debt balance, but is not part of DTI or the month's spending.",
+    loansTotal: (sum: string, known: number, total: number) =>
+      `${sum} left in total (known for ${known} of ${total})`,
+    loansExtraNote:
+      "Early repayment reduces the debt balance, but is not part of DTI or the month's spending.",
     unassignedTitle: (n: number) => `Whose payment is this? (${n})`,
-    unassignedHint: "The name fits several loans, and the amount matched no planned payment. Choose the loan once: the choice is remembered, and anything above the planned payment counts as early repayment.",
+    unassignedHint:
+      "The name fits several loans, and the amount matched no planned payment. Choose the loan once: the choice is remembered, and anything above the planned payment counts as early repayment.",
     unassignedPick: "Choose a loan",
   },
 };

@@ -17,9 +17,11 @@ export const enE: PartialDict = {
     },
     on: (d: string) => `as of ${d}`,
     none: "Not calculated: add required payments or daily needs.",
-    partial: "Only payments are counted, without food and transport. Add daily needs: for now this sum does not go to the reserve and hints.",
+    partial:
+      "Only payments are counted, without food and transport. Add daily needs: for now this sum does not go to the reserve and hints.",
     incomeNone: "Not calculated: confirm income payouts in «Payments and income».",
-    range: (lo: string, hi: string) => `Payout range: ${lo} – ${hi}. Cautious calculations use the lower bound.`,
+    range: (lo: string, hi: string) =>
+      `Payout range: ${lo} – ${hi}. Cautious calculations use the lower bound.`,
     perDay: (v: string, days: number) => `${v} × ${days} d.`,
     total: "Total",
     auto: (v: string) => `Automatic calculation: ${v}`,
@@ -27,7 +29,8 @@ export const enE: PartialDict = {
     back: "Return to the automatic calculation",
     clear: "Remove the manual value",
     value: (n: string) => `${n}, ₸ (by hand)`,
-    howTo: "Required payments, 1/12 of the yearly and one-off required items for a year ahead, daily needs × days of the month.",
+    howTo:
+      "Required payments, 1/12 of the yearly and one-off required items for a year ahead, daily needs × days of the month.",
     day: (d: number) => `on the ${d}th`,
     toPayments: "Open payments and income",
   },
@@ -36,9 +39,11 @@ export const enE: PartialDict = {
     byDefault: "by default",
     default: (v: string) => `default ${v}`,
     sensitiveTitle: "Topics that only you can turn on",
-    sensitiveText: "Hints about weekends, spending after payday, night purchases, cost in work hours and subscriptions are off until you turn them on.",
+    sensitiveText:
+      "Hints about weekends, spending after payday, night purchases, cost in work hours and subscriptions are off until you turn them on.",
     remindersTitle: "Reminders",
-    remindersText: "A goal reminder comes only after a real step — a contribution or a top-up of the goal's account, no more than once a week. It can be turned off.",
+    remindersText:
+      "A goal reminder comes only after a real step — a contribution or a top-up of the goal's account, no more than once a week. It can be turned off.",
     save: "Save settings",
   },
   savingsStart: {
@@ -68,7 +73,8 @@ export const enE: PartialDict = {
     keep: "Keep",
     cancel: "Cancel",
     notSub: "Not a subscription",
-    howTo: "Open the service, find «Subscription» and cancel it. We will check with the next statement.",
+    howTo:
+      "Open the service, find «Subscription» and cancel it. We will check with the next statement.",
     stillCharged: "The charge is still going. Did you unsubscribe?",
     where: "Where it goes per month",
     places: "Places",
@@ -105,7 +111,8 @@ export const enE: PartialDict = {
     gapDeep: "A serious shortage of money is ahead",
     gapAction: "Open the plan",
     incomeEnds: (name: string) => `The income «${name}» ends soon`,
-    incomeEndsText: (day: string, amount: string) => `The last payout is on ${day}. After that you will have ${amount} less a month.`,
+    incomeEndsText: (day: string, amount: string) =>
+      `The last payout is on ${day}. After that you will have ${amount} less a month.`,
     incomeEndsAction: "Open income",
     how: "How it was calculated",
     markRead: "Read",
@@ -115,7 +122,8 @@ export const enE: PartialDict = {
     dueIn: (days: string, name: string) => `The payment «${name}» is in ${days}`,
     dueText: (amount: string, day: string) => `${amount} due, ${day}.`,
     late: (name: string) => `We could not find the payment «${name}»`,
-    lateText: (amount: string, day: string) => `${amount} was due on ${day}. If you have already paid, mark it as paid or link the operation.`,
+    lateText: (amount: string, day: string) =>
+      `${amount} was due on ${day}. If you have already paid, mark it as paid or link the operation.`,
     openPayment: "Open the payment",
     review: (n: string, one: boolean) => `${n} ${one ? "is" : "are"} waiting for a category`,
     reviewText: "Check the categories so that spending by category is counted correctly.",

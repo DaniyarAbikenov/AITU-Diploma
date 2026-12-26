@@ -10,7 +10,8 @@ export const enG: PartialDict = {
       pick: "Load from a file",
       reading: "Checking the file…",
       loading: "Loading…",
-      unreadable: "The file cannot be read: you need the JSON downloaded with the «Export data» button.",
+      unreadable:
+        "The file cannot be read: you need the JSON downloaded with the «Export data» button.",
       title: "Check before loading",
       doneTitle: "Loaded",
       accounts: "Accounts",
@@ -19,21 +20,26 @@ export const enG: PartialDict = {
       goals: "Goals and dreams",
       other: "Other",
       skipped: (n: number) => `Records without a link not loaded: ${n}`,
-      replaces: "Password, sign-in, other people's access, Telegram, MCP keys and chat are not transferred. The load is all or nothing: on an error nothing changes.",
+      replaces:
+        "Password, sign-in, other people's access, Telegram, MCP keys and chat are not transferred. The load is all or nothing: on an error nothing changes.",
       confirm: "Load",
       cancel: "Cancel",
       close: "Close",
     },
     shareVotes: "Help others with categories",
-    shareVotesText: "When you change the category of a statement purchase, only the seller's name and the chosen category go to the shared registry: no sums, no dates and no link to you. A hint appears for other people once at least five of them marked the seller the same way. Turn it off and your marks leave the registry at once.",
-    wipeConfirm: "Delete permanently all operations, accounts, goals, payments, plans and scenarios? Your name and city are deleted too, and all sessions end. Your sign-in (email and password) stays; the data cannot be restored.",
+    shareVotesText:
+      "When you change the category of a statement purchase, only the seller's name and the chosen category go to the shared registry: no sums, no dates and no link to you. A hint appears for other people once at least five of them marked the seller the same way. Turn it off and your marks leave the registry at once.",
+    wipeConfirm:
+      "Delete permanently all operations, accounts, goals, payments, plans and scenarios? Your name and city are deleted too, and all sessions end. Your sign-in (email and password) stays; the data cannot be restored.",
     changePassword: "Change password",
-    mustChangePassword: "This administrator's password was set at installation. Change it: «Data and privacy» → «Change password».",
+    mustChangePassword:
+      "This administrator's password was set at installation. Change it: «Data and privacy» → «Change password».",
     passwordChanged: "The password is changed, other sessions are ended.",
     currentPassword: "Current password",
     newPassword: "New password (at least 10 characters)",
     deleteAccount: "Delete account",
-    deleteText: "All data, name, city and email are deleted. You will not be able to sign in again.",
+    deleteText:
+      "All data, name, city and email are deleted. You will not be able to sign in again.",
     deleteConfirm: "Delete the account permanently?",
     email: (e: string) => `Account: ${e}`,
     logout: "Sign out on this device",
@@ -49,11 +55,18 @@ export const enG: PartialDict = {
   },
   fx: {
     currency: "Account currency",
-    currencies: { KZT: "Tenge (KZT)", USD: "US dollar (USD)", EUR: "Euro (EUR)", RUB: "Russian ruble (RUB)" } as Record<string, string>,
+    currencies: {
+      KZT: "Tenge (KZT)",
+      USD: "US dollar (USD)",
+      EUR: "Euro (EUR)",
+      RUB: "Russian ruble (RUB)",
+    } as Record<string, string>,
     approx: (kzt: string, date: string) => `≈ ${kzt} at the NBK rate on ${date}`,
     stale: "the rate is out of date: the source is unavailable, the last value is shown",
-    noRate: "There is no official rate for this currency — the account is not included in the tenge totals.",
-    revaluation: (v: string) => `Exchange-rate revaluation since the balance date: ${v}. This is neither income nor expense.`,
+    noRate:
+      "There is no official rate for this currency — the account is not included in the tenge totals.",
+    revaluation: (v: string) =>
+      `Exchange-rate revaluation since the balance date: ${v}. This is neither income nor expense.`,
     amountInAccount: "Amount (in the account currency)",
     rateLine: (c: string, r: string, d: string) => `1 ${c} = ${r} ₸ · on ${d}`,
     widgetLabel: "Exchange rates",
@@ -76,16 +89,23 @@ export const enG: PartialDict = {
     available: "Available",
     frozen: "Frozen",
     frozenUntil: (a: string, d: string) => `${a}, available from ${d}`,
-    early: (days: string) => `For reference, counting early withdrawal of deposits: ${days} (interest may be lost)`,
+    early: (days: string) =>
+      `For reference, counting early withdrawal of deposits: ${days} (interest may be lost)`,
     creditLimit: "Card credit limit, if the bank includes it in the balance",
-    creditLimitHint: "The limit is not your money: only the balance above it goes into the calculation.",
+    creditLimitHint:
+      "The limit is not your money: only the balance above it goes into the calculation.",
     rowCredit: (limit: string, debt: string) => `Credit limit ${limit}, debt ${debt}`,
     availability: "Freeze",
     frozenUntilField: "Frozen until",
     frozenAmountField: "How much is frozen (empty = the whole balance)",
     rate: "Rate, % a year",
     earlyField: "Early withdrawal",
-    earlyOptions: { "": "—", yes: "Allowed", no: "Not allowed", lose_interest: "With loss of interest" } as Record<string, string>,
+    earlyOptions: {
+      "": "—",
+      yes: "Allowed",
+      no: "Not allowed",
+      lose_interest: "With loss of interest",
+    } as Record<string, string>,
     unfreeze: "The money is available (remove the freeze)",
     rowFrozen: (a: string, d: string) => `Frozen ${a} until ${d}`,
     rowAvailable: (a: string) => `Available ${a}`,
@@ -99,13 +119,16 @@ export const enG: PartialDict = {
     otherUnset: "Do not specify",
     otherAmount: "Amount on the other account (in its currency)",
     byRate: "at the NBK rate",
-    byRateHint: "Empty: we will calculate at the NBK rate on the transfer date. If the bank credited a different amount, enter it.",
-    createMissing: "If that account has no such operation, record it manually (there is no statement for it)",
+    byRateHint:
+      "Empty: we will calculate at the NBK rate on the transfer date. If the bank credited a different amount, enter it.",
+    createMissing:
+      "If that account has no such operation, record it manually (there is no statement for it)",
     transferTo: "To account (destination)",
     transferToAmount: "Amount credited (in the recipient account's currency)",
     transferSame: "Choose a different recipient account",
     pairsTitle: "Transfers between your own accounts: confirm the pairs",
-    pairsText: "For these debits we found several similar credits on your accounts. Choose which one is the same transfer.",
+    pairsText:
+      "For these debits we found several similar credits on your accounts. Choose which one is the same transfer.",
     link: "Link as a transfer",
   },
   season: {

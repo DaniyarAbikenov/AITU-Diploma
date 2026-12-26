@@ -17,7 +17,8 @@ export const LANG_COOKIE = "nav_lang";
 export const LANG_NAMES: Record<Lang, string> = { ru: "Русский", kk: "Қазақша", en: "English" };
 const LOCALES: Record<Lang, string> = { ru: "ru-RU", kk: "kk-KZ", en: "en-US" };
 
-export const isLang = (v: unknown): v is Lang => typeof v === "string" && (LANGS as readonly string[]).includes(v);
+export const isLang = (v: unknown): v is Lang =>
+  typeof v === "string" && (LANGS as readonly string[]).includes(v);
 
 /** "kk-KZ", "kz", "EN_us" → "kk", "kk", "en"; anything else → null. */
 export function normalizeLang(code: string | null | undefined): Lang | null {
@@ -31,9 +32,15 @@ let store: Store | null | undefined;
 function serverStore(): Store | null {
   if (store !== undefined) return store;
   try {
-    const proc = (globalThis as { process?: { getBuiltinModule?: (n: string) => unknown } }).process;
+    const proc = (globalThis as { process?: { getBuiltinModule?: (n: string) => unknown } })
+      .process;
     const mod = proc?.getBuiltinModule?.("node:async_hooks") as
-      | { AsyncLocalStorage: new () => { getStore(): Lang | undefined; run<T>(l: Lang, f: () => T): T } }
+      | {
+          AsyncLocalStorage: new () => {
+            getStore(): Lang | undefined;
+            run<T>(l: Lang, f: () => T): T;
+          };
+        }
       | undefined;
     store = mod ? new mod.AsyncLocalStorage() : null;
   } catch {
@@ -123,7 +130,11 @@ export const localeOf = (lang: Lang = getLang()) => LOCALES[lang];
 export const fromTelegram = (code: string | undefined) => normalizeLang(code);
 
 /** Words after a number: Russian has three forms, Kazakh and English two (the second is for 1 only in English). */
-export function plural(n: number, forms: { one: string; few?: string; many: string }, lang: Lang = getLang()): string {
+export function plural(
+  n: number,
+  forms: { one: string; few?: string; many: string },
+  lang: Lang = getLang(),
+): string {
   if (lang === "ru") {
     const a = Math.abs(n) % 100,
       b = a % 10;

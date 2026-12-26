@@ -7,34 +7,44 @@ export const enI: PartialDict = {
     importButton: "Import a statement",
     backTo: (place: string) => `Back to: ${place}`,
     reviewTitle: (n: number) => `Check the categories (${n})`,
-    reviewEmpty: "Everything is checked. New doubtful operations will appear after the next statement.",
+    reviewEmpty:
+      "Everything is checked. New doubtful operations will appear after the next statement.",
     reviewViewLabel: "Order of operations under review",
     reviewByMerchant: "By name",
     reviewByDate: "By date",
     reviewGroupCount: (n: number) => ops(n),
     applyAll: "Apply to all",
-    applyAllLabel: (category: string, merchant: string) => `Apply the category «${category}» to all operations of «${merchant}»`,
+    applyAllLabel: (category: string, merchant: string) =>
+      `Apply the category «${category}» to all operations of «${merchant}»`,
     applyAllCount: (n: number) => `Category changes: ${n}`,
     applyAllEvery: "Apply all",
-    reasonUnknown: "Neither a rule nor a word in the description suggested a category: «Other» is set.",
-    reasonAmbiguous: (names: string) => `Several categories fit: ${names}. The first is suggested, choose the right one.`,
+    reasonUnknown:
+      "Neither a rule nor a word in the description suggested a category: «Other» is set.",
+    reasonAmbiguous: (names: string) =>
+      `Several categories fit: ${names}. The first is suggested, choose the right one.`,
     hint: (name: string) => `Most often: ${name}`,
-    hintTip: (percent: number) => `About ${percent} % of people who met this payee marked it this way. It is a hint: the category does not change until you accept it.`,
+    hintTip: (percent: number) =>
+      `About ${percent} % of people who met this payee marked it this way. It is a hint: the category does not change until you accept it.`,
     hintCatalog: (name: string) => `Usually this is: ${name}`,
-    hintCatalogTip: "A known seller from the app's directory. It is a hint: the category does not change until you accept it.",
+    hintCatalogTip:
+      "A known seller from the app's directory. It is a hint: the category does not change until you accept it.",
     hintAccept: "Accept",
-    hintAcceptLabel: (name: string, merchant: string) => `Accept the category «${name}» for «${merchant}»`,
+    hintAcceptLabel: (name: string, merchant: string) =>
+      `Accept the category «${name}» for «${merchant}»`,
     hintDismiss: "Not that",
     hintDismissTip: "Hide the hint for this payee",
     reviewConfirm: "Correct",
     reviewConfirmTip: "The category is right: remove the operation from review",
     toastClose: "Close the notification",
     rulesTitle: "Category rules",
-    rulesEmpty: "There are no rules. They appear when you apply a category or type to all operations of a payee.",
+    rulesEmpty:
+      "There are no rules. They appear when you apply a category or type to all operations of a payee.",
     ruleDelete: "Delete the rule",
-    ruleDeleteConfirm: (m: string) => `Delete the rule for «${m}»? Operations already labelled do not change.`,
+    ruleDeleteConfirm: (m: string) =>
+      `Delete the rule for «${m}»? Operations already labelled do not change.`,
     compareTitle: "Spending by category",
-    compareNoData: "There are no months with operations yet: the comparison appears after the first import.",
+    compareNoData:
+      "There are no months with operations yet: the comparison appears after the first import.",
     compareEmpty: "There is no spending this month and last month.",
     thisMonth: "This month",
     prevMonth: "Last month",
@@ -46,17 +56,22 @@ export const enI: PartialDict = {
   },
   imports: {
     title: "Uploaded statements",
-    empty: "You have not uploaded statements yet. Upload the first one with the «Import a statement» button.",
+    empty:
+      "You have not uploaded statements yet. Upload the first one with the «Import a statement» button.",
     hint: "Did a statement go to the wrong account? Cancel its upload and upload the file again, choosing the right account. There will be no duplicates.",
-    row: (bank: string, account: string, from: string, to: string) => `${bank} → ${account} · ${from} – ${to}`,
+    row: (bank: string, account: string, from: string, to: string) =>
+      `${bank} → ${account} · ${from} – ${to}`,
     noAccount: "no account",
-    added: (n: number, dup: number) => `${ops(n)}${dup ? `, ${dup} more were already uploaded before` : ""}`,
+    added: (n: number, dup: number) =>
+      `${ops(n)}${dup ? `, ${dup} more were already uploaded before` : ""}`,
     loadedOn: (day: string) => `uploaded ${day}`,
     linksTitle: "Remembered links",
-    linksHint: "When you choose an account for a statement by hand, the app remembers the choice: the next statement of this card goes there without questions.",
+    linksHint:
+      "When you choose an account for a statement by hand, the app remembers the choice: the next statement of this card goes there without questions.",
     linkRow: (bank: string, label: string) => `${bank} · ${label}`,
     linkReset: "Reset",
-    linkResetTip: "Forget the choice: the next statement will look for the account by number again or ask",
+    linkResetTip:
+      "Forget the choice: the next statement will look for the account by number again or ask",
     linkChange: "Account for this card",
     linkDone: "The link is updated.",
     linkGone: "The link is reset.",
@@ -64,36 +79,55 @@ export const enI: PartialDict = {
     undoTip: "Remove this statement completely, as if it had not been uploaded",
     more: (n: number) => `Show more (${n})`,
     dialogTitle: "Cancel the statement import?",
-    dialogHint: "The app returns to the state before this upload. Then the file can be uploaded to the right account.",
+    dialogHint:
+      "The app returns to the state before this upload. Then the file can be uploaded to the right account.",
     loading: "Counting what will go…",
     removes: (n: number) => `Operations to be removed: ${n}.`,
-    edited: (n: number) => `You have already edited ${n} of them (category, type, amount, note or cancellation): those edits will go too.`,
-    linked: (n: number) => `${n} are linked to payments, income or goals: the links are removed, the payments and goals stay.`,
-    transfers: (n: number) => `${n} — half of a transfer between your own accounts: the other half stays, but without a pair.`,
-    checkpoint: "The balance from the statement header leaves the account: the balance becomes the last known one again.",
-    removesAccount: "This upload created the account and there is nothing else in it: it will be deleted too.",
+    edited: (n: number) =>
+      `You have already edited ${n} of them (category, type, amount, note or cancellation): those edits will go too.`,
+    linked: (n: number) =>
+      `${n} are linked to payments, income or goals: the links are removed, the payments and goals stay.`,
+    transfers: (n: number) =>
+      `${n} — half of a transfer between your own accounts: the other half stays, but without a pair.`,
+    checkpoint:
+      "The balance from the statement header leaves the account: the balance becomes the last known one again.",
+    removesAccount:
+      "This upload created the account and there is nothing else in it: it will be deleted too.",
     keeps: "Your category rules and plan payments stay.",
-    legacy: "The statement was uploaded before 10 December 2026, when the app did not record what an upload changed in the account. It will restore the balance and the account link by a rule: after cancelling, check the account balance in the profile.",
+    legacy:
+      "The statement was uploaded before 10 December 2026, when the app did not record what an upload changed in the account. It will restore the balance and the account link by a rule: after cancelling, check the account balance in the profile.",
     confirm: "Cancel the import",
     cancel: "Do not cancel",
-    done: (n: number) => `The import is cancelled, operations removed: ${n}. Upload the statement again and choose the right account.`,
+    done: (n: number) =>
+      `The import is cancelled, operations removed: ${n}. Upload the statement again and choose the right account.`,
   },
   coverage: {
     title: "Statement coverage",
-    gap: (account: string, from: string, to: string, days: number) => `${account}: no statement from ${from} to ${to} (${days} d). Operations of these days are not visible in the totals and forecast.`,
-    quiet: (account: string, from: string, to: string, days: number) => `${account}: not a single operation from ${from} to ${to} (${days} d). If the account was used, upload a statement of another card of this account.`,
-    short: (have: number, need: number) => `History by statements is ${have} d. Forecast probabilities need at least ${need} d: upload statements for earlier months.`,
-    whole: (account: string, from: string, to: string) => `${account}: statements without gaps from ${from} to ${to}.`,
+    gap: (account: string, from: string, to: string, days: number) =>
+      `${account}: no statement from ${from} to ${to} (${days} d). Operations of these days are not visible in the totals and forecast.`,
+    quiet: (account: string, from: string, to: string, days: number) =>
+      `${account}: not a single operation from ${from} to ${to} (${days} d). If the account was used, upload a statement of another card of this account.`,
+    short: (have: number, need: number) =>
+      `History by statements is ${have} d. Forecast probabilities need at least ${need} d: upload statements for earlier months.`,
+    whole: (account: string, from: string, to: string) =>
+      `${account}: statements without gaps from ${from} to ${to}.`,
     hint: "Upload the missing statements with the «Import a statement» button: repeats will not be doubled.",
     chartLabel: (n: number) => `Which days the statements cover, accounts: ${n}`,
-    legend: { covered: "Statement exists", gap: "No statement", quiet: "No operations", after: "After the last statement" },
-    span: (kind: string, from: string, to: string, days: number) => `${kind}: ${from} – ${to} (${days} d)`,
+    legend: {
+      covered: "Statement exists",
+      gap: "No statement",
+      quiet: "No operations",
+      after: "After the last statement",
+    },
+    span: (kind: string, from: string, to: string, days: number) =>
+      `${kind}: ${from} – ${to} (${days} d)`,
     today: "Today",
     allGood: "No gaps.",
   },
   prof: {
     dependents: "Dependants, people",
-    dependentsHint: "Whom you support. Needed while there is no spending history: later we calculate needs from statements.",
+    dependentsHint:
+      "Whom you support. Needed while there is no spending history: later we calculate needs from statements.",
     nav: "Profile sections",
     tabs: { general: "General", security: "Security", finance: "Finance" },
     contactTitle: "Personal data",
@@ -124,10 +158,12 @@ export const enI: PartialDict = {
       scopes: "What the client will be able to see",
       days: "Access period",
       daysLabel: (d: number) => (d === 365 ? "1 year" : `${d} days`),
-      warning: "The client never gets statements, shops, card numbers or your name. But the client passes the numbers above to its model (Claude, ChatGPT and so on): what happens to them next depends on that service, not on us.",
+      warning:
+        "The client never gets statements, shops, card numbers or your name. But the client passes the numbers above to its model (Claude, ChatGPT and so on): what happens to them next depends on that service, not on us.",
       create: "Allow and create access",
       created: "Access created",
-      shownOnce: "Copy the token now: the app will not show it again. If you lose it, revoke the access and create a new one.",
+      shownOnce:
+        "Copy the token now: the app will not show it again. If you lose it, revoke the access and create a new one.",
       server: "Server address",
       token: "Token",
       copyToken: "Copy the token",
@@ -135,13 +171,15 @@ export const enI: PartialDict = {
       copied: "Copied",
       done: "Done",
       journal: "Access log",
-      journalNote: "The log shows what was requested and when, but not the questions or answers themselves.",
+      journalNote:
+        "The log shows what was requested and when, but not the questions or answers themselves.",
       journalEmpty: "There have been no requests yet.",
       refused: "refused",
       tools: {
         get_spending_limit: "How much you can spend a day and until which date",
         get_shortfall_risk: "Chance of going into the red in 90 days and the lowest balance",
-        get_month_spending: "Spending since the start of the month: total and three large categories",
+        get_month_spending:
+          "Spending since the start of the month: total and three large categories",
         get_reserve: "How many days the savings will last",
         get_saving_suggestion: "A category where you can save and a limit for the week",
         search_knowledge: "The app's explanations (general texts, without your data)",
@@ -157,7 +195,8 @@ export const enI: PartialDict = {
       } as Record<string, string>,
     },
     passkeyTitle: "Sign in with Face ID or a fingerprint",
-    passkeyText: "The key is stored on this device, no password is needed to sign in. Email and password keep working.",
+    passkeyText:
+      "The key is stored on this device, no password is needed to sign in. Email and password keep working.",
     passkeyAdd: "Add this phone or computer",
     passkeyDefaultName: "This device",
     passkeyAdded: (d: string) => `Added ${d}`,
@@ -167,18 +206,23 @@ export const enI: PartialDict = {
     passkeyNone: "There are no keys yet.",
     passkeyUnsupported: "This device or browser does not support sign-in with a key.",
     telegramTitle: "Telegram bot",
-    telegramText: "Send statements to the bot with «Share»: it adds them to your accounts after you confirm with a button and answers /limit. The file passes through Telegram servers: Telegram chats are not end-to-end encrypted by default.",
+    telegramText:
+      "Send statements to the bot with «Share»: it adds them to your accounts after you confirm with a button and answers /limit. The file passes through Telegram servers: Telegram chats are not end-to-end encrypted by default.",
     telegramLink: "Link Telegram",
     telegramOpen: "Open Telegram",
-    telegramWaiting: "Press Start in the bot and confirm the connection. The link is valid for 10 minutes.",
+    telegramWaiting:
+      "Press Start in the bot and confirm the connection. The link is valid for 10 minutes.",
     telegramLinked: (d: string) => `Connected since ${d}`,
     telegramUnlink: "Unlink",
     telegramTopicsTitle: "What the bot sends by itself",
     telegramDigest: "Morning summary: how much you can spend, payments, salary plan (at 9:00)",
-    telegramAlerts: "Reminders: a payment is near or not found, money runs out before the payout, income ends",
+    telegramAlerts:
+      "Reminders: a payment is near or not found, money runs out before the payout, income ends",
     telegramWeekly: "Weekly summary",
-    telegramQuiet: "No more than two messages a day, the bot is silent from 22:00 to 9:00. The /today command gives a summary on request.",
-    telegramUnlinkConfirm: "Unlink Telegram? Statements in the bot will stop being accepted, data on the site stays.",
+    telegramQuiet:
+      "No more than two messages a day, the bot is silent from 22:00 to 9:00. The /today command gives a summary on request.",
+    telegramUnlinkConfirm:
+      "Unlink Telegram? Statements in the bot will stop being accepted, data on the site stays.",
     sessionEndConfirm: "End this session? The device will sign out of the account.",
     endOthers: "Sign out on other devices",
     endOthersConfirm: "End all sessions except this one?",
@@ -222,14 +266,19 @@ export const enI: PartialDict = {
     hiddenMark: "hidden",
     own: "own",
     survey: {
-      title: { chips: "What do you buy most often?", tickets: "How much is it usually at a time?", places: "What do the places belong to?" },
+      title: {
+        chips: "What do you buy most often?",
+        tickets: "How much is it usually at a time?",
+        places: "What do the places belong to?",
+      },
       step: (n: number) => `Question ${n}, optional`,
       hint: "One tap — «I buy», second — ★ «the most». You can skip.",
       more: "more",
       byStatement: (low: string, high: string) => `by your operations usually ${low} – ${high}`,
       dontKnow: "I do not know",
       none: "Not assigned",
-      placesHint: "These places will be counted exactly. The link is only yours and does not go to the shared list.",
+      placesHint:
+        "These places will be counted exactly. The link is only yours and does not go to the shared list.",
       done: "Done",
       skip: "Skip",
       prompt: (name: string) => `What does «${name}» go on? One question.`,
@@ -256,7 +305,8 @@ export const enI: PartialDict = {
     remove: "Delete",
     removeConfirm: (n: string) => `Delete the category «${n}»? It has no records.`,
     removeTitle: (n: string) => `Delete the category «${n}»`,
-    removeHint: (n: number) => `It has records (${n}): operations, rules or payments. Choose where to move them or send the category to the archive.`,
+    removeHint: (n: number) =>
+      `It has records (${n}): operations, rules or payments. Choose where to move them or send the category to the archive.`,
     moveTo: "Move records to",
     moveAndRemove: "Move and delete",
     hideInstead: "Archive only",
@@ -266,6 +316,7 @@ export const enI: PartialDict = {
     optional: "optional",
     makeEssential: "Make essential",
     makeOptional: "Make «optional»",
-    essentialHint: "Essential categories stay in the «Save hard» strategy on the limit screen; «optional» spending goes to goals there.",
+    essentialHint:
+      "Essential categories stay in the «Save hard» strategy on the limit screen; «optional» spending goes to goals there.",
   },
 };

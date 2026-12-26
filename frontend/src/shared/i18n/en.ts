@@ -14,4 +14,18 @@ import { enK } from "./en/k";
 import { enL } from "./en/l";
 import { enM } from "./en/m";
 
-export const enDict: PartialDict = { ...enA, ...enB, ...enC, ...enD, ...enE, ...enF, ...enG, ...enH, ...enI, ...enJ, ...enK, ...enL, ...enM };
+export const enDict: PartialDict = {
+  ...enA,
+  ...enB,
+  ...enC,
+  ...enD,
+  ...enE,
+  ...enF,
+  ...enG,
+  ...enH,
+  ...enI,
+  ...enJ,
+  ...enK,
+  ...enL,
+  ...enM,
+};
