@@ -7,7 +7,7 @@ import { demoEnabled } from "@/shared/lib/env";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Navigator — сколько можно потратить сегодня" },
+      { title: ru.titles.home },
       { name: "description", content: ru.pub.landingText },
       { property: "og:title", content: "Navigator" },
       { property: "og:description", content: ru.pub.landingTitle },

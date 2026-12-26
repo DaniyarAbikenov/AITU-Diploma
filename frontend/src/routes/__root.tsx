@@ -12,6 +12,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode, useLayoutEffect, useRef } from "react";
+import { ru } from "@/shared/i18n/ru";
 
 import { PublicFrame } from "@/widgets/shell";
 import appCss from "../styles.css?url";
@@ -92,11 +93,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
-      { title: "Financial Life Navigator — прогноз финансовой устойчивости" },
+      { title: ru.titles.root },
       {
         name: "description",
-        content:
-          "Загрузите выписку банка и узнайте, какие финансовые проблемы могут возникнуть и как ваши решения влияют на устойчивость.",
+        content: ru.titles.rootText,
       },
       // installed app (public/manifest.webmanifest): the top of the window matches the white page
       { name: "theme-color", content: "#ffffff" },

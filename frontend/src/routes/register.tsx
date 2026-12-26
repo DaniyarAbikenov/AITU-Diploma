@@ -12,10 +12,7 @@ import { rolesRu } from "@/shared/i18n/ru-admin";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
-    meta: [
-      { title: "Регистрация — Financial Life Navigator" },
-      { name: "description", content: "Создайте аккаунт и загрузите первую выписку банка." },
-    ],
+    meta: [{ title: ru.titles.register }, { name: "description", content: ru.titles.registerText }],
   }),
   component: Register,
 });

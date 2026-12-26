@@ -13,6 +13,7 @@ import { enJ } from "./en/j";
 import { enK } from "./en/k";
 import { enL } from "./en/l";
 import { enM } from "./en/m";
+import { enN } from "./en/n";
 
 export const enDict: PartialDict = {
   ...enA,
@@ -28,4 +29,5 @@ export const enDict: PartialDict = {
   ...enK,
   ...enL,
   ...enM,
+  ...enN,
 };

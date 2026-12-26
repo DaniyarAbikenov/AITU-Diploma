@@ -9,11 +9,12 @@ import { rolesRu } from "@/shared/i18n/ru-admin";
 import { formatMoney } from "@/shared/lib/format";
 import { sessionReady, signOut } from "@/shared/lib/auth";
 import "@/pages/admin/admin.css";
+import { ru } from "@/shared/i18n/ru";
 
 const t = rolesRu.observer;
 
 export const Route = createFileRoute("/observer")({
-  head: () => ({ meta: [{ title: "Доступные счета — Financial Life Navigator" }] }),
+  head: () => ({ meta: [{ title: ru.titles.observer }] }),
   beforeLoad: async () => {
     if (typeof window !== "undefined" && !(await sessionReady())) throw redirect({ to: "/login" });
   },

@@ -12,6 +12,24 @@ import { kkDict } from "./kk";
 import { enDict } from "./en";
 
 export const ruDict = {
+  /** Titles and descriptions of the browser tabs. */
+  titles: {
+    root: "Financial Life Navigator — прогноз финансовой устойчивости",
+    rootText:
+      "Загрузите выписку банка и узнайте, какие финансовые проблемы могут возникнуть и как ваши решения влияют на устойчивость.",
+    home: "Navigator — сколько можно потратить сегодня",
+    navigator: "Financial Life Navigator — ваше финансовое будущее",
+    navigatorText:
+      "Интерактивный демопрототип: цели, бюджет, прогноз, финансовая устойчивость и полезные привычки.",
+    login: "Вход — Financial Life Navigator",
+    loginText: "Войдите, чтобы увидеть свои деньги, план и прогноз.",
+    register: "Регистрация — Financial Life Navigator",
+    registerText: "Создайте аккаунт и загрузите первую выписку банка.",
+    onboarding: "Настройка — Financial Life Navigator",
+    onboardingText:
+      "Счета, доходы, платежи, имущество и цели за пять минут, без выписок. Первое число «можно тратить в день» в конце.",
+    observer: "Доступные счета — Financial Life Navigator",
+  },
   /** Words that code assembles: months, counted nouns, short money units. Counted nouns: [one, few, many]; Kazakh and English use [one, many]. */
   units: {
     monthsGen: [

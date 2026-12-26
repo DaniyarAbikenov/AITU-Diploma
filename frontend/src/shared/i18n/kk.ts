@@ -13,6 +13,7 @@ import { kkJ } from "./kk/j";
 import { kkK } from "./kk/k";
 import { kkL } from "./kk/l";
 import { kkM } from "./kk/m";
+import { kkN } from "./kk/n";
 
 export const kkDict: PartialDict = {
   ...kkA,
@@ -28,4 +29,5 @@ export const kkDict: PartialDict = {
   ...kkK,
   ...kkL,
   ...kkM,
+  ...kkN,
 };
