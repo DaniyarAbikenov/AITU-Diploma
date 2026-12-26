@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useContext, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
@@ -40,7 +41,7 @@ export function DayOutlet({
 }
 
 const weekday = (iso: string) =>
-  new Date(iso + "T12:00:00Z").toLocaleDateString("ru-RU", { weekday: "long", timeZone: "UTC" });
+  new Date(iso + "T12:00:00Z").toLocaleDateString(localeOf(), { weekday: "long", timeZone: "UTC" });
 
 /** Everything that happened on one day, and what the schedule holds for it. */
 export function DayDialog({

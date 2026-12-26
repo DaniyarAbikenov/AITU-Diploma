@@ -50,7 +50,7 @@ function OauthConsent() {
             }}
           >
             <p>{t.oauthConsentText}</p>
-            <label className="nav-checkbox nav-consent">
+            <label className="nav-checkbox">
               <input
                 type="checkbox"
                 checked={consent}

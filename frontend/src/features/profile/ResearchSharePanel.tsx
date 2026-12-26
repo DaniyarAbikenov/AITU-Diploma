@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, q } from "@/shared/api/client";
@@ -190,11 +191,11 @@ export function ResearchSharePanel({ invite = false }: { invite?: boolean }) {
     <div className="nav-panel-inner" role="group" aria-label={t.title}>
       <p>{t.title}</p>
       <p className="nav-small">
-        {s.consentAt ? t.consentFrom(new Date(s.consentAt).toLocaleDateString("ru-RU")) : ""}
+        {s.consentAt ? t.consentFrom(new Date(s.consentAt).toLocaleDateString(localeOf())) : ""}
       </p>
       <p className="nav-small">
         {t.sent}: {s.months}
-        {s.lastAt ? ` · ${t.last}: ${new Date(s.lastAt).toLocaleDateString("ru-RU")}` : ""}
+        {s.lastAt ? ` · ${t.last}: ${new Date(s.lastAt).toLocaleDateString(localeOf())}` : ""}
       </p>
       <div className="nav-actions">
         <button className="nav-secondary" onClick={() => setList((v) => !v)}>

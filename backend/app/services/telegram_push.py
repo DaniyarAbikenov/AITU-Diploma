@@ -15,8 +15,10 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, distinct, func, select
 
+from app.core import lang
 from app.core.config import DEFAULT_TZ
 from app.core.db import SessionLocal
+from app.core.lang import pick
 from app.insights.snapshot import Snapshot
 from app.models import TelegramLink, TelegramSent, User
 from app.services import notifications as centre
@@ -34,7 +36,7 @@ MAX_PER_DAY = 2
 KEEP_DAYS = 45
 ALERT_KINDS = ("payment_due", "planned_due", "payment_late", "income_ends", "gap_ahead")
 DIGEST_KINDS = ("payment_due", "planned_due", "payment_late", "gap_ahead")  # told in the digest, so not again
-NO_NUMBER = "Лимит пока не посчитан"
+NO_NUMBER = ("Лимит пока не посчитан", "Лимит әлі есептелген жоқ", "The limit is not calculated yet")
 
 
 @dataclass
@@ -50,19 +52,26 @@ def _salary_line(db, u: User) -> str | None:
         return None
     out = payday_plan.out(payday_plan.build(Snapshot(db, u)))
     if out["status"] == "gap" and out.get("until"):
-        return f"План на зарплату: до {day(datetime.fromisoformat(out['until']))} не хватает {money(out['shortfall'])}."
+        until, short = day(datetime.fromisoformat(out["until"])), money(out["shortfall"])
+        return pick(f"План на зарплату: до {until} не хватает {short}.", f"Жалақы жоспары: {until} дейін {short} жетпейді.",
+                    f"Salary plan: by {until} you are short of {short}.")
     if out["status"] != "ready":
         return None
-    line = f"План на зарплату: свободно {money(out['free'])} до {day(datetime.fromisoformat(out['until']))}."
-    heavy = [f"«{h['name']}» {money(h['amount'])} к {day(datetime.fromisoformat(h['due']))}" for h in out["heavy"][:3] if h["amount"] > 0]
-    return line + (" Отложить: " + ", ".join(heavy) + "." if heavy else "")
+    until, free = day(datetime.fromisoformat(out["until"])), money(out["free"])
+    line = pick(f"План на зарплату: свободно {free} до {until}.", f"Жалақы жоспары: {until} дейін {free} бос.",
+                f"Salary plan: {free} is free until {until}.")
+    heavy = [pick(f"«{h['name']}» {money(h['amount'])} к {day(datetime.fromisoformat(h['due']))}",
+                  f"«{h['name']}» {money(h['amount'])}, {day(datetime.fromisoformat(h['due']))} дейін",
+                  f"«{h['name']}» {money(h['amount'])} by {day(datetime.fromisoformat(h['due']))}")
+             for h in out["heavy"][:3] if h["amount"] > 0]
+    return line + (pick(" Отложить: ", " Бөліп қойыңыз: ", " Set aside: ") + ", ".join(heavy) + "." if heavy else "")
 
 
 def digest(db, u: User, items: list[centre.Item]) -> tuple[str, list[str]] | None:
     """The digest text and the ids of the notifications it tells; None when there is nothing to say."""
     lines, keys = [], []
     limit = limit_sentence(db, u)
-    if not limit.startswith(NO_NUMBER):
+    if not limit.startswith(NO_NUMBER):  # a tuple: the sentence of any language
         lines.append(limit)
     told = [i for i in items if i.kind in DIGEST_KINDS]
     if told:
@@ -76,7 +85,7 @@ def digest(db, u: User, items: list[centre.Item]) -> tuple[str, list[str]] | Non
         lines += ["", words(weekly[0])]
         keys.append(weekly[0].id)
     n = telegram_bot.first_name(u.name)
-    head = f"Привет, {n}! ☀️ Вот сводка на сегодня." if n else "Привет! ☀️ Вот сводка на сегодня."
+    head = f"Привет, {n}! ☀️ Вот сводка на сегодня." if n else "Привет! ☀️ Вот сводка на сегодня."  # translated when sent (core/messages_bot.py)
     tail = ["", "Откроем Navigator и посмотрим подробнее?"] if telegram_bot.open_button() else []
     return ("\n".join([head, "", *lines, *tail]), keys) if lines else None
 
@@ -119,10 +128,15 @@ def plan_for(db, link: TelegramLink, now: datetime) -> list[Message]:
     return out[:room]
 
 
-def _plan(user_id: int, now: datetime) -> tuple[int, list[Message]]:
+def _plan(user_id: int, now: datetime) -> tuple[int, str, list[Message]]:
     with SessionLocal() as db:
         link = db.scalar(select(TelegramLink).where(TelegramLink.user_id == user_id))
-        return (link.chat_id, plan_for(db, link, now)) if link else (0, [])
+        if not link:
+            return 0, lang.DEFAULT, []
+        u = db.get(User, user_id)
+        language = lang.normalize(u.language if u else None) or lang.DEFAULT
+        lang.use(language)  # this thread builds the texts of the person in their language
+        return link.chat_id, language, plan_for(db, link, now)
 
 
 def _record(user_id: int, keys: list[str], now: datetime) -> None:
@@ -152,7 +166,8 @@ async def run_once(now: datetime | None = None) -> int:
     count = 0
     for user_id in await asyncio.to_thread(_prune, now):
         try:
-            chat, messages = await asyncio.to_thread(_plan, user_id, now)
+            chat, language, messages = await asyncio.to_thread(_plan, user_id, now)
+            lang.use(language)  # the buttons are translated when they are sent (services/telegram_api.py)
             for m in messages:
                 await tg.send(chat, m.text, m.buttons)
                 await asyncio.to_thread(_record, user_id, m.keys, now)

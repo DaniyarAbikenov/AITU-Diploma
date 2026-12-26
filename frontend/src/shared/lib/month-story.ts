@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import type { StoryCard } from "@/shared/api/types";
 
 const NBSP = "\u00a0";
@@ -43,7 +44,7 @@ export function storyMonthFor(chosen: string | null, today: string): string {
 /** The big figure of a card: its value with the unit, never a sign made up by the screen. */
 export function cardFigure(c: Pick<StoryCard, "value" | "unit">): string | null {
   if (c.value === null) return null;
-  const n = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(c.value);
+  const n = new Intl.NumberFormat(localeOf(), { maximumFractionDigits: 2 }).format(c.value);
   if (c.unit === "%") return `${c.value > 0 ? "+" : ""}${n}%`;
   return c.unit ? `${n}${NBSP}${c.unit}` : n;
 }

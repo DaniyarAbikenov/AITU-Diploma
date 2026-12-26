@@ -1,5 +1,6 @@
 /** The one way a request reaches the backend: the sign-in cookie and CSRF token, errors as words, the lost
     connection. What is asked lives in client.ts and admin.ts. */
+import { getLang } from "@/shared/i18n/lang";
 import { csrfHeader, dropSession, getSession, refreshCsrf } from "@/shared/lib/auth";
 import { API_BASE as BASE } from "@/shared/lib/env";
 import { setConnectionLost } from "@/shared/lib/connection";
@@ -56,6 +57,7 @@ async function send<R>(path: string, init: RequestInit, retried: boolean): Promi
       credentials: "include",
       headers: {
         ...(upload ? {} : { "Content-Type": "application/json" }),
+        "X-Language": getLang(), // the texts of the answer (hints, errors) come in this language
         ...(changes ? csrfHeader() : {}),
         ...init.headers,
       },

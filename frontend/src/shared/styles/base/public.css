@@ -156,6 +156,13 @@
   padding-left: 34px;
   font-size: 14px;
 }
+.nav-oauth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+}
 .nav-public-card .nav-primary,
 .nav-public-card .nav-secondary {
   width: 100%;
@@ -206,7 +213,9 @@
 .nv-ld-frame {
   border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 1px 2px var(--nv-shadow), 0 16px 40px var(--nv-shadow);
+  box-shadow:
+    0 1px 2px var(--nv-shadow),
+    0 16px 40px var(--nv-shadow);
 }
 .nv-ld-shot {
   display: block;

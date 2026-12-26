@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { PublicFrame } from "@/widgets/shell";
+import { GoogleIcon } from "@/shared/ui/GoogleIcon";
 import { ru } from "@/shared/i18n/ru";
 import { useQuery } from "@tanstack/react-query";
 import { Fingerprint } from "lucide-react";
@@ -13,10 +14,7 @@ import { API_BASE, demoEnabled } from "@/shared/lib/env";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: [
-      { title: "Вход — Financial Life Navigator" },
-      { name: "description", content: "Войдите, чтобы увидеть свои деньги, план и прогноз." },
-    ],
+    meta: [{ title: ru.titles.login }, { name: "description", content: ru.titles.loginText }],
   }),
   component: Login,
 });
@@ -64,8 +62,8 @@ function Login() {
           </p>
         )}
         {site?.oauth?.includes("google") && (
-          <a className="nav-secondary" href={`${API_BASE}/auth/oauth/google/start`}>
-            {t.googleLogin}
+          <a className="nav-secondary nav-oauth" href={`${API_BASE}/auth/oauth/google/start`}>
+            <GoogleIcon /> {t.googleLogin}
           </a>
         )}
         {passkeys && (

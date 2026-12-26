@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fingerprint, Trash2 } from "lucide-react";
 import { api, q } from "@/shared/api/client";
@@ -10,7 +11,7 @@ import { confirmed } from "@/shared/ui/hooks";
 
 const t = ru.prof;
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+  new Date(iso).toLocaleDateString(localeOf(), { day: "numeric", month: "long", year: "numeric" });
 
 /** Sign-in with Face ID, a fingerprint or the screen lock (passkeys). Hidden while the server has it off. */
 export function PasskeyPanel() {

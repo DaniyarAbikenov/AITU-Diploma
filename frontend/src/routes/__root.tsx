@@ -1,3 +1,5 @@
+import { getLang } from "@/shared/i18n/lang";
+import { LangSync } from "@/features/language";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -10,6 +12,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode, useLayoutEffect, useRef } from "react";
+import { ru } from "@/shared/i18n/ru";
 
 import { PublicFrame } from "@/widgets/shell";
 import appCss from "../styles.css?url";
@@ -90,11 +93,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
-      { title: "Financial Life Navigator — прогноз финансовой устойчивости" },
+      { title: ru.titles.root },
       {
         name: "description",
-        content:
-          "Загрузите выписку банка и узнайте, какие финансовые проблемы могут возникнуть и как ваши решения влияют на устойчивость.",
+        content: ru.titles.rootText,
       },
       // installed app (public/manifest.webmanifest): the top of the window matches the white page
       { name: "theme-color", content: "#ffffff" },
@@ -131,7 +133,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang={getLang()}>
       <head>
         <HeadContent />
       </head>
@@ -188,6 +190,7 @@ function RootComponent() {
       <AnalyticsGate />
       <ConfirmHost />
       <SupportWidget />
+      <LangSync />
       <ScreenWatch />
     </QueryClientProvider>
   );

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.core import lang
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import current_user
@@ -98,7 +99,7 @@ def _settings_out(u: User) -> dict:
     from app.insights import kb as kb_mod
     from app.insights import settings as th
 
-    base = kb_mod.load()
+    base = kb_mod.load(lang.current())
     on = (u.insight_settings or {}).get("sensitive_insights", {})
     rem = (u.insight_settings or {}).get("reminders", {})
     return {"thresholds": th.describe(u.insight_settings),

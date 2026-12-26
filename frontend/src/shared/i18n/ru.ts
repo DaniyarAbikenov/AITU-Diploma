@@ -1,10 +1,85 @@
 /**
- * UI strings of Financial Life Navigator (Russian). Edit texts here, not in the components.
- * Functions are used where a string depends on a value.
+ * UI strings of Financial Life Navigator. This file holds the Russian ones (the source and the fallback);
+ * Kazakh and English are in kk.ts and en.ts and may be partial: a missing key is shown in Russian.
+ * Edit texts here, not in the components. Functions are used where a string depends on a value.
+ *
+ * `ru` is the object the components import. Despite the name it speaks the language of the moment (lang.ts):
+ * `ru.nav.plan` is «План», "Plan" or «Жоспар». Add a new string to ruDict first; translations can follow.
  */
 import type { AccountKind, Obligation, TxKind } from "@/shared/api/types";
+import { getLang, plural as pluralOf, type Lang } from "./lang";
+import { kkDict } from "./kk";
+import { enDict } from "./en";
 
-export const ru = {
+export const ruDict = {
+  /** Titles and descriptions of the browser tabs. */
+  titles: {
+    root: "Financial Life Navigator — прогноз финансовой устойчивости",
+    rootText:
+      "Загрузите выписку банка и узнайте, какие финансовые проблемы могут возникнуть и как ваши решения влияют на устойчивость.",
+    home: "Navigator — сколько можно потратить сегодня",
+    navigator: "Financial Life Navigator — ваше финансовое будущее",
+    navigatorText:
+      "Интерактивный демопрототип: цели, бюджет, прогноз, финансовая устойчивость и полезные привычки.",
+    login: "Вход — Financial Life Navigator",
+    loginText: "Войдите, чтобы увидеть свои деньги, план и прогноз.",
+    register: "Регистрация — Financial Life Navigator",
+    registerText: "Создайте аккаунт и загрузите первую выписку банка.",
+    onboarding: "Настройка — Financial Life Navigator",
+    onboardingText:
+      "Счета, доходы, платежи, имущество и цели за пять минут, без выписок. Первое число «можно тратить в день» в конце.",
+    observer: "Доступные счета — Financial Life Navigator",
+  },
+  /** Words that code assembles: months, counted nouns, short money units. Counted nouns: [one, few, many]; Kazakh and English use [one, many]. */
+  units: {
+    monthsGen: [
+      "января",
+      "февраля",
+      "марта",
+      "апреля",
+      "мая",
+      "июня",
+      "июля",
+      "августа",
+      "сентября",
+      "октября",
+      "ноября",
+      "декабря",
+    ],
+    monthsNom: [
+      "январь",
+      "февраль",
+      "март",
+      "апрель",
+      "май",
+      "июнь",
+      "июль",
+      "август",
+      "сентябрь",
+      "октябрь",
+      "ноябрь",
+      "декабрь",
+    ],
+    monthsShort: [
+      "янв",
+      "фев",
+      "мар",
+      "апр",
+      "май",
+      "июн",
+      "июл",
+      "авг",
+      "сен",
+      "окт",
+      "ноя",
+      "дек",
+    ],
+    million: "млн",
+    thousand: "тыс",
+    day: ["день", "дня", "дней"],
+    operation: ["операция", "операции", "операций"],
+    visit: ["визит", "визита", "визитов"],
+  },
   brand: {
     name: "Navigator",
     tagline: "Личные финансы",
@@ -163,7 +238,7 @@ export const ru = {
     unknown: "не указано",
     restore: "Вернуть",
     delete: "Удалить",
-    days: (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`,
+    days: (n: number) => counted(n, ru.units.day),
   },
   /** The app's own yes/no window instead of the browser's confirm. */
   confirmBox: {
@@ -910,9 +985,7 @@ export const ru = {
     places: "Места",
     categories: "Категории",
     visit: (n: number, avg: string) => {
-      const form = new Intl.PluralRules("ru-RU").select(n);
-      const word = form === "one" ? "визит" : form === "few" ? "визита" : "визитов";
-      return `${n} ${word} · чек ~${avg}`;
+      return `${counted(n, ru.units.visit)} · чек ~${avg}`;
     },
     limit: (spent: string, limit: string) => `лимит: ${spent} из ${limit}`,
     uncovered: (share: number) => `${share}% трат без названия места`,
@@ -1538,7 +1611,7 @@ export const ru = {
       income_max: "доход по верхним границам",
       income_confirmed: "доход, уже пришедший в этом месяце",
     } as Record<string, string>,
-    percentNote: "Процент задаёте вы — приложение не утверждает налоговые ставки.",
+    percentNote: "Процент задаёте вы.",
     ref: "От статьи",
     fixedPart: "Фиксированная часть, ₸",
     extra: "Переменная часть (формула)",
@@ -2094,7 +2167,7 @@ export const ru = {
     steps: {
       add: {
         title: "Добавить операцию",
-        text: "Этой кнопкой записывают расход, доход или перевод. Выписку банка можно загрузить в разделе «Операции».",
+        text: "Здесь записывают расход, доход или перевод. Выписку банка загружайте в разделе «Операции».",
       },
       payments: {
         title: "Платежи и доходы",
@@ -2110,7 +2183,7 @@ export const ru = {
       },
       shortfall: {
         title: "Вероятность кассового разрыва",
-        text: "Это оценка шанса, что за ближайшие 90 дней в какой-то момент не хватит денег. Появляется здесь, когда есть счета и операции.",
+        text: "Шанс, что за ближайшие 90 дней в какой-то день не хватит денег. Появляется, когда есть счета и операции.",
       },
       source: {
         title: "Откуда это число",
@@ -2126,7 +2199,7 @@ export const ru = {
         items: [
           {
             q: "Что значит «Можно тратить не больше»?",
-            a: "Это потолок, а не цель: тратить всю сумму не нужно. Остаток можно направить в цели или резерв.",
+            a: "Это верхняя граница, всю сумму тратить не нужно. Что останется, можно отправить в цели или резерв.",
           },
           {
             q: "До какого дня считается лимит?",
@@ -2163,7 +2236,7 @@ export const ru = {
           },
           {
             q: "Как оформить перевод между своими счетами?",
-            a: "Это две связанные операции, не доход и не расход. Капитал не меняется.",
+            a: "Это две связанные операции. Доходом и расходом они не считаются, капитал не меняется.",
           },
           {
             q: "Что делать, если выплата уже есть в выписке?",
@@ -2210,7 +2283,7 @@ export const ru = {
           },
           {
             q: "Что такое сценарии «что если»?",
-            a: "Это не предсказание: шок применяется к вашим доходам и расходам, прогноз на 90 дней пересчитывается и сравнивается с базовым.",
+            a: "Мы берём ваши доходы и расходы, добавляем событие (например, падение дохода), заново считаем 90 дней и сравниваем с обычным прогнозом.",
           },
           {
             q: "Как оценивается долговая нагрузка (КДН)?",
@@ -2222,7 +2295,7 @@ export const ru = {
           },
           {
             q: "Как часто обновляются курсы?",
-            a: "Официальный курс публикуется Нацбанком один раз в день; сервер перечитывает его каждый час, страница — каждые 10 минут. Это не биржевой курс внутри дня.",
+            a: "Официальный курс публикуется Нацбанком один раз в день; сервер перечитывает его каждый час, страница — каждые 10 минут. Курс внутри дня, как на бирже, не показываем.",
           },
         ],
       },
@@ -2231,11 +2304,11 @@ export const ru = {
         items: [
           {
             q: "Откуда берётся остаток по счёту?",
-            a: "Это сумма на дату из шапки выписки или введённая вами, а не сумма операций.",
+            a: "Это сумма на дату из шапки выписки или та, что вы ввели сами. Сумма операций тут ни при чём.",
           },
           {
             q: "Что значит пустое поле в параметрах плана?",
-            a: "Пустое поле означает «не указано», это не ноль.",
+            a: "Пустое поле значит «не указано». Ноль нужно вписать явно.",
           },
           {
             q: "Что будет, если скрыть категорию?",
@@ -2267,7 +2340,7 @@ export const ru = {
           },
           {
             q: "Что такое пороги подсказок?",
-            a: "Это ваши настройки, а не нормы. Пустое поле вернёт значение по умолчанию.",
+            a: "Пороги задаёте вы. Если поле пустое, берётся значение по умолчанию.",
           },
         ],
       },
@@ -2726,7 +2799,7 @@ export const ru = {
     kind: { property: "Недвижимость", vehicle: "Автомобиль", other: "Другое" },
     name: "Название",
     namePlaceholder: "Например, квартира в Алматы",
-    value: "Оценка, ₸",
+    value: "Стоимость, ₸",
     valuedOn: "Дата оценки",
     producesIncome: "Приносит доход (аренда)",
     monthlyIncome: "Доход в месяц, ₸",
@@ -2798,7 +2871,7 @@ export const ru = {
     onDate: (d: string) => `на ${d}`,
     dataThrough: (d: string | null) =>
       d ? `Остатки по счетам известны на ${d}.` : "Дата остатков по счетам неизвестна.",
-    disclaimer: "Оценка устойчивости посчитана на дату отчёта.",
+    disclaimer: "Устойчивость посчитана на дату отчёта.",
     score: "Индекс устойчивости",
     pShortfall: "Вероятность нехватки денег за 90 дней",
     runway: "Запас в месяцах",
@@ -2916,7 +2989,7 @@ export const ru = {
       "Еда, транспорт, кофе, мелкие покупки: сколько обычно уходит в день или в месяц. Эти суммы учитываются в лимите на день и в запасе, а пока выписок мало, и в прогнозе остатка. То, что уже есть в платежах, не повторяйте.",
     assetsTitle: "Имущество",
     assetsText:
-      "Недвижимость, автомобиль, другое. Оценка идёт в капитал, но не в ежедневный лимит.",
+      "Недвижимость, автомобиль, другое. В капитал оно входит, в дневной лимит нет.",
     added: (n: number) => `Уже добавлено: ${n}. Второй раз вносить не нужно.`,
     addGoalMore: "Добавить ещё цель",
     goalsTitle: "Цели",
@@ -2941,6 +3014,11 @@ export const ru = {
   },
 };
 
+/** "3 дня" / "3 күн" / "3 days": the noun forms of the current language (see `units`). */
+export function counted(n: number, forms: readonly string[]): string {
+  return `${n} ${pluralOf(n, { one: forms[0], few: forms.length > 2 ? forms[1] : undefined, many: forms[forms.length - 1] })}`;
+}
+
 function plural(n: number, one: string, few: string, many: string) {
   const a = Math.abs(n) % 100,
     b = a % 10;
@@ -2949,5 +3027,41 @@ function plural(n: number, one: string, few: string, many: string) {
   if (b === 1) return one;
   return many;
 }
+
+export type Dict = typeof ruDict;
+export type PartialDict = DeepPartial<Dict>;
+type DeepPartial<T> = T extends (...a: infer A) => infer R
+  ? (...a: A) => R
+  : T extends readonly unknown[]
+    ? T
+    : T extends object
+      ? { [K in keyof T]?: DeepPartial<T[K]> }
+      : T;
+
+const isPlain = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The Russian dictionary with the translated keys on top; the keys nobody translated yet stay Russian. */
+function overlay<T>(base: T, over: unknown): T {
+  if (!isPlain(base) || !isPlain(over)) return (over === undefined ? base : over) as T;
+  const out: Record<string, unknown> = { ...base };
+  for (const k of Object.keys(over)) out[k] = overlay(base[k], over[k]);
+  return out as T;
+}
+
+export const dictionaries: Record<Lang, Dict> = {
+  ru: ruDict,
+  kk: overlay(ruDict, kkDict),
+  en: overlay(ruDict, enDict),
+};
+
+/** The strings of the current language (read at the moment of use, so a render after a switch sees the new ones). */
+export const ru: Dict = new Proxy(ruDict, {
+  get: (_, key) => (dictionaries[getLang()] as Record<string | symbol, unknown>)[key],
+  has: (_, key) => key in dictionaries[getLang()],
+  ownKeys: () => Reflect.ownKeys(dictionaries[getLang()]),
+  getOwnPropertyDescriptor: (_, key) =>
+    Reflect.getOwnPropertyDescriptor(dictionaries[getLang()], key),
+});
 
 export const bankName = (bank: string) => ru.banks[bank] ?? bank;

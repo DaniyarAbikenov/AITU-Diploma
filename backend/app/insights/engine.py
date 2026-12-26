@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import lang, messages_facts
 from app.insights import kb as kb_mod
 from app.insights.signals import REGISTRY, Signal, evaluate_all
 from app.insights.snapshot import Snapshot
@@ -144,7 +145,7 @@ def _fingerprint(sigs: list[Signal]) -> str:
 
 
 def build_cards(s: Snapshot, settings: dict | None = None) -> list[Card]:
-    base = kb_mod.load()
+    base = kb_mod.load(lang.current())
     active = [e for e in base.entries if disabled_reason(e, settings) is None]
     needed = set().union(*(kb_mod.referenced_signals(e) for e in active)) if active else set()
     signals = evaluate_all(s, needed)
@@ -155,11 +156,12 @@ def build_cards(s: Snapshot, settings: dict | None = None) -> list[Card]:
             continue
         sigs = [signals[x] for x in sorted(kb_mod.referenced_signals(e))]
         facts = [x.summary for x in sigs if x.summary]
+        facts_shown = [messages_facts.fact(f) for f in facts]
         if len(facts) < len(sigs):  # evidence policy: every clause needs a server fact, else no insight
             continue
         main = sigs[0]
         key = f"{e['id']}:{main.root_cause or main.id}:{main.entity}:{main.period}"
-        fact = " ".join(facts)
+        fact = " ".join(facts_shown)
         cr = e.get("calculation_reference") or {}
         cards.append(Card(
             key=key, entry_id=e["id"], title=e["title"], text=f"{e['message']['base_text']} {fact}".strip(), fact=fact,
@@ -168,7 +170,7 @@ def build_cards(s: Snapshot, settings: dict | None = None) -> list[Card]:
             critical=any(x.critical for x in sigs), signals=[x.id for x in sigs],
             why={"signal": cr.get("id"), "formula": cr.get("formula") or "составная: " + " и ".join(x.id for x in sigs),
                  "inputs": {x.id: x.values for x in sigs}, "evidence": sum((x.evidence_ids for x in sigs), [])[:20],
-                 "how": sum((x.how for x in sigs), []), "asOf": s.as_of.isoformat(), "kbVersion": base.version, "entryVersion": e["version"],
+                 "how": [messages_facts.fact(h) for h in sum((x.how for x in sigs), [])], "asOf": s.as_of.isoformat(), "kbVersion": base.version, "entryVersion": e["version"],
                  "status": e.get("validation_status")},
             fingerprint=_fingerprint(sigs),
             supersedes=sorted(kb_mod.referenced_signals(e)) if e["entry_type"] == "compound_insight" else []))
@@ -225,7 +227,7 @@ def set_state(db: Session, user: User, key: str, state: str, days: int, fingerpr
 
 def catalog(settings: dict | None = None) -> dict:
     """Which entries are enabled, which are not and why (no evaluation of user data)."""
-    base = kb_mod.load()
+    base = kb_mod.load(lang.current())
     enabled, disabled = [], []
     for e in base.entries:
         reason = disabled_reason(e, settings)

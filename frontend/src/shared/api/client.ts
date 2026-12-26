@@ -980,6 +980,7 @@ export const api = {
       () => ({ configured: false, linked: false, linkedAt: null }),
       body("PATCH", topics),
     ),
+  finishOnboarding: () => call("/me/onboarded", () => ({ ok: true }), body("POST", {})),
   sendEmailConfirmation: () => call("/auth/email/send", () => ({ ok: true }), body("POST", {})),
   confirmEmail: (token: string) =>
     call("/auth/email/confirm", () => ({ ok: true }), body("POST", { token })),

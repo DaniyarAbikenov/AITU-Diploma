@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core import lang, messages_support
+from app.core import messages as catalog
 from app.core.errors import ApiError
 from app.models import SupportMessage, SupportThread, User
 from app.services import mail
@@ -63,19 +65,26 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def faq_text(key: str) -> tuple[str, str]:
+    """The button and the answer of a ready question in the language of the person."""
+    own = messages_support.FAQ.get(lang.current(), {}).get(key)
+    return (own[0], own[1]) if own else (FAQ[key][0], FAQ[key][1])
+
+
 def faq_list() -> list[dict]:
-    return [{"key": k, "title": v[0]} for k, v in FAQ.items()]
+    return [{"key": k, "title": faq_text(k)[0]} for k in FAQ]
 
 
 def match(text: str, limit: int = 3) -> list[str]:
     """The questions whose key words appear in the text, the best first."""
     low = text.lower()
-    scored = [(sum(1 for w in words if w in low), k) for k, (_, _, words) in FAQ.items()]
+    more = {k: v[2] for k, v in messages_support.FAQ.get(lang.current(), {}).items()}
+    scored = [(sum(1 for w in (*words, *more.get(k, ())) if w in low), k) for k, (_, _, words) in FAQ.items()]
     return [k for n, k in sorted(scored, key=lambda x: -x[0]) if n][:limit]
 
 
 def is_done(text: str) -> bool:
-    return text.strip().lower().strip(" .!,") in DONE_WORDS
+    return text.strip().lower().strip(" .!,") in DONE_WORDS | messages_support.DONE_WORDS
 
 
 def _now() -> datetime:
@@ -99,13 +108,15 @@ def get_thread(db: Session, token: str) -> SupportThread:
 def start_thread(db: Session, user: User | None, page: str | None) -> tuple[SupportThread, str]:
     token = secrets.token_urlsafe(24)
     row = SupportThread(user_id=user.id if user else None, token_hash=token_hash(token),
-                        page=re.sub(r"[?#].*|/\d+", "", page or "")[:200] or None, status="chatting")
+                        page=re.sub(r"[?#].*|/\d+", "", page or "")[:200] or None, status="chatting", lang=lang.current())
     db.add(row)
     db.flush()
     return row, token
 
 
 def add(db: Session, t: SupportThread, role: str, text: str, faq_key: str | None = None, author_id: int | None = None) -> SupportMessage:
+    if role == "bot":
+        text = catalog.tr(text)
     m = SupportMessage(thread_id=t.id, role=role, text=text[:MAX_TEXT], faq_key=faq_key, author_id=author_id)
     db.add(m)
     t.updated_at = _now()
@@ -118,7 +129,7 @@ def messages(db: Session, t: SupportThread) -> list[SupportMessage]:
 
 
 def _suggestions(keys: list[str]) -> list[dict]:
-    return [{"key": k, "title": FAQ[k][0]} for k in keys] + [{"key": OTHER, "title": "Другое"}]
+    return [{"key": k, "title": faq_text(k)[0]} for k in keys] + [{"key": OTHER, "title": catalog.tr("Другое")}]
 
 
 def _ask_email(db: Session, t: SupportThread, user: User | None) -> dict:
@@ -147,26 +158,26 @@ def handle(db: Session, t: SupportThread, user: User | None, text: str | None, a
         return {**extra, "sent": True}
 
     if action == HELPED:
-        add(db, t, "user", "Помогло")
+        add(db, t, "user", catalog.tr("Помогло"))
         add(db, t, "bot", "Рады, что получилось. Если появится что-то ещё, пишите.")
         t.status = "solved" if not t.email else t.status
         return extra
     if action == NOT_HELPED:
-        add(db, t, "user", "Не помогло, продолжу писать")
+        add(db, t, "user", catalog.tr("Не помогло, продолжу писать"))
         add(db, t, "bot", "Расскажите, что именно не получилось.")
         return extra
     if action == DONE:
-        add(db, t, "user", "Это всё")
+        add(db, t, "user", catalog.tr("Это всё"))
         return _ask_email(db, t, user)
     if action == OTHER:
-        add(db, t, "user", "Другое")
+        add(db, t, "user", catalog.tr("Другое"))
         add(db, t, "bot", "Опишите подробнее, что случилось.")
         return extra
     if faq_key:
         if faq_key not in FAQ:
             raise ApiError(422, "Такого вопроса нет")
-        add(db, t, "user", FAQ[faq_key][0], faq_key)
-        add(db, t, "bot", FAQ[faq_key][1], faq_key)
+        add(db, t, "user", faq_text(faq_key)[0], faq_key)
+        add(db, t, "bot", faq_text(faq_key)[1], faq_key)
         return {**extra, "followUp": True}
 
     text = _clean(text or "")
@@ -198,7 +209,7 @@ def notify_staff(db: Session, t: SupportThread) -> None:
     for a in db.scalars(select(User).where(User.role == "admin", User.is_active.is_(True), User.deleted_at.is_(None))):
         try:
             mail.enqueue(db, a.email, "support_new", params={"name": a.name, "text": f"{t.email}: " + _first_user_text(db, t)[:300],
-                                                            "link": f"{_app_url()}/navigator/admin"}, user_id=None)
+                                                            "link": f"{_app_url()}/navigator/admin"}, lang=a.language, user_id=None)
         except mail.MailError:
             continue
 
@@ -210,7 +221,7 @@ def reply(db: Session, t: SupportThread, staff: User, text: str) -> SupportMessa
     m = add(db, t, "staff", _clean(text), author_id=staff.id)
     t.status, t.staff_unread = "answered", 0
     try:
-        mail.enqueue(db, t.email, "support_reply", params={"text": m.text, "name": staff.name}, user_id=None)
+        mail.enqueue(db, t.email, "support_reply", params={"text": m.text, "name": staff.name}, lang=t.lang, user_id=None)
     except mail.MailError:
         pass
     return m

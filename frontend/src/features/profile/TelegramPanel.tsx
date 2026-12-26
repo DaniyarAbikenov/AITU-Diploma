@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send, Unlink } from "lucide-react";
@@ -11,7 +12,7 @@ import { confirmed } from "@/shared/ui/hooks";
 const t = ru.prof;
 const POLL_MS = 3000;
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+  new Date(iso).toLocaleDateString(localeOf(), { day: "numeric", month: "long", year: "numeric" });
 
 /** Connecting the Telegram bot: the button makes a one-time code on the server and opens the bot with it
  * (https://t.me/<bot>?start=<code>). The person confirms in the chat; here the status is polled until it changes.

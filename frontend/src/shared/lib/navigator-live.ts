@@ -1,4 +1,5 @@
 /** Working-mode rules on top of /api/v1 data: which money and which events count. Pure and tested. */
+import { localeOf } from "@/shared/i18n/lang";
 import type {
   Account,
   IncomeSource,
@@ -121,13 +122,13 @@ export function recentMonths(today: string, count = 13) {
 }
 
 export const formatDay = (iso: string) =>
-  new Date(iso + "T12:00:00Z").toLocaleDateString("ru-RU", {
+  new Date(iso + "T12:00:00Z").toLocaleDateString(localeOf(), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
   });
 export const formatMonth = (month: string) =>
-  new Date(month + "-15T12:00:00Z").toLocaleDateString("ru-RU", {
+  new Date(month + "-15T12:00:00Z").toLocaleDateString(localeOf(), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

@@ -10,7 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import logs
+from app.core import lang, logs
 from app.core.config import CONSENT_VERSION, DEMO_EMAIL, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -105,7 +105,8 @@ def telegram_register(body: RegisterTgIn, request: Request, db: Session = Depend
     name = (body.name or tg.get("first_name") or "Пользователь").strip()[:120] or "Пользователь"
     u = User(email=webapp.placeholder_email(tg["id"]), name=name, password_hash=webapp.unusable_password(), role="user",
              consent_at=datetime.now(timezone.utc) if body.consent else None,
-             consent_version=CONSENT_VERSION if body.consent else None)
+             consent_version=CONSENT_VERSION if body.consent else None,
+             language=lang.normalize(tg.get("language_code")) or lang.current())  # Telegram's own language, else the page's
     try:
         db.add(u)
         db.flush()

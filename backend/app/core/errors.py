@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core import errorlog
+from app.core import errorlog, lang, messages
 
 EXPECTED = {"feature_off", "maintenance", "password_needed"}
 SERVER_ERROR_TEXT = "Что-то пошло не так. Попробуйте ещё раз."
@@ -20,6 +20,7 @@ def problem(status: int, title: str, detail: str, code: str | None = None, extra
     """RFC 7807 problem details. The frontend reads `detail` and falls back to `title`; `code`, when set, lets it
     tell a case it can handle by itself (``csrf``: the tab holds the token of a replaced session). `extra`: `requestId`
     (what a person reads out to support) and, for an administrator only, `debug` (the type, the message, the traceback)."""
+    title, detail = messages.tr(title), messages.tr(detail)  # in the language of the request (core/lang.py)
     content = {"type": "about:blank", "title": title, "status": status, "detail": detail}
     if code:
         content["code"] = code
@@ -40,7 +41,7 @@ async def failure(scope: dict, exc: BaseException | None, status: int, title: st
     extra: dict = {}
     if status >= 500 and rid:  # a refusal keeps the plain problem body (the v1 contract); only a failure carries a code
         extra["requestId"] = rid
-        detail = f"{detail} Код ошибки: {rid}."
+        detail = f"{messages.tr(detail)} {lang.pick('Код ошибки', 'Қате коды', 'Error code')}: {rid}."
     if (debug := errorlog.debug_for(scope, row, exc)) is not None:
         extra["debug"] = {**debug, "requestId": rid}
     return problem(status, title, detail, code, extra)
