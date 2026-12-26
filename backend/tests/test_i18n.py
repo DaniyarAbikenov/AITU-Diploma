@@ -76,3 +76,23 @@ def test_api_answers_in_the_requested_language():
     en = client.get("/api/v1/me", headers={"X-Language": "en"})
     assert ru.status_code == en.status_code == 401
     assert ru.json() != en.json() or ru.text == en.text
+
+
+def test_signal_facts_are_translated_and_keep_their_numbers():
+    from app.core.messages_facts import T, fact
+
+    text = "За последние 7 дней в среднем 5 000 ₸ в день при потолке 6 000 ₸ до 31.12.2026."
+    en = fact(text, "en")
+    assert "5 000 ₸" in en and "6 000 ₸" in en and "31.12.2026" in en and "За " not in en
+    assert fact(text, "ru") == text
+    assert fact("Текст без шаблона", "kk") == "Текст без шаблона"
+    gap = "16 января не хватит около 40 000 ₸ на платежи и ежедневные нужды, а зарплата придёт 19-го"
+    assert fact(gap, "en").startswith("On January 16 about 40 000 ₸ will be short")
+    assert fact(gap, "kk").startswith("16 қаңтар шамамен 40 000 ₸")
+    items = "Не найдена оплата: «Кредит» 50 000 ₸ за 05.12.2026; «Х» 1 ₸ за 06.12.2026."
+    out = fact(items, "en")
+    assert "05.12.2026" in out and "06.12.2026" in out and " за " not in out
+    for ru, kk, en_ in T:  # every translation brings back every piece the Russian shape takes
+        pieces = ru.count("{}")
+        for t in (kk, en_):
+            assert all(f"{{{i}}}" in t for i in range(1, pieces + 1)), ru
