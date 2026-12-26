@@ -32,7 +32,12 @@ TEMPLATES["password_reset"] = {
     "en": {"subject": "Password reset", "body": "Hello, {name}!\n\nTo set a new password, open the link:\n{link}\n\nThe link is valid for {hours} h and works once. If you did not ask for a reset, ignore this letter: your password stays as it is."},
     "kk": {"subject": "Құпиясөзді қалпына келтіру", "body": "Сәлем, {name}!\n\nЖаңа құпиясөз орнату үшін сілтемені ашыңыз:\n{link}\n\nСілтеме {hours} сағат жарамды және бір рет қана жұмыс істейді. Егер сіз сұрамаған болсаңыз, хатқа мән бермеңіз: құпиясөз өзгермейді."},
 }
-DEFAULTS = {"name": "", "link": "", "hours": "24", "app": "Financial Life Navigator"}
+TEMPLATES["login_code"] = {
+    "ru": {"subject": "Код подтверждения", "body": "Здравствуйте!\n\nКод подтверждения почты в «{app}»: {code}\n\nОн действует 10 минут. Если вы его не просили, проигнорируйте письмо и никому не называйте код."},
+    "en": {"subject": "Confirmation code", "body": "Hello!\n\nYour {app} e-mail confirmation code: {code}\n\nIt is valid for 10 minutes. If you did not ask for it, ignore this letter and never share the code."},
+    "kk": {"subject": "Растау коды", "body": "Сәлем!\n\n{app} жүйесіндегі поштаны растау коды: {code}\n\nКод 10 минут жарамды. Егер сіз сұрамаған болсаңыз, хатқа мән бермеңіз және кодты ешкімге айтпаңыз."},
+}
+DEFAULTS = {"name": "", "link": "", "hours": "24", "code": "", "app": "Financial Life Navigator"}
 
 
 class Missing(ValueError):

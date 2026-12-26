@@ -7,6 +7,7 @@ import { changePassword, signOut } from "@/shared/lib/auth";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
+import { AddEmailPanel } from "./AddEmailPanel";
 import { SessionsPanel } from "./SessionsPanel";
 import { McpPanel } from "./McpPanel";
 import { PasskeyPanel } from "./PasskeyPanel";
@@ -107,6 +108,7 @@ export function SecurityPanel({
         {password.isSuccess && <p className="nav-small">{t.passwordChanged}</p>}
         <FormError error={password.error || removeAccount.error} />
       </Panel>
+      {mailOn && email.endsWith(".invalid") && <AddEmailPanel />}
       {!emailVerified && mailOn && !email.endsWith(".invalid") && (
         <Panel title={t.emailUnverifiedTitle}>
           <p className="nav-small">{t.emailUnverifiedText}</p>

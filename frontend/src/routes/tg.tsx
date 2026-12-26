@@ -37,6 +37,10 @@ function TelegramStart() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mail, setMail] = useState(false);
+  const [byPassword, setByPassword] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
   const initData = () => webApp()?.initData ?? "";
 
   const enter = (a: AuthAnswer) => {
@@ -59,6 +63,10 @@ function TelegramStart() {
       ).catch(() => null);
       if (!alive) return;
       if (!r) return setStep("error");
+      void fetch(API_BASE + "/features/public")
+        .then((x) => x.json())
+        .then((x: { mail?: boolean }) => alive && setMail(!!x.mail))
+        .catch(() => undefined);
       if (r.status === 404) return setStep("closed");
       if (!r.ok) return setStep("outside");
       if (r.data.status === "signed_in" && r.data.auth) return enter(r.data.auth);
@@ -113,6 +121,102 @@ function TelegramStart() {
       <>
         <h1>Нет связи</h1>
         <p>Проверьте интернет и откройте Navigator ещё раз.</p>
+      </>,
+    );
+
+  if (step === "existing" && mail && !byPassword)
+    return card(
+      <>
+        <h1>Войти по почте</h1>
+        <p>
+          Укажите почту. Мы пришлём код: если на ней есть аккаунт, Telegram подключится к нему, если
+          нет, создадим новый.
+        </p>
+        <form
+          className="nav-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!sent) {
+              setBusy(true);
+              setMessage("");
+              const r = await post<{ detail?: string }>("/auth/telegram/email", {
+                initData: initData(),
+                email,
+              }).catch(() => null);
+              setBusy(false);
+              if (r?.ok) return setSent(true);
+              haptic("error");
+              return setMessage(r?.data.detail ?? "Не получилось. Попробуйте ещё раз.");
+            }
+            void submit("/auth/telegram/email/verify", { email, code, consent, name });
+          }}
+        >
+          <label className="nav-field">
+            Почта
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              readOnly={sent}
+              required
+            />
+          </label>
+          {sent && (
+            <>
+              <label className="nav-field">
+                Код из письма
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  required
+                />
+              </label>
+              <label className="nav-checkbox nav-consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                />
+                <span>Согласен на обработку персональных данных</span>
+              </label>
+            </>
+          )}
+          {message && (
+            <span className="nav-field-error" role="alert">
+              {message}
+            </span>
+          )}
+          <button type="submit" className="nav-primary" disabled={busy || (sent && !consent)}>
+            {sent ? "Войти" : "Получить код"}
+          </button>
+          <button
+            type="button"
+            className="nav-secondary"
+            onClick={() => {
+              setMessage("");
+              setByPassword(true);
+            }}
+          >
+            У меня есть пароль
+          </button>
+          <button
+            type="button"
+            className="nav-secondary"
+            onClick={() => {
+              setMessage("");
+              setSent(false);
+              setCode("");
+              setStep("welcome");
+            }}
+          >
+            Назад
+          </button>
+        </form>
       </>,
     );
 

@@ -20,6 +20,14 @@ class TokenIn(InModel):
     token: str = Field(min_length=20, max_length=100)
 
 
+class EmailIn(InModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)
+
+
+class CodeIn(InModel):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
 class ForgotIn(InModel):
     email: str = Field(max_length=254)
 

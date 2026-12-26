@@ -952,6 +952,9 @@ export const api = {
     call("/auth/password/forgot", () => ({ ok: true }), body("POST", { email })),
   resetPassword: (token: string, password: string) =>
     call("/auth/password/reset", () => ({ ok: true }), body("POST", { token, password })),
+  addEmail: (email: string) => call("/me/email", () => ({ ok: true }), body("POST", { email })),
+  verifyAddedEmail: (code: string) =>
+    call("/me/email/verify", () => ({ ok: true }), body("POST", { code })),
   passkeys: () => call<T.Passkeys>("/auth/passkeys", () => ({ enabled: false, items: [] })),
   passkeyOptions: () =>
     call<T.PasskeyOptions>(

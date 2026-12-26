@@ -274,7 +274,7 @@ def test_every_template_renders_in_every_language_and_escapes():
     for name in mail_templates.TEMPLATES:
         for lang in mail_templates.LANGS:
             subject, text, html = mail_templates.render(name, lang, {"name": "<b>Аня</b>", "link": "https://x.kz/a?b=1&c=2", "hours": 24})
-            assert subject and text and "<b>Аня</b>" not in html and "&lt;b&gt;" in html or name == "test"
+            assert subject and text and "<b>Аня</b>" not in html and "&lt;b&gt;" in html or name in ("test", "login_code")  # these two greet nobody by name
     assert mail_templates.render("test", "de", None)[0] == "Проверка почты"  # unknown language: Russian
 
 

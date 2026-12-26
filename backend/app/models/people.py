@@ -105,6 +105,19 @@ class EmailToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class EmailCode(Base):
+    """A short code from a letter that proves an address to someone who has no sign-in yet (the Telegram Mini App) or has no
+    real address (a Telegram account adding one). `key` says who asked: `tg:<chat id>` or `me:<user id>`; one live code per key.
+    Only the hash is kept; five wrong tries void it. Not tied to a user, so it is not in the person's export."""
+    __tablename__ = "email_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(40), unique=True)
+    email: Mapped[str] = mapped_column(String(255))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class RateCounter(Base):
     __tablename__ = "rate_counters"
     key: Mapped[str] = mapped_column(String(64), primary_key=True)

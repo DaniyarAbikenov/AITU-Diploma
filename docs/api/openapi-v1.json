@@ -3553,6 +3553,22 @@
     "title": "ClientErrorIn",
     "type": "object"
    },
+   "CodeIn": {
+    "properties": {
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "title": "CodeIn",
+    "type": "object"
+   },
    "CompareIn": {
     "properties": {
      "until": {
@@ -4516,6 +4532,88 @@
      "dti"
     ],
     "title": "DtiPointOut",
+    "type": "object"
+   },
+   "EmailAskTg": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     }
+    },
+    "required": [
+     "initData",
+     "email"
+    ],
+    "title": "EmailAskTg",
+    "type": "object"
+   },
+   "EmailIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "title": "EmailIn",
+    "type": "object"
+   },
+   "EmailVerifyTg": {
+    "properties": {
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "type": "string"
+     },
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "initData",
+     "email",
+     "code"
+    ],
+    "title": "EmailVerifyTg",
     "type": "object"
    },
    "EraseIn": {
@@ -25378,6 +25476,90 @@
     ]
    }
   },
+  "/api/v1/auth/telegram/email": {
+   "post": {
+    "description": "«У меня есть аккаунт» or «войти по почте»: a code goes to the address. The answer is the same whether the address has\nan account or not.",
+    "operationId": "telegram_email_code_api_v1_auth_telegram_email_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailAskTg"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Email Code",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/email/verify": {
+   "post": {
+    "description": "The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is\nmade with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)\nis taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new\npassword through «Забыли пароль?».",
+    "operationId": "telegram_email_verify_api_v1_auth_telegram_email_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailVerifyTg"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Email Verify",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
   "/api/v1/auth/telegram/link": {
    "post": {
     "description": "«У меня уже есть аккаунт»: the password proves it, then this Telegram is connected to that account.",
@@ -31022,6 +31204,157 @@
      }
     },
     "summary": "Delete Account",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/me/email": {
+   "post": {
+    "description": "«Добавить почту» for an account made in Telegram: a code goes to the typed address.",
+    "operationId": "ask_email_api_v1_me_email_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ask Email",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/me/email/verify": {
+   "post": {
+    "operationId": "verify_email_api_v1_me_email_verify_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verify Email",
     "tags": [
      "auth"
     ]
