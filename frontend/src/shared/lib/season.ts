@@ -1,8 +1,9 @@
+import { localeOf } from "@/shared/i18n/lang";
 /** Seasonal amounts: the form shows 12 amounts, the server keeps multipliers of the usual one. */
 
 export const MONTHS = Array.from({ length: 12 }, (_, i) =>
   new Date(Date.UTC(2026, i, 15))
-    .toLocaleDateString("ru-RU", { month: "short", timeZone: "UTC" })
+    .toLocaleDateString(localeOf(), { month: "short", timeZone: "UTC" })
     .replace(".", ""),
 );
 

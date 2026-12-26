@@ -8,22 +8,20 @@
 /** The same value as CONSENT_VERSION of the backend: analytics is on by default only for this text. */
 export const CONSENT_VERSION = "2026-12-08-ga";
 
-export type LegalDoc = {
-  title: string;
-  updated: string;
-  sections: { heading: string; body: (string | string[])[] }[];
-};
+import { ADDRESS, EMAIL, OPERATOR, RETENTION_DAYS, type LegalDoc } from "./legal-facts";
+import { getLang } from "./lang";
+import { dataConsentEn, privacyPolicyEn } from "./legal-en";
+import { dataConsentKk, privacyPolicyKk } from "./legal-kk";
 
-const OPERATOR = "Абикенов Данияр Тимурович";
-const ADDRESS = "г. Астана";
-const EMAIL = "daniyar@abikenov.com";
+export type { LegalDoc };
+
 const DATE = "8 декабря 2026 г.";
-const RETENTION = "90 дней";
+const RETENTION = `${RETENTION_DAYS} дней`;
 const POLICY_DATE = "25 декабря 2026 г.";
 /** The same value as CONSENT_VERSION of the backend (services/research_share.py): change both with the text of section 5-1. */
 export const RESEARCH_VERSION = "2026-12-25-research";
 
-export const privacyPolicy: LegalDoc = {
+const privacyPolicyRu: LegalDoc = {
   title: "Политика конфиденциальности",
   updated: POLICY_DATE,
   sections: [
@@ -133,7 +131,7 @@ export const privacyPolicy: LegalDoc = {
   ],
 };
 
-export const dataConsent: LegalDoc = {
+const dataConsentRu: LegalDoc = {
   title: "Согласие на обработку персональных данных",
   updated: DATE,
   sections: [
@@ -166,3 +164,9 @@ export const dataConsent: LegalDoc = {
     },
   ],
 };
+
+/** The policy and the consent in the language of the person; the Russian text is the original. */
+export const privacyPolicyOf = (): LegalDoc =>
+  ({ ru: privacyPolicyRu, kk: privacyPolicyKk, en: privacyPolicyEn })[getLang()];
+export const dataConsentOf = (): LegalDoc =>
+  ({ ru: dataConsentRu, kk: dataConsentKk, en: dataConsentEn })[getLang()];

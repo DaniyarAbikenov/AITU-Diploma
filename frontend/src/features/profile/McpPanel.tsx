@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
@@ -10,9 +11,9 @@ import { confirmed } from "@/shared/ui/hooks";
 const t = ru.prof.mcp;
 const DEFAULT_SCOPES = ["search_knowledge"]; // nothing about the person is ticked in advance
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  new Date(iso).toLocaleDateString(localeOf(), { day: "numeric", month: "long" });
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("ru-RU", {
+  new Date(iso).toLocaleString(localeOf(), {
     day: "numeric",
     month: "long",
     hour: "2-digit",

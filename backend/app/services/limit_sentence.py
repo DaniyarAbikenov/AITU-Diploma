@@ -4,6 +4,7 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
+from app.core.lang import pick
 from app.models import User
 from app.services.assistant import day, money
 from app.services.plan_view import money_plan
@@ -13,17 +14,34 @@ def limit_sentence(db: Session, u: User) -> str:
     data = money_plan(u=u, db=db)
     p = data["plan"]
     if p is None:
-        return "Лимит пока не посчитан: добавьте счёт и его остаток."
+        return pick("Лимит пока не посчитан: добавьте счёт и его остаток.",
+                    "Лимит әлі есептелген жоқ: шот пен оның қалдығын қосыңыз.",
+                    "The limit is not calculated yet: add an account and its balance.")
     until = day(date.fromisoformat(p["until"]))
     if p["mode"] == "survival":
-        return (f"Денег не хватает даже на нужды: их хватит примерно на {p['runwayDays'] or 0} дн. "
-                f"На счетах {money(data['liquid'])}, до {until} не хватает {money(p['deficit'])}.")
+        n = p["runwayDays"] or 0
+        return pick(f"Денег не хватает даже на нужды: их хватит примерно на {n} дн. "
+                    f"На счетах {money(data['liquid'])}, до {until} не хватает {money(p['deficit'])}.",
+                    f"Ақша тіпті қажеттіліктерге де жетпейді: шамамен {n} күнге жетеді. "
+                    f"Шоттарда {money(data['liquid'])}, {until} дейін {money(p['deficit'])} жетпейді.",
+                    f"There is not enough money even for needs: it will last about {n} days. "
+                    f"You have {money(data['liquid'])} on your accounts, and by {until} you are short of {money(p['deficit'])}.")
     if p["mode"] == "needs":
-        return (f"До {until} можно тратить {money(p['limitDaily'])} в день только на нужды. "
-                f"На платежи не хватает {money(p['deficit'])}.")
-    text = (f"Можно тратить до {money(p['limitDaily'])} в день до {until}. "
-            f"На счетах {money(data['liquid'])}, платежи до этого срока {money(p['committed'])}.")
+        return pick(f"До {until} можно тратить {money(p['limitDaily'])} в день только на нужды. "
+                    f"На платежи не хватает {money(p['deficit'])}.",
+                    f"{until} дейін күніне тек қажеттіліктерге {money(p['limitDaily'])} жұмсауға болады. "
+                    f"Төлемдерге {money(p['deficit'])} жетпейді.",
+                    f"Until {until} you can spend {money(p['limitDaily'])} a day, on needs only. "
+                    f"You are short of {money(p['deficit'])} for payments.")
+    text = pick(f"Можно тратить до {money(p['limitDaily'])} в день до {until}. "
+                f"На счетах {money(data['liquid'])}, платежи до этого срока {money(p['committed'])}.",
+                f"{until} дейін күніне {money(p['limitDaily'])} дейін жұмсауға болады. "
+                f"Шоттарда {money(data['liquid'])}, осы мерзімге дейінгі төлемдер {money(p['committed'])}.",
+                f"You can spend up to {money(p['limitDaily'])} a day until {until}. "
+                f"You have {money(data['liquid'])} on your accounts, and payments before that date come to {money(p['committed'])}.")
     if p["needsSource"] in ("history", "minimum"):
-        text += " Нужды не указаны, взяли оценку: " + (
-            "среднее по выпискам." if p["needsSource"] == "history" else "прожиточный минимум.")
+        hist = p["needsSource"] == "history"
+        text += pick(" Нужды не указаны, взяли оценку: " + ("среднее по выпискам." if hist else "прожиточный минимум."),
+                     " Қажеттіліктер көрсетілмеген, бағаны алдық: " + ("үзінділер бойынша орташа." if hist else "күнкөріс минимумы."),
+                     " Needs are not given, so we used an estimate: " + ("the average from statements." if hist else "the subsistence minimum."))
     return text

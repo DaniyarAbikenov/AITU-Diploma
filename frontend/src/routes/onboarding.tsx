@@ -27,11 +27,10 @@ import { Loading } from "@/shared/ui/kit";
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
-      { title: "Настройка — Financial Life Navigator" },
+      { title: ru.titles.onboarding },
       {
         name: "description",
-        content:
-          "Счета, доходы, платежи, имущество и цели за пять минут, без выписок. Первое число «можно тратить в день» в конце.",
+        content: ru.titles.onboardingText,
       },
     ],
   }),

@@ -3,7 +3,7 @@
  * payday_plan) sends facts; nothing here shames or blames.
  */
 import type { AppNotification, FeedMessage, PaydayPlan } from "@/shared/api/types";
-import { ru } from "@/shared/i18n/ru";
+import { counted, ru } from "@/shared/i18n/ru";
 import { formatMoney } from "./format";
 import { dayWords } from "./notifications";
 
@@ -23,11 +23,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const day = (v: unknown) => (str(v) ? dayWords(str(v)) : "");
 
-const forms = new Intl.PluralRules("ru-RU");
-export const daysWords = (n: number) => {
-  const f = forms.select(n);
-  return `${n} ${f === "one" ? "день" : f === "few" ? "дня" : "дней"}`;
-};
+export const daysWords = (n: number) => counted(n, ru.units.day);
 
 export function feedWords(m: FeedMessage): { title: string; lines: string[] } {
   const f = m.facts;

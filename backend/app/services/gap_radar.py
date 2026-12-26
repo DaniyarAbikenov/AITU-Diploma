@@ -23,7 +23,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import select
 
-from app.core import calclog
+from app.core import calclog, messages_facts
 from app.core.errors import ApiError
 from app.core.money import to_major
 from app.domain import safe_to_spend as sts_svc
@@ -269,7 +269,7 @@ def message(gap: Gap) -> str:
     else:
         who = "зарплата" if gap.income_kind == "salary" else "доход"
         tail = f", а {who} придёт {day_words(gap.next_income, gap.day)}"
-    return head + why + tail
+    return messages_facts.fact(head + why + tail)
 
 
 def out(r: Radar) -> dict:

@@ -13,10 +13,7 @@ import { API_BASE, demoEnabled } from "@/shared/lib/env";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: [
-      { title: "Вход — Financial Life Navigator" },
-      { name: "description", content: "Войдите, чтобы увидеть свои деньги, план и прогноз." },
-    ],
+    meta: [{ title: ru.titles.login }, { name: "description", content: ru.titles.loginText }],
   }),
   component: Login,
 });

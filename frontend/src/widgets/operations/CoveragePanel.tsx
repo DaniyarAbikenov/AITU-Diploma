@@ -1,3 +1,4 @@
+import { localeOf } from "@/shared/i18n/lang";
 import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/shared/api/client";
 import { Chart, baseAxis } from "@/shared/ui/charts";
@@ -101,7 +102,7 @@ function CoverageChart({
             hideOverlap: true,
             fontSize: 11,
             formatter: (v: number) =>
-              new Date(v).toLocaleDateString("ru-RU", { month: "short" }).replace(".", ""),
+              new Date(v).toLocaleDateString(localeOf(), { month: "short" }).replace(".", ""),
           },
           splitLine: { show: true, lineStyle: { color: p.border, opacity: 0.6 } },
         },

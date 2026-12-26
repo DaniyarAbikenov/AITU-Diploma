@@ -15,11 +15,10 @@ function Pending() {
 export const Route = createFileRoute("/navigator")({
   head: () => ({
     meta: [
-      { title: "Financial Life Navigator — ваше финансовое будущее" },
+      { title: ru.titles.navigator },
       {
         name: "description",
-        content:
-          "Интерактивный демопрототип: цели, бюджет, прогноз, финансовая устойчивость и полезные привычки.",
+        content: ru.titles.navigatorText,
       },
     ],
   }),

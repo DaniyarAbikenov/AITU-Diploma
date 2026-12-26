@@ -1,0 +1,1907 @@
+{
+"language": "en",
+"entries": {
+"K001": {
+"title": "Not enough data for the calculation",
+"action": {
+"label": "Complete the data"
+},
+"message": {
+"base_text": "There is not enough source data yet for a reliable calculation of free money."
+}
+},
+"K002": {
+"title": "Freshness of balances",
+"action": {
+"label": "Check balances"
+},
+"message": {
+"base_text": "Balances on some accounts have not been checked for a long time. The free sum may differ from the one shown."
+}
+},
+"K003": {
+"title": "History coverage by accounts",
+"action": {
+"label": "Check statements"
+},
+"message": {
+"base_text": "The history has uncovered periods on accounts. The analysis of spending may be incomplete for now."
+}
+},
+"K004": {
+"title": "Uncertain categorization in money",
+"action": {
+"label": "Sort categories"
+},
+"message": {
+"base_text": "A noticeable part of spending is not yet assigned to confirmed categories."
+}
+},
+"K005": {
+"title": "Value of clarifying a payee",
+"action": {
+"label": "Clarify the payee"
+},
+"message": {
+"base_text": "Clarifying this payee will help explain a large part of the unlabelled spending."
+}
+},
+"K006": {
+"title": "Outdated forecast",
+"action": {
+"label": "Update forecast"
+},
+"message": {
+"base_text": "The forecast was calculated before the latest changes. Its conclusions need updating."
+}
+},
+"K007": {
+"title": "Deposit availability contradiction",
+"action": {
+"label": "Check the deposit"
+},
+"message": {
+"base_text": "The deposit opening date and its availability status do not agree. It is worth checking the terms first."
+}
+},
+"K008": {
+"title": "Income mismatch between sources",
+"action": {
+"label": "Check receipts"
+},
+"message": {
+"base_text": "The planned income differs noticeably from the recorded receipts. Part of the income may be missing from the history."
+}
+},
+"K009": {
+"title": "Missing debt balance",
+"action": {
+"label": "Enter the debt balance"
+},
+"message": {
+"base_text": "The principal balance is not given for active loans. Net capital cannot be determined fully yet."
+}
+},
+"K010": {
+"title": "Calendar length mismatch",
+"action": {
+"label": "Check the period"
+},
+"message": {
+"base_text": "A daily item was calculated with a number of days that differs from the chosen month."
+}
+},
+"K011": {
+"title": "Account balance reconciliation",
+"action": {
+"label": "Reconcile movements"
+},
+"message": {
+"base_text": "The account balance does not match the recorded movements. The cause of the gap needs to be found."
+}
+},
+"K012": {
+"title": "Unpaired internal transfers",
+"action": {
+"label": "Match transfers"
+},
+"message": {
+"base_text": "Some of your own transfers have no second side. A statement of another account may be missing."
+}
+},
+"K013": {
+"title": "Share of refunds among credits",
+"action": {
+"label": "Sort the credits"
+},
+"message": {
+"base_text": "A noticeable part of credits are refunds. They do not confirm regular earnings."
+}
+},
+"K014": {
+"title": "Income without money moves",
+"action": {
+"label": "See the income breakdown"
+},
+"message": {
+"base_text": "The sum of all credits includes money that is not new income."
+}
+},
+"K015": {
+"title": "Candidates for import duplicates",
+"action": {
+"label": "Check repeated records"
+},
+"message": {
+"base_text": "Repeated bank identifiers were found. These are candidates for import duplicates."
+}
+},
+"K016": {
+"title": "Net spending after a refund",
+"action": {
+"label": "See refunds"
+},
+"message": {
+"base_text": "There are refunds linked to purchases. They should be taken into account when estimating the category's spending."
+}
+},
+"K017": {
+"title": "Saving without capital movement",
+"action": {
+"label": "Check savings"
+},
+"message": {
+"base_text": "A transfer between your own accounts changes where the money is, but does not increase accumulated capital."
+}
+},
+"K018": {
+"title": "Over-allocated goals",
+"action": {
+"label": "Review the allocation"
+},
+"message": {
+"base_text": "The same money is allocated between goals and the reserve beyond the account balance."
+}
+},
+"K019": {
+"title": "Double counting of plan and actual",
+"action": {
+"label": "Match plan and actual"
+},
+"message": {
+"base_text": "Part of the events already paid keeps reducing the future free balance."
+}
+},
+"K020": {
+"title": "Currency dimension error",
+"action": {
+"label": "Check currencies"
+},
+"message": {
+"base_text": "The calculation has sums in inconsistent currencies. The result cannot be considered reliable yet."
+}
+},
+"K021": {
+"title": "Free money today",
+"action": {
+"label": "Check money assignments"
+},
+"message": {
+"base_text": "Protected sums and holds exceed the available funds. The allocation needs a review."
+}
+},
+"K022": {
+"title": "Daily balance trajectory",
+"action": {
+"label": "See the deficit day"
+},
+"message": {
+"base_text": "By the current calendar the balance becomes negative on one of the days."
+}
+},
+"K023": {
+"title": "Date of the first deficit",
+"action": {
+"label": "Open the problem date"
+},
+"message": {
+"base_text": "The first date was found when planned payments may exceed the available money."
+}
+},
+"K024": {
+"title": "Cash gap coverage amount",
+"action": {
+"label": "Rebuild the plan"
+},
+"message": {
+"base_text": "To get through the chosen period without a negative balance, the plan is short of the stated amount."
+}
+},
+"K025": {
+"title": "Safe extra amount per day",
+"action": {
+"label": "See the limit calculation"
+},
+"message": {
+"base_text": "This amount is available for additional daily spending on top of the budget already counted, within the chosen horizon."
+}
+},
+"K026": {
+"title": "Remaining everyday budget",
+"action": {
+"label": "Review the remaining spending"
+},
+"message": {
+"base_text": "The current pace of everyday spending is above the remaining daily budget."
+}
+},
+"K027": {
+"title": "Coverage of the nearest payment",
+"action": {
+"label": "Check the payment account"
+},
+"message": {
+"base_text": "The account to be charged does not have enough money for the nearest payment."
+}
+},
+"K028": {
+"title": "Gap before currency conversion",
+"action": {
+"label": "Check the conversion dates"
+},
+"message": {
+"base_text": "Before the money from conversion arrives, there may not be enough tenge for required payments."
+}
+},
+"K029": {
+"title": "Gain from postponing a non-essential purchase",
+"action": {
+"label": "Compare purchase dates"
+},
+"message": {
+"base_text": "Moving the chosen non-essential purchase to another date removes the gap in this scenario."
+}
+},
+"K030": {
+"title": "How long the money lasts without income",
+"action": {
+"label": "Check the reserve"
+},
+"message": {
+"base_text": "With no new income, the reserve for necessary spending is smaller than the chosen goal."
+}
+},
+"K031": {
+"title": "Conservative monthly income",
+"action": {
+"label": "Open the cautious plan"
+},
+"message": {
+"base_text": "The required plan does not fit the lower bound of expected income and the available starting balance."
+}
+},
+"K032": {
+"title": "Expected income of the scenario",
+"action": {
+"label": "Compare income scenarios"
+},
+"message": {
+"base_text": "Part of the expected receipts depends on assumptions. It is shown separately from confirmed money."
+}
+},
+"K033": {
+"title": "Income instability",
+"action": {
+"label": "Check the base budget"
+},
+"message": {
+"base_text": "Income changes noticeably from month to month. Fixed obligations should be checked against the cautious scenario."
+}
+},
+"K034": {
+"title": "Income drop",
+"action": {
+"label": "Update the income plan"
+},
+"message": {
+"base_text": "Over the last full months, typical income fell compared with the previous period."
+}
+},
+"K035": {
+"title": "Income growth without one-offs",
+"action": {
+"label": "Check the new income level"
+},
+"message": {
+"base_text": "Regular income grew over comparable periods. Before raising fixed spending, confirm that the growth is stable."
+}
+},
+"K036": {
+"title": "Concentration of income sources",
+"action": {
+"label": "Check losing a source"
+},
+"message": {
+"base_text": "Most of the earnings depend on one source. It is useful to check the scenario of its temporary stop."
+}
+},
+"K037": {
+"title": "Typical salary delay",
+"action": {
+"label": "Add a delay scenario"
+},
+"message": {
+"base_text": "There were payout delays in the history. Payments before payday should be checked with these delays in mind."
+}
+},
+"K038": {
+"title": "Expected payout not recorded",
+"action": {
+"label": "Check the payout"
+},
+"message": {
+"base_text": "The date of the expected payout has passed, but the related receipt was not found."
+}
+},
+"K039": {
+"title": "Income threshold for the current lifestyle",
+"action": {
+"label": "Align spending and goals"
+},
+"message": {
+"base_text": "Income in the cautious scenario is below the sum of the chosen obligations and savings."
+}
+},
+"K040": {
+"title": "Allocating a one-off income",
+"action": {
+"label": "See the available contribution"
+},
+"message": {
+"base_text": "After covering the nearest needs, part of the one-off receipt can be considered for the chosen goal."
+}
+},
+"K041": {
+"title": "Net monthly flow",
+"action": {
+"label": "See the sources of coverage"
+},
+"message": {
+"base_text": "Spending of the period exceeds income. The difference requires using savings or changing the plan."
+}
+},
+"K042": {
+"title": "Surplus after target contributions",
+"action": {
+"label": "Review contributions"
+},
+"message": {
+"base_text": "Spending and the chosen savings contributions together exceed the planned income."
+}
+},
+"K043": {
+"title": "Spending faster than planned",
+"action": {
+"label": "Find the reasons for the deviation"
+},
+"message": {
+"base_text": "Actual spending is ahead of the plan for today's date."
+}
+},
+"K044": {
+"title": "Forecast of variable spending by weekday",
+"action": {
+"label": "Check the remaining budget"
+},
+"message": {
+"base_text": "If the observed weekly rhythm continues, variable spending may exceed the limit."
+}
+},
+"K045": {
+"title": "Required spending cut",
+"action": {
+"label": "Pick changes"
+},
+"message": {
+"base_text": "To carry out this plan, spending or savings must change by the stated amount."
+}
+},
+"K046": {
+"title": "Limit of a feasible cut",
+"action": {
+"label": "Review goal dates"
+},
+"message": {
+"base_text": "Even all permitted cuts do not cover the deficit. Other plan parameters will have to change."
+}
+},
+"K047": {
+"title": "Carry-over of the unused limit",
+"action": {
+"label": "See the limit carry-over"
+},
+"message": {
+"base_text": "In the closed month part of the limit was left unused and may be carried over."
+}
+},
+"K048": {
+"title": "Unallocated budget",
+"action": {
+"label": "Align the budget"
+},
+"message": {
+"base_text": "The total budget and the allocation by items do not match. There is an unallocated sum or an excess."
+}
+},
+"K049": {
+"title": "Effect of one plan change",
+"action": {
+"label": "Compare plan versions"
+},
+"message": {
+"base_text": "This change will affect the balance at the end of the period. Compare the result before saving."
+}
+},
+"K050": {
+"title": "Cost of keeping the goal after overspending",
+"action": {
+"label": "Consider the adjustment"
+},
+"message": {
+"base_text": "The overspending can be offset by the stated daily adjustment within the permitted changes."
+}
+},
+"K051": {
+"title": "Share of necessary spending",
+"action": {
+"label": "See the required part"
+},
+"message": {
+"base_text": "Necessary spending takes more of income than the chosen benchmark."
+}
+},
+"K052": {
+"title": "Category growth adjusted for days",
+"action": {
+"label": "Look into the category growth"
+},
+"message": {
+"base_text": "In this category the daily pace of spending grew compared with a comparable period."
+}
+},
+"K053": {
+"title": "Category contribution to the change",
+"action": {
+"label": "See the category's operations"
+},
+"message": {
+"base_text": "This category made one of the largest contributions to the growth of spending."
+}
+},
+"K054": {
+"title": "Concentration at one merchant",
+"action": {
+"label": "Compare options"
+},
+"message": {
+"base_text": "A large part of the category's spending goes to one merchant. You can compare alternatives if a replacement suits you."
+}
+},
+"K055": {
+"title": "Price of one purchase",
+"action": {
+"label": "See purchases"
+},
+"message": {
+"base_text": "The average receipt grew. The cause may be either the price or the mix of purchases."
+}
+},
+"K056": {
+"title": "Growth split into frequency and receipt",
+"action": {
+"label": "Look into frequency and receipt"
+},
+"message": {
+"base_text": "The growth of spending is explained by a change in the number of purchases and the average receipt. Their contribution is shown separately."
+}
+},
+"K057": {
+"title": "Sustainable weekly limit",
+"action": {
+"label": "Review the limit"
+},
+"message": {
+"base_text": "The limit is regularly below the observed need of the category. Perhaps it should be made more realistic."
+}
+},
+"K058": {
+"title": "Potential of replacing specific purchases",
+"action": {
+"label": "Compare chosen replacements"
+},
+"message": {
+"base_text": "For the chosen comparable purchases an option with lower money costs was found."
+}
+},
+"K059": {
+"title": "Exceeding a zero limit",
+"action": {
+"label": "Clarify the category budget"
+},
+"message": {
+"base_text": "Spending appeared in a category with an explicitly zero limit. Clarify whether this is an exception or a new budget item."
+}
+},
+"K060": {
+"title": "Share of fees in spending",
+"action": {
+"label": "Look into fees"
+},
+"message": {
+"base_text": "Fees take a noticeable part of payments relative to your benchmark."
+}
+},
+"K061": {
+"title": "Frequency of cafe visits",
+"action": {
+"label": "Adjust the weekly plan"
+},
+"message": {
+"base_text": "The number of cafe visits is above the weekly goal you chose."
+}
+},
+"K062": {
+"title": "Savings from replacing delivery",
+"action": {
+"label": "Compare food options"
+},
+"message": {
+"base_text": "Replacing the chosen number of delivery orders may reduce spending under the conditions you stated."
+}
+},
+"K063": {
+"title": "Price of the convenience of a trip",
+"action": {
+"label": "Compare the trip"
+},
+"message": {
+"base_text": "For the chosen trip there is a money difference between a taxi and a confirmed suitable alternative."
+}
+},
+"K064": {
+"title": "Weekend load",
+"action": {
+"label": "Set up weekends"
+},
+"message": {
+"base_text": "Non-essential spending on weekends is noticeably higher than on weekdays. A separate limit may make the plan clearer."
+}
+},
+"K065": {
+"title": "Spike after payday",
+"action": {
+"label": "Allocate the payout"
+},
+"message": {
+"base_text": "After payday non-essential spending rises noticeably. Allocating money in advance may help keep the plan."
+}
+},
+"K066": {
+"title": "Share of night purchases",
+"action": {
+"label": "Set up the reminder"
+},
+"message": {
+"base_text": "The share of purchases in the chosen night window is above your benchmark. You can turn on an optional reminder to pause."
+}
+},
+"K067": {
+"title": "Monthly effect of small spending",
+"action": {
+"label": "See small purchases"
+},
+"message": {
+"base_text": "Small non-essential purchases together exceeded the budget you set."
+}
+},
+"K068": {
+"title": "Weekly limit sustainability",
+"action": {
+"label": "Check how realistic the limit is"
+},
+"message": {
+"base_text": "The weekly limit is rarely kept. Perhaps it does not match real needs."
+}
+},
+"K069": {
+"title": "Savings after the chosen change",
+"action": {
+"label": "See the comparison"
+},
+"message": {
+"base_text": "After the chosen change, spending in comparable periods fell. This is an observation, not proof of a single cause."
+}
+},
+"K070": {
+"title": "Cost of a purchase in work hours",
+"action": {
+"label": "See the cost of time"
+},
+"message": {
+"base_text": "The cost of the chosen purchase equals the stated number of work hours given your inputs."
+}
+},
+"K071": {
+"title": "Monthly equivalent of subscriptions",
+"action": {
+"label": "See subscriptions"
+},
+"message": {
+"base_text": "The monthly equivalent of subscriptions exceeds the chosen budget."
+}
+},
+"K072": {
+"title": "Regularity of a merchant's charges",
+"action": {
+"label": "Confirm the subscription"
+},
+"message": {
+"base_text": "This merchant's charges look like a regular subscription. Their purpose needs to be confirmed."
+}
+},
+"K073": {
+"title": "Subscription price growth",
+"action": {
+"label": "Check the plan"
+},
+"message": {
+"base_text": "The cost of the subscription in its original currency grew compared with previous cycles."
+}
+},
+"K074": {
+"title": "Duplicate service features",
+"action": {
+"label": "Compare the services you need"
+},
+"message": {
+"base_text": "You marked services with duplicate features. Their cost can be reviewed."
+}
+},
+"K075": {
+"title": "Cost of actual use",
+"action": {
+"label": "Check the plan you need"
+},
+"message": {
+"base_text": "The cost of one use of the subscription is above your own estimate of its value."
+}
+},
+"K076": {
+"title": "Unused subscription",
+"action": {
+"label": "Check the renewal"
+},
+"message": {
+"base_text": "By your data, the subscription was not used during the paid period."
+}
+},
+"K077": {
+"title": "Benefit of the annual plan",
+"action": {
+"label": "Compare ways to pay"
+},
+"message": {
+"base_text": "The annual plan is cheaper for the chosen period of use, but requires prepayment and enough liquidity."
+}
+},
+"K078": {
+"title": "Break-even point of the annual plan",
+"action": {
+"label": "Compare the period of use"
+},
+"message": {
+"base_text": "With the expected period of use, monthly payment may cost less than the annual one."
+}
+},
+"K079": {
+"title": "Payments after the cancellation date",
+"action": {
+"label": "Check the charges"
+},
+"message": {
+"base_text": "Charges appeared after the confirmed cancellation date. Their basis should be checked."
+}
+},
+"K080": {
+"title": "Need for the renewal",
+"action": {
+"label": "Check the renewal budget"
+},
+"message": {
+"base_text": "The allocated funds are not enough for the nearest renewal."
+}
+},
+"K081": {
+"title": "Planned debt load",
+"action": {
+"label": "Check the debt budget"
+},
+"message": {
+"base_text": "The share of confirmed income going to loan payments is above the chosen benchmark."
+}
+},
+"K082": {
+"title": "Loan payments not allocated",
+"action": {
+"label": "Allocate by loans"
+},
+"message": {
+"base_text": "Part of the payments to lenders is not linked to specific contracts."
+}
+},
+"K083": {
+"title": "Loan schedule and actual mismatch",
+"action": {
+"label": "Check the loan schedule"
+},
+"message": {
+"base_text": "Actual loan payments differ from the schedule. The cause may be separate contracts or early repayment."
+}
+},
+"K084": {
+"title": "Annuity payment",
+"action": {
+"label": "See the payment calculation"
+},
+"message": {
+"base_text": "An annuity payment was calculated for the chosen terms. Fees and contract specifics are checked separately."
+}
+},
+"K085": {
+"title": "Cost of a loan beyond the principal",
+"action": {
+"label": "Compare the full cost"
+},
+"message": {
+"base_text": "The full cost of a loan includes not only interest, but also the payments and fees the contract provides."
+}
+},
+"K086": {
+"title": "Negative amortization risk",
+"action": {
+"label": "Check the accruals"
+},
+"message": {
+"base_text": "With such a payment the principal does not decrease, or decreases too little for the chosen schedule."
+}
+},
+"K087": {
+"title": "Benefit of early repayment",
+"action": {
+"label": "Compare repayment"
+},
+"message": {
+"base_text": "In the chosen scenario an early payment reduces future costs without breaking the planned reserve."
+}
+},
+"K088": {
+"title": "Choosing a debt for an extra payment",
+"action": {
+"label": "Compare payment options"
+},
+"message": {
+"base_text": "For an extra payment this option gives the largest calculated saving among the compared debts."
+}
+},
+"K089": {
+"title": "Overdue unpaid payment",
+"action": {
+"label": "Check the status with the lender"
+},
+"message": {
+"base_text": "By the schedule and the full history, part of the required payment remains unpaid after its date."
+}
+},
+"K090": {
+"title": "Safety of a new instalment plan",
+"action": {
+"label": "See the consequences of the instalment"
+},
+"message": {
+"base_text": "The new instalment plan creates a negative balance on one of the days of the current plan."
+}
+},
+"K091": {
+"title": "Reserve in months",
+"action": {
+"label": "See the reserve"
+},
+"message": {
+"base_text": "The available reserve covers fewer months of necessary spending than you chose."
+}
+},
+"K092": {
+"title": "Target reserve amount",
+"action": {
+"label": "Set up reserve top-ups"
+},
+"message": {
+"base_text": "Funds are still short of the chosen emergency reserve amount."
+}
+},
+"K093": {
+"title": "Time to build the reserve",
+"action": {
+"label": "Compare date and contribution"
+},
+"message": {
+"base_text": "With the current available contribution the reserve will be built later than the chosen date."
+}
+},
+"K094": {
+"title": "Buffer from past unexpected spending",
+"action": {
+"label": "Check the buffer"
+},
+"message": {
+"base_text": "Past unexpected spending shows a need for a larger buffer than the one set now."
+}
+},
+"K095": {
+"title": "Frequency of financial surprises",
+"action": {
+"label": "Look into repeating events"
+},
+"message": {
+"base_text": "Unexpected spending happens often. Part of it may be worth setting aside in a separate fund."
+}
+},
+"K096": {
+"title": "Severity of an unexpected expense",
+"action": {
+"label": "Make a recovery plan"
+},
+"message": {
+"base_text": "This unexpected expense exceeds the usual free monthly balance."
+}
+},
+"K097": {
+"title": "Reserve recovery time",
+"action": {
+"label": "See the recovery"
+},
+"message": {
+"base_text": "After the reserve is used, it can be restored on a chosen schedule."
+}
+},
+"K098": {
+"title": "Reserve with income delays",
+"action": {
+"label": "Check the reserve for a delay"
+},
+"message": {
+"base_text": "The reserve may not be enough for necessary spending given the observed income delay."
+}
+},
+"K099": {
+"title": "Reserve availability for urgent spending",
+"action": {
+"label": "Check reserve availability"
+},
+"message": {
+"base_text": "Part of the reserve will not be available by the date of the urgent expense."
+}
+},
+"K100": {
+"title": "Reserve concentration by access",
+"action": {
+"label": "Check access to the money"
+},
+"message": {
+"base_text": "Most of the reserve is available through one channel. It is useful to check a backup way to access it."
+}
+},
+"K101": {
+"title": "Missing goal amount",
+"action": {
+"label": "See the goal balance"
+},
+"message": {
+"base_text": "The stated amount remains to the goal, taking confirmed savings into account."
+}
+},
+"K102": {
+"title": "Contribution for the goal date",
+"action": {
+"label": "Compare contribution and date"
+},
+"message": {
+"base_text": "The current contribution is below the sum needed by the chosen goal date."
+}
+},
+"K103": {
+"title": "Realistic date without returns",
+"action": {
+"label": "Review the goal date"
+},
+"message": {
+"base_text": "With the current contribution the goal is reached later than the desired date."
+}
+},
+"K104": {
+"title": "Combined load of goals",
+"action": {
+"label": "Choose goal priorities"
+},
+"message": {
+"base_text": "All the desired goal dates together need more savings than the available budget allows."
+}
+},
+"K105": {
+"title": "Recorded savings not fully backed",
+"action": {
+"label": "Link savings"
+},
+"message": {
+"base_text": "Part of the recorded savings is not yet linked to confirmed account balances."
+}
+},
+"K106": {
+"title": "Regular saving scenario with returns",
+"action": {
+"label": "Compare goal scenarios"
+},
+"message": {
+"base_text": "This scenario shows saving at the given return. A version without returns is available next to it."
+}
+},
+"K107": {
+"title": "Goal cost with price changes",
+"action": {
+"label": "Update the goal cost"
+},
+"message": {
+"base_text": "In the chosen price growth scenario the future cost of the goal rises."
+}
+},
+"K108": {
+"title": "Speeding up a goal with an extra contribution",
+"action": {
+"label": "Compare the extra contribution"
+},
+"message": {
+"base_text": "An extra free contribution may bring the date of reaching this goal closer."
+}
+},
+"K109": {
+"title": "Allocating a limited surplus",
+"action": {
+"label": "Allocate contributions"
+},
+"message": {
+"base_text": "The available surplus is not enough for all stated goals. You can split it by the priorities you choose."
+}
+},
+"K110": {
+"title": "Falling behind the goal trajectory",
+"action": {
+"label": "Update the goal schedule"
+},
+"message": {
+"base_text": "Confirmed savings lag behind the previously saved goal schedule."
+}
+},
+"K111": {
+"title": "Fund for a known future expense",
+"action": {
+"label": "Set up an event fund"
+},
+"message": {
+"base_text": "A known future expense needs a regular contribution above the current one."
+}
+},
+"K112": {
+"title": "Unfunded gifts",
+"action": {
+"label": "Prepare a gift budget"
+},
+"message": {
+"base_text": "Planned gifts are not yet fully backed by the money set aside."
+}
+},
+"K113": {
+"title": "Full cost of a trip",
+"action": {
+"label": "Refine the trip plan"
+},
+"message": {
+"base_text": "The full cost of the trip exceeds its budget after accompanying expenses are counted."
+}
+},
+"K114": {
+"title": "Monthly average of yearly expenses",
+"action": {
+"label": "Create yearly funds"
+},
+"message": {
+"base_text": "Known yearly expenses can be spread across months so they do not appear unexpectedly."
+}
+},
+"K115": {
+"title": "Seasonal markup of spending",
+"action": {
+"label": "Check the seasonal budget"
+},
+"message": {
+"base_text": "In this season the category usually needs more money. This is worth counting in the corresponding month."
+}
+},
+"K116": {
+"title": "Need of several close events",
+"action": {
+"label": "Compare event dates"
+},
+"message": {
+"base_text": "Several close events need more funds than are available for them now."
+}
+},
+"K117": {
+"title": "Maintenance budget by mileage",
+"action": {
+"label": "Set up a maintenance fund"
+},
+"message": {
+"base_text": "Using the car creates a future need for maintenance."
+}
+},
+"K118": {
+"title": "Gap between estimate and bill",
+"action": {
+"label": "Update the event amount"
+},
+"message": {
+"base_text": "The confirmed price of the event rose relative to the plan."
+}
+},
+"K119": {
+"title": "Already paid part of an event",
+"action": {
+"label": "Check the event payment"
+},
+"message": {
+"base_text": "Part of the event amount is already paid. Only the unpaid part should remain in the future plan."
+}
+},
+"K120": {
+"title": "Cost of cancelling a planned event",
+"action": {
+"label": "See the cancellation terms"
+},
+"message": {
+"base_text": "The money effect of cancelling depends on refunds, penalties and remaining payments."
+}
+},
+"K121": {
+"title": "Probability of a cash gap in the model",
+"action": {
+"label": "See gap scenarios"
+},
+"message": {
+"base_text": "The model shows a raised risk of a negative balance within the chosen horizon. This is an estimate with assumptions."
+}
+},
+"K122": {
+"title": "Expected depth of the deficit",
+"action": {
+"label": "Check the buffer size"
+},
+"message": {
+"base_text": "Simulations show a shortage of money. The size of the expected deficit helps estimate the need for a reserve."
+}
+},
+"K123": {
+"title": "Unfavorable ending balance",
+"action": {
+"label": "See the unfavorable scenario"
+},
+"message": {
+"base_text": "In the unfavorable part of scenarios the balance at the end of the month becomes negative."
+}
+},
+"K124": {
+"title": "Effect of an income delay",
+"action": {
+"label": "Check the plan with a delay"
+},
+"message": {
+"base_text": "If the chosen payout is delayed, the current calendar creates a shortage of money."
+}
+},
+"K125": {
+"title": "Effect of an income drop",
+"action": {
+"label": "Compare the income scenario"
+},
+"message": {
+"base_text": "With the given drop in income, the ending balance falls below the chosen minimum."
+}
+},
+"K126": {
+"title": "Effect of necessities getting pricier",
+"action": {
+"label": "Review the stress budget"
+},
+"message": {
+"base_text": "With the chosen rise in the price of necessary spending the free balance is not enough."
+}
+},
+"K127": {
+"title": "Sensitivity to one item",
+"action": {
+"label": "Compare plan changes"
+},
+"message": {
+"base_text": "A change in this item affects the minimum balance more strongly in this scenario."
+}
+},
+"K128": {
+"title": "Spending forecast error",
+"action": {
+"label": "Open the manual plan"
+},
+"message": {
+"base_text": "The forecast differed noticeably from the facts on test periods. For the current decision it is better to check the manual plan."
+}
+},
+"K129": {
+"title": "Systematic underestimation of spending",
+"action": {
+"label": "Check the reserve in the plan"
+},
+"message": {
+"base_text": "On test periods the model systematically underestimated spending."
+}
+},
+"K130": {
+"title": "Calibration of the forecast interval",
+"action": {
+"label": "See the limits of the forecast"
+},
+"message": {
+"base_text": "Actual results fall outside the forecast range too often. The accuracy of the estimate is limited for now."
+}
+},
+"K131": {
+"title": "Unusual purchase size",
+"action": {
+"label": "Check the operation"
+},
+"message": {
+"base_text": "This purchase is noticeably larger than usual comparable operations. It may be fine, but the purpose is worth checking."
+}
+},
+"K132": {
+"title": "Outlier with zero spread",
+"action": {
+"label": "Check the payment change"
+},
+"message": {
+"base_text": "A previously fixed payment changed. Check the tariff and the basis for the amount."
+}
+},
+"K133": {
+"title": "Repeated charges in a short window",
+"action": {
+"label": "Check purchases"
+},
+"message": {
+"base_text": "Similar charges appeared within a short time. They may be different purchases, so check the receipts first."
+}
+},
+"K134": {
+"title": "Spike in the number of purchases",
+"action": {
+"label": "See the week's operations"
+},
+"message": {
+"base_text": "The number of purchases in a week rose noticeably relative to comparable history."
+}
+},
+"K135": {
+"title": "Unusual new payee",
+"action": {
+"label": "Clarify the purpose"
+},
+"message": {
+"base_text": "A large payment to a payee new in your history is worth checking for its purpose."
+}
+},
+"K136": {
+"title": "Transfer amount mismatch",
+"action": {
+"label": "Check the transfer"
+},
+"message": {
+"base_text": "The sides of a confirmed transfer do not match after the known rate and fee are counted."
+}
+},
+"K137": {
+"title": "Expected refund mismatch",
+"action": {
+"label": "Check the refund"
+},
+"message": {
+"base_text": "The confirmed refund was not received in full, although the expected date has passed."
+}
+},
+"K138": {
+"title": "Unusual fee",
+"action": {
+"label": "Check the tariff"
+},
+"message": {
+"base_text": "The actual fee differs from the calculation by the known tariff."
+}
+},
+"K139": {
+"title": "Gap in the sequence of statements",
+"action": {
+"label": "Complete the history"
+},
+"message": {
+"base_text": "The ranges of statements have gaps. Spending cannot be estimated reliably from them."
+}
+},
+"K140": {
+"title": "Inconsistent currency correction",
+"action": {
+"label": "Check the adjustment"
+},
+"message": {
+"base_text": "The chain of the currency adjustment does not match the independently reconciled total."
+}
+},
+"K141": {
+"title": "Share of foreign-currency assets",
+"action": {
+"label": "See the currency structure"
+},
+"message": {
+"base_text": "The share of foreign-currency assets is above the benchmark you chose."
+}
+},
+"K142": {
+"title": "Mismatch between payment currency and money",
+"action": {
+"label": "Check the payment currency"
+},
+"message": {
+"base_text": "There are not enough funds available by the due date for obligations in this currency."
+}
+},
+"K143": {
+"title": "Cost of the exchange spread",
+"action": {
+"label": "See the real conversion"
+},
+"message": {
+"base_text": "The reference value of the currency differs from the sum you can get at the available quote."
+}
+},
+"K144": {
+"title": "Effective rate of an operation",
+"action": {
+"label": "Look into the cost of exchange"
+},
+"message": {
+"base_text": "The actual exchange rate including the fee is worse than a comparable available quote."
+}
+},
+"K145": {
+"title": "Effect of currency stress on capital",
+"action": {
+"label": "Check the currency scenario"
+},
+"message": {
+"base_text": "With the chosen change in the rate, the value of assets and debts changes more than you accept."
+}
+},
+"K146": {
+"title": "Growth of foreign-currency subscriptions in the base currency",
+"action": {
+"label": "Update the subscription budget"
+},
+"message": {
+"base_text": "With the chosen change in the rate, foreign-currency subscriptions will need more tenge."
+}
+},
+"K147": {
+"title": "Purchasing power of a goal in foreign currency",
+"action": {
+"label": "Check the currency goal"
+},
+"message": {
+"base_text": "For a goal expressed in a foreign currency, funds in the goal's own currency are short."
+}
+},
+"K148": {
+"title": "Age of a currency quote",
+"action": {
+"label": "Update the rate"
+},
+"message": {
+"base_text": "The quote is out of date for this calculation. The currency estimate needs updating."
+}
+},
+"K149": {
+"title": "Separating revaluation from income",
+"action": {
+"label": "See the revaluation"
+},
+"message": {
+"base_text": "Part of the change in capital value is due to the exchange rate, not new receipts."
+}
+},
+"K150": {
+"title": "Real return with scenario inflation",
+"action": {
+"label": "Compare purchasing power"
+},
+"message": {
+"base_text": "In the chosen scenario price growth exceeds the net nominal return."
+}
+},
+"K151": {
+"title": "Interest estimate without capitalization",
+"action": {
+"label": "See the interest dates"
+},
+"message": {
+"base_text": "Deposit interest is estimated by the given terms. The accrued sum becomes available only by the payout rules."
+}
+},
+"K152": {
+"title": "Income with contractual capitalization",
+"action": {
+"label": "See capitalization"
+},
+"message": {
+"base_text": "Capitalization changes the result at the given rate and term. The calculation depends on the contract terms."
+}
+},
+"K153": {
+"title": "Cost of early withdrawal",
+"action": {
+"label": "Check the withdrawal terms"
+},
+"message": {
+"base_text": "Early withdrawal may lead to the stated contractual losses."
+}
+},
+"K154": {
+"title": "Amount available after a partial withdrawal",
+"action": {
+"label": "Check the withdrawal limit"
+},
+"message": {
+"base_text": "The needed sum exceeds the available withdrawal after contractual and personal limits."
+}
+},
+"K155": {
+"title": "Gap between the goal date and deposit opening",
+"action": {
+"label": "Align the goal date"
+},
+"message": {
+"base_text": "The money on the deposit will become available later than the goal's payment date."
+}
+},
+"K156": {
+"title": "Share of blocked capital",
+"action": {
+"label": "See liquidity"
+},
+"message": {
+"base_text": "A large part of capital is blocked. Current payments must be covered with available funds."
+}
+},
+"K157": {
+"title": "Availability ladder",
+"action": {
+"label": "Compare opening dates"
+},
+"message": {
+"base_text": "By the chosen date there are fewer available savings than planned needs."
+}
+},
+"K158": {
+"title": "Lost income on excess balance",
+"action": {
+"label": "Compare storage terms"
+},
+"message": {
+"base_text": "In the chosen scenario the free balance could earn other income, but the access terms and risks differ."
+}
+},
+"K159": {
+"title": "Deviation of actual interest",
+"action": {
+"label": "Check the accrual"
+},
+"message": {
+"base_text": "The interest received differs from the calculation by the known contract terms."
+}
+},
+"K160": {
+"title": "Plan update after opening a deposit",
+"action": {
+"label": "Update the allocation"
+},
+"message": {
+"base_text": "The availability of the deposit is confirmed. The free sum can be recalculated while keeping the assignments of this money."
+}
+},
+"K161": {
+"title": "Business money available to the owner",
+"action": {
+"label": "See the sum available to the owner"
+},
+"message": {
+"base_text": "Not the whole sum on the business account is available for personal spending: the obligations of the business must be counted."
+}
+},
+"K162": {
+"title": "Mixing personal and business spending",
+"action": {
+"label": "Mark the purpose of spending"
+},
+"message": {
+"base_text": "Personal spending is mixed with the spending of the business. Because of this the cash result of the sole proprietorship may be unclear."
+}
+},
+"K163": {
+"title": "Business profit by the cash method",
+"action": {
+"label": "See the cash result"
+},
+"message": {
+"base_text": "Revenue is not the same as the owner's free money. Business expenses are still covered from it."
+}
+},
+"K164": {
+"title": "Need for a tax fund",
+"action": {
+"label": "Prepare a tax fund"
+},
+"message": {
+"base_text": "The funds set aside are not yet enough for a confirmed tax payment."
+}
+},
+"K165": {
+"title": "Dependence of the personal budget on the business",
+"action": {
+"label": "Check the personal scenario"
+},
+"message": {
+"base_text": "The personal budget depends noticeably on the money available from the business. It is useful to check a scenario of its decrease."
+}
+},
+"K166": {
+"title": "Clients paying late",
+"action": {
+"label": "Clarify the dates of receipts"
+},
+"message": {
+"base_text": "Clients often pay later than the agreed date. The plan of receipts should be checked with delays in mind."
+}
+},
+"K167": {
+"title": "Overdue receivables",
+"action": {
+"label": "See expected payments"
+},
+"message": {
+"base_text": "There are unpaid sums past their date on issued invoices."
+}
+},
+"K168": {
+"title": "Revenue dependence on one client",
+"action": {
+"label": "Check the client scenario"
+},
+"message": {
+"base_text": "A large share of revenue comes from one client. Their delay may affect the available money."
+}
+},
+"K169": {
+"title": "Coverage of the personal plan by withdrawals",
+"action": {
+"label": "Align personal receipts"
+},
+"message": {
+"base_text": "The plan of personal withdrawals is above the cautious estimate of the business's free funds."
+}
+},
+"K170": {
+"title": "Double counting income in the combined perimeter",
+"action": {
+"label": "Check the income perimeter"
+},
+"message": {
+"base_text": "In combined accounting, revenue and the following transfer to the owner are counted as income twice."
+}
+},
+"K171": {
+"title": "Full cost of owning a purchase",
+"action": {
+"label": "Compare the full cost"
+},
+"message": {
+"base_text": "The cost of ownership includes additional expenses and possible resale value."
+}
+},
+"K172": {
+"title": "Monthly cost of a car",
+"action": {
+"label": "Check the car budget"
+},
+"message": {
+"base_text": "The monthly cost of owning a car is above the available transport budget."
+}
+},
+"K173": {
+"title": "Break-even of buying versus renting",
+"action": {
+"label": "Compare renting and buying"
+},
+"message": {
+"base_text": "With the chosen frequency of use, renting may be cheaper than owning."
+}
+},
+"K174": {
+"title": "Money price of education",
+"action": {
+"label": "Clarify the education budget"
+},
+"message": {
+"base_text": "The education goal does not cover all related expenses in the chosen scenario."
+}
+},
+"K175": {
+"title": "Payback period of education in a scenario",
+"action": {
+"label": "Compare education scenarios"
+},
+"message": {
+"base_text": "The money payback period of education depends on the assumption about future income growth."
+}
+},
+"K176": {
+"title": "Affordable price of a one-off purchase",
+"action": {
+"label": "Compare sum and date"
+},
+"message": {
+"base_text": "The desired purchase exceeds the sum available without a gap in the chosen horizon."
+}
+},
+"K177": {
+"title": "Price of postponing a purchase",
+"action": {
+"label": "Compare postponement options"
+},
+"message": {
+"base_text": "Postponing a purchase changes its expected cost and current liquidity. Both effects are worth comparing."
+}
+},
+"K178": {
+"title": "Moving budget",
+"action": {
+"label": "Prepare a moving budget"
+},
+"message": {
+"base_text": "A move needs both final expenses and temporarily tied-up refundable sums."
+}
+},
+"K179": {
+"title": "Rising joint obligations",
+"action": {
+"label": "Review shares and items"
+},
+"message": {
+"base_text": "New agreements on shared spending exceed the free part of the personal budget."
+}
+},
+"K180": {
+"title": "Cost of a decision in goal dates",
+"action": {
+"label": "See the effect on the goal"
+},
+"message": {
+"base_text": "A new regular expense shifts the date of the chosen goal at the current income."
+}
+},
+"K181": {
+"title": "Not enough until payday",
+"action": {
+"label": "Open the plan"
+}
+},
+"K182": {
+"title": "Not enough until the next payout",
+"action": {
+"label": "Open the plan"
+}
+},
+"K183": {
+"title": "Payments colliding on one day",
+"action": {
+"label": "Prepare the account for charges"
+},
+"message": {
+"base_text": "Several charges on one day exceed the funds available before they are made."
+}
+},
+"K184": {
+"title": "Funding an obligation in parts",
+"action": {
+"label": "Set up a payment fund"
+},
+"message": {
+"base_text": "A large payment can be spread in advance across the remaining income payouts."
+}
+},
+"K185": {
+"title": "Weekend risk",
+"action": {
+"label": "Clarify the execution date"
+},
+"message": {
+"base_text": "The date of the event falls on a day without processing, and the rule for moving it is not confirmed."
+}
+},
+"K186": {
+"title": "Sum of overdue planned items",
+"action": {
+"label": "Check past events"
+},
+"message": {
+"base_text": "Some past planned events are still marked as unpaid. Their status is worth clarifying."
+}
+},
+"K187": {
+"title": "Deviation of a regular payment's date",
+"action": {
+"label": "Clarify the calendar"
+},
+"message": {
+"base_text": "The actual date of a regular payment steadily differs from the template date."
+}
+},
+"K188": {
+"title": "Needed sum at the end of the month",
+"action": {
+"label": "Keep a starting reserve"
+},
+"message": {
+"base_text": "Part of the end-of-month balance will be needed before the first reliable income of the next month."
+}
+},
+"K189": {
+"title": "Deficit when payday dates change",
+"action": {
+"label": "Prepare a transition reserve"
+},
+"message": {
+"base_text": "A change of payday dates creates a longer gap without receipts."
+}
+},
+"K190": {
+"title": "Realistic reminder date",
+"action": {
+"label": "Open the nearest payment"
+},
+"message": {
+"base_text": "It is time to prepare for a payment, taking the processing time into account."
+}
+},
+"K191": {
+"title": "Frequent withdrawals for everyday spending",
+"action": {
+"label": "Check the weekly allocation"
+},
+"message": {
+"base_text": "Frequent top-ups of the current account from savings may mean that the everyday budget is allocated inconveniently. This alone does not prove overspending."
+}
+},
+"K192": {
+"title": "Incomplete income with transfers from a sole proprietorship",
+"action": {
+"label": "Check the income source"
+},
+"message": {
+"base_text": "Income in a personal statement may look understated because of transfers from the business. Check the original receipts first, without recording your own transfers as new income."
+}
+},
+"K193": {
+"title": "Goals compete with the nearest payments",
+"action": {
+"label": "Choose the funding order"
+},
+"message": {
+"base_text": "Funding all goals at once now conflicts with the nearest payments. You can cover obligations first, then choose the order of goals."
+}
+},
+"K194": {
+"title": "Gifts use the carry-over balance",
+"action": {
+"label": "Align the holiday budget"
+},
+"message": {
+"base_text": "Gifts and the first payments of the next month claim the same balance. It is useful to set a separate gift budget in advance."
+}
+},
+"K195": {
+"title": "Foreign-currency subscriptions and a tenge shortage",
+"action": {
+"label": "Check upcoming renewals"
+},
+"message": {
+"base_text": "Foreign-currency subscriptions may need more tenge than was set aside for renewal. Check the charge rate and the budget of specific services."
+}
+},
+"K196": {
+"title": "Refunds hide a shortage of earnings",
+"action": {
+"label": "Check the regular payout"
+},
+"message": {
+"base_text": "Refunds arrived on the account, but the expected regular income is not yet confirmed. Refunds do not replace a future salary in the plan."
+}
+},
+"K197": {
+"title": "A loan change requires recalculating the month",
+"action": {
+"label": "Check the loan template"
+},
+"message": {
+"base_text": "The current loan template may not reflect the actual schedule. Before changing the budget, clarify the contracts and the purpose of extra payments."
+}
+},
+"K198": {
+"title": "An everyday item counted twice",
+"action": {
+"label": "Check the overlap of items"
+},
+"message": {
+"base_text": "One item reduces free money twice: as an everyday budget and as a separate payment. A consistent way of counting must be chosen."
+}
+},
+"K199": {
+"title": "Unclear categories get in the way of habit advice",
+"action": {
+"label": "Sort the important categories"
+},
+"message": {
+"base_text": "First clarify the categories of large operations. Otherwise advice to cut cafes, shopping or transport may rest on wrong labelling."
+}
+},
+"K200": {
+"title": "Capital exists but is not available by the date",
+"action": {
+"label": "Compare access and payment dates"
+},
+"message": {
+"base_text": "The total assets are enough, but the money may be blocked or available later than the payment. The access dates need to be aligned."
+}
+},
+"K202": {
+"title": "Unused balance of the month → to a goal or reserve",
+"message": {
+"base_text": "By the month's plan there is a free sum left. You can direct it where it is short: to a goal or the reserve."
+},
+"action": {
+"label": "See goals"
+}
+},
+"K203": {
+"title": "Set aside tax from a receipt",
+"message": {
+"base_text": "Income arrived this month, and by your rule a sum should be set aside from it. You set the rate: the app does not approve it."
+},
+"action": {
+"label": "See the item"
+}
+},
+"K204": {
+"title": "Check the month's income before calculating the debt load",
+"message": {
+"base_text": "We are not calculating the share of income going to loans now: the month's income in the statements looks incomplete."
+},
+"action": {
+"label": "Check income"
+}
+},
+"K205": {
+"title": "Time to top up the savings deposit",
+"message": {
+"base_text": "It is time to top up the savings deposit."
+},
+"action": {
+"label": "Open payments"
+}
+},
+"K210": {
+"title": "A step to the goal",
+"message": {
+"base_text": "One more step towards your goal."
+},
+"action": {
+"label": "Open goals"
+}
+},
+"K220": {
+"title": "Rate and inflation",
+"message": {
+"base_text": "What the rate and inflation mean for your money."
+},
+"action": {
+"label": "Open accounts"
+}
+},
+"K221": {
+"title": "Exchange rate and payments in currency",
+"message": {
+"base_text": "The exchange rate changed the amount of your payments."
+},
+"action": {
+"label": "Open payments"
+}
+},
+"K222": {
+"title": "Inflation and income without indexation",
+"message": {
+"base_text": "What inflation means for your income."
+},
+"action": {
+"label": "Open the indexation setting"
+}
+},
+"K211": {
+"title": "Money on the account is not linked to a payment",
+"message": {
+"base_text": "This account is not linked to a payment: if money is set aside on it, say so."
+},
+"action": {
+"label": "Set in the payment"
+}
+},
+"K223": {
+"title": "Deposit and inflation",
+"message": {
+"base_text": "Deposit and inflation."
+},
+"action": {
+"label": "Open the account"
+}
+},
+"K224": {
+"title": "Loan rate and the base rate",
+"message": {
+"base_text": "Loan rate and the base rate."
+},
+"action": {
+"label": "Open loans"
+}
+},
+"K225": {
+"title": "A step to the dream",
+"message": {
+"base_text": "One more step towards your dream."
+},
+"action": {
+"label": "Open dreams"
+}
+}
+}
+}

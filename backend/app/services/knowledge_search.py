@@ -10,6 +10,7 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 
+from app.core import lang
 from app.explain.registry import DEFS
 from app.insights import kb
 
@@ -36,7 +37,7 @@ def words(text: str) -> list[str]:
 def corpus() -> list[Doc]:
     docs = [Doc(f"explain:{d.id}", "Откуда это число", d.title,
                 " ".join((d.summary, d.formula, "Данные: " + ", ".join(d.sources), *d.how))) for d in DEFS]
-    for e in kb.load().entries:
+    for e in kb.load(lang.current()).entries:
         message = (e.get("message") or {}).get("base_text", "")
         docs.append(Doc(f"kb:{e['id']}", "База знаний", e["title"],
                         " ".join(x for x in (e.get("topic"), e.get("interpretation_goal"), message) if x)))

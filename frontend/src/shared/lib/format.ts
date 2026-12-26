@@ -1,3 +1,6 @@
+import { ru } from "@/shared/i18n/ru";
+import { localeOf } from "@/shared/i18n/lang";
+
 export type Currency = "KZT" | "USD" | "EUR" | "RUB";
 
 const SYMBOL: Record<Currency, string> = { KZT: "₸", USD: "$", EUR: "€", RUB: "₽" };
@@ -28,8 +31,9 @@ export function formatMoney(
 export function formatMoneyShort(amount: number): string {
   const abs = Math.abs(amount);
   const sign = amount < 0 ? "−" : "";
-  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(2).replace(".", ",")} млн ₸`;
-  if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)} тыс ₸`;
+  if (abs >= 1_000_000)
+    return `${sign}${(abs / 1_000_000).toFixed(2).replace(".", ",")} ${units().million} ₸`;
+  if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)} ${units().thousand} ₸`;
   return `${sign}${Math.round(abs)} ₸`;
 }
 
@@ -38,62 +42,23 @@ export function formatPercent(v: number, digits = 0, signed = false): string {
   return (signed && v > 0 ? "+" : "") + s + "%";
 }
 
-const MONTHS_GEN = [
-  "января",
-  "февраля",
-  "марта",
-  "апреля",
-  "мая",
-  "июня",
-  "июля",
-  "августа",
-  "сентября",
-  "октября",
-  "ноября",
-  "декабря",
-];
-const MONTHS_NOM = [
-  "январь",
-  "февраль",
-  "март",
-  "апрель",
-  "май",
-  "июнь",
-  "июль",
-  "август",
-  "сентябрь",
-  "октябрь",
-  "ноябрь",
-  "декабрь",
-];
-const MONTHS_SHORT = [
-  "янв",
-  "фев",
-  "мар",
-  "апр",
-  "май",
-  "июн",
-  "июл",
-  "авг",
-  "сен",
-  "окт",
-  "ноя",
-  "дек",
-];
+const units = () => ru.units;
 
 /** "2026-10-31" -> "31 октября" */
 export function formatDate(iso: string, withYear = false): string {
   const d = new Date(iso + (iso.length === 10 ? "T00:00:00" : ""));
-  return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${withYear ? " " + d.getFullYear() : ""}`;
+  return `${d.getDate()} ${units().monthsGen[d.getMonth()]}${withYear ? " " + d.getFullYear() : ""}`;
 }
 export function formatDayShort(iso: string): string {
   const d = new Date(iso + "T00:00:00");
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+  return `${d.getDate()} ${units().monthsShort[d.getMonth()]}`;
 }
 /** "2026-10" -> "октябрь 2026" */
 export function formatMonth(ym: string, short = false): string {
   const [y, m] = ym.split("-").map(Number);
-  return short ? `${MONTHS_SHORT[m - 1]} ${String(y).slice(2)}` : `${MONTHS_NOM[m - 1]} ${y}`;
+  return short
+    ? `${units().monthsShort[m - 1]} ${String(y).slice(2)}`
+    : `${units().monthsNom[m - 1]} ${y}`;
 }
 /** A moment from the server: date and time in the reader's zone. */
-export const formatDateTime = (iso: string) => new Date(iso).toLocaleString("ru-RU");
+export const formatDateTime = (iso: string) => new Date(iso).toLocaleString(localeOf());

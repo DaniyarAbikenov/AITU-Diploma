@@ -1,3 +1,4 @@
+import { getLang, rememberLang } from "@/shared/i18n/lang";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
@@ -51,6 +52,10 @@ export function GeneralSection({ me, notify }: { me: User; notify: (m: string) =
       qc.invalidateQueries({ queryKey: ["moneyPlan"] });
       updateSession({ user: { name: u.name, city: u.city } });
       notify(t.saved);
+      if (u.language && u.language !== getLang()) {
+        rememberLang(u.language); // the texts of the screen change with a reload
+        window.location.reload();
+      }
     },
   });
   return (

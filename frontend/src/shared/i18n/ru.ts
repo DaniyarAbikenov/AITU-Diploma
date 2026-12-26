@@ -1,10 +1,85 @@
 /**
- * UI strings of Financial Life Navigator (Russian). Edit texts here, not in the components.
- * Functions are used where a string depends on a value.
+ * UI strings of Financial Life Navigator. This file holds the Russian ones (the source and the fallback);
+ * Kazakh and English are in kk.ts and en.ts and may be partial: a missing key is shown in Russian.
+ * Edit texts here, not in the components. Functions are used where a string depends on a value.
+ *
+ * `ru` is the object the components import. Despite the name it speaks the language of the moment (lang.ts):
+ * `ru.nav.plan` is «План», "Plan" or «Жоспар». Add a new string to ruDict first; translations can follow.
  */
 import type { AccountKind, Obligation, TxKind } from "@/shared/api/types";
+import { getLang, plural as pluralOf, type Lang } from "./lang";
+import { kkDict } from "./kk";
+import { enDict } from "./en";
 
-export const ru = {
+export const ruDict = {
+  /** Titles and descriptions of the browser tabs. */
+  titles: {
+    root: "Financial Life Navigator — прогноз финансовой устойчивости",
+    rootText:
+      "Загрузите выписку банка и узнайте, какие финансовые проблемы могут возникнуть и как ваши решения влияют на устойчивость.",
+    home: "Navigator — сколько можно потратить сегодня",
+    navigator: "Financial Life Navigator — ваше финансовое будущее",
+    navigatorText:
+      "Интерактивный демопрототип: цели, бюджет, прогноз, финансовая устойчивость и полезные привычки.",
+    login: "Вход — Financial Life Navigator",
+    loginText: "Войдите, чтобы увидеть свои деньги, план и прогноз.",
+    register: "Регистрация — Financial Life Navigator",
+    registerText: "Создайте аккаунт и загрузите первую выписку банка.",
+    onboarding: "Настройка — Financial Life Navigator",
+    onboardingText:
+      "Счета, доходы, платежи, имущество и цели за пять минут, без выписок. Первое число «можно тратить в день» в конце.",
+    observer: "Доступные счета — Financial Life Navigator",
+  },
+  /** Words that code assembles: months, counted nouns, short money units. Counted nouns: [one, few, many]; Kazakh and English use [one, many]. */
+  units: {
+    monthsGen: [
+      "января",
+      "февраля",
+      "марта",
+      "апреля",
+      "мая",
+      "июня",
+      "июля",
+      "августа",
+      "сентября",
+      "октября",
+      "ноября",
+      "декабря",
+    ],
+    monthsNom: [
+      "январь",
+      "февраль",
+      "март",
+      "апрель",
+      "май",
+      "июнь",
+      "июль",
+      "август",
+      "сентябрь",
+      "октябрь",
+      "ноябрь",
+      "декабрь",
+    ],
+    monthsShort: [
+      "янв",
+      "фев",
+      "мар",
+      "апр",
+      "май",
+      "июн",
+      "июл",
+      "авг",
+      "сен",
+      "окт",
+      "ноя",
+      "дек",
+    ],
+    million: "млн",
+    thousand: "тыс",
+    day: ["день", "дня", "дней"],
+    operation: ["операция", "операции", "операций"],
+    visit: ["визит", "визита", "визитов"],
+  },
   brand: {
     name: "Navigator",
     tagline: "Личные финансы",
@@ -163,7 +238,7 @@ export const ru = {
     unknown: "не указано",
     restore: "Вернуть",
     delete: "Удалить",
-    days: (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`,
+    days: (n: number) => counted(n, ru.units.day),
   },
   /** The app's own yes/no window instead of the browser's confirm. */
   confirmBox: {
@@ -910,9 +985,7 @@ export const ru = {
     places: "Места",
     categories: "Категории",
     visit: (n: number, avg: string) => {
-      const form = new Intl.PluralRules("ru-RU").select(n);
-      const word = form === "one" ? "визит" : form === "few" ? "визита" : "визитов";
-      return `${n} ${word} · чек ~${avg}`;
+      return `${counted(n, ru.units.visit)} · чек ~${avg}`;
     },
     limit: (spent: string, limit: string) => `лимит: ${spent} из ${limit}`,
     uncovered: (share: number) => `${share}% трат без названия места`,
@@ -2941,6 +3014,11 @@ export const ru = {
   },
 };
 
+/** "3 дня" / "3 күн" / "3 days": the noun forms of the current language (see `units`). */
+export function counted(n: number, forms: readonly string[]): string {
+  return `${n} ${pluralOf(n, { one: forms[0], few: forms.length > 2 ? forms[1] : undefined, many: forms[forms.length - 1] })}`;
+}
+
 function plural(n: number, one: string, few: string, many: string) {
   const a = Math.abs(n) % 100,
     b = a % 10;
@@ -2949,5 +3027,41 @@ function plural(n: number, one: string, few: string, many: string) {
   if (b === 1) return one;
   return many;
 }
+
+export type Dict = typeof ruDict;
+export type PartialDict = DeepPartial<Dict>;
+type DeepPartial<T> = T extends (...a: infer A) => infer R
+  ? (...a: A) => R
+  : T extends readonly unknown[]
+    ? T
+    : T extends object
+      ? { [K in keyof T]?: DeepPartial<T[K]> }
+      : T;
+
+const isPlain = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The Russian dictionary with the translated keys on top; the keys nobody translated yet stay Russian. */
+function overlay<T>(base: T, over: unknown): T {
+  if (!isPlain(base) || !isPlain(over)) return (over === undefined ? base : over) as T;
+  const out: Record<string, unknown> = { ...base };
+  for (const k of Object.keys(over)) out[k] = overlay(base[k], over[k]);
+  return out as T;
+}
+
+export const dictionaries: Record<Lang, Dict> = {
+  ru: ruDict,
+  kk: overlay(ruDict, kkDict),
+  en: overlay(ruDict, enDict),
+};
+
+/** The strings of the current language (read at the moment of use, so a render after a switch sees the new ones). */
+export const ru: Dict = new Proxy(ruDict, {
+  get: (_, key) => (dictionaries[getLang()] as Record<string | symbol, unknown>)[key],
+  has: (_, key) => key in dictionaries[getLang()],
+  ownKeys: () => Reflect.ownKeys(dictionaries[getLang()]),
+  getOwnPropertyDescriptor: (_, key) =>
+    Reflect.getOwnPropertyDescriptor(dictionaries[getLang()], key),
+});
 
 export const bankName = (bank: string) => ru.banks[bank] ?? bank;
