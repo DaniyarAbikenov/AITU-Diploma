@@ -1971,6 +1971,7 @@
    "key": "string",
    "monthly": "number",
    "name": "string",
+   "perk": "SubscriptionPerkOut | null?",
    "stillCharged": "boolean"
   },
   "SavingsStartCoffeeSuggestionOut": {
@@ -2265,6 +2266,15 @@
   "SubcategoryOut": {
    "amount": "integer | number",
    "name": "string"
+  },
+  "SubscriptionPerkOut": {
+   "checkedOn": "string",
+   "condition": "string",
+   "id": "string",
+   "pageIs": "string",
+   "service": "string",
+   "text": "string",
+   "url": "string"
   },
   "SummaryFixesOut": {
    "dailyCap": "integer | null?",

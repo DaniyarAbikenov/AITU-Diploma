@@ -15856,6 +15856,16 @@
       "title": "Name",
       "type": "string"
      },
+     "perk": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SubscriptionPerkOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "stillCharged": {
       "title": "Stillcharged",
       "type": "boolean"
@@ -18134,6 +18144,51 @@
      "decision"
     ],
     "title": "SubscriptionDecisionIn",
+    "type": "object"
+   },
+   "SubscriptionPerkOut": {
+    "description": "A cheaper or free way to keep a service, read off its own page (data/subscription_perks.json).",
+    "properties": {
+     "checkedOn": {
+      "title": "Checkedon",
+      "type": "string"
+     },
+     "condition": {
+      "description": "Who the page says it is for; shown with the offer, never assumed true.",
+      "title": "Condition",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "pageIs": {
+      "title": "Pageis",
+      "type": "string"
+     },
+     "service": {
+      "title": "Service",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "service",
+     "condition",
+     "text",
+     "url",
+     "pageIs",
+     "checkedOn"
+    ],
+    "title": "SubscriptionPerkOut",
     "type": "object"
    },
    "SummaryFixesOut": {

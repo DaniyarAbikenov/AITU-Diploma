@@ -13,6 +13,7 @@ import {
 import { MoneyInput } from "@/shared/ui/money-input";
 import { ru } from "@/shared/i18n/ru";
 import { formatMoney } from "@/shared/lib/format";
+import { dayWords } from "@/shared/lib/notifications";
 import { NumberRef } from "@/entities/explain";
 import { Missing } from "@/shared/ui/common";
 import { useWrite } from "@/shared/ui/hooks";
@@ -168,6 +169,17 @@ export function LiveSavingsStart({ go, notify }: LiveProps) {
                   </div>
                   {w.stillCharged && <p className="sv-ask">{t.stillCharged}</p>}
                   {w.decision === "cancel" && !w.stillCharged && <small>{t.howTo}</small>}
+                  {w.perk && (
+                    <details className="sv-perk">
+                      <summary>{t.perk(w.perk.service)}</summary>
+                      <p>{t.perkCondition(w.perk.condition)}</p>
+                      <p>{w.perk.text}</p>
+                      <small>{t.perkSource(w.perk.pageIs, dayWords(w.perk.checkedOn))}</small>
+                      <a href={w.perk.url} target="_blank" rel="noopener noreferrer">
+                        {t.perkOpen}
+                      </a>
+                    </details>
+                  )}
                 </li>
               ))}
             </ul>

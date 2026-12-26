@@ -66,6 +66,36 @@ function show(value: SavingsStart) {
 }
 
 describe("«С чего начать экономить»", () => {
+  it("offers a cheaper way for a subscription only when the register has one, with its page", () => {
+    show({
+      ...data,
+      quickWins: [
+        {
+          key: "spotify",
+          name: "Spotify",
+          monthly: 2_900,
+          decision: null,
+          stillCharged: false,
+          perk: {
+            id: "spotify-student",
+            service: "Spotify Premium",
+            condition: "студент аккредитованного вуза",
+            text: "Тариф для студентов.",
+            url: "https://www.spotify.com/kz-ru/student/",
+            pageIs: "страница Spotify для Казахстана",
+            checkedOn: "2026-12-26",
+          },
+        },
+        { key: "netflix", name: "Netflix", monthly: 4_000, decision: null, stillCharged: false },
+      ],
+    });
+    expect(screen.getAllByText(/Можно дешевле/)).toHaveLength(1);
+    expect(screen.getByText(/Для кого: студент аккредитованного вуза/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Открыть страницу сервиса" }).getAttribute("href"),
+    ).toBe("https://www.spotify.com/kz-ru/student/");
+  });
+
   it("shows one figure and one step, and puts a limit with the suggested sum", async () => {
     const target = vi.spyOn(api, "savingsTarget").mockResolvedValue({ xp: 3 });
     show(data);

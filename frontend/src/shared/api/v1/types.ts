@@ -9447,6 +9447,7 @@ export interface components {
             monthly: number;
             /** Name */
             name: string;
+            perk?: components["schemas"]["SubscriptionPerkOut"] | null;
             /** Stillcharged */
             stillCharged: boolean;
         };
@@ -10244,6 +10245,29 @@ export interface components {
             decision: ("keep" | "cancel" | "not") | null;
             /** Key */
             key: string;
+        };
+        /**
+         * SubscriptionPerkOut
+         * @description A cheaper or free way to keep a service, read off its own page (data/subscription_perks.json).
+         */
+        SubscriptionPerkOut: {
+            /** Checkedon */
+            checkedOn: string;
+            /**
+             * Condition
+             * @description Who the page says it is for; shown with the offer, never assumed true.
+             */
+            condition: string;
+            /** Id */
+            id: string;
+            /** Pageis */
+            pageIs: string;
+            /** Service */
+            service: string;
+            /** Text */
+            text: string;
+            /** Url */
+            url: string;
         };
         /** SummaryFixesOut */
         SummaryFixesOut: {

@@ -126,6 +126,20 @@
   grid-column: 1 / -1;
   justify-self: start;
 }
+.navigator .sv-win > .sv-perk {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+.navigator .sv-perk summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.navigator .sv-perk p {
+  display: block;
+  margin: 4px 0;
+}
 .navigator .sv-choice button.sv-not {
   padding: 0 4px;
   font-size: 13px;

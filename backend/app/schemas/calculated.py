@@ -506,12 +506,24 @@ class SavingsCategoryOut(BaseModel):
     target: SpendLimitOut | None
 
 
+class SubscriptionPerkOut(BaseModel):
+    """A cheaper or free way to keep a service, read off its own page (data/subscription_perks.json)."""
+    id: str
+    service: str
+    condition: str = Field(description="Who the page says it is for; shown with the offer, never assumed true.")
+    text: str
+    url: str
+    pageIs: str
+    checkedOn: str
+
+
 class SavingsQuickWinOut(BaseModel):
     key: str
     name: str
     monthly: float
     decision: Literal["keep", "cancel"] | None
     stillCharged: bool
+    perk: SubscriptionPerkOut | None = None
 
 
 class SavingsStartGroupOut(BaseModel):
