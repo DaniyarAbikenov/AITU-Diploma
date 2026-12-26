@@ -11,6 +11,8 @@ Sources (each item names its own screen as an address «view?params#block», lik
 - operations waiting for a category (`review`);
 - statements loaded in the last IMPORT_DAYS days (`import`);
 - a confirmed income whose last payout is within ENDS_AHEAD days (`income_ends`);
+- a monthly limit of «С чего начать экономить» at 80 % or over (`budget`) and a recent expense far above the habit of its
+  category (`unusual`), both in services/spend_alerts.py;
 - the first day the money runs out before the second upcoming payday (`gap_ahead`, services/gap_radar.py); the
   smart card K023 says the same and is not repeated.
 
@@ -30,7 +32,7 @@ from app.domain.safe_to_spend import deadline, monthly_date
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
-from app.services import features, gap_radar, savings_start
+from app.services import features, gap_radar, savings_start, spend_alerts
 from app.services import plan_money as pm
 
 DUE_AHEAD = 3  # days before a payment's day it shows up
@@ -44,7 +46,7 @@ LEVELS = ("danger", "warn", "info")
 @dataclass
 class Item:
     id: str
-    kind: str  # payment_due | payment_late | planned_due | insight | review | import | gap_ahead | income_ends
+    kind: str  # payment_due | payment_late | planned_due | insight | review | import | gap_ahead | income_ends | budget | unusual
     level: str  # danger | warn | info
     date: str  # the day it is about (YYYY-MM-DD)
     target: str  # «view?params#block» of the navigator
@@ -174,6 +176,23 @@ def weekly(db: Session, u: User, s: Snapshot) -> list[Item]:
                  target="savings", facts={"amount": to_major(spent)})]
 
 
+def spending(s: Snapshot) -> list[Item]:
+    """Limits near or over, and an unusual recent expense. A limit's id carries its month and whether it is near or over,
+    so passing it later is a new unread notice; an operation's id is the operation."""
+    out = []
+    for b in spend_alerts.budgets(s):
+        out.append(Item(id=f"budget:{b['kind']}:{b['ref']}:{b['month']}:{'over' if b['over'] else 'near'}", kind="budget",
+                        level="warn" if b["over"] else "info", date=s.as_of.isoformat(), target="savings",
+                        facts={"name": b["name"], "limit": b["limit"], "spent": b["spent"], "over": b["over"],
+                               "targetKind": b["kind"]}))
+    for u in spend_alerts.unusual(s):
+        out.append(Item(id=f"unusual:tx{u['id']}", kind="unusual", level="warn" if u["strong"] else "info",
+                        date=u["day"], target="transactions?month=all",
+                        facts={"merchant": u["merchant"], "category": u["category"], "amount": u["amount"],
+                               "typical": u["typical"]}))
+    return out
+
+
 def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     """Every notification, the most urgent first: danger, warn, info; within a level payments, insights, the review
     queue, imports."""
@@ -182,7 +201,7 @@ def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     gaps = gap(s)
     # one shortage, one notification: the radar's replaces the cards about the same gap
     cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith(("K023:", "K181:", "K182:")))]
-    items = gaps + income_ends(s) + payments(s) + cards + weekly(db, u, s) + review(db, u, s.as_of) + imports(db, u, now)
+    items = gaps + income_ends(s) + payments(s) + cards + spending(s) + weekly(db, u, s) + review(db, u, s.as_of) + imports(db, u, now)
     closed = features.closed_tabs(db, u)  # nobody is sent to a section the administrator closed for them
     items = [i for i in items if re.split(r"[?#]", i.target)[0] not in closed]
     return sorted(items, key=lambda i: LEVELS.index(i.level))  # stable: the order of the sources stays within a level

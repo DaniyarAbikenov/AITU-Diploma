@@ -76,6 +76,7 @@ export function MonthGrid({
   riskDays = [],
   pendingDays = [],
   events,
+  onCancel,
   empty,
   notes,
 }: {
@@ -86,6 +87,7 @@ export function MonthGrid({
   riskDays?: number[];
   pendingDays?: number[];
   events: DatedEvent[];
+  onCancel?: (e: DatedEvent) => void;
   empty: ReactNode;
   notes?: ReactNode;
 }) {
@@ -133,7 +135,7 @@ export function MonthGrid({
         <div className="nv-block-head">
           <h2>События месяца</h2>
         </div>
-        {events.length ? <EventList events={events} /> : empty}
+        {events.length ? <EventList events={events} onCancel={onCancel} /> : empty}
         {notes}
       </section>
     </div>

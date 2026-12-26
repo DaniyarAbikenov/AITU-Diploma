@@ -15,13 +15,14 @@ FILE = HERE / "numbers.json"
 API = "/api/v1"
 TODAY = "2026-10-20"
 # not numbers of the person: sessions, mail and letters, time stamps
-SKIP = ("/auth/", "/admin/", "/me/export", "/shares", "/shared", "/system/", "/assistant/messages", "/assistant/chat", "/assistant/mcp", "/insights/knowledge-base")
+SKIP = ("/auth/", "/admin/", "/support/", "/me/export", "/shares", "/shared", "/system/", "/assistant/messages", "/assistant/chat", "/assistant/mcp", "/insights/knowledge-base")
 VOLATILE = re.compile(r"(createdAt|updatedAt|lastSeen|importedAt|uploadedAt|consentAt|savedAt|computedAt|token|email)$")
 PARAMS = {"/dashboard/summary": ["?month=2026-09", "?month=2026-10"], "/obligations/dti-payments": ["?month=2026-09"],
           "/stories/month": ["?month=2026-09"], "/macro/city-prices": ["?city=Алматы"],
           "/forecast/balance": ["?days=30", "?days=90"], "/transactions": ["?limit=40", "?category=food&limit=10"],
           "/profile/basis": ["?month=2026-10"], "/radar": [""],
-          "/money-plan/spend-check": ["?amount=5000"]}
+          "/money-plan/spend-check": ["?amount=5000"],
+          "/reports/custom": ["?from=2026-07-01&to=2026-10-20&measure=expense&group=category&split=month"]}
 
 
 def env() -> dict:

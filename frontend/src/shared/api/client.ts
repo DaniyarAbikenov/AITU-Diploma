@@ -21,6 +21,16 @@ async function call<R>(path: string, mock: () => R, init?: RequestInit): Promise
   await delay();
   return structuredClone(mock());
 }
+type CustomReportArgs = {
+  from: string;
+  to: string;
+  measure: T.CustomReport["measure"];
+  group: T.CustomReport["group"];
+  split: T.CustomReport["split"];
+  withoutNeeds?: boolean;
+  accountId?: string;
+  minAmount?: number;
+};
 /** The demo has no statement history: the screen says so. */
 const emptySavings: T.SavingsStart = {
   potential: null,
@@ -532,6 +542,30 @@ export const api = {
       .join("&");
     return call<T.Explain>(`/explain/${id}${qs ? `?${qs}` : ""}`, () => m.explain(id));
   },
+  customReport: (a: CustomReportArgs) => {
+    const qs = new URLSearchParams({
+      from: a.from,
+      to: a.to,
+      measure: a.measure,
+      group: a.group,
+      split: a.split,
+      ...(a.withoutNeeds ? { withoutNeeds: "true" } : {}),
+      ...(a.accountId ? { accountId: a.accountId } : {}),
+      ...(a.minAmount ? { minAmount: String(a.minAmount) } : {}),
+    });
+    return call<T.CustomReport>(`/reports/custom?${qs}`, () => ({
+      from: a.from,
+      to: a.to,
+      measure: a.measure,
+      group: a.group,
+      split: a.split,
+      buckets: [],
+      rows: [],
+      totals: [],
+      total: 0,
+      asOf: a.to,
+    }));
+  },
   savingsStart: () => call<T.SavingsStart>("/savings-start", () => emptySavings),
   savingsDone: (id: string) =>
     call<{ xp: number }>("/savings-start/done", () => ({ xp: 0 }), body("POST", { id })),
@@ -787,6 +821,8 @@ export const api = {
       maintenance: null,
       registration: null,
       passkeys: false,
+      mail: false,
+      oauth: [],
     })),
   assistant: () => call<T.Assistant>("/assistant", () => ({ questions: [], model: false })),
   ask: (question: string) =>
@@ -944,6 +980,21 @@ export const api = {
       () => ({ configured: false, linked: false, linkedAt: null }),
       body("PATCH", topics),
     ),
+  sendEmailConfirmation: () => call("/auth/email/send", () => ({ ok: true }), body("POST", {})),
+  confirmEmail: (token: string) =>
+    call("/auth/email/confirm", () => ({ ok: true }), body("POST", { token })),
+  forgotPassword: (email: string) =>
+    call("/auth/password/forgot", () => ({ ok: true }), body("POST", { email })),
+  resetPassword: (token: string, password: string) =>
+    call("/auth/password/reset", () => ({ ok: true }), body("POST", { token, password })),
+  identities: () => call<T.Identities>("/me/identities", () => ({ available: [], items: [] })),
+  startIdentity: (key: string) =>
+    call<{ url: string }>(`/me/identities/${key}/start`, () => ({ url: "" }), body("POST", {})),
+  removeIdentity: (key: string) =>
+    call(`/me/identities/${key}`, () => ({ ok: true }), { method: "DELETE" }),
+  addEmail: (email: string) => call("/me/email", () => ({ ok: true }), body("POST", { email })),
+  verifyAddedEmail: (code: string) =>
+    call("/me/email/verify", () => ({ ok: true }), body("POST", { code })),
   passkeys: () => call<T.Passkeys>("/auth/passkeys", () => ({ enabled: false, items: [] })),
   passkeyOptions: () =>
     call<T.PasskeyOptions>(
@@ -1013,6 +1064,7 @@ export const q = {
     retryOnMount: false, // many components read it: a failed read must not restart on each of them
     retry: false, // the screen must not wait on it: the defaults of the code apply until it answers
   }),
+  identities: queryOptions({ queryKey: ["identities"], queryFn: () => api.identities() }),
   passkeys: queryOptions({ queryKey: ["passkeys"], queryFn: () => api.passkeys() }),
   siteState: queryOptions({
     queryKey: ["siteState"],
@@ -1170,6 +1222,12 @@ export const q = {
       queryFn: () => api.planBasis(month),
     }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan, ...KEPT }),
+  customReport: (a: CustomReportArgs) =>
+    queryOptions({
+      queryKey: ["customReport", a],
+      queryFn: () => api.customReport(a),
+      placeholderData: keepPreviousData,
+    }),
   savingsStart: queryOptions({
     queryKey: ["savingsStart"],
     queryFn: () => api.savingsStart(),

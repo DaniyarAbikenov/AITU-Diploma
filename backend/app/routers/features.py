@@ -28,6 +28,8 @@ class SiteStateOut(BaseModel):
     maintenance: str | None
     registration: str | None
     passkeys: bool = False  # sign-in with a passkey is on: the sign-in page offers it
+    oauth: list[str] = []  # outside providers the sign-in page offers (google)
+    mail: bool = False  # letters are sent: the page offers «Забыли пароль?» and the confirmation of the address
 
 
 @router.get("/features", response_model=FeaturesOut)

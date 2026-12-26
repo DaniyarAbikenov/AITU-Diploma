@@ -506,12 +506,24 @@ class SavingsCategoryOut(BaseModel):
     target: SpendLimitOut | None
 
 
+class SubscriptionPerkOut(BaseModel):
+    """A cheaper or free way to keep a service, read off its own page (data/subscription_perks.json)."""
+    id: str
+    service: str
+    condition: str = Field(description="Who the page says it is for; shown with the offer, never assumed true.")
+    text: str
+    url: str
+    pageIs: str
+    checkedOn: str
+
+
 class SavingsQuickWinOut(BaseModel):
     key: str
     name: str
     monthly: float
     decision: Literal["keep", "cancel"] | None
     stillCharged: bool
+    perk: SubscriptionPerkOut | None = None
 
 
 class SavingsStartGroupOut(BaseModel):
@@ -587,3 +599,24 @@ class SpendCheckOut(BaseModel):
     until: str
     days: int
     maxToday: float = Field(description="The most that can be spent today without a shortage (0 when there is one already).")
+
+
+class CustomReportRowOut(BaseModel):
+    key: str
+    name: str
+    values: list[float] = Field(description="One value per bucket, in the order of `buckets`.")
+    total: float
+
+
+class CustomReportOut(BaseModel):
+    """«Свой отчёт»: tenge, or a count of operations when measure is `count`."""
+    from_: str = Field(alias="from")
+    to: str
+    measure: Literal["expense", "income", "count"]
+    group: Literal["category", "merchant", "account"]
+    split: Literal["month", "week"]
+    buckets: list[str] = Field(description="YYYY-MM for months, the Monday's date for weeks.")
+    rows: list[CustomReportRowOut]
+    totals: list[float]
+    total: float
+    asOf: str

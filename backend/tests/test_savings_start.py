@@ -96,3 +96,30 @@ def test_the_weekly_look_is_a_notification_that_can_be_turned_off(client, h):
     assert weekly()[0]["facts"]["amount"] == 7_000 and show(client, h)["weekly"] is True
     client.put(f"{API}/savings-start/weekly", headers=h, json={"on": False})
     assert weekly() == [] and show(client, h)["weekly"] is False
+
+
+def test_a_known_service_gets_its_perk_from_the_register_and_others_none(client, h):
+    a = setup(client, h)
+    for month in ("07", "08", "09"):
+        r = client.post(f"{API}/transactions", headers=h, json={"accountId": a, "date": f"2026-{month}-14", "amount": -5_000,
+                                                                "merchant": "JETBRAINS S.R.O.", "category": "subscriptions"})
+        assert r.status_code == 201, r.text
+    wins = {w["name"]: w for w in show(client, h)["quickWins"]}
+    perk = wins["JETBRAINS S.R.O."]["perk"]
+    assert perk["id"] == "jetbrains-edu" and perk["url"].startswith("https://") and perk["checkedOn"]
+    assert perk["condition"] and "студент" in perk["condition"]
+    assert wins["Spotify"]["perk"]["id"] == "spotify-student"  # the register entry exists, the page is named
+    key = wins["JETBRAINS S.R.O."]["key"]
+    assert client.put(f"{API}/savings-start/subscription", headers=h, json={"key": key, "decision": "cancel"}).status_code == 200
+    again = {w["name"]: w for w in show(client, h)["quickWins"]}
+    assert again["JETBRAINS S.R.O."]["perk"] is None  # already cancelled: nothing to save
+
+
+def test_register_entries_name_their_page_and_date():
+    from app.services import subscription_perks as sp
+
+    reg = sp.register()
+    assert reg["checkedOn"]
+    for p in reg["perks"]:
+        assert p["url"].startswith("https://") and p["match"] and p["condition"] and p["text"] and p["pageIs"]
+    assert sp.for_charge("Netflix") is None

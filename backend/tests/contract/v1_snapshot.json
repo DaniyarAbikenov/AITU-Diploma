@@ -19,6 +19,7 @@
   "DELETE /income-sources/{inc_id}": "200 Ok",
   "DELETE /income-sources/{inc_id}/receipts/{tx_id}": "200 IncomeSourceOut",
   "DELETE /me": "200 Ok",
+  "DELETE /me/identities/{key}": "200 Ok",
   "DELETE /me/telegram": "200 Ok",
   "DELETE /merchant-rules/{rule_id}": "200 Ok",
   "DELETE /obligations/{ob_id}": "200 Ok",
@@ -41,9 +42,11 @@
   "GET /accounts/{account_id}/checkpoints": "200 [CheckpointOut]",
   "GET /accounts/{account_id}/usage": "200 AccountUsageOut",
   "GET /admin/alerts": "200 [AlertOut]",
+  "GET /admin/anomalies": "200 [AnomalyOut]",
   "GET /admin/audit": "200 [AuditOut]",
   "GET /admin/audit/actions": "200 [string]",
   "GET /admin/audit/export": "200 any",
+  "GET /admin/dashboard": "200 DashboardOut",
   "GET /admin/errors": "200 [ErrorOut]",
   "GET /admin/errors/groups": "200 [ErrorGroupOut]",
   "GET /admin/errors/{error_id}": "200 ErrorDetailOut",
@@ -54,6 +57,10 @@
   "GET /admin/mail": "200 MailStatusOut",
   "GET /admin/mail/outbox": "200 [OutboxOut]",
   "GET /admin/merchant-defaults": "200 [MerchantDefaultOut]",
+  "GET /admin/problems": "200 [ProblemOut]",
+  "GET /admin/problems/{pid}/file": "200 any",
+  "GET /admin/support": "200 [SupportRowOut]",
+  "GET /admin/support/{thread_id}": "200 SupportDetailOut",
   "GET /admin/users": "200 [StaffUserOut]",
   "GET /admin/users/{user_id}": "200 UserCardOut",
   "GET /allocation-rules": "200 [AllocationRuleOut]",
@@ -64,6 +71,8 @@
   "GET /assistant/mcp/tokens": "200 McpTokensOut",
   "GET /assistant/messages": "200 FeedOut",
   "GET /assistant/plan": "200 PaydayOut",
+  "GET /auth/oauth/{key}/callback": "200 any",
+  "GET /auth/oauth/{key}/start": "200 any",
   "GET /auth/passkeys": "200 PasskeysOut",
   "GET /auth/session": "200 AuthOut",
   "GET /auth/sessions": "200 [SessionOut]",
@@ -98,6 +107,7 @@
   "GET /macro/series/{code}": "200 any",
   "GET /me": "200 UserOut",
   "GET /me/export": "200 any",
+  "GET /me/identities": "200 IdentitiesOut",
   "GET /me/telegram": "200 TelegramStatusOut",
   "GET /merchant-rules": "200 [MerchantRuleOut]",
   "GET /money-plan": "200 MoneyPlanOut",
@@ -118,6 +128,7 @@
   "GET /radar": "200 any",
   "GET /rates": "200 RatesOut",
   "GET /report/bank": "200 BankReportOut",
+  "GET /reports/custom": "200 CustomReportOut",
   "GET /research-share": "200 ResearchStatusOut",
   "GET /research-share/preview": "200 ResearchPreviewOut",
   "GET /research-share/rows": "200 ResearchRowsOut",
@@ -136,6 +147,8 @@
   "GET /subcategories": "200 [SubCategoryGroupOut]",
   "GET /subcategories/survey/next": "200 SubNextOut",
   "GET /subcategories/survey/{category}": "200 SubCardOut",
+  "GET /support/faq": "200 [SuggestionOut]",
+  "GET /support/thread": "200 SupportStateOut",
   "GET /system/scenarios": "200 [ScenarioOut]",
   "GET /system/variables": "200 [VariableOut]",
   "GET /system/variables/{key}": "200 VariableOut",
@@ -145,7 +158,9 @@
   "GET /transactions/{tx_id}/history": "200 [TransactionEditOut]",
   "GET /transfers/candidates": "200 [TransferCandidate]",
   "PATCH /accounts/{account_id}": "200 AccountOut",
+  "PATCH /admin/problems/{pid}": "200 ProblemOut",
   "PATCH /admin/scenarios/{scenario_id}": "200 ScenarioOut",
+  "PATCH /admin/support/{thread_id}": "200 Ok",
   "PATCH /admin/users/{user_id}": "200 StaffUserOut",
   "PATCH /assets/{asset_id}": "200 AssetOut",
   "PATCH /categories/{category_id}": "200 CategoryOut",
@@ -171,10 +186,13 @@
   "POST /admin/mail/test": "200 Ok",
   "POST /admin/scenarios/import": "200 any",
   "POST /admin/scenarios/validate": "200 any",
+  "POST /admin/support/{thread_id}/reply": "200 SupportDetailOut",
+  "POST /admin/users/{user_id}/delete": "200 Ok",
   "POST /admin/users/{user_id}/erase": "200 Ok",
   "POST /admin/users/{user_id}/impersonate": "200 AuthOut",
   "POST /admin/users/{user_id}/logout": "200 Ok",
   "POST /admin/users/{user_id}/password": "200 PasswordSetOut",
+  "POST /admin/users/{user_id}/restore": "200 Ok",
   "POST /assets": "201 AssetOut",
   "POST /assistant/ask": "200 AssistantAnswerOut",
   "POST /assistant/chat": "200 AssistantChatOut",
@@ -183,17 +201,24 @@
   "POST /assistant/plan/apply": "200 Ok",
   "POST /auth/back": "200 AuthOut",
   "POST /auth/cookie": "200 CsrfOut",
+  "POST /auth/email/confirm": "200 Ok",
+  "POST /auth/email/send": "200 Ok",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
+  "POST /auth/oauth/complete": "201 AuthOut",
   "POST /auth/passkey/login": "200 AuthOut",
   "POST /auth/passkey/options": "200 OptionsOut",
   "POST /auth/passkeys": "201 PasskeyOut",
   "POST /auth/passkeys/options": "200 OptionsOut",
   "POST /auth/password": "200 AuthOut",
+  "POST /auth/password/forgot": "200 Ok",
+  "POST /auth/password/reset": "200 Ok",
   "POST /auth/register": "201 AuthOut",
   "POST /auth/sessions/all": "200 Ok",
   "POST /auth/sessions/others": "200 Ok",
   "POST /auth/telegram": "200 TelegramAuthOut",
+  "POST /auth/telegram/email": "200 Ok",
+  "POST /auth/telegram/email/verify": "200 AuthOut",
   "POST /auth/telegram/link": "200 AuthOut",
   "POST /auth/telegram/register": "201 AuthOut",
   "POST /categories": "201 CategoryOut",
@@ -218,6 +243,9 @@
   "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
+  "POST /me/email": "200 Ok",
+  "POST /me/email/verify": "200 Ok",
+  "POST /me/identities/{key}/start": "200 StartOut",
   "POST /me/import": "200 DataFileOut",
   "POST /me/import/preview": "200 DataFileOut",
   "POST /me/telegram/link": "200 TelegramLinkOut",
@@ -248,6 +276,7 @@
   "POST /subcategories/custom": "201 CatSubOut",
   "POST /subcategories/survey/{category}/answer": "200 Ok",
   "POST /subcategories/survey/{category}/skip": "200 Ok",
+  "POST /support/say": "200 SupportStateOut",
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/attach": "200 AttachOperationsOut",
   "POST /transactions/bulk-categorize": "200 Ok",
@@ -365,6 +394,14 @@
    "mode": "enum(fixed,percent)",
    "name": "string",
    "value": "number"
+  },
+  "AnomalyOut": {
+   "count": "integer",
+   "email": "null | string",
+   "kind": "string",
+   "lastAt": "null | string",
+   "severity": "string",
+   "userId": "integer | null"
   },
   "AssetOut": {
    "debt": "integer | null | number?",
@@ -668,6 +705,24 @@
   "CsrfOut": {
    "csrf": "string"
   },
+  "CustomReportOut": {
+   "asOf": "string",
+   "buckets": "[string]",
+   "from": "string",
+   "group": "enum(account,category,merchant)",
+   "measure": "enum(count,expense,income)",
+   "rows": "[CustomReportRowOut]",
+   "split": "enum(month,week)",
+   "to": "string",
+   "total": "number",
+   "totals": "[number]"
+  },
+  "CustomReportRowOut": {
+   "key": "string",
+   "name": "string",
+   "total": "number",
+   "values": "[number]"
+  },
   "DailyNeedOut": {
    "amount": "number",
    "coveredBy": "null | string",
@@ -677,6 +732,28 @@
    "perMonth": "number",
    "period": "enum(day,month)",
    "skipped": "boolean"
+  },
+  "DashboardOut": {
+   "activeNow": "integer",
+   "at": "string",
+   "dau": "integer",
+   "errors24h": "integer",
+   "failedLogins24h": "integer",
+   "hourly": "[DayPoint]",
+   "imports": "object",
+   "loaded": "[DayPoint]",
+   "logins": "[DayPoint]",
+   "logins24h": "integer",
+   "logouts24h": "integer",
+   "mau": "integer",
+   "newUsers": "object",
+   "online": "integer",
+   "operations": "object",
+   "problems": "object",
+   "signups": "[DayPoint]",
+   "support": "object",
+   "users": "object",
+   "wau": "integer"
   },
   "DashboardSummaryOut": {
    "debtExtra": "integer | number?",
@@ -695,6 +772,10 @@
    "payments": "integer",
    "skipped": "integer",
    "transactions": "integer"
+  },
+  "DayPoint": {
+   "day": "string",
+   "value": "integer"
   },
   "Delta": {
    "base": "string",
@@ -974,6 +1055,16 @@
    "pShortfall": "number",
    "runwayMonths": "number",
    "score": "integer"
+  },
+  "IdentitiesOut": {
+   "available": "[string]",
+   "items": "[IdentityOut]"
+  },
+  "IdentityOut": {
+   "createdAt": "string",
+   "email": "null | string?",
+   "provider": "string",
+   "title": "string"
   },
   "ImportAccountOption": {
    "bank": "string",
@@ -1496,7 +1587,7 @@
    "date": "string",
    "facts": "object",
    "id": "string",
-   "kind": "enum(gap_ahead,import,income_ends,insight,payment_due,payment_late,planned_due,review,weekly)",
+   "kind": "enum(budget,gap_ahead,import,income_ends,insight,payment_due,payment_late,planned_due,review,unusual,weekly)",
    "level": "enum(danger,info,warn)",
    "read": "boolean",
    "target": "string"
@@ -1817,6 +1908,25 @@
    "minPeople": "integer",
    "rows": "[PriceRowOut]"
   },
+  "ProblemOut": {
+   "at": "string",
+   "bank": "null | string",
+   "context": "null | object",
+   "email": "null | string",
+   "fileName": "null | string",
+   "fileSha256": "null | string",
+   "fileSize": "integer | null",
+   "hasFile": "boolean",
+   "id": "integer",
+   "kind": "string",
+   "note": "null | string",
+   "purged": "boolean",
+   "reason": "null | string",
+   "requestId": "null | string",
+   "resolved": "boolean",
+   "status": "integer | null",
+   "userId": "integer | null"
+  },
   "PushKeyOut": {
    "key": "null | string?"
   },
@@ -1971,6 +2081,7 @@
    "key": "string",
    "monthly": "number",
    "name": "string",
+   "perk": "SubscriptionPerkOut | null?",
    "stillCharged": "boolean"
   },
   "SavingsStartCoffeeSuggestionOut": {
@@ -2081,7 +2192,9 @@
   },
   "SiteStateOut": {
    "announcement": "null | string",
+   "mail": "boolean?",
    "maintenance": "null | string",
+   "oauth": "[string]?",
    "passkeys": "boolean?",
    "registration": "null | string"
   },
@@ -2178,6 +2291,7 @@
   "StaffUserOut": {
    "consentAt": "null | string",
    "createdAt": "string",
+   "deletedAt": "null | string?",
    "email": "string",
    "id": "integer",
    "isActive": "boolean",
@@ -2185,6 +2299,9 @@
    "name": "string",
    "operations": "integer?",
    "role": "string"
+  },
+  "StartOut": {
+   "url": "string"
   },
   "StatementLinkOut": {
    "accountId": "string",
@@ -2266,10 +2383,57 @@
    "amount": "integer | number",
    "name": "string"
   },
+  "SubscriptionPerkOut": {
+   "checkedOn": "string",
+   "condition": "string",
+   "id": "string",
+   "pageIs": "string",
+   "service": "string",
+   "text": "string",
+   "url": "string"
+  },
+  "SuggestionOut": {
+   "key": "string",
+   "title": "string"
+  },
   "SummaryFixesOut": {
    "dailyCap": "integer | null?",
    "paymentsExceed": "boolean?",
    "setAside": "integer?"
+  },
+  "SupportDetailOut": {
+   "messages": "[SupportMessageOut]",
+   "thread": "SupportRowOut"
+  },
+  "SupportMessageOut": {
+   "at": "string",
+   "id": "integer",
+   "role": "string",
+   "text": "string"
+  },
+  "SupportRowOut": {
+   "createdAt": "string",
+   "email": "null | string",
+   "id": "integer",
+   "messages": "integer",
+   "page": "null | string",
+   "preview": "string",
+   "status": "string",
+   "unread": "integer",
+   "updatedAt": "string",
+   "userEmail": "null | string",
+   "userId": "integer | null"
+  },
+  "SupportStateOut": {
+   "askEmail": "boolean",
+   "canFinish": "boolean?",
+   "emailGuess": "null | string?",
+   "followUp": "boolean?",
+   "messages": "[SupportMessageOut]",
+   "sent": "boolean?",
+   "status": "string",
+   "suggestions": "[SuggestionOut]",
+   "token": "string"
   },
   "TelegramAuthOut": {
    "auth": "AuthOut | null?",
@@ -2367,6 +2531,7 @@
    "currency": "enum(KZT)?",
    "dependents": "integer | null?",
    "email": "string",
+   "emailVerified": "boolean?",
    "essentialExpenses": "integer | null | number?",
    "id": "string",
    "indexIncome": "boolean?",

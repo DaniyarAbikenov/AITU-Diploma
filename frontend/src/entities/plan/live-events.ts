@@ -43,6 +43,8 @@ function plannedEvent(p: LiveProps["planned"][number], today: string): Ordered {
     overdue,
     pending: false,
     payment: out && !done,
+    // a yearly item comes back every year: it is cancelled in the payments list, not from a row
+    cancelId: out && !done && p.repeat === "once" ? p.id : undefined,
     order: out ? 0 : 1,
   };
 }

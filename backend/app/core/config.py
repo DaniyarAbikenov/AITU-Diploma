@@ -72,6 +72,10 @@ class Settings:
     passkeys_enabled: bool = os.getenv("PASSKEYS_ENABLED", "0").lower() in ("1", "true", "yes")
     passkey_rp_id: str = os.getenv("PASSKEY_RP_ID", "")
     passkey_origins: list[str] = [o.strip().rstrip("/") for o in os.getenv("PASSKEY_ORIGINS", "").split(",") if o.strip()]
+    # sign-in with Google (routers/oauth.py, services/oauth.py): on when both are set and APP_URL is known; the redirect address
+    # to register at Google is APP_URL/api/v1/auth/oauth/google/callback
+    google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
+    google_client_secret: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
     model_version: str = "fc-2.0-oneoff-cal-1"
 
 

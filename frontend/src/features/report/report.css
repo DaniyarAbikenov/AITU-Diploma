@@ -1,0 +1,73 @@
+.navigator .rp {
+  display: grid;
+  gap: 12px;
+}
+.navigator .rp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.navigator .rp-label {
+  min-width: 112px;
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.navigator .rp-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--nv-line, currentColor);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.navigator .rp-seg button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.navigator .rp-seg button[aria-pressed="true"] {
+  font-weight: 600;
+  background: var(--nv-soft, rgba(0, 0, 0, 0.06));
+}
+.navigator .rp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.navigator .rp-card {
+  display: grid;
+  gap: 10px;
+}
+.navigator .rp-scroll {
+  overflow-x: auto;
+}
+.navigator .rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .rp-table th,
+.navigator .rp-table td {
+  padding: 7px 6px;
+  text-align: right;
+  white-space: nowrap;
+  border-top: 1px solid var(--nv-line, rgba(0, 0, 0, 0.12));
+}
+.navigator .rp-table th:first-child,
+.navigator .rp-table th[scope="row"] {
+  text-align: left;
+  font-weight: 400;
+}
+.navigator .rp-table thead th {
+  color: var(--nv-muted);
+  font-weight: 400;
+}
+.navigator .rp-total th,
+.navigator .rp-total td {
+  font-weight: 600;
+}

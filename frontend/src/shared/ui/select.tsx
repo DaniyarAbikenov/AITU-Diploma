@@ -203,9 +203,15 @@ export function Select({
   // the active option stays in view while the arrows move it
   useEffect(() => {
     if (!open) return;
-    list.current
-      ?.querySelector<HTMLElement>(`[data-index="${active}"]`)
-      ?.scrollIntoView?.({ block: "nearest" });
+    // only the list scrolls, and only up and down: scrollIntoView would also move the dialog sideways
+    const ul = list.current;
+    const li = ul?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    const box = ul && ul.scrollHeight > ul.clientHeight ? ul : ul?.parentElement;
+    if (!li || !box) return;
+    const row = li.getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    if (row.top < view.top) box.scrollTop -= view.top - row.top;
+    else if (row.bottom > view.bottom) box.scrollTop += row.bottom - view.bottom;
   }, [open, active]);
 
   const listEl = (
@@ -280,7 +286,7 @@ export function Select({
           collisionPadding={8}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            list.current?.focus();
+            list.current?.focus({ preventScroll: true });
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();

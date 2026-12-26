@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
+import { ru } from "@/shared/i18n/ru";
 import { formatDate } from "@/shared/lib/format";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { OpList, type OpRow } from "@/entities/operation";
@@ -18,6 +19,8 @@ export type DayEvent = {
   note: string;
   amount: string;
   positive?: boolean;
+  /** A one-off planned payment that can be cancelled from this row: its id. */
+  cancelId?: string;
 };
 
 /** Remembers the opened day: every DayButton inside sets it, DayOutlet shows it. */
@@ -49,6 +52,7 @@ export function DayDialog({
   note,
   state,
   events,
+  onCancelEvent,
 }: {
   date: string;
   onClose: () => void;
@@ -60,6 +64,7 @@ export function DayDialog({
   /** Loading or an error, shown instead of the operations. */
   state?: ReactNode;
   events: DayEvent[];
+  onCancelEvent?: (e: DayEvent) => void;
 }) {
   const change = useOpenDay();
   return (
@@ -106,6 +111,15 @@ export function DayDialog({
                     <span className="nv-op-name">
                       <strong>{e.title}</strong>
                       <small>{e.note}</small>
+                      {onCancelEvent && e.cancelId && (
+                        <button
+                          type="button"
+                          className="nv-row-cancel"
+                          onClick={() => onCancelEvent(e)}
+                        >
+                          {ru.crud.payments.cancel}
+                        </button>
+                      )}
                     </span>
                     <strong className={`nv-amount ${e.positive ? "positive" : ""}`}>
                       {e.amount}

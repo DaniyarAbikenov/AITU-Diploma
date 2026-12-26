@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.db import SessionLocal
-from app.models import TelegramLink, User
+from app.models import AuthSession, TelegramLink, User
 from app.services import telegram_webapp as webapp
 from tests.conftest import API
 
@@ -121,3 +121,14 @@ def test_no_letters_to_the_placeholder_address():
 
     with SessionLocal() as db, pytest.raises(mail.MailError):
         mail.enqueue(db, "tg-1@telegram.invalid", "test")
+
+
+def test_each_open_replaces_the_telegram_session_instead_of_adding_a_row(client, miniapp):
+    uid = tg_id()
+    client.post(f"{API}/auth/telegram/register", json={"initData": signed(uid), "consent": True})
+    for _ in range(3):
+        last = client.post(f"{API}/auth/telegram", json={"initData": signed(uid)}).json()["auth"]
+    with SessionLocal() as db:
+        rows = db.scalars(select(AuthSession).where(AuthSession.user_id == int(last["user"]["id"]), AuthSession.device == "Telegram")).all()
+    assert len(rows) == 1
+    assert client.get(f"{API}/auth/session", headers={"Authorization": f"Bearer {last['token']}"}).status_code == 200

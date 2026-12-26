@@ -73,6 +73,7 @@ class StaffUserOut(BaseModel):
     consentAt: str | None
     lastSeenAt: str | None = None
     operations: int = 0
+    deletedAt: str | None = None
 
 
 class UserPatch(InModel):
@@ -88,7 +89,7 @@ def _iso(d: datetime | None) -> str | None:
 def _staff_user(u: User, operations: int = 0) -> StaffUserOut:
     return StaffUserOut(id=u.id, email=u.email, name=u.name, role=u.role, isActive=u.is_active,
                         createdAt=_iso(u.created_at), consentAt=_iso(u.consent_at), lastSeenAt=_iso(u.last_seen_at),
-                        operations=operations)
+                        operations=operations, deletedAt=_iso(u.deleted_at))
 
 
 def _operations(db: Session, user_id: int | None = None) -> dict[int, int]:
@@ -106,9 +107,10 @@ def _user(db: Session, user_id: int) -> User:
 
 
 @router.get("/admin/users", response_model=list[StaffUserOut])
-def list_users(q: str | None = Query(default=None, max_length=100), role: str | None = None,
+def list_users(q: str | None = Query(default=None, max_length=100), role: str | None = None, deleted: bool = False,
                who: User = Depends(require(ADMIN, OPERATOR)), db: Session = Depends(get_db)):
     stmt = select(User).order_by(User.id)
+    stmt = stmt.where(User.deleted_at.is_not(None) if deleted else User.deleted_at.is_(None))  # soft-deleted people have their own list
     if q:
         like = f"%{q.lower()}%"
         stmt = stmt.where(func.lower(User.email).like(like) | func.lower(User.name).like(like))
@@ -138,6 +140,8 @@ def patch_user(user_id: int, body: UserPatch, who: User = Depends(require(ADMIN)
             u.role = body.role
             revoke_sessions(db, u.id)  # the new role applies at the next sign-in
     if body.isActive is not None and body.isActive != u.is_active:
+        if u.deleted_at is not None:
+            raise ApiError(422, "Пользователь удалён: сначала восстановите его")
         if u.id == who.id:
             raise ApiError(422, "Нельзя заблокировать самого себя")
         if not body.isActive and u.role == ADMIN and admins <= 1:

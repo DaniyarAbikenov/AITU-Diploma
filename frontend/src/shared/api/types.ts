@@ -33,11 +33,14 @@ export interface User {
   phone?: string | null;
   language?: "ru" | "kk" | "en";
   avatar?: string | null;
+  /** The address was proved by a letter. */
+  emailVerified?: boolean;
   /** the person's category choices help others as anonymous hints */ shareCategoryVotes?: boolean;
   /** forecast: payments (not loans) and incomes grow by official inflation; off by default */
   indexPayments?: boolean;
   indexIncome?: boolean;
 }
+export type Identities = S["IdentitiesOut"];
 export type ProfilePatch = S["ProfilePatch"];
 export type ResearchStatus = S["ResearchStatusOut"];
 export type ResearchRow = S["ResearchRowOut"];
@@ -778,7 +781,9 @@ export type NotificationKind =
   | "import"
   | "gap_ahead"
   | "income_ends"
-  | "weekly";
+  | "weekly"
+  | "budget"
+  | "unusual";
 export interface AppNotification {
   id: string;
   kind: NotificationKind;
@@ -1339,3 +1344,6 @@ export type DreamIn = S["DreamIn"];
 export type Prices = S["PricesOut"];
 export type PriceRow = S["PriceRowOut"];
 export type PriceIn = S["PriceIn"];
+
+/** «Свой отчёт» (GET /reports/custom): tenge, or a count of operations. */
+export type CustomReport = S["CustomReportOut"];

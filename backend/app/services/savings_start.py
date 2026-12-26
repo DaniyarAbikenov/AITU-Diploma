@@ -24,7 +24,7 @@ from app.models import (
     SystemVariable,
     User,
 )
-from app.services import analytics, categories, fx, merchant_hints, path, sysvars
+from app.services import analytics, categories, fx, merchant_hints, path, subscription_perks, sysvars
 
 VARIABLES = {
     "savings_start.months": (3, "«С чего начать экономить»: сколько полных месяцев смотреть", "мес."),
@@ -207,7 +207,8 @@ def overview(s: Snapshot) -> dict:
         d = decisions.get(x["key"])
         still = bool(d and d.decision == "cancel" and (s.as_of - d.on).days >= check_after and x["lastOn"] > d.on)
         wins.append({"key": x["key"], "name": x["name"], "monthly": _money(x["monthlyMinor"]),
-                     "decision": d.decision if d else None, "stillCharged": still})
+                     "decision": d.decision if d else None, "stillCharged": still,
+                     "perk": None if d and d.decision == "cancel" else subscription_perks.for_charge(x["name"])})
 
     share = float(var(db, "cut_share"))
     potential = None

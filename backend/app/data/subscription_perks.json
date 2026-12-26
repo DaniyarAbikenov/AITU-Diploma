@@ -1,0 +1,51 @@
+{
+  "checkedOn": "2026-12-26",
+  "note": "Only offers read from the service's own page. Every entry names its page; conditions are the page's, not ours. A service whose page could not be read for Kazakhstan is not here.",
+  "perks": [
+    {
+      "id": "spotify-student",
+      "match": ["spotify"],
+      "service": "Spotify Premium",
+      "condition": "студент аккредитованного вуза старше 18 лет, который ещё не пробовал Premium",
+      "text": "Тариф для студентов: первый месяц бесплатно, затем 2,49 $ в месяц. Статус проверяет SheerID, подписка до четырёх лет; после выпуска её продлевают ещё на 12 месяцев, затем она переходит на обычный Premium.",
+      "url": "https://www.spotify.com/kz-ru/student/",
+      "pageIs": "страница Spotify для Казахстана"
+    },
+    {
+      "id": "youtube-student",
+      "match": ["youtube", "google*youtube", "google youtube"],
+      "service": "YouTube Premium",
+      "condition": "студент вуза, одобренного SheerID, в стране, где есть студенческий тариф (Казахстан в списке есть)",
+      "text": "Студенческий тариф YouTube Premium: до четырёх лет подряд, статус нужно подтверждать каждый год через SheerID. Действующую платную подписку сначала отменяют.",
+      "url": "https://support.google.com/youtube/answer/9158808",
+      "pageIs": "справка YouTube"
+    },
+    {
+      "id": "jetbrains-edu",
+      "match": ["jetbrains"],
+      "service": "JetBrains",
+      "condition": "студент или преподаватель аккредитованного учебного заведения (программа очного обучения от года)",
+      "text": "Бесплатная образовательная лицензия на продукты JetBrains. Подаётся заявка на странице JetBrains. Страница условий не называет страны и не описывает срок, их уточняйте при подаче.",
+      "url": "https://sales.jetbrains.com/hc/en-gb/articles/11557849416594-Who-is-eligible-for-free-individual-educational-licenses",
+      "pageIs": "справка JetBrains о праве на лицензию"
+    },
+    {
+      "id": "github-student",
+      "match": ["github"],
+      "service": "GitHub",
+      "condition": "учащийся от 13 лет по программе с дипломом, есть почта учебного заведения или документ о зачислении с датой",
+      "text": "Проверенным студентам GitHub даёт бесплатный Pro и бесплатный Copilot Student, плюс пакет Student Developer Pack. Подтверждение через «Get verified» в настройках GitHub. Страница не называет страны и срок.",
+      "url": "https://github.com/education/students",
+      "pageIs": "страница GitHub Education"
+    },
+    {
+      "id": "notion-education",
+      "match": ["notion"],
+      "service": "Notion",
+      "condition": "студент или преподаватель вуза, почта учебного заведения как основная почта аккаунта",
+      "text": "Бесплатный план Education. Нужна почта вуза (документы не принимаются), статус подтверждают раз в год. Школьники и их учителя не подходят. Страница не перечисляет страны.",
+      "url": "https://www.notion.com/product/notion-for-education",
+      "pageIs": "страница Notion для образования"
+    }
+  ]
+}

@@ -43,7 +43,7 @@ def test_untouched_features_work_as_the_code_says(client):
     r = client.get(f"{API}/features", headers=u["h"]).json()
     assert r["overview"] == "smart" and all(r["on"][k] for k in SECTIONS)
     assert r["on"]["spend_strategy"] is False and r["on"]["assistant"] is True
-    assert client.get(f"{API}/features/public").json() == {"announcement": None, "maintenance": None, "registration": None, "passkeys": False}
+    assert client.get(f"{API}/features/public").json() == {"announcement": None, "maintenance": None, "registration": None, "passkeys": False, "mail": False, "oauth": []}
 
 
 def test_only_an_administrator_reads_and_switches(client):

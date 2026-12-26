@@ -1,4 +1,5 @@
 import { formatDate, formatDayShort } from "@/shared/lib/format";
+import { ru } from "@/shared/i18n/ru";
 import { DayButton } from "@/entities/day";
 
 export type OpRow = {
@@ -13,6 +14,8 @@ export type OpRow = {
   pair?: { label: string; onClick: () => void };
   /** Shown as found (the pair that was just opened, an item named in the address). */
   marked?: boolean;
+  /** A manual expense: the row offers to remove it without opening it. */
+  onCancel?: () => void;
 };
 
 /**
@@ -55,6 +58,11 @@ export function OpList({ rows, dated = true }: { rows: OpRow[]; dated?: boolean 
                 </span>
                 <strong className={`nv-amount ${r.positive ? "positive" : ""}`}>{r.amount}</strong>
               </Tag>
+              {r.onCancel && (
+                <button type="button" className="nv-row-cancel" onClick={r.onCancel}>
+                  {ru.crud.tx.cancelManual}
+                </button>
+              )}
               {r.pair && (
                 <button type="button" className="nv-op-pair" onClick={r.pair.onClick}>
                   {r.pair.label}
