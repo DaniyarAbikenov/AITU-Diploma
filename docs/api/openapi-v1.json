@@ -33652,6 +33652,72 @@
     ]
    }
   },
+  "/api/v1/me/onboarded": {
+   "post": {
+    "description": "The first-run steps are done or skipped: remembered here, not in the browser.",
+    "operationId": "finish_onboarding_api_v1_me_onboarded_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Finish Onboarding",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/me/telegram": {
    "delete": {
     "operationId": "telegram_unlink_api_v1_me_telegram_delete",

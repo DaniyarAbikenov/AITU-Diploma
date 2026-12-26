@@ -104,7 +104,10 @@ def user_out(db: Session, u: User) -> UserOut:
 
 
 def onboarded(db: Session, u: User) -> bool:
-    return db.scalar(select(Transaction.id).where(Transaction.user_id == u.id).limit(1)) is not None
+    """The first-run steps are over: the person said so, or they already have an account or an operation (those steps made it)."""
+    return (u.onboarded_at is not None
+            or db.scalar(select(Transaction.id).where(Transaction.user_id == u.id).limit(1)) is not None
+            or db.scalar(select(Account.id).where(Account.user_id == u.id).limit(1)) is not None)
 
 
 def update(db: Session, u: User, body: ProfilePatch) -> UserOut:
@@ -184,6 +187,7 @@ def erase(db: Session, u: User) -> None:
     u.insight_settings, u.name, u.city, u.timezone = None, "Пользователь", "", "Asia/Almaty"
     u.phone, u.avatar, u.companion_hidden, u.tour_seen_at = None, None, False, None
     u.notifications_read = None
+    u.onboarded_at = None
     revoke_sessions(db, u.id)
 
 
@@ -233,7 +237,7 @@ NOT_TRANSFERRED = {
 }
 # columns of `users` that stay the new account's own: sign-in, role, consent, the clock, read marks of the old feed
 KEPT_OF_USER = {"id", "email", "password_hash", "role", "is_active", "must_change_password", "created_at", "last_seen_at",
-                "consent_at", "consent_version", "notifications_read", "share_category_votes", "email_verified_at"}
+                "consent_at", "consent_version", "notifications_read", "share_category_votes", "email_verified_at", "onboarded_at"}
 # a column that holds the id of a row of another table without a foreign key in the schema
 EXTRA_REFS = {
     ("account_checkpoints", "batch_id"): "import_batches", ("statement_links", "batch_id"): "import_batches",

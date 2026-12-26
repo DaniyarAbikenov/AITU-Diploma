@@ -248,6 +248,7 @@
   "POST /me/identities/{key}/start": "200 StartOut",
   "POST /me/import": "200 DataFileOut",
   "POST /me/import/preview": "200 DataFileOut",
+  "POST /me/onboarded": "200 Ok",
   "POST /me/telegram/link": "200 TelegramLinkOut",
   "POST /notifications/read": "200 NotificationsOut",
   "POST /obligations": "201 ObligationOut",

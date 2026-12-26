@@ -4,6 +4,7 @@ import { ru } from "@/shared/i18n/ru";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
+import { GoogleIcon } from "@/shared/ui/GoogleIcon";
 
 const t = ru.privacy;
 const TITLES: Record<string, string> = { google: "Google" };
@@ -38,7 +39,8 @@ export function IdentitiesPanel() {
           const mine = items.find((i) => i.provider === key);
           return (
             <li key={key} className="nav-row">
-              <span>
+              <span className="nav-oauth">
+                {key === "google" && <GoogleIcon />}
                 {TITLES[key] ?? key}
                 {mine?.email ? `: ${mine.email}` : ""}
               </span>
