@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarDays, Receipt, Target, TrendingUp, Wallet } from "lucide-react";
 import { PublicFrame } from "@/widgets/shell";
 import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
@@ -15,6 +16,8 @@ export const Route = createFileRoute("/")({
   }),
   component: Landing,
 });
+
+const ICONS = { today: Wallet, month: CalendarDays, forecast: TrendingUp, spend: Receipt, goals: Target } as const;
 
 function Landing() {
   const session = useSession();
@@ -60,6 +63,42 @@ function Landing() {
         {t.landingStories.map((s) => (
           <p key={s}>{s}</p>
         ))}
+      </section>
+
+      <section className="nv-ld-features">
+        <h2>{t.landingFeaturesTitle}</h2>
+        <ul>
+          {t.landingFeatures.map((f) => {
+            const Icon = ICONS[f.icon as keyof typeof ICONS];
+            return (
+              <li key={f.name}>
+                <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <span>{f.name}</span>
+                  <p>{f.text}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="nv-ld-free">
+        <h2>{t.landingFreeTitle}</h2>
+        <p className="nv-ld-free-lead">{t.landingFreeText}</p>
+        {t.landingFreeMore.map((x) => (
+          <p key={x} className="nv-ld-free-more">
+            {x}
+          </p>
+        ))}
+      </section>
+
+      <section className="nv-ld-trust">
+        <h2>{t.landingTrustTitle}</h2>
+        <div>
+          <p>{t.landingTrustText}</p>
+          <a href={demoEnabled() ? "/navigator?mode=demo&tab=faq" : "/navigator?tab=faq"}>{t.landingTrustLink}</a>
+        </div>
       </section>
 
       <section className="nv-ld-close">
