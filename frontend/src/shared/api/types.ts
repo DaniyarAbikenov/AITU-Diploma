@@ -33,6 +33,8 @@ export interface User {
   phone?: string | null;
   language?: "ru" | "kk" | "en";
   avatar?: string | null;
+  /** The address was proved by a letter. */
+  emailVerified?: boolean;
   /** the person's category choices help others as anonymous hints */ shareCategoryVotes?: boolean;
   /** forecast: payments (not loans) and incomes grow by official inflation; off by default */
   indexPayments?: boolean;

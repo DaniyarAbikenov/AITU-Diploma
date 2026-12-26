@@ -183,6 +183,8 @@
   "POST /assistant/plan/apply": "200 Ok",
   "POST /auth/back": "200 AuthOut",
   "POST /auth/cookie": "200 CsrfOut",
+  "POST /auth/email/confirm": "200 Ok",
+  "POST /auth/email/send": "200 Ok",
   "POST /auth/login": "200 AuthOut",
   "POST /auth/logout": "200 Ok",
   "POST /auth/passkey/login": "200 AuthOut",
@@ -190,6 +192,8 @@
   "POST /auth/passkeys": "201 PasskeyOut",
   "POST /auth/passkeys/options": "200 OptionsOut",
   "POST /auth/password": "200 AuthOut",
+  "POST /auth/password/forgot": "200 Ok",
+  "POST /auth/password/reset": "200 Ok",
   "POST /auth/register": "201 AuthOut",
   "POST /auth/sessions/all": "200 Ok",
   "POST /auth/sessions/others": "200 Ok",
@@ -2081,6 +2085,7 @@
   },
   "SiteStateOut": {
    "announcement": "null | string",
+   "mail": "boolean?",
    "maintenance": "null | string",
    "passkeys": "boolean?",
    "registration": "null | string"
@@ -2367,6 +2372,7 @@
    "currency": "enum(KZT)?",
    "dependents": "integer | null?",
    "email": "string",
+   "emailVerified": "boolean?",
    "essentialExpenses": "integer | null | number?",
    "id": "string",
    "indexIncome": "boolean?",

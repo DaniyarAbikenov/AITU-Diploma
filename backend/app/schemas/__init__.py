@@ -21,12 +21,15 @@ from app.schemas.auth import (  # noqa: F401
     CsrfOut,
     DataFileIn,
     DataFileOut,
+    ForgotIn,
     LoginIn,
     PasswordChangeIn,
     PasswordIn,
     ProfilePatch,
     RegisterIn,
+    ResetIn,
     SessionOut,
+    TokenIn,
     UserOut,
 )
 from app.schemas.categories import CategoryIn, CategoryOrderIn, CategoryOut, CategoryPatch, MerchantRuleOut  # noqa: F401

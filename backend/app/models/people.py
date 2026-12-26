@@ -75,6 +75,9 @@ class User(Base):
     research_consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     research_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     research_key: Mapped[str | None] = mapped_column(String(32), nullable=True)  # random, links only the person's rows
+    # when the person proved the address by opening the link from a letter (services/email_tokens.py); NULL = not proved.
+    # An address that is not proved never links this account to anything else (Telegram, a sign-in with Google).
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AuthSession(Base):
@@ -87,6 +90,19 @@ class AuthSession(Base):
     device: Mapped[str | None] = mapped_column(String(120), nullable=True)  # short "Browser · system" label for the list of sessions
     # set when an administrator works in this person's account: the id of that administrator
     impersonator_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class EmailToken(Base):
+    """A one-time link from a letter: «confirm the address» or «reset the password». Only the hash is kept. `email` is the
+    address it was sent to: the link works only while the account still has that address."""
+    __tablename__ = "email_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(10))  # confirm | reset
+    email: Mapped[str] = mapped_column(String(255))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class RateCounter(Base):

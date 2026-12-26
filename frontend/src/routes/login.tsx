@@ -42,7 +42,8 @@ function Login() {
     setError,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
-  const passkeys = useQuery(q.siteState).data?.passkeys && passkeysSupported();
+  const site = useQuery(q.siteState).data;
+  const passkeys = site?.passkeys && passkeysSupported();
   const withPasskey = async () => {
     try {
       await signInWithPasskey();
@@ -101,6 +102,11 @@ function Login() {
           <button type="submit" className="nav-primary" disabled={isSubmitting}>
             {t.login}
           </button>
+          {site?.mail && (
+            <p className="nav-small">
+              <Link to="/forgot-password">{t.forgotLink}</Link>
+            </p>
+          )}
           <p className="nav-small">
             {t.noAccount} <Link to="/register">{t.register}</Link>
             {demoEnabled() && (

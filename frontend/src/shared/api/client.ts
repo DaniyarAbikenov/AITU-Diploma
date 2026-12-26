@@ -787,6 +787,7 @@ export const api = {
       maintenance: null,
       registration: null,
       passkeys: false,
+      mail: false,
     })),
   assistant: () => call<T.Assistant>("/assistant", () => ({ questions: [], model: false })),
   ask: (question: string) =>
@@ -944,6 +945,13 @@ export const api = {
       () => ({ configured: false, linked: false, linkedAt: null }),
       body("PATCH", topics),
     ),
+  sendEmailConfirmation: () => call("/auth/email/send", () => ({ ok: true }), body("POST", {})),
+  confirmEmail: (token: string) =>
+    call("/auth/email/confirm", () => ({ ok: true }), body("POST", { token })),
+  forgotPassword: (email: string) =>
+    call("/auth/password/forgot", () => ({ ok: true }), body("POST", { email })),
+  resetPassword: (token: string, password: string) =>
+    call("/auth/password/reset", () => ({ ok: true }), body("POST", { token, password })),
   passkeys: () => call<T.Passkeys>("/auth/passkeys", () => ({ enabled: false, items: [] })),
   passkeyOptions: () =>
     call<T.PasskeyOptions>(

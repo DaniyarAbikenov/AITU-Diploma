@@ -1287,6 +1287,7 @@
 "GET /features/public": {
 "body": {
 "announcement": null,
+"mail": false,
 "maintenance": null,
 "passkeys": false,
 "registration": null
@@ -2908,6 +2909,7 @@
 "consentVersion": null,
 "currency": "KZT",
 "dependents": null,
+"emailVerified": false,
 "essentialExpenses": null,
 "id": "3",
 "indexIncome": false,
@@ -13658,6 +13660,7 @@
 "GET /features/public": {
 "body": {
 "announcement": null,
+"mail": false,
 "maintenance": null,
 "passkeys": false,
 "registration": null
@@ -15414,6 +15417,7 @@
 "consentVersion": null,
 "currency": "KZT",
 "dependents": null,
+"emailVerified": false,
 "essentialExpenses": 262000,
 "id": "2",
 "indexIncome": false,
@@ -27425,6 +27429,7 @@
 "GET /features/public": {
 "body": {
 "announcement": null,
+"mail": false,
 "maintenance": null,
 "passkeys": false,
 "registration": null
@@ -29654,6 +29659,7 @@
 "consentVersion": null,
 "currency": "KZT",
 "dependents": null,
+"emailVerified": false,
 "essentialExpenses": null,
 "id": "1",
 "indexIncome": false,

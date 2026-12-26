@@ -359,7 +359,7 @@ def test_lists_and_summaries_do_not_mix_users(client, pair):
 
 
 def test_only_the_expected_routes_work_without_signing_in(client):
-    open_ = {"POST /api/v1/auth/register", "POST /api/v1/auth/login", "POST /api/v1/auth/telegram", "POST /api/v1/auth/telegram/register", "POST /api/v1/auth/telegram/link", "POST /api/v1/auth/passkey/options", "POST /api/v1/auth/passkey/login", "GET /api/v1/rates", "GET /healthz",
+    open_ = {"POST /api/v1/auth/register", "POST /api/v1/auth/login", "POST /api/v1/auth/telegram", "POST /api/v1/auth/telegram/register", "POST /api/v1/auth/telegram/link", "POST /api/v1/auth/email/confirm", "POST /api/v1/auth/password/forgot", "POST /api/v1/auth/password/reset", "POST /api/v1/auth/passkey/options", "POST /api/v1/auth/passkey/login", "GET /api/v1/rates", "GET /healthz",
              "POST /api/v1/client-errors", "GET /api/v1/features/public"}
     for path, methods in app.openapi()["paths"].items():
         for m in methods:
