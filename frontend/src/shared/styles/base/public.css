@@ -297,7 +297,7 @@
   color: var(--nv-ink);
 }
 .nv-ld-free p.nv-ld-free-more {
-  margin: 0 0 10px;
+  margin: 0;
   max-width: 640px;
   font-size: 16px;
   line-height: 1.55;
