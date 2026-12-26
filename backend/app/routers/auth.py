@@ -43,7 +43,7 @@ from app.schemas import (
     SessionOut,
     UserOut,
 )
-from app.services import features, profile
+from app.services import email_tokens, features, profile
 
 router = APIRouter(tags=["auth"])
 
@@ -65,6 +65,8 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
              role=body.role, consent_at=datetime.now(timezone.utc) if body.consent else None,
              consent_version=CONSENT_VERSION if body.consent else None)
     db.add(u)
+    db.flush()
+    email_tokens.send(db, u, "confirm")  # a letter with the link; registration does not wait for it
     db.commit()
     request.state.actor = {"id": u.id, "role": u.role}
     return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=profile.user_out(db, u), onboarded=False)

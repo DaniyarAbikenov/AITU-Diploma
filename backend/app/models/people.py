@@ -78,6 +78,9 @@ class User(Base):
     research_consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     research_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     research_key: Mapped[str | None] = mapped_column(String(32), nullable=True)  # random, links only the person's rows
+    # when the person proved the address by opening the link from a letter (services/email_tokens.py); NULL = not proved.
+    # An address that is not proved never links this account to anything else (Telegram, a sign-in with Google).
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AuthSession(Base):
@@ -90,6 +93,65 @@ class AuthSession(Base):
     device: Mapped[str | None] = mapped_column(String(120), nullable=True)  # short "Browser · system" label for the list of sessions
     # set when an administrator works in this person's account: the id of that administrator
     impersonator_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class EmailToken(Base):
+    """A one-time link from a letter: «confirm the address» or «reset the password». Only the hash is kept. `email` is the
+    address it was sent to: the link works only while the account still has that address."""
+    __tablename__ = "email_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(10))  # confirm | reset
+    email: Mapped[str] = mapped_column(String(255))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class UserIdentity(Base):
+    """A way of signing in that is not the password: the person's account at an outside provider (`google`). `subject` is the
+    provider's own stable id of the person (not the address, which can change hands). One account per (provider, subject) and
+    one such identity per provider per account. Erased with the person's data."""
+    __tablename__ = "user_identities"
+    __table_args__ = (UniqueConstraint("provider", "subject"), UniqueConstraint("user_id", "provider"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    subject: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)  # what the provider said when it was connected
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OAuthState(Base):
+    """One trip to an outside provider. `kind` start: the person was sent away (`state` is what comes back, the browser holds
+    the same value in a cookie); signup: the provider vouched for a new person who still has to give the consent (`state` is
+    the one-time ticket). Only hashes of state and ticket are kept. Not tied to a user, so not exported."""
+    __tablename__ = "oauth_states"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(8))
+    state_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    nonce: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    verifier: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    link_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # set when a signed-in person connects the provider
+    subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class EmailCode(Base):
+    """A short code from a letter that proves an address to someone who has no sign-in yet (the Telegram Mini App) or has no
+    real address (a Telegram account adding one). `key` says who asked: `tg:<chat id>` or `me:<user id>`; one live code per key.
+    Only the hash is kept; five wrong tries void it. Not tied to a user, so it is not in the person's export."""
+    __tablename__ = "email_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(40), unique=True)
+    email: Mapped[str] = mapped_column(String(255))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class RateCounter(Base):

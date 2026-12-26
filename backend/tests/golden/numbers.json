@@ -1287,7 +1287,9 @@
 "GET /features/public": {
 "body": {
 "announcement": null,
+"mail": false,
 "maintenance": null,
+"oauth": [],
 "passkeys": false,
 "registration": null
 },
@@ -2908,6 +2910,7 @@
 "consentVersion": null,
 "currency": "KZT",
 "dependents": null,
+"emailVerified": false,
 "essentialExpenses": null,
 "id": "3",
 "indexIncome": false,
@@ -2923,6 +2926,13 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/identities": {
+"body": {
+"available": [],
+"items": []
 },
 "status": 200
 },
@@ -13658,7 +13668,9 @@
 "GET /features/public": {
 "body": {
 "announcement": null,
+"mail": false,
 "maintenance": null,
+"oauth": [],
 "passkeys": false,
 "registration": null
 },
@@ -15414,6 +15426,7 @@
 "consentVersion": null,
 "currency": "KZT",
 "dependents": null,
+"emailVerified": false,
 "essentialExpenses": 262000,
 "id": "2",
 "indexIncome": false,
@@ -15429,6 +15442,13 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/identities": {
+"body": {
+"available": [],
+"items": []
 },
 "status": 200
 },
@@ -27425,7 +27445,9 @@
 "GET /features/public": {
 "body": {
 "announcement": null,
+"mail": false,
 "maintenance": null,
+"oauth": [],
 "passkeys": false,
 "registration": null
 },
@@ -29654,6 +29676,7 @@
 "consentVersion": null,
 "currency": "KZT",
 "dependents": null,
+"emailVerified": false,
 "essentialExpenses": null,
 "id": "1",
 "indexIncome": false,
@@ -29669,6 +29692,13 @@
 "timezone": "Asia/Almaty",
 "tourDone": false,
 "workHours": null
+},
+"status": 200
+},
+"GET /me/identities": {
+"body": {
+"available": [],
+"items": []
 },
 "status": 200
 },

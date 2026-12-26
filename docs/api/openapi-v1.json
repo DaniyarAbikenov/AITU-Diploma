@@ -3612,6 +3612,22 @@
     "title": "ClientErrorIn",
     "type": "object"
    },
+   "CodeIn": {
+    "properties": {
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "title": "CodeIn",
+    "type": "object"
+   },
    "CompareIn": {
     "properties": {
      "until": {
@@ -3665,6 +3681,26 @@
      "variants"
     ],
     "title": "CompareOut",
+    "type": "object"
+   },
+   "CompleteIn": {
+    "properties": {
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "ticket": {
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Ticket",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ticket"
+    ],
+    "title": "CompleteIn",
     "type": "object"
    },
    "Contribution": {
@@ -4719,6 +4755,88 @@
      "dti"
     ],
     "title": "DtiPointOut",
+    "type": "object"
+   },
+   "EmailAskTg": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     }
+    },
+    "required": [
+     "initData",
+     "email"
+    ],
+    "title": "EmailAskTg",
+    "type": "object"
+   },
+   "EmailIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "title": "EmailIn",
+    "type": "object"
+   },
+   "EmailVerifyTg": {
+    "properties": {
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "type": "string"
+     },
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "initData",
+     "email",
+     "code"
+    ],
+    "title": "EmailVerifyTg",
     "type": "object"
    },
    "EraseIn": {
@@ -5885,6 +6003,20 @@
     "title": "ForecastQualityOut",
     "type": "object"
    },
+   "ForgotIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "title": "ForgotIn",
+    "type": "object"
+   },
    "Frame": {
     "properties": {
      "colno": {
@@ -6820,6 +6952,64 @@
      "dti"
     ],
     "title": "IdeaMetricsOut",
+    "type": "object"
+   },
+   "IdentitiesOut": {
+    "properties": {
+     "available": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Available",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityOut"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "available",
+     "items"
+    ],
+    "title": "IdentitiesOut",
+    "type": "object"
+   },
+   "IdentityOut": {
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "title",
+     "createdAt"
+    ],
+    "title": "IdentityOut",
     "type": "object"
    },
    "ImportAccountOption": {
@@ -15554,6 +15744,27 @@
     "title": "ReserveOut",
     "type": "object"
    },
+   "ResetIn": {
+    "properties": {
+     "password": {
+      "maxLength": 128,
+      "title": "Password",
+      "type": "string"
+     },
+     "token": {
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token",
+     "password"
+    ],
+    "title": "ResetIn",
+    "type": "object"
+   },
    "ResilienceComponentOut": {
     "properties": {
      "action": {
@@ -17091,6 +17302,11 @@
       ],
       "title": "Announcement"
      },
+     "mail": {
+      "default": false,
+      "title": "Mail",
+      "type": "boolean"
+     },
      "maintenance": {
       "anyOf": [
        {
@@ -17101,6 +17317,14 @@
        }
       ],
       "title": "Maintenance"
+     },
+     "oauth": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Oauth",
+      "type": "array"
      },
      "passkeys": {
       "default": false,
@@ -17782,6 +18006,19 @@
      "consentAt"
     ],
     "title": "StaffUserOut",
+    "type": "object"
+   },
+   "StartOut": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "StartOut",
     "type": "object"
    },
    "StateIn": {
@@ -19065,6 +19302,21 @@
     "title": "TelegramTopicsIn",
     "type": "object"
    },
+   "TokenIn": {
+    "properties": {
+     "token": {
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "title": "TokenIn",
+    "type": "object"
+   },
    "TopCategory": {
     "properties": {
      "amount": {
@@ -19932,6 +20184,11 @@
      "email": {
       "title": "Email",
       "type": "string"
+     },
+     "emailVerified": {
+      "default": false,
+      "title": "Emailverified",
+      "type": "boolean"
      },
      "essentialExpenses": {
       "anyOf": [
@@ -25697,6 +25954,114 @@
     ]
    }
   },
+  "/api/v1/auth/email/confirm": {
+   "post": {
+    "description": "The link may be opened in another browser than the one the person signed in with, so no sign-in is needed.",
+    "operationId": "confirm_email_api_v1_auth_email_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TokenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Confirm Email",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/email/send": {
+   "post": {
+    "description": "«Отправить письмо ещё раз».",
+    "operationId": "send_confirmation_api_v1_auth_email_send_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Confirmation",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/auth/login": {
    "post": {
     "operationId": "login_api_v1_auth_login_post",
@@ -25784,6 +26149,158 @@
     "summary": "Logout",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/complete": {
+   "post": {
+    "description": "A person the provider vouches for gives the consent and gets an account.",
+    "operationId": "complete_api_v1_auth_oauth_complete_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompleteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Complete",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/{key}/callback": {
+   "get": {
+    "operationId": "callback_api_v1_auth_oauth__key__callback_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "code",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "State",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "error",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Error",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Callback",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/{key}/start": {
+   "get": {
+    "operationId": "start_api_v1_auth_oauth__key__start_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start",
+    "tags": [
+     "oauth"
     ]
    }
   },
@@ -26203,6 +26720,90 @@
     ]
    }
   },
+  "/api/v1/auth/password/forgot": {
+   "post": {
+    "description": "Always the same answer: whether the address has an account is not told.",
+    "operationId": "forgot_password_api_v1_auth_password_forgot_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ForgotIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Forgot Password",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/password/reset": {
+   "post": {
+    "description": "Sets a new password and ends every session of the person (the new password is then used to sign in). Opening the\nlink proves the address, so it is marked as proved.",
+    "operationId": "reset_password_api_v1_auth_password_reset_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResetIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reset Password",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/auth/register": {
    "post": {
     "operationId": "register_api_v1_auth_register_post",
@@ -26559,6 +27160,90 @@
      }
     },
     "summary": "Telegram Sign In",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/email": {
+   "post": {
+    "description": "«У меня есть аккаунт» or «войти по почте»: a code goes to the address. The answer is the same whether the address has\nan account or not.",
+    "operationId": "telegram_email_code_api_v1_auth_telegram_email_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailAskTg"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Email Code",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/email/verify": {
+   "post": {
+    "description": "The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is\nmade with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)\nis taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new\npassword through «Забыли пароль?».",
+    "operationId": "telegram_email_verify_api_v1_auth_telegram_email_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailVerifyTg"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Email Verify",
     "tags": [
      "telegram"
     ]
@@ -32213,6 +32898,157 @@
     ]
    }
   },
+  "/api/v1/me/email": {
+   "post": {
+    "description": "«Добавить почту» for an account made in Telegram: a code goes to the typed address.",
+    "operationId": "ask_email_api_v1_me_email_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ask Email",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/me/email/verify": {
+   "post": {
+    "operationId": "verify_email_api_v1_me_email_verify_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verify Email",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/me/export": {
    "get": {
     "description": "Everything stored about the person, as JSON: the profile (without the password hash) and every table that has\ntheir user_id. Money is in minor units (tiyn), as stored.",
@@ -32274,6 +33110,221 @@
     "summary": "Export My Data",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/me/identities": {
+   "get": {
+    "operationId": "my_identities_api_v1_me_identities_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentitiesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "My Identities",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/me/identities/{key}": {
+   "delete": {
+    "description": "Not the last way in: another identity, Telegram, a passkey or a proved address (the password can be reset) must remain.",
+    "operationId": "disconnect_api_v1_me_identities__key__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Disconnect",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/me/identities/{key}/start": {
+   "post": {
+    "description": "A signed-in person connects the provider to the account they are in.",
+    "operationId": "start_link_api_v1_me_identities__key__start_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Link",
+    "tags": [
+     "oauth"
     ]
    }
   },

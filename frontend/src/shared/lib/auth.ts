@@ -171,6 +171,11 @@ export async function register(
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен. Откройте демо.");
   write({ user: { id: "u1", email, name, city: "Алматы", currency: "KZT" }, onboarded: false });
 }
+/** A person Google vouched for gives the consent and gets an account; the answer carries the session cookie. */
+export async function completeOauth(ticket: string, consent: boolean) {
+  if (!REAL) throw new Error("Сервер не подключён");
+  write(await authCall("/auth/oauth/complete", { ticket, consent }));
+}
 /** The Mini App signs in with a Bearer token it keeps in memory (shared/lib/telegram.ts): the page only takes the answer. */
 export function adoptSession(p: AuthAnswer) {
   write(toSession(p));

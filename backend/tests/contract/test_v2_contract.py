@@ -27,6 +27,9 @@ STAYS_IN_V1 = {"POST /client-errors",
                "GET /me/telegram", "POST /me/telegram/link", "DELETE /me/telegram", "PATCH /me/telegram",
                "POST /auth/telegram", "POST /auth/telegram/register", "POST /auth/telegram/link",  # sign-in of the Mini App (ADR-0014)
                "GET /auth/passkeys", "POST /auth/passkeys/options", "POST /auth/passkeys", "DELETE /auth/passkeys/{passkey_id}",
+               "POST /auth/telegram/email", "POST /auth/telegram/email/verify", "POST /me/email", "POST /me/email/verify",  # a code to the address: Mini App sign-in, adding an address
+               "GET /auth/oauth/{key}/start", "GET /auth/oauth/{key}/callback", "POST /auth/oauth/complete", "GET /me/identities", "POST /me/identities/{key}/start", "DELETE /me/identities/{key}",  # sign-in with Google
+               "POST /auth/email/send", "POST /auth/email/confirm", "POST /auth/password/forgot", "POST /auth/password/reset",  # proof of the address, forgotten password: auth stays in v1
                "POST /auth/passkey/options", "POST /auth/passkey/login",  # sign-in with a passkey: auth stays in v1
                # the Telegram bot: a channel, not data
                "POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/password",

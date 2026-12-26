@@ -6,7 +6,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parents[1] / "app"
 
 # routers that still read the database themselves: staff tools and sign-in. The list only gets shorter
-READS_DB = {"admin", "admin_crm", "admin_ops", "support", "auth", "telegram_app", "passkeys", "challenge", "features", "hidden", "macro", "merchant_defaults", "nudge_feed",
+READS_DB = {"admin", "admin_crm", "admin_ops", "support", "auth", "email_auth", "oauth", "telegram_app", "passkeys", "challenge", "features", "hidden", "macro", "merchant_defaults", "nudge_feed",
             "path", "shared", "smart", "stories", "subcategories"}
 
 

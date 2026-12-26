@@ -29,6 +29,7 @@ from app.models import (
     DailyNeed,
     Dream,
     EmailOutbox,
+    EmailToken,
     ForecastRun,
     Goal,
     GoalContribution,
@@ -79,6 +80,7 @@ from app.models import (
     TransferRequest,
     TxSub,
     User,
+    UserIdentity,
     UserSubcategory,
 )
 from app.schemas import ProfilePatch, UserOut
@@ -98,7 +100,7 @@ def user_out(db: Session, u: User) -> UserOut:
                    workHours=u.work_hours_month, dependents=u.dependents, indexPayments=bool(u.index_payments), indexIncome=bool(u.index_income), role=u.role, mustChangePassword=bool(u.must_change_password),
                    consentAt=u.consent_at.isoformat() if u.consent_at else None, consentVersion=u.consent_version,
                    tourDone=u.tour_seen_at is not None, shareCategoryVotes=bool(u.share_category_votes),
-                   phone=u.phone, language=u.language or "ru", avatar=u.avatar)
+                   phone=u.phone, language=u.language or "ru", avatar=u.avatar, emailVerified=u.email_verified_at is not None)
 
 
 def onboarded(db: Session, u: User) -> bool:
@@ -172,7 +174,7 @@ def erase(db: Session, u: User) -> None:
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
-                  AssistantMessage, AssistantEvent, ChatTurn, McpCall, McpToken, StoryView, EmailOutbox, TelegramPending, TelegramCode, TelegramLink, TelegramSent, PasskeyCredential, PasskeyChallenge, ProblemCapture, SupportThread):
+                  AssistantMessage, AssistantEvent, ChatTurn, McpCall, McpToken, StoryView, EmailOutbox, EmailToken, UserIdentity, TelegramPending, TelegramCode, TelegramLink, TelegramSent, PasskeyCredential, PasskeyChallenge, ProblemCapture, SupportThread):
         db.execute(delete(model).where(model.user_id == u.id))
     for table in reversed(Base.metadata.sorted_tables):  # a table added later is erased too, never forgotten
         if "user_id" in table.c and table.name != "auth_sessions":
@@ -186,7 +188,7 @@ def erase(db: Session, u: User) -> None:
 
 
 # a statement waiting for the answer in Telegram and the hash of a link code are not exported
-SECRET_COLUMNS = {"users": {"password_hash"}, "passkey_credentials": {"credential_id", "public_key"}, "passkey_challenges": {"challenge"}, "telegram_pending": {"file"}, "telegram_codes": {"code_hash"}}
+SECRET_COLUMNS = {"users": {"password_hash"}, "passkey_credentials": {"credential_id", "public_key"}, "passkey_challenges": {"challenge"}, "telegram_pending": {"file"}, "telegram_codes": {"code_hash"}, "email_tokens": {"token_hash"}}
 
 
 def _plain(v):
@@ -226,12 +228,12 @@ MAX_TRANSFER_ROWS = 400_000
 # ids), the idempotency keys of transfers. tests/test_data_transfer.py makes every new table choose a side.
 NOT_TRANSFERRED = {
     "auth_sessions", "support_threads", "problem_captures", "email_outbox", "assistant_events", "assistant_messages", "chat_turns", "mcp_calls", "mcp_tokens",
-    "push_subscriptions", "passkey_credentials", "passkey_challenges", "telegram_codes", "telegram_links", "telegram_pending", "telegram_sent", "merchant_votes",
+    "push_subscriptions", "passkey_credentials", "passkey_challenges", "telegram_codes", "telegram_links", "telegram_pending", "telegram_sent", "email_tokens", "user_identities", "merchant_votes",
     "merchant_hint_dismissals", "insight_dismissals", "insight_states", "forecast_runs", "transfer_requests",
 }
 # columns of `users` that stay the new account's own: sign-in, role, consent, the clock, read marks of the old feed
 KEPT_OF_USER = {"id", "email", "password_hash", "role", "is_active", "must_change_password", "created_at", "last_seen_at",
-                "consent_at", "consent_version", "notifications_read", "share_category_votes"}
+                "consent_at", "consent_version", "notifications_read", "share_category_votes", "email_verified_at"}
 # a column that holds the id of a row of another table without a foreign key in the schema
 EXTRA_REFS = {
     ("account_checkpoints", "batch_id"): "import_batches", ("statement_links", "batch_id"): "import_batches",

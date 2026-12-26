@@ -787,6 +787,8 @@ export const api = {
       maintenance: null,
       registration: null,
       passkeys: false,
+      mail: false,
+      oauth: [],
     })),
   assistant: () => call<T.Assistant>("/assistant", () => ({ questions: [], model: false })),
   ask: (question: string) =>
@@ -944,6 +946,21 @@ export const api = {
       () => ({ configured: false, linked: false, linkedAt: null }),
       body("PATCH", topics),
     ),
+  sendEmailConfirmation: () => call("/auth/email/send", () => ({ ok: true }), body("POST", {})),
+  confirmEmail: (token: string) =>
+    call("/auth/email/confirm", () => ({ ok: true }), body("POST", { token })),
+  forgotPassword: (email: string) =>
+    call("/auth/password/forgot", () => ({ ok: true }), body("POST", { email })),
+  resetPassword: (token: string, password: string) =>
+    call("/auth/password/reset", () => ({ ok: true }), body("POST", { token, password })),
+  identities: () => call<T.Identities>("/me/identities", () => ({ available: [], items: [] })),
+  startIdentity: (key: string) =>
+    call<{ url: string }>(`/me/identities/${key}/start`, () => ({ url: "" }), body("POST", {})),
+  removeIdentity: (key: string) =>
+    call(`/me/identities/${key}`, () => ({ ok: true }), { method: "DELETE" }),
+  addEmail: (email: string) => call("/me/email", () => ({ ok: true }), body("POST", { email })),
+  verifyAddedEmail: (code: string) =>
+    call("/me/email/verify", () => ({ ok: true }), body("POST", { code })),
   passkeys: () => call<T.Passkeys>("/auth/passkeys", () => ({ enabled: false, items: [] })),
   passkeyOptions: () =>
     call<T.PasskeyOptions>(
@@ -1013,6 +1030,7 @@ export const q = {
     retryOnMount: false, // many components read it: a failed read must not restart on each of them
     retry: false, // the screen must not wait on it: the defaults of the code apply until it answers
   }),
+  identities: queryOptions({ queryKey: ["identities"], queryFn: () => api.identities() }),
   passkeys: queryOptions({ queryKey: ["passkeys"], queryFn: () => api.passkeys() }),
   siteState: queryOptions({
     queryKey: ["siteState"],

@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, LogOut } from "lucide-react";
-import { api } from "@/shared/api/client";
+import { api, q } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
 import { changePassword, signOut } from "@/shared/lib/auth";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { confirmed } from "@/shared/ui/hooks";
+import { AddEmailPanel } from "./AddEmailPanel";
+import { IdentitiesPanel } from "./IdentitiesPanel";
 import { SessionsPanel } from "./SessionsPanel";
 import { McpPanel } from "./McpPanel";
 import { PasskeyPanel } from "./PasskeyPanel";
@@ -19,7 +21,13 @@ const t = ru.privacy;
  * Everything about who can get in, in one block of the profile: the password, leaving this device, access of other
  * people to chosen accounts, and the deletion of the account. The block has its own address: /navigator?tab=profile#security.
  */
-export function SecurityPanel({ email }: { email: string }) {
+export function SecurityPanel({
+  email,
+  emailVerified = true,
+}: {
+  email: string;
+  emailVerified?: boolean;
+}) {
   const qc = useQueryClient();
   const [form, setForm] = useState<"password" | "delete" | null>(null);
   const leave = async () => {
@@ -32,6 +40,8 @@ export function SecurityPanel({ email }: { email: string }) {
     onSuccess: () => setForm(null),
   });
   const removeAccount = useMutation({ mutationFn: api.deleteAccount, onSuccess: leave });
+  const mailOn = useQuery(q.siteState).data?.mail;
+  const resend = useMutation({ mutationFn: api.sendEmailConfirmation });
   return (
     <section id="security" aria-labelledby="security-title" className="nav-security">
       {/* the tab above already says it: kept for screen readers */}
@@ -99,7 +109,25 @@ export function SecurityPanel({ email }: { email: string }) {
         {password.isSuccess && <p className="nav-small">{t.passwordChanged}</p>}
         <FormError error={password.error || removeAccount.error} />
       </Panel>
+      {mailOn && email.endsWith(".invalid") && <AddEmailPanel />}
+      {!emailVerified && mailOn && !email.endsWith(".invalid") && (
+        <Panel title={t.emailUnverifiedTitle}>
+          <p className="nav-small">{t.emailUnverifiedText}</p>
+          <div className="nav-actions">
+            <button
+              className="nav-secondary"
+              disabled={resend.isPending || resend.isSuccess}
+              onClick={() => resend.mutate()}
+            >
+              {t.emailResend}
+            </button>
+          </div>
+          {resend.isSuccess && <p className="nav-small">{t.emailResent}</p>}
+          <FormError error={resend.error} />
+        </Panel>
+      )}
       <SessionsPanel />
+      <IdentitiesPanel />
       <PasskeyPanel />
       <TelegramPanel />
       <McpPanel />

@@ -43,7 +43,16 @@ from app.models.engagement import (  # noqa: F401
 from app.models.goals import Dream, Goal, GoalContribution  # noqa: F401
 from app.models.operations import ImportBatch, SavingsMask, Transaction, TransactionEdit, TransferRequest  # noqa: F401
 from app.models.passkey import PasskeyChallenge, PasskeyCredential  # noqa: F401
-from app.models.people import AccountShare, AuthSession, RateCounter, User  # noqa: F401
+from app.models.people import (  # noqa: F401
+    AccountShare,
+    AuthSession,
+    EmailCode,
+    EmailToken,
+    OAuthState,
+    RateCounter,
+    User,
+    UserIdentity,
+)
 from app.models.plan import (  # noqa: F401
     AllocationRule,
     AmountOverride,

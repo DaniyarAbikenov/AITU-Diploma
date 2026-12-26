@@ -11,19 +11,23 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as ConsentRouteImport } from './routes/consent'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DebtsRouteImport } from './routes/debts'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as ForecastRouteImport } from './routes/forecast'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MacroRouteImport } from './routes/macro'
 import { Route as NavigatorRouteImport } from './routes/navigator'
+import { Route as OauthConsentRouteImport } from './routes/oauth-consent'
 import { Route as ObserverRouteImport } from './routes/observer'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResilienceRouteImport } from './routes/resilience'
 import { Route as ScenariosRouteImport } from './routes/scenarios'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -37,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
+  id: '/confirm-email',
+  path: '/confirm-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConsentRoute = ConsentRouteImport.update({
@@ -64,6 +73,11 @@ const ForecastRoute = ForecastRouteImport.update({
   path: '/forecast',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GoalsRoute = GoalsRouteImport.update({
   id: '/goals',
   path: '/goals',
@@ -84,6 +98,11 @@ const NavigatorRoute = NavigatorRouteImport.update({
   path: '/navigator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth-consent',
+  path: '/oauth-consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ObserverRoute = ObserverRouteImport.update({
   id: '/observer',
   path: '/observer',
@@ -102,6 +121,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResilienceRoute = ResilienceRouteImport.update({
@@ -128,19 +152,23 @@ const TgRoute = TgRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/consent': typeof ConsentRoute
   '/dashboard': typeof DashboardRoute
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
   '/forecast': typeof ForecastRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/goals': typeof GoalsRoute
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/oauth-consent': typeof OauthConsentRoute
   '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/resilience': typeof ResilienceRoute
   '/scenarios': typeof ScenariosRoute
   '/settings': typeof SettingsRoute
@@ -149,19 +177,23 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/consent': typeof ConsentRoute
   '/dashboard': typeof DashboardRoute
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
   '/forecast': typeof ForecastRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/goals': typeof GoalsRoute
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/oauth-consent': typeof OauthConsentRoute
   '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/resilience': typeof ResilienceRoute
   '/scenarios': typeof ScenariosRoute
   '/settings': typeof SettingsRoute
@@ -171,19 +203,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/consent': typeof ConsentRoute
   '/dashboard': typeof DashboardRoute
   '/debts': typeof DebtsRoute
   '/expenses': typeof ExpensesRoute
   '/forecast': typeof ForecastRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/goals': typeof GoalsRoute
   '/login': typeof LoginRoute
   '/macro': typeof MacroRoute
   '/navigator': typeof NavigatorRoute
+  '/oauth-consent': typeof OauthConsentRoute
   '/observer': typeof ObserverRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/resilience': typeof ResilienceRoute
   '/scenarios': typeof ScenariosRoute
   '/settings': typeof SettingsRoute
@@ -194,19 +230,23 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/confirm-email'
     | '/consent'
     | '/dashboard'
     | '/debts'
     | '/expenses'
     | '/forecast'
+    | '/forgot-password'
     | '/goals'
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/oauth-consent'
     | '/observer'
     | '/onboarding'
     | '/privacy'
     | '/register'
+    | '/reset-password'
     | '/resilience'
     | '/scenarios'
     | '/settings'
@@ -215,19 +255,23 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/confirm-email'
     | '/consent'
     | '/dashboard'
     | '/debts'
     | '/expenses'
     | '/forecast'
+    | '/forgot-password'
     | '/goals'
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/oauth-consent'
     | '/observer'
     | '/onboarding'
     | '/privacy'
     | '/register'
+    | '/reset-password'
     | '/resilience'
     | '/scenarios'
     | '/settings'
@@ -236,19 +280,23 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/confirm-email'
     | '/consent'
     | '/dashboard'
     | '/debts'
     | '/expenses'
     | '/forecast'
+    | '/forgot-password'
     | '/goals'
     | '/login'
     | '/macro'
     | '/navigator'
+    | '/oauth-consent'
     | '/observer'
     | '/onboarding'
     | '/privacy'
     | '/register'
+    | '/reset-password'
     | '/resilience'
     | '/scenarios'
     | '/settings'
@@ -258,19 +306,23 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ConfirmEmailRoute: typeof ConfirmEmailRoute
   ConsentRoute: typeof ConsentRoute
   DashboardRoute: typeof DashboardRoute
   DebtsRoute: typeof DebtsRoute
   ExpensesRoute: typeof ExpensesRoute
   ForecastRoute: typeof ForecastRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   GoalsRoute: typeof GoalsRoute
   LoginRoute: typeof LoginRoute
   MacroRoute: typeof MacroRoute
   NavigatorRoute: typeof NavigatorRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   ObserverRoute: typeof ObserverRoute
   OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ResilienceRoute: typeof ResilienceRoute
   ScenariosRoute: typeof ScenariosRoute
   SettingsRoute: typeof SettingsRoute
@@ -291,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-email': {
+      id: '/confirm-email'
+      path: '/confirm-email'
+      fullPath: '/confirm-email'
+      preLoaderRoute: typeof ConfirmEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/consent': {
@@ -328,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForecastRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/goals': {
       id: '/goals'
       path: '/goals'
@@ -356,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NavigatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth-consent': {
+      id: '/oauth-consent'
+      path: '/oauth-consent'
+      fullPath: '/oauth-consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/observer': {
       id: '/observer'
       path: '/observer'
@@ -382,6 +455,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resilience': {
@@ -418,19 +498,23 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ConfirmEmailRoute: ConfirmEmailRoute,
   ConsentRoute: ConsentRoute,
   DashboardRoute: DashboardRoute,
   DebtsRoute: DebtsRoute,
   ExpensesRoute: ExpensesRoute,
   ForecastRoute: ForecastRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   GoalsRoute: GoalsRoute,
   LoginRoute: LoginRoute,
   MacroRoute: MacroRoute,
   NavigatorRoute: NavigatorRoute,
+  OauthConsentRoute: OauthConsentRoute,
   ObserverRoute: ObserverRoute,
   OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ResilienceRoute: ResilienceRoute,
   ScenariosRoute: ScenariosRoute,
   SettingsRoute: SettingsRoute,
