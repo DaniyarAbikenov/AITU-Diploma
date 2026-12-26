@@ -1,4 +1,12 @@
-/** English strings (partial: a key that is missing here is shown in Russian). Shape: see ru.ts. */
+/** English strings (partial: a key that is missing here is shown in Russian). Shape: see ru.ts. Parts are in en/. */
 import type { PartialDict } from "./ru";
+import { enA } from "./en/a";
+import { enB } from "./en/b";
+import { enC } from "./en/c";
+import { enD } from "./en/d";
+import { enE } from "./en/e";
+import { enF } from "./en/f";
+import { enG } from "./en/g";
+import { enH } from "./en/h";
 
-export const enDict: PartialDict = {};
+export const enDict: PartialDict = { ...enA, ...enB, ...enC, ...enD, ...enE, ...enF, ...enG, ...enH };

@@ -181,7 +181,7 @@ export const ruDict = {
     unknown: "не указано",
     restore: "Вернуть",
     delete: "Удалить",
-    days: (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`,
+    days: (n: number) => counted(n, ru.units.day),
   },
   /** The app's own yes/no window instead of the browser's confirm. */
   confirmBox: {
