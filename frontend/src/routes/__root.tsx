@@ -25,6 +25,7 @@ import {
 } from "@/shared/lib/pwa";
 import { screenKey } from "@/shared/lib/silent-update";
 import { InstallNudge } from "@/features/install";
+import { SupportWidget } from "@/features/support";
 import { ImpersonationBanner } from "@/pages/admin";
 import { ConfirmHost } from "@/shared/ui/confirm-dialog";
 import { reportLovableError } from "@/shared/lib/lovable-error-reporting";
@@ -186,6 +187,7 @@ function RootComponent() {
       </div>
       <AnalyticsGate />
       <ConfirmHost />
+      <SupportWidget />
       <ScreenWatch />
     </QueryClientProvider>
   );

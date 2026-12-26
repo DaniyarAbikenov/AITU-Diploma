@@ -29,6 +29,8 @@ def test_a_button_gives_the_ready_answer_and_no_answer_is_made_up(client):
     r = say(client, token=token, faq="upload")
     assert r["messages"][-2]["text"] == "Как загрузить выписку" and "PDF" in r["messages"][-1]["text"]
     assert say(client, token=token, action="helped")["status"] == "solved"
+    more = say(client, token=token, action="not_helped")
+    assert more["messages"][-1]["text"] == "Расскажите, что именно не получилось."
     # an unknown question is refused, not guessed
     assert client.post(f"{API}/support/say", json={"token": token, "faq": "nope"}).status_code == 422
 

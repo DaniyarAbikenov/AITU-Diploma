@@ -12,6 +12,7 @@ export interface StaffUser {
   consentAt: string | null;
   lastSeenAt: string | null;
   operations: number;
+  deletedAt?: string | null;
 }
 export interface MerchantDefault {
   key: string;

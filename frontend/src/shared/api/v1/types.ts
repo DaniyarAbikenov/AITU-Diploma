@@ -131,6 +131,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Anomalies
+         * @description Unusual things of the last 24 hours, computed from the journals. The older alerts stay in the monitor.
+         */
+        get: operations["anomalies_api_v1_admin_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit": {
         parameters: {
             query?: never;
@@ -177,6 +197,23 @@ export interface paths {
          * @description The filtered journal as CSV, newest first, at most 20 000 rows.
          */
         get: operations["audit_export_api_v1_admin_audit_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_api_v1_admin_dashboard_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -454,6 +491,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Problems */
+        get: operations["list_problems_api_v1_admin_problems_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/problems/{pid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Problem */
+        patch: operations["patch_problem_api_v1_admin_problems__pid__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/problems/{pid}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Problem File
+         * @description The uploaded file of a failed import. Opening it is written to the journal.
+         */
+        get: operations["problem_file_api_v1_admin_problems__pid__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/scenarios/{scenario_id}": {
         parameters: {
             query?: never;
@@ -511,6 +602,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Threads
+         * @description `waiting` = what needs a human: an e-mail was left and nobody has answered yet.
+         */
+        get: operations["admin_threads_api_v1_admin_support_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Thread */
+        get: operations["admin_thread_api_v1_admin_support__thread_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin Status */
+        patch: operations["admin_status_api_v1_admin_support__thread_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/support/{thread_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Reply */
+        post: operations["admin_reply_api_v1_admin_support__thread_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -547,6 +693,27 @@ export interface paths {
         head?: never;
         /** Patch User */
         patch: operations["patch_user_api_v1_admin_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Soft Delete User
+         * @description The person disappears from the lists and cannot sign in; the data stays and the administrator can restore them.
+         *     Erasing the data for good is a separate step (`/erase`).
+         */
+        post: operations["soft_delete_user_api_v1_admin_users__user_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/users/{user_id}/erase": {
@@ -621,6 +788,23 @@ export interface paths {
          *     is stored. Every session of the user ends and they are asked to change the password.
          */
         post: operations["set_password_api_v1_admin_users__user_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore User */
+        post: operations["restore_user_api_v1_admin_users__user_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4002,6 +4186,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support/faq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Faq */
+        get: operations["faq_api_v1_support_faq_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/say": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say
+         * @description One message or one button press. Without a token a new conversation starts. No sign-in is needed: people who
+         *     cannot sign in write here too, so it is limited per address and per hour.
+         */
+        post: operations["say_api_v1_support_say_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/thread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thread
+         * @description The conversation again after a reload (the browser keeps the token).
+         */
+        get: operations["thread_api_v1_support_thread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/scenarios": {
         parameters: {
             query?: never;
@@ -4712,6 +4954,21 @@ export interface components {
             name: string;
             /** Value */
             value: number;
+        };
+        /** AnomalyOut */
+        AnomalyOut: {
+            /** Count */
+            count: number;
+            /** Email */
+            email: string | null;
+            /** Kind */
+            kind: string;
+            /** Lastat */
+            lastAt: string | null;
+            /** Severity */
+            severity: string;
+            /** Userid */
+            userId: number | null;
         };
         /** ChoiceOut */
         app__routers__features__ChoiceOut: {
@@ -5616,6 +5873,61 @@ export interface components {
             /** Skipped */
             skipped: boolean;
         };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Activenow */
+            activeNow: number;
+            /** At */
+            at: string;
+            /** Dau */
+            dau: number;
+            /** Errors24H */
+            errors24h: number;
+            /** Failedlogins24H */
+            failedLogins24h: number;
+            /** Hourly */
+            hourly: components["schemas"]["DayPoint"][];
+            /** Imports */
+            imports: {
+                [key: string]: unknown;
+            };
+            /** Loaded */
+            loaded: components["schemas"]["DayPoint"][];
+            /** Logins */
+            logins: components["schemas"]["DayPoint"][];
+            /** Logins24H */
+            logins24h: number;
+            /** Logouts24H */
+            logouts24h: number;
+            /** Mau */
+            mau: number;
+            /** Newusers */
+            newUsers: {
+                [key: string]: unknown;
+            };
+            /** Online */
+            online: number;
+            /** Operations */
+            operations: {
+                [key: string]: unknown;
+            };
+            /** Problems */
+            problems: {
+                [key: string]: unknown;
+            };
+            /** Signups */
+            signups: components["schemas"]["DayPoint"][];
+            /** Support */
+            support: {
+                [key: string]: unknown;
+            };
+            /** Users */
+            users: {
+                [key: string]: unknown;
+            };
+            /** Wau */
+            wau: number;
+        };
         /** DashboardSummaryOut */
         DashboardSummaryOut: {
             /**
@@ -5675,6 +5987,13 @@ export interface components {
             skipped: number;
             /** Transactions */
             transactions: number;
+        };
+        /** DayPoint */
+        DayPoint: {
+            /** Day */
+            day: string;
+            /** Value */
+            value: number;
         };
         /** DecisionIn */
         DecisionIn: {
@@ -8951,6 +9270,52 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["PriceRowOut"][];
         };
+        /** ProblemOut */
+        ProblemOut: {
+            /** At */
+            at: string;
+            /** Bank */
+            bank: string | null;
+            /** Context */
+            context: {
+                [key: string]: unknown;
+            } | null;
+            /** Email */
+            email: string | null;
+            /** Filename */
+            fileName: string | null;
+            /** Filesha256 */
+            fileSha256: string | null;
+            /** Filesize */
+            fileSize: number | null;
+            /** Hasfile */
+            hasFile: boolean;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string | null;
+            /** Purged */
+            purged: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Requestid */
+            requestId: string | null;
+            /** Resolved */
+            resolved: boolean;
+            /** Status */
+            status: number | null;
+            /** Userid */
+            userId: number | null;
+        };
+        /** ProblemPatch */
+        ProblemPatch: {
+            /** Note */
+            note?: string | null;
+            /** Resolved */
+            resolved?: boolean | null;
+        };
         /**
          * ProfilePatch
          * @description Only the fields sent are changed. Sending null for a plan field marks it as unknown again.
@@ -9979,6 +10344,8 @@ export interface components {
             consentAt: string | null;
             /** Createdat */
             createdAt: string;
+            /** Deletedat */
+            deletedAt?: string | null;
             /** Email */
             email: string;
             /** Id */
@@ -10245,6 +10612,13 @@ export interface components {
             /** Key */
             key: string;
         };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+        };
         /** SummaryFixesOut */
         SummaryFixesOut: {
             /** Dailycap */
@@ -10259,6 +10633,101 @@ export interface components {
              * @default 0
              */
             setAside?: number;
+        };
+        /** SupportDetailOut */
+        SupportDetailOut: {
+            /** Messages */
+            messages: components["schemas"]["SupportMessageOut"][];
+            thread: components["schemas"]["SupportRowOut"];
+        };
+        /** SupportMessageOut */
+        SupportMessageOut: {
+            /** At */
+            at: string;
+            /** Id */
+            id: number;
+            /** Role */
+            role: string;
+            /** Text */
+            text: string;
+        };
+        /** SupportReplyIn */
+        SupportReplyIn: {
+            /** Text */
+            text: string;
+        };
+        /** SupportRowOut */
+        SupportRowOut: {
+            /** Createdat */
+            createdAt: string;
+            /** Email */
+            email: string | null;
+            /** Id */
+            id: number;
+            /** Messages */
+            messages: number;
+            /** Page */
+            page: string | null;
+            /** Preview */
+            preview: string;
+            /** Status */
+            status: string;
+            /** Unread */
+            unread: number;
+            /** Updatedat */
+            updatedAt: string;
+            /** Useremail */
+            userEmail: string | null;
+            /** Userid */
+            userId: number | null;
+        };
+        /** SupportSayIn */
+        SupportSayIn: {
+            /** Action */
+            action?: string | null;
+            /** Faq */
+            faq?: string | null;
+            /** Page */
+            page?: string | null;
+            /** Text */
+            text?: string | null;
+            /** Token */
+            token?: string | null;
+        };
+        /** SupportStateOut */
+        SupportStateOut: {
+            /** Askemail */
+            askEmail: boolean;
+            /**
+             * Canfinish
+             * @default false
+             */
+            canFinish?: boolean;
+            /** Emailguess */
+            emailGuess?: string | null;
+            /**
+             * Followup
+             * @default false
+             */
+            followUp?: boolean;
+            /** Messages */
+            messages: components["schemas"]["SupportMessageOut"][];
+            /**
+             * Sent
+             * @default false
+             */
+            sent?: boolean;
+            /** Status */
+            status: string;
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
+            /** Token */
+            token: string;
+        };
+        /** SupportStatusIn */
+        SupportStatusIn: {
+            /** Status */
+            status: string;
         };
         /** TargetIn */
         TargetIn: {
@@ -11104,6 +11573,37 @@ export interface operations {
             };
         };
     };
+    anomalies_api_v1_admin_anomalies_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     audit_log_api_v1_admin_audit_get: {
         parameters: {
             query?: {
@@ -11200,6 +11700,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_api_v1_admin_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
             /** @description Validation Error */
@@ -11796,6 +12327,110 @@ export interface operations {
             };
         };
     };
+    list_problems_api_v1_admin_problems_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                resolved?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_problem_api_v1_admin_problems__pid__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    problem_file_api_v1_admin_problems__pid__file_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_scenario_active_api_v1_admin_scenarios__scenario_id__patch: {
         parameters: {
             query?: never;
@@ -11905,9 +12540,151 @@ export interface operations {
             };
         };
     };
+    admin_threads_api_v1_admin_support_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                status?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportRowOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_thread_api_v1_admin_support__thread_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_status_api_v1_admin_support__thread_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_reply_api_v1_admin_support__thread_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_users_api_v1_admin_users_get: {
         parameters: {
             query?: {
+                deleted?: boolean;
                 q?: string | null;
                 role?: string | null;
             };
@@ -11996,6 +12773,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    soft_delete_user_api_v1_admin_users__user_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Validation Error */
@@ -12136,6 +12946,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasswordSetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_user_api_v1_admin_users__user_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Validation Error */
@@ -19620,6 +20463,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubNextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    faq_api_v1_support_faq_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"][];
+                };
+            };
+        };
+    };
+    say_api_v1_support_say_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportSayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thread_api_v1_support_thread_get: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportStateOut"];
                 };
             };
             /** @description Validation Error */

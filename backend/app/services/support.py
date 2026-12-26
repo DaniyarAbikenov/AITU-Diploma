@@ -151,6 +151,10 @@ def handle(db: Session, t: SupportThread, user: User | None, text: str | None, a
         add(db, t, "bot", "Рады, что получилось. Если появится что-то ещё, пишите.")
         t.status = "solved" if not t.email else t.status
         return extra
+    if action == NOT_HELPED:
+        add(db, t, "user", "Не помогло, продолжу писать")
+        add(db, t, "bot", "Расскажите, что именно не получилось.")
+        return extra
     if action == DONE:
         add(db, t, "user", "Это всё")
         return _ask_email(db, t, user)
