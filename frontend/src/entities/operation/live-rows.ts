@@ -10,6 +10,7 @@ export function liveOpRows(
   rows: Transaction[],
   accounts: Account[],
   onPick?: (t: Transaction) => void,
+  onCancel?: (t: Transaction) => void,
 ): OpRow[] {
   const acc = new Map(accounts.map((a) => [a.id, a]));
   return rows.map((x) => {
@@ -42,6 +43,11 @@ export function liveOpRows(
       amount: `${own ? "" : x.amount > 0 ? "+" : "−"}${moneyIn(Math.abs(x.amount), x.currency)}`,
       positive: x.amount > 0 && !own,
       onClick: onPick ? () => onPick(x) : undefined,
+      // only an expense that was typed in by hand: an imported one is part of the statement
+      onCancel:
+        onCancel && x.source === "manual" && !x.voided && x.amount < 0 && kind !== "transfer_own"
+          ? () => onCancel(x)
+          : undefined,
     };
   });
 }

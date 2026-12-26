@@ -76,4 +76,24 @@ describe("one set of events", () => {
     expect(late[0].note).toContain("срок прошёл");
     expect(late[0].note).toContain("осталось из");
   });
+
+  it("offers a cancel only on an unpaid one-off expense", () => {
+    const events = monthEvents(
+      "2026-12",
+      data({
+        planned: [
+          item("trip", "2026-12-20", { repeat: "once" }),
+          item("tax", "2026-12-21", { repeat: "yearly" }),
+          item("paid", "2026-12-22", { repeat: "once", status: "paid", left: 0 }),
+          item("gift", "2026-12-23", { repeat: "once", direction: "income" }),
+        ],
+      }),
+    );
+    expect(events.map((e) => [e.key, e.cancelId])).toEqual([
+      ["ptrip", "trip"],
+      ["ptax", undefined],
+      ["ppaid", undefined],
+      ["pgift", undefined],
+    ]);
+  });
 });

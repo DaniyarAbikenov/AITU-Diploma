@@ -11,14 +11,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import logs
-from app.core.config import CONSENT_VERSION, demo_account_off, settings
+from app.core.config import CONSENT_VERSION, DEMO_EMAIL, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.ratelimit import clear, client_ip, hit
 from app.core.security import DUMMY_HASH, create_token, csrf_for, verify_password
-from app.models import TelegramLink, TelegramPending, User
-from app.schemas import AuthOut, InModel
-from app.services import profile
+from app.models import AuthSession, TelegramLink, TelegramPending, User
+from app.schemas import AuthOut, InModel, Ok
+from app.services import email_codes, identities, profile
 from app.services import telegram_webapp as webapp
 from app.services.telegram_api import configured
 
@@ -37,6 +37,16 @@ class RegisterTgIn(InitIn):
 class LinkTgIn(InitIn):
     email: str = Field(max_length=254)
     password: str = Field(max_length=200)
+
+
+class EmailAskTg(InitIn):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)
+
+
+class EmailVerifyTg(EmailAskTg):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    consent: bool = False
+    name: str | None = Field(default=None, max_length=120)
 
 
 class TelegramAuthOut(BaseModel):
@@ -60,6 +70,10 @@ def _verified(body: InitIn, request: Request, db: Session) -> dict:
 
 def _session(request: Request, db: Session, u: User) -> AuthOut:
     # a Bearer session: no cookie, so no CSRF check is needed for it (core/security.current_session)
+    # every open of the Mini App signs in again (Telegram keeps nothing between opens): the earlier Telegram sessions of the
+    # person go, so the list of sessions shows one «Telegram», not a row per open
+    db.execute(delete(AuthSession).where(AuthSession.user_id == u.id, AuthSession.device == "Telegram")
+               .execution_options(synchronize_session=False))
     token = create_token(db, u.id, "Telegram")
     request.state.actor = {"id": u.id, "role": u.role}
     logs.user_id.set(u.id)
@@ -125,4 +139,64 @@ def telegram_link_existing(body: LinkTgIn, request: Request, db: Session = Depen
     db.flush()
     db.add(TelegramLink(user_id=u.id, chat_id=tg["id"]))
     db.commit()
+    return _session(request, db, u)
+
+
+@router.post("/auth/telegram/email", response_model=Ok)
+def telegram_email_code(body: EmailAskTg, request: Request, db: Session = Depends(get_db)):
+    """«У меня есть аккаунт» or «войти по почте»: a code goes to the address. The answer is the same whether the address has
+    an account or not."""
+    _open()
+    tg = _verified(body, request, db)
+    email = body.email.strip().lower()
+    hit(db, [(3, ("tg-email", str(tg["id"]), email)), (5, ("tg-email-chat", str(tg["id"]))), (5, ("tg-email-addr", email)),
+             (20, ("tg-email-ip", client_ip(request)))])
+    if db.scalar(select(TelegramLink.id).where(TelegramLink.chat_id == tg["id"])):
+        raise ApiError(409, "Этот Telegram уже подключён к аккаунту")
+    if not webapp.has_placeholder(email) and not demo_account_off(email) and email != DEMO_EMAIL:
+        email_codes.send(db, f"tg:{tg['id']}", email)
+        db.commit()
+    return Ok()
+
+
+@router.post("/auth/telegram/email/verify", response_model=AuthOut)
+def telegram_email_verify(body: EmailVerifyTg, request: Request, db: Session = Depends(get_db)):
+    """The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is
+    made with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)
+    is taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new
+    password through «Забыли пароль?»."""
+    _open()
+    tg = _verified(body, request, db)
+    email = body.email.strip().lower()
+    hit(db, [(10, ("tg-email-verify", str(tg["id"]))), (30, ("tg-email-verify-ip", client_ip(request)))])
+    if db.scalar(select(TelegramLink.id).where(TelegramLink.chat_id == tg["id"])):
+        raise ApiError(409, "Этот Telegram уже подключён к аккаунту")
+    email_codes.check(db, f"tg:{tg['id']}", email, body.code)
+    now = datetime.now(timezone.utc)
+    u = db.scalar(select(User).where(User.email == email))
+    if u is None:
+        if settings.require_consent and not body.consent:
+            db.rollback()
+            raise ApiError(422, "Нужно согласие на обработку персональных данных")
+        name = (body.name or tg.get("first_name") or "Пользователь").strip()[:120] or "Пользователь"
+        u = User(email=email, name=name, password_hash=webapp.unusable_password(), role="user", email_verified_at=now,
+                 consent_at=now if body.consent else None, consent_version=CONSENT_VERSION if body.consent else None)
+        db.add(u)
+    elif not u.is_active or demo_account_off(u.email) or u.email == DEMO_EMAIL:
+        db.rollback()
+        raise ApiError(400, "Код неверный или устарел")
+    else:
+        identities.take_back_unproved(db, u)
+    try:
+        db.flush()
+        old = db.scalar(select(TelegramLink).where(TelegramLink.user_id == u.id))
+        if old is not None:  # one chat per person: the new Telegram replaces the old chat
+            db.execute(delete(TelegramPending).where(TelegramPending.user_id == u.id))
+            db.delete(old)
+            db.flush()
+        db.add(TelegramLink(user_id=u.id, chat_id=tg["id"]))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise ApiError(409, "Этот Telegram уже подключён к аккаунту") from None
     return _session(request, db, u)

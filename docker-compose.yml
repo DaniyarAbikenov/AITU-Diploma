@@ -31,6 +31,8 @@ services:
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       TELEGRAM_MINIAPP_ENABLED: ${TELEGRAM_MINIAPP_ENABLED:-0}  # 1: the Mini App sign-in /auth/telegram* (ADR-0014); needs the bot above
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}  # sign-in with Google /auth/oauth/google/*: on when both are set; the redirect address is APP_URL/api/v1/auth/oauth/google/callback
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       PASSKEYS_ENABLED: ${PASSKEYS_ENABLED:-0}  # 1: sign-in with a passkey (Face ID, fingerprint) /auth/passkey*; the site address is APP_URL, a passkey is bound to its host
       OLLAMA_URL: ${OLLAMA_URL:-}  # empty: the assistant answers with templates
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}

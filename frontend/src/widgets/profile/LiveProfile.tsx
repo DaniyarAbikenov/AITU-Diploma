@@ -67,7 +67,9 @@ export function LiveProfile(props: LiveProps) {
             {devLogsAllowed() && <DevPanel />}
           </>
         )}
-        {section === "security" && <SecurityPanel email={me.email} />}
+        {section === "security" && (
+          <SecurityPanel email={me.email} emailVerified={me.emailVerified} />
+        )}
         {section === "finance" && <FinanceSection {...props} />}
       </div>
     </>

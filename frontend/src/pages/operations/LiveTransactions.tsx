@@ -23,6 +23,7 @@ import { SurveyPrompt } from "@/features/categories";
 import { useOnceParam, useReturn, useUrlParam } from "@/shared/routing/url-state";
 import { anchorId } from "@/shared/lib/nav-target";
 import { accountLabel } from "@/entities/account";
+import { useRowCancel } from "@/features/plan-edit";
 import { liveOpRows } from "@/entities/operation";
 import { TxDialog } from "@/features/forms";
 import { ImportPanel } from "@/features/import-statement";
@@ -71,6 +72,7 @@ export function LiveTransactions({
   onSharedTaken?: () => void;
 }) {
   const features = useFeatures();
+  const rowCancel = useRowCancel(notify);
   const months = useMemo(() => recentMonths(today), [today]);
   // the filters live in the address (?month=&bank=&account=&kind=&q=&review=1): a link from a hint arrives with them set
   const [monthParam, setMonthParam] = useUrlParam("month", months[0]),
@@ -264,10 +266,15 @@ export function LiveTransactions({
   }, [opId, allQ.data, picked?.id]);
   const totals = totalsQ.data;
   const figure = (n: number | undefined) => (n === undefined ? "…" : money(n));
-  const chosenRows = liveOpRows(rows, accounts, (x) => {
-    setPicked(x);
-    setOpId(x.id);
-  }).map((r, i) => {
+  const chosenRows = liveOpRows(
+    rows,
+    accounts,
+    (x) => {
+      setPicked(x);
+      setOpId(x.id);
+    },
+    rowCancel.expense,
+  ).map((r, i) => {
     const tx = rows[i];
     const other = pairOf(tx);
     return {

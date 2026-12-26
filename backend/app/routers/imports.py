@@ -30,7 +30,7 @@ from app.schemas import (
     StatementLinkIn,
     StatementLinkOut,
 )
-from app.services import account_edit, debt_certificate, imports, research_share, statements
+from app.services import account_edit, debt_certificate, imports, problems, research_share, statements
 from app.services.statements import report
 
 router = APIRouter(tags=["data"])
@@ -51,18 +51,34 @@ async def _parse_upload(request: Request, db: Session, u: User):
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise ApiError(413, "Файл больше 10 МБ")
+    request.state.upload = (data, getattr(file, "filename", None), bank)
     try:
         return await sandbox.parse(data, bank), form
     except sandbox.Busy:
         raise ApiError(429, "Сейчас разбираются другие выписки. Повторите через минуту.", headers={"Retry-After": "60"}) from None
     except sandbox.ParseTimeout:
+        _keep_failure(request, u, 422, "разбор занял больше положенного времени")
         raise ApiError(422, f"Разбор выписки занял больше {sandbox.TIMEOUT} с и был остановлен. Загрузите выписку по частям (например, по месяцам)") from None
     except LookupError as e:
+        _keep_failure(request, u, 422, str(e))
         raise ApiError(422, str(e)) from None
     except NotImplementedError:
+        _keep_failure(request, u, 501, "разбор выписок этого банка не реализован")
         raise ApiError(501, "Разбор PDF-выписок этого банка ещё не реализован. Используйте демо-импорт (JSON).") from None
     except ValueError as e:
+        _keep_failure(request, u, 422, f"не удалось прочитать выписку: {e}")
         raise ApiError(422, f"Не удалось прочитать выписку: {e}") from None
+    except Exception as e:  # a bug in a parser: the file is the evidence, then the error goes on to the error log
+        _keep_failure(request, u, 500, f"{type(e).__name__}: {e}")
+        raise
+
+
+def _keep_failure(request: Request, u: User, status: int, reason: str, context: dict | None = None) -> None:
+    """The administrator can open the file of a failed upload later (services/problems.py)."""
+    data, name, bank = getattr(request.state, "upload", (None, None, None))
+    kind = "preview" if request.url.path.endswith("/preview") else "import"
+    problems.capture(u.id, kind, status=status, reason=reason, bank=bank, data=data, file_name=name,
+                     request_id=getattr(request.state, "request_id", None), context=context)
 
 
 @router.get("/coverage", response_model=CoverageOut)
@@ -82,6 +98,8 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
         return ImportPreviewOut(bank=parsed.bank, accountName=parsed.account_name, currency="KZT", periodFrom=issued,
                                 periodTo=issued, operations=0, needsChoice=False, accounts=[], warnings=parsed.warnings,
                                 certificate=debt_certificate.preview(db, u, parsed))
+    if not parsed.rows:
+        _keep_failure(request, u, 200, "в выписке не нашлось операций", {"bank": parsed.bank, "warnings": parsed.warnings[:20]})
     acc, how = imports.match_account(db, u, parsed)
     own = account_edit.accounts_of(db, u)
     dates = [r.booked_on for r in parsed.rows]
@@ -153,7 +171,14 @@ async def import_statement(request: Request, u: User = Depends(current_user), db
             batch = imports.import_statement(db, u, parsed, source="pdf", target=str(form.get("accountId") or "auto"))
         except LookupError as e:
             logs.event("import_failed", reason="account_not_found")
+            _keep_failure(request, u, 404, str(e), {"bank": parsed.bank})
             raise ApiError(404, str(e)) from None
+        except Exception as e:  # not expected: keep the file, the error goes to the error log as before
+            db.rollback()
+            _keep_failure(request, u, 500, f"{type(e).__name__}: {e}", {"bank": parsed.bank, "rows": len(parsed.rows)})
+            raise
+        if not parsed.rows or batch.parsed == 0:
+            _keep_failure(request, u, 201, "в выписке не нашлось операций", {"bank": parsed.bank, "warnings": parsed.warnings[:20]})
         logs.event("import_done", bank=batch.bank, count=batch.parsed, skipped=batch.skipped, duplicates=batch.duplicates,
                    review=batch.needs_review, duration_ms=round((time.perf_counter() - began) * 1000))
         try:

@@ -15,7 +15,7 @@ FILE = HERE / "numbers.json"
 API = "/api/v1"
 TODAY = "2026-10-20"
 # not numbers of the person: sessions, mail and letters, time stamps
-SKIP = ("/auth/", "/admin/", "/me/export", "/shares", "/shared", "/system/", "/assistant/messages", "/assistant/chat", "/assistant/mcp", "/insights/knowledge-base")
+SKIP = ("/auth/", "/admin/", "/support/", "/me/export", "/shares", "/shared", "/system/", "/assistant/messages", "/assistant/chat", "/assistant/mcp", "/insights/knowledge-base")
 VOLATILE = re.compile(r"(createdAt|updatedAt|lastSeen|importedAt|uploadedAt|consentAt|savedAt|computedAt|token|email)$")
 PARAMS = {"/dashboard/summary": ["?month=2026-09", "?month=2026-10"], "/obligations/dti-payments": ["?month=2026-09"],
           "/stories/month": ["?month=2026-09"], "/macro/city-prices": ["?city=Алматы"],

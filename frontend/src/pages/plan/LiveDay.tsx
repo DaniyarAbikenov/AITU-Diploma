@@ -8,6 +8,7 @@ import { money } from "@/shared/model/model";
 import { DayDialog } from "@/entities/day";
 import { TxDialog } from "@/features/forms";
 import { liveDayEvents } from "@/entities/day";
+import { useRowCancel } from "@/features/plan-edit";
 import { liveOpRows } from "@/entities/operation";
 import type { LiveProps } from "@/shared/model/types";
 
@@ -18,6 +19,7 @@ export function LiveDay({
   ...props
 }: LiveProps & { date: string; onClose: () => void }) {
   const [picked, setPicked] = useState<Transaction | null>(null);
+  const cancel = useRowCancel(props.notify);
   const query = useQuery(q.transactionsFor({ from: date, to: date }));
   const totalsQ = useQuery(q.transactionTotals({ from: date, to: date }));
   const totals = totalsQ.data ?? { income: 0, expense: 0, own: 0, unconverted: 0 };
@@ -26,7 +28,7 @@ export function LiveDay({
       <DayDialog
         date={date}
         onClose={onClose}
-        rows={liveOpRows(query.data ?? [], props.accounts, setPicked)}
+        rows={liveOpRows(query.data ?? [], props.accounts, setPicked, cancel.expense)}
         income={money(totals.income)}
         expense={money(totals.expense)}
         note={
@@ -48,6 +50,10 @@ export function LiveDay({
               <Skel h={40} w="55%" />
               <Skel h={20} w="35%" />
             </div>
+          ) : cancel.error ? (
+            <p className="nav-error" role="alert">
+              {cancel.error.message}
+            </p>
           ) : query.isError ? (
             <p className="nav-error" role="alert">
               {query.error.message}
@@ -55,6 +61,7 @@ export function LiveDay({
           ) : undefined
         }
         events={liveDayEvents(date, props)}
+        onCancelEvent={(e) => e.cancelId && cancel.planned(e.cancelId)}
       />
       <TxDialog
         key={picked?.id ?? "none"}

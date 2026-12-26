@@ -16,6 +16,26 @@ class RegisterIn(InModel):
     role: Literal["user"] = "user"  # other roles are given only by an administrator
 
 
+class TokenIn(InModel):
+    token: str = Field(min_length=20, max_length=100)
+
+
+class EmailIn(InModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)
+
+
+class CodeIn(InModel):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class ForgotIn(InModel):
+    email: str = Field(max_length=254)
+
+
+class ResetIn(TokenIn):
+    password: str = Field(max_length=MAX_LEN)
+
+
 class LoginIn(InModel):
     email: str = Field(max_length=254)
     password: str = Field(max_length=MAX_LEN)
@@ -53,6 +73,7 @@ class UserOut(BaseModel):
     phone: str | None = None
     language: str = "ru"
     avatar: str | None = None  # data URL of a small image, null = initials
+    emailVerified: bool = False  # the address was proved by a letter
     # category choices help other people as anonymous hints (services/merchant_hints.py)
     shareCategoryVotes: bool = False
 

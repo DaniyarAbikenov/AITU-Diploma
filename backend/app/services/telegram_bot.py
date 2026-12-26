@@ -31,11 +31,11 @@ MAX_PENDING = 5
 BOT_ROLES = ("user", "admin")  # an observer has no data of their own, an operator only reads
 
 HELP = ("Вот что я умею:\n"
-        "• пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего подтверждения;\n"
-        "• /limit — сколько можно тратить сегодня;\n"
-        "• /today — сводка: лимит, платежи, план на зарплату;\n"
-        "• /report — отчёт для банка (PDF);\n"
-        "• /stop — отвязать Telegram.\n\n"
+        "📄 пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего подтверждения;\n"
+        "💰 /limit — сколько можно тратить сегодня;\n"
+        "☀️ /today — сводка: лимит, платежи, план на зарплату;\n"
+        "🧾 /report — отчёт для банка (PDF);\n"
+        "🔌 /stop — отвязать Telegram.\n\n"
         "Или просто нажмите кнопку ниже.")
 NOT_LINKED = ("Этот чат пока не подключён к аккаунту, поэтому ничего показать не могу. Откройте Navigator → Профиль → "
               "«Привязать Telegram»: это минута, и я сразу начну работать.")
@@ -87,7 +87,7 @@ def _menu() -> list[list[dict]]:
 
 def _hello(name: str | None) -> str:
     n = first_name(name)
-    return f"Привет, {n}!" if n else "Привет!"
+    return f"Привет, {n}! 👋" if n else "Привет! 👋"
 
 
 def _mask(email: str) -> str:
@@ -175,7 +175,7 @@ async def _chat(db: Session, chat: int, text: str, who: str | None) -> None:
         return
     name = u.name or who
     if text.lower().startswith(GREETINGS):
-        await tg.send(chat, f"{_hello(name)} Рад вас видеть. Что сделаем: посмотрим лимит на сегодня или добавим выписку?", _menu())
+        await tg.send(chat, f"{_hello(name)} Рад вас видеть 🙂 Что сделаем: посмотрим лимит на сегодня или добавим выписку?", _menu())
     else:
         await tg.send(chat, "Я не умею вести беседу, зато умею быстро отвечать на главное. Выберите, что показать, "
                       "или пришлите выписку PDF.", _menu())
@@ -191,7 +191,7 @@ async def _command(db: Session, chat: int, text: str, who: str | None = None) ->
         if u is not None:
             unlink(db, u)
         await tg.send(chat, "Telegram отвязан, выписки в этом чате больше не принимаются. Данные в Navigator остались. "
-                      "Захотите вернуться: Профиль → «Привязать Telegram». Хорошего дня!", _open_row() or None)
+                      "Захотите вернуться: Профиль → «Привязать Telegram». Хорошего дня 🙂", _open_row() or None)
     elif cmd == "/today":
         from app.services import telegram_push  # here: telegram_push uses this module
 
@@ -309,7 +309,7 @@ async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: i
             await tg.send(old.chat_id, "Аккаунт подключён к другому чату, здесь он отвязан.")
         except TelegramError:
             pass
-    await tg.edit(chat, mid, "Отлично, аккаунт подключён! Теперь я на связи.\n\n"
+    await tg.edit(chat, mid, "Отлично, аккаунт подключён! 🎉 Теперь я на связи.\n\n"
                    "Для начала пришлите выписку из банка или нажмите «Сколько можно тратить?».\n\n" + HELP, _menu())
 
 
@@ -440,7 +440,7 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
     db.delete(row)  # the only copy of the file goes now
     db.commit()
     acc = db.get(Account, batch.account_id) if batch.account_id else None
-    lines = [f"Готово! Добавлено операций: {batch.parsed}" + (f", в счёт «{acc.name}»" if acc else "") + "."]
+    lines = [f"Готово ✅ Добавлено операций: {batch.parsed}" + (f", в счёт «{acc.name}»" if acc else "") + "."]
     if batch.duplicates:
         lines.append(f"Уже были загружены ранее: {batch.duplicates}.")
     if batch.skipped:
@@ -451,7 +451,7 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
         lines.append(balance)
     lines.append("")
     lines.append(_limit_text(db, u))
-    lines += ["", "Загляните в Navigator: там видно, как эти операции изменили прогноз."]
+    lines += ["", "👀 Загляните в Navigator: там видно, как эти операции изменили прогноз."]
     buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}], *_open_row()]
     # the file and our question go from the chat; the result is a new message (the question it would edit is gone)
     await _forget(chat, file_mid, mid)

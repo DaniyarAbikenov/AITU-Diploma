@@ -2,11 +2,16 @@ import { useState } from "react";
 import { formatDateTime as when } from "@/shared/lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi, type AuditFilter, type Role, type ScenarioReport } from "@/shared/api/admin";
+import { crmApi } from "@/shared/api/support";
+import { askConfirm } from "@/shared/ui/confirm-dialog";
 import { Panel } from "@/shared/ui/shared";
 import { FormError } from "@/features/forms";
 import { rolesRu } from "@/shared/i18n/ru-admin";
 import { useSession } from "@/shared/lib/auth";
+import { DashboardTab } from "./DashboardTab";
 import { ErrorsTab } from "./ErrorsTab";
+import { ProblemsTab } from "./ProblemsTab";
+import { SupportTab } from "./SupportTab";
 import { FeaturesTab } from "./FeaturesTab";
 import { MailTab } from "./MailTab";
 import { MerchantDefaultsTab } from "./MerchantDefaultsTab";
@@ -19,6 +24,9 @@ import { FileInput } from "@/shared/ui/file-input";
 
 const t = rolesRu.admin;
 const TABS = [
+  "dashboard",
+  "support",
+  "problems",
   "users",
   "features",
   "merchants",
@@ -35,7 +43,7 @@ const ROLES: Role[] = ["user", "observer", "operator", "admin"];
 export function AdminPage() {
   const session = useSession();
   const role = session?.user.role;
-  const [tab, setTab] = useState<Tab>("users");
+  const [chosen, setTab] = useState<Tab>("dashboard");
   if (session === undefined) return null;
   if (role !== "admin" && role !== "operator")
     return (
@@ -46,6 +54,7 @@ export function AdminPage() {
       </div>
     );
   const tabs = role === "admin" ? TABS : (["users"] as const);
+  const tab: Tab = (tabs as readonly Tab[]).includes(chosen) ? chosen : "users";
   return (
     <div className="adm-wrap">
       <h1>{t.title}</h1>
@@ -62,6 +71,9 @@ export function AdminPage() {
           </button>
         ))}
       </div>
+      {tab === "dashboard" && role === "admin" && <DashboardTab />}
+      {tab === "support" && role === "admin" && <SupportTab />}
+      {tab === "problems" && role === "admin" && <ProblemsTab />}
       {tab === "users" && <Users admin={role === "admin"} />}
       {tab === "monitor" && role === "admin" && <Monitor />}
       {tab === "errors" && role === "admin" && <ErrorsTab />}
@@ -79,9 +91,15 @@ function Users({ admin }: { admin: boolean }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<number | null>(null);
+  const [deleted, setDeleted] = useState(false);
   const users = useQuery({
-    queryKey: ["admin", "users", search],
-    queryFn: () => adminApi.users(search),
+    queryKey: ["admin", "users", search, deleted],
+    queryFn: () => (deleted ? crmApi.deletedUsers() : adminApi.users(search)),
+  });
+  const removal = useMutation({
+    mutationFn: (v: { id: number; restore: boolean }) =>
+      v.restore ? crmApi.restoreUser(v.id) : crmApi.deleteUser(v.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
   const patch = useMutation({
     mutationFn: (v: { id: number; role?: Role; isActive?: boolean }) => adminApi.patchUser(v.id, v),
@@ -96,6 +114,11 @@ function Users({ admin }: { admin: boolean }) {
           <input value={search} onChange={(e) => setSearch(e.target.value)} maxLength={100} />
         </label>
         {admin && <p className="nav-small">{t.roleNote}</p>}
+        {admin && (
+          <button className="nav-text-button" onClick={() => setDeleted((v) => !v)}>
+            {deleted ? t.liveList : t.deletedList}
+          </button>
+        )}
         <div className="adm-scroll">
           <table className="adm-table">
             <thead>
@@ -148,7 +171,27 @@ function Users({ admin }: { admin: boolean }) {
                     <td>
                       <button className="nav-text-button" onClick={() => setOpen(u.id)}>
                         {t.open}
-                      </button>
+                      </button>{" "}
+                      {u.deletedAt ? (
+                        <button
+                          className="nav-text-button"
+                          onClick={() => removal.mutate({ id: u.id, restore: true })}
+                        >
+                          {t.restoreUser}
+                        </button>
+                      ) : (
+                        u.role !== "admin" && (
+                          <button
+                            className="nav-text-button"
+                            onClick={async () => {
+                              if (await askConfirm(t.deleteConfirm(u.email)))
+                                removal.mutate({ id: u.id, restore: false });
+                            }}
+                          >
+                            {t.deleteUser}
+                          </button>
+                        )
+                      )}
                     </td>
                   )}
                 </tr>
@@ -156,7 +199,7 @@ function Users({ admin }: { admin: boolean }) {
             </tbody>
           </table>
         </div>
-        <FormError error={users.error || patch.error} />
+        <FormError error={users.error || patch.error || removal.error} />
       </Panel>
       {admin && open !== null && (
         <UserCardPanel key={open} id={open} onClose={() => setOpen(null)} />

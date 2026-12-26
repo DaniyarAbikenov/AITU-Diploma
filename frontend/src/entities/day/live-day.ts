@@ -5,5 +5,12 @@ import { monthEvents, type EventData } from "@/entities/plan";
 export function liveDayEvents(date: string, data: EventData): DayEvent[] {
   return monthEvents(date.slice(0, 7), data)
     .filter((e) => e.date === date)
-    .map(({ key, title, note, amount, positive }) => ({ key, title, note, amount, positive }));
+    .map(({ key, title, note, amount, positive, cancelId }) => ({
+      key,
+      title,
+      note,
+      amount,
+      positive,
+      cancelId,
+    }));
 }

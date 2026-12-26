@@ -1012,6 +1012,65 @@
     "title": "AllocationRuleOut",
     "type": "object"
    },
+   "AnomalyOut": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "lastAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastat"
+     },
+     "severity": {
+      "title": "Severity",
+      "type": "string"
+     },
+     "userId": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userid"
+     }
+    },
+    "required": [
+     "kind",
+     "severity",
+     "userId",
+     "email",
+     "count",
+     "lastAt"
+    ],
+    "title": "AnomalyOut",
+    "type": "object"
+   },
    "AssetIn": {
     "properties": {
      "debt": {
@@ -3553,6 +3612,22 @@
     "title": "ClientErrorIn",
     "type": "object"
    },
+   "CodeIn": {
+    "properties": {
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "title": "CodeIn",
+    "type": "object"
+   },
    "CompareIn": {
     "properties": {
      "until": {
@@ -3606,6 +3681,26 @@
      "variants"
     ],
     "title": "CompareOut",
+    "type": "object"
+   },
+   "CompleteIn": {
+    "properties": {
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "ticket": {
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Ticket",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ticket"
+    ],
+    "title": "CompleteIn",
     "type": "object"
    },
    "Contribution": {
@@ -3911,6 +4006,132 @@
     "title": "DailyNeedOut",
     "type": "object"
    },
+   "DashboardOut": {
+    "properties": {
+     "activeNow": {
+      "title": "Activenow",
+      "type": "integer"
+     },
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "dau": {
+      "title": "Dau",
+      "type": "integer"
+     },
+     "errors24h": {
+      "title": "Errors24H",
+      "type": "integer"
+     },
+     "failedLogins24h": {
+      "title": "Failedlogins24H",
+      "type": "integer"
+     },
+     "hourly": {
+      "items": {
+       "$ref": "#/components/schemas/DayPoint"
+      },
+      "title": "Hourly",
+      "type": "array"
+     },
+     "imports": {
+      "additionalProperties": true,
+      "title": "Imports",
+      "type": "object"
+     },
+     "loaded": {
+      "items": {
+       "$ref": "#/components/schemas/DayPoint"
+      },
+      "title": "Loaded",
+      "type": "array"
+     },
+     "logins": {
+      "items": {
+       "$ref": "#/components/schemas/DayPoint"
+      },
+      "title": "Logins",
+      "type": "array"
+     },
+     "logins24h": {
+      "title": "Logins24H",
+      "type": "integer"
+     },
+     "logouts24h": {
+      "title": "Logouts24H",
+      "type": "integer"
+     },
+     "mau": {
+      "title": "Mau",
+      "type": "integer"
+     },
+     "newUsers": {
+      "additionalProperties": true,
+      "title": "Newusers",
+      "type": "object"
+     },
+     "online": {
+      "title": "Online",
+      "type": "integer"
+     },
+     "operations": {
+      "additionalProperties": true,
+      "title": "Operations",
+      "type": "object"
+     },
+     "problems": {
+      "additionalProperties": true,
+      "title": "Problems",
+      "type": "object"
+     },
+     "signups": {
+      "items": {
+       "$ref": "#/components/schemas/DayPoint"
+      },
+      "title": "Signups",
+      "type": "array"
+     },
+     "support": {
+      "additionalProperties": true,
+      "title": "Support",
+      "type": "object"
+     },
+     "users": {
+      "additionalProperties": true,
+      "title": "Users",
+      "type": "object"
+     },
+     "wau": {
+      "title": "Wau",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "at",
+     "users",
+     "newUsers",
+     "online",
+     "activeNow",
+     "dau",
+     "wau",
+     "mau",
+     "logins24h",
+     "logouts24h",
+     "failedLogins24h",
+     "operations",
+     "imports",
+     "support",
+     "problems",
+     "errors24h",
+     "signups",
+     "logins",
+     "loaded",
+     "hourly"
+    ],
+    "title": "DashboardOut",
+    "type": "object"
+   },
    "DashboardSummaryOut": {
     "properties": {
      "debtExtra": {
@@ -4078,6 +4299,24 @@
      "skipped"
     ],
     "title": "DataFileOut",
+    "type": "object"
+   },
+   "DayPoint": {
+    "properties": {
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "day",
+     "value"
+    ],
+    "title": "DayPoint",
     "type": "object"
    },
    "DecisionIn": {
@@ -4631,6 +4870,88 @@
      "dti"
     ],
     "title": "DtiPointOut",
+    "type": "object"
+   },
+   "EmailAskTg": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     }
+    },
+    "required": [
+     "initData",
+     "email"
+    ],
+    "title": "EmailAskTg",
+    "type": "object"
+   },
+   "EmailIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "title": "EmailIn",
+    "type": "object"
+   },
+   "EmailVerifyTg": {
+    "properties": {
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "type": "string"
+     },
+     "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+     },
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "initData": {
+      "maxLength": 4096,
+      "title": "Initdata",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "required": [
+     "initData",
+     "email",
+     "code"
+    ],
+    "title": "EmailVerifyTg",
     "type": "object"
    },
    "EraseIn": {
@@ -5797,6 +6118,20 @@
     "title": "ForecastQualityOut",
     "type": "object"
    },
+   "ForgotIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "title": "ForgotIn",
+    "type": "object"
+   },
    "Frame": {
     "properties": {
      "colno": {
@@ -6732,6 +7067,64 @@
      "dti"
     ],
     "title": "IdeaMetricsOut",
+    "type": "object"
+   },
+   "IdentitiesOut": {
+    "properties": {
+     "available": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Available",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IdentityOut"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "available",
+     "items"
+    ],
+    "title": "IdentitiesOut",
+    "type": "object"
+   },
+   "IdentityOut": {
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provider",
+     "title",
+     "createdAt"
+    ],
+    "title": "IdentityOut",
     "type": "object"
    },
    "ImportAccountOption": {
@@ -14461,6 +14854,206 @@
     "title": "PricesOut",
     "type": "object"
    },
+   "ProblemOut": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "bank": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bank"
+     },
+     "context": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Context"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "fileName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filename"
+     },
+     "fileSha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filesha256"
+     },
+     "fileSize": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filesize"
+     },
+     "hasFile": {
+      "title": "Hasfile",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "purged": {
+      "title": "Purged",
+      "type": "boolean"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "requestId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requestid"
+     },
+     "resolved": {
+      "title": "Resolved",
+      "type": "boolean"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "userId": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userid"
+     }
+    },
+    "required": [
+     "id",
+     "at",
+     "userId",
+     "email",
+     "kind",
+     "status",
+     "reason",
+     "bank",
+     "requestId",
+     "fileName",
+     "fileSize",
+     "fileSha256",
+     "hasFile",
+     "purged",
+     "context",
+     "note",
+     "resolved"
+    ],
+    "title": "ProblemOut",
+    "type": "object"
+   },
+   "ProblemPatch": {
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "resolved": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved"
+     }
+    },
+    "title": "ProblemPatch",
+    "type": "object"
+   },
    "ProfilePatch": {
     "description": "Only the fields sent are changed. Sending null for a plan field marks it as unknown again.",
     "properties": {
@@ -15266,6 +15859,27 @@
      "missingToTarget"
     ],
     "title": "ReserveOut",
+    "type": "object"
+   },
+   "ResetIn": {
+    "properties": {
+     "password": {
+      "maxLength": 128,
+      "title": "Password",
+      "type": "string"
+     },
+     "token": {
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token",
+     "password"
+    ],
+    "title": "ResetIn",
     "type": "object"
    },
    "ResilienceComponentOut": {
@@ -16815,6 +17429,11 @@
       ],
       "title": "Announcement"
      },
+     "mail": {
+      "default": false,
+      "title": "Mail",
+      "type": "boolean"
+     },
      "maintenance": {
       "anyOf": [
        {
@@ -16825,6 +17444,14 @@
        }
       ],
       "title": "Maintenance"
+     },
+     "oauth": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Oauth",
+      "type": "array"
      },
      "passkeys": {
       "default": false,
@@ -17448,6 +18075,17 @@
       "title": "Createdat",
       "type": "string"
      },
+     "deletedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deletedat"
+     },
      "email": {
       "title": "Email",
       "type": "string"
@@ -17495,6 +18133,19 @@
      "consentAt"
     ],
     "title": "StaffUserOut",
+    "type": "object"
+   },
+   "StartOut": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "StartOut",
     "type": "object"
    },
    "StateIn": {
@@ -18306,6 +18957,24 @@
     "title": "SubscriptionPerkOut",
     "type": "object"
    },
+   "SuggestionOut": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "title"
+    ],
+    "title": "SuggestionOut",
+    "type": "object"
+   },
    "SummaryFixesOut": {
     "properties": {
      "dailyCap": {
@@ -18331,6 +19000,307 @@
      }
     },
     "title": "SummaryFixesOut",
+    "type": "object"
+   },
+   "SupportDetailOut": {
+    "properties": {
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/SupportMessageOut"
+      },
+      "title": "Messages",
+      "type": "array"
+     },
+     "thread": {
+      "$ref": "#/components/schemas/SupportRowOut"
+     }
+    },
+    "required": [
+     "thread",
+     "messages"
+    ],
+    "title": "SupportDetailOut",
+    "type": "object"
+   },
+   "SupportMessageOut": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "role",
+     "text",
+     "at"
+    ],
+    "title": "SupportMessageOut",
+    "type": "object"
+   },
+   "SupportReplyIn": {
+    "properties": {
+     "text": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "SupportReplyIn",
+    "type": "object"
+   },
+   "SupportRowOut": {
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "messages": {
+      "title": "Messages",
+      "type": "integer"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "preview": {
+      "title": "Preview",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "unread": {
+      "title": "Unread",
+      "type": "integer"
+     },
+     "updatedAt": {
+      "title": "Updatedat",
+      "type": "string"
+     },
+     "userEmail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Useremail"
+     },
+     "userId": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userid"
+     }
+    },
+    "required": [
+     "id",
+     "status",
+     "email",
+     "userId",
+     "userEmail",
+     "page",
+     "createdAt",
+     "updatedAt",
+     "unread",
+     "messages",
+     "preview"
+    ],
+    "title": "SupportRowOut",
+    "type": "object"
+   },
+   "SupportSayIn": {
+    "properties": {
+     "action": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "pattern": "^(other|helped|not_helped|done)$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Action"
+     },
+     "faq": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Faq"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "token": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Token"
+     }
+    },
+    "title": "SupportSayIn",
+    "type": "object"
+   },
+   "SupportStateOut": {
+    "properties": {
+     "askEmail": {
+      "title": "Askemail",
+      "type": "boolean"
+     },
+     "canFinish": {
+      "default": false,
+      "title": "Canfinish",
+      "type": "boolean"
+     },
+     "emailGuess": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emailguess"
+     },
+     "followUp": {
+      "default": false,
+      "title": "Followup",
+      "type": "boolean"
+     },
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/SupportMessageOut"
+      },
+      "title": "Messages",
+      "type": "array"
+     },
+     "sent": {
+      "default": false,
+      "title": "Sent",
+      "type": "boolean"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/SuggestionOut"
+      },
+      "title": "Suggestions",
+      "type": "array"
+     },
+     "token": {
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token",
+     "status",
+     "messages",
+     "suggestions",
+     "askEmail"
+    ],
+    "title": "SupportStateOut",
+    "type": "object"
+   },
+   "SupportStatusIn": {
+    "properties": {
+     "status": {
+      "maxLength": 1000,
+      "pattern": "^(closed|open)$",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "SupportStatusIn",
     "type": "object"
    },
    "TargetIn": {
@@ -18502,6 +19472,21 @@
      }
     },
     "title": "TelegramTopicsIn",
+    "type": "object"
+   },
+   "TokenIn": {
+    "properties": {
+     "token": {
+      "maxLength": 100,
+      "minLength": 20,
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "title": "TokenIn",
     "type": "object"
    },
    "TopCategory": {
@@ -19371,6 +20356,11 @@
      "email": {
       "title": "Email",
       "type": "string"
+     },
+     "emailVerified": {
+      "default": false,
+      "title": "Emailverified",
+      "type": "boolean"
      },
      "essentialExpenses": {
       "anyOf": [
@@ -20588,6 +21578,60 @@
     ]
    }
   },
+  "/api/v1/admin/anomalies": {
+   "get": {
+    "description": "Unusual things of the last 24 hours, computed from the journals. The older alerts stay in the monitor.",
+    "operationId": "anomalies_api_v1_admin_anomalies_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AnomalyOut"
+         },
+         "title": "Response Anomalies Api V1 Admin Anomalies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Anomalies",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
   "/api/v1/admin/audit": {
    "get": {
     "operationId": "audit_log_api_v1_admin_audit_get",
@@ -20959,6 +22003,55 @@
      }
     },
     "summary": "Audit Export",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/dashboard": {
+   "get": {
+    "operationId": "dashboard_api_v1_admin_dashboard_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DashboardOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dashboard",
     "tags": [
      "admin"
     ]
@@ -22193,6 +23286,206 @@
     ]
    }
   },
+  "/api/v1/admin/problems": {
+   "get": {
+    "operationId": "list_problems_api_v1_admin_problems_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "resolved",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Resolved",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 300,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProblemOut"
+         },
+         "title": "Response List Problems Api V1 Admin Problems Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Problems",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/problems/{pid}": {
+   "patch": {
+    "operationId": "patch_problem_api_v1_admin_problems__pid__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "pid",
+      "required": true,
+      "schema": {
+       "title": "Pid",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProblemPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProblemOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Problem",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/problems/{pid}/file": {
+   "get": {
+    "description": "The uploaded file of a failed import. Opening it is written to the journal.",
+    "operationId": "problem_file_api_v1_admin_problems__pid__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "pid",
+      "required": true,
+      "schema": {
+       "title": "Pid",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Problem File",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
   "/api/v1/admin/scenarios/import": {
    "post": {
     "description": "All or nothing by default; with skip_invalid=1 the valid records are saved and the rest are reported.",
@@ -22387,6 +23680,281 @@
     ]
    }
   },
+  "/api/v1/admin/support": {
+   "get": {
+    "description": "`waiting` = what needs a human: an e-mail was left and nobody has answered yet.",
+    "operationId": "admin_threads_api_v1_admin_support_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^(chatting|awaiting_email|open|answered|solved|closed|waiting)$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 300,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SupportRowOut"
+         },
+         "title": "Response Admin Threads Api V1 Admin Support Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Admin Threads",
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/admin/support/{thread_id}": {
+   "get": {
+    "operationId": "admin_thread_api_v1_admin_support__thread_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "thread_id",
+      "required": true,
+      "schema": {
+       "title": "Thread Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SupportDetailOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Admin Thread",
+    "tags": [
+     "support"
+    ]
+   },
+   "patch": {
+    "operationId": "admin_status_api_v1_admin_support__thread_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "thread_id",
+      "required": true,
+      "schema": {
+       "title": "Thread Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SupportStatusIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Admin Status",
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/admin/support/{thread_id}/reply": {
+   "post": {
+    "operationId": "admin_reply_api_v1_admin_support__thread_id__reply_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "thread_id",
+      "required": true,
+      "schema": {
+       "title": "Thread Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SupportReplyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SupportDetailOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Admin Reply",
+    "tags": [
+     "support"
+    ]
+   }
+  },
   "/api/v1/admin/users": {
    "get": {
     "operationId": "list_users_api_v1_admin_users_get",
@@ -22422,6 +23990,16 @@
         }
        ],
        "title": "Role"
+      }
+     },
+     {
+      "in": "query",
+      "name": "deleted",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Deleted",
+       "type": "boolean"
       }
      },
      {
@@ -22593,6 +24171,65 @@
      }
     },
     "summary": "Patch User",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/users/{user_id}/delete": {
+   "post": {
+    "description": "The person disappears from the lists and cannot sign in; the data stays and the administrator can restore them.\nErasing the data for good is a separate step (`/erase`).",
+    "operationId": "soft_delete_user_api_v1_admin_users__user_id__delete_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "title": "User Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Soft Delete User",
     "tags": [
      "admin"
     ]
@@ -22848,6 +24485,64 @@
      }
     },
     "summary": "Set Password",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/users/{user_id}/restore": {
+   "post": {
+    "operationId": "restore_user_api_v1_admin_users__user_id__restore_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "user_id",
+      "required": true,
+      "schema": {
+       "title": "User Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore User",
     "tags": [
      "admin"
     ]
@@ -24431,6 +26126,114 @@
     ]
    }
   },
+  "/api/v1/auth/email/confirm": {
+   "post": {
+    "description": "The link may be opened in another browser than the one the person signed in with, so no sign-in is needed.",
+    "operationId": "confirm_email_api_v1_auth_email_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TokenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Confirm Email",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/email/send": {
+   "post": {
+    "description": "«Отправить письмо ещё раз».",
+    "operationId": "send_confirmation_api_v1_auth_email_send_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Confirmation",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/auth/login": {
    "post": {
     "operationId": "login_api_v1_auth_login_post",
@@ -24518,6 +26321,158 @@
     "summary": "Logout",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/complete": {
+   "post": {
+    "description": "A person the provider vouches for gives the consent and gets an account.",
+    "operationId": "complete_api_v1_auth_oauth_complete_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompleteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Complete",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/{key}/callback": {
+   "get": {
+    "operationId": "callback_api_v1_auth_oauth__key__callback_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "code",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "State",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "error",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Error",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Callback",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/auth/oauth/{key}/start": {
+   "get": {
+    "operationId": "start_api_v1_auth_oauth__key__start_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start",
+    "tags": [
+     "oauth"
     ]
    }
   },
@@ -24937,6 +26892,90 @@
     ]
    }
   },
+  "/api/v1/auth/password/forgot": {
+   "post": {
+    "description": "Always the same answer: whether the address has an account is not told.",
+    "operationId": "forgot_password_api_v1_auth_password_forgot_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ForgotIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Forgot Password",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/password/reset": {
+   "post": {
+    "description": "Sets a new password and ends every session of the person (the new password is then used to sign in). Opening the\nlink proves the address, so it is marked as proved.",
+    "operationId": "reset_password_api_v1_auth_password_reset_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResetIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reset Password",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/auth/register": {
    "post": {
     "operationId": "register_api_v1_auth_register_post",
@@ -25293,6 +27332,90 @@
      }
     },
     "summary": "Telegram Sign In",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/email": {
+   "post": {
+    "description": "«У меня есть аккаунт» or «войти по почте»: a code goes to the address. The answer is the same whether the address has\nan account or not.",
+    "operationId": "telegram_email_code_api_v1_auth_telegram_email_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailAskTg"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Email Code",
+    "tags": [
+     "telegram"
+    ]
+   }
+  },
+  "/api/v1/auth/telegram/email/verify": {
+   "post": {
+    "description": "The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is\nmade with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)\nis taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new\npassword through «Забыли пароль?».",
+    "operationId": "telegram_email_verify_api_v1_auth_telegram_email_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailVerifyTg"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Telegram Email Verify",
     "tags": [
      "telegram"
     ]
@@ -30947,6 +33070,157 @@
     ]
    }
   },
+  "/api/v1/me/email": {
+   "post": {
+    "description": "«Добавить почту» for an account made in Telegram: a code goes to the typed address.",
+    "operationId": "ask_email_api_v1_me_email_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ask Email",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/me/email/verify": {
+   "post": {
+    "operationId": "verify_email_api_v1_me_email_verify_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verify Email",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/v1/me/export": {
    "get": {
     "description": "Everything stored about the person, as JSON: the profile (without the password hash) and every table that has\ntheir user_id. Money is in minor units (tiyn), as stored.",
@@ -31008,6 +33282,221 @@
     "summary": "Export My Data",
     "tags": [
      "auth"
+    ]
+   }
+  },
+  "/api/v1/me/identities": {
+   "get": {
+    "operationId": "my_identities_api_v1_me_identities_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentitiesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "My Identities",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/me/identities/{key}": {
+   "delete": {
+    "description": "Not the last way in: another identity, Telegram, a passkey or a proved address (the password can be reset) must remain.",
+    "operationId": "disconnect_api_v1_me_identities__key__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Disconnect",
+    "tags": [
+     "oauth"
+    ]
+   }
+  },
+  "/api/v1/me/identities/{key}/start": {
+   "post": {
+    "description": "A signed-in person connects the provider to the account they are in.",
+    "operationId": "start_link_api_v1_me_identities__key__start_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "key",
+      "required": true,
+      "schema": {
+       "title": "Key",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Link",
+    "tags": [
+     "oauth"
     ]
    }
   },
@@ -39039,6 +41528,135 @@
     "summary": "Skip",
     "tags": [
      "subcategories"
+    ]
+   }
+  },
+  "/api/v1/support/faq": {
+   "get": {
+    "operationId": "faq_api_v1_support_faq_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SuggestionOut"
+         },
+         "title": "Response Faq Api V1 Support Faq Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Faq",
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/say": {
+   "post": {
+    "description": "One message or one button press. Without a token a new conversation starts. No sign-in is needed: people who\ncannot sign in write here too, so it is limited per address and per hour.",
+    "operationId": "say_api_v1_support_say_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SupportSayIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SupportStateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Say",
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/thread": {
+   "get": {
+    "description": "The conversation again after a reload (the browser keeps the token).",
+    "operationId": "thread_api_v1_support_thread_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "token",
+      "required": true,
+      "schema": {
+       "maxLength": 64,
+       "title": "Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SupportStateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Thread",
+    "tags": [
+     "support"
     ]
    }
   },

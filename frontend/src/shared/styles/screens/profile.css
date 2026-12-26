@@ -25,6 +25,22 @@
   text-decoration: underline;
   cursor: pointer;
 }
+.navigator .nv-row-cancel {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--nv-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.navigator .nv-row-cancel:hover {
+  color: var(--nv-ink);
+}
+.navigator .nv-row-cancel:focus-visible,
 .navigator .nv-op-pair:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;

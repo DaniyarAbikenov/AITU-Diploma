@@ -4,4 +4,5 @@ export { MarkPaidButton, PaymentHistoryDialog } from "./PaymentHistory";
 export { PlanBasisPanel } from "./PlanBasis";
 export { IncomeShares, ObligationShares } from "./PlanShares";
 export { CountTopups, SavingsMasks } from "./SavingsRules";
+export { useRowCancel } from "./RowCancel";
 export { YearlyPresets } from "./YearlyPresets";
