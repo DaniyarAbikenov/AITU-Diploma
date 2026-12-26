@@ -599,3 +599,24 @@ class SpendCheckOut(BaseModel):
     until: str
     days: int
     maxToday: float = Field(description="The most that can be spent today without a shortage (0 when there is one already).")
+
+
+class CustomReportRowOut(BaseModel):
+    key: str
+    name: str
+    values: list[float] = Field(description="One value per bucket, in the order of `buckets`.")
+    total: float
+
+
+class CustomReportOut(BaseModel):
+    """«Свой отчёт»: tenge, or a count of operations when measure is `count`."""
+    from_: str = Field(alias="from")
+    to: str
+    measure: Literal["expense", "income", "count"]
+    group: Literal["category", "merchant", "account"]
+    split: Literal["month", "week"]
+    buckets: list[str] = Field(description="YYYY-MM for months, the Monday's date for weeks.")
+    rows: list[CustomReportRowOut]
+    totals: list[float]
+    total: float
+    asOf: str

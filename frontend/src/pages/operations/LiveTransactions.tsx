@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { PersonalInflation } from "@/features/inflation";
 import { PricesPanel } from "@/features/prices";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronLeft, ChevronRight, Tags, Upload } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Tags, Upload } from "lucide-react";
+import { ReportBuilder } from "@/features/report";
 import { q } from "@/shared/api/client";
 import type { Transaction, TxKind } from "@/shared/api/types";
 import { bankName, ru } from "@/shared/i18n/ru";
@@ -98,7 +99,8 @@ export function LiveTransactions({
     setFrom(p.from);
     setTo(p.to);
   };
-  const view = viewParam === "categories" ? "categories" : "operations";
+  const view =
+    viewParam === "categories" ? "categories" : viewParam === "report" ? "report" : "operations";
   const waiting = useReviewCount();
   const month = monthParam === ALL || months.includes(monthParam) ? monthParam : months[0];
   const kind = kindParam === "transfers" || KINDS.includes(kindParam as TxKind) ? kindParam : "";
@@ -342,6 +344,14 @@ export function LiveTransactions({
           />
         </DialogContent>
       </Dialog>
+      <Dialog open={view === "report"} onOpenChange={(open) => !open && setView("")}>
+        <DialogContent className="navigator nav-dialog nv-sheet-full" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{ru.customReport.title}</DialogTitle>
+          </DialogHeader>
+          <ReportBuilder today={today} />
+        </DialogContent>
+      </Dialog>
       <OperationsScreen
         tools={
           <>
@@ -355,6 +365,13 @@ export function LiveTransactions({
             >
               <Tags size={16} /> <span>{ru.opsTools.views.categories}</span>
               {!!waiting && <span className="nv-tab-badge">{waiting}</span>}
+            </button>
+            <button
+              type="button"
+              className="nav-secondary nv-categories-button"
+              onClick={() => setView("report")}
+            >
+              <BarChart3 size={16} /> <span>{ru.opsTools.views.report}</span>
             </button>
           </>
         }

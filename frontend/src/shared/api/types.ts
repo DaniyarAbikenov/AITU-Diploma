@@ -1341,3 +1341,6 @@ export type DreamIn = S["DreamIn"];
 export type Prices = S["PricesOut"];
 export type PriceRow = S["PriceRowOut"];
 export type PriceIn = S["PriceIn"];
+
+/** «Свой отчёт» (GET /reports/custom): tenge, or a count of operations. */
+export type CustomReport = S["CustomReportOut"];

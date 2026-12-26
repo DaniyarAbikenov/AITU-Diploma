@@ -21,6 +21,14 @@ async function call<R>(path: string, mock: () => R, init?: RequestInit): Promise
   await delay();
   return structuredClone(mock());
 }
+type CustomReportArgs = {
+  from: string;
+  to: string;
+  measure: T.CustomReport["measure"];
+  group: T.CustomReport["group"];
+  split: T.CustomReport["split"];
+  withoutNeeds?: boolean;
+};
 /** The demo has no statement history: the screen says so. */
 const emptySavings: T.SavingsStart = {
   potential: null,
@@ -531,6 +539,28 @@ export const api = {
       .filter(Boolean)
       .join("&");
     return call<T.Explain>(`/explain/${id}${qs ? `?${qs}` : ""}`, () => m.explain(id));
+  },
+  customReport: (a: CustomReportArgs) => {
+    const qs = new URLSearchParams({
+      from: a.from,
+      to: a.to,
+      measure: a.measure,
+      group: a.group,
+      split: a.split,
+      ...(a.withoutNeeds ? { withoutNeeds: "true" } : {}),
+    });
+    return call<T.CustomReport>(`/reports/custom?${qs}`, () => ({
+      from: a.from,
+      to: a.to,
+      measure: a.measure,
+      group: a.group,
+      split: a.split,
+      buckets: [],
+      rows: [],
+      totals: [],
+      total: 0,
+      asOf: a.to,
+    }));
   },
   savingsStart: () => call<T.SavingsStart>("/savings-start", () => emptySavings),
   savingsDone: (id: string) =>
@@ -1170,6 +1200,12 @@ export const q = {
       queryFn: () => api.planBasis(month),
     }),
   moneyPlan: queryOptions({ queryKey: ["moneyPlan"], queryFn: api.moneyPlan, ...KEPT }),
+  customReport: (a: CustomReportArgs) =>
+    queryOptions({
+      queryKey: ["customReport", a],
+      queryFn: () => api.customReport(a),
+      placeholderData: keepPreviousData,
+    }),
   savingsStart: queryOptions({
     queryKey: ["savingsStart"],
     queryFn: () => api.savingsStart(),

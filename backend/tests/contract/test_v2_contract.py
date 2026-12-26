@@ -77,7 +77,7 @@ STAYS_IN_V1 = {"POST /client-errors",
                # «Мой путь»: level, XP and stations on the server
                "GET /path", "POST /path/sync", "POST /path/event", "PATCH /path/settings",
                # «С чего начать экономить»: places, limits and steps, no v2 place yet
-               "GET /savings-start", "POST /savings-start/done", "POST /savings-start/skip", "PUT /savings-start/target",
+               "GET /reports/custom", "GET /savings-start", "POST /savings-start/done", "POST /savings-start/skip", "PUT /savings-start/target",
                "DELETE /savings-start/targets/{spend_target_id}", "PUT /savings-start/subscription",
                "PUT /savings-start/merge", "PUT /savings-start/hide", "POST /savings-start/groups",
                "DELETE /savings-start/groups/{group_id}", "PUT /savings-start/weekly",

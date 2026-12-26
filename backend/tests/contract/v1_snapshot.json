@@ -118,6 +118,7 @@
   "GET /radar": "200 any",
   "GET /rates": "200 RatesOut",
   "GET /report/bank": "200 BankReportOut",
+  "GET /reports/custom": "200 CustomReportOut",
   "GET /research-share": "200 ResearchStatusOut",
   "GET /research-share/preview": "200 ResearchPreviewOut",
   "GET /research-share/rows": "200 ResearchRowsOut",
@@ -667,6 +668,24 @@
   },
   "CsrfOut": {
    "csrf": "string"
+  },
+  "CustomReportOut": {
+   "asOf": "string",
+   "buckets": "[string]",
+   "from": "string",
+   "group": "enum(account,category,merchant)",
+   "measure": "enum(count,expense,income)",
+   "rows": "[CustomReportRowOut]",
+   "split": "enum(month,week)",
+   "to": "string",
+   "total": "number",
+   "totals": "[number]"
+  },
+  "CustomReportRowOut": {
+   "key": "string",
+   "name": "string",
+   "total": "number",
+   "values": "[number]"
   },
   "DailyNeedOut": {
    "amount": "number",

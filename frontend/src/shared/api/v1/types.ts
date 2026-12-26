@@ -3292,6 +3292,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Custom
+         * @description Spending, income or the number of operations of the days [from, to] by category, recipient or account, split
+         *     by month or week. At most 366 days.
+         */
+        get: operations["custom_api_v1_reports_custom_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/research-share": {
         parameters: {
             query?: never;
@@ -5590,6 +5611,58 @@ export interface components {
         CsrfOut: {
             /** Csrf */
             csrf: string;
+        };
+        /**
+         * CustomReportOut
+         * @description «Свой отчёт»: tenge, or a count of operations when measure is `count`.
+         */
+        CustomReportOut: {
+            /** Asof */
+            asOf: string;
+            /**
+             * Buckets
+             * @description YYYY-MM for months, the Monday's date for weeks.
+             */
+            buckets: string[];
+            /** From */
+            from: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "category" | "merchant" | "account";
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "expense" | "income" | "count";
+            /** Rows */
+            rows: components["schemas"]["CustomReportRowOut"][];
+            /**
+             * Split
+             * @enum {string}
+             */
+            split: "month" | "week";
+            /** To */
+            to: string;
+            /** Total */
+            total: number;
+            /** Totals */
+            totals: number[];
+        };
+        /** CustomReportRowOut */
+        CustomReportRowOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Total */
+            total: number;
+            /**
+             * Values
+             * @description One value per bucket, in the order of `buckets`.
+             */
+            values: number[];
         };
         /** DailyNeedOut */
         DailyNeedOut: {
@@ -18067,6 +18140,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    custom_api_v1_reports_custom_get: {
+        parameters: {
+            query: {
+                accountId?: number | null;
+                from: string;
+                group?: "category" | "merchant" | "account";
+                measure?: "expense" | "income" | "count";
+                minAmount?: number | null;
+                split?: "month" | "week";
+                to: string;
+                withoutNeeds?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomReportOut"];
                 };
             };
             /** @description Validation Error */

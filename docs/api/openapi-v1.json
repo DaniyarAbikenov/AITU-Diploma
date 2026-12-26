@@ -3736,6 +3736,121 @@
     "title": "CsrfOut",
     "type": "object"
    },
+   "CustomReportOut": {
+    "description": "«Свой отчёт»: tenge, or a count of operations when measure is `count`.",
+    "properties": {
+     "asOf": {
+      "title": "Asof",
+      "type": "string"
+     },
+     "buckets": {
+      "description": "YYYY-MM for months, the Monday's date for weeks.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Buckets",
+      "type": "array"
+     },
+     "from": {
+      "title": "From",
+      "type": "string"
+     },
+     "group": {
+      "enum": [
+       "category",
+       "merchant",
+       "account"
+      ],
+      "title": "Group",
+      "type": "string"
+     },
+     "measure": {
+      "enum": [
+       "expense",
+       "income",
+       "count"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CustomReportRowOut"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "split": {
+      "enum": [
+       "month",
+       "week"
+      ],
+      "title": "Split",
+      "type": "string"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     },
+     "totals": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Totals",
+      "type": "array"
+     }
+    },
+    "required": [
+     "from",
+     "to",
+     "measure",
+     "group",
+     "split",
+     "buckets",
+     "rows",
+     "totals",
+     "total",
+     "asOf"
+    ],
+    "title": "CustomReportOut",
+    "type": "object"
+   },
+   "CustomReportRowOut": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     },
+     "values": {
+      "description": "One value per bucket, in the order of `buckets`.",
+      "items": {
+       "type": "number"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "values",
+     "total"
+    ],
+    "title": "CustomReportRowOut",
+    "type": "object"
+   },
    "DailyNeedOut": {
     "properties": {
      "amount": {
@@ -35357,6 +35472,181 @@
     "summary": "Bank Report",
     "tags": [
      "assets"
+    ]
+   }
+  },
+  "/api/v1/reports/custom": {
+   "get": {
+    "description": "Spending, income or the number of operations of the days [from, to] by category, recipient or account, split\nby month or week. At most 366 days.",
+    "operationId": "custom_api_v1_reports_custom_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "from",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "From",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "to",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "title": "To",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "measure",
+      "required": false,
+      "schema": {
+       "default": "expense",
+       "enum": [
+        "expense",
+        "income",
+        "count"
+       ],
+       "title": "Measure",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "group",
+      "required": false,
+      "schema": {
+       "default": "category",
+       "enum": [
+        "category",
+        "merchant",
+        "account"
+       ],
+       "title": "Group",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "split",
+      "required": false,
+      "schema": {
+       "default": "month",
+       "enum": [
+        "month",
+        "week"
+       ],
+       "title": "Split",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "accountId",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Accountid"
+      }
+     },
+     {
+      "in": "query",
+      "name": "minAmount",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 1000000000000.0,
+         "minimum": 0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Minamount"
+      }
+     },
+     {
+      "in": "query",
+      "name": "withoutNeeds",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Withoutneeds",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomReportOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Custom",
+    "tags": [
+     "reports"
     ]
    }
   },
