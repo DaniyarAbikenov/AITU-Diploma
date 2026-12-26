@@ -12,5 +12,6 @@ import { kkI } from "./kk/i";
 import { kkJ } from "./kk/j";
 import { kkK } from "./kk/k";
 import { kkL } from "./kk/l";
+import { kkM } from "./kk/m";
 
-export const kkDict: PartialDict = { ...kkA, ...kkB, ...kkC, ...kkD, ...kkE, ...kkF, ...kkG, ...kkH, ...kkI, ...kkJ, ...kkK, ...kkL };
+export const kkDict: PartialDict = { ...kkA, ...kkB, ...kkC, ...kkD, ...kkE, ...kkF, ...kkG, ...kkH, ...kkI, ...kkJ, ...kkK, ...kkL, ...kkM };
