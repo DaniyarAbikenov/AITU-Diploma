@@ -3302,7 +3302,7 @@ export interface paths {
         /**
          * Custom
          * @description Spending, income or the number of operations of the days [from, to] by category, recipient or account, split
-         *     by month or week. At most 366 days.
+         *     by month or week. At most 366 days. Without `to` the period ends today, without `from` it starts 89 days before.
          */
         get: operations["custom_api_v1_reports_custom_get"];
         put?: never;
@@ -18155,14 +18155,14 @@ export interface operations {
     };
     custom_api_v1_reports_custom_get: {
         parameters: {
-            query: {
+            query?: {
                 accountId?: number | null;
-                from: string;
+                from?: string | null;
                 group?: "category" | "merchant" | "account";
                 measure?: "expense" | "income" | "count";
                 minAmount?: number | null;
                 split?: "month" | "week";
-                to: string;
+                to?: string | null;
                 withoutNeeds?: boolean;
             };
             header?: {

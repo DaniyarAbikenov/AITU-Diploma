@@ -21,7 +21,8 @@ PARAMS = {"/dashboard/summary": ["?month=2026-09", "?month=2026-10"], "/obligati
           "/stories/month": ["?month=2026-09"], "/macro/city-prices": ["?city=Алматы"],
           "/forecast/balance": ["?days=30", "?days=90"], "/transactions": ["?limit=40", "?category=food&limit=10"],
           "/profile/basis": ["?month=2026-10"], "/radar": [""],
-          "/money-plan/spend-check": ["?amount=5000"]}
+          "/money-plan/spend-check": ["?amount=5000"],
+          "/reports/custom": ["?from=2026-07-01&to=2026-10-20&measure=expense&group=category&split=month"]}
 
 
 def env() -> dict:

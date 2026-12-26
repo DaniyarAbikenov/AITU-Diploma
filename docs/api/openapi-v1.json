@@ -35477,27 +35477,41 @@
   },
   "/api/v1/reports/custom": {
    "get": {
-    "description": "Spending, income or the number of operations of the days [from, to] by category, recipient or account, split\nby month or week. At most 366 days.",
+    "description": "Spending, income or the number of operations of the days [from, to] by category, recipient or account, split\nby month or week. At most 366 days. Without `to` the period ends today, without `from` it starts 89 days before.",
     "operationId": "custom_api_v1_reports_custom_get",
     "parameters": [
      {
       "in": "query",
       "name": "from",
-      "required": true,
+      "required": false,
       "schema": {
-       "format": "date",
-       "title": "From",
-       "type": "string"
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
       }
      },
      {
       "in": "query",
       "name": "to",
-      "required": true,
+      "required": false,
       "schema": {
-       "format": "date",
-       "title": "To",
-       "type": "string"
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
       }
      },
      {

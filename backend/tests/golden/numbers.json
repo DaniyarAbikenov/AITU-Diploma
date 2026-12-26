@@ -3618,6 +3618,43 @@
 },
 "status": 200
 },
+"GET /reports/custom?from=2026-07-01&to=2026-10-20&measure=expense&group=category&split=month": {
+"body": {
+"asOf": "2026-10-20",
+"buckets": [
+"2026-07",
+"2026-08",
+"2026-09",
+"2026-10"
+],
+"from": "2026-07-01",
+"group": "category",
+"measure": "expense",
+"rows": [
+{
+"key": "other",
+"name": "Другое",
+"total": 39329.5,
+"values": [
+0,
+0,
+0,
+39329.5
+]
+}
+],
+"split": "month",
+"to": "2026-10-20",
+"total": 39329.5,
+"totals": [
+0,
+0,
+0,
+39329.5
+]
+},
+"status": 200
+},
 "GET /research-share": {
 "body": {
 "available": true,
@@ -16466,6 +16503,31 @@
 "income",
 "obligations",
 "capital"
+]
+},
+"status": 200
+},
+"GET /reports/custom?from=2026-07-01&to=2026-10-20&measure=expense&group=category&split=month": {
+"body": {
+"asOf": "2026-10-20",
+"buckets": [
+"2026-07",
+"2026-08",
+"2026-09",
+"2026-10"
+],
+"from": "2026-07-01",
+"group": "category",
+"measure": "expense",
+"rows": [],
+"split": "month",
+"to": "2026-10-20",
+"total": 0,
+"totals": [
+0,
+0,
+0,
+0
 ]
 },
 "status": 200
@@ -31530,6 +31592,142 @@
 "income",
 "obligations",
 "capital"
+]
+},
+"status": 200
+},
+"GET /reports/custom?from=2026-07-01&to=2026-10-20&measure=expense&group=category&split=month": {
+"body": {
+"asOf": "2026-10-20",
+"buckets": [
+"2026-07",
+"2026-08",
+"2026-09",
+"2026-10"
+],
+"from": "2026-07-01",
+"group": "category",
+"measure": "expense",
+"rows": [
+{
+"key": "housing",
+"name": "Жильё и ЖКУ",
+"total": 993600,
+"values": [
+248400,
+248400,
+248400,
+248400
+]
+},
+{
+"key": "credit",
+"name": "Кредиты и рассрочки",
+"total": 567200,
+"values": [
+141800,
+141800,
+141800,
+141800
+]
+},
+{
+"key": "shopping",
+"name": "Покупки",
+"total": 434700,
+"values": [
+81610,
+210800,
+120530,
+21760
+]
+},
+{
+"key": "food",
+"name": "Продукты",
+"total": 344420,
+"values": [
+59190,
+161210,
+75920,
+48100
+]
+},
+{
+"key": "transfers",
+"name": "Переводы",
+"total": 225280,
+"values": [
+35760,
+26520,
+46730,
+116270
+]
+},
+{
+"key": "transport",
+"name": "Транспорт",
+"total": 137480,
+"values": [
+31200,
+19420,
+77110,
+9750
+]
+},
+{
+"key": "other",
+"name": "Другое",
+"total": 110080,
+"values": [
+28630,
+41920,
+25350,
+14180
+]
+},
+{
+"key": "health",
+"name": "Здоровье и красота",
+"total": 95010,
+"values": [
+24960,
+41830,
+15160,
+13060
+]
+},
+{
+"key": "cafe",
+"name": "Кафе и доставка",
+"total": 88030,
+"values": [
+20240,
+26440,
+21420,
+19930
+]
+},
+{
+"key": "subscriptions",
+"name": "Подписки и сервисы",
+"total": 9960,
+"values": [
+2490,
+2490,
+2490,
+2490
+]
+}
+],
+"split": "month",
+"to": "2026-10-20",
+"total": 3005760,
+"totals": [
+674280,
+920830,
+774910,
+635740
 ]
 },
 "status": 200
