@@ -1288,6 +1288,7 @@
 "body": {
 "announcement": null,
 "maintenance": null,
+"passkeys": false,
 "registration": null
 },
 "status": 200
@@ -13658,6 +13659,7 @@
 "body": {
 "announcement": null,
 "maintenance": null,
+"passkeys": false,
 "registration": null
 },
 "status": 200
@@ -27424,6 +27426,7 @@
 "body": {
 "announcement": null,
 "maintenance": null,
+"passkeys": false,
 "registration": null
 },
 "status": 200
