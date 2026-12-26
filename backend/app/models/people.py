@@ -80,6 +80,9 @@ class User(Base):
     research_key: Mapped[str | None] = mapped_column(String(32), nullable=True)  # random, links only the person's rows
     # when the person proved the address by opening the link from a letter (services/email_tokens.py); NULL = not proved.
     # An address that is not proved never links this account to anything else (Telegram, a sign-in with Google).
+    # the person finished (or skipped) the first-run steps: kept on the server, so a new device, a new Telegram window or a
+    # cleared browser does not start them over. A person with an account or an operation is onboarded without it.
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 

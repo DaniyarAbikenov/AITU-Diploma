@@ -218,6 +218,15 @@ def delete_account(body: PasswordIn, request: Request, u: User = Depends(current
     return Ok()
 
 
+@router.post("/me/onboarded", response_model=Ok)
+def finish_onboarding(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The first-run steps are done or skipped: remembered here, not in the browser."""
+    if u.onboarded_at is None:
+        u.onboarded_at = datetime.now(timezone.utc)
+        db.commit()
+    return Ok()
+
+
 @router.post("/me/consent", response_model=UserOut)
 def give_consent(u: User = Depends(current_user), db: Session = Depends(get_db)):
     """For accounts created before consent was asked at sign-up."""

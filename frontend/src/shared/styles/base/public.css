@@ -156,6 +156,13 @@
   padding-left: 34px;
   font-size: 14px;
 }
+.nav-oauth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+}
 .nav-public-card .nav-primary,
 .nav-public-card .nav-secondary {
   width: 100%;

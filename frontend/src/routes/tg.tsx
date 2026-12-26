@@ -38,7 +38,7 @@ function TelegramStart() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [mail, setMail] = useState(false);
-  const [byPassword, setByPassword] = useState(false);
+  const [byPassword, setByPassword] = useState(true); // the password is the quick way in; the code is for those without one
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const initData = () => webApp()?.initData ?? "";
@@ -176,7 +176,7 @@ function TelegramStart() {
                   required
                 />
               </label>
-              <label className="nav-checkbox nav-consent">
+              <label className="nav-checkbox">
                 <input
                   type="checkbox"
                   checked={consent}
@@ -202,7 +202,7 @@ function TelegramStart() {
               setByPassword(true);
             }}
           >
-            У меня есть пароль
+            Войти по паролю
           </button>
           <button
             type="button"
@@ -260,6 +260,18 @@ function TelegramStart() {
           <button type="submit" className="nav-primary" disabled={busy}>
             Войти и подключить
           </button>
+          {mail && (
+            <button
+              type="button"
+              className="nav-secondary"
+              onClick={() => {
+                setMessage("");
+                setByPassword(false);
+              }}
+            >
+              Нет пароля? Войти по коду из письма
+            </button>
+          )}
           <button
             type="button"
             className="nav-secondary"
@@ -289,7 +301,7 @@ function TelegramStart() {
           void submit("/auth/telegram/register", { consent, name });
         }}
       >
-        <label className="nav-checkbox nav-consent">
+        <label className="nav-checkbox">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>Согласен на обработку персональных данных</span>
         </label>
