@@ -18,7 +18,7 @@ describe("sections have no frame", () => {
     expect(found.length).toBeGreaterThan(0);
     for (const body of found) {
       expect(body).not.toMatch(/(^|[;\s])box-shadow\s*:/);
-      expect(body).not.toMatch(/(^|[;\s])border(-top|-right|-bottom|-left|-width|-style|-color)?\s*:\s*(?!0\b|none)/);
+      expect(body).not.toMatch(/(^|[;\s])border(-top|-right|-bottom|-left|-width|-style|-color)?\s*:\s*[^0n\s]/);
     }
   });
 });
