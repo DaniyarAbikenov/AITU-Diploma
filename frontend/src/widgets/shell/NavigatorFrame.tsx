@@ -241,17 +241,6 @@ export function NavigatorFrame({
             )}
           </nav>
           <div className="nav-top-end">
-            {!phone && demoEnabled() && (
-              <>
-                <ModeSwitch mode={mode} onMode={onMode} />
-                <span
-                  className={`nav-mode-badge nav-mode-label-${mode}`}
-                  data-testid="nav-mode-label"
-                >
-                  {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
-                </span>
-              </>
-            )}
             {!phone && extras}
             {!phone && action}
             {!signedOut && (
@@ -293,9 +282,9 @@ export function NavigatorFrame({
         </div>
       </header>
       <div className="nav-workspace">
-        {phone && (
+        {(phone || demoEnabled()) && (
           <header className="nav-modebar">
-            {extras}
+            {phone && extras}
             {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
             {demoEnabled() && (
               <span
@@ -320,7 +309,7 @@ export function NavigatorFrame({
             )}
             {badge}
           </div>
-          {phone && action}
+          {phone && (tab === "home" || tab === "transactions") && action}
           {section === "plan" && (
             <nav className="nav-subnav" aria-label={ru.nav.planLabel}>
               {PLAN_VIEWS.map(planButton)}

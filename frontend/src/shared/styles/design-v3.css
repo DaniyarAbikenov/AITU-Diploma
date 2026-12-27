@@ -813,3 +813,32 @@ body,
     border-bottom: 1px solid var(--nv-line);
   }
 }
+
+/* ---- «Цели»: each goal is a white card, three in a row */
+.navigator .nv-block:has(> .nv-rows > .nv-goal-row) {
+  padding: 0;
+  background: none;
+}
+.navigator .nv-block > .nv-rows:has(> .nv-goal-row) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+}
+.navigator .nv-goal-row {
+  padding: 20px 22px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+}
+.navigator .nv-goal-row .nv-goal-top strong {
+  font-family: var(--nv-font-head);
+  font-weight: 800;
+}
+.navigator .nv-block:has(> .nv-rows > .nv-goal-row) {
+  margin: 16px 0;
+}
+.navigator .nv-block > .nv-rows:has(> .nv-goal-row) > li {
+  list-style: none;
+}
