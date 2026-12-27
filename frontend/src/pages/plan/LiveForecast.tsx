@@ -41,11 +41,11 @@ export function LiveForecast({ snap, go, today, incomes, notify }: LiveProps) {
       </Panel>
     );
   return (
-    <>
+    <div className="nv-forecast-page">
       <Balance incomes={incomes} today={today} notify={notify} />
       {comparing && <Compare today={today} incomes={incomes} />}
       <Resilience />
-    </>
+    </div>
   );
 }
 

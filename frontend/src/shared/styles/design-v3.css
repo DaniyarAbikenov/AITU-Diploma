@@ -536,3 +536,159 @@ body,
 .navigator .nv-table td {
   font-weight: 400;
 }
+
+/* «Операции»: the month, then the tools as a row of white chips, then the figures */
+.navigator .nv-ops-main.nv-block {
+  margin: 0 0 16px;
+  padding: 0;
+  background: none;
+}
+.navigator .nv-ops-main .nv-block-head {
+  display: block;
+  margin: 0;
+}
+.navigator .nv-ops-main .nv-block-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.navigator .nv-ops-main .nv-head-tools {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.navigator .nv-month {
+  margin-bottom: 12px;
+}
+
+/* ---- «Мой путь»: the level in a mint card on the left, the week and the day on the right */
+.navigator .nv-path-page {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.navigator .nv-path-page > * {
+  margin: 0;
+}
+.navigator .nv-hero.nv-path {
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--nv-mint);
+  color: var(--nv-ink);
+}
+.navigator .nv-path .nv-path-head h2 {
+  font-size: 2rem;
+  font-weight: 800;
+}
+.navigator .nv-path .nv-path-head p {
+  color: var(--nv-muted);
+}
+.navigator .nv-path .nav-progress {
+  background: rgb(255 255 255 / 70%);
+}
+.navigator .nv-path .nav-progress span {
+  background: var(--nv-progress);
+}
+.navigator .nv-stations {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 20px 0 4px;
+}
+.navigator .nv-stations li {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "mark name state"
+    "mark skill state";
+  justify-items: start;
+  column-gap: 12px;
+  padding: 0;
+  text-align: left;
+}
+.navigator .nv-stations li:not(:last-child)::after {
+  content: none;
+}
+.navigator .nv-station-mark {
+  grid-area: mark;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  background: #fff;
+  color: var(--nv-ink);
+}
+.navigator .nv-stations li > strong {
+  grid-area: name;
+  align-self: end;
+}
+.navigator .nv-stations li > small:not(.nv-station-state) {
+  grid-area: skill;
+  color: var(--nv-muted);
+}
+.navigator .nv-stations .nv-station-state {
+  grid-area: state;
+  align-self: center;
+}
+.navigator .nv-stations li.done .nv-station-mark {
+  background: var(--nv-progress);
+  color: #fff;
+}
+.navigator .nv-stations li.current .nv-station-mark {
+  border: 2px solid var(--nv-progress);
+  background: #fff;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-path-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .navigator .nv-path-page > .nv-hero.nv-path {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .navigator .nv-path-page > :not(.nv-hero) {
+    grid-column: 2;
+  }
+  .navigator .nv-path-page > .nv-columns,
+  .navigator .nv-path-page > .nv-effects,
+  .navigator .nv-path-page > .nv-hint {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- profile tabs: the same white pills as the plan */
+.navigator .nav-profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.navigator .nav-profile-tabs button {
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 500;
+}
+.navigator .nav-profile-tabs button[aria-selected="true"] {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+@media (min-width: 1000px) {
+  .navigator #profile-panel > section,
+  .navigator #profile-panel > .nav-panel {
+    max-width: 760px;
+  }
+}
+
+/* ---- «Прогноз»: the chart over the full width, the rest in cards of a row */
+.navigator .nv-forecast-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.navigator .nv-forecast-page > * {
+  margin: 0;
+}
+.navigator .nv-forecast-page > :first-child {
+  grid-column: 1 / -1;
+}

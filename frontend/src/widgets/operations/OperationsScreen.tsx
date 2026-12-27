@@ -65,8 +65,6 @@ export function OperationsScreen({
   return (
     <>
       {top}
-      <Figures figures={figures} />
-      {figuresNote}
       <section className="nv-block nv-ops-main" id={anchorId("operations")}>
         <div className="nv-block-head">
           <h2>{ru.designV2.operationsTools}</h2>
@@ -89,6 +87,8 @@ export function OperationsScreen({
           </div>
         </div>
       </section>
+      <Figures figures={figures} />
+      {figuresNote}
       <Dialog open={analysisOpen} onOpenChange={setAnalysisOpen}>
         <DialogContent className="navigator nav-dialog nv-sheet-full" aria-describedby={undefined}>
           <DialogHeader>
