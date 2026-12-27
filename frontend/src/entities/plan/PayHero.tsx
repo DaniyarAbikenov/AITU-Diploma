@@ -20,6 +20,24 @@ export type Stop = {
   what: string;
   amount?: string;
 };
+const SHORT = new Intl.DateTimeFormat("ru-RU", { month: "short", weekday: "short" });
+/** A stop's date as the line's left column: the day, what the day is, and the words that came after «·». */
+function stopWhen(s: Stop): { day: string; label: string; note?: string } {
+  const [head, ...rest] = s.when.split(" · ");
+  const note = [...rest, s.flag].filter(Boolean).join(" · ") || undefined;
+  if (s.date && /^\d{4}-\d{2}-\d{2}$/.test(s.date)) {
+    const d = new Date(`${s.date}T12:00:00`);
+    const parts = SHORT.formatToParts(d);
+    const month = parts.find((x) => x.type === "month")?.value.replace(".", "") ?? "";
+    const wd = parts.find((x) => x.type === "weekday")?.value ?? "";
+    return {
+      day: String(Number(s.date.slice(8))),
+      label: s.kind === "today" ? ru.designV2.chipsToday : `${month}, ${wd}`,
+      note,
+    };
+  }
+  return { day: "", label: head, note };
+}
 export type Calculation = {
   title: string;
   description: string;
@@ -45,6 +63,7 @@ export function PayHero({
   message,
   notice,
   note,
+  split,
   stops = [],
   onMore,
   summary,
@@ -68,6 +87,8 @@ export function PayHero({
   /** A neutral status with its action, e.g. income waiting to be confirmed. */
   notice?: ReactNode;
   note?: ReactNode;
+  /** The parts of the figure for the bar under it: the needs and the free part. */
+  split?: { need: number; free: number };
   stops?: Stop[];
   /** What the "more payments" stop opens when there is no common calculation window. */
   onMore?: () => void;
@@ -76,7 +97,7 @@ export function PayHero({
 }) {
   const [how, setHow] = useState(false);
   return (
-    <section className="nv-hero" aria-labelledby="nv-hero-title">
+    <section className="nv-hero nv-limit" aria-labelledby="nv-hero-title">
       <div className="nv-hero-head">
         <h2 id="nv-hero-title">{title}</h2>
         {badge}
@@ -90,37 +111,66 @@ export function PayHero({
             <strong>{amount}</strong> <span>{unit}</span>
           </p>
           <p className="nv-hero-period">{period}</p>
+          {split && split.need + split.free > 0 && (
+            <div className="nv-split" role="img" aria-label={`${split.need} / ${split.free}`}>
+              <i
+                className="need"
+                style={{ width: `${(split.need / (split.need + split.free)) * 100}%` }}
+              />
+              <i
+                className="free"
+                style={{ width: `${(split.free / (split.need + split.free)) * 100}%` }}
+              />
+            </div>
+          )}
           {tiles && <div className="nv-tiles">{tiles}</div>}
-          {formula && <div className="nv-formula">{formula}</div>}
           {alert && <p className="nv-hero-alert">{alert}</p>}
           {message && <div className="nv-hero-status">{message}</div>}
           {notice && <div className="nv-hero-status">{notice}</div>}
-          {note && <div className="nv-hero-note">{note}</div>}
+          {formula && <div className="nv-formula">{formula}</div>}
           {stops.length > 0 && (
             <>
               <h3 className="nv-stops-title" id="nv-stops-title">
                 {ru.designV2.stopsTitle}
               </h3>
               <ol className="nv-stops" aria-labelledby="nv-stops-title">
-                {stops.map((s) => (
-                  <li key={s.key} className={s.kind}>
-                    <span className="when">
-                      {s.date ? <DayButton date={s.date}>{s.when}</DayButton> : s.when}
-                      {s.flag && <b> · {s.flag}</b>}
-                    </span>
-                    {s.kind === "more" && (calculation || onMore) ? (
-                      <button className="what" onClick={() => (onMore ? onMore() : setHow(true))}>
-                        {s.what}
-                      </button>
-                    ) : (
-                      <span className="what">{s.what}</span>
-                    )}
-                    {s.amount && <strong>{s.amount}</strong>}
-                  </li>
-                ))}
+                {stops.map((s) => {
+                  const when = stopWhen(s);
+                  return (
+                    <li key={s.key} className={s.kind}>
+                      <div className="when" data-when={s.when + (s.flag ? ` · ${s.flag}` : "")}>
+                        <b>{s.date ? <DayButton date={s.date}>{when.day}</DayButton> : when.day}</b>
+                        {when.label}
+                      </div>
+                      <div className="rl" aria-hidden="true">
+                        <i />
+                      </div>
+                      <div className="body">
+                        <div className="what-wrap">
+                          {s.kind === "more" && (calculation || onMore) ? (
+                            <button
+                              className="what"
+                              onClick={() => (onMore ? onMore() : setHow(true))}
+                            >
+                              {s.what}
+                            </button>
+                          ) : (
+                            <span className="what">
+                              {s.what || ru.designV2.todayName}
+                              {s.kind === "salary" && <em>{ru.designV2.payday}</em>}
+                            </span>
+                          )}
+                          {when.note && <small>{when.note}</small>}
+                        </div>
+                        {s.amount && <strong>{s.amount}</strong>}
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             </>
           )}
+          {note && <div className="nv-hero-note">{note}</div>}
           {(summary || calculation) && (
             <div className="nv-hero-foot">
               {summary && <p>{summary}</p>}

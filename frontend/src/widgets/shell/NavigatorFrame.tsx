@@ -215,17 +215,19 @@ export function NavigatorFrame({
           <Brand />
         </a>
         <nav aria-label={ru.nav.railLabel}>
-          {SECTIONS.filter((s) => features.open(s.tab)).map(({ key, name: label, tab: target }) => (
-            <button
-              key={key}
-              className={section === key ? "active" : ""}
-              aria-current={section === key ? "page" : undefined}
-              onClick={() => go(target)}
-            >
-              <i aria-hidden="true" />
-              {label}
-            </button>
-          ))}
+          {SECTIONS.filter((s) => features.open(s.tab)).map(
+            ({ key, name: label, tab: target, icon: Icon }) => (
+              <button
+                key={key}
+                className={section === key ? "active" : ""}
+                aria-current={section === key ? "page" : undefined}
+                onClick={() => go(target)}
+              >
+                <Icon size={20} aria-hidden="true" />
+                {label}
+              </button>
+            ),
+          )}
         </nav>
         <div className="nav-account-block">
           {name && <strong data-testid="nav-account-name">{name}</strong>}
@@ -245,6 +247,13 @@ export function NavigatorFrame({
         </div>
       </aside>
       <div className="nav-workspace">
+        {!signedOut && (
+          <header className="nav-mtop">
+            <a href="/navigator" className="nav-mtop-brand">
+              {ru.brand.name}
+            </a>
+          </header>
+        )}
         <header className="nav-modebar">
           {features.on("rates_widget") && <RateWidget />}
           {mode === "live" && <RefreshButton />}
@@ -265,6 +274,9 @@ export function NavigatorFrame({
           )}
           <div className="nav-page-heading">
             <h1>{section === "plan" ? ru.nav.plan : ru.tabs[tab]}</h1>
+            {tab === "home" && mode === "live" && (
+              <span className="nav-page-date">{ru.designV2.today(new Date())}</span>
+            )}
             {action}
           </div>
           {section === "plan" && (

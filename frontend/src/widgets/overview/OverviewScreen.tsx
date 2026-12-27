@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { money } from "@/shared/model/model";
 import { Progress } from "@/shared/ui/shared";
+import { ru } from "@/shared/i18n/ru";
 import { OpList, type OpRow } from "@/entities/operation";
 
 export type GoalRow = {
@@ -55,7 +56,9 @@ function Block({
  * the reserve and the next step, under them small cards; on a phone it is one column in the same order. */
 export function OverviewScreen({
   hero,
+  before,
   attention,
+  aside,
   goals,
   step,
   indicators,
@@ -65,8 +68,12 @@ export function OverviewScreen({
   extra,
 }: {
   hero: ReactNode;
-  /** Decisions waiting for the user, right under the answer. */
+  /** Banners that stand above the answer (an out-of-date balance, a payout to split). */
+  before?: ReactNode;
+  /** The banner under the answer (the month's summary). */
   attention?: ReactNode;
+  /** The column next to the answer: what to do now, a spend check. */
+  aside?: ReactNode;
   /** Absent: the section is closed. */
   goals?: { rows: GoalRow[]; empty: ReactNode; onAll: () => void };
   step: ReactNode;
@@ -82,12 +89,13 @@ export function OverviewScreen({
   const rest = indicators.filter((x) => !x.card);
   return (
     <>
+      {before}
       <div className="nv-home-top">
         <div className="nv-home-hero" id={anchorId("home-limit")}>
           {hero}
         </div>
-        <div className="nv-home-attention">{attention}</div>
         <div className="nv-home-side">
+          {aside}
           {cards.map((x) => (
             <section
               key={x.key}
@@ -99,9 +107,9 @@ export function OverviewScreen({
               {x.card}
             </section>
           ))}
-          {step}
         </div>
       </div>
+      {attention}
       <div className="nv-home-cards">
         {glance}
         {goals && (
@@ -130,6 +138,7 @@ export function OverviewScreen({
             )}
           </Block>
         )}
+        {step}
       </div>
       <div className="nv-columns">
         {recent && (
@@ -141,7 +150,7 @@ export function OverviewScreen({
             {!recent.rows ? (
               <p className="nav-small">Загружаем…</p>
             ) : recent.rows.length ? (
-              <OpList rows={recent.rows} />
+              <OpList rows={recent.rows} dated={false} dateInSub />
             ) : (
               recent.empty
             )}
@@ -153,6 +162,7 @@ export function OverviewScreen({
           data-tour="indicators"
           id={anchorId("home-indicators")}
         >
+          <h2>{ru.designV2.indicators}</h2>
           <ul className="nv-rows">
             {rest.map((x) => (
               <li key={x.key} className="nv-indicator" data-tour={`indicator-${x.key}`}>

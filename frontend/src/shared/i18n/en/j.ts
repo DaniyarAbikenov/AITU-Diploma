@@ -165,6 +165,14 @@ export const enJ: PartialDict = {
     operationsTools: "Tools",
     analysis: "Analysis",
     stopsTitle: "What is ahead",
+    payday: "payday",
+    todayName: "Today",
+    indicators: "Indicators",
+    chipsToday: "today",
+    today: (d: Date) => {
+      const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", o).format(d);
+      return `${f({ day: "numeric", month: "long" })}, ${f({ weekday: "long" })}`;
+    },
   },
   opsHistory: {
     open: "Open history",

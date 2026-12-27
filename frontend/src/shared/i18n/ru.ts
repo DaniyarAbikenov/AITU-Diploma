@@ -2110,6 +2110,14 @@ export const ruDict = {
     operationsTools: "Инструменты",
     analysis: "Анализ",
     stopsTitle: "Что впереди",
+    payday: "день выплаты",
+    todayName: "Сегодня",
+    indicators: "Показатели",
+    chipsToday: "сегодня",
+    today: (d: Date) => {
+      const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ru-RU", o).format(d);
+      return `${f({ day: "numeric", month: "long" })}, ${f({ weekday: "long" })}`;
+    },
   },
   opsHistory: {
     open: "Открыть историю",

@@ -22,7 +22,16 @@ export type OpRow = {
  * A dense operation list, newest first. The large date is printed once per day and opens that day;
  * a list of a single day leaves the dates out.
  */
-export function OpList({ rows, dated = true }: { rows: OpRow[]; dated?: boolean }) {
+export function OpList({
+  rows,
+  dated = true,
+  dateInSub = false,
+}: {
+  rows: OpRow[];
+  dated?: boolean;
+  /** The date as a word after the category (a short list without the date column). */
+  dateInSub?: boolean;
+}) {
   const sorted = [...rows].sort((a, b) => b.date.localeCompare(a.date));
   return (
     <ul className={`nv-ops ${dated ? "" : "nv-undated"}`}>
@@ -54,6 +63,7 @@ export function OpList({ rows, dated = true }: { rows: OpRow[]; dated?: boolean 
                   <small>
                     <span className="sr-only">{formatDate(r.date)}. </span>
                     {r.sub}
+                    {dateInSub && ` · ${formatDayShort(r.date)}`}
                   </small>
                 </span>
                 <strong className={`nv-amount ${r.positive ? "positive" : ""}`}>{r.amount}</strong>

@@ -164,6 +164,14 @@ export const kkJ: PartialDict = {
     operationsTools: "Құралдар",
     analysis: "Талдау",
     stopsTitle: "Алда не бар",
+    payday: "төлем күні",
+    todayName: "Бүгін",
+    indicators: "Көрсеткіштер",
+    chipsToday: "бүгін",
+    today: (d: Date) => {
+      const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("kk-KZ", o).format(d);
+      return `${f({ day: "numeric", month: "long" })}, ${f({ weekday: "long" })}`;
+    },
   },
   opsHistory: {
     open: "Тарихты ашу",
