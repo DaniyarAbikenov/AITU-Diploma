@@ -357,3 +357,15 @@ body,
     background: #dce0de;
   }
 }
+
+/* phone: the round «+» is the coral action, the bar is graphite */
+@media (max-width: 650px) {
+  .navigator .nav-plus-button {
+    background: var(--nv-cta);
+    color: var(--nv-on-cta);
+    box-shadow: 0 0 0 4px var(--nv-rail);
+  }
+  .navigator .nav-bar > button.active {
+    color: #fff;
+  }
+}

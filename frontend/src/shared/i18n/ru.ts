@@ -1754,7 +1754,12 @@ export const ruDict = {
     dependentsHint:
       "Кого вы содержите. Нужно, пока нет истории трат: потом нужды считаем по выпискам.",
     nav: "Разделы профиля",
-    tabs: { general: "Общие", security: "Безопасность", finance: "Финансы" },
+    tabs: {
+      general: "Общие",
+      security: "Безопасность",
+      finance: "Финансы",
+      data: "Данные и приватность",
+    },
     contactTitle: "Личные данные",
     email: "Email",
     phone: "Телефон",

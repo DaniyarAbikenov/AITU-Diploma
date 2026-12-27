@@ -129,7 +129,12 @@ export const enI: PartialDict = {
     dependentsHint:
       "Whom you support. Needed while there is no spending history: later we calculate needs from statements.",
     nav: "Profile sections",
-    tabs: { general: "General", security: "Security", finance: "Finance" },
+    tabs: {
+      general: "General",
+      security: "Security",
+      finance: "Finance",
+      data: "Data and privacy",
+    },
     contactTitle: "Personal data",
     email: "Email",
     phone: "Phone",

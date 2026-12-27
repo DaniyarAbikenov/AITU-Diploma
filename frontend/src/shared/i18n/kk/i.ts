@@ -123,7 +123,12 @@ export const kkI: PartialDict = {
     dependentsHint:
       "Кімді асырайсыз. Шығын тарихы жоқ кезде қажет: кейін қажеттіліктерді үзінділер бойынша есептейміз.",
     nav: "Профиль бөлімдері",
-    tabs: { general: "Жалпы", security: "Қауіпсіздік", finance: "Қаржы" },
+    tabs: {
+      general: "Жалпы",
+      security: "Қауіпсіздік",
+      finance: "Қаржы",
+      data: "Деректер және құпиялылық",
+    },
     contactTitle: "Жеке деректер",
     email: "Email",
     phone: "Телефон",

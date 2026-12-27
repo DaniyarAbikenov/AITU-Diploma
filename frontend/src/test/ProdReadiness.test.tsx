@@ -89,10 +89,18 @@ describe("profile", () => {
     )!;
     expect(block.id).toBe("security");
     expect(within(block).getByRole("button", { name: /Сменить пароль/ })).toBeInTheDocument();
-    expect(within(block).getByRole("button", { name: /Удалить аккаунт/ })).toBeInTheDocument();
+    // design v2: deleting the account lives in the tab «Данные и приватность»
+    expect(within(block).queryByRole("button", { name: /Удалить аккаунт/ })).toBeNull();
     expect(screen.queryByText("Начальная настройка")).toBeNull();
     expect(screen.queryByRole("link", { name: "Открыть настройку" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Платежи и доходы" })).toBeNull();
+  });
+  it("keeps the deletion of the account in the data tab", async () => {
+    await open("/navigator?tab=profile&section=data");
+    await screen.findByRole("tab", { name: /Данные и приватность/ });
+    const block = (await waitFor(() => document.getElementById("data")))!;
+    expect(block.id).toBe("data");
+    expect(within(block).getByRole("button", { name: /Удалить аккаунт/ })).toBeInTheDocument();
   });
   it("shows a sign-out button on every screen and ends the session", async () => {
     await open();

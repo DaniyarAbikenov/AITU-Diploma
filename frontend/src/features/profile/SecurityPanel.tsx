@@ -24,9 +24,12 @@ const t = ru.privacy;
 export function SecurityPanel({
   email,
   emailVerified = true,
+  part = "access",
 }: {
   email: string;
   emailVerified?: boolean;
+  /** "access": who gets in; "data": what is kept about the person and its deletion (design v2: a tab of its own). */
+  part?: "access" | "data";
 }) {
   const qc = useQueryClient();
   const [form, setForm] = useState<"password" | "delete" | null>(null);
@@ -42,6 +45,72 @@ export function SecurityPanel({
   const removeAccount = useMutation({ mutationFn: api.deleteAccount, onSuccess: leave });
   const mailOn = useQuery(q.siteState).data?.mail;
   const resend = useMutation({ mutationFn: api.sendEmailConfirmation });
+  const accountForm = (
+    <form
+      className="nav-form"
+      key={form}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const current = String(f.get("current"));
+        if (form === "password") password.mutate({ current, next: String(f.get("next")) });
+        else if (await confirmed(t.deleteConfirm)) removeAccount.mutate(current);
+      }}
+    >
+      {form === "delete" && <p className="nav-small">{t.deleteText}</p>}
+      <label className="nav-field">
+        {t.currentPassword}
+        <input
+          name="current"
+          type="password"
+          required
+          maxLength={128}
+          autoComplete="current-password"
+        />
+      </label>
+      {form === "password" && (
+        <label className="nav-field">
+          {t.newPassword}
+          <input
+            name="next"
+            type="password"
+            required
+            minLength={10}
+            maxLength={128}
+            autoComplete="new-password"
+          />
+        </label>
+      )}
+      <button
+        className={form === "delete" ? "nav-secondary nav-danger" : "nav-primary"}
+        disabled={password.isPending || removeAccount.isPending}
+      >
+        {form === "delete" ? t.deleteAccount : ru.common.save}
+      </button>
+    </form>
+  );
+  if (part === "data") {
+    return (
+      <section id="data" aria-labelledby="data-title" className="nav-security">
+        <h2 id="data-title" className="sr-only">
+          {ru.prof.tabs.data}
+        </h2>
+        <PrivacyPanel email={email} />
+        <Panel title={t.dangerTitle}>
+          <p className="nav-small">{t.deleteText}</p>
+          <button
+            className="nav-secondary nav-danger"
+            aria-expanded={form === "delete"}
+            onClick={() => setForm(form === "delete" ? null : "delete")}
+          >
+            {t.deleteAccount}
+          </button>
+          {form === "delete" && accountForm}
+          <FormError error={removeAccount.error} />
+        </Panel>
+      </section>
+    );
+  }
   return (
     <section id="security" aria-labelledby="security-title" className="nav-security">
       {/* the tab above already says it: kept for screen readers */}
@@ -62,50 +131,7 @@ export function SecurityPanel({
             <LogOut size={16} /> {t.logout}
           </button>
         </div>
-        {form && (
-          <form
-            className="nav-form"
-            key={form}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const current = String(f.get("current"));
-              if (form === "password") password.mutate({ current, next: String(f.get("next")) });
-              else if (await confirmed(t.deleteConfirm)) removeAccount.mutate(current);
-            }}
-          >
-            {form === "delete" && <p className="nav-small">{t.deleteText}</p>}
-            <label className="nav-field">
-              {t.currentPassword}
-              <input
-                name="current"
-                type="password"
-                required
-                maxLength={128}
-                autoComplete="current-password"
-              />
-            </label>
-            {form === "password" && (
-              <label className="nav-field">
-                {t.newPassword}
-                <input
-                  name="next"
-                  type="password"
-                  required
-                  minLength={10}
-                  maxLength={128}
-                  autoComplete="new-password"
-                />
-              </label>
-            )}
-            <button
-              className={form === "delete" ? "nav-secondary nav-danger" : "nav-primary"}
-              disabled={password.isPending || removeAccount.isPending}
-            >
-              {form === "delete" ? t.deleteAccount : ru.common.save}
-            </button>
-          </form>
-        )}
+        {part === "access" && form === "password" && accountForm}
         {password.isSuccess && <p className="nav-small">{t.passwordChanged}</p>}
         <FormError error={password.error || removeAccount.error} />
       </Panel>
@@ -133,17 +159,6 @@ export function SecurityPanel({
       <McpPanel />
       {/* «Доступ наблюдателям» is hidden from the profile (2026-12-16). The server, the observer role and the page stay;
           to offer it again, render <SharingPanel /> from "./SharingPanel" here. */}
-      <PrivacyPanel email={email} />
-      <Panel title={t.dangerTitle}>
-        <p className="nav-small">{t.deleteText}</p>
-        <button
-          className="nav-secondary nav-danger"
-          aria-expanded={form === "delete"}
-          onClick={() => setForm(form === "delete" ? null : "delete")}
-        >
-          {t.deleteAccount}
-        </button>
-      </Panel>
     </section>
   );
 }
