@@ -2105,6 +2105,12 @@ export const ruDict = {
       deleteIncomeConfirm: (name: string) => `Удалить выплату «${name}»?`,
     },
   },
+  // design v2: new strings, kept in one block to ease merges
+  designV2: {
+    operationsTools: "Инструменты",
+    analysis: "Анализ",
+    stopsTitle: "Что впереди",
+  },
   opsHistory: {
     open: "Открыть историю",
     short: "Все операции",

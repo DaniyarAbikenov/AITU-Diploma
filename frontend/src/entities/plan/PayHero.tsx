@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { DayButton } from "@/entities/day";
+import { ru } from "@/shared/i18n/ru";
 
 export type Stop = {
   key: string;
@@ -98,7 +99,7 @@ export function PayHero({
           {stops.length > 0 && (
             <>
               <h3 className="nv-stops-title" id="nv-stops-title">
-                Что впереди
+                {ru.designV2.stopsTitle}
               </h3>
               <ol className="nv-stops" aria-labelledby="nv-stops-title">
                 {stops.map((s) => (

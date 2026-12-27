@@ -369,3 +369,16 @@ body,
     color: #fff;
   }
 }
+
+/* a date that opens the day: the touch area is 44px, the look stays small */
+.navigator button.nv-day {
+  position: relative;
+}
+.navigator button.nv-day::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}

@@ -92,11 +92,14 @@ describe("demo: Operations", () => {
     fireEvent.change(screen.getByLabelText("Найти операцию"), { target: { value: "аренда" } });
     expect(all(".nv-ops .nv-date")).toEqual(["25ноя"]);
   });
-  it("keeps one block: categories with the history button in its header", async () => {
+  it("keeps one block of tools with the history button, the chart is in the window «Анализ»", async () => {
     await show("transactions");
-    const heading = await screen.findByRole("heading", { name: "Расходы по категориям" });
+    const heading = await screen.findByRole("heading", { name: "Инструменты" });
     const head = heading.closest(".nv-block-head")!;
     expect(head.querySelector("button")).toHaveAccessibleName("Открыть историю");
+    expect(screen.queryByRole("heading", { name: "Расходы по категориям" })).toBeNull();
+    fireEvent.click(within(head as HTMLElement).getByRole("button", { name: /Анализ/ }));
+    expect(await screen.findByRole("heading", { name: "Расходы по категориям" })).toBeVisible();
     expect(document.querySelectorAll(".nv-ops-main")).toHaveLength(1);
     expect(document.querySelector(".nv-aside")).toBeNull();
   });

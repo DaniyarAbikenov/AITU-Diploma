@@ -160,6 +160,11 @@ export const kkJ: PartialDict = {
       deleteIncomeConfirm: (name: string) => `«${name}» төлемін жоясыз ба?`,
     },
   },
+  designV2: {
+    operationsTools: "Құралдар",
+    analysis: "Талдау",
+    stopsTitle: "Алда не бар",
+  },
   opsHistory: {
     open: "Тарихты ашу",
     short: "Барлық операциялар",

@@ -1,6 +1,6 @@
 import { anchorId } from "@/shared/lib/nav-target";
 import { useState, type ReactNode } from "react";
-import { History, Search } from "lucide-react";
+import { History, LineChart, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { ru } from "@/shared/i18n/ru";
 import { ViewTabs } from "@/shared/ui/shared";
@@ -56,7 +56,8 @@ export function OperationsScreen({
   };
 }) {
   const [ownOpen, setOwnOpen] = useState(false),
-    [ownView, setOwnView] = useState<HistoryView>("operations");
+    [ownView, setOwnView] = useState<HistoryView>("operations"),
+    [analysisOpen, setAnalysisOpen] = useState(false);
   const open = history ? history.open : ownOpen,
     setOpen = history ? history.onOpen : setOwnOpen,
     view = uploads ? (history ? history.view : ownView) : "operations",
@@ -68,7 +69,7 @@ export function OperationsScreen({
       {figuresNote}
       <section className="nv-block nv-ops-main" id={anchorId("operations")}>
         <div className="nv-block-head">
-          <h2>{main.title}</h2>
+          <h2>{ru.designV2.operationsTools}</h2>
           <div className="nv-head-tools">
             {tools}
             <button
@@ -82,10 +83,20 @@ export function OperationsScreen({
             >
               <History size={16} /> <span>{ru.opsHistory.short}</span>
             </button>
+            <button className="nav-secondary" onClick={() => setAnalysisOpen(true)}>
+              <LineChart size={16} /> <span>{ru.designV2.analysis}</span>
+            </button>
           </div>
         </div>
-        {main.content}
       </section>
+      <Dialog open={analysisOpen} onOpenChange={setAnalysisOpen}>
+        <DialogContent className="navigator nav-dialog nv-sheet-full" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{main.title}</DialogTitle>
+          </DialogHeader>
+          {main.content}
+        </DialogContent>
+      </Dialog>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="navigator nav-dialog nav-history nv-sheet-full"

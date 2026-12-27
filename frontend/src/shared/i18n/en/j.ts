@@ -161,6 +161,11 @@ export const enJ: PartialDict = {
       deleteIncomeConfirm: (name: string) => `Delete the payout «${name}»?`,
     },
   },
+  designV2: {
+    operationsTools: "Tools",
+    analysis: "Analysis",
+    stopsTitle: "What is ahead",
+  },
   opsHistory: {
     open: "Open history",
     short: "All operations",
