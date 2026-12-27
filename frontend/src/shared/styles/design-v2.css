@@ -323,3 +323,23 @@ body,
   font-family: var(--nv-font-body);
   font-weight: 500;
 }
+
+/* ---- figures on the page: white tiles, the strongest one graphite */
+.navigator .nv-figures > div {
+  border-radius: 16px;
+  background: var(--nv-surface);
+}
+.navigator .nv-figures > div.strong {
+  background: var(--nv-ink);
+}
+.navigator .nv-figures dd {
+  font-family: var(--nv-font-head);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.navigator .nv-figures dt {
+  color: var(--nv-muted);
+}
+.navigator .nv-figures .strong dt {
+  color: rgb(255 255 255 / 75%);
+}
