@@ -328,7 +328,11 @@ export function LandingPage() {
         <section className="hero">
           <h1 className="title" id="top">
             {t.titleA}
-            <span>{t.titleB}</span>
+            <span>
+              {t.titleB
+                .split(/(41[\s\u00a0,.]?000)/)
+                .map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))}
+            </span>
           </h1>
           <div className="left">
             <p className="context">{t.context}</p>
@@ -410,7 +414,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="light priv" id="data">
+        <section className="band priv" id="data">
           <div className="wrap cols">
             <h2>{t.privTitle}</h2>
             <dl>
@@ -438,7 +442,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="dark d2 close" id="start">
+        <section className="dark close" id="start">
           <div className="wrap">
             <h2>{t.closeTitle}</h2>
             {start}

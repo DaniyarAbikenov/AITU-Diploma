@@ -39,13 +39,20 @@
   --nv-ok-ink: #14161a;
   --nv-ok-soft: #e9ecea;
 
-  /* design v2: the one call to action is coral; brand green is only a fill and the focus ring */
-  --nv-cta: #cf431b;
-  --nv-cta-hover: #b93a16;
+  /* design v2 palette: deep green fields (hero, one band, closing block), graphite sections, light pages with
+     white surfaces. The one call to action is amber with graphite text; brand green is a fill and the focus
+     ring, never text on white; crimson is only for a shortage. */
+  --nv-field: #0a3d30;
+  --nv-field-2: #0f4a3a;
+  --nv-on-field: #f2f4f3;
+  --nv-on-field-muted: #cfe0da;
+  --nv-mint: #4fb59f;
+  --nv-cta: #ffb43a;
+  --nv-cta-hover: #f5a41f;
   /* one content container for the app and the landing */
   --nv-container: 1320px;
   --nv-gutter: clamp(20px, 3vw, 40px);
-  --nv-on-cta: #ffffff;
+  --nv-on-cta: #14161a;
   --nv-tint: #e9ecea;
   --nv-font-head: "Geologica", system-ui, sans-serif;
   --nv-font-body: "Golos Text", system-ui, sans-serif;

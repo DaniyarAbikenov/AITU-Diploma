@@ -3,7 +3,7 @@
   --l-night: var(--nv-rail);
   --l-night-2: color-mix(in srgb, var(--nv-rail) 94%, white);
   --l-night-foot: color-mix(in srgb, var(--nv-rail) 70%, black);
-  --l-hero: color-mix(in srgb, var(--nv-ground) 55%, white);
+  --l-hero: var(--nv-field);
   --l-on-night: color-mix(in srgb, var(--nv-ground) 80%, white);
   --l-on-night-mute: color-mix(in srgb, var(--nv-ground) 72%, var(--nv-muted));
   --l-space: clamp(20px, 4vw, 64px);
@@ -84,11 +84,12 @@ html:has(.nv-land) {
   top: 0;
   z-index: 20;
   background: var(--l-hero);
+  color: var(--nv-on-field);
   padding: 10px var(--l-space);
   border-bottom: 1px solid transparent;
 }
 .nv-land .site.scrolled {
-  border-bottom-color: color-mix(in srgb, var(--nv-ink) 12%, transparent);
+  border-bottom-color: rgb(255 255 255 / 16%);
 }
 .nv-land .menu {
   display: flex;
@@ -126,19 +127,20 @@ html:has(.nv-land) {
 .nv-land .menu .keep {
   justify-content: center;
   padding: 0 22px;
-  border: 1.5px solid color-mix(in srgb, var(--nv-ink) 60%, transparent);
+  border: 1.5px solid rgb(255 255 255 / 65%);
   border-radius: 999px;
   font-weight: 600;
 }
 @media (hover: hover) {
   .nv-land .menu .keep:hover {
-    background: color-mix(in srgb, var(--nv-ink) 6%, transparent);
+    background: rgb(255 255 255 / 12%);
   }
 }
 
 /* hero */
 .nv-land .hero {
   background: var(--l-hero);
+  color: var(--nv-on-field);
   padding: clamp(28px, 4vw, 64px) max(var(--l-space), calc((100% - var(--l-container)) / 2))
     clamp(48px, 6vw, 96px);
   display: grid;
@@ -172,10 +174,14 @@ html:has(.nv-land) {
 .nv-land .context {
   font-size: clamp(1.05rem, 1.4vw, 1.35rem);
   max-width: 26ch;
-  color: var(--nv-muted);
+  color: var(--nv-on-field-muted);
+}
+.nv-land .title em {
+  font-style: normal;
+  color: var(--nv-cta);
 }
 .nv-land .demo {
-  color: var(--nv-muted);
+  color: var(--nv-on-field-muted);
   font-size: 0.95rem;
 }
 .nv-land .btn {
@@ -198,6 +204,9 @@ html:has(.nv-land) {
 .nv-land .btn:focus-visible {
   outline-color: var(--nv-ink);
 }
+.nv-land :is(.site, .hero, .band, .close) :focus-visible {
+  outline-color: var(--nv-mint);
+}
 .nv-land .dark .btn:focus-visible {
   outline-color: #fff;
 }
@@ -205,6 +214,8 @@ html:has(.nv-land) {
   grid-area: work;
 }
 .nv-land .mini {
+  box-shadow: 0 30px 60px -28px rgb(0 0 0 / 55%);
+  color: var(--nv-ink);
   background: var(--nv-surface);
   border-radius: 24px;
   padding: 26px 28px 20px;
@@ -259,6 +270,16 @@ html:has(.nv-land) {
 .nv-land .light {
   background: var(--nv-surface);
   color: var(--nv-ink);
+}
+.nv-land .band {
+  background: var(--nv-field-2);
+  color: var(--nv-on-field);
+}
+.nv-land .band .priv-text {
+  color: var(--nv-on-field-muted);
+}
+.nv-land .close.dark {
+  background: var(--nv-field);
 }
 .nv-land .sec-head {
   margin-bottom: clamp(32px, 5vw, 56px);
@@ -574,7 +595,7 @@ html:has(.nv-land) {
   padding-top: 20px;
 }
 .nv-land .priv dd {
-  color: var(--nv-muted);
+  color: var(--nv-on-field-muted);
   padding: 4px 0 20px;
 }
 .nv-land .faq {
