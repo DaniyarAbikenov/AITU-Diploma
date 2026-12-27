@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landing mockup extract</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fff;--white:#fff;--ink:#14161a;--mute:#454b49;--line:#dcdfde;--night:#101514;--night-2:#181d1c;--night-foot:#0b0f0e;--on-night:#f2f4f3;--on-night-mute:#c3cac8;--line-night:#2a3230;--accent:#1e8170;--accent-lt:#5ac0ab;--cta:#cf431b;--alert:#a8231a;--head:"Geologica","Golos Text",system-ui,sans-serif;--body:"Golos Text",system-ui,sans-serif;--space:clamp(20px,4vw,64px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:1.125rem;line-height:1.5;-webkit-font-smoothing:antialiased}
+p{text-wrap:pretty}
+h1,h2,h3{font-family:var(--head);font-weight:350;letter-spacing:-.03em;line-height:1.08;text-wrap:balance}
+h3{line-height:1.15}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit}
+.ts-steps{display:grid;padding:clamp(20px,3.8vw,61px);gap:clamp(.85rem,1.65vw,2rem);align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title title" "left work";align-items:start;gap:clamp(24px,3.4vw,48px) clamp(24px,5vw,80px);padding-top:clamp(28px,4vw,64px);background:#f6f7f6;color:var(--ink)}
+.ts-steps>*{margin:0;min-inline-size:0}
+.title{grid-area:title;font-family:var(--head);font-weight:330;font-size:clamp(1.9rem,4.7vw,5.2rem);letter-spacing:-.035em;line-height:1.04;margin-top:clamp(8px,3vw,48px)}
+.title>span{display:block}
+.site .menu{display:flex;flex-wrap:wrap;align-items:center;font-weight:500;font-size:1rem;gap:.5rem 1.8rem;max-width:1200px;margin:0 auto}
+.site .menu a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.site .menu [rel~=home]{font-family:var(--head);font-weight:600;font-size:1.4rem;letter-spacing:-.03em;margin-inline-end:2rem}
+.site .menu [data-ts-keep]{margin-inline-start:auto;justify-content:center;padding:0 22px;border:1.5px solid rgba(20,22,26,.6);border-radius:999px;font-weight:600}
+.site{position:sticky;top:0;z-index:20;background:#f6f7f6;color:var(--ink);padding:10px var(--space)}
+.left{grid-area:left;display:grid;gap:28px;align-content:start}
+.left .context{font-size:clamp(1.05rem,1.4vw,1.35rem);max-inline-size:26ch;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:999px;background:var(--cta);color:#fff;text-decoration:none;font-weight:600;font-size:1rem;justify-self:start}
+.work{grid-area:work;align-self:start}
+.mini{color:var(--ink);background:var(--white);border-radius:24px;padding:26px 28px 20px;max-width:480px;margin-left:auto;font-size:.9375rem}
+.mini .k{font-size:.9rem;color:var(--mute)}
+.mini .v{font-family:var(--head);font-weight:300;font-size:clamp(3.4rem,6vw,5.4rem);letter-spacing:-.045em;line-height:1;margin:6px 0 4px}
+.mini .v small{font-size:.4em;color:var(--mute);margin-left:4px;letter-spacing:0}
+.mini .split{margin-top:14px}
+.mini .sample{font-size:.78rem;color:var(--mute);padding-top:10px;border-top:1px solid var(--line)}
+section{padding:clamp(72px,10vw,128px) var(--space)}
+.ts-steps{padding-bottom:clamp(48px,6vw,96px)}
+.wrap{max-width:1200px;margin:0 auto}
+.dark{background:var(--night);color:var(--on-night)}
+.d2,.d2.dark{background:var(--night-2)}
+.light,.tabsec{background:#fff;color:var(--ink);--on-night:#101514;--on-night-mute:#454b49;--line-night:#c4c9c7;--night:#fff}
+.dark .mute{color:var(--on-night-mute)}
+.sec-head{margin-bottom:clamp(32px,5vw,56px)}
+.sec-head h2{font-size:clamp(1.7rem,4.6vw,4rem);max-width:14em}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px;margin-inline:-8px;margin-bottom:36px;scrollbar-width:none}
+.tab{flex:none;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:rgba(255,255,255,.08);color:var(--on-night-mute);font:500 1rem var(--body)}
+.tab[aria-selected=true]{background:var(--on-night);color:var(--night)}
+.panel{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px);align-items:center}
+.panel[hidden]{display:none}
+.panel h3{font-size:clamp(1.7rem,3vw,2.6rem);margin-bottom:18px}
+.panel p{color:var(--on-night-mute);max-width:26em}
+.stage{display:grid;place-items:center;min-width:0;min-height:440px}
+.app{width:100%;max-width:440px;background:var(--white);color:var(--ink);border-radius:24px;padding:26px 26px 22px;font-size:.9375rem}
+.app .top{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mute);margin-bottom:18px}
+.app .cap{color:var(--mute);font-size:.9rem}
+.app .big{font-family:var(--head);font-weight:300;font-size:4.2rem;letter-spacing:-.045em;line-height:1;margin:6px 0 4px}
+.app .big small{font-weight:400;font-size:1.7rem;color:var(--mute);margin-left:4px;letter-spacing:0}
+.app .row{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.app .row .sub{display:block;font-size:.8rem;color:var(--mute)}
+.app .row b{font-weight:500}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:16px 0 8px;background:var(--line)}
+.split i{display:block;height:100%}
+.split .need{background:var(--ink)}.split .free{background:var(--accent)}
+.legend{display:flex;justify-content:space-between;font-size:.82rem;color:var(--mute)}
+.how ol{list-style:none;padding:0;display:grid}
+.how li{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr);gap:clamp(20px,5vw,80px);padding:22px 0;align-items:baseline}
+.how li:nth-child(2){padding-inline-start:clamp(0px,8vw,120px)}
+.how li:nth-child(3){padding-inline-start:clamp(0px,16vw,240px)}
+.how h3{font-size:clamp(1.5rem,2.6vw,2.2rem)}
+.how p{color:var(--on-night-mute);max-width:30em}
+.short .cols{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(32px,6vw,96px)}
+.short .cols>div:first-child{display:grid;gap:40px;align-content:start}
+.red{color:var(--alert)}
+.short .line{font-family:var(--head);font-weight:300;font-size:clamp(1.45rem,4vw,3.8rem);letter-spacing:-.04em;line-height:1.08}
+.short ul{list-style:none;padding:0;align-self:end}
+.short li{padding:16px 0}
+.short li b{display:block;font-family:var(--head);font-weight:400;font-size:1.25rem;margin-bottom:4px}
+.short li span{color:var(--on-night-mute)}
+.priv .cols,.faq .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px)}
+.priv h2,.faq h2{font-size:clamp(2rem,4.2vw,3.4rem)}
+.priv dt{font-family:var(--head);font-size:1.2rem;padding-top:20px}
+.priv dd{color:var(--on-night-mute);padding:4px 0 20px}
+.faq{background:var(--white);border-top:1px solid var(--line)}
+.faq details{border-top:1px solid var(--line)}
+.faq summary{list-style:none;min-height:56px;display:flex;align-items:center;justify-content:space-between;font-family:var(--head);font-size:1.2rem}
+.faq summary::after{content:"+";font-size:1.6rem;font-weight:300}
+.faq details p{color:var(--mute);padding:0 0 22px;max-width:30em}
+.close{padding-block:clamp(88px,12vw,160px)}
+.close h2{font-size:clamp(2rem,4.2vw,4rem);max-width:12em;margin-bottom:56px}
+footer{padding:28px var(--space);font-size:.85rem;color:var(--on-night-mute);background:var(--night-foot)}
+footer .wrap{display:flex;justify-content:space-between}
+@media(max-width:860px){.panel,.short .cols,.priv .cols,.faq .cols,.how li{grid-template-columns:minmax(0,1fr)}.how li:nth-child(n){padding-inline-start:0}.ts-steps{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "left" "work"}.mini{max-width:none}.app .big{font-size:3.4rem}.app{padding:20px 18px}.stage{min-height:0}}
+@media(max-width:760px){.title{font-size:clamp(1.5rem,7vw,3rem)}.site .menu a:not([rel~=home]):not([data-ts-keep]){display:none}}
+</style></head><body>
+<header class="site"><nav class="menu"><a href="#" rel="home">Navigator</a><a href="#">Возможности</a><a href="#">Как работает</a><a href="#">Приватность</a><a href="#" data-ts-keep>Войти</a></nav></header>
+<main>
+<section class="ts-steps"><h1 class="title">До зарплаты девять дней,<span>а на карте 41 000. Хватит?</span></h1>
+<div class="left"><p class="context">Загрузите выписку и узнайте, сколько тратить в день до зарплаты.</p><a class="btn" href="#">Загрузить выписку</a></div>
+<div class="work"><div class="mini"><div class="k">Сегодня можно потратить</div><div class="v num">3 779<small>₸</small></div><div class="split"><i class="need" style="width:47.6%"></i><i class="free" style="width:52.4%"></i></div><div class="legend num"><span>нужды 1 800 ₸</span><span>свободно 1 979 ₸</span></div><div class="sample">Пример на демо-данных</div></div></div></section>
+<section class="dark"><div class="wrap"><div class="sec-head"><h2>Одно число на день и всё, что за ним стоит</h2></div>
+<div class="tabs"><button class="tab" aria-selected="true">Лимит на день</button><button class="tab">Прогноз</button><button class="tab">Что если</button><button class="tab">Платежи</button><button class="tab">Откуда число</button></div>
+<p style="font-size:.78rem;color:var(--on-night-mute);margin:0 0 28px">Экраны на демо-данных</p>
+<div class="panel"><div><h3>Сколько можно потратить сегодня</h3><p>Деньги на карте минус платежи до зарплаты, поделить на дни. Часть числа уже занята едой и транспортом.</p></div>
+<div class="stage"><div class="app"><div class="top"><span>26 декабря</span><span>зарплата 4 января</span></div><div class="cap">Можно потратить сегодня</div><div class="big num">3 779<small>₸</small></div><div class="split"><i class="need" style="width:47.6%"></i><i class="free" style="width:52.4%"></i></div><div class="legend num"><span>нужды 1 800 ₸</span><span>свободно 1 979 ₸</span></div>
+<div class="row" style="margin-top:18px"><span>На карте</span><b class="num">41 000 ₸</b></div><div class="row"><span>Платежи до 4 января<span class="sub">Интернет, Yandex Plus</span></span><b class="num">−6 990 ₸</b></div><div class="row"><span>Остаётся на 9 дней</span><b class="num">34 010 ₸</b></div></div></div></div></div></section>
+<section class="light how"><div class="wrap"><div class="sec-head"><h2>Три шага от выписки до числа</h2></div><ol>
+<li><h3>Загрузите выписку</h3><p>PDF из приложения любого популярного банка Казахстана. Банк определяется по самому файлу. Можно несколько файлов сразу.</p></li>
+<li><h3>Подтвердите платежи</h3><p>Navigator найдёт зарплату и регулярные списания. Вам остаётся нажать «Верно» или поправить.</p></li>
+<li><h3>Смотрите число каждый день</h3><p>Утром лимит на день, ближе к концу месяца прогноз и подсказка, что сдвинуть.</p></li></ol></div></section>
+<section class="dark d2 short"><div class="wrap cols"><div><h2 class="line">Если не хватит, начнём с обычных трат</h2><div class="app"><div class="top"><span>Если тратить по 5 000 ₸ в день</span><span>до 4 января</span></div><div class="cap">Деньги кончатся</div><div class="big num red">7-й день</div><div class="row"><span>На карте будет</span><b class="num red">−990 ₸</b></div><div class="row"><span>Хватит без минуса</span><b class="num">3 779 ₸ в день</b></div></div></div>
+<ul><li><b>Сначала обычные траты</b><span>Navigator назовёт сумму, в которую вы укладывались хотя бы одну неделю из последних восьми.</span></li><li><b>Потом скажем прямо</b><span>Какой платёж не закрывается и на сколько.</span></li><li><b>Выплата задерживается</b><span>Скажите, и расчёт сдвинет день зарплаты.</span></li></ul></div></section>
+<section class="light priv"><div class="wrap cols"><h2>Мы не заходим в ваш банк</h2><dl><dt>Только выписка</dt><dd>Вы загружаете файл сами. Пароли от банка не нужны.</dd><dt>Файл не хранится</dt><dd>Из PDF берутся операции, сам файл после этого удаляется.</dd><dt>Ничего не списываем</dt><dd>Navigator не переводит деньги и не заходит в счёт. Он только считает.</dd><dt>Данные можно забрать</dt><dd>В профиле есть экспорт и полное удаление данных.</dd></dl></div></section>
+<section class="faq"><div class="wrap cols"><h2>Частые вопросы</h2><div><details><summary>Что если выплата задерживается?</summary></details><details><summary>Что с нерегулярным доходом?</summary></details><details><summary>Работает ли с долларовыми счетами?</summary></details><details><summary>Можно ли править платежи?</summary></details></div></div></section>
+<section class="dark d2 close"><div class="wrap"><h2>Узнайте свою цифру на сегодня</h2><a class="btn" href="#">Загрузить выписку</a></div></section>
+</main><footer class="dark"><div class="wrap"><span>Navigator, Казахстан</span><span>Войти &nbsp; Navigator 2026</span></div></footer></body></html>
