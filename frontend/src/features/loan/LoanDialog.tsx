@@ -73,7 +73,7 @@ function ScheduleChart({ loan }: { loan: Loan }) {
       label={t.loanScheduleChart}
       option={(p) => ({
         grid: { left: 8, right: 8, top: 24, bottom: 8, containLabel: true },
-        textStyle: { fontFamily: "Onest", color: p["muted-foreground"] },
+        textStyle: { fontFamily: "Golos Text", color: p["muted-foreground"] },
         legend: {
           top: 0,
           textStyle: { color: p["muted-foreground"] },
@@ -84,7 +84,7 @@ function ScheduleChart({ loan }: { loan: Loan }) {
           trigger: "axis",
           backgroundColor: p.card,
           borderColor: p.border,
-          textStyle: { color: p.foreground, fontFamily: "Onest" },
+          textStyle: { color: p.foreground, fontFamily: "Golos Text" },
         },
         xAxis: {
           type: "category",

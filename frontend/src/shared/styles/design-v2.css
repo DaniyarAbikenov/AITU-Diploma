@@ -1,0 +1,325 @@
+/* Design v2 ("calm"): the layer that gives the app the look of the agreed mockups.
+   Presentation only: no selector here changes behaviour. It is imported last, so it wins over the older files.
+   Rules: page #f0f2f1, white cards without outlines, dark rail, coral is the one call to action, brand green is a fill
+   (progress) and the focus ring, crimson means a shortage. Chips and secondary buttons are tinted, not outlined. */
+
+body,
+.navigator {
+  background: var(--nv-ground);
+}
+.navigator h1,
+.navigator h2,
+.navigator h3,
+.navigator .nv-hero-amount strong,
+.navigator .nv-big {
+  font-family: var(--nv-font-head);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.navigator p {
+  text-wrap: pretty;
+}
+
+/* ---- shell */
+.navigator .nav-rail {
+  background: var(--nv-rail);
+}
+.navigator .nav-brand-mark {
+  background: var(--nv-rail-ink);
+  color: var(--nv-rail);
+}
+.navigator .nav-brand-text {
+  font-family: var(--nv-font-head);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.navigator .nav-rail button {
+  color: var(--nv-rail-muted);
+}
+.navigator .nav-rail button.active {
+  background: var(--nv-rail-active);
+  color: #fff;
+}
+.navigator .nav-rail nav button.active i {
+  background: #fff;
+}
+.navigator .nav-modebar {
+  padding-top: 12px;
+}
+.navigator .nav-mode-badge {
+  background: var(--nv-tint);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.navigator .nav-page-heading h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 400;
+}
+.navigator .nav-subnav {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+.navigator .nav-subnav button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--nv-tint);
+  font-weight: 500;
+}
+.navigator .nav-subnav button.active {
+  background: var(--nv-ink);
+  color: #fff;
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .navigator .nav-subnav button:not(.active):hover {
+    background: #dfe3e1;
+  }
+}
+
+/* ---- buttons: one coral action, the rest tinted */
+.navigator .nav-primary {
+  border: 0;
+  border-radius: 999px;
+  background: var(--nv-cta);
+  color: var(--nv-on-cta);
+  min-height: 48px;
+  padding: 0 24px !important;
+}
+.navigator .nav-primary:hover {
+  background: var(--nv-cta-hover);
+}
+.navigator .nav-secondary {
+  border: 0;
+  border-radius: 999px;
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+  min-height: 48px;
+  padding: 0 20px !important;
+}
+@media (hover: hover) {
+  .navigator .nav-secondary:hover {
+    background: #dce0de;
+  }
+}
+.navigator .nav-primary:active,
+.navigator .nav-secondary:active {
+  transform: scale(0.96);
+}
+.navigator .nav-text-button {
+  color: var(--nv-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  min-height: 44px;
+}
+.navigator .nav-positive,
+.navigator .nav-icon.positive {
+  color: var(--nv-ink) !important;
+}
+
+/* ---- sections become cards */
+.navigator .nav-panel,
+.navigator .nv-block {
+  padding: 22px 24px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--nv-surface);
+}
+.navigator .nav-panel-heading h2,
+.navigator .nv-block-head h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.navigator .nav-tag {
+  border-radius: 999px;
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+}
+.navigator .nav-progress,
+.navigator .nv-inflation-rows i {
+  background: var(--nv-tint);
+}
+
+/* ---- the limit card: the day number, what it is made of, what is ahead */
+.navigator .nv-hero {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 28px 20px;
+  border-radius: 20px;
+  background: var(--nv-surface);
+}
+.navigator .nv-hero > * {
+  order: 5;
+}
+.navigator .nv-hero-head {
+  order: 0;
+}
+.navigator .nv-hero-amount {
+  order: 1;
+}
+.navigator .nv-hero-period {
+  order: 2;
+}
+.navigator .nv-tiles {
+  order: 3;
+}
+.navigator .nv-hero-alert,
+.navigator .nv-hero-status {
+  order: 4;
+}
+.navigator .nv-formula {
+  order: 6;
+}
+.navigator .nv-hero-note {
+  order: 7;
+}
+.navigator .nv-stops {
+  order: 8;
+}
+.navigator .nv-stops-title {
+  order: 8;
+}
+.navigator .nv-hero-foot {
+  order: 10;
+}
+.navigator .nv-hero h2 {
+  color: var(--nv-muted);
+  font-family: var(--nv-font-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.navigator .nv-hero-amount strong {
+  font-size: clamp(3.6rem, 7cqi, 5.6rem);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.navigator .nv-hero-amount span {
+  color: var(--nv-muted);
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+.navigator .nv-hero-period {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--nv-muted);
+}
+.navigator .nv-hero-alert {
+  background: var(--nv-risk-soft);
+  color: var(--nv-risk-ink);
+  border-radius: 14px;
+}
+.navigator .nv-hero-status {
+  max-width: none;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--nv-ground);
+  font-size: 1rem;
+}
+.navigator .nv-tiles {
+  max-width: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.navigator .nv-tile {
+  border-radius: 14px;
+  background: var(--nv-ground);
+  min-height: 64px;
+}
+.navigator .nv-tile span {
+  color: var(--nv-muted);
+  text-decoration: none;
+}
+.navigator .nv-tile strong {
+  font-family: var(--nv-font-head);
+  font-weight: 400;
+  font-size: 1.35rem;
+}
+.navigator .nv-formula {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--nv-line);
+  color: var(--nv-muted);
+}
+.navigator .nv-formula > :is(button, .nv-chip) {
+  font-weight: 500;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(20 22 26 / 35%);
+}
+.navigator .nv-hero-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nv-hero-link {
+  font-weight: 500;
+  text-decoration-thickness: 1px;
+}
+
+/* the runway: Сегодня, payments with what is left, payday */
+.navigator .nv-stops {
+  margin-top: 6px;
+}
+.navigator .nv-stops-title {
+  order: 8;
+  margin: 18px 0 10px;
+  font-family: var(--nv-font-head);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.navigator .nv-stops li {
+  padding: 0 0 16px 36px;
+}
+.navigator .nv-stops li::before {
+  top: 4px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  background: var(--nv-ink);
+  box-shadow: 0 0 0 3px var(--nv-surface);
+}
+.navigator .nv-stops li.today::before {
+  background: var(--nv-surface);
+  border: 2px solid var(--nv-ink);
+  box-shadow: none;
+}
+.navigator .nv-stops li.next::before,
+.navigator .nv-stops li.payment::before {
+  background: var(--nv-ink);
+}
+.navigator .nv-stops li.salary::before {
+  width: 18px;
+  height: 18px;
+  left: 0;
+  top: 2px;
+  border-radius: 5px;
+  background: var(--nv-ink);
+  transform: rotate(45deg) scale(0.8);
+}
+.navigator .nv-stops li:not(:last-child)::after {
+  top: 22px;
+  left: 8px;
+  width: 2px;
+  background: var(--nv-line);
+}
+.navigator .nv-stops .when {
+  color: var(--nv-muted);
+}
+.navigator .nv-stops .when b {
+  font-weight: 500;
+}
+.navigator .nv-stops .what {
+  font-weight: 500;
+}
+.navigator .nv-stops strong {
+  font-family: var(--nv-font-body);
+  font-weight: 500;
+}

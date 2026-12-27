@@ -12,3 +12,5 @@
 @import "./base/plan.css";
 @import "./base/loading-and-loans.css";
 @import "./base/touch-targets.css";
+/* Design v2: the look of the agreed mockups, imported last on purpose. */
+@import "./design-v2.css";

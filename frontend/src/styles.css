@@ -102,9 +102,9 @@
   --sidebar-border: var(--nv-rail-line);
   --sidebar-ring: var(--nv-hero);
   --shadow-card: 0 1px 0 var(--nv-shadow);
-  --font-display: "Onest", system-ui, sans-serif;
-  --font-sans: "Onest", system-ui, sans-serif;
-  --font-mono: "Onest", system-ui, sans-serif;
+  --font-display: var(--nv-font-head);
+  --font-sans: var(--nv-font-body);
+  --font-mono: var(--nv-font-body);
 }
 
 @layer base {

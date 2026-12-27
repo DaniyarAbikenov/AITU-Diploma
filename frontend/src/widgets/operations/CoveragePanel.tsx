@@ -88,7 +88,7 @@ function CoverageChart({
           left: 0,
           itemWidth: 12,
           itemHeight: 12,
-          textStyle: { color: p["muted-foreground"], fontFamily: "Onest", fontSize: 12 },
+          textStyle: { color: p["muted-foreground"], fontFamily: "Golos Text", fontSize: 12 },
           data: COVERAGE_KINDS.filter((k) =>
             rows.some((r) => r.segments.some((s) => s.kind === k)),
           ).map((k) => ru.coverage.legend[k]),

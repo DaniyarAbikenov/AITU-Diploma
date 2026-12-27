@@ -96,24 +96,29 @@ export function PayHero({
           {notice && <div className="nv-hero-status">{notice}</div>}
           {note && <div className="nv-hero-note">{note}</div>}
           {stops.length > 0 && (
-            <ol className="nv-stops" aria-label="Что впереди">
-              {stops.map((s) => (
-                <li key={s.key} className={s.kind}>
-                  <span className="when">
-                    {s.date ? <DayButton date={s.date}>{s.when}</DayButton> : s.when}
-                    {s.flag && <b> · {s.flag}</b>}
-                  </span>
-                  {s.kind === "more" && (calculation || onMore) ? (
-                    <button className="what" onClick={() => (onMore ? onMore() : setHow(true))}>
-                      {s.what}
-                    </button>
-                  ) : (
-                    <span className="what">{s.what}</span>
-                  )}
-                  {s.amount && <strong>{s.amount}</strong>}
-                </li>
-              ))}
-            </ol>
+            <>
+              <h3 className="nv-stops-title" id="nv-stops-title">
+                Что впереди
+              </h3>
+              <ol className="nv-stops" aria-labelledby="nv-stops-title">
+                {stops.map((s) => (
+                  <li key={s.key} className={s.kind}>
+                    <span className="when">
+                      {s.date ? <DayButton date={s.date}>{s.when}</DayButton> : s.when}
+                      {s.flag && <b> · {s.flag}</b>}
+                    </span>
+                    {s.kind === "more" && (calculation || onMore) ? (
+                      <button className="what" onClick={() => (onMore ? onMore() : setHow(true))}>
+                        {s.what}
+                      </button>
+                    ) : (
+                      <span className="what">{s.what}</span>
+                    )}
+                    {s.amount && <strong>{s.amount}</strong>}
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
           {(summary || calculation) && (
             <div className="nv-hero-foot">
