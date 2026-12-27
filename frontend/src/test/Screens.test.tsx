@@ -183,6 +183,6 @@ describe("working mode uses the same screens", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Доходы")).toBeInTheDocument();
     expect(within(table).getByText("Все расходы")).toBeInTheDocument();
-    expect(all(".nv-figures dt")).toHaveLength(4);
+    expect(all(".nv-figures dt")).toHaveLength(3); // the day limit lives on the overview only (design v2)
   });
 });

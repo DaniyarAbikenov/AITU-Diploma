@@ -343,3 +343,17 @@ body,
 .navigator .nv-figures .strong dt {
   color: rgb(255 255 255 / 75%);
 }
+
+/* a repeated action inside a list row is tinted: coral stays the one main action of a screen */
+.navigator li .nav-primary,
+.navigator tr .nav-primary {
+  min-height: 44px;
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+}
+@media (hover: hover) {
+  .navigator li .nav-primary:hover,
+  .navigator tr .nav-primary:hover {
+    background: #dce0de;
+  }
+}
