@@ -842,3 +842,101 @@ body,
 .navigator .nv-block > .nv-rows:has(> .nv-goal-row) > li {
   list-style: none;
 }
+
+/* «Операции»: the category chart and the latest operations side by side */
+.navigator .nv-ops-columns {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+.navigator .nv-ops-columns > .nv-block {
+  margin: 0;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-ops-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 320 px: nothing is wider than the screen */
+@media (max-width: 400px) {
+  .lang-switch {
+    min-width: 0;
+  }
+  .lp-top-end {
+    gap: 6px;
+  }
+  .lp-btn-quiet {
+    padding: 0 14px;
+  }
+  .navigator .nav-page-actions > * {
+    min-width: 0;
+    padding-inline: 10px !important;
+    font-size: 0.875rem;
+  }
+  .navigator .nav-page-actions .nav-action-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .navigator .nav-modebar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .navigator .nav-modebar .nav-rate-widget {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .navigator .nav-page-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 400px) {
+  .lp > * {
+    padding-inline: 12px;
+  }
+  .lp-top-end {
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .lp-top-end .nv-select,
+  .lp-top-end .lang-switch button {
+    padding-inline: 10px;
+    font-size: 0.875rem;
+  }
+  .navigator .nv-ops-main .nv-head-tools {
+    gap: 8px;
+  }
+  .navigator .nv-ops-main .nv-head-tools button {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+    padding-inline: 8px !important;
+    justify-content: center;
+  }
+  .navigator .nv-hero.nv-limit {
+    min-width: 0;
+    padding-inline: 16px;
+  }
+  .navigator .nv-limit .nv-hero-amount strong {
+    font-size: 3rem;
+  }
+  .navigator .nv-limit .nv-tiles {
+    gap: 8px 24px;
+  }
+  .navigator .nv-limit .nv-tiles .nv-tile strong {
+    font-size: 1.5rem;
+  }
+}
+
+/* admin: the same tabs as the rest */
+.adm-tabs button {
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+}
+.adm-tabs button[aria-selected="true"] {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}

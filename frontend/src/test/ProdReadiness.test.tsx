@@ -207,8 +207,6 @@ describe("operations", () => {
       return real(month);
     });
     await open("/navigator?tab=transactions&month=all");
-    // design v2: the chart lives in the window «Анализ»
-    fireEvent.click(await screen.findByRole("button", { name: /Анализ/ }));
     const heading = await screen.findByRole("heading", {
       name: /Траты по категориям/,
       hidden: true,
