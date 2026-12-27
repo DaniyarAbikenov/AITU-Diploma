@@ -1799,6 +1799,14 @@ export const ruDict = {
       journalNote: "В журнале видно, что и когда запрашивали, но не сами вопросы и не ответы.",
       journalEmpty: "Обращений ещё не было.",
       refused: "отказано",
+      oauth: {
+        title: (name: string) => `${name} просит доступ к вашим цифрам`,
+        returnTo: (host: string) => `Вернёт вас на ${host} после ответа.`,
+        allow: "Разрешить",
+        deny: "Отклонить",
+        invalid: "Подключение нужно начать заново в самом клиенте: эта ссылка не подходит.",
+        failed: "Не получилось. Попробуйте ещё раз или начните подключение заново в клиенте.",
+      },
       tools: {
         get_spending_limit: "Сколько можно тратить в день и до какой даты",
         get_shortfall_risk: "Шанс уйти в минус за 90 дней и самый низкий остаток",
@@ -1806,6 +1814,8 @@ export const ruDict = {
         get_reserve: "На сколько дней хватит накоплений",
         get_saving_suggestion: "Категория, где можно сэкономить, и лимит на неделю",
         search_knowledge: "Объяснения приложения (общие тексты, без ваших данных)",
+        get_operations: "Операции: дата, сумма, категория и тип, последние 90 дней",
+        get_operations_with_merchants: "Операции с названиями продавцов (для отладки сервиса)",
       } as Record<string, string>,
       toolShort: {
         get_spending_limit: "лимит на день",
@@ -1814,6 +1824,8 @@ export const ruDict = {
         get_reserve: "запас",
         get_saving_suggestion: "где сэкономить",
         search_knowledge: "объяснения",
+        get_operations: "операции",
+        get_operations_with_merchants: "операции с продавцами",
         "tools/list": "список инструментов",
       } as Record<string, string>,
     },

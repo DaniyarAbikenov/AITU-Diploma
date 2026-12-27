@@ -969,6 +969,31 @@ export const api = {
       { method: "DELETE" },
     ),
   mcpCalls: () => call<T.McpCalls>("/assistant/mcp/calls", () => ({ items: [] })),
+  mcpOauthClient: (clientId: string, redirectUri: string) =>
+    call<{ name: string; redirectHost: string }>(
+      `/assistant/mcp/oauth/client?clientId=${encodeURIComponent(clientId)}&redirectUri=${encodeURIComponent(redirectUri)}`,
+      () => ({ name: "", redirectHost: "" }),
+    ),
+  mcpOauthApprove: (b: {
+    clientId: string;
+    redirectUri: string;
+    state: string;
+    codeChallenge: string;
+    codeChallengeMethod: string;
+    scopes: string[];
+    expiresInDays: number;
+  }) =>
+    call<{ redirectTo: string }>(
+      "/assistant/mcp/oauth/approve",
+      () => ({ redirectTo: "" }),
+      body("POST", b),
+    ),
+  mcpOauthDeny: (b: { clientId: string; redirectUri: string; state: string }) =>
+    call<{ redirectTo: string }>(
+      "/assistant/mcp/oauth/deny",
+      () => ({ redirectTo: "" }),
+      body("POST", b),
+    ),
   telegram: () =>
     call<T.TelegramStatus>("/me/telegram", () => ({
       configured: false,

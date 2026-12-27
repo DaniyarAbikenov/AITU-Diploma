@@ -32,6 +32,8 @@ from app.models.engagement import (  # noqa: F401
     McpCall,
     McpToken,
     MerchantAlias,
+    OauthClient,
+    OauthCode,
     ProgressAward,
     PushSubscription,
     SavingsSkip,

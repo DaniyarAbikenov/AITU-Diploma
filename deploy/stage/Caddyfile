@@ -23,7 +23,7 @@
 Disallow: /
 "
 	}
-	@api path /api/* /healthz
+	@api path /api/* /healthz /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server
 	handle @api {
 		reverse_proxy backend:8000 {
 			# the rate limits take the last entry: it must be the person, not the main gateway

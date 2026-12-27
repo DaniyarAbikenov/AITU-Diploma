@@ -1,0 +1,1 @@
+export { McpConsent } from "./McpConsent";
