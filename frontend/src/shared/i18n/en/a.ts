@@ -90,6 +90,7 @@ export const enA: PartialDict = {
     railLabel: "Navigator sections",
     phoneLabel: "Mobile navigation",
     planLabel: "Plan sections",
+    account: "Account menu",
     logout: "Sign out",
   },
   mode: {

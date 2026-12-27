@@ -90,6 +90,7 @@ export const kkA: PartialDict = {
     railLabel: "Навигатор бөлімдері",
     phoneLabel: "Мобильді навигация",
     planLabel: "Жоспар бөлімдері",
+    account: "Аккаунт мәзірі",
     logout: "Шығу",
   },
   mode: {

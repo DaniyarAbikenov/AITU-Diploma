@@ -1,0 +1,538 @@
+/* Design v3: the PDF «Navigator — Все страницы сайта». Presentation only, imported after design-v2.css.
+   Page #f1f3f0, white cards r20 without outlines, mint field for the answer, graphite field for emphasis, one brand
+   green for buttons and progress, top navigation (no sidebar), crimson only for a shortage. */
+
+body,
+.navigator {
+  font-family: var(--nv-font-body);
+  background: var(--nv-ground);
+  color: var(--nv-ink);
+}
+.navigator h1,
+.navigator h2,
+.navigator h3,
+.navigator .nv-hero-amount strong,
+.navigator .nv-big {
+  font-family: var(--nv-font-head);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ---- top navigation */
+.navigator.nav-app {
+  display: block;
+}
+.navigator .nav-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #fff;
+  box-shadow: 0 1px 0 rgb(16 25 22 / 8%);
+}
+.navigator .nav-top-in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1500px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4.2vw, 63px);
+}
+.navigator .nav-top .nav-brand {
+  margin-right: 24px;
+}
+.navigator .nav-brand-word {
+  font-family: var(--nv-font-head);
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.navigator .nav-top-links {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.navigator .nav-top-links button {
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  color: var(--nv-muted);
+  font-size: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .navigator .nav-top-links button:not(.active):hover {
+    background: var(--nv-ground);
+    color: var(--nv-ink);
+  }
+}
+.navigator .nav-top-links button.active {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+.navigator .nav-top-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  min-width: 0;
+}
+.navigator .nav-top-end .nav-page-actions {
+  display: flex;
+  gap: 10px;
+}
+.navigator .nav-top-end .nav-rate-widget {
+  display: flex;
+  gap: 4px;
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.navigator .nav-rate-widget .nav-rate-chip {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+}
+.navigator .nav-rate-widget .nav-rate-chip strong {
+  font-weight: 400;
+}
+.navigator .nav-rate-widget .nav-rate-chip + .nav-rate-chip::before {
+  content: "·";
+  margin-right: 6px;
+}
+.navigator .nav-rate-widget .nav-rate-more {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator .nav-avatar-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #e0ebe5;
+  color: var(--nv-progress);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.nav-account-menu {
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  min-width: 240px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--nv-ink);
+  box-shadow: 0 18px 50px -12px rgb(16 25 22 / 35%);
+}
+.nav-account-menu > strong,
+.nav-account-menu > span {
+  padding: 4px 12px;
+}
+.nav-account-menu > span {
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+}
+.nav-account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 1rem;
+  text-align: left;
+}
+.nav-account-menu button:hover {
+  background: var(--nv-ground);
+}
+.nav-account-mode {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+}
+@media (max-width: 1180px) {
+  .navigator .nav-top-end .nav-rate-widget {
+    display: none;
+  }
+}
+@media (max-width: 1020px) {
+  .navigator .nav-top-end .nav-action-text {
+    display: none;
+  }
+  .navigator .nav-top-end .nav-page-actions button {
+    padding: 0 14px !important;
+  }
+  .navigator .nav-top .nav-brand {
+    margin-right: 6px;
+  }
+}
+@media (max-width: 650px) {
+  .navigator .nav-top,
+  .navigator .nav-mtop {
+    display: none;
+  }
+}
+
+.navigator .nav-workspace {
+  margin-left: 0;
+}
+.navigator .nav-main {
+  max-width: var(--nv-container);
+  padding-top: 28px;
+}
+.navigator .nav-page-heading {
+  margin-bottom: 18px;
+}
+.navigator .nav-page-heading h1 {
+  font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.navigator .nav-page-heading .nav-page-date {
+  margin-inline-start: auto;
+}
+@media (max-width: 650px) {
+  .navigator .nav-main {
+    padding-top: 22px;
+  }
+  .navigator .nav-page-heading h1 {
+    font-size: 1.7rem;
+  }
+  .navigator .nav-page-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .navigator .nav-page-actions > * {
+    flex: 1;
+  }
+}
+
+/* ---- buttons: one brand green, the rest white with a grey outline */
+.navigator .nav-primary {
+  min-height: 46px;
+  padding: 0 20px !important;
+  border: 0;
+  border-radius: 12px;
+  background: var(--nv-cta);
+  color: var(--nv-on-cta);
+  font-weight: 700;
+}
+.navigator .nav-primary:hover {
+  background: var(--nv-cta-hover);
+}
+.navigator .nav-secondary {
+  min-height: 46px;
+  padding: 0 18px !important;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .navigator .nav-secondary:hover {
+    background: var(--nv-ground);
+  }
+}
+.navigator li .nav-primary,
+.navigator tr .nav-primary,
+.navigator .nv-limit .nav-primary,
+.navigator .nav-remind .nav-primary,
+.navigator .nv-story-banner .nav-primary,
+.navigator .nav-page-heading .nav-primary {
+  background: var(--nv-cta);
+  color: var(--nv-on-cta);
+}
+.navigator .nav-text-button {
+  color: var(--nv-progress);
+}
+
+/* ---- tabs of a section: white pills, the open one graphite */
+.navigator .nav-subnav {
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.navigator .nav-subnav button {
+  min-height: 46px;
+  padding: 0 18px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+.navigator .nav-subnav button.active {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .navigator .nav-subnav button:not(.active):hover {
+    background: #e7ece9;
+  }
+}
+
+/* ---- cards */
+.navigator .nav-panel,
+.navigator .nv-block {
+  padding: 22px 24px;
+  border-radius: 20px;
+}
+.navigator .nav-panel-heading h2,
+.navigator .nv-block-head h2 {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+/* ---- phone bar: a white bar, green «+», the open label green */
+@media (max-width: 650px) {
+  .navigator .nav-bar > button.active {
+    color: var(--nv-progress);
+    font-weight: 800;
+  }
+  .navigator .nav-plus-button {
+    background: var(--nv-cta);
+    color: #fff;
+  }
+}
+
+/* ---- «Обзор»: the limit card of the PDF */
+.navigator .nv-hero.nv-limit {
+  padding: 22px 24px 8px;
+  border-radius: 20px;
+}
+.navigator .nv-limit .nv-hero-head h2 {
+  color: var(--nv-ink);
+  font-family: var(--nv-font-head);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.navigator .nv-limit .nv-hero-amount {
+  display: block;
+  margin-top: 18px;
+}
+.navigator .nv-limit .nv-hero-amount strong {
+  display: block;
+  font-size: clamp(3.4rem, 9cqi, 5.4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.navigator .nv-limit .nv-hero-amount span {
+  display: block;
+  margin-top: 8px;
+  color: var(--nv-ink);
+  font-size: 1rem;
+}
+.navigator .nv-limit .nv-hero-period {
+  margin-top: 14px;
+  color: var(--nv-ink);
+  font-weight: 700;
+}
+.navigator .nv-limit .nv-split {
+  display: none;
+}
+.navigator .nv-limit .nv-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 56px;
+  margin-top: 20px;
+}
+.navigator .nv-limit .nv-tiles .nv-tile {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  color: var(--nv-muted);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.navigator .nv-limit .nv-tiles .nv-tile span {
+  font-family: var(--nv-font-body);
+  font-size: 0.95rem;
+}
+.navigator .nv-limit .nv-tiles .nv-tile strong {
+  color: var(--nv-ink);
+  font-family: var(--nv-font-head);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.navigator .nv-limit .nv-formula {
+  margin-top: 22px;
+  padding-top: 0;
+  border-top: 0;
+}
+.navigator .nv-limit .nv-formula > :is(button, .nv-chip) {
+  color: var(--nv-progress);
+  text-decoration-color: currentcolor;
+}
+.navigator .nv-limit .nv-hero-alert,
+.navigator .nv-limit .nv-hero-status {
+  background: var(--nv-ground);
+  border-radius: 14px;
+}
+.navigator .nv-limit .nv-stops-title {
+  margin: 26px 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.navigator .nv-limit .nv-stops li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "what amount"
+    "when amount";
+  gap: 0 16px;
+  min-height: 0;
+  padding: 14px 0 13px;
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nv-limit .nv-stops li:first-child {
+  border-top: 0;
+}
+.navigator .nv-limit .nv-stops .rl {
+  display: none;
+}
+.navigator .nv-limit .nv-stops .body {
+  display: contents;
+}
+.navigator .nv-limit .nv-stops .what-wrap {
+  grid-area: what;
+}
+.navigator .nv-limit .nv-stops .when {
+  grid-area: when;
+  padding: 0;
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+  text-align: start;
+}
+.navigator .nv-limit .nv-stops .when b {
+  display: inline;
+  color: inherit;
+  font-family: var(--nv-font-body);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.navigator .nv-limit .nv-stops .body > strong {
+  grid-area: amount;
+  align-self: center;
+  font-family: var(--nv-font-head);
+  font-weight: 800;
+  font-size: 1rem;
+}
+.navigator .nv-limit .nv-stops li.salary .body > strong {
+  color: var(--nv-ok-ink);
+}
+.navigator .nv-limit .nv-stops .what,
+.navigator .nv-limit .nv-stops li.salary .what {
+  font-weight: 400;
+}
+.navigator .nv-limit .nv-stops li.today .what {
+  font-weight: 700;
+}
+
+/* «Могу ли я потратить»: the graphite card with a white field and a green button */
+.navigator .nv-block:has(> .nv-chat-form) {
+  background: var(--nv-rail);
+  color: #fff;
+}
+.navigator .nv-block:has(> .nv-chat-form) :is(h2, h3, .nav-small) {
+  color: #fff;
+}
+.navigator .nv-block > .nv-chat-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.navigator .nv-block > .nv-chat-form input {
+  border: 0;
+  background: #fff;
+  color: var(--nv-ink);
+}
+.navigator .nv-block > .nv-chat-form .nav-primary {
+  width: 100%;
+}
+.navigator .nv-block:has(> .nv-chat-form) .nav-primary:disabled {
+  background: var(--nv-cta);
+  color: #fff;
+  opacity: 0.55;
+}
+.navigator .nv-block:has(> .nv-chat-form) [role="status"] {
+  color: #fff;
+}
+
+/* ---- figures: white tiles, the strongest one graphite (PDF «План · Месяц») */
+.navigator .nv-figures {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+  overflow: visible;
+  border-radius: 0;
+}
+.navigator .nv-figures > div {
+  gap: 6px;
+  padding: 18px 22px;
+  border-radius: 20px;
+}
+.navigator .nv-figures dd {
+  font-family: var(--nv-font-head);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.navigator .nv-figures dd.nv-figure-note {
+  color: var(--nv-muted);
+  font-family: var(--nv-font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.navigator .nv-figures .strong dd.nv-figure-note,
+.navigator .nv-figures .strong dt {
+  color: rgb(255 255 255 / 70%);
+}
+.navigator .nv-period {
+  display: none;
+}
+
+/* two columns where the PDF has them: the table beside a stack of cards */
+.navigator .nv-columns {
+  align-items: start;
+}
+.navigator .nv-stack {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+.navigator .nv-block.check,
+.navigator .nv-block.ok {
+  background: var(--nv-mint-soft);
+}
+.navigator .nv-block.warn {
+  background: var(--nv-risk-soft);
+}
+.navigator .nv-block.check .nav-primary {
+  margin-top: 4px;
+}
+.navigator .nv-table th:first-child {
+  font-weight: 400;
+}
+.navigator .nv-table td {
+  font-weight: 400;
+}

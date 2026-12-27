@@ -14,3 +14,5 @@
 @import "./base/touch-targets.css";
 /* Design v2: the look of the agreed mockups, imported last on purpose. */
 @import "./design-v2.css";
+/* Design v3: the PDF «Все страницы сайта», over v2. */
+@import "./design-v3.css";

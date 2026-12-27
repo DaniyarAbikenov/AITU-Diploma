@@ -7,21 +7,21 @@
    - red (hue 20): a shortage, an error, a deletion. */
 :root {
   /* structure */
-  --nv-ground: #f0f2f1;
+  --nv-ground: #f1f3f0;
   --nv-surface: #ffffff;
-  --nv-inset: #f0f2f1;
-  --nv-soft: #e9ecea;
-  --nv-track: #e9ecea;
-  --nv-line: #dcdfde;
-  --nv-control: #8d9391;
-  --nv-ink: #14161a;
-  --nv-muted: #454b49;
-  --nv-graphite: #5d6361;
+  --nv-inset: #f1f3f0;
+  --nv-soft: #e3e9e7;
+  --nv-track: #e3e9e7;
+  --nv-line: #dadfdb;
+  --nv-control: #c2c9c4;
+  --nv-ink: #101916;
+  --nv-muted: #516059;
+  --nv-graphite: #5d6965;
   --nv-shadow: oklch(0 0 0 / 12%);
   --nv-shadow-strong: oklch(0 0 0 / 45%);
 
   /* navigation */
-  --nv-rail: #101514;
+  --nv-rail: #111a17;
   --nv-rail-active: #2a3230;
   --nv-rail-hover: rgb(255 255 255 / 7%);
   --nv-rail-line: #2a3230;
@@ -30,39 +30,40 @@
   --nv-rail-mark: #8d9391;
 
   /* action and income */
-  --nv-deep: #14161a;
+  --nv-deep: #111a17;
   --nv-deep-hover: #000000;
   --nv-on-deep: #ffffff;
   --nv-on-deep-muted: #d9dedc;
-  --nv-progress: #1e8170;
-  --nv-focus: #1e8170;
-  --nv-ok-ink: #14161a;
-  --nv-ok-soft: #e9ecea;
+  --nv-progress: #0a6150;
+  --nv-focus: #0a6150;
+  --nv-ok-ink: #09604d;
+  --nv-ok-soft: #e0f1e9;
 
-  /* design v2 palette: deep green fields (hero, one band, closing block), graphite sections, light pages with
-     white surfaces. The one call to action is amber with graphite text; brand green is a fill and the focus
-     ring, never text on white; crimson is only for a shortage. */
-  --nv-field: #0a3d30;
-  --nv-field-2: #0f4a3a;
+  /* design v2 (PDF «Все страницы сайта»): page #f1f3f0, white cards without outlines, mint fields for the answer,
+     graphite fields for emphasis, one brand green for buttons and progress, crimson only for a shortage. */
+  --nv-field: #111a17;
+  --nv-field-2: #111a17;
   --nv-on-field: #f2f4f3;
   --nv-on-field-muted: #cfe0da;
-  --nv-mint: #4fb59f;
-  --nv-cta: #ffb43a;
-  --nv-cta-hover: #f5a41f;
+  --nv-mint-soft: #e0f1e9;
+  --nv-btn-line: #c2c9c4;
+  --nv-mint: #cde8df;
+  --nv-cta: #0a6150;
+  --nv-cta-hover: #084e40;
   /* one content container for the app and the landing */
-  --nv-container: 1320px;
-  --nv-gutter: clamp(20px, 3vw, 40px);
-  --nv-on-cta: #14161a;
-  --nv-tint: #e9ecea;
-  --nv-font-head: "Geologica", system-ui, sans-serif;
-  --nv-font-body: "Golos Text", system-ui, sans-serif;
+  --nv-container: 1390px;
+  --nv-gutter: clamp(16px, 2.8vw, 40px);
+  --nv-on-cta: #ffffff;
+  --nv-tint: #e3e9e7;
+  --nv-font-head: "Onest", system-ui, sans-serif;
+  --nv-font-body: "Onest", system-ui, sans-serif;
 
   /* the main answer of a screen */
   --nv-hero: #ffffff;
   --nv-hero-paper: #ffffff;
-  --nv-hero-line: #dcdfde;
-  --nv-hero-ink: #14161a;
-  --nv-hero-muted: #454b49;
+  --nv-hero-line: #dadfdb;
+  --nv-hero-ink: #101916;
+  --nv-hero-muted: #516059;
 
   /* the companion: a lime melon, used only by the character */
   --nv-mate: oklch(0.89 0.17 125);
@@ -78,8 +79,8 @@
   --nv-warn-ink: #14161a;
 
   /* shortage and errors */
-  --nv-risk: #a8231a;
-  --nv-risk-soft: #fbeceb;
+  --nv-risk: #b6231e;
+  --nv-risk-soft: #fbedec;
   --nv-risk-line: #e6b9b5;
   --nv-risk-ink: #a8231a;
 }

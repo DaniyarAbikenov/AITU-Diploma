@@ -125,6 +125,7 @@ export const ruDict = {
     railLabel: "Разделы навигатора",
     phoneLabel: "Мобильная навигация",
     planLabel: "Разделы плана",
+    account: "Меню аккаунта",
     logout: "Выйти",
   },
   mode: {

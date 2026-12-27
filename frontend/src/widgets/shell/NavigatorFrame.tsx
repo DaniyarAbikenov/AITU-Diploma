@@ -2,6 +2,7 @@ import { tap } from "@/shared/lib/haptics";
 import { useTelegramBack } from "@/shared/lib/telegram";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronLeft, Compass, Database, FlaskConical, LogOut } from "lucide-react";
+import * as Popover from "@radix-ui/react-popover";
 import { useQueryClient } from "@tanstack/react-query";
 import { ru } from "@/shared/i18n/ru";
 import { demoEnabled } from "@/shared/lib/env";
@@ -9,6 +10,7 @@ import { signOut, useSession } from "@/shared/lib/auth";
 import { PlusMenu, type PlusActions } from "./PlusMenu";
 import { ALL_OPEN, useFeatures, type FeatureView } from "@/shared/lib/features";
 import { useFocusTarget } from "@/shared/routing/url-state";
+import { useMediaQuery } from "@/shared/lib/media";
 import { RateWidget } from "@/features/rate";
 import { RefreshButton } from "@/features/refresh";
 import {
@@ -208,64 +210,86 @@ export function NavigatorFrame({
     </button>
   );
   const accountLinks = tabs.filter((t) => t.id === "profile" || t.id === "faq");
+  const phone = useMediaQuery("(max-width: 650px)");
+  const initial = (name.trim()[0] ?? "").toUpperCase();
+  const extras = (
+    <>
+      {features.on("rates_widget") && <RateWidget />}
+      {mode === "live" && <RefreshButton />}
+      {bell}
+    </>
+  );
   return (
     <div className={`navigator nav-app nav-mode-${mode}`}>
-      <aside className="nav-rail">
-        <a href="/navigator" className="nav-brand" aria-label={ru.brand.app}>
-          <Brand />
-        </a>
-        <nav aria-label={ru.nav.railLabel}>
-          {SECTIONS.filter((s) => features.open(s.tab)).map(
-            ({ key, name: label, tab: target, icon: Icon }) => (
+      <header className="nav-top">
+        <div className="nav-top-in">
+          <a href="/navigator" className="nav-brand" aria-label={ru.brand.app}>
+            <span className="nav-brand-word">{ru.brand.name}</span>
+          </a>
+          <nav className="nav-top-links" aria-label={ru.nav.railLabel}>
+            {SECTIONS.filter((s) => features.open(s.tab)).map(({ key, name: label, tab: target }) => (
               <button
                 key={key}
                 className={section === key ? "active" : ""}
                 aria-current={section === key ? "page" : undefined}
                 onClick={() => go(target)}
               >
-                <Icon size={20} aria-hidden="true" />
                 {label}
               </button>
-            ),
-          )}
-        </nav>
-        <div className="nav-account-block">
-          {name && <strong data-testid="nav-account-name">{name}</strong>}
-          {(note ?? mode === "demo") && <span>{note ?? ru.mode.demoNote}</span>}
-          {accountLinks.map(({ id, name: label, icon: Icon }) => (
-            <button
-              key={id}
-              className={tab === id ? "active" : ""}
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => go(id)}
-            >
-              <Icon size={18} />
-              {label}
-            </button>
-          ))}
-          <LogoutButton />
+            ))}
+          </nav>
+          <div className="nav-top-end">
+            {!phone && extras}
+            {!phone && action}
+            {!signedOut && (
+              <Popover.Root>
+                <Popover.Trigger className="nav-avatar-button" aria-label={ru.nav.account}>
+                  <span aria-hidden="true">{initial || "·"}</span>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content className="navigator nav-account-menu" align="end" sideOffset={8}>
+                    {name && <strong data-testid="nav-account-name">{name}</strong>}
+                    {(note ?? mode === "demo") && <span>{note ?? ru.mode.demoNote}</span>}
+                    {accountLinks.map(({ id, name: label, icon: Icon }) => (
+                      <Popover.Close asChild key={id}>
+                        <button
+                          className={tab === id ? "active" : ""}
+                          aria-current={tab === id ? "page" : undefined}
+                          onClick={() => go(id)}
+                        >
+                          <Icon size={18} />
+                          {label}
+                        </button>
+                      </Popover.Close>
+                    ))}
+                    {demoEnabled() && (
+                      <div className="nav-account-mode">
+                        <ModeSwitch mode={mode} onMode={onMode} />
+                        <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
+                          {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
+                        </span>
+                      </div>
+                    )}
+                    <LogoutButton />
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+            )}
+          </div>
         </div>
-      </aside>
+      </header>
       <div className="nav-workspace">
-        {!signedOut && (
-          <header className="nav-mtop">
-            <a href="/navigator" className="nav-mtop-brand">
-              {ru.brand.name}
-            </a>
+        {phone && (
+          <header className="nav-modebar">
+            {extras}
+            {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
+            {demoEnabled() && (
+              <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
+                {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
+              </span>
+            )}
           </header>
         )}
-        <header className="nav-modebar">
-          {features.on("rates_widget") && <RateWidget />}
-          {mode === "live" && <RefreshButton />}
-          {bell}
-          {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
-          {demoEnabled() && (
-            <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
-              {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
-            </span>
-          )}
-          {badge}
-        </header>
         <main className="nav-main">
           {MORE_TABS.includes(tab) && (
             <button type="button" className="nav-text-button nav-back" onClick={() => go("more")}>
@@ -277,8 +301,9 @@ export function NavigatorFrame({
             {tab === "home" && mode === "live" && (
               <span className="nav-page-date">{ru.designV2.today(new Date())}</span>
             )}
-            {action}
+            {badge}
           </div>
+          {phone && action}
           {section === "plan" && (
             <nav className="nav-subnav" aria-label={ru.nav.planLabel}>
               {PLAN_VIEWS.map(planButton)}
