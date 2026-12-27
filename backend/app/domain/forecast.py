@@ -167,13 +167,28 @@ def balance_forecast(ctx: Context, user_id: int, days: int, n: int) -> dict:
 
 
 def _risk_days(ctx: Context, paths, payments: list[dict], days: int) -> list[dict]:
-    """Days when the balance may go below zero (5 % of draws or more), at most six, with the payment due that day."""
+    """Periods when the balance may go below zero (5 % of draws or more on each day of them): days in a row are one
+    period, at most six, with the payments due inside it. `date` is its first day, `until` its last, `pBelowZero` the
+    highest chance in it."""
     below = mc.p_below_zero_by_day(paths)
-    out = []
+    runs: list[list[int]] = []
     for i in range(1, days + 1):
-        if below[i] >= 0.05 and len(out) < 6:
-            d = ctx.as_of + timedelta(days=i)
-            due = [p["name"] for p in payments if p["date"] == d.isoformat()]
-            reason = f"Платёж «{due[0]}» до поступления дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
-            out.append({"date": d.isoformat(), "reason": reason, "pBelowZero": round(float(below[i]), 2)})
+        if below[i] >= 0.05:
+            if runs and runs[-1][-1] == i - 1:
+                runs[-1].append(i)
+            else:
+                runs.append([i])
+    out = []
+    for run in runs[:6]:
+        first, last = ctx.as_of + timedelta(days=run[0]), ctx.as_of + timedelta(days=run[-1])
+        due = sorted((p for p in payments if first.isoformat() <= p["date"] <= last.isoformat()), key=lambda p: -p["amount"])
+        names = list(dict.fromkeys(p["name"] for p in due))[:3]
+        if not names:
+            reason = "Остаток может уйти в минус из-за ежедневных трат"
+        elif len(names) == 1:
+            reason = f"Платёж «{names[0]}» до поступления дохода"
+        else:
+            reason = "Платежи до поступления дохода: " + ", ".join(f"«{n}»" for n in names)
+        out.append({"date": first.isoformat(), "until": last.isoformat(), "reason": reason,
+                    "pBelowZero": round(float(max(below[i] for i in run)), 2)})
     return out

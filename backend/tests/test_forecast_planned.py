@@ -81,6 +81,8 @@ def test_cash_gap_and_exchange_rate_scenario(client, new_user):
     _add(client, h, 5, amount=3_000, currency="USD")  # 1 410 000 tenge, more than there is
     f = _forecast(client, h)
     assert f["riskDays"][0]["reason"] == "Платёж «Курс» до поступления дохода"
+    # days in a row are one period, not a row of identical lines
+    assert len(f["riskDays"]) == 1 and f["riskDays"][0]["until"] > f["riskDays"][0]["date"]
     r = client.post(f"{API}/scenarios/run", headers=h, json={"shocks": [{"type": "fx", "value": 10}], "days": 30})
     assert r.status_code == 200, r.text
     assert (r.json()["base"][-1]["p50"], r.json()["scenario"][-1]["p50"]) == (-410_000, -551_000)
@@ -123,3 +125,22 @@ def test_probabilities_open_at_90_days(client, new_user):
     assert f["probabilistic"] is True and f["riskDays"] and f["summary"]["plan"]["pShortfall"] is not None
     r = client.get(f"{API}/resilience", headers=h).json()
     assert r["probabilistic"] is True and 0 <= r["pShortfall"] <= 1
+
+
+def test_an_income_window_that_has_begun_is_still_counted(client, new_user):
+    """A planned income "from three days ago to the 31st" is still ahead: it comes between tomorrow and its end."""
+    h = new_user
+    _setup(client, h)
+    today = as_of()
+    _add(client, h, -3, direction="income", amount=200_000, minimum=100_000, dueTo=(today + timedelta(days=4)).isoformat())
+    f = _forecast(client, h, 40)
+    assert f["days"][0]["p50"] == 1_000_000 and f["days"][-1]["p50"] > 1_100_000
+
+
+def test_an_income_window_that_is_over_is_not_waited_for(client, new_user):
+    h = new_user
+    _setup(client, h)
+    today = as_of()
+    _add(client, h, -6, direction="income", amount=200_000, minimum=100_000, dueTo=(today - timedelta(days=2)).isoformat())
+    f = _forecast(client, h, 40)
+    assert f["days"][0]["p50"] == f["days"][-1]["p50"] == 1_000_000

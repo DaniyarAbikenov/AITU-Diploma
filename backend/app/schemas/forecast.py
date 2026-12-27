@@ -57,7 +57,8 @@ class BalancePointOut(BaseModel):
 
 
 class RiskDay(BaseModel):
-    date: str
+    date: str  # the first day of the period
+    until: str | None = None  # its last day; the same as `date` for a single day
     reason: str
     pBelowZero: float
 

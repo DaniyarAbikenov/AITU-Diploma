@@ -35,6 +35,9 @@ function payment(p: PaceOutcome["cause"][number], f: Fmt): string {
   return `«${p.name}» ${f.money(p.amount)} ${f.day(p.date)}`;
 }
 
+const EXCEED =
+  "Дальше обязательные платежи больше, чем деньги на счетах и ожидаемый доход, так что экономией на мелочах это не исправить.";
+
 /** The summary in words: a short connected text instead of a pile of hints. */
 export function summaryText(s: PlanSummary, f: Fmt): SummaryText {
   const main = s.focus;
@@ -51,22 +54,32 @@ export function summaryText(s: PlanSummary, f: Fmt): SummaryText {
           ? `. В самой низкой точке не будет хватать около ${f.money(o.shortfall)}, потом поступления вернут остаток в плюс.`
           : ` и до конца срока в плюс не вернутся: к ${f.day(o.minDate)} минус дойдёт примерно до ${f.money(o.shortfall)}.`),
     );
-    lead.push(
-      o.cause.length
-        ? `Перед этим уходят ${o.cause.length === 1 ? "платёж" : "платежи"} ${o.cause.map((p) => payment(p, f)).join(", ")}` +
-            (o.nextIncome
-              ? `, а ближайший доход придёт только ${f.day(o.nextIncome)}.`
-              : ", а дохода до конца срока не ожидается.")
-        : "Крупных платежей перед этим нет: деньги уходят на ежедневные траты.",
-    );
-    if (s.fixes?.paymentsExceed)
+    const exceed = !!s.fixes?.paymentsExceed;
+    if (o.cause.length) {
       lead.push(
-        "Даже без повседневных трат обязательные платежи больше, чем деньги на счетах и ожидаемый доход, так что экономией на мелочах это не исправить.",
+        `Перед этим уходят ${o.cause.length === 1 ? "платёж" : "платежи"} ${o.cause.map((p) => payment(p, f)).join(", ")}` +
+          (o.nextIncome
+            ? `, а ближайший доход придёт только ${f.day(o.nextIncome)}.`
+            : ", а дохода до конца срока не ожидается."),
       );
+      if (exceed) lead.push(EXCEED);
+    } else if (exceed) {
+      // the dip is deeper than the days before it: say when the big payments are not, then why the money still runs out
+      lead.push(
+        `До ${f.day(o.firstNegative)} крупных платежей нет, деньги уходят на ежедневные траты. ${EXCEED}`,
+      );
+    } else {
+      lead.push("Крупных платежей перед этим нет: деньги уходят на ежедневные траты.");
+    }
     const ways: string[] = [];
     if (s.fixes?.dailyCap != null)
       ways.push(`тратить не больше ${f.money(s.fixes.dailyCap)} в день`);
-    if (s.fixes?.setAside) ways.push(`заранее отложить ${f.money(s.fixes.setAside)}`);
+    if (s.fixes?.setAside)
+      ways.push(
+        s.fixes.paymentsExceed
+          ? `добавить около ${f.money(s.fixes.setAside)} (дополнительный доход или перенос платежей)`
+          : `заранее отложить ${f.money(s.fixes.setAside)}`,
+      );
     if (o.cause.length && o.nextIncome)
       ways.push(`перенести ${`«${o.cause[0].name}»`} на после ${f.day(o.nextIncome)}`);
     if (ways.length)

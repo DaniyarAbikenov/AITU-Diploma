@@ -16018,6 +16018,17 @@
      "reason": {
       "title": "Reason",
       "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Until"
      }
     },
     "required": [

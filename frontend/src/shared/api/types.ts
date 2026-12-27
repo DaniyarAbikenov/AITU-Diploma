@@ -346,7 +346,7 @@ export interface BalanceForecast extends Forecasted {
   /** null when neither the macro switch nor indexation is on */
   macro?: MacroUse | null;
   days: BalancePoint[];
-  riskDays: { date: string; reason: string; pBelowZero: number }[];
+  riskDays: { date: string; until?: string | null; reason: string; pBelowZero: number }[];
   /** `confirmed: false`: found in the statements, not confirmed yet; the forecast still counts it. */
   payments: { date: string; name: string; amount: number; confirmed?: boolean }[];
   /** "stated": `days` spends the user's everyday needs, and `history` is the same forecast at the recent pace. */
@@ -365,7 +365,8 @@ export interface BalanceForecast extends Forecasted {
   probabilistic?: boolean;
   needDays?: number;
   /** Risk days at the pace of the last months (when `history` is there). */
-  historyRiskDays?: { date: string; reason: string; pBelowZero: number }[] | null;
+  historyRiskDays?:
+    { date: string; until?: string | null; reason: string; pBelowZero: number }[] | null;
   summary?: PlanSummary | null;
 }
 /** What one pace of everyday spending leads to (domain/plan_summary.py): read from the forecast's own runs. */

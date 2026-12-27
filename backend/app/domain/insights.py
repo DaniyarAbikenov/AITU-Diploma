@@ -18,7 +18,7 @@ def build(ctx: Context, me: MonthEnd, risk_days: list[dict], personal: dict, inc
         p = round(first["pBelowZero"] * 100)
         out.append({"id": "shortfall", "status": "risk" if p >= 20 else "warn",
                     "title": f"Возможен минус около {d.day} {MONTHS_GEN[d.month - 1]}",
-                    "why": f"{first['reason']}. Вероятность отрицательного остатка в этот день около {p}%.",
+                    "why": f"{first['reason']}. Вероятность отрицательного остатка около {p}%.",
                     "action": "Посмотреть прогноз", "to": "/forecast"})
     if me.prev_month > 0 and me.median > me.prev_month * 1.10:
         pct = round((me.median / me.prev_month - 1) * 100)

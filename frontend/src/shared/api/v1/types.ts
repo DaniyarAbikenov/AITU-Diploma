@@ -10058,6 +10058,8 @@ export interface components {
             pBelowZero: number;
             /** Reason */
             reason: string;
+            /** Until */
+            until?: string | null;
         };
         /** RollbackIn */
         RollbackIn: {

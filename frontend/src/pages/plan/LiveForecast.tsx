@@ -151,6 +151,12 @@ function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today"
               <div key={r.date}>
                 <span className={`nav-pill ${r.pBelowZero > 0.2 ? "off" : "warn"}`}>
                   <DayButton date={r.date}>{formatDay(r.date)}</DayButton>
+                  {r.until && r.until !== r.date && (
+                    <>
+                      {" — "}
+                      <DayButton date={r.until}>{formatDay(r.until)}</DayButton>
+                    </>
+                  )}
                 </span>
                 <p>{r.reason}</p>
                 <p className="nav-small">{t.riskLine(formatPercent(r.pBelowZero))}</p>
@@ -189,11 +195,7 @@ function Summary({ s }: { s: PlanSummary }) {
       {text.lead.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      {text.fixes && (
-        <p>
-          <strong>{text.fixes}</strong>
-        </p>
-      )}
+      {text.fixes && <p>{text.fixes}</p>}
     </div>
   );
 }

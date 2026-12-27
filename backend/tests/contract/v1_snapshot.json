@@ -2017,7 +2017,8 @@
   "RiskDay": {
    "date": "string",
    "pBelowZero": "number",
-   "reason": "string"
+   "reason": "string",
+   "until": "null | string?"
   },
   "RuleInfoOut": {
    "amountThisMonth": "integer | null | number",
