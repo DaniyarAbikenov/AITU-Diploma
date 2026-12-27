@@ -29,6 +29,31 @@ const item = (id: string, dueOn: string, extra: object = {}) => ({
   ...extra,
 });
 
+describe("a month ahead", () => {
+  it("gives amounts in tenge, with a minus for payments, and brings yearly items back", () => {
+    const events = monthEvents(
+      "2027-05",
+      data({
+        obligations: [
+          pay("rent", 3, { amount: 200 }),
+          pay("usd", 4, { amount: 10, currency: "USD", rate: 500 }),
+        ],
+        incomes: [pay("salary", 20, { amount: 900 })],
+        planned: [
+          item("tax", "2026-05-15", { repeat: "yearly" }),
+          item("trip", "2026-06-01", { repeat: "yearly" }),
+        ],
+      }),
+    );
+    expect(events.map((e) => [e.title, e.kzt])).toEqual([
+      ["rent", -200],
+      ["usd", -5000],
+      ["tax", -300],
+      ["salary", 900],
+    ]);
+  });
+});
+
 describe("one set of events", () => {
   it("orders by date, payments before incomes, and keeps unconfirmed ones marked", () => {
     const events = monthEvents(

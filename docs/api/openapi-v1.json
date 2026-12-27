@@ -11601,6 +11601,105 @@
     "title": "ObligationAmountOut",
     "type": "object"
    },
+   "ObligationCandidateDismissIn": {
+    "properties": {
+     "currency": {
+      "default": "KZT",
+      "enum": [
+       "KZT",
+       "USD",
+       "EUR",
+       "RUB"
+      ],
+      "title": "Currency",
+      "type": "string"
+     },
+     "merchant": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Merchant",
+      "type": "string"
+     }
+    },
+    "required": [
+     "merchant"
+    ],
+    "title": "ObligationCandidateDismissIn",
+    "type": "object"
+   },
+   "ObligationCandidateOut": {
+    "description": "An expense that repeats weekly or monthly and is not among the payments yet.",
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Amount"
+     },
+     "cadence": {
+      "enum": [
+       "weekly",
+       "monthly"
+      ],
+      "title": "Cadence",
+      "type": "string"
+     },
+     "currency": {
+      "enum": [
+       "KZT",
+       "USD",
+       "EUR",
+       "RUB"
+      ],
+      "title": "Currency",
+      "type": "string"
+     },
+     "dayOfMonth": {
+      "title": "Dayofmonth",
+      "type": "integer"
+     },
+     "lastOn": {
+      "title": "Laston",
+      "type": "string"
+     },
+     "merchant": {
+      "title": "Merchant",
+      "type": "string"
+     },
+     "monthlyAmount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Monthlyamount"
+     },
+     "periods": {
+      "title": "Periods",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "merchant",
+     "currency",
+     "cadence",
+     "amount",
+     "monthlyAmount",
+     "dayOfMonth",
+     "lastOn",
+     "periods"
+    ],
+    "title": "ObligationCandidateOut",
+    "type": "object"
+   },
    "ObligationIn": {
     "properties": {
      "amount": {
@@ -34853,6 +34952,151 @@
      }
     },
     "summary": "Calendar",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/obligations/candidates": {
+   "get": {
+    "description": "Expenses that came again a week or a month later for the same amount and are not among the payments: the user\npicks which are regular (POST /obligations) and which are not (POST /obligations/candidates/dismiss).",
+    "operationId": "candidates_api_v1_obligations_candidates_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ObligationCandidateOut"
+         },
+         "title": "Response Candidates Api V1 Obligations Candidates Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Candidates",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/obligations/candidates/dismiss": {
+   "post": {
+    "operationId": "dismiss_candidate_api_v1_obligations_candidates_dismiss_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ObligationCandidateDismissIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dismiss Candidate",
     "tags": [
      "planning"
     ]

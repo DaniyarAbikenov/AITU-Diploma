@@ -3270,6 +3270,10 @@
 },
 "status": 200
 },
+"GET /obligations/candidates": {
+"body": [],
+"status": 200
+},
 "GET /obligations/dti-history": {
 "body": [],
 "status": 200
@@ -15975,6 +15979,10 @@
 }
 ]
 },
+"status": 200
+},
+"GET /obligations/candidates": {
+"body": [],
 "status": 200
 },
 "GET /obligations/dti-history": {
@@ -30578,6 +30586,10 @@
 }
 ]
 },
+"status": 200
+},
+"GET /obligations/candidates": {
+"body": [],
 "status": 200
 },
 "GET /obligations/dti-history": {

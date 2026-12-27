@@ -115,6 +115,7 @@
   "GET /notifications": "200 NotificationsOut",
   "GET /obligations": "200 [ObligationOut]",
   "GET /obligations/calendar": "200 ObligationsCalendarOut",
+  "GET /obligations/candidates": "200 [ObligationCandidateOut]",
   "GET /obligations/dti-history": "200 [DtiPointOut]",
   "GET /obligations/dti-payments": "200 [DtiPaymentOut]",
   "GET /obligations/payment-history": "200 [PaymentHistoryMonthOut]",
@@ -252,6 +253,7 @@
   "POST /me/telegram/link": "200 TelegramLinkOut",
   "POST /notifications/read": "200 NotificationsOut",
   "POST /obligations": "201 ObligationOut",
+  "POST /obligations/candidates/dismiss": "200 Ok",
   "POST /obligations/match-preview": "200 MatchPreviewOut",
   "POST /obligations/{ob_id}/match-rules": "201 ObligationOut",
   "POST /obligations/{ob_id}/payments": "201 ObligationOut",
@@ -1600,6 +1602,16 @@
   "ObligationAmountOut": {
    "amount": "integer | number",
    "from": "string"
+  },
+  "ObligationCandidateOut": {
+   "amount": "integer | number",
+   "cadence": "enum(monthly,weekly)",
+   "currency": "enum(EUR,KZT,RUB,USD)",
+   "dayOfMonth": "integer",
+   "lastOn": "string",
+   "merchant": "string",
+   "monthlyAmount": "integer | number",
+   "periods": "integer"
   },
   "ObligationOut": {
    "accountId": "null | string?",

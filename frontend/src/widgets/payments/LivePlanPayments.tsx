@@ -18,6 +18,8 @@ import { NeedsPanel, PayoutRulesPanel } from "@/widgets/money-plan";
 import { IncomesPanel } from "./IncomesPanel";
 import { ObligationsPanel } from "./ObligationsPanel";
 import { PlannedPanel } from "./PlannedPanel";
+import { MonthOutlook } from "./MonthOutlook";
+import { CandidatesPanel } from "./CandidatesPanel";
 import { DebtLoad } from "./DebtLoad";
 import { LiveLoans } from "./LiveLoans";
 import type { LiveProps } from "@/shared/model/types";
@@ -29,20 +31,15 @@ const t = ru.live.calendar;
 
 /** "Payments and incomes": the one place where what the plan is made of is added and changed; loans and instalments
  * with their debt and the debt load live here too (they were a view of their own, «Долги»). */
-export function LivePlanPayments({
-  obligations,
-  incomes,
-  planned,
-  accounts,
-  today,
-  notify,
-  go,
-}: LiveProps) {
+export function LivePlanPayments(props: LiveProps) {
+  const { obligations, incomes, planned, accounts, today, notify, go } = props;
   const [editing, setEditing] = useState<IncomeSource | "new" | null>(null);
   return (
     <>
+      <MonthOutlook {...props} />
       <IncomesPanel incomes={incomes} onEdit={setEditing} notify={notify} />
       <ObligationsPanel obligations={obligations} notify={notify} />
+      <CandidatesPanel notify={notify} />
       {obligations.some(
         (o) => !o.rejected && (o.kind === "credit" || o.kind === "installment"),
       ) && (

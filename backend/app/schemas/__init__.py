@@ -160,6 +160,8 @@ from app.schemas.obligations import (  # noqa: F401
     LoansOut,
     ObligationAmountIn,
     ObligationAmountOut,
+    ObligationCandidateDismissIn,
+    ObligationCandidateOut,
     ObligationIn,
     ObligationKind,
     ObligationOut,

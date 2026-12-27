@@ -406,6 +406,13 @@ export const api = {
       { method: "POST" },
     ),
   obligations: () => call<T.Obligation[]>("/obligations", () => m.db.obligations),
+  obligationCandidates: () => call<T.ObligationCandidate[]>("/obligations/candidates", () => []),
+  dismissObligationCandidate: (merchant: string, currency: T.Currency) =>
+    call<{ ok: boolean }>(
+      "/obligations/candidates/dismiss",
+      () => ({ ok: true }),
+      body("POST", { merchant, currency }),
+    ),
   addObligation: (o: T.ObligationIn) =>
     call<T.Obligation>(
       "/obligations",
@@ -1167,6 +1174,11 @@ export const q = {
     }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights, ...KEPT }),
   obligations: queryOptions({ queryKey: ["obligations"], queryFn: api.obligations, ...KEPT }),
+  obligationCandidates: queryOptions({
+    queryKey: ["obligations", "candidates"],
+    queryFn: api.obligationCandidates,
+    ...KEPT,
+  }),
   paymentCandidates: (id: string, query: string, limit: number) =>
     queryOptions({
       queryKey: ["obligations", id, "candidates", query, limit],
