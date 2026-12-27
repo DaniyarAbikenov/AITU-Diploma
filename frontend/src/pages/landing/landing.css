@@ -7,6 +7,7 @@
   --l-on-night: color-mix(in srgb, var(--nv-ground) 80%, white);
   --l-on-night-mute: color-mix(in srgb, var(--nv-ground) 72%, var(--nv-muted));
   --l-space: clamp(20px, 4vw, 64px);
+  --l-container: 1200px;
   --l-head: var(--nv-font-head);
   --l-body: var(--nv-font-body);
   /* section palette; sections flip it */
@@ -94,7 +95,7 @@ html:has(.nv-land) {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem 1.8rem;
-  max-width: 1200px;
+  max-width: var(--l-container);
   margin: 0 auto;
   font-size: 1rem;
   font-weight: 500;
@@ -138,7 +139,8 @@ html:has(.nv-land) {
 /* hero */
 .nv-land .hero {
   background: var(--l-hero);
-  padding: clamp(28px, 4vw, 64px) var(--l-space) clamp(48px, 6vw, 96px);
+  padding: clamp(28px, 4vw, 64px) max(var(--l-space), calc((100% - var(--l-container)) / 2))
+    clamp(48px, 6vw, 96px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas: "title title" "left work";
@@ -146,7 +148,7 @@ html:has(.nv-land) {
   align-items: start;
 }
 .nv-land .hero > * {
-  max-width: 1200px;
+  max-width: var(--l-container);
 }
 .nv-land .title {
   grid-area: title;
@@ -241,7 +243,7 @@ html:has(.nv-land) {
   padding: clamp(72px, 10vw, 128px) var(--l-space);
 }
 .nv-land .wrap {
-  max-width: 1200px;
+  max-width: var(--l-container);
   margin: 0 auto;
 }
 .nv-land .dark {
@@ -691,10 +693,15 @@ html:has(.nv-land) {
     margin-inline-end: 0;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .nv-land .lang-head {
     display: none;
   }
+  .nv-land .lang-foot {
+    display: inline-flex;
+  }
+}
+@media (max-width: 760px) {
   .nv-land .title {
     font-size: clamp(1.5rem, 7vw, 3rem);
   }
@@ -708,9 +715,4 @@ html:has(.nv-land) {
 
 .nv-land .lang-foot {
   display: none;
-}
-@media (max-width: 760px) {
-  .nv-land .lang-foot {
-    display: inline-flex;
-  }
 }

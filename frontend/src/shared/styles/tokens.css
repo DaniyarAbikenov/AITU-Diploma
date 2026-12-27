@@ -42,6 +42,9 @@
   /* design v2: the one call to action is coral; brand green is only a fill and the focus ring */
   --nv-cta: #cf431b;
   --nv-cta-hover: #b93a16;
+  /* one content container for the app and the landing */
+  --nv-container: 1320px;
+  --nv-gutter: clamp(20px, 3vw, 40px);
   --nv-on-cta: #ffffff;
   --nv-tint: #e9ecea;
   --nv-font-head: "Geologica", system-ui, sans-serif;

@@ -46,6 +46,8 @@ body,
 }
 .navigator .nav-modebar {
   padding-top: 12px;
+  /* content aligned to the same container as the page below */
+  padding-inline: max(var(--nv-gutter), calc((100% - var(--nv-container)) / 2 + var(--nv-gutter)));
 }
 .navigator .nav-mode-badge {
   background: var(--nv-tint);
@@ -678,4 +680,20 @@ body,
   font-family: var(--nv-font-body);
   font-size: inherit;
   font-weight: 400;
+}
+
+/* form rows never push their button out of the card */
+.nv-chat-form input {
+  min-width: 0;
+}
+
+.navigator .nv-limit .nv-tiles {
+  flex-wrap: wrap;
+}
+.navigator .nv-limit .nv-tiles .nv-tile {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.navigator .nv-limit .nv-tiles .nv-tile strong {
+  white-space: nowrap;
 }
