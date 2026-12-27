@@ -161,3 +161,70 @@ def test_a_token_is_rate_limited(client, monkeypatch):
     codes = [client.post(f"{API}/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"},
                          headers={"Authorization": f"Bearer {t}"}).status_code for _ in range(122)]
     assert codes[:120] == [200] * 120 and codes[120:] == [429, 429]
+
+
+# ── operations: two separate scopes, off unless ticked ──
+
+OPS = ["get_operations", "get_operations_with_merchants"]
+
+
+def _ops(email, rows):
+    from app.core.config import as_of
+    from app.models import Account, Transaction, User
+
+    with SessionLocal() as db:
+        u = db.query(User).filter(User.email == email).one()
+        acc = db.query(Account).filter(Account.user_id == u.id).first().id
+        today = as_of(u)
+        for ago, amount, merchant, kw in rows:
+            db.add(Transaction(user_id=u.id, account_id=acc, booked_on=today - timedelta(days=ago),
+                               amount_minor=amount * 100, currency="KZT", merchant=merchant,
+                               category_id=kw.pop("category", "food"), dedup_key=uuid.uuid4().hex, **kw))
+        db.commit()
+
+
+def _read(client, t, name, args=None):
+    return json.loads(call(client, t, name, args)["result"]["content"][0]["text"])
+
+
+def test_operations_come_without_places_unless_that_scope_is_ticked(client):
+    h, email = person(client)
+    _ops(email, [(1, -5000, "Magnum Cash&Carry", {"user_note": "секретная заметка"}),
+                 (2, 40_000, "Работодатель", {"category": "salary"}),
+                 (3, -900, "Моя кофейня", {"source": "manual"})])
+    plain = connect(client, h, scopes=["get_operations"])["token"]
+    assert [x["name"] for x in rpc(client, plain, "tools/list")["result"]["tools"]] == ["get_operations"]
+    got = _read(client, plain, "get_operations")
+    assert got["count"] == 3 and got["more"] is False
+    assert [x["amount"] for x in got["operations"]] == [-5000, 40_000, -900]  # newest first
+    text = json.dumps(got, ensure_ascii=False)
+    for secret in ("Magnum", "Работодатель", "кофейня", "заметка", "merchant"):
+        assert secret not in text
+    assert call(client, plain, "get_operations_with_merchants")["error"]["code"] == -32602
+
+    full = connect(client, h, scopes=OPS)["token"]
+    rows = _read(client, full, "get_operations_with_merchants")["operations"]
+    assert rows[0]["merchant"] == "Magnum Cash&Carry" and rows[2]["merchant"] == "(введено вручную)"
+    assert "заметка" not in json.dumps(rows, ensure_ascii=False) and "кофейня" not in json.dumps(rows, ensure_ascii=False)
+
+
+def test_operations_limits_cancelled_ones_and_other_people(client):
+    h, email = person(client)
+    _ops(email, [(i, -100 - i, "Shop", {}) for i in range(5)] + [(1, -777, "Shop", {"voided": True}),
+                                                                 (200, -555, "Old", {})])
+    other_h, other_email = person(client)
+    _ops(other_email, [(1, -123_456, "Чужой магазин", {})])
+    t = connect(client, h, scopes=OPS)["token"]
+    got = _read(client, t, "get_operations", {"days": 3, "limit": 2})
+    assert got["count"] == 2 and got["more"] is True
+    everything = _read(client, t, "get_operations", {"days": 9999, "limit": 9999})  # clamped to 90 days
+    amounts = [x["amount"] for x in everything["operations"]]
+    assert -777 not in amounts and -555 not in amounts and -123_456 not in amounts and len(amounts) == 5
+    junk = _read(client, t, "get_operations", {"days": "много", "limit": True})  # not whole numbers: the defaults
+    assert junk["count"] == 5
+
+
+def test_operations_are_not_offered_to_the_in_app_assistant():
+    from app.services import assistant_tools
+
+    assert not set(assistant_tools.OPERATIONS) & set(assistant_tools.TOOLS)

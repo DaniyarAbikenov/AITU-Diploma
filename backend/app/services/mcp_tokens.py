@@ -26,11 +26,13 @@ TITLES = {
     "get_reserve": "На сколько дней хватит накоплений",
     "get_saving_suggestion": "Категория, где можно сэкономить, и лимит на неделю",
     "search_knowledge": "Объяснения приложения (общие тексты, без ваших данных)",
+    "get_operations": "Операции: дата, сумма, категория и тип, последние 90 дней",
+    "get_operations_with_merchants": "Операции с названиями продавцов (для отладки сервиса)",
 }
 
 
 def scopes() -> list[str]:
-    return [*assistant_tools.TOOLS, *assistant_tools.PUBLIC]
+    return [*assistant_tools.TOOLS, *assistant_tools.PUBLIC, *assistant_tools.OPERATIONS]
 
 
 def _hash(raw: str) -> str:
