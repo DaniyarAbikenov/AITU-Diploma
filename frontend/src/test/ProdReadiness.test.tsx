@@ -105,6 +105,7 @@ describe("profile", () => {
   it("shows a sign-out button on every screen and ends the session", async () => {
     await open();
     expect(getSession()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     fireEvent.click(screen.getByRole("button", { name: "Выйти" }));
     await waitFor(() => expect(getSession()).toBeNull());
   });

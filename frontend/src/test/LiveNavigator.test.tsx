@@ -72,6 +72,8 @@ describe("Navigator modes (FR-01)", () => {
     expect(screen.queryByText("Своя квартира")).toBeNull();
     // each screen keeps the label
     for (const name of ["Операции", "План", "Мой путь", "Профиль"]) {
+      if (name === "Профиль")
+        fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
       fireEvent.click(screen.getAllByRole("button", { name: new RegExp(name) })[0]);
       expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
     }
@@ -89,7 +91,8 @@ describe("Navigator modes (FR-01)", () => {
     );
     show();
     await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
-    fireEvent.click(screen.getAllByRole("button", { name: /Профиль/ })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+    fireEvent.click(screen.getByRole("button", { name: /Профиль/ }));
     fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
     const kind = await screen.findByLabelText("Тип счёта: Kaspi Gold");
     choose(kind, "current");

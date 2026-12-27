@@ -48,10 +48,12 @@ describe("Navigator shell", () => {
     expect(
       nav("Мобильная навигация").getByRole("button", { name: "Добавить" }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     expect(screen.getByRole("button", { name: "Профиль" })).toBeInTheDocument();
   });
   it("opens the FAQ from the side menu and keeps the explanations there", async () => {
     await show();
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     fireEvent.click(screen.getByRole("button", { name: "Вопросы и ответы" }));
     expect(window.location.search).toContain("tab=faq");
     expect(await screen.findByText("Что значит «Можно тратить не больше»?")).toBeInTheDocument();

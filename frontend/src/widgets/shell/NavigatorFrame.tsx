@@ -227,28 +227,50 @@ export function NavigatorFrame({
             <span className="nav-brand-word">{ru.brand.name}</span>
           </a>
           <nav className="nav-top-links" aria-label={ru.nav.railLabel}>
-            {SECTIONS.filter((s) => features.open(s.tab)).map(({ key, name: label, tab: target }) => (
-              <button
-                key={key}
-                className={section === key ? "active" : ""}
-                aria-current={section === key ? "page" : undefined}
-                onClick={() => go(target)}
-              >
-                {label}
-              </button>
-            ))}
+            {SECTIONS.filter((s) => features.open(s.tab)).map(
+              ({ key, name: label, tab: target }) => (
+                <button
+                  key={key}
+                  className={section === key ? "active" : ""}
+                  aria-current={section === key ? "page" : undefined}
+                  onClick={() => go(target)}
+                >
+                  {label}
+                </button>
+              ),
+            )}
           </nav>
           <div className="nav-top-end">
+            {!phone && demoEnabled() && (
+              <>
+                <ModeSwitch mode={mode} onMode={onMode} />
+                <span
+                  className={`nav-mode-badge nav-mode-label-${mode}`}
+                  data-testid="nav-mode-label"
+                >
+                  {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
+                </span>
+              </>
+            )}
             {!phone && extras}
             {!phone && action}
             {!signedOut && (
               <Popover.Root>
                 <Popover.Trigger className="nav-avatar-button" aria-label={ru.nav.account}>
                   <span aria-hidden="true">{initial || "·"}</span>
+                  {name && (
+                    <span className="sr-only" data-testid="nav-account-name">
+                      {name}
+                    </span>
+                  )}
                 </Popover.Trigger>
                 <Popover.Portal>
-                  <Popover.Content className="navigator nav-account-menu" align="end" sideOffset={8}>
-                    {name && <strong data-testid="nav-account-name">{name}</strong>}
+                  <Popover.Content
+                    className="navigator nav-account-menu"
+                    align="end"
+                    sideOffset={8}
+                  >
+                    {name && <strong>{name}</strong>}
                     {(note ?? mode === "demo") && <span>{note ?? ru.mode.demoNote}</span>}
                     {accountLinks.map(({ id, name: label, icon: Icon }) => (
                       <Popover.Close asChild key={id}>
@@ -262,14 +284,6 @@ export function NavigatorFrame({
                         </button>
                       </Popover.Close>
                     ))}
-                    {demoEnabled() && (
-                      <div className="nav-account-mode">
-                        <ModeSwitch mode={mode} onMode={onMode} />
-                        <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
-                          {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
-                        </span>
-                      </div>
-                    )}
                     <LogoutButton />
                   </Popover.Content>
                 </Popover.Portal>
@@ -284,7 +298,10 @@ export function NavigatorFrame({
             {extras}
             {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
             {demoEnabled() && (
-              <span className={`nav-mode-badge nav-mode-label-${mode}`} data-testid="nav-mode-label">
+              <span
+                className={`nav-mode-badge nav-mode-label-${mode}`}
+                data-testid="nav-mode-label"
+              >
                 {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
               </span>
             )}

@@ -25,9 +25,16 @@ export async function open(tab?: string) {
     </QueryClientProvider>,
   );
   await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
-  if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
+  if (tab === "Профиль") {
+    openAccountMenu();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(tab) }));
+  } else if (tab) fireEvent.click(screen.getAllByRole("button", { name: new RegExp(tab) })[0]);
   // the profile has four sections; the money settings these tests use are in «Финансовые параметры»
   if (tab === "Профиль") fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
+}
+/** The avatar in the top bar opens the menu with the profile, the FAQ and the way out. */
+export function openAccountMenu() {
+  fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
 }
 export const dialog = () => screen.getByRole("dialog");
 export const planNav = () => within(screen.getByRole("navigation", { name: "Разделы плана" }));

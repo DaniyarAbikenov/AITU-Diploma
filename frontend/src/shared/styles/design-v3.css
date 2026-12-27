@@ -692,3 +692,124 @@ body,
 .navigator .nv-forecast-page > :first-child {
   grid-column: 1 / -1;
 }
+
+/* the language list on public pages: a white field with a grey outline, as in the PDF */
+.lang-switch {
+  display: inline-flex;
+  min-width: 128px;
+  border: 0;
+  padding: 0;
+}
+.lang-switch .nv-select,
+.lang-switch button {
+  min-height: 46px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* ---- public pages (sign-in, registration, reset, legal): the form stands on the page, no card */
+.nav-public.navigator {
+  background: var(--nv-ground);
+  padding: 0 clamp(16px, 4vw, 48px) 64px;
+}
+.nav-public .nav-public-top {
+  max-width: 1300px;
+  min-height: 76px;
+  padding: 0;
+}
+.nav-public .nav-brand-word {
+  font-family: var(--nv-font-head);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.nav-public .nav-public-card {
+  max-width: 420px;
+  margin-top: clamp(24px, 6vh, 64px);
+}
+.nav-public .nav-public-card .nav-panel,
+.nav-public .nav-public-wide .nav-panel {
+  padding: 0;
+  background: none;
+}
+.nav-public .nav-public-card .nav-panel h1,
+.nav-public .nav-panel h1 {
+  margin-bottom: 18px;
+  font-size: clamp(1.9rem, 4vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.nav-public input:not([type="checkbox"]),
+.nav-public .nv-select {
+  min-height: 52px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.nav-public .nav-public-card .nav-primary {
+  min-height: 52px;
+}
+.nav-public a:not(.nav-primary):not(.nav-secondary):not(.nav-brand) {
+  color: var(--nv-progress);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator.nav-public .nav-panel.nav-public-card,
+.navigator.nav-public .nav-panel.nav-public-wide,
+.navigator.nav-public .nav-public-card > .nav-panel {
+  padding: 0;
+  background: none;
+}
+
+/* ---- legal pages: the list of sections on the left, the text in a white card */
+.nav-legal-layout {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 1300px;
+  margin-top: 8px;
+}
+.nav-legal-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-legal-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.nav-legal-layout .nav-legal {
+  max-width: 920px;
+  margin: 0;
+  padding: 28px 32px;
+  border-radius: 20px;
+  background: #fff;
+}
+.nav-legal-layout .nav-legal section {
+  scroll-margin-top: 16px;
+}
+@media (min-width: 900px) {
+  .nav-legal-layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+  .nav-legal-toc {
+    position: sticky;
+    top: 16px;
+  }
+  .nav-legal-toc ul {
+    display: grid;
+    gap: 0;
+  }
+  .nav-legal-toc li {
+    border-bottom: 1px solid var(--nv-line);
+  }
+}
