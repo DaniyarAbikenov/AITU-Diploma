@@ -1,5 +1,6 @@
 import { DEMO_DATE, NAV_QUESTS } from "@/shared/lib/navigator";
 import { formatDate } from "@/shared/lib/format";
+import { ALL_OPEN } from "@/shared/lib/features";
 import { OverviewScreen } from "@/widgets/overview";
 import { PayHero, type Stop } from "@/entities/plan";
 import { paymentStops } from "@/entities/plan";
@@ -112,15 +113,17 @@ export function HomeTab({ s, m, open, go }: DemoTabProps) {
         onAll: () => go("goals"),
       }}
       step={
-        <section className="nv-block nv-step">
-          <div>
-            <h2>{quest ? "Следующий шаг" : "Все задания выполнены"}</h2>
-            <p>{quest ? `${quest.title} · +${quest.xp} XP` : "Уровень и XP — в «Моём пути»."}</p>
-          </div>
-          <button className="nav-secondary" onClick={() => go("quests")}>
-            Открыть мой путь
-          </button>
-        </section>
+        ALL_OPEN.open("quests") && (
+          <section className="nv-block nv-step">
+            <div>
+              <h2>{quest ? "Следующий шаг" : "Все задания выполнены"}</h2>
+              <p>{quest ? `${quest.title} · +${quest.xp} XP` : "Уровень и XP — в «Моём пути»."}</p>
+            </div>
+            <button className="nav-secondary" onClick={() => go("quests")}>
+              Открыть мой путь
+            </button>
+          </section>
+        )
       }
       indicators={[
         {

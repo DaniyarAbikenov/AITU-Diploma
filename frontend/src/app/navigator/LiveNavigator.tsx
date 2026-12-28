@@ -93,7 +93,7 @@ export function LiveNavigator({
   const tour = useTour(meQ.data, !results.some((r) => r.isPending || r.isError));
   // stations are checked on entering and on every change of view; a shortage gets no celebration
   const sync = usePathSync({
-    enabled: signedIn && meQ.isSuccess,
+    enabled: signedIn && meQ.isSuccess && features.open("quests"),
     tab,
     // no celebration over the tour either
     quiet: (moneyQ.data?.expected?.deficit ?? 0) > 0 || tour.open || meQ.data?.tourDone === false,
