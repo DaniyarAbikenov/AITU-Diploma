@@ -25,7 +25,7 @@ from app.services import telegram_webapp as webapp
 
 router = APIRouter(tags=["oauth"])
 COOKIE = "oauth_state"
-PROFILE = "/navigator?tab=profile#security"
+PROFILE = "/navigator?tab=profile&section=security"
 
 
 class StartOut(BaseModel):
