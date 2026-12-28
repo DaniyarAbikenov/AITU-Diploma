@@ -1,7 +1,15 @@
 import { tap } from "@/shared/lib/haptics";
 import { useTelegramBack } from "@/shared/lib/telegram";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronLeft, Compass, Database, FlaskConical, LogOut, RefreshCw } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChevronLeft,
+  Compass,
+  Database,
+  FlaskConical,
+  LogOut,
+  RefreshCw,
+} from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
 import { useQueryClient } from "@tanstack/react-query";
 import { ru } from "@/shared/i18n/ru";
@@ -214,9 +222,13 @@ export function NavigatorFrame({
   const accountLinks = tabs.filter((t) => t.id === "profile" || t.id === "faq");
   const phone = useMediaQuery("(max-width: 650px)");
   const initial = (name.trim()[0] ?? "").toUpperCase();
+  // from 1100 px the rates sit in the top bar; narrower, they and the calculator move into the account menu
+  const wide = useMediaQuery("(min-width: 1100px)");
+  const [ratesOpen, setRatesOpen] = useState(false);
+  const rates = features.on("rates_widget");
   const extras = (
     <>
-      {features.on("rates_widget") && <RateWidget />}
+      {rates && wide && <RateWidget />}
       {bell}
     </>
   );
@@ -242,7 +254,7 @@ export function NavigatorFrame({
             )}
           </nav>
           <div className="nav-top-end">
-            {!phone && extras}
+            {phone ? bell : extras}
             {!phone && (plus ? <AddMenu actions={plus} /> : action)}
             {!signedOut && (
               <Popover.Root>
@@ -278,6 +290,14 @@ export function NavigatorFrame({
                         {refresh.isPending ? ru.refresh.running : ru.refresh.label}
                       </button>
                     )}
+                    {rates && !wide && (
+                      <Popover.Close asChild>
+                        <button type="button" onClick={() => setRatesOpen(true)}>
+                          <ArrowLeftRight size={18} aria-hidden="true" />
+                          {ru.fx.calculatorLabel}
+                        </button>
+                      </Popover.Close>
+                    )}
                     {accountLinks.map(({ id, name: label, icon: Icon }) => (
                       <Popover.Close asChild key={id}>
                         <button
@@ -298,15 +318,13 @@ export function NavigatorFrame({
           </div>
         </div>
       </header>
+      {rates && !wide && <RateWidget dialog={{ open: ratesOpen, onOpenChange: setRatesOpen }} />}
       <div className="nav-workspace">
-        {(phone || (demoEnabled() && mode === "demo")) && (
+        {demoEnabled() && mode === "demo" && (
           <header className="nav-modebar">
-            {phone && extras}
-            {demoEnabled() && mode === "demo" && (
-              <span className="nav-mode-badge nav-mode-label-demo" data-testid="nav-mode-label">
-                {ru.mode.demoChip}
-              </span>
-            )}
+            <span className="nav-mode-badge nav-mode-label-demo" data-testid="nav-mode-label">
+              {ru.mode.demoChip}
+            </span>
           </header>
         )}
         <main className="nav-main">
@@ -322,7 +340,6 @@ export function NavigatorFrame({
             )}
             {badge}
           </div>
-          {phone && (tab === "home" || tab === "transactions") && action}
           {section === "plan" && (
             <nav className="nav-subnav" aria-label={ru.nav.planLabel}>
               {PLAN_VIEWS.map(planButton)}

@@ -169,11 +169,6 @@ body,
   gap: 8px;
   padding: 8px 12px;
 }
-@media (max-width: 1180px) {
-  .navigator .nav-top-end .nav-rate-widget {
-    display: none;
-  }
-}
 @media (max-width: 1020px) {
   .navigator .nav-top-end .nav-action-text {
     display: none;
@@ -186,7 +181,6 @@ body,
   }
 }
 @media (max-width: 650px) {
-  .navigator .nav-top,
   .navigator .nav-mtop {
     display: none;
   }
@@ -1543,9 +1537,11 @@ body,
   font-weight: 500;
   text-decoration: none;
 }
-.navigator .nv-limit .nv-hero-note .nav-text-button:not(.nav-secondary)::after,
-.navigator .nv-limit .nv-hero-foot :is(.nv-hero-link, .num-ref)::after {
+/* the arrow is ::before pushed after the text: ::after belongs to the finger-sized hit area (touch-targets.css) */
+.navigator .nv-limit .nv-hero-note .nav-text-button:not(.nav-secondary)::before,
+.navigator .nv-limit .nv-hero-foot :is(.nv-hero-link, .num-ref)::before {
   content: "→";
+  order: 2;
 }
 .navigator .nv-limit .nv-hero-note :is(button, .nav-text-button):not(.nav-secondary):hover,
 .navigator .nv-limit .nv-hero-foot :is(button, .num-ref):hover,
@@ -1570,8 +1566,14 @@ body,
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.navigator .nv-reserve .nv-link::after {
+.navigator .nv-reserve .nv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.navigator .nv-reserve .nv-link::before {
   content: "→";
+  order: 2;
 }
 
 /* the calendar floats above the page (portal): no layout shift, above cards and the sticky top bar */
@@ -1650,17 +1652,19 @@ body,
   }
 }
 
-/* a phone: every control is a 44 px target, captions are not under 12 px (a floor, so it wins over local sizes) */
-@media (max-width: 650px) {
+/* a phone and a tablet: every control is a 44 px target, captions are not under 12 px (a floor, so it wins over local sizes) */
+@media (max-width: 1099px) {
   .navigator .nav-rate-widget,
   .navigator .nv-chip,
   .navigator summary,
   .navigator .nav-brand,
+  .navigator .nv-link,
   .lp-brand {
     min-height: 44px !important;
   }
   .navigator .nav-rate-widget,
-  .navigator .nv-chip {
+  .navigator .nv-chip,
+  .navigator .nav-brand {
     display: inline-flex;
     align-items: center;
   }
@@ -1670,6 +1674,7 @@ body,
   }
   .navigator small,
   .navigator .nav-pill,
+  .navigator .nv-day,
   .navigator .nav-small {
     font-size: max(0.75rem, 12px) !important;
   }
@@ -1684,16 +1689,8 @@ body,
   padding-right: max(clamp(16px, 4.2vw, 63px), env(safe-area-inset-right));
 }
 
-/* a tablet: the top bar has less room, so the rate text yields to its icon and the links get tighter */
-@media (min-width: 651px) and (max-width: 1040px) {
-  .navigator .nav-top-end .nav-rate-line .nav-rate-item {
-    display: none;
-  }
-  .navigator .nav-top-end .nav-rate-line {
-    min-width: 44px;
-    min-height: 44px;
-    justify-content: center;
-  }
+/* a tablet (651 to 1099): the rates and the calculator are in the account menu, the links get tighter */
+@media (min-width: 651px) and (max-width: 1099px) {
   .navigator .nav-top .nav-brand {
     margin-right: 8px;
   }
@@ -1702,6 +1699,67 @@ body,
   }
   .navigator .nav-top-in {
     gap: 4px;
+  }
+}
+
+/* a phone: one 56 px header row (wordmark, bell, avatar), the sections are in the bottom bar */
+@media (max-width: 650px) {
+  .navigator .nav-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .navigator .nav-top-in {
+    min-height: 56px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  .navigator .nav-top-links {
+    display: none;
+  }
+  .navigator .nav-top .nav-brand {
+    margin-right: 0;
+  }
+  .navigator .nav-page-heading {
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+  }
+  .navigator .nav-page-heading h1 {
+    flex: 1 1 100%;
+  }
+  .navigator .nav-page-heading .nav-page-date {
+    margin-inline-start: 0;
+    color: var(--nv-muted);
+    font-size: 0.875rem;
+  }
+  .navigator .nav-page-heading .nav-pill,
+  .navigator .nav-page-heading .nav-badge,
+  .navigator .nav-page-heading > :not(h1):not(.nav-page-date) {
+    padding: 0;
+    background: none;
+    color: var(--nv-muted);
+    font-size: 0.875rem;
+  }
+  /* the limit card: needs and free side by side; the formula is a list with no stray separators */
+  .navigator .nv-limit .nv-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+  }
+  .navigator .nv-limit .nv-formula {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+  }
+  .navigator .nv-limit .nv-formula > span[aria-hidden="true"] {
+    display: none;
+  }
+  /* the support chat: smaller and above the bottom bar */
+  .sup-root {
+    --sup-gap: 12px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .sup-fab {
+    width: 44px;
+    height: 44px;
   }
 }
 

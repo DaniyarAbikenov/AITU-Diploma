@@ -36,6 +36,12 @@ describe("foreign-currency accounts", () => {
     expect(await screen.findByText(/≈ 452 590 ₸ по курсу НБ РК/)).toBeInTheDocument();
   });
   it("converts in the rate widget in the corner (it replaced «Цены и курс»)", async () => {
+    // a wide window: from 1100 px the rates are in the top bar (narrower, they are in the account menu)
+    const was = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...was(query),
+      matches: query.includes("min-width: 1100px"),
+    })) as typeof window.matchMedia;
     await open("План");
     fireEvent.click(await screen.findByRole("button", { name: "Калькулятор валют" }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
@@ -44,6 +50,7 @@ describe("foreign-currency accounts", () => {
     expect(
       screen.getByRole("button", { name: "Калькулятор валют", hidden: true }),
     ).toHaveTextContent(/EUR/);
+    window.matchMedia = was;
   });
 });
 

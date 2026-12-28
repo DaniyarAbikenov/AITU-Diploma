@@ -31,10 +31,15 @@ function readPicked(): string[] {
  * the user picked; a click opens a calculator. The rates and their dates come from the server (services/fx); the
  * calculator is the same converter the view had.
  */
-export function RateWidget() {
+export function RateWidget({
+  dialog,
+}: {
+  /** Only the calculator window, opened from elsewhere (the account menu on a narrow screen). */
+  dialog?: { open: boolean; onOpenChange: (open: boolean) => void };
+}) {
   const rates = useQuery(q.rates);
   const [picked, setPicked] = useState<string[]>(readPicked);
-  const [open, setOpen] = useState<string | null>(null);
+  const [openCurrency, setOpen] = useState<string | null>(null);
   useEffect(() => {
     try {
       window.localStorage.setItem(RATE_WIDGET_KEY, JSON.stringify(picked));
@@ -45,9 +50,11 @@ export function RateWidget() {
   const list = rates.data?.rates ?? [];
   const shown = list.filter((r) => picked.includes(r.currency));
   if (!list.length) return null;
+  const open = dialog ? (dialog.open ? (shown[0] ?? list[0]).currency : null) : openCurrency;
+  const close = () => (dialog ? dialog.onOpenChange(false) : setOpen(null));
   return (
     <>
-      {shown.length ? (
+      {dialog ? null : shown.length ? (
         <button
           type="button"
           className="nav-rate-widget nav-rate-line"
@@ -75,7 +82,7 @@ export function RateWidget() {
           <ArrowLeftRight size={18} aria-hidden="true" />
         </button>
       )}
-      <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
+      <Dialog open={open !== null} onOpenChange={(o) => !o && close()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t.calculatorTitle}</DialogTitle>

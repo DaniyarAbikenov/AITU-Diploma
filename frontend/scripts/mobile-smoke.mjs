@@ -16,6 +16,13 @@ const DEVICES = {
   "small-320x568": { w: 320, h: 568, dpr: 2, ua: "Android" },
   "tablet-768x1024": { w: 768, h: 1024, dpr: 2, ua: "iPad" },
   "landscape-844x390": { w: 844, h: 390, dpr: 3, ua: "iPhone" },
+  "tablet-800x1280": { w: 800, h: 1280, dpr: 2, ua: "iPad" },
+  "ipad-air-820x1180": { w: 820, h: 1180, dpr: 2, ua: "iPad" },
+  "ipad-pro-834x1194": { w: 834, h: 1194, dpr: 2, ua: "iPad" },
+  "tablet-900x1200": { w: 900, h: 1200, dpr: 2, ua: "iPad" },
+  "ipad-landscape-1024x768": { w: 1024, h: 768, dpr: 2, ua: "iPad" },
+  "laptop-1100x800": { w: 1100, h: 800, dpr: 2, ua: "Mac" },
+  "ipad-air-landscape-1180x820": { w: 1180, h: 820, dpr: 2, ua: "iPad" },
 };
 const PUBLIC = [
   ["landing", "/"],
@@ -88,6 +95,15 @@ const probe = `(() => {
   out.smallTargets = small.length; out.smallTargetSample = small.slice(0, 4).map((e) => name(e) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height));
   const tiny = [...document.querySelectorAll("body *")].filter((e) => visible(e) && !e.closest("svg,canvas,.nav-bell-badge") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12);
   out.tinyText = tiny.length; out.tinySample = tiny.slice(0, 3).map((e) => name(e) + " " + getComputedStyle(e).fontSize);
+  const head = [...document.querySelectorAll(".nav-top a, .nav-top button, .nav-top select, .nav-top [role=button]")].filter(visible);
+  const hit = [];
+  for (let i = 0; i < head.length; i++) for (let j = i + 1; j < head.length; j++) {
+    if (head[i].contains(head[j]) || head[j].contains(head[i])) continue;
+    const a = head[i].getBoundingClientRect(), b = head[j].getBoundingClientRect();
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hit.push(name(head[i]) + " x " + name(head[j]));
+  }
+  out.headerOverlap = hit.length; out.headerOverlapSample = hit.slice(0, 3);
+  out.headerOut = head.filter((e) => e.getBoundingClientRect().right > vw + 1).length;
   const bar = document.querySelector(".nav-bottom, .nav-tabbar, nav[aria-label*='Нижн']");
   if (bar && visible(bar)) { const m = document.querySelector("main"); out.bottomBar = Math.round(bar.getBoundingClientRect().height); out.mainPadBottom = m ? Math.round(parseFloat(getComputedStyle(m).paddingBottom)) : null; }
   const inputs = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea")].filter(visible).filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16);
@@ -145,6 +161,8 @@ for (const dev of names) {
         r.tinyText,
         "input<16",
         r.smallInputs,
+        "hdr",
+        r.headerOverlap + "/" + r.headerOut,
         r.bottomBar ? `bar ${r.bottomBar}/pad ${r.mainPadBottom}` : "",
       );
     }
@@ -152,4 +170,4 @@ for (const dev of names) {
 }
 writeFileSync(`${OUT}/report.json`, JSON.stringify(rows, null, 1));
 chrome.kill();
-process.exit(rows.some((r) => r.overflow) ? 1 : 0);
+process.exit(rows.some((r) => r.overflow || r.headerOverlap || r.headerOut) ? 1 : 0);
