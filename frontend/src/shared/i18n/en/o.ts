@@ -82,7 +82,7 @@ export const enO: PartialDict = {
     identityRemove: "Disconnect",
     identityRemoveConfirm: "Disconnect this way of signing in?",
     identityErrors: {
-      taken: "This Google account is already connected to another Navigator account.",
+      taken: "This Google account is already connected to another Baiyz account.",
       already: "Another Google account is already connected to this account.",
       failed: "Could not connect. Please try again.",
       denied: "Connection cancelled.",

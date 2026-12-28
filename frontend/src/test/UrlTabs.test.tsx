@@ -24,7 +24,7 @@ const plan = (name: string) => {
 };
 const side = (name: string) =>
   fireEvent.click(
-    within(screen.getByRole("navigation", { name: "Разделы навигатора" })).getByRole("button", {
+    within(screen.getByRole("navigation", { name: "Разделы Baiyz" })).getByRole("button", {
       name,
     }),
   );
@@ -114,7 +114,7 @@ describe("the open view is kept in the address", () => {
     await show("/navigator?mode=demo&tab=goals");
     fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     fireEvent.click(
-      within(await screen.findByRole("group", { name: "Режим навигатора" })).getByRole("button", {
+      within(await screen.findByRole("group", { name: "Режим Baiyz" })).getByRole("button", {
         name: "Мои данные",
       }),
     );

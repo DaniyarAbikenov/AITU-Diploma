@@ -27,5 +27,5 @@ def for_charge(name: str) -> dict | None:
     for p in reg["perks"]:
         if any(m in low for m in p["match"]):
             return {"id": p["id"], "service": p["service"], "condition": p["condition"], "text": p["text"],
-                    "url": p["url"], "pageIs": p["pageIs"], "checkedOn": reg["checkedOn"]}
+                    "url": p["url"], "pageIs": p["pageIs"], "checkedOn": p.get("checkedOn", reg["checkedOn"])}
     return None

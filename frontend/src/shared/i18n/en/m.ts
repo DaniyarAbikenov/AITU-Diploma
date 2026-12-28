@@ -226,7 +226,7 @@ export const enM: PartialDict = {
     missingIncome: "No confirmed income (then we count 30 days)",
     goTo: "Go to the step",
     preliminary: "The number is recalculated when you update balances, income and payments.",
-    finish: "Open my Navigator",
+    finish: "Open my Baiyz",
     summary: "What is filled in",
     filled: (n: number) => `filled in: ${n}`,
     empty: "empty for now",

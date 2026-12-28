@@ -43,3 +43,6 @@ import sites/stage.caddy
 
 # the second service of the server (pm subdomain): served when PM_HOST is set (deploy/caddy-sites, docs/deployment.md «Cloudflare»)
 import sites/pm.caddy
+
+# the old address after a change of domain: redirects to PUBLIC_HOST when LEGACY_HOST is set (deploy/caddy-sites/legacy.caddy)
+import sites/legacy.caddy

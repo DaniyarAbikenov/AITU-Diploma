@@ -83,22 +83,22 @@ describe("«Установить приложение»", () => {
     act(() => _setInstallForTest(fakePrompt() as never));
     const first = renderHook(() => useInstallNudgeAllowed(true));
     render(<InstallNudge />);
-    expect(screen.queryByText(/Установите Navigator/)).toBeNull();
+    expect(screen.queryByText(/Установите Baiyz/)).toBeNull();
     first.unmount();
     cleanup();
     // a new tab of the same person: the second visit
     vi.stubGlobal("sessionStorage", storage());
     renderHook(() => useInstallNudgeAllowed(true));
     render(<InstallNudge />);
-    expect(screen.getByText(/Установите Navigator/)).toBeInTheDocument();
+    expect(screen.getByText(/Установите Baiyz/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Не сейчас" }));
-    expect(screen.queryByText(/Установите Navigator/)).toBeNull();
+    expect(screen.queryByText(/Установите Baiyz/)).toBeNull();
   });
   it("the notice stays away while the navigator does not allow it (a tour, someone else's account)", () => {
     act(() => _setInstallForTest(fakePrompt() as never));
     localStorage.setItem("navigator.visits", "3");
     renderHook(() => useInstallNudgeAllowed(false));
     render(<InstallNudge />);
-    expect(screen.queryByText(/Установите Navigator/)).toBeNull();
+    expect(screen.queryByText(/Установите Baiyz/)).toBeNull();
   });
 });

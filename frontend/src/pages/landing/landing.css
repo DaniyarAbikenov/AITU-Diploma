@@ -29,11 +29,16 @@
   min-height: 76px;
 }
 .lp-brand {
+  display: inline-flex;
+  align-items: center;
   color: inherit;
   font-family: var(--nv-font-head);
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.03em;
+  line-height: 1;
+  /* the capitals sit above the middle of the line box: push the ink down to the middle of the buttons */
+  padding-top: 0.14em;
   text-decoration: none;
 }
 .lp-top-end {

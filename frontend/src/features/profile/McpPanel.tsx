@@ -21,7 +21,7 @@ const when = (iso: string) =>
   });
 const url = () => `${window.location.origin}/api/v1/mcp`;
 const command = (token: string) =>
-  `claude mcp add --transport http navigator ${url()} --header "Authorization: Bearer ${token}"`;
+  `claude mcp add --transport http baiyz ${url()} --header "Authorization: Bearer ${token}"`;
 
 /** Access of outside AI clients (ADR-0013): the person ticks what a client may read and for how long, the token is
  * shown once, every access can be revoked, and the journal names what was asked for (never the questions). Hidden when

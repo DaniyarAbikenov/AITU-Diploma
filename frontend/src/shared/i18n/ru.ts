@@ -1,5 +1,5 @@
 /**
- * UI strings of Financial Life Navigator. This file holds the Russian ones (the source and the fallback);
+ * UI strings of Baiyz. This file holds the Russian ones (the source and the fallback);
  * Kazakh and English are in kk.ts and en.ts and may be partial: a missing key is shown in Russian.
  * Edit texts here, not in the components. Functions are used where a string depends on a value.
  *
@@ -14,21 +14,21 @@ import { enDict } from "./en";
 export const ruDict = {
   /** Titles and descriptions of the browser tabs. */
   titles: {
-    root: "Financial Life Navigator — прогноз финансовой устойчивости",
+    root: "Baiyz — прогноз финансовой устойчивости",
     rootText:
       "Загрузите выписку банка и узнайте, какие финансовые проблемы могут возникнуть и как ваши решения влияют на устойчивость.",
-    home: "Navigator — сколько можно потратить сегодня",
-    navigator: "Financial Life Navigator — ваше финансовое будущее",
+    home: "Baiyz — сколько можно потратить сегодня",
+    navigator: "Baiyz — ваше финансовое будущее",
     navigatorText:
       "Интерактивный демопрототип: цели, бюджет, прогноз, финансовая устойчивость и полезные привычки.",
-    login: "Вход — Financial Life Navigator",
+    login: "Вход — Baiyz",
     loginText: "Войдите, чтобы увидеть свои деньги, план и прогноз.",
-    register: "Регистрация — Financial Life Navigator",
+    register: "Регистрация — Baiyz",
     registerText: "Создайте аккаунт и загрузите первую выписку банка.",
-    onboarding: "Настройка — Financial Life Navigator",
+    onboarding: "Настройка — Baiyz",
     onboardingText:
       "Счета, доходы, платежи, имущество и цели за пять минут, без выписок. Первое число «можно тратить в день» в конце.",
-    observer: "Доступные счета — Financial Life Navigator",
+    observer: "Доступные счета — Baiyz",
   },
   /** Words that code assembles: months, counted nouns, short money units. Counted nouns: [one, few, many]; Kazakh and English use [one, many]. */
   units: {
@@ -81,9 +81,9 @@ export const ruDict = {
     visit: ["визит", "визита", "визитов"],
   },
   brand: {
-    name: "Navigator",
+    name: "Baiyz",
     tagline: "Личные финансы",
-    app: "Financial Life Navigator",
+    app: "Baiyz",
   },
   /** The installed app: installing, a file sent from another app (updates come without a question). */
   pwa: {
@@ -92,10 +92,10 @@ export const ruDict = {
     install: "Установить приложение",
     installShort: "Установить",
     notNow: "Не сейчас",
-    nudge: "Установите Navigator: своя иконка и отдельное окно",
+    nudge: "Установите Baiyz: своя иконка и отдельное окно",
     installTitle: "Приложение",
     installText:
-      "Navigator откроется отдельным окном со своей иконкой. Данные по-прежнему хранятся только на сервере, не на устройстве.",
+      "Baiyz откроется отдельным окном со своей иконкой. Данные по-прежнему хранятся только на сервере, не на устройстве.",
     iosTitle: "Установить на iPhone или iPad",
     iosText: "В Safari приложение ставится через меню «Поделиться».",
     iosShare: "значок «Поделиться»",
@@ -122,14 +122,14 @@ export const ruDict = {
     settings: "Настройки",
     admin: "Админка",
     privacy: "Конфиденциальность и согласие",
-    railLabel: "Разделы навигатора",
+    railLabel: "Разделы Baiyz",
     phoneLabel: "Мобильная навигация",
     planLabel: "Разделы плана",
     account: "Меню аккаунта",
     logout: "Выйти",
   },
   mode: {
-    switchLabel: "Режим навигатора",
+    switchLabel: "Режим Baiyz",
     demo: "Демо",
     live: "Мои данные",
     demoBadge: "ДЕМО-РЕЖИМ",
@@ -381,9 +381,9 @@ export const ruDict = {
     register: "Создать аккаунт",
     demo: "Открыть демо",
     landingTitle: "До зарплаты девять дней, а на карте 41 000. Хватит?",
-    landingText: "Navigator отвечает сразу, одним числом на сегодня.",
+    landingText: "Baiyz отвечает сразу, одним числом на сегодня.",
     landingCta: "Посчитать",
-    landingShotAlt: "Экран Navigator: сколько можно тратить в день и ближайшие платежи",
+    landingShotAlt: "Экран Baiyz: сколько можно тратить в день и ближайшие платежи",
     landingStories: [
       "Зовут в ресторан в субботу? Посмотрите, сколько можно потратить сегодня.",
       "Скоро платить страховку? Добавьте платёж, и дневная сумма пересчитается с его учётом.",
@@ -1252,7 +1252,7 @@ export const ruDict = {
     identityRemove: "Отключить",
     identityRemoveConfirm: "Отключить этот способ входа?",
     identityErrors: {
-      taken: "Этот аккаунт Google уже подключён к другому аккаунту Navigator.",
+      taken: "Этот аккаунт Google уже подключён к другому аккаунту Baiyz.",
       already: "К этому аккаунту уже подключён другой аккаунт Google.",
       failed: "Не удалось подключить. Попробуйте ещё раз.",
       denied: "Подключение отменено.",
@@ -2138,10 +2138,10 @@ export const ruDict = {
     login: "Войти",
     openApp: "Открыть приложение",
     openAppShort: "В приложение",
-    brand: "Navigator",
+    brand: "Baiyz",
     h1a: "До зарплаты девять дней, а на карте 41 000.",
     h1b: "Хватит?",
-    sub: "Navigator отвечает сразу, одним числом на сегодня.",
+    sub: "Baiyz отвечает сразу, одним числом на сегодня.",
     cta: "Посчитать",
     exampleAria: "Пример расчёта дневного лимита",
     cardTitle: "Можно тратить",
@@ -2199,7 +2199,7 @@ export const ruDict = {
       need: "нужды 1 800 ₸",
       free: "свободно 1 979 ₸",
       featuresTitle: "Одно число на день и всё, что за ним стоит",
-      tabsLabel: "Экраны Navigator",
+      tabsLabel: "Экраны Baiyz",
       tabs: ["Лимит на день", "Прогноз", "Что если", "Платежи", "Откуда число"],
       p1Title: "Сколько можно потратить сегодня",
       p1Text:
@@ -2234,7 +2234,7 @@ export const ruDict = {
       p3Buy: "Купить наушники",
       p4Title: "Регулярные платежи находим сами",
       p4Text:
-        "Подписки и регулярные списания Navigator предлагает вам, а вы подтверждаете. Подтверждённый платёж сразу попадает в расчёт.",
+        "Подписки и регулярные списания Baiyz предлагает вам, а вы подтверждаете. Подтверждённый платёж сразу попадает в расчёт.",
       p4Top: "Платежи до 4 января",
       p4Count: "2 платежа",
       p4Internet: "Интернет",
@@ -2244,7 +2244,7 @@ export const ruDict = {
       total: "Итого",
       p5Title: "У каждой цифры есть формула",
       p5Text:
-        "Нажмите на число и увидите, из чего оно сложилось. Если данных не хватает, Navigator скажет, каких именно.",
+        "Нажмите на число и увидите, из чего оно сложилось. Если данных не хватает, Baiyz скажет, каких именно.",
       p5Top: "Откуда число",
       p5Cash: "Деньги на карте",
       p5Pay: "Платежи до зарплаты",
@@ -2259,7 +2259,7 @@ export const ruDict = {
         },
         {
           name: "Подтвердите платежи",
-          text: "Navigator найдёт зарплату и регулярные списания. Вам остаётся нажать «Верно» или поправить.",
+          text: "Baiyz найдёт зарплату и регулярные списания. Вам остаётся нажать «Верно» или поправить.",
         },
         {
           name: "Смотрите число каждый день",
@@ -2276,7 +2276,7 @@ export const ruDict = {
       shortPoints: [
         {
           name: "Сначала обычные траты",
-          text: "Navigator назовёт сумму, в которую вы укладывались хотя бы одну неделю из последних восьми.",
+          text: "Baiyz назовёт сумму, в которую вы укладывались хотя бы одну неделю из последних восьми.",
         },
         { name: "Потом скажем прямо", text: "Какой платёж не закрывается и на сколько." },
         {
@@ -2293,7 +2293,7 @@ export const ruDict = {
         },
         {
           name: "Ничего не списываем",
-          text: "Navigator не переводит деньги и не заходит в счёт. Он только считает.",
+          text: "Baiyz не переводит деньги и не заходит в счёт. Он только считает.",
         },
         {
           name: "Данные можно забрать",
@@ -2308,7 +2308,7 @@ export const ruDict = {
         },
         {
           q: "Что с нерегулярным доходом?",
-          a: "Navigator берёт более короткий горизонт, 14 дней, а выплату вы подтверждаете сами.",
+          a: "Baiyz берёт более короткий горизонт, 14 дней, а выплату вы подтверждаете сами.",
         },
         {
           q: "Работает ли с долларовыми счетами?",
@@ -2320,8 +2320,8 @@ export const ruDict = {
         },
       ],
       closeTitle: "Узнайте свою цифру на сегодня",
-      footerName: "Navigator, Казахстан",
-      footerYear: "Navigator 2026",
+      footerName: "Baiyz, Казахстан",
+      footerYear: "Baiyz 2026",
       skip: "К содержимому",
     },
     today: (d: Date) => {
@@ -3237,7 +3237,7 @@ export const ruDict = {
     missingIncome: "Нет подтверждённого дохода (тогда считаем на 30 дней)",
     goTo: "Перейти к шагу",
     preliminary: "Число пересчитывается, когда вы обновляете остатки, доходы и платежи.",
-    finish: "Открыть мой Navigator",
+    finish: "Открыть мой Baiyz",
     summary: "Что заполнено",
     filled: (n: number) => `заполнено: ${n}`,
     empty: "пока пусто",

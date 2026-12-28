@@ -75,7 +75,7 @@ const legacy = shared
     nextSalaryDate: addDays(DEMO_DATE, daysToSalary),
     payments: initialNavigator().payments,
   }));
-const DAMAGED = "Сохранённое демо повреждено. Можно сбросить только данные навигатора.";
+const DAMAGED = "Сохранённое демо повреждено. Можно сбросить только данные демо.";
 // Browser-only storage is deliberately separate from connected bank accounts.
 export function readNavigator(): NavigatorState {
   if (typeof window === "undefined") return initialNavigator();

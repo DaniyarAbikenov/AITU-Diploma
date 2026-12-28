@@ -18,7 +18,7 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
-  it("keeps old page URLs as redirects into Navigator", () => {
+  it("keeps old page URLs as redirects into Baiyz", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     for (const path of [
       "/dashboard",

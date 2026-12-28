@@ -49,7 +49,7 @@ def handle(db: Session, token: McpToken, u: User, message: object) -> dict | Non
         version = asked if asked in VERSIONS else VERSIONS[0]
         return {"jsonrpc": "2.0", "id": rid, "result": {
             "protocolVersion": version, "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": "navigator", "version": "1"}, "instructions": INSTRUCTIONS}}
+            "serverInfo": {"name": "baiyz", "version": "1"}, "instructions": INSTRUCTIONS}}
     if method == "ping":
         return {"jsonrpc": "2.0", "id": rid, "result": {}}
     if method == "tools/list":
