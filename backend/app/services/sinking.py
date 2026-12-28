@@ -13,7 +13,7 @@ What the money of a fund does to the other numbers:
   `Snapshot.protected_minor`), like a confirmed payout split; not for a payment that falls inside the limit's own
   horizon: there the payment itself is deducted;
 - on the due date the payment takes from the current accounts only what the fund does not cover
-  (`Snapshot.sts_one_off`): the fund's money is assumed to lie outside them (a savings account or set aside by word);
+  (`Snapshot.sts_one_off`): the fund's money is assumed to lie outside them (a savings account; money set aside by word is held out of the limit and the pool, SoT-013);
 - the radar (services/gap_radar.py) puts next month's contribution into its calendar and names the funds that will
   not be full by the due date at their pace.
 """

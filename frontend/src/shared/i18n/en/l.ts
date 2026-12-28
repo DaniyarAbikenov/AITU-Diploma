@@ -169,7 +169,7 @@ const liveA = {
     byTransfer: "Transfer now",
     byWord: "The money is already set aside",
     byWordHint:
-      "Balances do not change. If the money lies on a current account or in cash, the limit still counts it as free.",
+      "Balances do not change. The money stays on the account, but the daily limit and the forecast treat it as set aside.",
     needAccounts:
       "A transfer needs two accounts, for example a current and a savings one. Add a second in the profile or mark that the money is already set aside.",
     amount: "How much to contribute, ₸",
