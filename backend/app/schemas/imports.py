@@ -215,3 +215,37 @@ class ImportItemOut(BaseModel):
 
 class ImportJsonIn(InModel):
     bank: str
+
+
+MAX_PARSED_ROWS = 50_000
+
+
+class ParsedRowIn(InModel):
+    """One operation read from a statement on the person's device."""
+    bookedOn: IsoDate
+    amountMinor: int = Field(ge=-(10**14), le=10**14)
+    merchant: str = Field(max_length=300)
+    currency: str = Field(default="KZT", pattern=r"^[A-Z]{3}$")
+    internal: bool = False
+    ref: str | None = Field(default=None, max_length=64)
+    category: str | None = Field(default=None, max_length=40)
+    deal: str | None = Field(default=None, max_length=64)
+
+
+class ParsedStatementIn(InModel):
+    """What the browser read from the PDF instead of the file itself. The server checks every field as it checks a
+    typed one: the data is the person's own, but it must never break a report or write a made-up category."""
+    bank: str = Field(min_length=1, max_length=40)
+    accountName: str = Field(min_length=1, max_length=120)
+    rows: list[ParsedRowIn] = Field(max_length=MAX_PARSED_ROWS)
+    closingBalanceMinor: int | None = Field(default=None, ge=-(10**14), le=10**14)
+    openingBalanceMinor: int | None = Field(default=None, ge=-(10**14), le=10**14)
+    periodFrom: IsoDate | None = None
+    periodTo: IsoDate | None = None
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    accountMask: str | None = Field(default=None, pattern=r"^\*[0-9A-Za-z]{1,10}$")
+    accountKind: Literal["current", "savings", "deposit", "cash"] | None = None
+    regularTopup: bool = False
+    warnings: list[str] = Field(default_factory=list, max_length=50)
+    notes: list[str] = Field(default_factory=list, max_length=20)
+    accountId: str | None = Field(default=None, max_length=20)  # "auto" | "new" | an account id: used by the import only

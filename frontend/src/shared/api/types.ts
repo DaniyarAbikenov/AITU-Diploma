@@ -252,6 +252,8 @@ export interface ImportReport {
   loanQuestions?: LoanQuestion[];
 }
 export type LoanQuestion = S["LoanQuestionOut"];
+/** A statement read on the device, as POST /imports/parsed takes it. */
+export type ParsedStatementBody = S["ParsedStatementIn"];
 /** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
 export type GoalProposal = S["GoalProposalOut"];
 /** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */
@@ -676,6 +678,18 @@ export interface BankReport {
 export type ResilienceComponent = S["ResilienceComponentOut"];
 export type Resilience = S["ResilienceOut"];
 
+/** The first gap of the money calendar (GET /radar, services/gap_radar.out): the server's own figures. */
+export interface Radar {
+  ready: boolean;
+  gap?: {
+    date: string;
+    about: number;
+    level: "small" | "deep" | string;
+    nextIncome: string | null;
+    message: string;
+  } | null;
+}
+
 export type Shock = S["Shock"];
 export interface ScenarioPreset {
   id: string;
@@ -722,7 +736,10 @@ export interface Goal {
   fund?: GoalFund | null;
   /** «Это моя подушка»: the account of the goal stays in «Запас спокойствия». */
   isReserve?: boolean;
+  /** Active store promotions on the goal's subject (backend services/promos.py); empty or absent: show nothing. */
+  promos?: GoalPromo[];
 }
+export type GoalPromo = S["GoalPromoOut"];
 /** backend services/sinking.py: `contribution` is what to put aside this month. */
 export type GoalFund = S["GoalFundOut"];
 export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & {
@@ -730,6 +747,7 @@ export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "dead
   why?: string | null;
   isReserve?: boolean;
 };
+export type WithdrawalIn = ContributionIn;
 export interface ContributionIn {
   amount: number;
   date: string;
@@ -1319,6 +1337,7 @@ export type FeatureKey =
   | "section.goals"
   | "section.quests"
   | "imports"
+  | "imports_local"
   | "assistant"
   | "savings_start"
   | "challenge"

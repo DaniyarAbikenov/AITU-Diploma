@@ -54,6 +54,7 @@ def sync(db: Session, user: User) -> None:
             if now is None:
                 continue  # no rate: keep what is there
             if now:
+                now = -now if c.amount_minor < 0 else now  # a withdrawal keeps its sign
                 c.amount_minor, c.on = now, tx_date(t)
         else:
             now = c.amount_minor
@@ -69,6 +70,14 @@ def contribute(db: Session, goal: Goal, amount_minor: int, on: date, transaction
     goal.saved_minor += amount_minor
     db.add(c)
     return c
+
+
+def take_out(db: Session, goal: Goal, amount_minor: int, on: date, transaction_id: int | None = None,
+             note: str | None = None) -> GoalContribution:
+    """Money leaves the goal: a contribution with a minus. Never more than is saved."""
+    if amount_minor > goal.saved_minor:
+        raise ApiError(422, "Нельзя снять больше, чем накоплено в цели")
+    return contribute(db, goal, -amount_minor, on, transaction_id, note)
 
 
 def withdraw(db: Session, c: GoalContribution) -> None:
@@ -211,11 +220,12 @@ def _history(db: Session, g, a: Account | None, since: date, until: date) -> tup
             Transaction.user_id == g.user_id, Transaction.account_id == a.id, Transaction.voided.is_(False)))),
             default=None)
         return first, _inflows(db, g.user_id, a, since, until)
-    rows = list(db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id)))
+    rows = list(db.scalars(select(GoalContribution).where(GoalContribution.goal_id == g.id,
+                                                          GoalContribution.applied_minor > 0)))
     by: dict[str, int] = {}
     for c in rows:
         if since <= c.on <= until:
-            by[month_key(c.on)] = by.get(month_key(c.on), 0) + c.applied_minor
+            by[month_key(c.on)] = by.get(month_key(c.on), 0) + max(0, c.applied_minor)  # a withdrawal is not a pace
     return (min((c.on for c in rows), default=None)), by
 
 

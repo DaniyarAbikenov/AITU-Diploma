@@ -94,10 +94,21 @@ def test_matching_and_done_words():
 
 
 # ---- failed imports keep the file
-def test_a_failed_import_is_saved_with_its_file_and_read_only_by_an_admin(client):
+def test_a_failed_import_keeps_no_file_unless_the_person_agreed(client):
     admin, u = person(client, "admin"), person(client)
     junk = b"%PDF-1.4 not a statement " + b"x" * 200
     r = client.post(f"{API}/imports", headers=u["h"], data={"bank": "Kaspi"}, files={"file": ("moya.pdf", io.BytesIO(junk), "application/pdf")})
+    assert r.status_code >= 400
+    mine = [p for p in client.get(f"{API}/admin/problems", headers=admin["h"]).json() if p["userId"] == u["id"]]
+    assert mine and not mine[0]["hasFile"] and mine[0]["fileName"] is None  # the reason stays, the file and its name do not
+    with SessionLocal() as db:
+        assert db.get(ProblemCapture, mine[0]["id"]).blob is None
+
+
+def test_a_failed_import_is_saved_with_its_file_and_read_only_by_an_admin(client):
+    admin, u = person(client, "admin"), person(client)
+    junk = b"%PDF-1.4 not a statement " + b"x" * 200
+    r = client.post(f"{API}/imports", headers=u["h"], data={"bank": "Kaspi", "keepFile": "1"}, files={"file": ("moya.pdf", io.BytesIO(junk), "application/pdf")})
     assert r.status_code >= 400
     rows = client.get(f"{API}/admin/problems", headers=admin["h"]).json()
     mine = [p for p in rows if p["userId"] == u["id"]]

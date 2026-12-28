@@ -61,9 +61,10 @@ describe("Baiyz interactions", () => {
     spy.mockRestore();
   });
   it("requires a correct lesson answer and persists the reward", async () => {
+    // «Мой путь» is out of the menu (section.quests is off by default); the screen is still there by its address
+    window.history.pushState({}, "", "/navigator?mode=demo&tab=quests");
     show();
-    await screen.findByRole("heading", { name: "Можно тратить" });
-    fireEvent.click(screen.getAllByRole("button", { name: /Мой путь/ })[0]);
+    await screen.findByRole("button", { name: "Пройти урок" });
     fireEvent.click(screen.getByRole("button", { name: "Пройти урок" }));
     const finish = screen.getByRole("button", { name: "Завершить урок · +15 XP" });
     expect(finish).toBeDisabled();

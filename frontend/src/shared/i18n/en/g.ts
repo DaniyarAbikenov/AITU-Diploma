@@ -17,7 +17,7 @@ export const enG: PartialDict = {
       accounts: "Accounts",
       transactions: "Operations",
       payments: "Payments and income",
-      goals: "Goals and dreams",
+      goals: "Goals",
       other: "Other",
       skipped: (n: number) => `Records without a link not loaded: ${n}`,
       replaces:

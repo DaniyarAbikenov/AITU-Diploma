@@ -168,7 +168,8 @@ def _confirm(s: Snapshot) -> bool:
 
 def _goal(s: Snapshot) -> bool:
     return s.db.scalar(select(func.count()).select_from(GoalContribution).where(
-        GoalContribution.user_id == s.user.id, GoalContribution.on == s.as_of)) > 0
+        GoalContribution.user_id == s.user.id, GoalContribution.on == s.as_of,
+        GoalContribution.applied_minor > 0)) > 0
 
 
 def _saved(s: Snapshot) -> bool:

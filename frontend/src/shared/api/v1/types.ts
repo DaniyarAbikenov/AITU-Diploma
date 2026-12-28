@@ -2131,6 +2131,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/{goal_id}/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Withdrawal */
+        post: operations["add_withdrawal_api_v1_goals__goal_id__withdrawals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -2238,6 +2255,46 @@ export interface paths {
         head?: never;
         /** Change Statement Link */
         patch: operations["change_statement_link_api_v1_imports_links__link_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/imports/parsed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Parsed
+         * @description Import the operations read in the browser. `accountId` is "auto" | "new" | an account id, as in the file import.
+         */
+        post: operations["import_parsed_api_v1_imports_parsed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/parsed/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Parsed
+         * @description The same preview for a statement that was read in the browser: no file ever reaches the server.
+         */
+        post: operations["preview_parsed_api_v1_imports_parsed_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/imports/preview": {
@@ -7102,6 +7159,11 @@ export interface components {
             /** Plannedid */
             plannedId?: string | null;
             projection: components["schemas"]["GoalProjectionOut"];
+            /**
+             * Promos
+             * @default []
+             */
+            promos?: components["schemas"]["GoalPromoOut"][];
             /** Saved */
             saved: number;
             /**
@@ -7187,6 +7249,28 @@ export interface components {
             requiredMonthly: number;
         };
         /**
+         * GoalPromoOut
+         * @description A store's promotion for what the goal is about, read off the store's own page (services/promos.py).
+         */
+        GoalPromoOut: {
+            /** Checkedon */
+            checkedOn: string;
+            /** Id */
+            id: string;
+            /** Pageis */
+            pageIs: string;
+            /** Store */
+            store: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Validto */
+            validTo: string;
+        };
+        /**
          * GoalProposalOut
          * @description Tie a goal to the deposit: link `goalId` when the user has such a goal without an account, else create `name`.
          */
@@ -7201,6 +7285,18 @@ export interface components {
             goalName?: string | null;
             /** Name */
             name: string;
+        };
+        /**
+         * GoalWithdrawalIn
+         * @description Money taken out of a goal by the user's word (a hard month, a purchase): no operation is booked.
+         */
+        GoalWithdrawalIn: {
+            /** Amount */
+            amount: number;
+            /** Date */
+            date: string;
+            /** Note */
+            note?: string | null;
         };
         /** GroupIdOut */
         GroupIdOut: {
@@ -9127,6 +9223,72 @@ export interface components {
              * @default 0
              */
             shortfall?: number;
+        };
+        /**
+         * ParsedRowIn
+         * @description One operation read from a statement on the person's device.
+         */
+        ParsedRowIn: {
+            /** Amountminor */
+            amountMinor: number;
+            /** Bookedon */
+            bookedOn: string;
+            /** Category */
+            category?: string | null;
+            /**
+             * Currency
+             * @default KZT
+             */
+            currency?: string;
+            /** Deal */
+            deal?: string | null;
+            /**
+             * Internal
+             * @default false
+             */
+            internal?: boolean;
+            /** Merchant */
+            merchant: string;
+            /** Ref */
+            ref?: string | null;
+        };
+        /**
+         * ParsedStatementIn
+         * @description What the browser read from the PDF instead of the file itself. The server checks every field as it checks a
+         *     typed one: the data is the person's own, but it must never break a report or write a made-up category.
+         */
+        ParsedStatementIn: {
+            /** Accountid */
+            accountId?: string | null;
+            /** Accountkind */
+            accountKind?: ("current" | "savings" | "deposit" | "cash") | null;
+            /** Accountmask */
+            accountMask?: string | null;
+            /** Accountname */
+            accountName: string;
+            /** Bank */
+            bank: string;
+            /** Closingbalanceminor */
+            closingBalanceMinor?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Notes */
+            notes?: string[];
+            /** Openingbalanceminor */
+            openingBalanceMinor?: number | null;
+            /** Periodfrom */
+            periodFrom?: string | null;
+            /** Periodto */
+            periodTo?: string | null;
+            /**
+             * Regulartopup
+             * @default false
+             */
+            regularTopup?: boolean;
+            /** Rows */
+            rows: components["schemas"]["ParsedRowIn"][];
+            /** Warnings */
+            warnings?: string[];
         };
         /** PasskeyOut */
         PasskeyOut: {
@@ -11524,6 +11686,11 @@ export interface components {
             fromAccountId: string;
             /** Goalid */
             goalId?: string | null;
+            /**
+             * Goalwithdraw
+             * @default false
+             */
+            goalWithdraw?: boolean;
             /** Note */
             note?: string | null;
             /** Requestid */
@@ -16409,6 +16576,44 @@ export interface operations {
             };
         };
     };
+    add_withdrawal_api_v1_goals__goal_id__withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalWithdrawalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_imports_api_v1_imports_get: {
         parameters: {
             query?: never;
@@ -16634,6 +16839,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatementLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_parsed_api_v1_imports_parsed_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParsedStatementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_parsed_api_v1_imports_parsed_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParsedStatementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreviewOut"];
                 };
             };
             /** @description Validation Error */

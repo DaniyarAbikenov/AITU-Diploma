@@ -69,6 +69,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /auth/session`<br>`POST /auth/cookie`<br>`POST /auth/back` | остаются в v1 | — | сессия в httpOnly-cookie (ADR-0005): CSRF-токен сессии, перенос старого Bearer-входа в cookie, возврат администратора после входа от имени | — | — |
 | `GET /auth/sessions`<br>`POST /auth/sessions/others`<br>`POST /auth/sessions/all`<br>`DELETE /auth/sessions/{session_id}` | остаются в v1 | — | список своих сессий и их завершение (профиль → «Безопасность»); второй фактор не реализован | — | — |
 | `GET /coverage` | остаётся в v1 | — | покрытие выписками по счетам: пропуски между периодами импортов, «тихие» отрезки, короткая история (2026-12-10); там же добавлены поля v1: `reviewReason`/`reviewCandidates` у операции, `skipped`/`duplicates` в отчёте импорта, `prevIncome` в `/dashboard/summary` | вместе с импортом | S |
+| `POST /imports/parsed/preview`<br>`POST /imports/parsed` | остаются в v1 | — | выписка, прочитанная в браузере (Pyodide): на сервер уходят только операции в JSON, файл не уходит. За функцией `imports_local`, по умолчанию выключена (разбор на устройстве, 28.12) | вместе с импортом | S |
 | `GET /imports` | остаётся в v1 | — | список загруженных выписок для блока «Загруженные выписки» в «Операциях» (2026-12-10, SoT-017) | вместе с импортом | S |
 | `GET /imports/{import_id}/undo` | остаётся в v1 | — | что уйдёт при отмене импорта: операции, правленные, связанные, переводы, остаток из выписки, счёт (SoT-017) | вместе с импортом | S |
 | `GET /imports/links` | остаётся в v1 | — | запомненные привязки «выписка → счёт», выбранные человеком вручную (2026-12-19) | — | — |
@@ -232,6 +233,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `PUT /obligations/{ob_id}/amounts/{month}` | `PUT /recurring-rules/{id}/amounts/{month}` | partial | в v1 сумма числом, нет версии записи | 2 | S |
 | `DELETE /obligations/{ob_id}/amounts/{month}` | `DELETE /recurring-rules/{id}/amounts/{month}` | partial | в v1 нет версии записи | 2 | S |
 | `POST /goals/{goal_id}/contributions` | `POST /goals/{id}/contributions` | partial | в v1 вложение без счёта, не allocation; нет идемпотентности | 2 | S |
+| `POST /goals/{goal_id}/withdrawals` | `POST /goals/{id}/withdrawals` | partial | в v1 снятие без счёта, запись со знаком минус; нет идемпотентности | 2 | S |
 | `DELETE /goals/{goal_id}/contributions/{contribution_id}` | `DELETE /goals/{id}/contributions/{contributionId}` | partial | в v2 это освобождение распределения | 2 | S |
 | `PUT /transactions/{tx_id}/goal` | `PUT /transactions/{id}/goal` | partial | в v2 goalId задаётся у перевода | 2 | S |
 | `POST /transfers/pair` | `POST /transfers/pair` | partial | v1 принимает сумму числом в тенге и отвечает списком из двух операций | 2 | S |

@@ -2,6 +2,14 @@ import type { PartialDict } from "../ru";
 
 const liveA = {
   home: {
+    outlook: {
+      gap: (day: string, sum: string) => `The money runs out on ${day}, about ${sum} short`,
+      gapOpen: "What can be done",
+      noGap: "The money lasts until the next paydays",
+      chance: (p: string) => `Chance of going negative within 90 days: ${p}`,
+      debt: (p: string) => `Debt payments: ${p} of income`,
+      whatIf: "What if…",
+    },
     glance: {
       week: "7 days",
       weekTo: (day: string) => `7 days until ${day}`,
@@ -161,6 +169,23 @@ const liveA = {
     deadline: "Desired date (month)",
     deleteConfirm: (name: string) => `Delete the goal «${name}»?`,
     invest: "Contribute",
+    take: "Withdraw",
+    takeTitle: (name: string) => `Withdraw from the goal: ${name}`,
+    takeHint: "The goal's saved amount decreases by this sum. You do not have to give a reason.",
+    savedNow: (a: string) => `In the goal now: ${a}`,
+    takeByTransfer: "Return to an account",
+    takeByWord: "Just remove from the goal",
+    takeByWordHint:
+      "No operation is created and balances do not change: only the amount saved in the goal decreases.",
+    takeAmount: "How much to withdraw, ₸",
+    takeSave: "Withdraw",
+    takeDone: "Withdrawn from the goal",
+    takenByWordLine: "withdrawn without a transfer",
+    cancelTake: "Undo the withdrawal",
+    cancelTakeConfirm:
+      "Undo this withdrawal? The amount returns to the goal. The transfer, if there was one, stays in operations.",
+    linkedTakeHint:
+      "The goal's money lies on an account: when you spend or transfer it from the account, the saved amount decreases by itself.",
     investTitle: (name: string) => `Contribute to the goal: ${name}`,
     investHint:
       "A contribution increases what is saved for the goal. It is not an expense: the money stays yours.",
@@ -169,7 +194,7 @@ const liveA = {
     byTransfer: "Transfer now",
     byWord: "The money is already set aside",
     byWordHint:
-      "Balances do not change. If the money lies on a current account or in cash, the limit still counts it as free.",
+      "Balances do not change. The money stays on the account, but the daily limit and the forecast treat it as set aside.",
     needAccounts:
       "A transfer needs two accounts, for example a current and a savings one. Add a second in the profile or mark that the money is already set aside.",
     amount: "How much to contribute, ₸",
@@ -179,7 +204,7 @@ const liveA = {
     note: "Comment (optional)",
     save: "Contribute",
     done: "Contributed to the goal",
-    history: (n: number) => `Contribution history (${n})`,
+    history: (n: number) => `Contributions and withdrawals (${n})`,
     byTransferLine: (from: string, to: string) => `transfer: ${from} → ${to}`,
     byWordLine: "set aside without a transfer",
     removeContribution: "Remove from the goal",
@@ -240,6 +265,10 @@ const liveA = {
     reachedLine: "The goal is reached.",
     noPace:
       "There are no contributions or planned contribution yet: enter a monthly contribution and a date will appear.",
+    promosTitle: "Store promotions on the goal's subject",
+    promoLine: (store: string, title: string, until: string) =>
+      `${store}: ${title}, until ${until}`,
+    promoOpen: "Promotion page",
   },
 };
 

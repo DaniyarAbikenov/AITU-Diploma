@@ -8,7 +8,7 @@ export const enN: PartialDict = {
     home: "Baiyz — how much you can spend today",
     navigator: "Baiyz — your financial future",
     navigatorText:
-      "An interactive demo prototype: goals, budget, forecast, financial resilience and useful habits.",
+      "How much you can spend today, whether the money lasts until payday and how to reach your goals sooner. A forecast from your own accounts and payments.",
     login: "Sign in — Baiyz",
     loginText: "Sign in to see your money, plan and forecast.",
     register: "Sign up — Baiyz",

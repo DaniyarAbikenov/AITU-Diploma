@@ -6,7 +6,18 @@ from app.core.db import get_db
 from app.core.inputs import PathId
 from app.core.security import current_user
 from app.models import User
-from app.schemas import DreamIn, DreamOut, DreamPatch, DreamStageIn, GoalContributionIn, GoalIn, GoalOut, GoalPatch, Ok
+from app.schemas import (
+    DreamIn,
+    DreamOut,
+    DreamPatch,
+    DreamStageIn,
+    GoalContributionIn,
+    GoalIn,
+    GoalOut,
+    GoalPatch,
+    GoalWithdrawalIn,
+    Ok,
+)
 from app.services import dreams as dream_svc
 from app.services import goal_edit
 
@@ -46,6 +57,12 @@ def add_contribution(request: Request, goal_id: PathId, body: GoalContributionIn
                      db: Session = Depends(get_db)):
     """Money already set aside. A move between accounts is POST /transfers with goalId."""
     return goal_edit.add_contribution(db, u, own_reader(request, u), goal_id, body)
+
+
+@router.post("/goals/{goal_id}/withdrawals", response_model=GoalOut, status_code=201)
+def add_withdrawal(request: Request, goal_id: PathId, body: GoalWithdrawalIn, u: User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    return goal_edit.add_withdrawal(db, u, own_reader(request, u), goal_id, body)
 
 
 @router.delete("/goals/{goal_id}/contributions/{contribution_id}", response_model=GoalOut)

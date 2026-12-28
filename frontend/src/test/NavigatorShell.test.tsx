@@ -40,9 +40,10 @@ beforeEach(() => {
 });
 
 describe("Baiyz shell", () => {
-  it("has the five sections in order, with the profile apart from them", async () => {
+  it("has the four sections in order, with the profile apart from them", async () => {
     await show();
-    expect(names("Разделы Baiyz")).toEqual(["Обзор", "План", "Операции", "Цели", "Мой путь"]);
+    // «Мой путь» is hidden by the switch section.quests
+    expect(names("Разделы Baiyz")).toEqual(["Обзор", "План", "Операции", "Цели"]);
     // the «+» between them has a name but no text
     expect(names("Мобильная навигация")).toEqual(["Обзор", "План", "", "Операции", "Ещё"]);
     expect(
@@ -66,8 +67,9 @@ describe("Baiyz shell", () => {
     expect(window.location.search).toContain("tab=more");
     expect(screen.getByRole("heading", { level: 1, name: "Ещё" })).toBeInTheDocument();
     const page = within(document.querySelector<HTMLElement>(".nav-more-screen")!);
-    for (const name of ["Цели", "Мой путь", "Вопросы и ответы"])
+    for (const name of ["Цели", "Вопросы и ответы"])
       expect(page.getByRole("button", { name })).toBeInTheDocument();
+    expect(page.queryByRole("button", { name: "Мой путь" })).toBeNull();
     expect(page.getByRole("link", { name: "Конфиденциальность и согласие" })).toHaveAttribute(
       "href",
       "/privacy",

@@ -15,7 +15,14 @@ import { Missing } from "@/shared/ui/common";
 import { ContributeDialog, ContributionHistory } from "@/features/goal";
 import { GoalLinkForm } from "@/features/goal";
 import { GoalForm, GoalWhyForm } from "@/features/goal";
-import { DreamsPanel } from "@/features/dream";
+import {
+  DreamActions,
+  DreamForm,
+  DreamStages,
+  dreamNote,
+  dreamTotals,
+  useDreams,
+} from "@/features/dream";
 import type { LiveGoal, LiveProps } from "@/shared/model/types";
 
 const t = ru.live.goals;
@@ -26,8 +33,14 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
   const qc = useQueryClient();
   const [formOpen, setFormOpen] = useState(false),
     [investing, setInvesting] = useState<string | null>(null),
+    [taking, setTaking] = useState<string | null>(null),
     [linking, setLinking] = useState<string | null>(null),
-    [whyOf, setWhyOf] = useState<string | null>(null);
+    [whyOf, setWhyOf] = useState<string | null>(null),
+    [dreamFormOpen, setDreamFormOpen] = useState(false);
+  /** A goal with stages (a dream) is one row; its stages are listed inside it and not a second time as goals. */
+  const { items: dreams, stageIds } = useDreams();
+  const plainGoals = goals.filter((g) => !stageIds.has(g.id));
+  const freeGoals = plainGoals.filter((g) => !g.plannedId);
   const remove = useMutation({
     mutationFn: api.deleteGoal,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["goals"] }),
@@ -105,11 +118,27 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       {g.accountBalanceAsOf ? ` · ${t.balanceAsOf(formatDate(g.accountBalanceAsOf, true))}` : ""}
     </>,
     ...(g.accountBalanceAsOf ? [] : [<Missing>{t.balanceUnknown}</Missing>]),
+    t.linkedTakeHint,
     outlookLine(g),
     g.monthly > 0
       ? t.inflowThisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
       : t.inflowThisMonth(money(g.savedThisMonth ?? 0)),
   ];
+  /** Store promotions on the goal's subject, with the last day and the store's page; nothing when there are none. */
+  const promoBlock = (g: LiveGoal): React.ReactNode =>
+    g.promos?.length ? (
+      <div className="nav-promos nv-hint">
+        <div className="nav-promos-title">{t.promosTitle}</div>
+        {g.promos.map((p) => (
+          <div key={p.id}>
+            {t.promoLine(p.store, p.title, formatDate(p.validTo, true))}{" "}
+            <a href={p.url} target="_blank" rel="noopener noreferrer">
+              {t.promoOpen}
+            </a>
+          </div>
+        ))}
+      </div>
+    ) : null;
   const item = (g: LiveGoal) => ({
     id: g.id,
     name: g.name,
@@ -121,6 +150,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       </NumberRef>
     ),
     why: g.why ? `«${g.why}»` : undefined,
+    extra: promoBlock(g),
     ...withFund(g, g.linked ? linkedItem(g) : ordinaryItem(g)),
   });
   const withFund = <T extends { lines: React.ReactNode[] }>(g: LiveGoal, x: T): T =>
@@ -162,8 +192,8 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       </>,
       outlookLine(g),
       g.monthly > 0
-        ? t.thisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
-        : t.thisMonth(money(g.savedThisMonth ?? 0)),
+        ? t.thisMonthOf(money(Math.max(0, g.savedThisMonth ?? 0)), money(g.monthly))
+        : t.thisMonth(money(Math.max(0, g.savedThisMonth ?? 0))),
       <ContributionHistory goal={g} accounts={accounts} notify={notify} />,
     ],
     actions: (
@@ -171,6 +201,11 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         <button className="nav-primary" onClick={() => setInvesting(g.id)}>
           {t.invest}
         </button>
+        {g.saved > 0 && (
+          <button className="nav-secondary" onClick={() => setTaking(g.id)}>
+            {t.take}
+          </button>
+        )}
         <button className="nav-text-button" onClick={() => setLinking(g.id)}>
           {t.link}
         </button>
@@ -179,21 +214,46 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       </div>
     ),
   });
+  const dreamItem = (d: (typeof dreams)[number]) => {
+    const sum = dreamTotals(d);
+    return {
+      id: `dream-${d.id}`,
+      name: d.name,
+      saved: sum.saved,
+      target: sum.target,
+      note: dreamNote(d),
+      why: d.why ? `«${d.why}»` : undefined,
+      lines: [
+        <DreamStages
+          key="stages"
+          dream={d}
+          canInvest={(id) => goals.some((g) => g.id === id && !g.linked)}
+          onInvest={setInvesting}
+        />,
+      ],
+      actions: <DreamActions dream={d} free={freeGoals} notify={notify} />,
+    };
+  };
   return (
     <GoalsScreen
       summary={
-        goals.length
-          ? `Целей: ${goals.length} · накоплено ${money(goals.reduce((a, g) => a + g.saved, 0))}${
+        goals.length || dreams.length
+          ? `Целей: ${plainGoals.length + dreams.length} · накоплено ${money(goals.reduce((a, g) => a + g.saved, 0))}${
               onGoalAccounts > 0 ? ` · ${ru.savings.onGoalAccounts(money(onGoalAccounts))}` : ""
             }`
           : ""
       }
       actions={
-        <button className="nav-primary" onClick={() => setFormOpen(true)}>
-          <Plus size={17} /> {t.add}
-        </button>
+        <>
+          <button className="nav-primary" onClick={() => setFormOpen(true)}>
+            <Plus size={17} /> {t.add}
+          </button>
+          <button className="nav-secondary" onClick={() => setDreamFormOpen(true)}>
+            <Plus size={17} /> {ru.dream.add}
+          </button>
+        </>
       }
-      goals={goals.map(item)}
+      goals={[...plainGoals.map(item), ...dreams.map(dreamItem)]}
       empty={
         <Missing action={t.add} onAction={() => setFormOpen(true)}>
           {t.empty}
@@ -201,7 +261,18 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       }
       below={
         <>
-          <DreamsPanel goals={goals} notify={notify} />
+          {dreamFormOpen && (
+            <Panel title={ru.dream.add}>
+              <DreamForm
+                onDone={() => {
+                  setDreamFormOpen(false);
+                  qc.invalidateQueries({ queryKey: ["dreams"] });
+                  notify(ru.dream.saved);
+                }}
+                onCancel={() => setDreamFormOpen(false)}
+              />
+            </Panel>
+          )}
           {investing && (
             <ContributeDialog
               key={investing}
@@ -209,6 +280,18 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
               accounts={accounts}
               today={today}
               onClose={() => setInvesting(null)}
+              onProfile={() => go("profile", { section: "finance", focus: "accounts" })}
+              notify={notify}
+            />
+          )}
+          {taking && (
+            <ContributeDialog
+              take
+              key={taking}
+              goal={goals.find((g) => g.id === taking)!}
+              accounts={accounts}
+              today={today}
+              onClose={() => setTaking(null)}
               onProfile={() => go("profile", { section: "finance", focus: "accounts" })}
               notify={notify}
             />

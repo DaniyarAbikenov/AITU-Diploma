@@ -6511,6 +6511,14 @@
      "projection": {
       "$ref": "#/components/schemas/GoalProjectionOut"
      },
+     "promos": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/GoalPromoOut"
+      },
+      "title": "Promos",
+      "type": "array"
+     },
      "saved": {
       "anyOf": [
        {
@@ -6779,6 +6787,55 @@
     "title": "GoalProjectionOut",
     "type": "object"
    },
+   "GoalPromoOut": {
+    "description": "A store's promotion for what the goal is about, read off the store's own page (services/promos.py).",
+    "properties": {
+     "checkedOn": {
+      "title": "Checkedon",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "pageIs": {
+      "title": "Pageis",
+      "type": "string"
+     },
+     "store": {
+      "title": "Store",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "validTo": {
+      "title": "Validto",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "store",
+     "title",
+     "text",
+     "validTo",
+     "url",
+     "pageIs",
+     "checkedOn"
+    ],
+    "title": "GoalPromoOut",
+    "type": "object"
+   },
    "GoalProposalOut": {
     "description": "Tie a goal to the deposit: link `goalId` when the user has such a goal without an account, else create `name`.",
     "properties": {
@@ -6823,6 +6880,40 @@
      "name"
     ],
     "title": "GoalProposalOut",
+    "type": "object"
+   },
+   "GoalWithdrawalIn": {
+    "description": "Money taken out of a goal by the user's word (a hard month, a purchase): no operation is booked.",
+    "properties": {
+     "amount": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 1000000000000.0,
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "maxLength": 1000,
+      "title": "Date",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "required": [
+     "amount",
+     "date"
+    ],
+    "title": "GoalWithdrawalIn",
     "type": "object"
    },
    "GroupIdOut": {
@@ -12859,6 +12950,242 @@
      "minDate"
     ],
     "title": "PaceOutcomeOut",
+    "type": "object"
+   },
+   "ParsedRowIn": {
+    "description": "One operation read from a statement on the person's device.",
+    "properties": {
+     "amountMinor": {
+      "maximum": 100000000000000.0,
+      "minimum": -100000000000000.0,
+      "title": "Amountminor",
+      "type": "integer"
+     },
+     "bookedOn": {
+      "maxLength": 1000,
+      "title": "Bookedon",
+      "type": "string"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "currency": {
+      "default": "KZT",
+      "maxLength": 1000,
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+     },
+     "deal": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deal"
+     },
+     "internal": {
+      "default": false,
+      "title": "Internal",
+      "type": "boolean"
+     },
+     "merchant": {
+      "maxLength": 300,
+      "title": "Merchant",
+      "type": "string"
+     },
+     "ref": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ref"
+     }
+    },
+    "required": [
+     "bookedOn",
+     "amountMinor",
+     "merchant"
+    ],
+    "title": "ParsedRowIn",
+    "type": "object"
+   },
+   "ParsedStatementIn": {
+    "description": "What the browser read from the PDF instead of the file itself. The server checks every field as it checks a\ntyped one: the data is the person's own, but it must never break a report or write a made-up category.",
+    "properties": {
+     "accountId": {
+      "anyOf": [
+       {
+        "maxLength": 20,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accountid"
+     },
+     "accountKind": {
+      "anyOf": [
+       {
+        "enum": [
+         "current",
+         "savings",
+         "deposit",
+         "cash"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accountkind"
+     },
+     "accountMask": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "pattern": "^\\*[0-9A-Za-z]{1,10}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accountmask"
+     },
+     "accountName": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Accountname",
+      "type": "string"
+     },
+     "bank": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Bank",
+      "type": "string"
+     },
+     "closingBalanceMinor": {
+      "anyOf": [
+       {
+        "maximum": 100000000000000.0,
+        "minimum": -100000000000000.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closingbalanceminor"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "pattern": "^[A-Z]{3}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "notes": {
+      "items": {
+       "maxLength": 1000,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Notes",
+      "type": "array"
+     },
+     "openingBalanceMinor": {
+      "anyOf": [
+       {
+        "maximum": 100000000000000.0,
+        "minimum": -100000000000000.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Openingbalanceminor"
+     },
+     "periodFrom": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Periodfrom"
+     },
+     "periodTo": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Periodto"
+     },
+     "regularTopup": {
+      "default": false,
+      "title": "Regulartopup",
+      "type": "boolean"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ParsedRowIn"
+      },
+      "maxItems": 50000,
+      "title": "Rows",
+      "type": "array"
+     },
+     "warnings": {
+      "items": {
+       "maxLength": 1000,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bank",
+     "accountName",
+     "rows"
+    ],
+    "title": "ParsedStatementIn",
     "type": "object"
    },
    "PasskeyOut": {
@@ -20078,6 +20405,11 @@
        }
       ],
       "title": "Goalid"
+     },
+     "goalWithdraw": {
+      "default": false,
+      "title": "Goalwithdraw",
+      "type": "boolean"
      },
      "note": {
       "anyOf": [
@@ -30259,6 +30591,92 @@
     ]
    }
   },
+  "/api/v1/goals/{goal_id}/withdrawals": {
+   "post": {
+    "operationId": "add_withdrawal_api_v1_goals__goal_id__withdrawals_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "goal_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Goal Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoalWithdrawalIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Withdrawal",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
   "/api/v1/imports": {
    "get": {
     "description": "The person's uploaded statements, newest first: one of them can be undone (a statement in the wrong account).",
@@ -30619,6 +31037,158 @@
      }
     },
     "summary": "Change Statement Link",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/imports/parsed": {
+   "post": {
+    "description": "Import the operations read in the browser. `accountId` is \"auto\" | \"new\" | an account id, as in the file import.",
+    "operationId": "import_parsed_api_v1_imports_parsed_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ParsedStatementIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportReportOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Parsed",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/imports/parsed/preview": {
+   "post": {
+    "description": "The same preview for a statement that was read in the browser: no file ever reaches the server.",
+    "operationId": "preview_parsed_api_v1_imports_parsed_preview_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ParsedStatementIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportPreviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Parsed",
     "tags": [
      "data"
     ]
