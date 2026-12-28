@@ -315,3 +315,22 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* the plan screen: blocks flow down the first column and then the second, so there is no gap */
+@media (min-width: 1000px) {
+  .navigator .nv-columns.nv-flow {
+    display: block;
+    column-count: 2;
+    column-gap: 32px;
+  }
+  .navigator .nv-columns.nv-flow > * {
+    break-inside: avoid;
+    margin: 0 0 32px;
+  }
+}
+@media (max-width: 999px) {
+  .navigator .nv-columns.nv-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

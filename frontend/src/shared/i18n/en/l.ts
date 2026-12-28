@@ -169,7 +169,7 @@ const liveA = {
     byTransfer: "Transfer now",
     byWord: "The money is already set aside",
     byWordHint:
-      "No operation is created and balances do not change. If the money lies on a current account or in cash, the limit still counts it as free.",
+      "Balances do not change. If the money lies on a current account or in cash, the limit still counts it as free.",
     needAccounts:
       "A transfer needs two accounts, for example a current and a savings one. Add a second in the profile or mark that the money is already set aside.",
     amount: "How much to contribute, ₸",
@@ -198,7 +198,7 @@ const liveA = {
     createForAccount: "Create a goal for this account",
     noAccount: "Do not link",
     whereHint:
-      "If the goal's money lies on a separate account, for example a deposit, the amount saved equals its balance and you will not need to contribute by hand.",
+      "If the money for a goal lies on a separate account, for example a deposit, the saved amount will equal its balance.",
     takenBy: (name: string) => `already linked to the goal «${name}»`,
     fromAccount: (name: string) => `Balance of account ${name}`,
     balanceAsOf: (date: string) => `balance as of ${date}`,
@@ -370,9 +370,7 @@ const liveB = {
       `The spread and the chances of a shortfall open after ${need} days of history, now ${have}. For now one line is shown.`,
     shortHistoryPill: "Little data",
     shortHistory: (days: number) =>
-      `Spending is known for only ${days} ${days === 1 ? "day" : "days"}. The forecast is rough: in testing with such a history it was off by 35–40%, and the band held the actual value in about half of the cases. In a month, with more operations, it will be more accurate.`,
-    quality: (err: string, before: string, cover: string) =>
-      `How the model did in testing (model data, not yours): it was off on 30-day spending by ${err} on average (the previous method — by ${before}), and the band around the line held the actual value in ${cover} of cases.`,
+      `Spending is known for only ${days} ${days === 1 ? "day" : "days"}. The forecast is rough: in a month, with more operations, it will be more accurate.`,
     resilienceTitle: "Financial resilience",
     score: "Index",
     pShortfall: "Chance that the money is not enough",

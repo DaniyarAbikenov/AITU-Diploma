@@ -21,7 +21,6 @@ import { OverviewScreen, type Indicator } from "@/widgets/overview";
 import { NumberRef } from "@/entities/explain";
 import { KztHint, Missing } from "@/shared/ui/common";
 import { LiveHero } from "@/widgets/hero";
-import { InsightsPanel } from "@/widgets/insights";
 import { liveOpRows } from "@/entities/operation";
 import { IncomeSplitPanel } from "@/widgets/money-plan";
 import { StaleReminder } from "@/features/stale-balance";
@@ -205,12 +204,7 @@ export function LiveHome(props: LiveProps) {
           )}
         </>
       }
-      aside={
-        <>
-          {!fixed && <InsightsPanel go={go} compact />}
-          {snap.usable.length > 0 && <SpendCheck />}
-        </>
-      }
+      aside={snap.usable.length > 0 ? <SpendCheck /> : undefined}
       attention={features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}
       goals={
         features.open("goals")

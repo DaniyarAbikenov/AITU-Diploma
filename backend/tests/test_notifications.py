@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionLocal
 from app.models import ImportBatch, User
+from app.services import notifications
 from tests.conftest import API
 
 
@@ -167,3 +168,17 @@ def test_gap_ahead_from_the_radar_replaces_the_same_smart_card(client, no_estima
     assert len(gaps) == 1 and gaps[0]["date"] == "2026-10-25" and gaps[0]["level"] == "danger"
     assert gaps[0]["facts"]["message"].startswith("25 октября не хватит около 115")
     assert not any(i["kind"] == "insight" and i["facts"]["key"].startswith("K023:") for i in items)
+
+
+def test_tips_are_marked_and_the_older_hints_reach_the_centre(client):
+    h = _user(client, synthetic=True)
+    items = [i for i in _get(client, h)["items"] if i["kind"] == "insight"]
+    tips = [i for i in items if i["facts"]["tip"]]
+    assert len([i for i in tips if not i["facts"].get("legacy")]) <= notifications.MAX_TIPS
+    for i in items:
+        assert isinstance(i["facts"]["tip"], bool)
+        if i["facts"].get("legacy"):
+            assert i["facts"]["tip"] and i["id"].startswith("insight:legacy:")
+            # hiding one takes it away for good
+            assert client.post(f"{API}/insights/{i['facts']['key']}/dismiss", headers=h).status_code == 200
+            assert i["id"] not in {j["id"] for j in _get(client, h)["items"]}

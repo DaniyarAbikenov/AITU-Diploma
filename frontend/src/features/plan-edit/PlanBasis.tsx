@@ -99,7 +99,6 @@ export function PlanBasisPanel({
             <strong>{money(e.auto)}</strong>
           </div>
         )}
-        <p className="nav-small">{t.howTo}</p>
       </Field>
       <Field
         name={t.income}

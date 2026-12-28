@@ -126,15 +126,6 @@ function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today"
             {!!d.uncoveredMonthly && (
               <p className="nav-small">{t.uncovered(money(d.uncoveredMonthly))}</p>
             )}
-            {d.quality && !d.shortHistory && d.quality.intervalCoverage["30"] != null && (
-              <p className="nav-small">
-                {t.quality(
-                  formatPercent(d.quality.wape30),
-                  formatPercent(d.quality.baselineWape30),
-                  formatPercent(d.quality.intervalCoverage["30"]),
-                )}
-              </p>
-            )}
             {d.macro && (
               <p className="nav-small">
                 <NumberRef id="forecast_macro">{ru.forecastMacro.inForecast}</NumberRef>
