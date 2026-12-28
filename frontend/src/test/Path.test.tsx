@@ -66,18 +66,15 @@ describe("My path", () => {
     await show("quests");
     expect(stations()).toEqual(["План:current", "Подписки:done", "Резерв:ahead", "Урок:done"]);
   });
-  it("answers a finished task with the companion and fills its station", async () => {
+  it("fills the station of a finished task without any pop-up reaction", async () => {
     await show("quests");
     fireEvent.click(screen.getAllByRole("button", { name: "Отметить выполнение" })[0]);
-    const reaction = await screen.findByText("Задание выполнено");
-    expect(reaction.closest(".nv-reaction")!.querySelector(".nv-companion")).not.toBeNull();
-    expect(reaction.closest(".nv-reaction")!.className).toContain("animate");
-    expect(screen.queryByText("Изменения сохранены")).toBeNull();
-    expect(stations()[0]).toBe("План:done");
-    fireEvent.click(screen.getByRole("button", { name: "Закрыть" }));
+    expect(await screen.findByText("Изменения сохранены")).toBeInTheDocument();
+    expect(document.querySelector(".nv-reaction")).toBeNull();
     expect(screen.queryByText("Задание выполнено")).toBeNull();
+    expect(stations()[0]).toBe("План:done");
   });
-  it("asks to close the reaction to a reached goal", async () => {
+  it("shows no celebration dialog for a reached goal, the row keeps the mark", async () => {
     store({
       ...initialNavigator(),
       goals: [
@@ -94,10 +91,9 @@ describe("My path", () => {
     await show("goals");
     fireEvent.click(screen.getByRole("button", { name: "Пополнить" }));
     fireEvent.click(screen.getByRole("button", { name: "Подтвердить демоперевод" }));
-    const dialog = await screen.findByRole("dialog", { name: "Цель достигнута" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Продолжить" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByText("Цель достигнута")).toBeInTheDocument(); // the goal row keeps the mark
+    expect(await screen.findByText("Цель достигнута")).toBeInTheDocument(); // the goal row keeps the mark
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector(".nv-reaction")).toBeNull();
   });
   it("stores the animation choice apart from the saved demo", async () => {
     store(initialNavigator());
@@ -108,9 +104,6 @@ describe("My path", () => {
     fireEvent.click(box);
     expect(values.get("navigator-effects-v1")).toBe("off");
     expect(values.get(KEY)).toBe(saved);
-    fireEvent.click(screen.getAllByRole("button", { name: "Отметить выполнение" })[0]);
-    const reaction = await screen.findByText("Задание выполнено");
-    expect(reaction.closest(".nv-reaction")!.className).toContain("still");
     expect(screen.queryByText(/Звук|Шуточные/)).toBeNull();
   });
   it("meets a shortage with a still, kind face and no celebration", async () => {
@@ -140,12 +133,12 @@ describe("My path", () => {
     expect(screen.getByText("0 из 50 XP до следующего уровня")).toBeInTheDocument();
     expect(companion()).not.toBeNull();
   });
-  it("passes a station once the data allows it and says so", async () => {
+  it("passes a station once the data allows it without a pop-up", async () => {
     mock.pathReset();
     accounts.forEach((a) => Object.assign(a, { confirmed: true }));
     await show("quests", "live");
-    await screen.findByText(/Станция пройдена|Станций пройдено/);
     await waitFor(() => expect(stations()[0]).toBe("Счета:done"));
+    expect(screen.queryByText(/Станция пройдена|Станций пройдено/)).toBeNull();
     expect(screen.getByText("15 XP")).toBeInTheDocument();
   });
   it("hides the companion on the server and keeps the path", async () => {
