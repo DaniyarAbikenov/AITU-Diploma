@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { db } from "@/shared/api/mock";
-import { dialog, open, openPayments, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { clickAdd, dialog, open, openPayments, resetLiveCrudBeforeEach } from "@/test/live-crud";
 import { choose, optionTexts } from "@/test/choose";
 vi.mock("@/shared/ui/charts", () => ({
   Chart: () => <div>График</div>,
@@ -83,7 +83,7 @@ describe("register of categories", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     const d = within(dialog());
     const select = d.getByLabelText("Категория");
     expect(optionTexts(select)).not.toContain("Кот");

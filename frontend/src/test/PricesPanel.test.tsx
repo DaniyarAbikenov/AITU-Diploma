@@ -47,7 +47,7 @@ it("shows official, people's and own prices; a figure from too few people is a w
     </QueryClientProvider>,
   );
   expect(await screen.findByText(/\(4 чел\.\)/)).toBeTruthy();
-  expect(screen.getByText(/пока 2 из 3 чел\./)).toBeTruthy();
+  expect(screen.getByText(/недостаточно данных/)).toBeTruthy();
   expect(screen.getByText(/Магазин не нужен/)).toBeTruthy();
   expect(screen.queryByText(/магазин:/i)).toBeNull();
 });

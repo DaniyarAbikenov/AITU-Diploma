@@ -69,6 +69,7 @@ export const enG: PartialDict = {
       `Exchange-rate revaluation since the balance date: ${v}. This is neither income nor expense.`,
     amountInAccount: "Amount (in the account currency)",
     rateLine: (c: string, r: string, d: string) => `1 ${c} = ${r} ₸ · on ${d}`,
+    calculatorLabel: "Currency calculator",
     widgetLabel: "Exchange rates",
     widgetMore: "Calculator",
     widgetPick: "Exchange rates",

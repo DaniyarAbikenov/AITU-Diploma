@@ -105,12 +105,12 @@ export function Chart({
 export function baseAxis(p: Record<string, string>) {
   return {
     grid: { left: 8, right: 12, top: 16, bottom: 8, containLabel: true },
-    textStyle: { fontFamily: "Onest", color: p["muted-foreground"] },
+    textStyle: { fontFamily: "Golos Text", color: p["muted-foreground"] },
     tooltip: {
       trigger: "axis" as const,
       backgroundColor: p.card,
       borderColor: p.border,
-      textStyle: { color: p.foreground, fontFamily: "Onest" },
+      textStyle: { color: p.foreground, fontFamily: "Golos Text" },
     },
   };
 }

@@ -48,10 +48,12 @@ describe("Navigator shell", () => {
     expect(
       nav("Мобильная навигация").getByRole("button", { name: "Добавить" }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     expect(screen.getByRole("button", { name: "Профиль" })).toBeInTheDocument();
   });
   it("opens the FAQ from the side menu and keeps the explanations there", async () => {
     await show();
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     fireEvent.click(screen.getByRole("button", { name: "Вопросы и ответы" }));
     expect(window.location.search).toContain("tab=faq");
     expect(await screen.findByText("Что значит «Можно тратить не больше»?")).toBeInTheDocument();
@@ -170,8 +172,11 @@ describe("Navigator shell", () => {
   it("keeps the mode switch and the mode label outside the sidebar", async () => {
     await show();
     const label = screen.getByTestId("nav-mode-label");
-    expect(label).toHaveTextContent("ДЕМО-РЕЖИМ");
+    expect(label).toHaveTextContent("Демо");
     expect(label.closest("aside")).toBeNull();
-    expect(screen.getByRole("group", { name: "Режим навигатора" }).closest("aside")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+    expect(
+      (await screen.findByRole("group", { name: "Режим навигатора" })).closest("aside"),
+    ).toBeNull();
   });
 });

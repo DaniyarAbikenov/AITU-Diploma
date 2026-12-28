@@ -25,7 +25,7 @@ function Reset() {
     mutationFn: (password: string) => api.resetPassword(token, password),
   });
   return (
-    <PublicFrame>
+    <PublicFrame account>
       <div className="nav-panel nav-public-card">
         <h1>{t.resetTitle}</h1>
         {!token ? (

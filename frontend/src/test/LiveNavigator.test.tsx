@@ -44,14 +44,15 @@ describe("Navigator modes (FR-01)", () => {
   it("starts in demo without a session and shows the mode label", async () => {
     show();
     await screen.findByRole("heading", { name: "Можно тратить" });
-    expect(label()).toHaveTextContent("ДЕМО-РЕЖИМ");
+    expect(label()).toHaveTextContent("Демо");
   });
   it("working mode asks to sign in instead of showing demo data", async () => {
     show();
     await screen.findByRole("heading", { name: "Можно тратить" });
-    fireEvent.click(screen.getByRole("button", { name: "Мои данные" }));
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Мои данные" }));
     expect(await screen.findByText("Войдите, чтобы увидеть свои данные")).toBeInTheDocument();
-    expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
+    expect(screen.queryByTestId("nav-mode-label")).toBeNull(); // real data: no extra mark
     expect(screen.queryByText(/Алия/i)).toBeNull();
   });
   it("signed-in user opens in working mode with no demo names, goals or fake numbers", async () => {
@@ -60,7 +61,7 @@ describe("Navigator modes (FR-01)", () => {
     expect(
       await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" }),
     ).toBeInTheDocument();
-    expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
+    expect(screen.queryByTestId("nav-mode-label")).toBeNull();
     // mock accounts are not confirmed yet: no Safe-to-Spend, a reason and a way to fix it instead
     expect(
       screen.getAllByText(/Нет текущих счетов или свободных депозитов с известным остатком/).length,
@@ -72,8 +73,10 @@ describe("Navigator modes (FR-01)", () => {
     expect(screen.queryByText("Своя квартира")).toBeNull();
     // each screen keeps the label
     for (const name of ["Операции", "План", "Мой путь", "Профиль"]) {
+      if (name === "Профиль")
+        fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
       fireEvent.click(screen.getAllByRole("button", { name: new RegExp(name) })[0]);
-      expect(label()).toHaveTextContent("МОИ ДАННЫЕ");
+      expect(screen.queryByTestId("nav-mode-label")).toBeNull();
     }
   });
   it("confirming an account with a known balance turns on Safe-to-Spend", async () => {
@@ -89,7 +92,8 @@ describe("Navigator modes (FR-01)", () => {
     );
     show();
     await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
-    fireEvent.click(screen.getAllByRole("button", { name: /Профиль/ })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+    fireEvent.click(screen.getByRole("button", { name: /Профиль/ }));
     fireEvent.click(await screen.findByRole("tab", { name: "Финансы" }));
     const kind = await screen.findByLabelText("Тип счёта: Kaspi Gold");
     choose(kind, "current");

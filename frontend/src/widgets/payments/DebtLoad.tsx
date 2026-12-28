@@ -12,6 +12,8 @@ import { Missing } from "@/shared/ui/common";
 import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 import { Loading } from "@/shared/ui/kit";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import type { DtiPoint as DtiMonth } from "@/shared/api/types";
 
 const t = ru.debts;
 
@@ -57,10 +59,59 @@ function DtiPayments({
   );
 }
 
+/** One month of the series: the figure, what it was made of and the payments behind it. */
+function DtiMonthDialog({ month, onClose }: { month: DtiMonth | null; onClose: () => void }) {
+  const list = useQuery({ ...q.dtiPayments(month?.month ?? ""), enabled: !!month });
+  return (
+    <Dialog open={!!month} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        {month && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t.dtiMonthOf(formatMonth(month.month))}</DialogTitle>
+            </DialogHeader>
+            <p className="nav-large">
+              {month.dti != null ? formatPercent(month.dti) : t.dtiNoValue}{" "}
+              {month.level && (
+                <span className={`nav-pill ${pill(month.level)}`}>{t.dtiStatus[month.level]}</span>
+              )}
+            </p>
+            <dl className="nav-facts">
+              <div>
+                <dt>{t.dtiIncomeUsed}</dt>
+                <dd>{money(month.income ?? 0)}</dd>
+              </div>
+              <div>
+                <dt>{t.dtiDebtTotal}</dt>
+                <dd>{money(month.debt ?? 0)}</dd>
+              </div>
+            </dl>
+            <h3>{t.dtiPaymentsList}</h3>
+            {list.data?.length ? (
+              list.data.map((x) => (
+                <div className="nav-live-row" key={x.id}>
+                  <div>
+                    {formatDay(x.date)} · {x.merchant}
+                  </div>
+                  <strong>{money(x.amount)}</strong>
+                </div>
+              ))
+            ) : (
+              <p className="nav-small">{list.isPending ? "…" : t.dtiNoPayments}</p>
+            )}
+            <p className="nav-small">{t.dtiBasis}</p>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** Debt-to-income of the last measured month (services/dti), in «Платежи и доходы» next to the loans. */
 export function DebtLoad({ notify }: { notify: (m: string) => void }) {
   const dti = useQuery(q.dti);
   const last = dti.data?.at(-1);
+  const [picked, setPicked] = useState<DtiMonth | null>(null);
   return (
     <Panel title={t.dtiTitle}>
       {dti.isPending ? (
@@ -101,15 +152,17 @@ export function DebtLoad({ notify }: { notify: (m: string) => void }) {
           {last.status === "check" && <p className="nav-warning">{t.dtiCheckHint}</p>}
           <DtiPayments month={last.month} count={last.payments ?? 0} notify={notify} />
           <Chart
-            height={140}
+            height={170}
+            onIndex={(i) => dti.data![i] && setPicked(dti.data![i])}
             label={`${t.dtiTitle}: ${dti.data!.map((d) => (d.dti == null ? "—" : formatPercent(d.dti))).join(", ")}`}
             option={(p) => ({
-              grid: { left: 0, right: 0, top: 10, bottom: 18 },
+              grid: { left: 0, right: 0, top: 28, bottom: 4 },
               xAxis: {
                 type: "category",
                 data: dti.data!.map((d) => formatMonth(d.month).slice(0, 3)),
                 axisLine: { show: false },
                 axisTick: { show: false },
+                axisLabel: { show: false },
               },
               yAxis: { type: "value", show: false },
               series: [
@@ -118,7 +171,15 @@ export function DebtLoad({ notify }: { notify: (m: string) => void }) {
                   data: dti.data!.map((d) => d.dti),
                   connectNulls: false,
                   symbol: "circle",
-                  symbolSize: 5,
+                  symbolSize: 8,
+                  label: {
+                    show: true,
+                    position: "top",
+                    color: p["muted-foreground"],
+                    fontSize: 12,
+                    formatter: (x: { value: number | null }) =>
+                      x.value == null ? "" : formatPercent(x.value),
+                  },
                   lineStyle: { color: p.primary, width: 2 },
                   itemStyle: { color: p.primary },
                   markLine: {
@@ -134,6 +195,15 @@ export function DebtLoad({ notify }: { notify: (m: string) => void }) {
               ],
             })}
           />
+          <div className="nv-dti-months" role="group" aria-label={t.dtiMonthPick}>
+            {dti.data!.map((d) => (
+              <button key={d.month} type="button" onClick={() => setPicked(d)}>
+                <span>{formatMonth(d.month).slice(0, 3)}</span>
+                <small>{d.dti == null ? "—" : formatPercent(d.dti)}</small>
+              </button>
+            ))}
+          </div>
+          <DtiMonthDialog month={picked} onClose={() => setPicked(null)} />
         </>
       )}
     </Panel>

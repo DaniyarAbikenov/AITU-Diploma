@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthlyDate } from "@/shared/lib/safe-to-spend";
 import type { DatesView } from "@/shared/model/model";
-import { DayButton } from "@/entities/day";
+import { DayButton, useOpenDay } from "@/entities/day";
 import { EventList, type DatedEvent } from "@/entities/plan";
 
 export type CalendarCell = {
@@ -91,6 +91,7 @@ export function MonthGrid({
   empty: ReactNode;
   notes?: ReactNode;
 }) {
+  const openDay = useOpenDay();
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const blank = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
   return (
@@ -107,8 +108,10 @@ export function MonthGrid({
             const day = i + 1,
               list = cells[day] ?? [];
             return (
+              // the whole cell opens the day; the button inside stays the keyboard target
               <div
                 key={day}
+                onClick={() => openDay?.(monthlyDate(year, month, day))}
                 className={[
                   list.length && "has-event",
                   list.length && list.every((e) => e.dim) && "done-day",
@@ -118,7 +121,16 @@ export function MonthGrid({
                   .filter(Boolean)
                   .join(" ")}
               >
-                <DayButton date={monthlyDate(year, month, day)}>{day}</DayButton>
+                <DayButton
+                  date={monthlyDate(year, month, day)}
+                  label={
+                    list.length
+                      ? list.map((e) => [e.name, e.amount].filter(Boolean).join(" ")).join(", ")
+                      : undefined
+                  }
+                >
+                  {day}
+                </DayButton>
                 {list.slice(0, 2).map((e) => (
                   <span key={e.key} className={`nv-cell-event${e.dim ? " dim" : ""}`}>
                     <small>{e.name}</small>

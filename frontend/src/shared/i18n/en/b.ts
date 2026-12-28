@@ -108,7 +108,7 @@ export const enB: PartialDict = {
     mine: "My price",
     remove: "Remove",
     count: (n: number) => `(${n} people)`,
-    few: (n: number, min: number) => `so far ${n} of ${min} people`,
+    few: (_n: number, _min: number) => "not enough data",
     byStat: (p: string) => `by statistics ${p}`,
     noOfficial: (city: string) =>
       `There are no official prices for «${city}» yet: only prices from people will be here.`,
@@ -119,9 +119,9 @@ export const enB: PartialDict = {
     empty:
       "A dream joins several goals into stages: for example, a cushion, small debts, the main debt.",
     name: "What is the dream about",
-    namePlaceholder: "For example: pay off the family's debt",
-    why: "Why it matters to you (optional)",
-    whyPlaceholder: "For example: so that mom stops fearing the calls",
+    namePlaceholder: "For example: a trip, a safety cushion, paying off a loan",
+    why: "What it gives you (optional)",
+    whyPlaceholder: "For example: peace of mind, more freedom in the budget",
     whyHint:
       "Visible only to you. It does not go into the bank report, to observers or into hints.",
     saved: "Dream saved",

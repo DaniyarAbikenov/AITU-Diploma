@@ -114,23 +114,13 @@ export function LiveDates(props: LiveProps) {
       }
       below={
         <>
-          <section className="nv-block nv-dates-actions">
-            <p>
+          {(nothing || waiting > 0) && (
+            <p className="nv-hint nv-dates-note">
               {nothing
                 ? "Здесь пока пусто: добавьте доходы и платежи."
-                : waiting
-                  ? `Ждут вашего подтверждения: ${waiting}.`
-                  : "Суммы и дни берутся из списка платежей и доходов."}
+                : `Ждут вашего подтверждения: ${waiting}.`}
             </p>
-            <div className="nav-actions">
-              <button className="nav-secondary" onClick={() => go("payments")}>
-                Платежи и доходы
-              </button>
-              <button className="nav-secondary" onClick={() => go("forecast")}>
-                Открыть прогноз
-              </button>
-            </div>
-          </section>
+          )}
           {snap.unlocks.length > 0 && (
             <Panel title={ru.dep.unlockTitle}>
               {snap.unlocks.map((u) => (

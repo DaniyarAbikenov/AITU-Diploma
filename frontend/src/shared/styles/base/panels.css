@@ -1,6 +1,6 @@
 .navigator {
   font-family:
-    "Onest",
+    var(--nv-font-body),
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",

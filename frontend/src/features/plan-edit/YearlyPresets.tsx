@@ -4,20 +4,15 @@ import type { PlannedPayment } from "@/shared/api/types";
 import { DateInput } from "@/shared/ui/date-input";
 import { MoneyInput } from "@/shared/ui/money-input";
 import { ru } from "@/shared/i18n/ru";
-import {
-  plannedFromPresets,
-  presentPresets,
-  YEARLY_PRESETS,
-  type PresetValue,
-} from "@/shared/lib/sinking-presets";
+import { presentPresets, YEARLY_PRESETS } from "@/shared/lib/sinking-presets";
 import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
 
 const t = ru.sinking;
 
 /**
- * Common yearly payments with checkboxes: each checked one with an amount and a date becomes a yearly mandatory
- * expense, and the server opens a sinking fund («копилка») for it.
+ * A yearly payment: the name is free text, the usual ones are only suggestions (chips). Each one becomes a yearly
+ * mandatory expense, and the server opens a sinking fund («копилка») for it. Several can be added in a row.
  */
 export function YearlyPresets({
   planned,
@@ -27,81 +22,86 @@ export function YearlyPresets({
   notify: (m: string) => void;
 }) {
   const have = presentPresets(planned);
-  const [checked, setChecked] = useState<string[]>([]);
-  const [missing, setMissing] = useState<string[]>([]);
+  const [name, setName] = useState("");
+  const [round, setRound] = useState(0); // a new key empties the amount and the date after an add
+  const [missing, setMissing] = useState(false);
   const add = useWrite(
-    async (items: ReturnType<typeof plannedFromPresets>["items"]) => {
-      for (const x of items) await api.addPlanned(x);
-      return items.length;
-    },
-    (n) => {
-      setChecked([]);
-      notify(t.added(n));
+    (x: Parameters<typeof api.addPlanned>[0]) => api.addPlanned(x),
+    () => {
+      setName("");
+      setRound((n) => n + 1);
+      notify(t.added(1));
     },
   );
-  const toggle = (id: string, on: boolean) =>
-    setChecked((xs) => (on ? [...xs, id] : xs.filter((x) => x !== id)));
   return (
     <details className="nav-presets">
       <summary>{t.presetsTitle}</summary>
       <p className="nav-small">{t.presetsHint}</p>
       <form
         className="nav-form"
+        key={round}
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          const values: Record<string, PresetValue> = {};
-          for (const id of checked) {
-            const a = f.get(`amount-${id}`);
-            values[id] = {
-              amount: a === null || a === "" ? null : Number(a),
-              dueOn: (f.get(`due-${id}`) as string | null) || null,
-            };
+          const amount = Number(f.get("amount"));
+          const dueOn = (f.get("due") as string | null) || null;
+          const label = name.trim();
+          if (!label || !(amount > 0) || !dueOn) {
+            setMissing(true);
+            return;
           }
-          const r = plannedFromPresets(checked, values);
-          setMissing(r.missing);
-          if (r.missing.length === 0 && r.items.length) add.mutate(r.items);
+          setMissing(false);
+          const preset = YEARLY_PRESETS.find(
+            (x) => x.name.toLocaleLowerCase("ru") === label.toLocaleLowerCase("ru"),
+          );
+          add.mutate({
+            name: label,
+            direction: "expense",
+            amount,
+            dueOn,
+            repeat: "yearly",
+            mandatory: true,
+            movable: false,
+            category: preset?.category ?? null,
+          });
         }}
       >
-        {YEARLY_PRESETS.map((x) => {
-          const on = checked.includes(x.id);
-          return (
-            <div key={x.id} className="nav-preset">
-              <label className="nav-checkbox">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={have.has(x.id)}
-                  onChange={(e) => toggle(x.id, e.target.checked)}
-                />
-                {x.name}
-                {have.has(x.id) && <span className="nav-small"> · {t.already}</span>}
-              </label>
-              {on && (
-                <div className="nav-preset-fields">
-                  <label className="nav-field">
-                    {t.amount}
-                    <MoneyInput
-                      name={`amount-${x.id}`}
-                      min={1}
-                      step={1}
-                      inputMode="numeric"
-                      required
-                    />
-                  </label>
-                  <label className="nav-field">
-                    {t.due}
-                    <DateInput name={`due-${x.id}`} required />
-                  </label>
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {missing.length > 0 && <p className="nav-small nav-danger">{t.fill(missing.join(", "))}</p>}
+        <label className="nav-field">
+          {t.name}
+          <input
+            value={name}
+            maxLength={100}
+            placeholder={t.namePlaceholder}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <div className="nav-chips" role="group" aria-label={t.suggestions}>
+          {YEARLY_PRESETS.filter((x) => !have.has(x.id)).map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              className="nav-chip"
+              aria-pressed={name.trim().toLocaleLowerCase("ru") === x.name.toLocaleLowerCase("ru")}
+              onClick={() => setName(x.name)}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+        <div className="nav-preset-fields">
+          <label className="nav-field">
+            {t.amount}
+            <MoneyInput name="amount" min={1} step={1} inputMode="numeric" />
+          </label>
+          <label className="nav-field">
+            {t.due}
+            <DateInput name="due" />
+          </label>
+        </div>
+        {missing && <p className="nav-small nav-danger">{t.fillOne}</p>}
         <FormError error={add.error} />
-        <button type="submit" className="nav-primary" disabled={!checked.length || add.isPending}>
-          {t.addChecked}
+        <button type="submit" className="nav-primary" disabled={add.isPending}>
+          {t.addOne}
         </button>
       </form>
     </details>

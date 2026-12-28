@@ -12,10 +12,16 @@ function rules(selector: string) {
 }
 
 describe("sections have no frame", () => {
-  it.each([".nav-panel", ".navigator .nv-block"])("%s draws no border or background", (sel) => {
+  // design v2: a section is a white card (tone, not an outline), so a background is allowed, a border or shadow is not
+  it.each([".nav-panel", ".navigator .nv-block"])("%s draws no border or shadow", (sel) => {
     const found = rules(sel);
     expect(found.length).toBeGreaterThan(0);
-    for (const body of found) expect(body).not.toMatch(/(^|[;\s])(border|background)[a-z-]*\s*:/);
+    for (const body of found) {
+      expect(body).not.toMatch(/(^|[;\s])box-shadow\s*:/);
+      expect(body).not.toMatch(
+        /(^|[;\s])border(-top|-right|-bottom|-left|-width|-style|-color)?\s*:\s*[^0n\s]/,
+      );
+    }
   });
 });
 

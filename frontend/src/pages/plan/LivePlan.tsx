@@ -149,13 +149,16 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
           value: known(essential?.value),
           note: sourceNote(essential?.source, "нет платежей и нужд"),
         },
-        {
-          // the same figure as the overview: the whole day, needs included
-          label: "Лимит трат в день",
-          value: known(p?.limitDaily, "не посчитано"),
-          note: p ? `до ${formatDay(p.until)}` : "нужен подтверждённый счёт с остатком",
-          strong: true,
-        },
+        ...(p
+          ? [
+              {
+                label: "Лимит трат в день",
+                value: money(p.limitDaily),
+                note: `до ${formatDate(p.until)}`,
+                strong: true,
+              },
+            ]
+          : []),
       ]}
       rows={rows}
       tableNote={

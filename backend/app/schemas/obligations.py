@@ -362,3 +362,20 @@ class DtiPaymentOut(BaseModel):
     date: str
     merchant: str
     amount: int | float
+
+
+class ObligationCandidateOut(BaseModel):
+    """An expense that repeats weekly or monthly and is not among the payments yet."""
+    merchant: str
+    currency: Currency
+    cadence: Literal["weekly", "monthly"]
+    amount: int | float  # one operation
+    monthlyAmount: int | float  # a week costs 52/12 of a month's worth
+    dayOfMonth: int
+    lastOn: str
+    periods: int  # periods in a row, 2 or more
+
+
+class ObligationCandidateDismissIn(InModel):
+    merchant: str = Field(min_length=1, max_length=200)
+    currency: Currency = "KZT"

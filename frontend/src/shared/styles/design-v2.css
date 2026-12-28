@@ -1,0 +1,699 @@
+/* Design v2 ("calm"): the layer that gives the app the look of the agreed mockups.
+   Presentation only: no selector here changes behaviour. It is imported last, so it wins over the older files.
+   Rules: page #f0f2f1, white cards without outlines, dark rail, coral is the one call to action, brand green is a fill
+   (progress) and the focus ring, crimson means a shortage. Chips and secondary buttons are tinted, not outlined. */
+
+body,
+.navigator {
+  background: var(--nv-ground);
+}
+.navigator h1,
+.navigator h2,
+.navigator h3,
+.navigator .nv-hero-amount strong,
+.navigator .nv-big {
+  font-family: var(--nv-font-head);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.navigator p {
+  text-wrap: pretty;
+}
+
+/* ---- shell */
+.navigator .nav-rail {
+  background: var(--nv-rail);
+}
+.navigator .nav-brand-mark {
+  background: var(--nv-rail-ink);
+  color: var(--nv-rail);
+}
+.navigator .nav-brand-text {
+  font-family: var(--nv-font-head);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.navigator .nav-rail button {
+  color: var(--nv-rail-muted);
+}
+.navigator .nav-rail button.active {
+  background: var(--nv-rail-active);
+  color: #fff;
+}
+.navigator .nav-rail nav button.active i {
+  background: #fff;
+}
+.navigator .nav-modebar {
+  padding-top: 12px;
+  /* content aligned to the same container as the page below */
+  padding-inline: max(var(--nv-gutter), calc((100% - var(--nv-container)) / 2 + var(--nv-gutter)));
+}
+.navigator .nav-mode-badge {
+  background: var(--nv-tint);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.navigator .nav-page-heading h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 400;
+}
+.navigator .nav-subnav {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+.navigator .nav-subnav button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--nv-tint);
+  font-weight: 500;
+}
+.navigator .nav-subnav button.active {
+  background: var(--nv-ink);
+  color: #fff;
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .navigator .nav-subnav button:not(.active):hover {
+    background: #dfe3e1;
+  }
+}
+
+/* ---- buttons: one coral action, the rest tinted */
+.navigator .nav-primary {
+  border: 0;
+  border-radius: 999px;
+  background: var(--nv-cta);
+  color: var(--nv-on-cta);
+  min-height: 48px;
+  padding: 0 24px !important;
+}
+.navigator .nav-primary:hover {
+  background: var(--nv-cta-hover);
+}
+.navigator .nav-secondary {
+  border: 0;
+  border-radius: 999px;
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+  min-height: 48px;
+  padding: 0 20px !important;
+}
+@media (hover: hover) {
+  .navigator .nav-secondary:hover {
+    background: #dce0de;
+  }
+}
+.navigator .nav-primary:active,
+.navigator .nav-secondary:active {
+  transform: scale(0.96);
+}
+.navigator .nav-text-button {
+  color: var(--nv-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  min-height: 44px;
+}
+.navigator .nav-positive,
+.navigator .nav-icon.positive {
+  color: var(--nv-ink) !important;
+}
+
+/* ---- sections become cards */
+.navigator .nav-panel,
+.navigator .nv-block {
+  padding: 22px 24px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--nv-surface);
+}
+.navigator .nav-panel-heading h2,
+.navigator .nv-block-head h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.navigator .nav-tag {
+  border-radius: 999px;
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+}
+.navigator .nav-progress,
+.navigator .nv-inflation-rows i {
+  background: var(--nv-tint);
+}
+
+/* ---- the limit card: the day number, what it is made of, what is ahead (rebuilt to the mockup's structure) */
+.navigator .nv-home-hero {
+  container-type: inline-size;
+}
+.navigator .nv-hero.nv-limit {
+  display: flex;
+  flex-direction: column;
+  container-type: normal;
+  margin-bottom: 0;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--nv-surface);
+  color: var(--nv-ink);
+}
+.navigator .nv-limit > * {
+  margin-block: 0;
+}
+.navigator .nv-limit .nv-hero-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.navigator .nv-limit .nv-hero-head h2 {
+  margin: 0;
+  color: var(--nv-muted);
+  font-family: var(--nv-font-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.navigator .nv-limit .nv-hero-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 6px;
+  line-height: 1;
+}
+.navigator .nv-limit .nv-hero-amount strong {
+  font-family: var(--nv-font-head);
+  font-size: clamp(3.6rem, 12cqi, 5.6rem);
+  font-weight: 300;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-limit .nv-hero-amount span {
+  color: var(--nv-muted);
+  font-size: 1.0625rem;
+}
+.navigator .nv-limit .nv-hero-period {
+  margin-top: 10px;
+  color: var(--nv-muted);
+  font-size: 1rem;
+}
+.navigator .nv-limit .nv-split {
+  display: flex;
+  height: 10px;
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--nv-tint);
+}
+.navigator .nv-limit .nv-split i {
+  display: block;
+  height: 100%;
+}
+.navigator .nv-limit .nv-split .need {
+  background: var(--nv-ink);
+}
+.navigator .nv-limit .nv-split .free {
+  background: var(--nv-progress);
+}
+.navigator .nv-limit .nv-tiles {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+}
+.navigator .nv-limit .nv-tiles .nv-tile {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: rgb(20 22 26 / 35%);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.navigator .nv-limit .nv-tiles .nv-tile strong {
+  color: var(--nv-muted);
+  font-weight: 400;
+}
+.navigator .nv-limit .nv-hero-alert,
+.navigator .nv-limit .nv-hero-status {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--nv-ground);
+  color: var(--nv-ink);
+}
+.navigator .nv-limit .nv-hero-alert {
+  background: #fbeceb;
+  color: var(--nv-risk);
+}
+.navigator .nv-limit .nv-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--nv-track);
+  color: var(--nv-muted);
+  font-size: 0.9375rem;
+}
+.navigator .nv-limit .nv-formula > :is(button, .nv-chip) {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(20 22 26 / 35%);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.navigator .nv-limit .nv-hero-period .nv-chip,
+.navigator .nv-limit .nv-hero-period button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(20 22 26 / 35%);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.navigator .nv-limit .nv-stops-title {
+  margin: 22px 0 10px;
+  font-family: var(--nv-font-head);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.navigator .nv-limit .nv-stops {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigator .nv-limit .nv-stops li {
+  display: grid;
+  grid-template-columns: 68px 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 0 10px;
+  min-height: 60px;
+  padding: 0;
+}
+.navigator .nv-limit .nv-stops li::before,
+.navigator .nv-limit .nv-stops li::after {
+  content: none;
+}
+.navigator .nv-limit .nv-stops .when {
+  padding-top: 2px;
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+.navigator .nv-limit .nv-stops .when b {
+  display: block;
+  color: var(--nv-ink);
+  font-family: var(--nv-font-head);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-limit .nv-stops .when b button {
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+.navigator .nv-limit .nv-stops .rl {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  justify-content: center;
+}
+.navigator .nv-limit .nv-stops .rl::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  border-inline-start: 1.5px solid var(--nv-track);
+}
+.navigator .nv-limit .nv-stops li:first-child .rl::before {
+  inset-block-start: 10px;
+}
+.navigator .nv-limit .nv-stops li:last-child .rl::before {
+  inset-block-end: calc(100% - 14px);
+}
+.navigator .nv-limit .nv-stops .rl i {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--nv-ink);
+  outline: 3px solid var(--nv-surface);
+}
+.navigator .nv-limit .nv-stops li.today .rl i {
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border: 2px solid var(--nv-ink);
+  background: var(--nv-surface);
+}
+.navigator .nv-limit .nv-stops li.salary .rl i {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 5px;
+  transform: rotate(45deg) scale(0.8);
+}
+.navigator .nv-limit .nv-stops .body {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 16px;
+}
+.navigator .nv-limit .nv-stops .what-wrap {
+  display: grid;
+  min-width: 0;
+}
+.navigator .nv-limit .nv-stops .what {
+  font-weight: 500;
+  text-align: start;
+}
+.navigator .nv-limit .nv-stops li.salary .what {
+  font-weight: 600;
+}
+.navigator .nv-limit .nv-stops .what em {
+  margin-inline-start: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--nv-tint);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+.navigator .nv-limit .nv-stops small {
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+}
+.navigator .nv-limit .nv-stops strong {
+  font-family: var(--nv-font-body);
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-limit .nv-hero-note,
+.navigator .nv-limit .nv-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--nv-track);
+}
+.navigator .nv-limit .nv-hero-note > *,
+.navigator .nv-limit .nv-hero-foot > * {
+  margin: 0;
+}
+.navigator .nv-limit .nv-hero-note + .nv-hero-foot {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.navigator .nv-limit .nv-hero-note :is(button, .nav-text-button),
+.navigator .nv-limit .nv-hero-foot button {
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  color: var(--nv-muted);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+}
+
+/* ---- the overview grid: the answer 7/12 with its column, then a row of three cards */
+.navigator .nv-home-top {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "hero" "side";
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.navigator .nv-home-side {
+  grid-area: side;
+  margin: 0;
+  gap: 20px;
+}
+.navigator .nv-home-side > * {
+  margin: 0;
+}
+.navigator .nv-home-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 20px;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-home-top {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas: "hero side";
+  }
+  .navigator .nv-home-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (min-width: 651px) and (max-width: 999px) {
+  .navigator .nv-home-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.navigator .nv-home-hero > .nv-hero {
+  height: auto;
+}
+
+/* ---- figures on the page: white tiles, the strongest one graphite */
+.navigator .nv-figures > div {
+  border-radius: 16px;
+  background: var(--nv-surface);
+}
+.navigator .nv-figures > div.strong {
+  background: var(--nv-ink);
+}
+.navigator .nv-figures dd {
+  font-family: var(--nv-font-head);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.navigator .nv-figures dt {
+  color: var(--nv-muted);
+}
+.navigator .nv-figures .strong dt {
+  color: rgb(255 255 255 / 75%);
+}
+
+/* a repeated action inside a list row is tinted: coral stays the one main action of a screen */
+.navigator li .nav-primary,
+.navigator tr .nav-primary {
+  min-height: 44px;
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+}
+@media (hover: hover) {
+  .navigator li .nav-primary:hover,
+  .navigator tr .nav-primary:hover {
+    background: #dce0de;
+  }
+}
+
+/* phone: a white bar, the round «+» is the coral action */
+@media (max-width: 650px) {
+  .navigator .nav-bar {
+    background: var(--nv-surface);
+    box-shadow:
+      0 -1px 0 rgb(0 0 0 / 6%),
+      0 -10px 24px -16px rgb(0 0 0 / 25%);
+  }
+  .navigator .nav-bar > button {
+    color: var(--nv-muted);
+  }
+  .navigator .nav-bar > button.active {
+    color: var(--nv-ink);
+    font-weight: 600;
+  }
+  .navigator .nav-plus-button {
+    width: 52px;
+    height: 52px;
+    margin-top: 0;
+    background: var(--nv-cta);
+    color: var(--nv-on-cta);
+    box-shadow: none;
+  }
+}
+
+/* a date that opens the day: the touch area is 44px, the look stays small */
+.navigator button.nv-day {
+  position: relative;
+}
+.navigator button.nv-day::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+/* ---- shell structure: the rail is a word, line icons and the person's block; the heading carries the date */
+.navigator .nav-rail .nav-brand-mark,
+.navigator .nav-rail .nav-brand-text small {
+  display: none;
+}
+.navigator .nav-rail .nav-brand-text {
+  font-size: 1.35rem;
+}
+.navigator .nav-rail .nav-brand {
+  padding: 4px 12px 18px;
+}
+.navigator .nav-rail button {
+  color: var(--nv-rail-muted);
+}
+.navigator .nav-rail button.active {
+  font-weight: 500;
+}
+.navigator .nav-rail button svg {
+  flex: none;
+}
+.navigator .nav-page-heading {
+  flex-wrap: wrap;
+}
+.navigator .nav-page-heading .nav-page-date {
+  margin-inline-start: auto;
+  color: var(--nv-muted);
+  font-size: 0.9375rem;
+}
+.navigator .nav-mtop {
+  display: none;
+}
+@media (max-width: 650px) {
+  .navigator .nav-mtop {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 0 16px;
+    background: var(--nv-ground);
+  }
+  .navigator .nav-mtop-brand {
+    color: var(--nv-ink);
+    font-family: var(--nv-font-head);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+  }
+}
+
+/* overview details */
+.navigator .nv-limit .nv-hero-period,
+.navigator .nv-limit .nv-hero-period > span {
+  color: var(--nv-muted);
+  font-weight: 400;
+}
+.navigator .nv-limit .nv-stops .when b button {
+  text-decoration: none;
+}
+.navigator .nv-home-top > .nv-home-side:empty {
+  display: none;
+}
+.navigator .nv-home-top:has(.nv-home-side:empty) {
+  column-gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "hero";
+}
+.navigator .nav-page-heading .nav-primary {
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+}
+@media (hover: hover) {
+  .navigator .nav-page-heading .nav-primary:hover {
+    background: #dce0de;
+  }
+}
+@media (min-width: 1000px) {
+  .navigator .nv-home-cards {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+.navigator .nv-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 650px) {
+  .navigator .nv-limit .nv-stops li {
+    grid-template-columns: 56px 18px minmax(0, 1fr);
+    gap: 0 8px;
+  }
+  .navigator .nv-limit .nv-stops .what em {
+    display: table;
+    margin: 2px 0 0;
+  }
+  .navigator .nv-limit .nv-hero-amount strong {
+    font-size: 3.6rem;
+  }
+}
+
+/* one coral action per screen: status rows and banners offer tinted buttons, the main call stays coral in its own card */
+.navigator .nv-limit .nav-primary,
+.navigator .nav-remind .nav-primary,
+.navigator .nv-story-banner .nav-primary {
+  background: var(--nv-tint);
+  color: var(--nv-ink);
+}
+.navigator .nv-limit .nv-tiles .nv-tile strong,
+.navigator .nv-limit .nv-tiles .nv-tile span {
+  font-family: var(--nv-font-body);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+/* form rows never push their button out of the card */
+.nv-chat-form input {
+  min-width: 0;
+}
+
+.navigator .nv-limit .nv-tiles {
+  flex-wrap: wrap;
+}
+.navigator .nv-limit .nv-tiles .nv-tile {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.navigator .nv-limit .nv-tiles .nv-tile strong {
+  white-space: nowrap;
+}

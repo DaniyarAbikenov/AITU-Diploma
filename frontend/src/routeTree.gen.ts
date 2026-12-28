@@ -32,6 +32,7 @@ import { Route as ResilienceRouteImport } from './routes/resilience'
 import { Route as ScenariosRouteImport } from './routes/scenarios'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TgRouteImport } from './routes/tg'
+import { Route as OauthMcpRouteImport } from './routes/oauth.mcp'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -148,6 +149,11 @@ const TgRoute = TgRouteImport.update({
   path: '/tg',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthMcpRoute = OauthMcpRouteImport.update({
+  id: '/oauth/mcp',
+  path: '/oauth/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/scenarios': typeof ScenariosRoute
   '/settings': typeof SettingsRoute
   '/tg': typeof TgRoute
+  '/oauth/mcp': typeof OauthMcpRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/scenarios': typeof ScenariosRoute
   '/settings': typeof SettingsRoute
   '/tg': typeof TgRoute
+  '/oauth/mcp': typeof OauthMcpRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/scenarios': typeof ScenariosRoute
   '/settings': typeof SettingsRoute
   '/tg': typeof TgRoute
+  '/oauth/mcp': typeof OauthMcpRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,6 +260,7 @@ export interface FileRouteTypes {
     | '/scenarios'
     | '/settings'
     | '/tg'
+    | '/oauth/mcp'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/scenarios'
     | '/settings'
     | '/tg'
+    | '/oauth/mcp'
   id:
     | '__root__'
     | '/'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/scenarios'
     | '/settings'
     | '/tg'
+    | '/oauth/mcp'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -327,6 +339,7 @@ export interface RootRouteChildren {
   ScenariosRoute: typeof ScenariosRoute
   SettingsRoute: typeof SettingsRoute
   TgRoute: typeof TgRoute
+  OauthMcpRoute: typeof OauthMcpRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -492,6 +505,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TgRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/mcp': {
+      id: '/oauth/mcp'
+      path: '/oauth/mcp'
+      fullPath: '/oauth/mcp'
+      preLoaderRoute: typeof OauthMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -519,6 +539,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScenariosRoute: ScenariosRoute,
   SettingsRoute: SettingsRoute,
   TgRoute: TgRoute,
+  OauthMcpRoute: OauthMcpRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

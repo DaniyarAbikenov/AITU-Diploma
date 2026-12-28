@@ -65,11 +65,21 @@ export function GoalsScreen({
                   <Progress value={percent} label={g.name} />
                   <div className="nv-goal-foot">
                     <div>
-                      {g.lines.map((line, i) => (
+                      {g.lines.slice(0, 1).map((line, i) => (
                         <div key={i} className="nv-hint">
                           {line}
                         </div>
                       ))}
+                      {g.lines.length > 1 && (
+                        <details className="nv-goal-more">
+                          <summary>Подробнее</summary>
+                          {g.lines.slice(1).map((line, i) => (
+                            <div key={i} className="nv-hint">
+                              {line}
+                            </div>
+                          ))}
+                        </details>
+                      )}
                     </div>
                     {g.actions}
                   </div>

@@ -1,24 +1,23 @@
-import { LANGS, LANG_NAMES, getLang } from "@/shared/i18n/lang";
+import { LANGS, LANG_NAMES, getLang, type Lang } from "@/shared/i18n/lang";
+import { Select } from "@/shared/ui/select";
 
 import { switchLang } from "./switchLang";
 
-/** Three buttons «Русский · Қазақша · English», each in its own language. */
+/** The language list, each name in its own language: «Русский · Қазақша · English». */
 export function LanguageSwitch({ className = "" }: { className?: string }) {
-  const now = getLang();
   return (
-    <div className={`lang-switch ${className}`} role="group" aria-label="Язык · Тіл · Language">
-      {LANGS.map((l) => (
-        <button
-          key={l}
-          type="button"
-          lang={l}
-          className="lang-switch__btn"
-          aria-pressed={l === now}
-          onClick={() => void switchLang(l)}
-        >
-          {LANG_NAMES[l]}
-        </button>
-      ))}
+    <div className={`lang-switch ${className}`}>
+      <Select
+        aria-label="Язык · Тіл · Language"
+        value={getLang()}
+        onChange={(e) => void switchLang(e.target.value as Lang)}
+      >
+        {LANGS.map((l) => (
+          <option key={l} value={l} lang={l}>
+            {LANG_NAMES[l]}
+          </option>
+        ))}
+      </Select>
     </div>
   );
 }

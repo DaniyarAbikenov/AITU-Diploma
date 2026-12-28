@@ -1,0 +1,1917 @@
+/* Design v3: the PDF «Navigator — Все страницы сайта». Presentation only, imported after design-v2.css.
+   Page #f1f3f0, white cards r20 without outlines, mint field for the answer, graphite field for emphasis, one brand
+   green for buttons and progress, top navigation (no sidebar), crimson only for a shortage. */
+
+body,
+.navigator {
+  font-family: var(--nv-font-body);
+  background: var(--nv-ground);
+  color: var(--nv-ink);
+}
+.navigator h1,
+.navigator h2,
+.navigator h3,
+.navigator .nv-hero-amount strong,
+.navigator .nv-big {
+  font-family: var(--nv-font-head);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ---- top navigation */
+.navigator.nav-app {
+  display: block;
+}
+.navigator .nav-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #fff;
+  box-shadow: 0 1px 0 rgb(16 25 22 / 8%);
+}
+.navigator .nav-top-in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1500px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4.2vw, 63px);
+}
+.navigator .nav-top .nav-brand {
+  margin-right: 24px;
+}
+.navigator .nav-brand-word {
+  font-family: var(--nv-font-head);
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.navigator .nav-top-links {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.navigator .nav-top-links button {
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  color: var(--nv-muted);
+  font-size: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .navigator .nav-top-links button:not(.active):hover {
+    background: var(--nv-ground);
+    color: var(--nv-ink);
+  }
+}
+.navigator .nav-top-links button.active {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+.navigator .nav-top-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  min-width: 0;
+}
+.navigator .nav-top-end .nav-page-actions {
+  display: flex;
+  gap: 10px;
+}
+.navigator .nav-top-end .nav-rate-widget {
+  display: flex;
+  gap: 4px;
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.navigator .nav-rate-widget .nav-rate-chip {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+}
+.navigator .nav-rate-widget .nav-rate-chip strong {
+  font-weight: 400;
+}
+.navigator .nav-rate-widget .nav-rate-chip + .nav-rate-chip::before {
+  content: "·";
+  margin-right: 6px;
+}
+.navigator .nav-rate-widget .nav-rate-more {
+  color: var(--nv-progress);
+  font-weight: 600;
+}
+.navigator .nav-rate-widget .nav-rate-more:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator .nav-avatar-button,
+.pub-account .nav-avatar-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #e0ebe5;
+  color: var(--nv-progress);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.navigator.nav-account-menu {
+  min-height: 0;
+  height: auto;
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  align-content: start;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  min-width: 240px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--nv-ink);
+  box-shadow: 0 18px 50px -12px rgb(16 25 22 / 35%);
+}
+.nav-account-menu > strong,
+.nav-account-menu > span {
+  padding: 4px 12px;
+}
+.nav-account-menu > span {
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+}
+.nav-account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 1rem;
+  text-align: left;
+}
+.nav-account-menu button:hover {
+  background: var(--nv-ground);
+}
+.nav-account-mode {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+}
+@media (max-width: 1020px) {
+  .navigator .nav-top-end .nav-action-text {
+    display: none;
+  }
+  .navigator .nav-top-end .nav-page-actions button {
+    padding: 0 14px !important;
+  }
+  .navigator .nav-top .nav-brand {
+    margin-right: 6px;
+  }
+}
+@media (max-width: 650px) {
+  .navigator .nav-mtop {
+    display: none;
+  }
+}
+
+.navigator .nav-workspace {
+  margin-left: 0;
+}
+.navigator .nav-main {
+  max-width: var(--nv-container);
+  padding-top: 28px;
+}
+.navigator .nav-page-heading {
+  margin-bottom: 18px;
+}
+.navigator .nav-page-heading h1 {
+  font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.navigator .nav-page-heading .nav-page-date {
+  margin-inline-start: auto;
+}
+@media (max-width: 650px) {
+  .navigator .nav-main {
+    padding-top: 22px;
+  }
+  .navigator .nav-page-heading h1 {
+    font-size: 1.7rem;
+  }
+  .navigator .nav-page-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .navigator .nav-page-actions > * {
+    flex: 1;
+  }
+}
+
+/* ---- buttons: one brand green, the rest white with a grey outline */
+.navigator .nav-primary {
+  min-height: 46px;
+  padding: 0 20px !important;
+  border: 0;
+  border-radius: 12px;
+  background: var(--nv-cta);
+  color: var(--nv-on-cta);
+  font-weight: 700;
+}
+.navigator .nav-primary:hover {
+  background: var(--nv-cta-hover);
+}
+.navigator .nav-secondary {
+  min-height: 46px;
+  padding: 0 18px !important;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .navigator .nav-secondary:hover {
+    background: var(--nv-ground);
+  }
+}
+.navigator li .nav-primary,
+.navigator tr .nav-primary,
+.navigator .nv-limit .nav-primary,
+.navigator .nav-remind .nav-primary,
+.navigator .nv-story-banner .nav-primary,
+.navigator .nav-page-heading .nav-primary {
+  background: var(--nv-cta);
+  color: var(--nv-on-cta);
+}
+.navigator .nav-text-button {
+  color: var(--nv-progress);
+}
+
+/* ---- tabs of a section: white pills, the open one graphite */
+.navigator .nav-subnav {
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.navigator .nav-subnav button {
+  min-height: 46px;
+  padding: 0 18px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+.navigator .nav-subnav button.active {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .navigator .nav-subnav button:not(.active):hover {
+    background: #e7ece9;
+  }
+}
+
+/* ---- cards */
+.navigator .nav-panel,
+.navigator .nv-block {
+  padding: 22px 24px;
+  border-radius: 20px;
+}
+.navigator .nav-panel-heading h2,
+.navigator .nv-block-head h2 {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+/* ---- phone bar: a white bar, green «+», the open label green */
+@media (max-width: 650px) {
+  .navigator .nav-bar > button.active {
+    color: var(--nv-progress);
+    font-weight: 800;
+  }
+  .navigator .nav-plus-button {
+    background: var(--nv-cta);
+    color: #fff;
+  }
+}
+
+/* ---- «Обзор»: the limit card of the PDF */
+.navigator .nv-hero.nv-limit {
+  padding: 22px 24px 8px;
+  border-radius: 20px;
+}
+.navigator .nv-limit .nv-hero-head h2 {
+  color: var(--nv-ink);
+  font-family: var(--nv-font-head);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.navigator .nv-limit .nv-hero-amount {
+  display: block;
+  margin-top: 18px;
+}
+.navigator .nv-limit .nv-hero-amount strong {
+  display: block;
+  font-size: clamp(3.4rem, 9cqi, 5.4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.navigator .nv-limit .nv-hero-amount span {
+  display: block;
+  margin-top: 8px;
+  color: var(--nv-ink);
+  font-size: 1rem;
+}
+.navigator .nv-limit .nv-hero-period {
+  margin-top: 14px;
+  color: var(--nv-ink);
+  font-weight: 700;
+}
+.navigator .nv-limit .nv-split {
+  display: none;
+}
+.navigator .nv-limit .nv-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 56px;
+  margin-top: 20px;
+}
+.navigator .nv-limit .nv-tiles .nv-tile {
+  display: grid;
+  gap: 2px;
+  min-height: 0;
+  color: var(--nv-muted);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.navigator .nv-limit .nv-tiles .nv-tile span {
+  font-family: var(--nv-font-body);
+  font-size: 0.95rem;
+}
+.navigator .nv-limit .nv-tiles .nv-tile strong {
+  color: var(--nv-ink);
+  font-family: var(--nv-font-head);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.navigator .nv-limit .nv-formula {
+  margin-top: 22px;
+  padding-top: 0;
+  border-top: 0;
+}
+.navigator .nv-limit .nv-formula > :is(button, .nv-chip) {
+  color: var(--nv-progress);
+  text-decoration-color: currentcolor;
+}
+.navigator .nv-limit .nv-hero-alert,
+.navigator .nv-limit .nv-hero-status {
+  background: var(--nv-ground);
+  border-radius: 14px;
+}
+.navigator .nv-limit .nv-stops-title {
+  margin: 26px 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.navigator .nv-limit .nv-stops li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "what amount"
+    "when amount";
+  gap: 0 16px;
+  min-height: 0;
+  padding: 14px 0 13px;
+  border-top: 1px solid var(--nv-line);
+}
+.navigator .nv-limit .nv-stops li:first-child {
+  border-top: 0;
+}
+.navigator .nv-limit .nv-stops .rl {
+  display: none;
+}
+.navigator .nv-limit .nv-stops .body {
+  display: contents;
+}
+.navigator .nv-limit .nv-stops .what-wrap {
+  grid-area: what;
+}
+.navigator .nv-limit .nv-stops .when {
+  grid-area: when;
+  padding: 0;
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+  text-align: start;
+}
+.navigator .nv-limit .nv-stops .when b {
+  display: inline;
+  color: inherit;
+  font-family: var(--nv-font-body);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.navigator .nv-limit .nv-stops .body > strong {
+  grid-area: amount;
+  align-self: center;
+  font-family: var(--nv-font-head);
+  font-weight: 800;
+  font-size: 1rem;
+}
+.navigator .nv-limit .nv-stops li.salary .body > strong {
+  color: var(--nv-ok-ink);
+}
+.navigator .nv-limit .nv-stops .what,
+.navigator .nv-limit .nv-stops li.salary .what {
+  font-weight: 400;
+}
+.navigator .nv-limit .nv-stops li.today .what {
+  font-weight: 700;
+}
+
+/* «Могу ли я потратить»: the graphite card with a white field and a green button */
+.navigator .nv-block:has(> .nv-chat-form) {
+  background: var(--nv-rail);
+  color: #fff;
+}
+.navigator .nv-block:has(> .nv-chat-form) :is(h2, h3, .nav-small) {
+  color: #fff;
+}
+.navigator .nv-block > .nv-chat-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.navigator .nv-block > .nv-chat-form input {
+  border: 0;
+  background: #fff;
+  color: var(--nv-ink);
+}
+.navigator .nv-block > .nv-chat-form .nav-primary {
+  width: 100%;
+}
+.navigator .nv-block:has(> .nv-chat-form) .nav-primary:disabled {
+  background: var(--nv-cta);
+  color: #fff;
+  opacity: 0.55;
+}
+.navigator .nv-block:has(> .nv-chat-form) [role="status"] {
+  color: #fff;
+}
+
+/* ---- figures: white tiles, the strongest one graphite (PDF «План · Месяц») */
+.navigator .nv-figures {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+  overflow: visible;
+  border-radius: 0;
+}
+.navigator .nv-figures > div {
+  gap: 6px;
+  padding: 18px 22px;
+  border-radius: 20px;
+}
+.navigator .nv-figures dd {
+  font-family: var(--nv-font-head);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.navigator .nv-figures dd.nv-figure-note {
+  color: var(--nv-muted);
+  font-family: var(--nv-font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.navigator .nv-figures .strong dd.nv-figure-note,
+.navigator .nv-figures .strong dt {
+  color: rgb(255 255 255 / 70%);
+}
+.navigator .nv-period {
+  display: none;
+}
+
+/* two columns where the PDF has them: the table beside a stack of cards */
+.navigator .nv-columns {
+  align-items: start;
+}
+.navigator .nv-stack {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+.navigator .nv-block.check,
+.navigator .nv-block.ok {
+  background: var(--nv-mint-soft);
+}
+.navigator .nv-block.warn {
+  background: var(--nv-risk-soft);
+}
+.navigator .nv-block.check .nav-primary {
+  margin-top: 4px;
+}
+.navigator .nv-table th:first-child {
+  font-weight: 400;
+}
+.navigator .nv-table td {
+  font-weight: 400;
+}
+
+/* «Операции»: the month, then the tools as a row of white chips, then the figures */
+.navigator .nv-ops-main.nv-block {
+  margin: 0 0 16px;
+  padding: 0;
+  background: none;
+}
+.navigator .nv-ops-main .nv-block-head {
+  display: block;
+  margin: 0;
+}
+.navigator .nv-ops-main .nv-block-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.navigator .nv-ops-main .nv-head-tools {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.navigator .nv-month {
+  margin-bottom: 12px;
+}
+
+/* ---- «Мой путь»: the level in a mint card on the left, the week and the day on the right */
+.navigator .nv-path-page {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.navigator .nv-path-page > * {
+  margin: 0;
+}
+.navigator .nv-hero.nv-path {
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--nv-mint);
+  color: var(--nv-ink);
+}
+.navigator .nv-path .nv-path-head h2 {
+  font-size: 2rem;
+  font-weight: 800;
+}
+.navigator .nv-path .nv-path-head p {
+  color: var(--nv-muted);
+}
+.navigator .nv-path .nav-progress {
+  background: rgb(255 255 255 / 70%);
+}
+.navigator .nv-path .nav-progress span {
+  background: var(--nv-progress);
+}
+.navigator .nv-stations {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 20px 0 4px;
+}
+.navigator .nv-stations li {
+  grid-template-columns: 36px auto minmax(0, 1fr);
+  grid-template-areas:
+    "mark name state"
+    "mark skill skill";
+  justify-items: start;
+  column-gap: 12px;
+  padding: 0;
+  text-align: left;
+}
+.navigator .nv-stations li:not(:last-child)::after {
+  content: none;
+}
+.navigator .nv-station-mark {
+  grid-area: mark;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  background: #fff;
+  color: var(--nv-ink);
+}
+.navigator .nv-stations li > strong {
+  grid-area: name;
+  align-self: end;
+}
+.navigator .nv-stations li > small:not(.nv-station-state) {
+  grid-area: skill;
+  color: var(--nv-muted);
+}
+.navigator .nv-stations .nv-station-state {
+  grid-area: state;
+  align-self: end;
+  justify-self: start;
+}
+.navigator .nv-stations li.done .nv-station-mark {
+  background: var(--nv-progress);
+  color: #fff;
+}
+.navigator .nv-stations li.current .nv-station-mark {
+  border: 2px solid var(--nv-progress);
+  background: #fff;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-path-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .navigator .nv-path-page > .nv-hero.nv-path {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .navigator .nv-path-page > :not(.nv-hero) {
+    grid-column: 2;
+  }
+  .navigator .nv-path-page > .nv-columns,
+  .navigator .nv-path-page > .nv-effects,
+  .navigator .nv-path-page > .nv-hint {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- profile tabs: the same white pills as the plan */
+.navigator .nav-profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.navigator .nav-profile-tabs button {
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 500;
+}
+.navigator .nav-profile-tabs button[aria-selected="true"] {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+@media (min-width: 1000px) {
+  .navigator #profile-panel > section,
+  .navigator #profile-panel > .nav-panel {
+    max-width: 760px;
+  }
+}
+
+/* ---- «Прогноз»: the chart over the full width, the rest in cards of a row */
+.navigator .nv-forecast-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.navigator .nv-forecast-page > * {
+  margin: 0;
+}
+.navigator .nv-forecast-page > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* the language list on public pages: a white field with a grey outline, as in the PDF */
+.lang-switch {
+  display: inline-flex;
+  min-width: 128px;
+  border: 0;
+  padding: 0;
+}
+.lang-switch .nv-select,
+.lang-switch button {
+  min-height: 46px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* ---- public pages (sign-in, registration, reset, legal): the form stands on the page, no card */
+.nav-public.navigator {
+  background: var(--nv-ground);
+  padding: 0 clamp(16px, 4vw, 48px) 64px;
+}
+.nav-public .nav-public-top {
+  max-width: 1300px;
+  min-height: 76px;
+  padding: 0;
+}
+.nav-public .nav-brand-word {
+  font-family: var(--nv-font-head);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.nav-public .nav-public-card {
+  max-width: 420px;
+  margin-top: clamp(24px, 6vh, 64px);
+}
+.nav-public .nav-public-card .nav-panel,
+.nav-public .nav-public-wide .nav-panel {
+  padding: 0;
+  background: none;
+}
+.nav-public .nav-public-card .nav-panel h1,
+.nav-public .nav-panel h1 {
+  margin-bottom: 18px;
+  font-size: clamp(1.9rem, 4vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.nav-public input:not([type="checkbox"]),
+.nav-public .nv-select {
+  min-height: 52px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.nav-public .nav-public-card .nav-primary {
+  min-height: 52px;
+}
+.nav-public a:not(.nav-primary):not(.nav-secondary):not(.nav-brand) {
+  color: var(--nv-progress);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator.nav-public .nav-panel.nav-public-card,
+.navigator.nav-public .nav-panel.nav-public-wide,
+.navigator.nav-public .nav-public-card > .nav-panel {
+  padding: 0;
+  background: none;
+}
+
+/* ---- legal pages: the list of sections on the left, the text in a white card */
+.nav-legal-layout {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 1300px;
+  margin-top: 8px;
+}
+.nav-legal-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-legal-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.nav-legal-layout .nav-legal {
+  max-width: 920px;
+  margin: 0;
+  padding: 28px 32px;
+  border-radius: 20px;
+  background: #fff;
+}
+.nav-legal-layout .nav-legal section {
+  scroll-margin-top: 16px;
+}
+@media (min-width: 900px) {
+  .nav-legal-layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+  .nav-legal-toc {
+    position: sticky;
+    top: 16px;
+  }
+  .nav-legal-toc ul {
+    display: grid;
+    gap: 0;
+  }
+  .nav-legal-toc li {
+    border-bottom: 1px solid var(--nv-line);
+  }
+}
+
+/* ---- «Цели»: each goal is a white card, three in a row */
+.navigator .nv-block:has(> .nv-rows > .nv-goal-row) {
+  padding: 0;
+  background: none;
+}
+.navigator .nv-block > .nv-rows:has(> .nv-goal-row) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+}
+.navigator .nv-goal-row {
+  padding: 20px 22px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+}
+.navigator .nv-goal-row .nv-goal-top strong {
+  font-family: var(--nv-font-head);
+  font-weight: 800;
+}
+.navigator .nv-block:has(> .nv-rows > .nv-goal-row) {
+  margin: 16px 0;
+}
+.navigator .nv-block > .nv-rows:has(> .nv-goal-row) > li {
+  list-style: none;
+}
+
+/* «Операции»: the category chart and the latest operations side by side */
+.navigator .nv-ops-columns {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+.navigator .nv-ops-columns > .nv-block {
+  margin: 0;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-ops-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 320 px: nothing is wider than the screen */
+@media (max-width: 400px) {
+  .lang-switch {
+    min-width: 0;
+  }
+  .lp-top-end {
+    gap: 6px;
+  }
+  .lp-btn-quiet {
+    padding: 0 14px;
+  }
+  .navigator .nav-page-actions > * {
+    min-width: 0;
+    padding-inline: 10px !important;
+    font-size: 0.875rem;
+  }
+  .navigator .nav-page-actions .nav-action-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .navigator .nav-modebar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .navigator .nav-modebar .nav-rate-widget {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .navigator .nav-page-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 400px) {
+  .lp > * {
+    padding-inline: 12px;
+  }
+  .lp-top-end {
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .lp-top-end .nv-select,
+  .lp-top-end .lang-switch button {
+    padding-inline: 10px;
+    font-size: 0.875rem;
+  }
+  .navigator .nv-ops-main .nv-head-tools {
+    gap: 8px;
+  }
+  .navigator .nv-ops-main .nv-head-tools button {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+    padding-inline: 8px !important;
+    justify-content: center;
+  }
+  .navigator .nv-hero.nv-limit {
+    min-width: 0;
+    padding-inline: 16px;
+  }
+  .navigator .nv-limit .nv-hero-amount strong {
+    font-size: 3rem;
+  }
+  .navigator .nv-limit .nv-tiles {
+    gap: 8px 24px;
+  }
+  .navigator .nv-limit .nv-tiles .nv-tile strong {
+    font-size: 1.5rem;
+  }
+}
+
+/* admin: the same tabs as the rest */
+.adm-tabs button {
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+}
+.adm-tabs button[aria-selected="true"] {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* calendar cells: the whole cell is one target and looks like it */
+.navigator .nav-calendar > div:has(.nv-day) {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.navigator .nav-calendar > div:has(.nv-day):hover {
+  background: #d7dedb;
+}
+.navigator .nav-calendar > div.has-event:has(.nv-day) {
+  background: var(--nv-mint-soft);
+}
+.navigator .nav-calendar > div.has-event:has(.nv-day):hover {
+  background: var(--nv-mint);
+}
+.navigator .nav-calendar > div:has(.nv-day:active) {
+  background: #c9d2ce;
+}
+.navigator .nav-calendar > div:has(.nv-day:focus-visible) {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--nv-focus);
+}
+/* a state never leaves its cell: the cell clips what it holds, nothing scales, nothing casts outside */
+.navigator .nav-calendar > div:has(.nv-day) {
+  overflow: clip;
+  transform: none;
+}
+.navigator .nav-calendar .nv-day:focus-visible {
+  outline: 0;
+}
+.navigator .nav-calendar .nv-day {
+  cursor: pointer;
+}
+
+/* clickable rows and cards answer the pointer; plain ones do not */
+.navigator .nv-goal-row:has(button):hover,
+.navigator .nv-month-events li:has(.nv-day):hover {
+  background: var(--nv-ground);
+}
+.navigator .nav-calendar .nv-day::after {
+  z-index: 1;
+}
+.navigator .nav-calendar > div > .nv-day.nv-day {
+  position: static;
+}
+.navigator .nav-calendar > div > .nv-day.nv-day::after {
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+}
+.navigator .nav-calendar .nv-cell-event,
+.navigator .nav-calendar > div > small {
+  pointer-events: none;
+}
+
+/* top bar: one green «Добавить», rates as one quiet button */
+.navigator .nav-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.navigator .nav-top-end .nav-rate-widget.nav-rate-line,
+.navigator .nav-top-end .nav-rate-widget.nav-rate-icon {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.navigator .nav-top-end .nav-rate-widget:hover {
+  background: var(--nv-ground);
+  color: var(--nv-ink);
+}
+.navigator .nav-rate-widget strong {
+  font-weight: 400;
+}
+.navigator .nav-modebar .nav-mode-badge {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.navigator .nav-account-mode .nav-mode-switch {
+  width: 100%;
+}
+
+/* «Мой путь»: rows with a fixed marker column, equal-height rows of cards, no empty areas */
+.navigator .nv-today-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+.navigator .nv-today-row > strong {
+  font-weight: 600;
+}
+.navigator .nv-today-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--nv-line);
+  border-radius: 50%;
+}
+.navigator .nv-today-row.done .nv-today-mark {
+  border-color: var(--nv-progress);
+  background: var(--nv-progress);
+  color: #fff;
+}
+.navigator .nv-today-xp {
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.navigator .nv-path-page .nv-columns {
+  align-items: stretch;
+}
+.navigator .nv-path-page .nv-columns > .nv-block {
+  height: 100%;
+}
+@media (min-width: 1000px) {
+  .navigator .nv-path-page > .nv-hero.nv-path {
+    grid-row: 1 / span 2;
+    align-self: stretch;
+  }
+}
+.navigator .nv-stations li.current > .nv-station-state {
+  margin-left: 0;
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* goals: even padding, equal heights, the long explanation behind «Подробнее» */
+.navigator .nv-goal-row.nv-goal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+}
+.navigator .nv-goal-row .nv-goal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+.navigator .nv-goal-more summary {
+  min-height: 32px;
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.navigator .nv-goal-more[open] {
+  display: grid;
+  gap: 6px;
+}
+.navigator .nv-goal-row h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.navigator .nv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.navigator .nv-toolbar > p {
+  margin: 0;
+  color: var(--nv-muted);
+}
+
+/* a number that opens «Откуда это число» is not marked with dots: the hover tells */
+.navigator .num-ref,
+.navigator .nv-day:not(.nv-date),
+.navigator .nv-day.nv-date small,
+.navigator .nv-tile span,
+.navigator .nv-chip {
+  text-decoration: none;
+}
+.navigator .num-ref:hover,
+.navigator .num-ref:focus-visible,
+.navigator .nv-chip:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* ---- date field and calendar: one compact look everywhere ---- */
+.navigator .date-input {
+  align-content: start;
+  gap: 6px;
+}
+.navigator .date-input .date-input-text {
+  height: 44px;
+  padding: 0 48px 0 14px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .date-input .date-input-toggle {
+  width: 44px;
+  height: 44px;
+  right: 0;
+  border-radius: 12px;
+  color: var(--nv-muted);
+}
+.navigator .date-input-panel {
+  max-width: 320px;
+  padding: 16px;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px -12px rgb(16 25 22 / 28%);
+}
+.navigator .date-input-row {
+  gap: 4px;
+}
+.navigator .date-input-days {
+  gap: 4px;
+}
+.navigator .date-input-weekday {
+  color: var(--nv-muted);
+  font-weight: 500;
+}
+.navigator .date-input-row > span:nth-child(n + 6) .date-input-day:not([aria-pressed="true"]) {
+  color: inherit;
+}
+.navigator .date-input-panel .date-input-arrow {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.navigator .date-input-panel .date-input-day {
+  height: 40px;
+  border-radius: 10px;
+  font-weight: 400;
+}
+.navigator .date-input-panel .date-input-arrow:hover:not(:disabled),
+.navigator .date-input-panel button.date-input-title:hover,
+.navigator .date-input-panel .date-input-day:hover:not(:disabled),
+.navigator .date-input-panel .date-input-cell:hover:not(:disabled) {
+  background: var(--nv-mint-soft);
+}
+.navigator .date-input-panel .date-input-day[data-today],
+.navigator .date-input-panel .date-input-cell[data-today] {
+  box-shadow: inset 0 0 0 2px var(--nv-rail);
+  font-weight: 600;
+}
+.navigator .date-input-panel .date-input-day[aria-pressed="true"],
+.navigator .date-input-panel .date-input-cell[aria-pressed="true"] {
+  background: var(--nv-progress);
+  color: #fff;
+  font-weight: 600;
+}
+.navigator .date-input-panel .date-input-day:disabled,
+.navigator .date-input-panel .date-input-cell:disabled {
+  opacity: 0.35;
+}
+.navigator .date-input-quick {
+  gap: 4px;
+  padding-top: 8px;
+}
+.navigator .date-input-panel .date-input-chip {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--nv-progress);
+  font-weight: 600;
+}
+.navigator .date-input-panel .date-input-clear {
+  color: var(--nv-muted);
+}
+
+/* the period of the forecast: two compact fields side by side, pills like the tabs */
+.navigator .period-fields {
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  align-items: start;
+  gap: 12px;
+}
+.navigator .period-fields label {
+  align-content: start;
+  gap: 6px;
+}
+.navigator .period-input .nav-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+.navigator .period-input .nav-mode-switch button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+}
+.navigator .period-input .nav-mode-switch button.active {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+@media (max-width: 520px) {
+  .navigator .period-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.navigator .period-input .nav-mode-switch {
+  border: 0;
+  border-radius: 0;
+}
+.navigator .nav-mode-switch button {
+  white-space: nowrap;
+}
+
+/* the forecast: chart and payments across, then the risk days beside the two decision cards */
+@media (min-width: 900px) {
+  .navigator .nv-forecast-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .navigator .nv-forecast-page > :nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .navigator .nv-forecast-page > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+    align-self: stretch;
+  }
+  .navigator .nv-forecast-page > :nth-child(4) {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .navigator .nv-forecast-page > :nth-child(5) {
+    grid-column: 2;
+    grid-row: 4;
+  }
+}
+/* «Сравнить два варианта»: options as pills that wrap whole, fields in two equal columns */
+.navigator .nv-forecast-page .nav-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.navigator .nv-forecast-page .nav-mode-switch button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--nv-ground);
+}
+.navigator .nv-forecast-page .nav-mode-switch button.active,
+.navigator .nv-forecast-page .nav-mode-switch button[aria-pressed="true"] {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 700;
+}
+.navigator .nav-idea-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.navigator .nav-idea-fields .nav-field,
+.navigator .nav-compare-until {
+  min-width: 0;
+  align-content: start;
+}
+.navigator .nav-compare-until {
+  max-width: 240px;
+}
+.navigator .date-input-panel {
+  width: 300px;
+  max-width: min(320px, calc(100vw - 32px));
+  justify-self: start;
+}
+.navigator .period-fields {
+  position: relative;
+}
+
+/* КДН: a column of 44 px per month under the chart, each opens that month */
+.navigator .nv-dti-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+.navigator .nv-dti-months button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 4px 0;
+  border-radius: 10px;
+  color: var(--nv-muted);
+  font-size: 0.75rem;
+}
+.navigator .nv-dti-months button small {
+  color: var(--nv-ink);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-dti-months button:hover,
+.navigator .nv-dti-months button:focus-visible {
+  background: var(--nv-mint-soft);
+}
+@media (max-width: 520px) {
+  .navigator .nv-dti-months button small {
+    font-size: 0.6875rem;
+  }
+}
+
+/* suggestion chips: a tap fills the field, the field stays free text */
+.navigator .nav-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.navigator .nav-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-size: 0.9375rem;
+}
+.navigator .nav-chip:hover {
+  background: var(--nv-mint-soft);
+}
+.navigator .nav-chip[aria-pressed="true"] {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 600;
+}
+.navigator .nav-preset-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  align-items: start;
+  gap: 12px;
+}
+@media (max-width: 520px) {
+  .navigator .nav-preset-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* the top bar is 76 px tall: notices stand under it, not over the menu */
+.nav-offline {
+  top: calc(86px + env(safe-area-inset-top));
+}
+.nav-notices {
+  top: calc(130px + env(safe-area-inset-top));
+}
+
+/* month switcher: one row on one centre line, two round buttons, the title between them at a fixed width */
+.navigator .nv-month-nav,
+.nv-day-dialog .nv-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.navigator .nv-month-nav h2,
+.navigator .nv-month-nav h3 {
+  min-width: 168px;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-month-nav button,
+.nv-day-dialog .nv-month-nav button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--nv-btn-line);
+  color: var(--nv-ink);
+}
+.navigator .nv-month-nav button:hover:not(:disabled),
+.nv-day-dialog .nv-month-nav button:hover:not(:disabled) {
+  background: var(--nv-mint-soft);
+}
+.navigator .nv-month-nav button:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--nv-focus);
+}
+.navigator .nv-month-nav button:disabled {
+  background: transparent;
+  color: var(--nv-muted);
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+@media (max-width: 520px) {
+  .navigator .nv-month-nav h2,
+  .navigator .nv-month-nav h3 {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+/* buttons, chips and action links are not underlined: the underline is a hover and focus cue only */
+.navigator .nav-text-button,
+.navigator .nv-chip,
+.navigator .nav-text-button:not(:hover):not(:focus-visible) {
+  text-decoration: none;
+}
+.navigator .nav-text-button:hover,
+.navigator .nav-text-button:focus-visible,
+.navigator .nv-chip:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* the row of actions under the limit: one line, one rhythm, full width, nothing underlined */
+.navigator .nv-limit .nv-hero-note,
+.navigator .nv-limit .nv-hero-foot {
+  align-items: center;
+  gap: 8px 16px;
+  max-width: none;
+  width: 100%;
+}
+.navigator .nv-limit .nv-hero-note {
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.navigator .nv-limit .nv-hero-note + .nv-hero-foot {
+  margin-top: 8px;
+}
+.navigator .nv-limit .nv-hero-foot {
+  margin-top: 16px;
+}
+.navigator .nv-limit .nv-hero-note .nav-secondary {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.navigator .nv-limit .nv-hero-note :is(button, .nav-text-button):not(.nav-secondary),
+.navigator .nv-limit .nv-hero-foot :is(button, .num-ref),
+.navigator .nv-limit .nv-hero-foot .nv-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--nv-progress);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+/* the arrow is ::before pushed after the text: ::after belongs to the finger-sized hit area (touch-targets.css) */
+.navigator .nv-limit .nv-hero-note .nav-text-button:not(.nav-secondary)::before,
+.navigator .nv-limit .nv-hero-foot :is(.nv-hero-link, .num-ref)::before {
+  content: "→";
+  order: 2;
+}
+.navigator .nv-limit .nv-hero-note :is(button, .nav-text-button):not(.nav-secondary):hover,
+.navigator .nv-limit .nv-hero-foot :is(button, .num-ref):hover,
+.navigator .nv-limit .nv-hero-foot .nv-hero-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator .nv-limit .nv-hero-foot p {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+/* a secondary action inside a card («Как это работает»): green medium text with an arrow, not a heading */
+.navigator .nv-link {
+  color: var(--nv-progress);
+  font-weight: 500;
+  text-decoration: none;
+}
+.navigator .nv-link:hover,
+.navigator .nv-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator .nv-reserve .nv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.navigator .nv-reserve .nv-link::before {
+  content: "→";
+  order: 2;
+}
+
+/* the calendar floats above the page (portal): no layout shift, above cards and the sticky top bar */
+.date-input-float {
+  position: fixed;
+  z-index: 120;
+  min-height: 0 !important;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  background: transparent !important;
+}
+.date-input-float .date-input-panel {
+  box-shadow: 0 18px 50px -12px rgb(16 25 22 / 28%);
+}
+
+/* ---- spacing: one 4 px scale and one vertical rhythm for every card ---- */
+.navigator {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+}
+/* blocks of a card: 20 px apart; the title is 16 px above its first block */
+.navigator .nav-panel > * + * {
+  margin-top: 20px;
+}
+.navigator .nav-panel > .nav-panel-heading {
+  margin-bottom: 0;
+}
+.navigator .nav-panel > .nav-panel-heading + * {
+  margin-top: var(--sp-4);
+}
+/* the line under a big number or a row is a caption: 8 px below what it explains */
+.navigator .nav-panel > .nav-large + .nav-small,
+.navigator .nav-panel > .nav-large + p {
+  margin-top: var(--sp-2);
+}
+.navigator .nav-panel > .period-input + .nav-large {
+  margin-top: var(--sp-5);
+}
+/* a row of pills or chips: 8 px between them, 12 px above */
+.navigator .nav-panel .nav-actions {
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.navigator .nav-panel .nav-actions:has(.nav-pill) {
+  align-items: center;
+  margin-top: var(--sp-4);
+}
+.navigator .nav-panel .period-input .nav-mode-switch {
+  margin-top: var(--sp-3);
+}
+/* a list of rows: 12 px above and below each divider */
+.navigator .nav-formula > div {
+  padding-block: var(--sp-3);
+}
+/* the note under a card's content («Оценка на …»): a small muted caption with room above it */
+.navigator .nav-panel > p.text-xs,
+.navigator .nav-panel > p.text-muted-foreground {
+  margin-top: var(--sp-4);
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+/* cards on a page: 16 px apart, sections 32 px */
+.navigator .nav-panel + .nav-panel {
+  margin-top: var(--sp-4);
+}
+@media (max-width: 650px) {
+  .navigator .nav-panel > * + * {
+    margin-top: var(--sp-4);
+  }
+}
+
+/* a phone and a tablet: every control is a 44 px target, captions are not under 12 px (a floor, so it wins over local sizes) */
+@media (max-width: 1099px) {
+  .navigator .nav-rate-widget,
+  .navigator .nv-chip,
+  .navigator summary,
+  .navigator .nav-brand,
+  .navigator .nv-link,
+  .lp-brand {
+    min-height: 44px !important;
+  }
+  .navigator .nav-rate-widget,
+  .navigator .nv-chip,
+  .navigator .nav-brand {
+    display: inline-flex;
+    align-items: center;
+  }
+  .navigator summary {
+    display: flex;
+    align-items: center;
+  }
+  .navigator small,
+  .navigator .nav-pill,
+  .navigator .nv-day,
+  .navigator .nav-small {
+    font-size: max(0.75rem, 12px) !important;
+  }
+}
+
+/* the sticky top bar clears the status bar of an installed app (a notch); 0 in a browser tab */
+.navigator .nav-top {
+  padding-top: env(safe-area-inset-top);
+}
+.navigator .nav-top-in {
+  padding-left: max(clamp(16px, 4.2vw, 63px), env(safe-area-inset-left));
+  padding-right: max(clamp(16px, 4.2vw, 63px), env(safe-area-inset-right));
+}
+
+/* a tablet (651 to 1099): the rates and the calculator are in the account menu, the links get tighter */
+@media (min-width: 651px) and (max-width: 1099px) {
+  .navigator .nav-top .nav-brand {
+    margin-right: 8px;
+  }
+  .navigator .nav-top-links button {
+    padding: 0 10px;
+  }
+  .navigator .nav-top-in {
+    gap: 4px;
+  }
+}
+
+/* a phone: one 56 px header row (wordmark, bell, avatar), the sections are in the bottom bar */
+@media (max-width: 650px) {
+  .navigator .nav-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .navigator .nav-top-in {
+    min-height: 56px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  .navigator .nav-top-links {
+    display: none;
+  }
+  .navigator .nav-top .nav-brand {
+    margin-right: 0;
+  }
+  .navigator .nav-page-heading {
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+  }
+  .navigator .nav-page-heading h1 {
+    flex: 1 1 100%;
+  }
+  .navigator .nav-page-heading .nav-page-date {
+    margin-inline-start: 0;
+    color: var(--nv-muted);
+    font-size: 0.875rem;
+  }
+  .navigator .nav-page-heading .nav-pill,
+  .navigator .nav-page-heading .nav-badge,
+  .navigator .nav-page-heading > :not(h1):not(.nav-page-date) {
+    padding: 0;
+    background: none;
+    color: var(--nv-muted);
+    font-size: 0.875rem;
+  }
+  /* the limit card: needs and free side by side; the formula is a list with no stray separators */
+  .navigator .nv-limit .nv-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+  }
+  .navigator .nv-limit .nv-formula {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+  }
+  .navigator .nv-limit .nv-formula > span[aria-hidden="true"] {
+    display: none;
+  }
+  /* the support chat: smaller and above the bottom bar */
+  .sup-root {
+    --sup-gap: 12px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .sup-fab {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* under the limit: the notes take a full row each, the links stand as one row, all left-aligned */
+.navigator .nv-limit .nv-hero-note > .nav-note {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 14px;
+  background: var(--nv-ground);
+  color: var(--nv-ink);
+  text-align: left;
+}
+.navigator .nv-limit .nv-hero-note > .nav-note > div {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: start;
+}
+.navigator .nv-limit .nv-hero-note > .nav-note p {
+  margin: 0;
+}
+.navigator .nv-limit .nv-hero-note > .nav-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* the week's bars: the hero token is white now, so the fill is the brand green; hover only darkens */
+.navigator .nv-bar {
+  width: 60%;
+  margin: 0 auto;
+}
+.navigator .nv-bar i {
+  min-height: 4px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--nv-progress);
+}
+.navigator .nv-bar i[style*="height: 0%"] {
+  min-height: 2px;
+  background: var(--nv-track);
+}
+.navigator .nv-bar i.over {
+  background: var(--nv-risk);
+}
+.navigator .nv-bars > button:hover i,
+.navigator .nv-bars > button:focus-visible i {
+  filter: brightness(0.82);
+}
+.navigator .nv-bars > button:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--nv-focus);
+  border-radius: 8px;
+}
+.navigator .nv-bars small {
+  font-size: 13px;
+}
+.navigator .nv-bars > b {
+  border-top: 2px dashed var(--nv-risk);
+}
+.navigator .nv-bars > b::after {
+  content: "лимит";
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding-inline: 4px;
+  background: var(--nv-surface);
+  color: var(--nv-risk);
+  font-size: 12px;
+  line-height: 14px;
+}
+
+/* a goal card keeps its white surface at rest, on hover and on focus; hover adds only a shadow; the track is always visible */
+.navigator .nv-goal-row:has(button):hover {
+  background: #fff;
+  box-shadow: 0 8px 24px -12px rgb(16 25 22 / 24%);
+}
+.navigator .nv-goal-row .nav-progress {
+  height: 8px;
+  background: var(--nv-track);
+}
+
+/* the public header of someone signed in: «Открыть приложение» and the avatar; while unknown, the same room is held */
+.pub-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pub-account-hold {
+  display: inline-block;
+  min-width: 112px;
+  height: 46px;
+}
+.pub-open,
+.nav-public a.pub-open:not(.nav-primary):not(.nav-secondary):not(.nav-brand) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--nv-cta);
+  color: var(--nv-on-cta);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav-public a.pub-open:not(.nav-primary):not(.nav-secondary):not(.nav-brand):hover,
+.pub-open:hover {
+  background: var(--nv-cta-hover);
+}
+.nav-account-menu .pub-menu-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+}
+.nav-account-menu .pub-menu-link:hover {
+  background: var(--nv-ground);
+}
+.pub-open-short {
+  display: none;
+}
+@media (max-width: 650px) {
+  .pub-open {
+    padding: 0 14px;
+  }
+  .pub-open-long {
+    display: none;
+  }
+  .pub-open-short {
+    display: inline;
+  }
+  .pub-account {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 650px) {
+  .lp-top {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 8px;
+  }
+  .lp-top-end {
+    flex-wrap: wrap;
+    margin-left: auto;
+    gap: 6px;
+  }
+}

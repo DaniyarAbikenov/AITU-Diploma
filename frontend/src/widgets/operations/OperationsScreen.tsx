@@ -1,6 +1,6 @@
 import { anchorId } from "@/shared/lib/nav-target";
 import { useState, type ReactNode } from "react";
-import { History, Search } from "lucide-react";
+import { History, LineChart, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { ru } from "@/shared/i18n/ru";
 import { ViewTabs } from "@/shared/ui/shared";
@@ -57,6 +57,7 @@ export function OperationsScreen({
 }) {
   const [ownOpen, setOwnOpen] = useState(false),
     [ownView, setOwnView] = useState<HistoryView>("operations");
+
   const open = history ? history.open : ownOpen,
     setOpen = history ? history.onOpen : setOwnOpen,
     view = uploads ? (history ? history.view : ownView) : "operations",
@@ -64,11 +65,9 @@ export function OperationsScreen({
   return (
     <>
       {top}
-      <Figures figures={figures} />
-      {figuresNote}
       <section className="nv-block nv-ops-main" id={anchorId("operations")}>
         <div className="nv-block-head">
-          <h2>{main.title}</h2>
+          <h2>{ru.designV2.operationsTools}</h2>
           <div className="nv-head-tools">
             {tools}
             <button
@@ -84,8 +83,42 @@ export function OperationsScreen({
             </button>
           </div>
         </div>
-        {main.content}
       </section>
+      <Figures figures={figures} />
+      {figuresNote}
+      <div className="nv-ops-columns">
+        <section className="nv-block nv-ops-analysis">
+          <div className="nv-block-head">
+            <h2>{main.title}</h2>
+          </div>
+          {main.content}
+        </section>
+        <section className="nv-block nv-ops-recent" aria-label={listTitle}>
+          <div className="nv-block-head">
+            <h2>{ru.opsHistory.short}</h2>
+          </div>
+          {open
+            ? null
+            : (state ??
+              (rows.length ? (
+                <OpList rows={rows.slice(0, 8)} />
+              ) : (
+                <p className="nav-small">{empty.text}</p>
+              )))}
+          {rows.length > 8 && (
+            <button
+              type="button"
+              className="nav-secondary"
+              onClick={() => {
+                setView("operations");
+                setOpen(true);
+              }}
+            >
+              {ru.opsHistory.open} · {ru.opsHistory.count(rows.length)}
+            </button>
+          )}
+        </section>
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="navigator nav-dialog nav-history nv-sheet-full"

@@ -38,6 +38,7 @@ from app.routers import (
     income,
     macro,
     mcp,
+    mcp_oauth,
     merchant_defaults,
     money_plan,
     notifications,
@@ -241,8 +242,9 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,  # outer
                    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
                    expose_headers=["Retry-After", "X-Request-Id"])  # else the browser hides how long to wait
 install_error_handlers(app)
-for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_crm.router, admin_ops.router, support.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, savings_start_router.router, reports.router, research.router, stories.router, features.router, merchant_defaults.router, telegram.router, telegram_app.router, passkeys.router, email_auth.router, oauth.router):
+for r in (macro.rates_router, auth.router, accounts.router, categories.router, operations.router, imports.router, finance.router, macro.router, prices.router, obligations.router, debts.router, savings_masks.router, income.router, goals.router, planned.router, transfers.router, rules.router, smart.router, notifications.router, nudge_feed.router, money_plan.router, path.router, subcategories.router, explain.router, admin.router, admin_crm.router, admin_ops.router, support.router, shared.router, assets.router, hidden.router, client_errors.router, challenge.router, assistant.router, mcp.router, mcp.own, mcp_oauth.router, mcp_oauth.own, savings_start_router.router, reports.router, research.router, stories.router, features.router, merchant_defaults.router, telegram.router, telegram_app.router, passkeys.router, email_auth.router, oauth.router):
     app.include_router(r, prefix=API_PREFIX)
+app.include_router(mcp_oauth.well_known)  # at the site's root, where the standard looks for them
 
 
 @app.get("/healthz", tags=["ops"])

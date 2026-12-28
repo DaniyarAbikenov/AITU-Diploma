@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/shared/api/client";
 import { accounts, db } from "@/shared/api/mock";
-import { dialog, open, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { clickAdd, dialog, open, resetLiveCrudBeforeEach } from "@/test/live-crud";
 import { choose, optionTexts, optionValues } from "@/test/choose";
 vi.mock("@/shared/ui/charts", () => ({
   Chart: () => <div>График</div>,
@@ -16,7 +16,7 @@ resetLiveCrudBeforeEach();
 describe("manual operations", () => {
   it("validates the amount and saves only after the server answers", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     const d = within(dialog());
     fireEvent.change(d.getByLabelText("Описание"), { target: { value: "Рынок" } });
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "0" } });
@@ -34,7 +34,7 @@ describe("manual operations", () => {
   it("keeps the input and shows no success when the network fails", async () => {
     vi.spyOn(api, "createTx").mockRejectedValue(new Error("Сеть недоступна"));
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     const d = within(dialog());
     fireEvent.change(d.getByLabelText("Описание"), { target: { value: "Такси" } });
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "1200" } });
@@ -133,7 +133,7 @@ describe("goal of a transfer", () => {
     await open();
     const goal = db.goals[1] ?? db.goals[0];
     const before = goal.saved;
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     const d = within(dialog());
     expect(d.queryByLabelText("На цель")).toBeNull();
     choose(d.getByLabelText("Тип"), "transfer_own");
@@ -147,7 +147,7 @@ describe("goal of a transfer", () => {
 describe("accounts of a transfer", () => {
   it("asks where from and where to, and never the same account twice", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     const d = within(dialog());
     choose(d.getByLabelText("Тип"), "transfer_own");
     const from = d.getByLabelText("Со счёта (откуда)") as HTMLButtonElement;

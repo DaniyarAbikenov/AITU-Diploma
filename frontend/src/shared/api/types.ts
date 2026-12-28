@@ -466,6 +466,8 @@ export interface LinkCandidates {
   total: number;
   items: MatchPreview["items"];
 }
+/** An expense that repeats weekly or monthly and is not among the payments yet. */
+export type ObligationCandidate = S["ObligationCandidateOut"];
 export interface ObligationPayment {
   transactionId: string;
   date: string;

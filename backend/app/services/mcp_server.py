@@ -12,14 +12,19 @@ from app.services import assistant_tools, knowledge_search, mcp_tokens
 
 VERSIONS = ("2025-06-18", "2025-03-26")
 INSTRUCTIONS = ("Цифры из приложения о личных деньгах: лимит на день, риск нехватки, траты месяца, запас, предложение "
-                "сэкономить, и объяснения приложения. Только чтение. Называй суммы и даты только из ответов "
-                "инструментов.")
+                "сэкономить, объяснения приложения и, если человек разрешил, его операции. Только чтение. Называй суммы и "
+                "даты только из ответов инструментов.")
 
 
 def _descriptor(name: str) -> dict:
     if name in assistant_tools.PUBLIC:
         return {"name": name, "description": assistant_tools.PUBLIC[name], "inputSchema": {
             "type": "object", "properties": {"query": {"type": "string", "maxLength": 300}}, "required": ["query"]},
+                "annotations": {"readOnlyHint": True}}
+    if name in assistant_tools.OPERATIONS:
+        return {"name": name, "description": assistant_tools.OPERATIONS[name], "inputSchema": {
+            "type": "object", "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 90},
+                                             "limit": {"type": "integer", "minimum": 1, "maximum": 100}}},
                 "annotations": {"readOnlyHint": True}}
     t = assistant_tools.TOOLS[name]
     return {"name": name, "description": t.description, "inputSchema": {"type": "object", "properties": {}},
@@ -61,6 +66,8 @@ def handle(db: Session, token: McpToken, u: User, message: object) -> dict | Non
                 mcp_tokens.journal(db, token, "tools/call", name, False)
                 return _error(rid, -32602, "query is required")
             data = knowledge_search.search(query[:300])
+        elif name in assistant_tools.OPERATIONS:
+            data = assistant_tools.call_operations(db, u, name, args)
         else:
             data = assistant_tools.call(db, u, name)
         mcp_tokens.journal(db, token, "tools/call", name, True)

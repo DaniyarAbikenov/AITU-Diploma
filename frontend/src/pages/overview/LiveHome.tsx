@@ -2,7 +2,7 @@ import { Skel } from "@/shared/ui/Skel";
 import { anchorId } from "@/shared/lib/nav-target";
 import { useFeatures } from "@/shared/lib/features";
 import { AssistantChat } from "@/features/assistant";
-import { HomeUpcoming, HomeWeek } from "@/widgets/overview";
+import { HomeWeek } from "@/widgets/overview";
 import { forGoal, goalAccountIds } from "@/shared/lib/goal-accounts";
 import { hereAddress } from "@/shared/routing/url-state";
 import { useEffect } from "react";
@@ -117,11 +117,6 @@ export function LiveHome(props: LiveProps) {
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;
   const plan = money_.data?.plan;
-  // the incomes the hero's line already draws are not repeated in «Ближайшее»
-  const shownIncomes = [
-    ...(money_.data?.expected?.items ?? []).map((x) => x.date),
-    ...(plan?.horizon === "income" ? [addDays(plan.until, 1)] : []),
-  ];
   const indicators: Indicator[] = [
     {
       key: "score",
@@ -194,10 +189,8 @@ export function LiveHome(props: LiveProps) {
   return (
     <OverviewScreen
       hero={<LiveHero {...props} fixed={fixed} />}
-      attention={
+      before={
         <>
-          {snap.usable.length > 0 && <SpendCheck />}
-          {features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}
           {!fixed && (
             <StaleReminder
               accounts={accounts}
@@ -210,9 +203,15 @@ export function LiveHome(props: LiveProps) {
           {!fixed && accounts.some((a) => a.balanceSource === "statement") && (
             <IncomeSplitPanel notify={props.notify} />
           )}
-          {!fixed && <InsightsPanel go={go} compact />}
         </>
       }
+      aside={
+        <>
+          {!fixed && <InsightsPanel go={go} compact />}
+          {snap.usable.length > 0 && <SpendCheck />}
+        </>
+      }
+      attention={features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}
       goals={
         features.open("goals")
           ? {
@@ -292,14 +291,6 @@ export function LiveHome(props: LiveProps) {
               week={money_.data.week}
               limit={money_.data.plan?.limitDaily ?? null}
               asOf={money_.data.asOf}
-            />
-          )}
-          {features.open("dates") && (
-            <HomeUpcoming
-              data={props}
-              shown={shownIncomes}
-              onAll={() => go("dates")}
-              onAdd={() => go("payments", { focus: "obligations" })}
             />
           )}
         </>

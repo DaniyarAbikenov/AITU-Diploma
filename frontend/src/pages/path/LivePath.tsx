@@ -63,7 +63,7 @@ export function LivePath({ go }: { go: Go }) {
       onAction: () => go(WHERE[s.id]?.tab ?? "home", WHERE[s.id]?.extra),
     }));
   return (
-    <>
+    <div className="nv-path-page">
       {challenge && <ChallengeCard />}
       <PathScreen
         level={{ number: p.level, xp: p.levelXp, of: p.levelSize }}
@@ -85,6 +85,6 @@ export function LivePath({ go }: { go: Go }) {
         }}
         companionToggle={{ on: !p.companionHidden, set: (on) => hide.mutate(!on) }}
       />
-    </>
+    </div>
   );
 }

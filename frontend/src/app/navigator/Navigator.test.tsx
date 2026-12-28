@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "./Navigator";
+import { clickAdd } from "@/test/live-crud";
 import { readNavigator } from "@/shared/api/navigator-store";
 import { navMetrics } from "@/shared/lib/navigator";
 vi.mock("@/shared/ui/charts", () => ({
@@ -35,7 +36,7 @@ describe("Navigator interactions", () => {
   it("adds an expense, updates the ledger, and survives remount", async () => {
     const view = show();
     await screen.findByRole("heading", { name: "Можно тратить" });
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     fireEvent.change(screen.getByLabelText("Название"), { target: { value: "Тестовый расход" } });
     fireEvent.change(screen.getByLabelText("Сумма, ₸"), { target: { value: "1000" } });
     fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
@@ -48,7 +49,7 @@ describe("Navigator interactions", () => {
   it("reports a failed storage write instead of presenting false success", async () => {
     show();
     await screen.findByRole("heading", { name: "Можно тратить" });
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     fireEvent.change(screen.getByLabelText("Название"), { target: { value: "Кофе" } });
     fireEvent.change(screen.getByLabelText("Сумма, ₸"), { target: { value: "1000" } });
     const spy = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {

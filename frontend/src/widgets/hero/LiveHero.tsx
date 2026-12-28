@@ -255,6 +255,11 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
           )}
         </>
       }
+      split={
+        !short && p.needsDaily > 0 && p.freeDaily > 0
+          ? { need: p.limitDaily - p.freeDaily, free: p.freeDaily }
+          : undefined
+      }
       alert={alert}
       message={
         message && (

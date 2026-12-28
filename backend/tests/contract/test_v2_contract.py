@@ -88,6 +88,8 @@ STAYS_IN_V1 = {"POST /client-errors",
                "DELETE /savings-start/groups/{group_id}", "PUT /savings-start/weekly",
                # early gap radar: the money calendar to the second payday, no v2 place yet
                "GET /radar",
+               # candidates for regular payments found among the expenses: the user picks, no v2 place yet
+               "GET /obligations/candidates", "POST /obligations/candidates/dismiss",
                # switches of functions: what is open for the person and the administrator's panel
                "GET /features", "GET /features/public", "GET /admin/features", "PUT /admin/features/{key}",
                "GET /admin/features/{key}/versions", "POST /admin/features/{key}/rollback",

@@ -112,8 +112,9 @@ describe("the open view is kept in the address", () => {
   });
   it("keeps the chosen mode in the address and the view across the switch", async () => {
     await show("/navigator?mode=demo&tab=goals");
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     fireEvent.click(
-      within(screen.getByRole("group", { name: "Режим навигатора" })).getByRole("button", {
+      within(await screen.findByRole("group", { name: "Режим навигатора" })).getByRole("button", {
         name: "Мои данные",
       }),
     );

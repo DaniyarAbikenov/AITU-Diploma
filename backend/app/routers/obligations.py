@@ -12,6 +12,8 @@ from app.schemas import (
     MatchPreviewOut,
     MatchRuleIn,
     ObligationAmountIn,
+    ObligationCandidateDismissIn,
+    ObligationCandidateOut,
     ObligationIn,
     ObligationOut,
     ObligationPatch,
@@ -21,7 +23,7 @@ from app.schemas import (
     PaymentHistoryMonthOut,
     PickPaymentIn,
 )
-from app.services import obligation_edit, obligation_links
+from app.services import obligation_candidates, obligation_edit, obligation_links
 
 router = APIRouter(tags=["planning"])
 
@@ -29,6 +31,19 @@ router = APIRouter(tags=["planning"])
 @router.get("/obligations", response_model=list[ObligationOut])
 def obligations(u: User = Depends(current_user), db: Session = Depends(get_db)):
     return obligation_edit.list_obligations(db, u)
+
+
+@router.get("/obligations/candidates", response_model=list[ObligationCandidateOut])
+def candidates(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Expenses that came again a week or a month later for the same amount and are not among the payments: the user
+    picks which are regular (POST /obligations) and which are not (POST /obligations/candidates/dismiss)."""
+    return obligation_candidates.list_candidates(db, u)
+
+
+@router.post("/obligations/candidates/dismiss", response_model=Ok)
+def dismiss_candidate(body: ObligationCandidateDismissIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    obligation_candidates.dismiss(db, u, body.merchant.strip(), body.currency)
+    return Ok()
 
 
 @router.get("/obligations/payment-history", response_model=list[PaymentHistoryMonthOut])

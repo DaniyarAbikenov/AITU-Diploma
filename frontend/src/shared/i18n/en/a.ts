@@ -90,6 +90,7 @@ export const enA: PartialDict = {
     railLabel: "Navigator sections",
     phoneLabel: "Mobile navigation",
     planLabel: "Plan sections",
+    account: "Account menu",
     logout: "Sign out",
   },
   mode: {
@@ -97,6 +98,7 @@ export const enA: PartialDict = {
     demo: "Demo",
     live: "My data",
     demoBadge: "DEMO MODE",
+    demoChip: "Demo",
     liveBadge: "MY DATA",
     demoNote: "Demo · no real transfers",
     liveNote: "Your data",
@@ -156,7 +158,12 @@ export const enA: PartialDict = {
   sinking: {
     presetsTitle: "Common yearly payments",
     presetsHint:
-      "Tick what you pay once a year and enter the amount and the date. A savings pot opens for each payment: its monthly contribution is set aside from «can spend per day».",
+      "Type your own name or pick a suggestion. A savings pot opens for the payment: its monthly contribution is set aside from «can spend per day».",
+    name: "Name",
+    namePlaceholder: "For example: insurance, tuition, tax",
+    suggestions: "Suggestions",
+    addOne: "Add",
+    fillOne: "Enter a name, an amount and a date",
     already: "already there",
     amount: "Amount",
     due: "Payment date",

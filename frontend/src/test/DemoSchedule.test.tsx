@@ -23,7 +23,15 @@ async function show() {
 const text = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const card = () => text(document.querySelector(".nv-hero"));
 const stops = () =>
-  [...document.querySelectorAll(".nv-stops li")].map((li) => [...li.children].map(text).join("|"));
+  [...document.querySelectorAll(".nv-stops li")].map((li) => {
+    const what = li.querySelector(".what")!.cloneNode(true) as Element;
+    what.querySelector("em")?.remove(); // the «payday» badge is a mark, not part of the name
+    return [
+      li.querySelector<HTMLElement>(".when")?.dataset.when ?? "",
+      text(what),
+      text(li.querySelector(".body > strong")),
+    ].join("|");
+  });
 const explain = () => {
   fireEvent.click(screen.getByRole("button", { name: "Как мы это посчитали?" }));
   const dialog = screen.getByRole("dialog");

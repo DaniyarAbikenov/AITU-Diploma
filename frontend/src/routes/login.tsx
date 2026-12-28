@@ -32,6 +32,13 @@ function safeNext(): "/navigator" | "/onboarding" {
   return next === "/onboarding" ? "/onboarding" : "/navigator";
 }
 
+/** The sign-in an outside AI client sent the person to: back to its consent window, same site only. */
+function oauthNext(): string | null {
+  const next =
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("next");
+  return next && /^\/oauth\/mcp\?[^\s]*$/.test(next) ? next : null;
+}
+
 function Login() {
   const navigate = useNavigate();
   const {
@@ -47,13 +54,15 @@ function Login() {
   const withPasskey = async () => {
     try {
       await signInWithPasskey();
-      navigate({ to: getRole() === "observer" ? "/observer" : safeNext() });
+      const back = oauthNext();
+      if (back) window.location.assign(back);
+      else navigate({ to: getRole() === "observer" ? "/observer" : safeNext() });
     } catch (e) {
       if (!cancelled(e)) setError("password", { message: (e as Error).message });
     }
   };
   return (
-    <PublicFrame>
+    <PublicFrame account>
       <div className="nav-panel nav-public-card">
         <h1>{t.loginTitle}</h1>
         {oauthError && (
@@ -79,7 +88,9 @@ function Login() {
           onSubmit={handleSubmit(async (v) => {
             try {
               await signIn(v.email, v.password);
-              navigate({ to: getRole() === "observer" ? "/observer" : safeNext() });
+              const back = oauthNext();
+              if (back) window.location.assign(back);
+              else navigate({ to: getRole() === "observer" ? "/observer" : safeNext() });
             } catch (e) {
               setError("password", { message: (e as Error).message });
             }

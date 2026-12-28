@@ -129,7 +129,12 @@ export const enI: PartialDict = {
     dependentsHint:
       "Whom you support. Needed while there is no spending history: later we calculate needs from statements.",
     nav: "Profile sections",
-    tabs: { general: "General", security: "Security", finance: "Finance" },
+    tabs: {
+      general: "General",
+      security: "Security",
+      finance: "Finance",
+      data: "Data and privacy",
+    },
     contactTitle: "Personal data",
     email: "Email",
     phone: "Phone",
@@ -159,7 +164,7 @@ export const enI: PartialDict = {
       days: "Access period",
       daysLabel: (d: number) => (d === 365 ? "1 year" : `${d} days`),
       warning:
-        "The client never gets statements, shops, card numbers or your name. But the client passes the numbers above to its model (Claude, ChatGPT and so on): what happens to them next depends on that service, not on us.",
+        "The client never gets card numbers, your name or anything you typed yourself (notes, your own names). It sees shop names from statements only if you ticked that above. But the client passes the numbers to its model (Claude, ChatGPT and so on): what happens to them next depends on that service, not on us.",
       create: "Allow and create access",
       created: "Access created",
       shownOnce:
@@ -175,6 +180,14 @@ export const enI: PartialDict = {
         "The log shows what was requested and when, but not the questions or answers themselves.",
       journalEmpty: "There have been no requests yet.",
       refused: "refused",
+      oauth: {
+        title: (name: string) => `${name} asks for access to your numbers`,
+        returnTo: (host: string) => `It will send you back to ${host} after your answer.`,
+        allow: "Allow",
+        deny: "Decline",
+        invalid: "Start the connection again in the client itself: this link does not fit.",
+        failed: "It did not work. Try again or start the connection again in the client.",
+      },
       tools: {
         get_spending_limit: "How much you can spend a day and until which date",
         get_shortfall_risk: "Chance of going into the red in 90 days and the lowest balance",
@@ -183,6 +196,8 @@ export const enI: PartialDict = {
         get_reserve: "How many days the savings will last",
         get_saving_suggestion: "A category where you can save and a limit for the week",
         search_knowledge: "The app's explanations (general texts, without your data)",
+        get_operations: "Operations: date, amount, category and type, the last 90 days",
+        get_operations_with_merchants: "Operations with shop names (for debugging the service)",
       } as Record<string, string>,
       toolShort: {
         get_spending_limit: "daily limit",
@@ -191,6 +206,8 @@ export const enI: PartialDict = {
         get_reserve: "reserve",
         get_saving_suggestion: "where to save",
         search_knowledge: "explanations",
+        get_operations: "operations",
+        get_operations_with_merchants: "operations with shops",
         "tools/list": "tool list",
       } as Record<string, string>,
     },

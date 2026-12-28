@@ -406,6 +406,13 @@ export const api = {
       { method: "POST" },
     ),
   obligations: () => call<T.Obligation[]>("/obligations", () => m.db.obligations),
+  obligationCandidates: () => call<T.ObligationCandidate[]>("/obligations/candidates", () => []),
+  dismissObligationCandidate: (merchant: string, currency: T.Currency) =>
+    call<{ ok: boolean }>(
+      "/obligations/candidates/dismiss",
+      () => ({ ok: true }),
+      body("POST", { merchant, currency }),
+    ),
   addObligation: (o: T.ObligationIn) =>
     call<T.Obligation>(
       "/obligations",
@@ -962,6 +969,31 @@ export const api = {
       { method: "DELETE" },
     ),
   mcpCalls: () => call<T.McpCalls>("/assistant/mcp/calls", () => ({ items: [] })),
+  mcpOauthClient: (clientId: string, redirectUri: string) =>
+    call<{ name: string; redirectHost: string }>(
+      `/assistant/mcp/oauth/client?clientId=${encodeURIComponent(clientId)}&redirectUri=${encodeURIComponent(redirectUri)}`,
+      () => ({ name: "", redirectHost: "" }),
+    ),
+  mcpOauthApprove: (b: {
+    clientId: string;
+    redirectUri: string;
+    state: string;
+    codeChallenge: string;
+    codeChallengeMethod: string;
+    scopes: string[];
+    expiresInDays: number;
+  }) =>
+    call<{ redirectTo: string }>(
+      "/assistant/mcp/oauth/approve",
+      () => ({ redirectTo: "" }),
+      body("POST", b),
+    ),
+  mcpOauthDeny: (b: { clientId: string; redirectUri: string; state: string }) =>
+    call<{ redirectTo: string }>(
+      "/assistant/mcp/oauth/deny",
+      () => ({ redirectTo: "" }),
+      body("POST", b),
+    ),
   telegram: () =>
     call<T.TelegramStatus>("/me/telegram", () => ({
       configured: false,
@@ -1167,6 +1199,11 @@ export const q = {
     }),
   insights: queryOptions({ queryKey: ["insights"], queryFn: api.insights, ...KEPT }),
   obligations: queryOptions({ queryKey: ["obligations"], queryFn: api.obligations, ...KEPT }),
+  obligationCandidates: queryOptions({
+    queryKey: ["obligations", "candidates"],
+    queryFn: api.obligationCandidates,
+    ...KEPT,
+  }),
   paymentCandidates: (id: string, query: string, limit: number) =>
     queryOptions({
       queryKey: ["obligations", id, "candidates", query, limit],

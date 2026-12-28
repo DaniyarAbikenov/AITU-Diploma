@@ -144,9 +144,9 @@
 }
 
 .navigator .nav-main {
-  max-width: 1320px;
+  max-width: var(--nv-container);
   margin: 0 auto;
-  padding: 16px 40px 0;
+  padding: 16px var(--nv-gutter) 0;
 }
 .navigator .nav-page-heading {
   display: flex;

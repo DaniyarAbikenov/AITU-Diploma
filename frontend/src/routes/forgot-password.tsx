@@ -15,7 +15,7 @@ const t = ru.pub;
 function Forgot() {
   const ask = useMutation({ mutationFn: api.forgotPassword });
   return (
-    <PublicFrame>
+    <PublicFrame account>
       <div className="nav-panel nav-public-card">
         <h1>{t.forgotTitle}</h1>
         {ask.isSuccess ? (

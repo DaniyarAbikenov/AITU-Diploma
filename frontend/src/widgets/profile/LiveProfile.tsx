@@ -9,7 +9,7 @@ import { SecurityPanel } from "@/features/profile";
 import type { LiveProps } from "@/shared/model/types";
 import { FinanceSection } from "./FinanceSection";
 
-const SECTIONS = ["general", "security", "finance"] as const;
+const SECTIONS = ["general", "security", "finance", "data"] as const;
 
 type Section = (typeof SECTIONS)[number];
 
@@ -71,6 +71,7 @@ export function LiveProfile(props: LiveProps) {
           <SecurityPanel email={me.email} emailVerified={me.emailVerified} />
         )}
         {section === "finance" && <FinanceSection {...props} />}
+        {section === "data" && <SecurityPanel email={me.email} part="data" />}
       </div>
     </>
   );

@@ -3344,6 +3344,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/obligations/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidates
+         * @description Expenses that came again a week or a month later for the same amount and are not among the payments: the user
+         *     picks which are regular (POST /obligations) and which are not (POST /obligations/candidates/dismiss).
+         */
+        get: operations["candidates_api_v1_obligations_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/obligations/candidates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Candidate */
+        post: operations["dismiss_candidate_api_v1_obligations_candidates_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/obligations/dti-history": {
         parameters: {
             query?: never;
@@ -8726,6 +8764,45 @@ export interface components {
             amount: number;
             /** From */
             from: string;
+        };
+        /** ObligationCandidateDismissIn */
+        ObligationCandidateDismissIn: {
+            /**
+             * Currency
+             * @default KZT
+             * @enum {string}
+             */
+            currency?: "KZT" | "USD" | "EUR" | "RUB";
+            /** Merchant */
+            merchant: string;
+        };
+        /**
+         * ObligationCandidateOut
+         * @description An expense that repeats weekly or monthly and is not among the payments yet.
+         */
+        ObligationCandidateOut: {
+            /** Amount */
+            amount: number;
+            /**
+             * Cadence
+             * @enum {string}
+             */
+            cadence: "weekly" | "monthly";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "KZT" | "USD" | "EUR" | "RUB";
+            /** Dayofmonth */
+            dayOfMonth: number;
+            /** Laston */
+            lastOn: string;
+            /** Merchant */
+            merchant: string;
+            /** Monthlyamount */
+            monthlyAmount: number;
+            /** Periods */
+            periods: number;
         };
         /** ObligationIn */
         ObligationIn: {
@@ -18987,6 +19064,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObligationsCalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    candidates_api_v1_obligations_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObligationCandidateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_candidate_api_v1_obligations_candidates_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObligationCandidateDismissIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Validation Error */
