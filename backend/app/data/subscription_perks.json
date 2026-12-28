@@ -1,51 +1,120 @@
 {
-  "checkedOn": "2026-12-26",
+  "checkedOn": "2026-12-28",
   "note": "Only offers read from the service's own page. Every entry names its page; conditions are the page's, not ours. A service whose page could not be read for Kazakhstan is not here.",
   "perks": [
     {
       "id": "spotify-student",
-      "match": ["spotify"],
+      "match": [
+        "spotify"
+      ],
       "service": "Spotify Premium",
       "condition": "студент аккредитованного вуза старше 18 лет, который ещё не пробовал Premium",
       "text": "Тариф для студентов: первый месяц бесплатно, затем 2,49 $ в месяц. Статус проверяет SheerID, подписка до четырёх лет; после выпуска её продлевают ещё на 12 месяцев, затем она переходит на обычный Premium.",
       "url": "https://www.spotify.com/kz-ru/student/",
-      "pageIs": "страница Spotify для Казахстана"
+      "pageIs": "страница Spotify для Казахстана",
+      "checkedOn": "2026-12-26"
     },
     {
       "id": "youtube-student",
-      "match": ["youtube", "google*youtube", "google youtube"],
+      "match": [
+        "youtube",
+        "google*youtube",
+        "google youtube"
+      ],
       "service": "YouTube Premium",
       "condition": "студент вуза, одобренного SheerID, в стране, где есть студенческий тариф (Казахстан в списке есть)",
       "text": "Студенческий тариф YouTube Premium: до четырёх лет подряд, статус нужно подтверждать каждый год через SheerID. Действующую платную подписку сначала отменяют.",
       "url": "https://support.google.com/youtube/answer/9158808",
-      "pageIs": "справка YouTube"
+      "pageIs": "справка YouTube",
+      "checkedOn": "2026-12-26"
     },
     {
       "id": "jetbrains-edu",
-      "match": ["jetbrains"],
+      "match": [
+        "jetbrains"
+      ],
       "service": "JetBrains",
       "condition": "студент или преподаватель аккредитованного учебного заведения (программа очного обучения от года)",
       "text": "Бесплатная образовательная лицензия на продукты JetBrains. Подаётся заявка на странице JetBrains. Страница условий не называет страны и не описывает срок, их уточняйте при подаче.",
       "url": "https://sales.jetbrains.com/hc/en-gb/articles/11557849416594-Who-is-eligible-for-free-individual-educational-licenses",
-      "pageIs": "справка JetBrains о праве на лицензию"
+      "pageIs": "справка JetBrains о праве на лицензию",
+      "checkedOn": "2026-12-26"
     },
     {
       "id": "github-student",
-      "match": ["github"],
+      "match": [
+        "github"
+      ],
       "service": "GitHub",
       "condition": "учащийся от 13 лет по программе с дипломом, есть почта учебного заведения или документ о зачислении с датой",
       "text": "Проверенным студентам GitHub даёт бесплатный Pro и бесплатный Copilot Student, плюс пакет Student Developer Pack. Подтверждение через «Get verified» в настройках GitHub. Страница не называет страны и срок.",
       "url": "https://github.com/education/students",
-      "pageIs": "страница GitHub Education"
+      "pageIs": "страница GitHub Education",
+      "checkedOn": "2026-12-26"
     },
     {
       "id": "notion-education",
-      "match": ["notion"],
+      "match": [
+        "notion"
+      ],
       "service": "Notion",
       "condition": "студент или преподаватель вуза, почта учебного заведения как основная почта аккаунта",
       "text": "Бесплатный план Education. Нужна почта вуза (документы не принимаются), статус подтверждают раз в год. Школьники и их учителя не подходят. Страница не перечисляет страны.",
       "url": "https://www.notion.com/product/notion-for-education",
-      "pageIs": "страница Notion для образования"
+      "pageIs": "страница Notion для образования",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "autodesk-education",
+      "match": [
+        "autodesk",
+        "autocad"
+      ],
+      "service": "Autodesk (AutoCAD и др.)",
+      "condition": "студент или преподаватель учебного заведения, достигший минимального возраста; использование только для учёбы, не коммерческое",
+      "text": "Бесплатный образовательный доступ на один год с продлением каждый год, пока вы подходите по условиям. Autodesk проверяет статус при оформлении. Страница не перечисляет страны, уточняйте при подаче.",
+      "url": "https://www.autodesk.com/education/edu-software/overview",
+      "pageIs": "страница Autodesk для образования",
+      "checkedOn": "2026-12-27"
+    },
+    {
+      "id": "apple-music-student",
+      "match": [
+        "apple music"
+      ],
+      "service": "Apple Music",
+      "condition": "студент колледжа или университета (бакалавриат, магистратура и т.п.), подтверждённый через сервис проверки; нужен студенческий билет и вузовская почта",
+      "text": "Студенческая подписка по сниженной цене до 48 месяцев, статус подтверждают раз в год. Новым подписчикам доступен пробный период. По окончании или без подтверждения подписка переходит на обычную индивидуальную. Справка Apple говорит, что доступность зависит от страны, Казахстан на странице не назван. Для Казахстана цена студенческого плана (990 ₸ в месяц на сентябрь 2026) названа в новости bes.media, а не на странице Apple.",
+      "url": "https://support.apple.com/en-us/106008",
+      "pageIs": "справка Apple",
+      "checkedOn": "2026-12-28"
+    },
+    {
+      "id": "figma-education",
+      "match": [
+        "figma"
+      ],
+      "service": "Figma",
+      "checkedOn": "2026-12-28",
+      "condition": "студент или преподаватель старше 13 лет; студент высшего учебного заведения подтверждает статус при подаче",
+      "text": "Бесплатный доступ к Figma для подтверждённых студентов и преподавателей, в том числе ИИ-инструменты и FigJam. Страница не перечисляет страны, уточняйте при подаче.",
+      "url": "https://www.figma.com/education/",
+      "pageIs": "страница Figma для образования"
+    },
+    {
+      "id": "yandex-plus-kz",
+      "match": [
+        "яндекс плюс",
+        "yandex plus",
+        "yandex.plus",
+        "плюс яндекс"
+      ],
+      "service": "Яндекс Плюс",
+      "checkedOn": "2026-12-28",
+      "condition": "бесплатный период только при первой активации; семейные участники добавляются из вашего Плюса",
+      "text": "Страница Яндекс Плюса для Казахстана: при первой активации может быть бесплатный пробный период, после него списание каждые 30 дней. Близких можно добавить в свой Плюс бесплатно, у каждого свой аккаунт, так что отдельная подписка не нужна. Баллы Плюса возвращаются с поездок и заказов, 1 балл = 1 ₸ скидки в сервисах Яндекса.",
+      "url": "https://plus.yandex.kz/",
+      "pageIs": "страница Яндекс Плюса для Казахстана"
     }
   ]
 }
