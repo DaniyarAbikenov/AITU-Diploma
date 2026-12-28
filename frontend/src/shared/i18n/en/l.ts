@@ -75,8 +75,7 @@ const liveA = {
       saved: "The income is fixed, the limit is recalculated",
     },
     incomeStatus: { pending: "Expected (forecast)", confirmed: "Fixed" },
-    excluded:
-      "Savings, money for goals and unconfirmed payments are not included.",
+    excluded: "Savings, money for goals and unconfirmed payments are not included.",
     tightDay:
       "Large payments before the end of the period lower the limit: we count by the tightest day.",
     noAccounts:
