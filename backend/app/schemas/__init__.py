@@ -34,7 +34,13 @@ from app.schemas.auth import (  # noqa: F401
     TokenIn,
     UserOut,
 )
-from app.schemas.categories import CategoryIn, CategoryOrderIn, CategoryOut, CategoryPatch, MerchantRuleOut  # noqa: F401
+from app.schemas.categories import (  # noqa: F401
+    CategoryIn,
+    CategoryOrderIn,
+    CategoryOut,
+    CategoryPatch,
+    MerchantRuleOut,
+)
 from app.schemas.common import Currency, InModel, Ok, Status  # noqa: F401
 from app.schemas.engagement import (  # noqa: F401
     AssistantAnswerOut,
@@ -111,6 +117,7 @@ from app.schemas.goals import (  # noqa: F401
     GoalOut,
     GoalPatch,
     GoalProjectionOut,
+    GoalWithdrawalIn,
     TxGoalIn,
 )
 from app.schemas.imports import (  # noqa: F401

@@ -369,6 +369,7 @@ def set_goal(db: Session, u: User, tx_id: int, body: TxGoalIn) -> TransactionOut
         if t.voided or not goals_svc.own_move(t):
             raise ApiError(422, "В цель можно записать только действующий перевод между своими счетами")
     have = goals_svc.of_transaction(db, t)
+    sign = -1 if have is not None and have.amount_minor < 0 else 1  # a withdrawal stays one in another goal
     if have is not None:
         goals_svc.withdraw(db, have)
         db.flush()
@@ -377,7 +378,7 @@ def set_goal(db: Session, u: User, tx_id: int, body: TxGoalIn) -> TransactionOut
         value = goals_svc.value_minor(db, side)
         if value is None:
             raise ApiError(422, "Нет курса валюты: сумму в тенге посчитать нельзя")
-        goals_svc.contribute(db, goal, value, acc_svc.tx_date(side), transaction_id=side.id)
+        goals_svc.contribute(db, goal, sign * value, acc_svc.tx_date(side), transaction_id=side.id)
     db.commit()
     return tx_out(t)
 

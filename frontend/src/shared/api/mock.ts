@@ -1092,7 +1092,10 @@ export function createTransfer(tr: TransferIn): Transaction[] {
     },
   ];
   db.transactions.unshift(...legs);
-  if (tr.goalId) setTxGoal(legs[1].id, tr.goalId);
+  if (tr.goalId && tr.goalWithdraw) {
+    addWithdrawal(tr.goalId, { amount: Math.abs(legs[1].amount), date: tr.date }, legs[1]);
+    legs.forEach((x) => Object.assign(x, { goalId: tr.goalId }));
+  } else if (tr.goalId) setTxGoal(legs[1].id, tr.goalId);
   return legs;
 }
 
@@ -1805,6 +1808,13 @@ export function addContribution(goalId: string, c: ContributionIn, tx?: Transact
   g.saved += c.amount;
   if (c.date.slice(0, 7) === todayIn().slice(0, 7))
     g.savedThisMonth = (g.savedThisMonth ?? 0) + c.amount;
+  return g;
+}
+export function addWithdrawal(goalId: string, c: ContributionIn, tx?: Transaction): Goal {
+  const g = db.goals.find((x) => x.id === goalId)!;
+  notLinked(g);
+  if (c.amount > g.saved) throw new Error("Нельзя снять больше, чем накоплено в цели");
+  addContribution(goalId, { ...c, amount: -c.amount }, tx);
   return g;
 }
 export function deleteContribution(goalId: string, id: string): Goal {
