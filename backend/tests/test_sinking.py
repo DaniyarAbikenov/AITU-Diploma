@@ -180,5 +180,8 @@ def test_protected_part_of_a_fund_is_the_contribution_minus_what_is_already_put_
     monthly = g.monthly_minor
     goal_svc.contribute(w.db, g, 3_230 * K, TODAY)
     s = snap(w)
-    assert s.protected_minor == monthly - 3_230 * K
-    assert dict(s.protected_items())[f"Копилка «{g.name}»: осталось отложить"] == monthly - 3_230 * K
+    # the part put aside by word still lies on the account, so it is held too: the whole contribution is out of the limit
+    assert s.protected_minor == monthly
+    items = dict(s.protected_items())
+    assert items[f"Копилка «{g.name}»: осталось отложить"] == monthly - 3_230 * K
+    assert items[f"Отложено в копилку «{g.name}»"] == 3_230 * K
