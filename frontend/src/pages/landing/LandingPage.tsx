@@ -4,6 +4,7 @@ import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
 import { AccountMenu } from "@/widgets/shell";
 import "./landing.css";
+import { BrandMark } from "@/shared/ui/BrandMark";
 
 /**
  * Marketing page. The card on the right is one worked example (marked as an example): the money, the payments and the
@@ -39,7 +40,8 @@ export function LandingPage() {
       </a>
       <header className="lp-top">
         <Link to="/" className="lp-brand" rel="home">
-          {t.brand}
+          <BrandMark />
+          <span className="lp-brand-word">{t.brand}</span>
         </Link>
         <div className="lp-top-end">
           <LanguageSwitch />

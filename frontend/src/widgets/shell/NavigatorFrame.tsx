@@ -33,6 +33,7 @@ import {
   type Go,
   type Tab,
 } from "@/shared/model/model";
+import { BrandMark } from "@/shared/ui/BrandMark";
 
 export type NavMode = "demo" | "live";
 
@@ -237,6 +238,7 @@ export function NavigatorFrame({
       <header className="nav-top">
         <div className="nav-top-in">
           <a href="/navigator" className="nav-brand" aria-label={ru.brand.app}>
+            <BrandMark />
             <span className="nav-brand-word">{ru.brand.name}</span>
           </a>
           <nav className="nav-top-links" aria-label={ru.nav.railLabel}>
