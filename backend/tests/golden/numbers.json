@@ -3158,6 +3158,7 @@
 "how": [],
 "key": "K038:missing_income:income:2026-10",
 "text": "Срок ожидаемой выплаты прошёл, а поступления на счёте нет. Ожидаемая выплата не найдена в операциях: «Проект» за 03.10.2026.",
+"tip": false,
 "title": "Выплата не пришла"
 },
 "id": "insight:K038:missing_income:income:2026-10:3298223723cf87d7c790feb7db3d5a99affd3f80",
@@ -3173,6 +3174,7 @@
 "how": [],
 "key": "K001:missing_inputs:profile:2026-10",
 "text": "Чтобы посчитать, сколько можно тратить, не хватает остатков, доходов или платежей. Заполнено 2 из 4: не хватает — обязательные платежи, ежедневные потребности или обязательные расходы.",
+"tip": false,
 "title": "Данных пока мало"
 },
 "id": "insight:K001:missing_inputs:profile:2026-10:dc05eb1e86623d567ff756bdea0ee251d18d79bf",
@@ -3180,9 +3182,41 @@
 "level": "warn",
 "read": false,
 "target": "payments#incomes"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Открыть расходы",
+"key": "cat-growth",
+"legacy": true,
+"text": "Если темп сохранится, эта категория вырастет сильнее остальных.",
+"tip": true,
+"title": "Другое: +61 000 ₸ к прошлому месяцу"
+},
+"id": "insight:legacy:cat-growth:11b78799",
+"kind": "insight",
+"level": "warn",
+"read": false,
+"target": "transactions"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Настроить фонд",
+"how": [],
+"key": "K111:event_fund:planned:3:2026-10",
+"text": "Для траты, которую вы уже знаете, нужно откладывать больше, чем сейчас. Чтобы к 01.12.2026 собрать 135 777 ₸ на «Курс», откладывайте примерно 67 888,5 ₸ в месяц (2 мес.).",
+"tip": true,
+"title": "Нужно откладывать на известную трату"
+},
+"id": "insight:K111:event_fund:planned:3:2026-10:4dfda0b45f31e6e84db9d4ce8c2b603c17a65c51",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "calendar"
 }
 ],
-"unread": 2
+"unread": 4
 },
 "status": 200
 },
@@ -15743,6 +15777,7 @@
 "how": [],
 "key": "K024:cash_gap:liquid:2026-10",
 "text": "Чтобы дожить до конца периода без минуса, нужна ещё одна сумма. Чтобы покрыть подтверждённые платежи до 09.11.2026, не хватает 172 000 ₸.",
+"tip": false,
 "title": "Сколько не хватает"
 },
 "id": "insight:K024:cash_gap:liquid:2026-10:8a9b1f7cb86ae3259d1a51fcb231e7d08bc707a3",
@@ -15758,6 +15793,7 @@
 "how": [],
 "key": "K009:debt_principal:debts:2026-10",
 "text": "По кредитам нет остатка основного долга, поэтому чистый капитал посчитать нельзя. Остаток долга не указан у 1 из 1 кредитов: Рассрочка.",
+"tip": false,
 "title": "Не указан остаток долга"
 },
 "id": "insight:K009:debt_principal:debts:2026-10:c27cad4de9d0e43fe8fb2fa905996b0acb0b8c25",
@@ -15779,9 +15815,57 @@
 "level": "info",
 "read": false,
 "target": "payments#obligation-10"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Оставить запас",
+"how": [],
+"key": "K188:carry:month_end:2026-10",
+"text": "Часть остатка понадобится до первой надёжной выплаты в следующем месяце. До первой выплаты 10.11.2026 в следующем месяце нужно 27 000 ₸, а к концу этого месяца ожидается 0 ₸.",
+"tip": true,
+"title": "Что оставить на начало следующего месяца"
+},
+"id": "insight:K188:carry:month_end:2026-10:886dfbd0e671dc33e86492d62e7720ea5892c58f",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "calendar"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Проверить запас",
+"how": [],
+"key": "K030:runway:liquid:2026-10",
+"text": "Без новых поступлений запаса на необходимое хватит на меньший срок, чем вы хотели. Без новых поступлений доступных денег хватит примерно на 7 дн. (обязательные расходы 262 000 ₸ в месяц и подтверждённые платежи).",
+"tip": true,
+"title": "Запаса хватит ненадолго"
+},
+"id": "insight:K030:runway:liquid:2026-10:5cbcaf50bdfafa4cd4d6f730948ee544fdda5a9b",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "home"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Уточнить дату",
+"how": [],
+"key": "K185:weekend_payment:calendar:2026-10",
+"text": "Дата попадает на выходной, а перенос на рабочий день не подтверждён. Платёж выпадает на выходной: «Рассрочка» 25.10.2026. Как его проведёт банк или получатель, неизвестно.",
+"tip": true,
+"title": "Платёж выпадает на выходной"
+},
+"id": "insight:K185:weekend_payment:calendar:2026-10:988cc4a2aa657cc02c72f9c3bfc6b8ee666f3686",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "calendar"
 }
 ],
-"unread": 4
+"unread": 7
 },
 "status": 200
 },
@@ -30117,6 +30201,7 @@
 "how": [],
 "key": "K001:missing_inputs:profile:2026-10",
 "text": "Чтобы посчитать, сколько можно тратить, не хватает остатков, доходов или платежей. Заполнено 3 из 4: не хватает — ежедневные потребности или обязательные расходы.",
+"tip": false,
 "title": "Данных пока мало"
 },
 "id": "insight:K001:missing_inputs:profile:2026-10:a63d7a7366bef1cfd2574b0facd3d604e397114f",
@@ -30132,6 +30217,7 @@
 "how": [],
 "key": "K009:debt_principal:debts:2026-10",
 "text": "По кредитам нет остатка основного долга, поэтому чистый капитал посчитать нельзя. Остаток долга не указан у 2 из 3 кредитов: Kaspi Рассрочка — iPhone, Halyk Кредит наличными.",
+"tip": false,
 "title": "Не указан остаток долга"
 },
 "id": "insight:K009:debt_principal:debts:2026-10:a0ba3290dfafca1e2505496a8683e14a4d8ce134",
@@ -30139,6 +30225,70 @@
 "level": "warn",
 "read": false,
 "target": "payments#obligations"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Указать в платеже",
+"how": [],
+"key": "K211:earmark_missing:planned:2:2026-10",
+"text": "Этот счёт не привязан к платежу. Если деньги на нём отложены, укажите это. Счёт «Депозит» не привязан к платежу «Подарок» (40 000 ₸ до 12.11.2026). Если деньги на него уже отложены, укажите это в платеже: они не будут считаться запасом спокойствия.",
+"tip": true,
+"title": "Деньги на счёте не привязаны к платежу"
+},
+"id": "insight:K211:earmark_missing:planned:2:2026-10:f8c633bdee23d109d31ed974428d149266655b03",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "payments#planned"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Уточнить дату",
+"how": [],
+"key": "K185:weekend_payment:calendar:2026-10",
+"text": "Дата попадает на выходной, а перенос на рабочий день не подтверждён. Платёж выпадает на выходной: «Аренда квартиры» 01.11.2026; «Halyk Кредит наличными» 15.11.2026; «Кредит на ремонт» 25.10.2026. Как его проведёт банк или получатель, неизвестно.",
+"tip": true,
+"title": "Платёж выпадает на выходной"
+},
+"id": "insight:K185:weekend_payment:calendar:2026-10:0116ae5b0ca93f102672f0ef61747dde16e962f3",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "calendar"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "Посмотреть остаток",
+"how": [],
+"key": "K101:goal_gap:goal:1:2026-10",
+"text": "С учётом накоплений до цели осталась эта сумма. До цели «Страховка» не хватает 120 000 ₸ (накоплено 0 ₸ из 120 000 ₸).",
+"tip": true,
+"title": "Сколько осталось до цели"
+},
+"id": "insight:K101:goal_gap:goal:1:2026-10:9b29f1e7c2af477c1ae97dae623385394ac13ce7",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "goals"
+},
+{
+"date": "2026-10-20",
+"facts": {
+"actionLabel": "К обязательствам",
+"key": "end-soonest",
+"legacy": true,
+"text": "После этого долговая нагрузка снизится с 23% до 17%, освободится 54 300 ₸ в месяц.",
+"tip": true,
+"title": "«Kaspi Рассрочка — iPhone» закончится в апреле"
+},
+"id": "insight:legacy:end-soonest:14ca6bcc",
+"kind": "insight",
+"level": "info",
+"read": false,
+"target": "payments"
 },
 {
 "date": "2026-10-20",
@@ -30152,7 +30302,7 @@
 "target": "transactions?review=1#review"
 }
 ],
-"unread": 5
+"unread": 9
 },
 "status": 200
 },

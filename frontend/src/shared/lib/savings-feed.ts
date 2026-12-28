@@ -15,6 +15,7 @@ export const THREADS: Thread[] = ["savings", "payments", "data"];
 /** Which stream an event of GET /notifications belongs to. */
 export function threadOf(n: AppNotification): Thread {
   if (n.kind === "review" || n.kind === "import") return "data";
+  if (n.kind === "insight" && n.facts.tip === true) return "savings"; // plan, goal and saving tips
   if (n.kind === "insight" && /^(transactions|profile)/.test(n.target)) return "data";
   return "payments";
 }
