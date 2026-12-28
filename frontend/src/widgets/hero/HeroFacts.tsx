@@ -17,8 +17,6 @@ export function ChanceFact({ limit }: { limit: number }) {
   return (
     <>
       <p className="nav-small">{t.chanceHow(money(limit))}</p>
-      <p className="nav-small">{t.chanceLow}</p>
-      <p className="nav-small">{t.chanceIncome}</p>
     </>
   );
 }
@@ -27,7 +25,6 @@ export function LateFact({ sum }: { sum: number }) {
   return (
     <>
       <p className="nav-small">{t.lateHow(money(sum))}</p>
-      <p className="nav-small">{t.chanceIncome}</p>
     </>
   );
 }

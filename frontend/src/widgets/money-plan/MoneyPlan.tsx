@@ -420,15 +420,10 @@ export function EverydayPanel({ go }: { go: LiveProps["go"] }) {
       )}
       <details className="nav-small">
         <summary>{e.how}</summary>
-        <p>{e.formula(money(f.total), ru.common.days(f.days), money(f.perDay))}</p>
-        <p>
-          {e.covered(f.days, f.calendarDays)}{" "}
-          {f.lastOperation && e.last(formatDay(f.lastOperation))}
-        </p>
+        {f.lastOperation && <p>{e.last(formatDay(f.lastOperation))}</p>}
         <p>{e.excluded}</p>
         {f.foreign > 0 && <p>{e.foreign(money(f.foreign))}</p>}
         {f.unconverted > 0 && <p>{e.unconverted(f.unconverted)}</p>}
-        <p>{e.split}</p>
       </details>
     </Panel>
   );

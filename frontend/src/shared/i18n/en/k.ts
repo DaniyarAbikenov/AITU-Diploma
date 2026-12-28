@@ -36,10 +36,6 @@ export const enK: PartialDict = {
     onGoals: "On goals (not in the reserve)",
     essential: "Essential expenses per month",
     how: "How it works",
-    notRunOut: "This is not «when all the money runs out».",
-    formula: (savings: string, essential: string, days: string) =>
-      `${savings} ÷ ${essential} × 30 = ${days}, days are rounded down.`,
-    notIncluded: "Not included: card and cash, frozen deposits, money on goals, property.",
   },
   site: {
     maintenance: "Maintenance in progress",
@@ -57,10 +53,6 @@ export const enK: PartialDict = {
           {
             q: "What does «You can spend no more than» mean?",
             a: "It is a ceiling, not a target: you do not have to spend the whole amount. The rest can go to goals or the reserve.",
-          },
-          {
-            q: "Until which day is the limit calculated?",
-            a: "Until the day before the nearest confirmed income payout. If there are no confirmed payouts ahead, we count 30 days, or 14 if income is irregular.",
           },
           {
             q: "Where does the «We suggest setting aside» amount come from?",
@@ -83,10 +75,6 @@ export const enK: PartialDict = {
       {
         title: "Payments, income and linking operations",
         items: [
-          {
-            q: "Why confirm regular events?",
-            a: "They were found in your statements. Only confirmed ones go into the «free per day» calculation; rejected ones are excluded from the forecast.",
-          },
           {
             q: "How is money on a deposit different from free money?",
             a: "Capital includes frozen money: it is yours, but it is not in «free per day» and the reserve until the unlock date. After that date the amount enters available money, and it is not income.",
