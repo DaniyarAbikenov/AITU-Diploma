@@ -1,9 +1,13 @@
 name: CI/CD
 
+# Checks run on a pull request into main and once more on main itself (the publish and deploy jobs need a push).
+# Pushes to dev and pull requests into other branches do not run them: that saves Actions minutes.
+# To get stage deploys from dev again (STAGE_DEPLOY_ENABLED=true), add dev to the push branches below.
 on:
   pull_request:
+    branches: [main]
   push:
-    branches: [main, dev]  # main goes to production, dev to stage
+    branches: [main]
 
 permissions:
   contents: read
