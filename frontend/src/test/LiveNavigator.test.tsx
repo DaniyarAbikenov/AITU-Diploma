@@ -168,7 +168,7 @@ describe("Baiyz modes (FR-01)", () => {
     window.history.pushState({}, "", "/");
     db.dti = null;
   });
-  it("shows a smart card with its fact, opens the right tab, explains why and hides it", async () => {
+  it("keeps the smart cards off the overview: they live in the notification bell", async () => {
     db.smart = [
       {
         key: "K001:missing_inputs:profile:2026-10",
@@ -198,11 +198,9 @@ describe("Baiyz modes (FR-01)", () => {
     ];
     await signIn();
     show();
-    expect(await screen.findByText(/Заполнено 2 из 4/)).toBeInTheDocument();
-    expect(screen.getByText("Не хватает двух полей")).toBeInTheDocument();
-    expect(screen.queryByText(/q = count/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Скрыть" }));
-    await waitFor(() => expect(screen.queryByText(/Заполнено 2 из 4/)).toBeNull());
+    await screen.findByText("Лимит трат");
+    await waitFor(() => expect(screen.queryByText("Главное сейчас")).toBeNull());
+    expect(screen.queryByText(/Заполнено 2 из 4/)).toBeNull();
     db.smart = [];
   });
 });
