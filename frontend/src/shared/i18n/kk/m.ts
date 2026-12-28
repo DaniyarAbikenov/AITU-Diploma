@@ -229,7 +229,7 @@ export const kkM: PartialDict = {
     missingIncome: "Расталған табыс жоқ (онда 30 күнге есептейміз)",
     goTo: "Қадамға өту",
     preliminary: "Қалдықтарды, табыстарды және төлемдерді жаңартқанда сан қайта есептеледі.",
-    finish: "Navigator-ымды ашу",
+    finish: "Baiyz-ымды ашу",
     summary: "Не толтырылған",
     filled: (n: number) => `толтырылған: ${n}`,
     empty: "әзірге бос",

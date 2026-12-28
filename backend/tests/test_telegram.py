@@ -368,7 +368,7 @@ def test_the_bot_greets_by_name_and_offers_actions(client, tgbot, new_user, monk
     hook(client, {"message": {"message_id": 1, "chat": {"id": chat, "type": "private"}, "from": {"first_name": "Данияр"}, "text": "/start"}})
     text, buttons = tgbot.sent[-1][1], tgbot.sent[-1][2]
     assert text.startswith("Привет, Данияр!") and "Привязать Telegram" in text
-    assert buttons[0][0]["text"] == "Открыть Navigator" and buttons[0][0]["url"] == "https://navigator.test"
+    assert buttons[0][0]["text"] == "Открыть Baiyz" and buttons[0][0]["url"] == "https://navigator.test"
     chat = connect(client, tgbot, new_user)
     say(client, chat, "привет")
     assert "Привет" in tgbot.sent[-1][1] and tgbot.data("Сводка") == "cm:today"

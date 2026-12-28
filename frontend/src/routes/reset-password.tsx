@@ -6,7 +6,7 @@ import { ru } from "@/shared/i18n/ru";
 import { FormError } from "@/features/forms";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Новый пароль — Financial Life Navigator" }] }),
+  head: () => ({ meta: [{ title: "Новый пароль — Baiyz" }] }),
   component: Reset,
 });
 

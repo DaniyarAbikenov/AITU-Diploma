@@ -329,7 +329,7 @@ def _fits(kind, v) -> bool:
 def _read_export(body) -> tuple[dict, int | None]:
     """The file, checked: our format, the tables as lists of rows. Returns the tables and the old account's id."""
     if not isinstance(body, dict) or body.get("format") != TRANSFER_FORMAT:
-        raise ApiError(422, "Это не файл выгрузки Navigator или его версия не поддерживается")
+        raise ApiError(422, "Это не файл выгрузки Baiyz или его версия не поддерживается")
     tables = body.get("tables")
     if not isinstance(tables, dict) or not all(isinstance(v, list) and all(isinstance(r, dict) for r in v) for v in tables.values()):
         raise ApiError(422, "Файл повреждён: таблицы записаны неверно")

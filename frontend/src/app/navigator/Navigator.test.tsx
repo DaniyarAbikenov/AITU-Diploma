@@ -32,7 +32,7 @@ beforeEach(() => {
     clear: () => values.clear(),
   });
 });
-describe("Navigator interactions", () => {
+describe("Baiyz interactions", () => {
   it("adds an expense, updates the ledger, and survives remount", async () => {
     const view = show();
     await screen.findByRole("heading", { name: "Можно тратить" });

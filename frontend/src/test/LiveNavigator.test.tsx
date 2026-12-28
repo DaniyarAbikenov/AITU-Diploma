@@ -40,7 +40,7 @@ beforeEach(() => {
   signOut();
 });
 
-describe("Navigator modes (FR-01)", () => {
+describe("Baiyz modes (FR-01)", () => {
   it("starts in demo without a session and shows the mode label", async () => {
     show();
     await screen.findByRole("heading", { name: "Можно тратить" });

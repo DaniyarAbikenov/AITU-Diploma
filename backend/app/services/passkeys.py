@@ -29,7 +29,7 @@ from app.models import PasskeyChallenge, PasskeyCredential, User
 
 CHALLENGE_TTL = timedelta(minutes=5)
 MAX_PER_USER = 10
-RP_NAME = "Navigator"
+RP_NAME = "Baiyz"
 
 
 def origins() -> list[str]:

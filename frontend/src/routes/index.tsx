@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: ru.titles.home },
       { name: "description", content: ru.pub.landingText },
-      { property: "og:title", content: "Navigator" },
+      { property: "og:title", content: "Baiyz" },
       { property: "og:description", content: ru.pub.landingTitle },
     ],
   }),
