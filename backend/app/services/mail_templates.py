@@ -47,7 +47,7 @@ TEMPLATES["login_code"] = {
     "en": {"subject": "Confirmation code", "body": "Hello!\n\nYour {app} e-mail confirmation code: {code}\n\nIt is valid for 10 minutes. If you did not ask for it, ignore this letter and never share the code."},
     "kk": {"subject": "Растау коды", "body": "Сәлем!\n\n{app} жүйесіндегі поштаны растау коды: {code}\n\nКод 10 минут жарамды. Егер сіз сұрамаған болсаңыз, хатқа мән бермеңіз және кодты ешкімге айтпаңыз."},
 }
-DEFAULTS = {"name": "", "link": "", "hours": "24", "code": "", "app": "Financial Life Navigator", "text": ""}
+DEFAULTS = {"name": "", "link": "", "hours": "24", "code": "", "app": "Baiyz", "text": ""}
 
 
 class Missing(ValueError):

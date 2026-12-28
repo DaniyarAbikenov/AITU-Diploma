@@ -6,7 +6,7 @@ import { api } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
 
 export const Route = createFileRoute("/confirm-email")({
-  head: () => ({ meta: [{ title: "Подтверждение почты — Financial Life Navigator" }] }),
+  head: () => ({ meta: [{ title: "Подтверждение почты — Baiyz" }] }),
   component: Confirm,
 });
 

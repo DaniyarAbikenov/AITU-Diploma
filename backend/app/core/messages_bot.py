@@ -13,23 +13,23 @@ LINES: dict[str, tuple[str, str]] = {
     "🧾 /report — отчёт для банка (PDF);": ("🧾 /report — банкке арналған есеп (PDF);", "🧾 /report — a report for a bank (PDF);"),
     "🔌 /stop — отвязать Telegram.": ("🔌 /stop — Telegram-ды ажырату.", "🔌 /stop — disconnect Telegram."),
     "Или просто нажмите кнопку ниже.": ("Немесе төмендегі батырманы басыңыз.", "Or just press a button below."),
-    "Этот чат пока не подключён к аккаунту, поэтому ничего показать не могу. Откройте Navigator → Профиль → «Привязать Telegram»: это минута, и я сразу начну работать.":
-        ("Бұл чат әлі аккаунтқа қосылмаған, сондықтан ештеңе көрсете алмаймын. Navigator → Профиль → «Telegram байлау» бөлімін ашыңыз: бір минут, мен бірден жұмыс істей бастаймын.",
-         "This chat is not connected to an account yet, so I cannot show anything. Open Navigator → Profile → «Connect Telegram»: it takes a minute and I will start right away."),
-    "Я бот Navigator. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю выписки прямо из банка, без копирования в приложение.":
-        ("Мен Navigator ботымын. Бүгін қанша жұмсауға болатынын түсінуге көмектесемін, төлемдерді еске саламын және үзінділерді банктен тікелей қабылдаймын.",
-         "I am the Navigator bot. I help you see how much you can spend today, remind you about payments and take statements straight from the bank."),
-    "Чтобы начать, подключите аккаунт: Navigator → Профиль → «Привязать Telegram». Это минута.":
-        ("Бастау үшін аккаунтты қосыңыз: Navigator → Профиль → «Telegram байлау». Бір минут.",
-         "To start, connect your account: Navigator → Profile → «Connect Telegram». It takes a minute."),
+    "Этот чат пока не подключён к аккаунту, поэтому ничего показать не могу. Откройте Baiyz → Профиль → «Привязать Telegram»: это минута, и я сразу начну работать.":
+        ("Бұл чат әлі аккаунтқа қосылмаған, сондықтан ештеңе көрсете алмаймын. Baiyz → Профиль → «Telegram байлау» бөлімін ашыңыз: бір минут, мен бірден жұмыс істей бастаймын.",
+         "This chat is not connected to an account yet, so I cannot show anything. Open Baiyz → Profile → «Connect Telegram»: it takes a minute and I will start right away."),
+    "Я бот Baiyz. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю выписки прямо из банка, без копирования в приложение.":
+        ("Мен Baiyz ботымын. Бүгін қанша жұмсауға болатынын түсінуге көмектесемін, төлемдерді еске саламын және үзінділерді банктен тікелей қабылдаймын.",
+         "I am the Baiyz bot. I help you see how much you can spend today, remind you about payments and take statements straight from the bank."),
+    "Чтобы начать, подключите аккаунт: Baiyz → Профиль → «Привязать Telegram». Это минута.":
+        ("Бастау үшін аккаунтты қосыңыз: Baiyz → Профиль → «Telegram байлау». Бір минут.",
+         "To start, connect your account: Baiyz → Profile → «Connect Telegram». It takes a minute."),
     "Время ответа вышло, выписка удалена. Пришлите её ещё раз.": ("Жауап беру уақыты өтті, үзінді жойылды. Оны қайта жіберіңіз.", "The time to answer has run out, the statement was deleted. Send it again."),
-    "Открыть Navigator": ("Navigator-ды ашу", "Open Navigator"),
+    "Открыть Baiyz": ("Baiyz-ды ашу", "Open Baiyz"),
     "Сколько можно тратить?": ("Қанша жұмсауға болады?", "How much can I spend?"),
     "Сводка": ("Жиынтық", "Summary"),
     "Отчёт для банка": ("Банкке арналған есеп", "Report for a bank"),
-    "Telegram отвязан, выписки в этом чате больше не принимаются. Данные в Navigator остались. Захотите вернуться: Профиль → «Привязать Telegram». Хорошего дня 🙂":
-        ("Telegram ажыратылды, бұл чатта үзінділер енді қабылданбайды. Navigator-дағы деректер сақталды. Қайта оралғыңыз келсе: Профиль → «Telegram байлау». Күніңіз сәтті өтсін 🙂",
-         "Telegram is disconnected, statements in this chat are no longer accepted. Your data in Navigator is still there. To come back: Profile → «Connect Telegram». Have a good day 🙂"),
+    "Telegram отвязан, выписки в этом чате больше не принимаются. Данные в Baiyz остались. Захотите вернуться: Профиль → «Привязать Telegram». Хорошего дня 🙂":
+        ("Telegram ажыратылды, бұл чатта үзінділер енді қабылданбайды. Baiyz-дағы деректер сақталды. Қайта оралғыңыз келсе: Профиль → «Telegram байлау». Күніңіз сәтті өтсін 🙂",
+         "Telegram is disconnected, statements in this chat are no longer accepted. Your data in Baiyz is still there. To come back: Profile → «Connect Telegram». Have a good day 🙂"),
     "Рад вас видеть 🙂 Что сделаем: посмотрим лимит на сегодня или добавим выписку?": ("Сізді көргеніме қуаныштымын 🙂 Не істейміз: бүгінгі лимитті қарайық па, әлде үзінді қосайық па?", "Good to see you 🙂 What shall we do: look at today's limit or add a statement?"),
     "Я не умею вести беседу, зато умею быстро отвечать на главное. Выберите, что показать, или пришлите выписку PDF.":
         ("Мен әңгіме жүргізе алмаймын, бірақ негізгі сұрақтарға тез жауап беремін. Нені көрсету керектігін таңдаңыз немесе PDF үзіндісін жіберіңіз.",
@@ -66,7 +66,7 @@ LINES: dict[str, tuple[str, str]] = {
     "Счёт не найден.": ("Шот табылмады.", "Account not found."),
     "Счёт не найден. Пришлите выписку ещё раз.": ("Шот табылмады. Үзіндіні қайта жіберіңіз.", "Account not found. Send the statement again."),
     "Уже были загружены ранее": ("Бұрын жүктелген", "Already uploaded before"),
-    "👀 Загляните в Navigator: там видно, как эти операции изменили прогноз.": ("👀 Navigator-ға кіріңіз: онда бұл операциялар болжамды қалай өзгерткені көрінеді.", "👀 Take a look in Navigator: it shows how these operations changed the forecast."),
+    "👀 Загляните в Baiyz: там видно, как эти операции изменили прогноз.": ("👀 Baiyz-ға кіріңіз: онда бұл операциялар болжамды қалай өзгерткені көрінеді.", "👀 Take a look in Baiyz: it shows how these operations changed the forecast."),
     "Отменить импорт": ("Импортты болдырмау", "Undo the import"),
     "Импорт не найден.": ("Импорт табылмады.", "Import not found."),
     "Устойчивость": ("Тұрақтылық", "Resilience"),
@@ -84,8 +84,8 @@ LINES: dict[str, tuple[str, str]] = {
     "Финансовый отчёт.": ("Қаржылық есеп.", "Financial report."),
     "Отчёт отправлен файлом.": ("Есеп файл түрінде жіберілді.", "The report was sent as a file."),
     "Лимит сейчас не посчитан: откройте сайт.": ("Лимит қазір есептелген жоқ: сайтты ашыңыз.", "The limit is not calculated now: open the site."),
-    "Откроем Navigator и посмотрим подробнее?": ("Navigator-ды ашып, толығырақ қарайық па?", "Shall we open Navigator and look closer?"),
-    "Пока нечего показать. Добавьте счёт и остаток в Navigator или пришлите выписку PDF прямо сюда.": ("Әзірге көрсететін ештеңе жоқ. Navigator-ға шот пен қалдық қосыңыз немесе PDF үзіндісін осында жіберіңіз.", "Nothing to show yet. Add an account and a balance in Navigator or send a PDF statement right here."),
+    "Откроем Baiyz и посмотрим подробнее?": ("Baiyz-ды ашып, толығырақ қарайық па?", "Shall we open Baiyz and look closer?"),
+    "Пока нечего показать. Добавьте счёт и остаток в Baiyz или пришлите выписку PDF прямо сюда.": ("Әзірге көрсететін ештеңе жоқ. Baiyz-ға шот пен қалдық қосыңыз немесе PDF үзіндісін осында жіберіңіз.", "Nothing to show yet. Add an account and a balance in Baiyz or send a PDF statement right here."),
 }
 
 PATTERNS: list[tuple[str, str, str]] = [
@@ -101,12 +101,12 @@ PATTERNS: list[tuple[str, str, str]] = [
      "Hi! 👋 Good to see you 🙂 What shall we do: look at today's limit or add a statement?"),
     (r"С возвращением, (.+)! Вот что я умею:", "Қайта оралуыңызбен, {1}! Мен мыналарды істей аламын:", "Welcome back, {1}! Here is what I can do:"),
     (r"С возвращением! Вот что я умею:", "Қайта оралуыңызбен! Мен мыналарды істей аламын:", "Welcome back! Here is what I can do:"),
-    (r"Привет, (.+)! 👋 Я бот Navigator\. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю выписки прямо из банка, без копирования в приложение\.",
-     "Сәлем, {1}! 👋 Мен Navigator ботымын. Бүгін қанша жұмсауға болатынын түсінуге көмектесемін, төлемдерді еске саламын және үзінділерді банктен тікелей қабылдаймын.",
-     "Hi, {1}! 👋 I am the Navigator bot. I help you see how much you can spend today, remind you about payments and take statements straight from the bank."),
-    (r"Привет! 👋 Я бот Navigator\. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю выписки прямо из банка, без копирования в приложение\.",
-     "Сәлем! 👋 Мен Navigator ботымын. Бүгін қанша жұмсауға болатынын түсінуге көмектесемін, төлемдерді еске саламын және үзінділерді банктен тікелей қабылдаймын.",
-     "Hi! 👋 I am the Navigator bot. I help you see how much you can spend today, remind you about payments and take statements straight from the bank."),
+    (r"Привет, (.+)! 👋 Я бот Baiyz\. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю выписки прямо из банка, без копирования в приложение\.",
+     "Сәлем, {1}! 👋 Мен Baiyz ботымын. Бүгін қанша жұмсауға болатынын түсінуге көмектесемін, төлемдерді еске саламын және үзінділерді банктен тікелей қабылдаймын.",
+     "Hi, {1}! 👋 I am the Baiyz bot. I help you see how much you can spend today, remind you about payments and take statements straight from the bank."),
+    (r"Привет! 👋 Я бот Baiyz\. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю выписки прямо из банка, без копирования в приложение\.",
+     "Сәлем! 👋 Мен Baiyz ботымын. Бүгін қанша жұмсауға болатынын түсінуге көмектесемін, төлемдерді еске саламын және үзінділерді банктен тікелей қабылдаймын.",
+     "Hi! 👋 I am the Baiyz bot. I help you see how much you can spend today, remind you about payments and take statements straight from the bank."),
     (r"Подключить аккаунт (.+) к этому чату\? Выписки из чата будут попадать в него\.", "{1} аккаунтын осы чатқа қосамыз ба? Чаттағы үзінділер соған түседі.", "Connect the account {1} to this chat? Statements from the chat will go into it."),
     (r"Сначала ответьте на предыдущие выписки \(или отмените их\): ждут уже (\d+)\.", "Алдымен алдыңғы үзінділерге жауап беріңіз (немесе бас тартыңыз): {1} үзінді күтіп тұр.", "First answer the previous statements (or cancel them): {1} are already waiting."),
     (r"(.*), операций: (\d+)\.", "{1}, операция саны: {2}.", "{1}, operations: {2}."),

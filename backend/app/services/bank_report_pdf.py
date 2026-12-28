@@ -119,5 +119,5 @@ def render(r: dict) -> bytes:
     out += [Spacer(1, 10), p(DISCLAIMER, note)]
     buf = io.BytesIO()
     SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm,
-                      title=f"Финансовый отчёт: {r['name']}", author="Financial Life Navigator").build(out)
+                      title=f"Финансовый отчёт: {r['name']}", author="Baiyz").build(out)
     return buf.getvalue()

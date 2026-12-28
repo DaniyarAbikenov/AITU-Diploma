@@ -39,10 +39,10 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", () => {});
 });
 
-describe("Navigator shell", () => {
+describe("Baiyz shell", () => {
   it("has the five sections in order, with the profile apart from them", async () => {
     await show();
-    expect(names("Разделы навигатора")).toEqual(["Обзор", "План", "Операции", "Цели", "Мой путь"]);
+    expect(names("Разделы Baiyz")).toEqual(["Обзор", "План", "Операции", "Цели", "Мой путь"]);
     // the «+» between them has a name but no text
     expect(names("Мобильная навигация")).toEqual(["Обзор", "План", "", "Операции", "Ещё"]);
     expect(
@@ -74,10 +74,10 @@ describe("Navigator shell", () => {
     );
     // the demo has no sections of settings and nothing to import
     expect(page.queryByRole("button", { name: "Безопасность" })).toBeNull();
-    expect(page.getByRole("group", { name: "Режим навигатора" })).toBeInTheDocument();
+    expect(page.getByRole("group", { name: "Режим Baiyz" })).toBeInTheDocument();
     fireEvent.click(page.getByRole("button", { name: "Цели" }));
     expect(screen.getByRole("heading", { level: 1, name: "Цели" })).toBeInTheDocument();
-    expect(current("Разделы навигатора")).toEqual(["Цели"]);
+    expect(current("Разделы Baiyz")).toEqual(["Цели"]);
     expect(current("Мобильная навигация")).toEqual(["Ещё"]);
     fireEvent.click(screen.getByRole("button", { name: "Ещё", current: false }));
     expect(screen.getByRole("heading", { level: 1, name: "Ещё" })).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe("Navigator shell", () => {
   });
   it("keeps the forecast and decisions inside Plan, without a «More» menu", async () => {
     await show();
-    fireEvent.click(nav("Разделы навигатора").getByRole("button", { name: "План" }));
+    fireEvent.click(nav("Разделы Baiyz").getByRole("button", { name: "План" }));
     expect(screen.getByRole("heading", { level: 1, name: "План" })).toBeInTheDocument();
     expect(names("Разделы плана")).toEqual([
       "Месяц",
@@ -130,7 +130,7 @@ describe("Navigator shell", () => {
     expect(current("Разделы плана")).toEqual(["Месяц"]);
     fireEvent.click(nav("Разделы плана").getByRole("button", { name: "Прогноз и решения" }));
     expect(current("Разделы плана")).toEqual(["Прогноз и решения"]);
-    expect(current("Разделы навигатора")).toEqual(["План"]);
+    expect(current("Разделы Baiyz")).toEqual(["План"]);
     expect(current("Мобильная навигация")).toEqual(["План"]);
   });
   it.each([
@@ -148,7 +148,7 @@ describe("Navigator shell", () => {
     ["macro", "План", "Прогноз и решения"],
   ])("opens the old address ?tab=%s inside Plan", async (tab, section, view) => {
     await show(`/navigator?mode=demo&tab=${tab}`);
-    expect(current("Разделы навигатора")).toEqual([section]);
+    expect(current("Разделы Baiyz")).toEqual([section]);
     expect(current("Разделы плана")).toEqual([view]);
   });
   it.each([
@@ -175,8 +175,6 @@ describe("Navigator shell", () => {
     expect(label).toHaveTextContent("Демо");
     expect(label.closest("aside")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
-    expect(
-      (await screen.findByRole("group", { name: "Режим навигатора" })).closest("aside"),
-    ).toBeNull();
+    expect((await screen.findByRole("group", { name: "Режим Baiyz" })).closest("aside")).toBeNull();
   });
 });

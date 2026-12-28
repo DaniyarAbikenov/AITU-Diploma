@@ -8,7 +8,7 @@ import type { User } from "@/shared/api/types";
 import { haptic, installBearer, loadTelegram, prepareWebApp, webApp } from "@/shared/lib/telegram";
 
 export const Route = createFileRoute("/tg")({
-  head: () => ({ meta: [{ title: "Navigator" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Baiyz" }, { name: "robots", content: "noindex" }] }),
   component: TelegramStart,
 });
 
@@ -110,7 +110,7 @@ function TelegramStart() {
     return card(
       <>
         <h1>Откройте из Telegram</h1>
-        <p>Эта страница работает внутри Telegram. Откройте Navigator из меню бота.</p>
+        <p>Эта страница работает внутри Telegram. Откройте Baiyz из меню бота.</p>
         <a className="nav-secondary" href="/login">
           Войти на сайте
         </a>
@@ -120,7 +120,7 @@ function TelegramStart() {
     return card(
       <>
         <h1>Нет связи</h1>
-        <p>Проверьте интернет и откройте Navigator ещё раз.</p>
+        <p>Проверьте интернет и откройте Baiyz ещё раз.</p>
       </>,
     );
 
@@ -289,7 +289,7 @@ function TelegramStart() {
   return card(
     <>
       <h1>{name ? `Привет, ${name}` : "Привет"}</h1>
-      <p>Navigator считает, сколько можно тратить в день, по вашим выпискам.</p>
+      <p>Baiyz считает, сколько можно тратить в день, по вашим выпискам.</p>
       <p className="nav-small">
         Аккаунт создастся из вашего Telegram. Почта и пароль не нужны, их можно добавить позже в
         профиле.
