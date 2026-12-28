@@ -2816,7 +2816,7 @@ export const ruDict = {
       note: "Комментарий (необязательно)",
       save: "Вложить",
       done: "Вложено в цель",
-      history: (n: number) => `История вложений (${n})`,
+      history: (n: number) => `История вложений и снятий (${n})`,
       byTransferLine: (from: string, to: string) => `перевод: ${from} → ${to}`,
       byWordLine: "отложено без перевода",
       removeContribution: "Убрать из цели",

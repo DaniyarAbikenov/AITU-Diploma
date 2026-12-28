@@ -164,8 +164,8 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       </>,
       outlookLine(g),
       g.monthly > 0
-        ? t.thisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
-        : t.thisMonth(money(g.savedThisMonth ?? 0)),
+        ? t.thisMonthOf(money(Math.max(0, g.savedThisMonth ?? 0)), money(g.monthly))
+        : t.thisMonth(money(Math.max(0, g.savedThisMonth ?? 0))),
       <ContributionHistory goal={g} accounts={accounts} notify={notify} />,
     ],
     actions: (

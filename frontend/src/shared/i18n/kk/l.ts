@@ -195,7 +195,7 @@ const liveA = {
     note: "Пікір (міндетті емес)",
     save: "Салу",
     done: "Мақсатқа салынды",
-    history: (n: number) => `Салым тарихы (${n})`,
+    history: (n: number) => `Салымдар мен алулар тарихы (${n})`,
     byTransferLine: (from: string, to: string) => `аударым: ${from} → ${to}`,
     byWordLine: "аударымсыз бөлініп қойылған",
     removeContribution: "Мақсаттан алып тастау",

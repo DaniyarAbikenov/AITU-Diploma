@@ -196,7 +196,7 @@ const liveA = {
     note: "Comment (optional)",
     save: "Contribute",
     done: "Contributed to the goal",
-    history: (n: number) => `Contribution history (${n})`,
+    history: (n: number) => `Contributions and withdrawals (${n})`,
     byTransferLine: (from: string, to: string) => `transfer: ${from} → ${to}`,
     byWordLine: "set aside without a transfer",
     removeContribution: "Remove from the goal",

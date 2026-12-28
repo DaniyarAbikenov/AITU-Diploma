@@ -69,7 +69,7 @@ describe("goals", () => {
     fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "3000" } });
     fireEvent.click(d.getByRole("button", { name: "Вложить" }));
     await waitFor(() => expect(goal.saved).toBe(before + 10_000));
-    await screen.findByText("История вложений (2)");
+    await screen.findByText("История вложений и снятий (2)");
     fireEvent.click(
       (await screen.findAllByRole("button", { name: "Убрать из цели", hidden: true }))[0],
     );

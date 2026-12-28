@@ -159,6 +159,7 @@ export function ContributeDialog({
                 name="amount"
 
                 min={1}
+                max={take && !exchange ? goal.saved : undefined}
                 step={1}
                 required
                 inputMode="numeric"
