@@ -13,6 +13,7 @@ from app.core.errors import ApiError
 from app.core.security import current_user
 from app.models import User
 from app.schemas import InModel, Ok
+from app.services import account_merge
 from app.services import telegram_bot as bot
 from app.services.telegram_api import TelegramError, configured, tg
 
@@ -82,6 +83,8 @@ def telegram_link(u: User = Depends(current_user), db: Session = Depends(get_db)
 
 @router.delete("/me/telegram", response_model=Ok)
 async def telegram_unlink(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if account_merge.only_way_in_is_telegram(db, u):  # an account made in Telegram with no address: this is its only door
+        raise ApiError(409, "Telegram — единственный способ войти в этот аккаунт. Сначала добавьте почту в профиле.")
     chat = bot.unlink(db, u)
     if chat is not None and configured():
         try:
