@@ -43,6 +43,9 @@ FEATURES: tuple[Feature, ...] = (
             audience=False, choices=((SMART, "Умный"), (STATIC, "Статичный"))),
 
     Feature("imports", "functions", "Загрузка выписок", "Уже загруженные операции остаются."),
+    Feature("imports_local", "functions", "Разбор выписок на устройстве",
+            "Выписка читается в браузере, на сервер уходят только операции. Выключено, пока не проверено на телефонах.",
+            default=False),
     Feature("assistant", "functions", "Ассистент «Спросить»"),
     Feature("savings_start", "functions", "С чего начать экономить", "Вместе с еженедельным уведомлением.",
             tabs=("savings",)),

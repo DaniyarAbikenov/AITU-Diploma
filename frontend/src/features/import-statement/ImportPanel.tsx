@@ -21,6 +21,14 @@ import { LoanQuestions } from "./LoanQuestions";
 import { TopupProposal } from "./TopupProposal";
 import type { LiveProps } from "@/shared/model/types";
 import { Select } from "@/shared/ui/select";
+import {
+  LocalParseError,
+  parseOnDevice,
+  toBody,
+  localParseAvailable,
+} from "@/shared/lib/local-parse";
+import { DeviceSettings, SentPreview } from "./device";
+import { useParseSettings } from "./parse-settings";
 
 const t = ru.imp;
 /** The bank is detected on the server from each file; no hint is sent. */
@@ -56,6 +64,14 @@ function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProp
     [slow, setSlow] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
+  const dev = useParseSettings();
+  const [canDevice, setCanDevice] = useState(false);
+  useEffect(() => {
+    if (dev.on) void localParseAvailable().then(setCanDevice);
+  }, [dev.on]);
+  // with the function off nothing here changes: the file goes to the server as before
+  const onDevice = dev.on && canDevice && dev.settings.where === "device";
+  const upload = dev.on ? { mask: dev.settings.hide, keepFile: dev.settings.keep } : {};
   const patch = (key: string, p: Partial<ImportItem>) =>
     setItems((list) => list.map((i) => (i.key === key ? { ...i, ...p } : i)));
   /** Only the outcome and how long it took: nothing from the file. */
@@ -77,7 +93,41 @@ function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProp
       if (item.state !== "queued") continue;
       patch(item.key, { state: "reading" });
       try {
-        const p: ImportPreview = await timed("preview", api.previewStatement(NO_HINT, item.file));
+        if (onDevice && !item.viaServer) {
+          let local;
+          try {
+            local = await parseOnDevice(item.file);
+          } catch (e) {
+            const code = e instanceof LocalParseError ? e.code : "engine";
+            // the file is not sent anywhere on its own: the person is asked
+            patch(item.key, {
+              state: "failed",
+              canServer: true,
+              error: code === "certificate" ? ru.imp.device.certificate : ru.imp.device.failed,
+            });
+            track("statement_import", {
+              bank: "auto",
+              stage: "device",
+              result: code,
+              duration_ms: 0,
+            });
+            continue;
+          }
+          const p = await timed("preview", api.previewParsed(toBody(local, dev.settings.hide)));
+          patch(item.key, {
+            state: "ready",
+            local,
+            preview: p,
+            target: p.suggestedAccountId ?? "new",
+          });
+          continue;
+        }
+        const p: ImportPreview = await timed(
+          "preview",
+          dev.on
+            ? api.previewStatement(NO_HINT, item.file, upload)
+            : api.previewStatement(NO_HINT, item.file),
+        );
         patch(item.key, { state: "ready", preview: p, target: p.suggestedAccountId ?? "new" });
       } catch (e) {
         patch(item.key, { state: "failed", error: (e as Error).message });
@@ -119,9 +169,14 @@ function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProp
     for (const item of ready) {
       patch(item.key, { state: "importing" });
       try {
+        const target = batchTarget(item.target, item.preview!);
         const r = await timed(
           "import",
-          api.importStatement(NO_HINT, item.file, batchTarget(item.target, item.preview!)),
+          item.local
+            ? api.importParsed(toBody(item.local, dev.settings.hide, target))
+            : dev.on
+              ? api.importStatement(NO_HINT, item.file, target, upload)
+              : api.importStatement(NO_HINT, item.file, target),
         );
         reports.push(r);
         patch(item.key, { state: "done", report: r });
@@ -177,6 +232,9 @@ function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProp
   return (
     <Panel title={t.title} bare={bare}>
       <p className="nav-small">{t.text}</p>
+      {dev.on && items.length === 0 && (
+        <DeviceSettings settings={dev.settings} set={dev.set} canDevice={canDevice} />
+      )}
       {ready.length > 0 && (
         <p>
           <strong>{t.previewTitle}</strong>
@@ -211,6 +269,16 @@ function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProp
                   }}
                   setTarget={(target) => patch(item.key, { target })}
                   setSaved={(saved) => patch(item.key, { state: "done", saved })}
+                  hide={dev.settings.hide}
+                  onServer={() => {
+                    patch(item.key, {
+                      state: "queued",
+                      canServer: false,
+                      error: undefined,
+                      viaServer: true,
+                    });
+                    void readAll([{ ...item, state: "queued", viaServer: true }]);
+                  }}
                 />
               </div>
             </li>
@@ -329,7 +397,11 @@ function ItemBody({
   setTarget,
   setSaved,
   go,
+  hide,
+  onServer,
 }: {
+  hide: boolean;
+  onServer: () => void;
   setSaved: (saved: NonNullable<ImportItem["saved"]>) => void;
   go?: LiveProps["go"];
   item: ImportItem;
@@ -353,9 +425,19 @@ function ItemBody({
     );
   if (item.state === "failed")
     return (
-      <p className="nav-small nav-danger" role="alert">
-        {item.error}
-      </p>
+      <>
+        <p className="nav-small nav-danger" role="alert">
+          {item.error}
+        </p>
+        {item.canServer && (
+          <>
+            <button type="button" className="nav-secondary" onClick={onServer}>
+              {ru.imp.device.sendFile}
+            </button>
+            <p className="nav-small">{ru.imp.device.sendFileHint}</p>
+          </>
+        )}
+      </>
     );
   if (item.state === "done" && item.report) {
     const r = item.report;
@@ -450,6 +532,7 @@ function ItemBody({
               : t.noMatch}
       </p>
       {sameNewAccount(item, items) && <p className="nav-small">{t.sameNew}</p>}
+      {item.local && <SentPreview local={item.local} hide={hide} />}
       {p.warnings?.map((w) => (
         <p key={w} className="nav-small nav-danger">
           {w}

@@ -1,4 +1,5 @@
 import type { ImportPreview, ImportReport } from "@/shared/api/types";
+import type { LocalStatement } from "@/shared/lib/local-parse";
 
 /** Two requests per file (preview and import) against the server limit of 40 parses per person in 15 minutes. */
 export const MAX_FILES = 15;
@@ -11,6 +12,12 @@ export interface ImportItem {
   /** "new" or the id of the user's account the statement goes to. */
   target: string;
   error?: string;
+  /** Read on the device: the operations that are sent instead of the file. */
+  local?: LocalStatement;
+  /** The device could not read it: the server may be asked, with the person's yes. */
+  canServer?: boolean;
+  /** The person agreed to send the file: it is read on the server this time. */
+  viaServer?: boolean;
   report?: ImportReport;
   /** A debt certificate that was confirmed: how many loans it updated and added. */
   saved?: { updated: number; created: number; closed?: number };

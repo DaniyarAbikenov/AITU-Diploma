@@ -252,6 +252,8 @@ export interface ImportReport {
   loanQuestions?: LoanQuestion[];
 }
 export type LoanQuestion = S["LoanQuestionOut"];
+/** A statement read on the device, as POST /imports/parsed takes it. */
+export type ParsedStatementBody = S["ParsedStatementIn"];
 /** Tie a goal to the deposit: link `goalId` (a housing goal without an account) or create a goal `name`. */
 export type GoalProposal = S["GoalProposalOut"];
 /** The monthly top-up found in the deposit's statement, waiting for the user's decision; `estimated`: check the amount. */
@@ -1335,6 +1337,7 @@ export type FeatureKey =
   | "section.goals"
   | "section.quests"
   | "imports"
+  | "imports_local"
   | "assistant"
   | "savings_start"
   | "challenge"

@@ -36,7 +36,8 @@ function withSecurityHeaders(response: Response, nonce: string, miniApp = false)
     "default-src 'self'",
     // inline scripts run only with the nonce of this response; styles stay inline (React, charts)
     // the Mini App page loads Telegram's own script (telegram.org/js/telegram-web-app.js), no other page does
-    `script-src 'self' 'nonce-${nonce}'${ga}${miniApp ? " https://telegram.org" : ""}`,
+    // 'wasm-unsafe-eval': only compiling WebAssembly (the statement reader, public/parse/), never eval of text
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${ga}${miniApp ? " https://telegram.org" : ""}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:", // blob: the picked profile photo before it is shrunk

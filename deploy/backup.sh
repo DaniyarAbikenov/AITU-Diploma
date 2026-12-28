@@ -14,13 +14,17 @@ dir=${BACKUP_PATH:-/backups}
 # only root writes and reads the dumps; the backend (group 10001) sees their names and dates for the health page
 chgrp 10001 "$dir" && chmod 750 "$dir"
 
+# The files of failed uploads and of statements waiting in the bot are never copied into a backup: their table rows
+# stay in the dump, the contents do not. After a restore the saved failures and the bot's queue are empty.
+exclude="--exclude-table-data=problem_captures --exclude-table-data=telegram_pending"
+
 write_dump() {
   if [ -z "$recipient" ]; then
     echo "BACKUP_AGE_RECIPIENT is not set: the dump is not encrypted" >&2
-    pg_dump --format=custom --file="$1"
+    pg_dump --format=custom $exclude --file="$1"
   else
     # the plain dump goes through a pipe and never reaches the disk
-    pg_dump --format=custom | age --encrypt --recipient "$recipient" --output "$1"
+    pg_dump --format=custom $exclude | age --encrypt --recipient "$recipient" --output "$1"
   fi
 }
 
