@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.parsers.base import ParsedStatement
 from app.parsers.kaspi import is_deposit_move
+from app.parsers.redact import mask_merchant
 from app.services import fx, matching, merchant_hints, statement_links
 from app.services.accounts import add_checkpoint, guess_kind, latest_checkpoint
 
@@ -219,6 +220,26 @@ def _older_than_known(db: Session, acc: Account, end: date) -> bool:
     return last is not None and end < last
 
 
+def _stored_masked(db: Session, user: User, acc: Account, parsed: ParsedStatement) -> tuple[Counter, set]:
+    """What the account already holds in the dates of this statement, by (date, amount, masked text), and the keys where
+    a stored text changes when masked. A statement loaded once with names and once without them (on the device, or with
+    «hide names») must still be recognised as the same one; rows read the same way are found by their own key."""
+    dates = [r.booked_on for r in parsed.rows if isinstance(r.booked_on, date) and not r.ref]
+    if not dates:
+        return Counter(), set()
+    rows = db.execute(select(Transaction.booked_on, Transaction.amount_minor, Transaction.merchant).where(
+        Transaction.user_id == user.id, Transaction.account_id == acc.id, Transaction.booked_on >= min(dates),
+        Transaction.booked_on <= max(dates), Transaction.dedup_key.not_like("manual-%"))).all()
+    counts: Counter = Counter()
+    affected: set = set()
+    for d, amount, merchant in rows:
+        masked = mask_merchant(merchant)
+        counts[(d, amount, masked)] += 1
+        if masked != merchant:
+            affected.add((d, amount, masked))
+    return counts, affected
+
+
 def dedup_key(user_id: int, account_id: int, row, seq: int) -> str:
     what = f"ref:{row.ref}" if row.ref else row.merchant
     raw = f"{user_id}|{account_id}|{row.booked_on}|{row.amount_minor}|{what}|{seq}"
@@ -297,6 +318,8 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     today = max(app_today(user), date.today())
     decided = merchant_hints.all_admin_rules(db)
     known: dict[str, bool] = {}
+    stored_counts, stored_affected = _stored_masked(db, user, acc, parsed)
+    seen_masked: Counter = Counter()
     for n, row in enumerate(parsed.rows, 1):
         problem = row_problem(row, today)
         if problem:
@@ -313,6 +336,14 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
         if db.scalar(select(Transaction.id).where(Transaction.user_id == user.id, Transaction.dedup_key == key)):
             duplicates += 1
             continue
+        if not row.ref and stored_counts:
+            masked = mask_merchant(row.merchant)
+            mk = (row.booked_on, row.amount_minor, masked)
+            if masked != row.merchant or mk in stored_affected:
+                seen_masked[mk] += 1
+                if seen_masked[mk] <= stored_counts.get(mk, 0):
+                    duplicates += 1
+                    continue
         merchant = fit(row.merchant or "Без описания", Transaction.merchant)
         cat = categorize(merchant, rules)
         if cat.layer == "dictionary" and (k := merchant_hints.key(merchant)) is not None:

@@ -12861,6 +12861,242 @@
     "title": "PaceOutcomeOut",
     "type": "object"
    },
+   "ParsedRowIn": {
+    "description": "One operation read from a statement on the person's device.",
+    "properties": {
+     "amountMinor": {
+      "maximum": 100000000000000.0,
+      "minimum": -100000000000000.0,
+      "title": "Amountminor",
+      "type": "integer"
+     },
+     "bookedOn": {
+      "maxLength": 1000,
+      "title": "Bookedon",
+      "type": "string"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "currency": {
+      "default": "KZT",
+      "maxLength": 1000,
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+     },
+     "deal": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deal"
+     },
+     "internal": {
+      "default": false,
+      "title": "Internal",
+      "type": "boolean"
+     },
+     "merchant": {
+      "maxLength": 300,
+      "title": "Merchant",
+      "type": "string"
+     },
+     "ref": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ref"
+     }
+    },
+    "required": [
+     "bookedOn",
+     "amountMinor",
+     "merchant"
+    ],
+    "title": "ParsedRowIn",
+    "type": "object"
+   },
+   "ParsedStatementIn": {
+    "description": "What the browser read from the PDF instead of the file itself. The server checks every field as it checks a\ntyped one: the data is the person's own, but it must never break a report or write a made-up category.",
+    "properties": {
+     "accountId": {
+      "anyOf": [
+       {
+        "maxLength": 20,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accountid"
+     },
+     "accountKind": {
+      "anyOf": [
+       {
+        "enum": [
+         "current",
+         "savings",
+         "deposit",
+         "cash"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accountkind"
+     },
+     "accountMask": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "pattern": "^\\*[0-9A-Za-z]{1,10}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accountmask"
+     },
+     "accountName": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Accountname",
+      "type": "string"
+     },
+     "bank": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Bank",
+      "type": "string"
+     },
+     "closingBalanceMinor": {
+      "anyOf": [
+       {
+        "maximum": 100000000000000.0,
+        "minimum": -100000000000000.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closingbalanceminor"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "pattern": "^[A-Z]{3}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "notes": {
+      "items": {
+       "maxLength": 1000,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Notes",
+      "type": "array"
+     },
+     "openingBalanceMinor": {
+      "anyOf": [
+       {
+        "maximum": 100000000000000.0,
+        "minimum": -100000000000000.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Openingbalanceminor"
+     },
+     "periodFrom": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Periodfrom"
+     },
+     "periodTo": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Periodto"
+     },
+     "regularTopup": {
+      "default": false,
+      "title": "Regulartopup",
+      "type": "boolean"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ParsedRowIn"
+      },
+      "maxItems": 50000,
+      "title": "Rows",
+      "type": "array"
+     },
+     "warnings": {
+      "items": {
+       "maxLength": 1000,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bank",
+     "accountName",
+     "rows"
+    ],
+    "title": "ParsedStatementIn",
+    "type": "object"
+   },
    "PasskeyOut": {
     "properties": {
      "createdAt": {
@@ -30619,6 +30855,158 @@
      }
     },
     "summary": "Change Statement Link",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/imports/parsed": {
+   "post": {
+    "description": "Import the operations read in the browser. `accountId` is \"auto\" | \"new\" | an account id, as in the file import.",
+    "operationId": "import_parsed_api_v1_imports_parsed_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ParsedStatementIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportReportOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Import Parsed",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/imports/parsed/preview": {
+   "post": {
+    "description": "The same preview for a statement that was read in the browser: no file ever reaches the server.",
+    "operationId": "preview_parsed_api_v1_imports_parsed_preview_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ParsedStatementIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportPreviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Parsed",
     "tags": [
      "data"
     ]

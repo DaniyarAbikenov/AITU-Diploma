@@ -2240,6 +2240,46 @@ export interface paths {
         patch: operations["change_statement_link_api_v1_imports_links__link_id__patch"];
         trace?: never;
     };
+    "/api/v1/imports/parsed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Parsed
+         * @description Import the operations read in the browser. `accountId` is "auto" | "new" | an account id, as in the file import.
+         */
+        post: operations["import_parsed_api_v1_imports_parsed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/parsed/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Parsed
+         * @description The same preview for a statement that was read in the browser: no file ever reaches the server.
+         */
+        post: operations["preview_parsed_api_v1_imports_parsed_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/preview": {
         parameters: {
             query?: never;
@@ -9127,6 +9167,72 @@ export interface components {
              * @default 0
              */
             shortfall?: number;
+        };
+        /**
+         * ParsedRowIn
+         * @description One operation read from a statement on the person's device.
+         */
+        ParsedRowIn: {
+            /** Amountminor */
+            amountMinor: number;
+            /** Bookedon */
+            bookedOn: string;
+            /** Category */
+            category?: string | null;
+            /**
+             * Currency
+             * @default KZT
+             */
+            currency?: string;
+            /** Deal */
+            deal?: string | null;
+            /**
+             * Internal
+             * @default false
+             */
+            internal?: boolean;
+            /** Merchant */
+            merchant: string;
+            /** Ref */
+            ref?: string | null;
+        };
+        /**
+         * ParsedStatementIn
+         * @description What the browser read from the PDF instead of the file itself. The server checks every field as it checks a
+         *     typed one: the data is the person's own, but it must never break a report or write a made-up category.
+         */
+        ParsedStatementIn: {
+            /** Accountid */
+            accountId?: string | null;
+            /** Accountkind */
+            accountKind?: ("current" | "savings" | "deposit" | "cash") | null;
+            /** Accountmask */
+            accountMask?: string | null;
+            /** Accountname */
+            accountName: string;
+            /** Bank */
+            bank: string;
+            /** Closingbalanceminor */
+            closingBalanceMinor?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Notes */
+            notes?: string[];
+            /** Openingbalanceminor */
+            openingBalanceMinor?: number | null;
+            /** Periodfrom */
+            periodFrom?: string | null;
+            /** Periodto */
+            periodTo?: string | null;
+            /**
+             * Regulartopup
+             * @default false
+             */
+            regularTopup?: boolean;
+            /** Rows */
+            rows: components["schemas"]["ParsedRowIn"][];
+            /** Warnings */
+            warnings?: string[];
         };
         /** PasskeyOut */
         PasskeyOut: {
@@ -16634,6 +16740,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatementLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_parsed_api_v1_imports_parsed_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParsedStatementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_parsed_api_v1_imports_parsed_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParsedStatementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreviewOut"];
                 };
             };
             /** @description Validation Error */

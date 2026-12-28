@@ -1,7 +1,7 @@
 """Statement imports."""
 import re
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
@@ -17,7 +17,10 @@ from app.core.ratelimit import hit
 from app.core.security import current_user
 from app.deps import gate
 from app.models import User
+from app.catalog import CATEGORIES
 from app.parsers import sandbox, synthetic
+from app.parsers.base import ParsedRow, ParsedStatement
+from app.parsers.redact import mask_statement
 from app.schemas import (
     CoverageOut,
     ImportAccountOption,
@@ -27,6 +30,7 @@ from app.schemas import (
     ImportReportOut,
     ImportUndoOut,
     Ok,
+    ParsedStatementIn,
     StatementLinkIn,
     StatementLinkOut,
 )
@@ -51,9 +55,12 @@ async def _parse_upload(request: Request, db: Session, u: User):
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise ApiError(413, "Файл больше 10 МБ")
-    request.state.upload = (data, getattr(file, "filename", None), bank)
+    # the file is kept for the administrator only when the person ticked «send the file for analysis» (keepFile=1)
+    request.state.upload = (data, getattr(file, "filename", None), bank) if str(form.get("keepFile", "")) == "1" else (None, None, bank)
     try:
-        return await sandbox.parse(data, bank), form
+        parsed = await sandbox.parse(data, bank)
+        # mask=1: names, ИИН, IBAN and phones are cut before the rows are stored (parsers/redact.py)
+        return (mask_statement(parsed) if str(form.get("mask", "")) == "1" else parsed), form
     except sandbox.Busy:
         raise ApiError(429, "Сейчас разбираются другие выписки. Повторите через минуту.", headers={"Retry-After": "60"}) from None
     except sandbox.ParseTimeout:
@@ -93,13 +100,69 @@ async def preview_import(request: Request, u: User = Depends(current_user), db: 
     """Parse a PDF without saving anything: which bank and account (number mask from the header), how many operations,
     and which of the user's accounts it would go to. The user confirms or picks another account before importing."""
     parsed, _ = await _parse_upload(request, db, u)
+    return _preview_of(parsed, db, u, request)
+
+
+KNOWN_CATEGORIES = frozenset(c[0] for c in CATEGORIES)
+
+
+def _from_device(body: ParsedStatementIn) -> ParsedStatement:
+    """The statement the browser read, as the parsers' own object. Whatever the browser sent is checked by the schema;
+    a category that is not in the list is dropped (the keywords decide), as is a date that is not a date."""
+    rows = [ParsedRow(booked_on=date.fromisoformat(r.bookedOn), amount_minor=r.amountMinor, merchant=r.merchant.strip(),
+                      currency=r.currency, internal=r.internal, ref=r.ref, deal=r.deal,
+                      category=r.category if r.category in KNOWN_CATEGORIES else None) for r in body.rows]
+    return ParsedStatement(
+        bank=body.bank, account_name=body.accountName, rows=rows, closing_balance_minor=body.closingBalanceMinor,
+        period_from=date.fromisoformat(body.periodFrom) if body.periodFrom else None,
+        period_to=date.fromisoformat(body.periodTo) if body.periodTo else None,
+        warnings=list(body.warnings), opening_balance_minor=body.openingBalanceMinor, currency=body.currency,
+        account_mask=body.accountMask, account_kind=body.accountKind, regular_topup=body.regularTopup,
+        notes=list(body.notes))
+
+
+@router.post("/imports/parsed/preview", response_model=ImportPreviewOut, dependencies=[Depends(gate("imports")), Depends(gate("imports_local"))])
+def preview_parsed(body: ParsedStatementIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The same preview for a statement that was read in the browser: no file ever reaches the server."""
+    hit(db, [(40, ("upload", str(u.id)))])
+    return _preview_of(_from_device(body), db, u, None)
+
+
+@router.post("/imports/parsed", response_model=ImportReportOut, status_code=201, dependencies=[Depends(gate("imports")), Depends(gate("imports_local"))])
+def import_parsed(body: ParsedStatementIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Import the operations read in the browser. `accountId` is "auto" | "new" | an account id, as in the file import."""
+    hit(db, [(40, ("upload", str(u.id)))])
+    parsed = _from_device(body)
+    if not parsed.rows:
+        raise ApiError(422, "В выписке не нашлось операций")
+    began = time.perf_counter()
+    try:
+        batch = imports.import_statement(db, u, parsed, source="pdf", target=body.accountId or "auto")
+    except LookupError as e:
+        logs.event("import_failed", reason="account_not_found", where="device")
+        raise ApiError(404, str(e)) from None
+    logs.event("import_done", bank=batch.bank, count=batch.parsed, skipped=batch.skipped, duplicates=batch.duplicates,
+               review=batch.needs_review, duration_ms=round((time.perf_counter() - began) * 1000), where="device")
+    try:
+        research_share.sync(db, u)
+    except Exception:  # sharing must never break an import
+        db.rollback()
+        logs.event("research_sync_failed")
+    return report(batch, parsed.warnings, db, parsed.notes)
+
+
+def _preview_of(parsed: ParsedStatement, db: Session, u: User, request: Request | None) -> ImportPreviewOut:
+    def keep(status: int, reason: str, context: dict) -> None:
+        if request is not None:
+            _keep_failure(request, u, status, reason, context)
+
     if parsed.contracts:  # a debt certificate: no account and no operations, the person compares it with the loans
         issued = parsed.issued_on.isoformat()
         return ImportPreviewOut(bank=parsed.bank, accountName=parsed.account_name, currency="KZT", periodFrom=issued,
                                 periodTo=issued, operations=0, needsChoice=False, accounts=[], warnings=parsed.warnings,
                                 certificate=debt_certificate.preview(db, u, parsed))
     if not parsed.rows:
-        _keep_failure(request, u, 200, "в выписке не нашлось операций", {"bank": parsed.bank, "warnings": parsed.warnings[:20]})
+        keep(200, "в выписке не нашлось операций", {"bank": parsed.bank, "warnings": parsed.warnings[:20]})
     acc, how = imports.match_account(db, u, parsed)
     own = account_edit.accounts_of(db, u)
     dates = [r.booked_on for r in parsed.rows]

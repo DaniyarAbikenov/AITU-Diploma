@@ -131,6 +131,8 @@ from app.schemas.imports import (  # noqa: F401
     ImportReportOut,
     ImportUndoOut,
     LoanOptionOut,
+    ParsedRowIn,
+    ParsedStatementIn,
     LoanQuestionOut,
     StatementLinkIn,
     StatementLinkOut,
