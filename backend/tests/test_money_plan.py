@@ -178,6 +178,22 @@ def test_a_planned_income_is_counted_from_the_day_after_it_comes(client, h, no_e
     assert plan(client, h)["plan"]["deficit"] == 20_000
 
 
+def test_the_limit_explains_itself_with_the_planned_income_and_the_tightest_day(client, h, no_estimated_needs):
+    """The overview's «Свободно сверх нужд» window adds the rows up: accounts − payments − needs + planned income is what
+    is left, and the limit is the money of the tightest day ÷ its number. A planned income that has not come is listed."""
+    acc(client, h, balance=30_000)
+    income(client, h, 1, 400_000)
+    client.post(f"{API}/obligations", headers=h, json={"name": "Аренда", "kind": "rent", "amount": 100_000, "dayOfMonth": 25})
+    assert plan(client, h)["plan"]["incoming"] == []
+    add = {"name": "Подработка", "direction": "income", "amount": 90_000, "minimum": 90_000, "dueOn": "2026-10-23"}
+    assert client.post(f"{API}/planned-payments", headers=h, json=add).status_code == 201
+    p = plan(client, h)["plan"]
+    assert p["incoming"] == [{"date": "2026-10-23", "amount": 90_000}]
+    assert p["tightDay"] >= 1 and p["freeDaily"] == max(0, p["tightLeft"] // p["tightDay"])
+    # the whole horizon closes at accounts − payments − needs + income, and the tightest day is never above it
+    assert p["tightLeft"] / p["tightDay"] <= (30_000 - p["committed"] - p["needs"] + 90_000) / p["days"] + 1
+
+
 def test_payout_due_today_is_awaited_until_an_income_operation_arrives(client, h, no_estimated_needs):
     """Tests run on 20 October: a payout of the 20th is neither on the accounts nor inside the horizon."""
     a = acc(client, h, balance=30_000, balanceAsOf="2026-10-19")

@@ -113,6 +113,15 @@ export const kkD: PartialDict = {
       left: "Мерзімге қалады",
       days: "Күн",
       freeADay: "Күніне бос",
+      incomeRow: (date: string) => `Жоспарлы табыс, ${date}`,
+      tightest: (n: number, total: number) => `Ең тығыз күн: ${total} ішінен ${n}-і`,
+      incomeNote: (until: string) =>
+        `${until} дейінгі мерзім жоспарлы табысты ескереді, ал ол әлі түскен жоқ.`,
+      paymentsTill: (date: string) => `${date} дейінгі төлемдер`,
+      leftOn: (date: string) => `${date} қалады`,
+      restNotTighter: "Мерзімнің қалған күндері тығыздау емес.",
+      chipIncome: (v: string) => `${v} жоспарлы табыс`,
+      incomeTitle: "Лимиттегі жоспарлы табыс",
     },
     needs: (until: string) => `${until} дейінгі қажеттіліктер`,
     needsMissing: {

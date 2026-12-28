@@ -45,6 +45,13 @@ def money_plan(db: Session, u: User) -> dict:
             "days": st.days, "until": st.until.isoformat(), "horizon": st.horizon, "committed": to_major(st.committed_minor),
             "needs": to_major(st.needs_minor), "safeDaily": to_major(st.safe_daily_minor),
             "deficit": to_major(st.deficit_minor),
+            # what the limit rests on beyond the accounts: planned one-off incomes that are not received yet and count
+            # from the day after, and the day whose money per day fixes the limit (the screen explains it, never re-adds)
+            "incoming": [{"date": d.isoformat(), "amount": to_major(v)} for d, v in sorted(s.planned_income.items())
+                         if d < st.until],
+            "tightDay": st.tight_day, "tightLeft": to_major(st.tight_left_minor),
+            "tightPayments": to_major(st.tight_payments_minor), "tightNeeds": to_major(st.tight_needs_minor),
+            "tightIncome": to_major(st.tight_income_minor),
             # the whole daily budget (needs included) and what of it is free over the needs
             "limitDaily": to_major(s.limit_daily_minor), "freeDaily": to_major(st.safe_daily_minor),
             "payments": [{"date": p.due.isoformat(), "name": p.name, "amount": to_major(p.amount_minor)}

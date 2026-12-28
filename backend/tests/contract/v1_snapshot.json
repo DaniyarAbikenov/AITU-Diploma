@@ -1497,6 +1497,10 @@
    "suggestedDaily": "null | number",
    "week": "[MoneyPlanWeekOut] | null?"
   },
+  "MoneyPlanPlanIncomingOut": {
+   "amount": "number",
+   "date": "string"
+  },
   "MoneyPlanPlanLateOut": {
    "amount": "number",
    "date": "string",
@@ -1518,6 +1522,7 @@
    "dependents": "null | number?",
    "freeDaily": "number",
    "horizon": "enum(fixed,income)",
+   "incoming": "[MoneyPlanPlanIncomingOut]",
    "late": "[MoneyPlanPlanLateOut] | null?",
    "limitDaily": "number",
    "message": "LimitMessageOut | null",
@@ -1533,6 +1538,11 @@
    "safeDaily": "number",
    "skipped": "[MoneyPlanPlanSkippedOut] | null?",
    "tags": "[string]",
+   "tightDay": "integer",
+   "tightIncome": "number",
+   "tightLeft": "number",
+   "tightNeeds": "number",
+   "tightPayments": "number",
    "until": "string",
    "windfall": "MoneyPlanPlanWindfallOut | null?"
   },

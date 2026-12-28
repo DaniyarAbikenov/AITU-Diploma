@@ -3019,6 +3019,7 @@
 "dependents": 0,
 "freeDaily": 71130,
 "horizon": "income",
+"incoming": [],
 "late": [],
 "limitDaily": 72825,
 "message": null,
@@ -3040,6 +3041,11 @@
 "safeDaily": 71130,
 "skipped": [],
 "tags": [],
+"tightDay": 14,
+"tightIncome": 0,
+"tightLeft": 995825.03,
+"tightNeeds": 23730.47,
+"tightPayments": 0,
 "until": "2026-11-02",
 "windfall": null
 },
@@ -15602,6 +15608,7 @@
 "dependents": 0,
 "freeDaily": 0,
 "horizon": "income",
+"incoming": [],
 "late": [],
 "limitDaily": 2857,
 "message": {
@@ -15674,6 +15681,11 @@
 "payments_heavy",
 "housing_heavy"
 ],
+"tightDay": 9,
+"tightIncome": 0,
+"tightLeft": -136000,
+"tightNeeds": 27000,
+"tightPayments": 169000,
 "until": "2026-11-09",
 "windfall": null
 },
@@ -29959,6 +29971,7 @@
 "dependents": 0,
 "freeDaily": 61028,
 "horizon": "income",
+"incoming": [],
 "late": [],
 "limitDaily": 66050,
 "message": {
@@ -30032,6 +30045,11 @@
 "many_small",
 "savings_vs_debt"
 ],
+"tightDay": 16,
+"tightIncome": 0,
+"tightLeft": 976458,
+"tightNeeds": 80352,
+"tightPayments": 267490,
 "until": "2026-11-04",
 "windfall": null
 },

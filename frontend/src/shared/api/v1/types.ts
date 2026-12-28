@@ -8498,6 +8498,13 @@ export interface components {
              */
             week?: components["schemas"]["MoneyPlanWeekOut"][] | null;
         };
+        /** MoneyPlanPlanIncomingOut */
+        MoneyPlanPlanIncomingOut: {
+            /** Amount */
+            amount: number;
+            /** Date */
+            date: string;
+        };
         /** MoneyPlanPlanLateOut */
         MoneyPlanPlanLateOut: {
             /** Amount */
@@ -8545,6 +8552,11 @@ export interface components {
              * @enum {string}
              */
             horizon: "income" | "fixed";
+            /**
+             * Incoming
+             * @description Planned one-off incomes inside the horizon that are not received yet: the limit counts each from the day after its date, so it rests on money that has not arrived.
+             */
+            incoming: components["schemas"]["MoneyPlanPlanIncomingOut"][];
             /**
              * Late
              * @description Payouts that did not come on their day: the user is asked, the limit waits for the next one as usual.
@@ -8607,6 +8619,31 @@ export interface components {
              * @description They choose words, never figures.
              */
             tags: string[];
+            /**
+             * Tightday
+             * @description The day of the horizon (1 = today) whose money per day fixes the limit; the limit is tightLeft ÷ tightDay rounded down to a whole tenge, 0 when that is negative.
+             */
+            tightDay: number;
+            /**
+             * Tightincome
+             * @description Planned income spendable by that day (an income counts from the day after its date).
+             */
+            tightIncome: number;
+            /**
+             * Tightleft
+             * @description The money left on that day after the payments, the needs and the planned income up to it.
+             */
+            tightLeft: number;
+            /**
+             * Tightneeds
+             * @description The needs of the days up to it.
+             */
+            tightNeeds: number;
+            /**
+             * Tightpayments
+             * @description Payments due up to that day: balance − tightPayments − tightNeeds + tightIncome = tightLeft.
+             */
+            tightPayments: number;
             /** Until */
             until: string;
             /** @description A big one-off income: how much of it waits outside the limit, and whether the user took all of it in. */

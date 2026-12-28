@@ -10809,6 +10809,24 @@
     "title": "MoneyPlanOut",
     "type": "object"
    },
+   "MoneyPlanPlanIncomingOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "amount"
+    ],
+    "title": "MoneyPlanPlanIncomingOut",
+    "type": "object"
+   },
    "MoneyPlanPlanLateOut": {
     "properties": {
      "amount": {
@@ -10919,6 +10937,14 @@
       ],
       "title": "Horizon",
       "type": "string"
+     },
+     "incoming": {
+      "description": "Planned one-off incomes inside the horizon that are not received yet: the limit counts each from the day after its date, so it rests on money that has not arrived.",
+      "items": {
+       "$ref": "#/components/schemas/MoneyPlanPlanIncomingOut"
+      },
+      "title": "Incoming",
+      "type": "array"
      },
      "late": {
       "anyOf": [
@@ -11058,6 +11084,31 @@
       "title": "Tags",
       "type": "array"
      },
+     "tightDay": {
+      "description": "The day of the horizon (1 = today) whose money per day fixes the limit; the limit is tightLeft ÷ tightDay rounded down to a whole tenge, 0 when that is negative.",
+      "title": "Tightday",
+      "type": "integer"
+     },
+     "tightIncome": {
+      "description": "Planned income spendable by that day (an income counts from the day after its date).",
+      "title": "Tightincome",
+      "type": "number"
+     },
+     "tightLeft": {
+      "description": "The money left on that day after the payments, the needs and the planned income up to it.",
+      "title": "Tightleft",
+      "type": "number"
+     },
+     "tightNeeds": {
+      "description": "The needs of the days up to it.",
+      "title": "Tightneeds",
+      "type": "number"
+     },
+     "tightPayments": {
+      "description": "Payments due up to that day: balance − tightPayments − tightNeeds + tightIncome = tightLeft.",
+      "title": "Tightpayments",
+      "type": "number"
+     },
      "until": {
       "title": "Until",
       "type": "string"
@@ -11082,6 +11133,12 @@
      "needs",
      "safeDaily",
      "deficit",
+     "incoming",
+     "tightDay",
+     "tightLeft",
+     "tightPayments",
+     "tightNeeds",
+     "tightIncome",
      "limitDaily",
      "freeDaily",
      "mode",

@@ -15,6 +15,7 @@ import {
   ChanceFact,
   LateFact,
   FreeFact,
+  IncomeFact,
   NeedsFact,
   PaymentsFact,
   ProtectedFact,
@@ -245,6 +246,14 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
           >
             {f.chipPayments(money(p.committed))}
           </FactChip>
+          {p.incoming.length > 0 && (
+            <>
+              <span aria-hidden="true">+</span>
+              <FactChip title={f.incomeTitle} sheet={() => <IncomeFact p={p} />}>
+                {f.chipIncome(money(p.incoming.reduce((sum, x) => sum + x.amount, 0)))}
+              </FactChip>
+            </>
+          )}
           {data.protected > 0 && (
             <>
               <span aria-hidden="true">−</span>
