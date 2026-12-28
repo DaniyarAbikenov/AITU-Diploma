@@ -10,7 +10,7 @@
 {$SITE_ADDRESS} {
 	# answers of the API are JSON and can be megabytes (the list of operations): a phone gets them packed
 	encode zstd gzip
-	@api path /api/* /healthz
+	@api path /api/* /healthz /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server
 	handle @api {
 		# the rate limits of the backend take the last X-Forwarded-For entry: it must be the person, not Cloudflare
 		reverse_proxy backend:8000 {

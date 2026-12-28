@@ -8,15 +8,18 @@ Nothing here writes."""
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import as_of, settings
 from app.core.money import to_major
 from app.domain import forecast as fc
 from app.domain import montecarlo as mc
-from app.models import User
+from app.models import Transaction, User
 from app.services import categories, challenge, decisions, subcategories
+from app.services.accounts import eff_amount, eff_date, effective_kind
 from app.services.ledger import context_for
 from app.services.plan_view import money_plan
 
@@ -116,10 +119,65 @@ def definitions() -> list[dict]:
             for t in TOOLS.values()]
 
 
+# Operations are for an outside client only (the person's own debugging with an AI), never for the in-app model:
+# they are not in TOOLS, so the assistant agent cannot pick them. The two tools are separate scopes, both off by default.
+OPS_MAX_DAYS, OPS_MAX_LIMIT = 90, 100
+OPS_DEFAULT_DAYS, OPS_DEFAULT_LIMIT = 30, 50
+
+
+def _clean(text: str) -> str:
+    """A statement's place name as plain short text: no line breaks or control characters, so it cannot pose as a
+    new paragraph or an instruction block."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in text).split())[:60]
+
+
+def _int_arg(args: dict, key: str, default: int, top: int) -> int:
+    v = args.get(key, default)
+    if isinstance(v, bool) or not isinstance(v, int):
+        return default
+    return max(1, min(v, top))
+
+
+def _operations(db: Session, u: User, args: dict, merchants: bool) -> dict:
+    today = as_of(u)
+    days = _int_arg(args, "days", OPS_DEFAULT_DAYS, OPS_MAX_DAYS)
+    limit = _int_arg(args, "limit", OPS_DEFAULT_LIMIT, OPS_MAX_LIMIT)
+    first = today - timedelta(days=days - 1)
+    rows = db.execute(select(Transaction, eff_date, eff_amount)
+                      .where(Transaction.user_id == u.id, Transaction.voided.is_(False), eff_date >= first,
+                             eff_date <= today)
+                      .order_by(eff_date.desc(), Transaction.id.desc()).limit(limit + 1)).all()
+    names = _category_names(db, u)
+    out = []
+    for t, on, amount in rows[:limit]:
+        row = {"date": on.isoformat(), "amount": to_major(amount), "currency": t.currency,
+               "category": names.get(t.category_id, "Своя категория"), "kind": effective_kind(t), "source": t.source,
+               "needsReview": t.needs_review}
+        if merchants:  # a typed-in place is the person's own text: never passed on, like an own category name
+            row["merchant"] = _clean(t.merchant or "") if t.source == "import" else "(введено вручную)"
+        out.append(row)
+    return {"from": first.isoformat(), "to": today.isoformat(), "count": len(out), "more": len(rows) > limit,
+            "operations": out}
+
+
+OPERATIONS: dict[str, str] = {
+    "get_operations": "Операции за последние дни (до 90): дата, сумма, категория, тип, источник, ждёт ли проверки. "
+                      "Без названий продавцов. Параметры: days (1-90), limit (1-100).",
+    "get_operations_with_merchants": "То же, но с названием продавца из выписки (введённые вручную не показываются). "
+                                     "Параметры: days (1-90), limit (1-100).",
+}
+
+
+def call_operations(db: Session, u: User, name: str, args: dict) -> dict:
+    if name not in OPERATIONS:
+        return {"error": "unknown tool"}
+    return _operations(db, u, args, merchants=name == "get_operations_with_merchants")
+
+
 def call(db: Session, u: User, name: str) -> dict:
     """Run one tool for the signed-in person. An unknown name is an error the model reads, not a crash."""
     t = TOOLS.get(name)
     return t.run(db, u) if t else {"error": "unknown tool"}
 
 
-__all__ = ["TOOLS", "Tool", "call", "definitions"]
+__all__ = ["OPERATIONS", "TOOLS", "Tool", "call", "call_operations", "definitions"]

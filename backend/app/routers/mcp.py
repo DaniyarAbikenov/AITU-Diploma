@@ -15,7 +15,7 @@ from app.core.security import current_user
 from app.deps import gate
 from app.models import McpToken, User
 from app.schemas import McpCallOut, McpCallsOut, McpTokenCreatedOut, McpTokenIn, McpTokenOut, McpTokensOut, ScopeOut
-from app.services import mcp_server, mcp_tokens
+from app.services import mcp_oauth, mcp_server, mcp_tokens
 
 router = APIRouter(tags=["mcp"])
 own = APIRouter(tags=["mcp"], dependencies=[Depends(gate("assistant"))])
@@ -35,7 +35,8 @@ async def mcp(request: Request, db: Session = Depends(get_db)):
     scheme, _, raw = request.headers.get("authorization", "").partition(" ")
     found = mcp_tokens.authenticate(db, raw.strip()) if scheme.lower() == "bearer" else None
     if found is None:
-        raise ApiError(401, "Нужен действующий токен доступа")
+        meta = mcp_oauth.resource_metadata_url(str(request.base_url))  # where an OAuth client finds how to sign in
+        raise ApiError(401, "Нужен действующий токен доступа", headers={"WWW-Authenticate": f'Bearer resource_metadata="{meta}"'})
     token, u = found
     hit(db, [(120, ("mcp", str(token.id))), (1500, ("mcp-all",))])
     body = await request.body()
