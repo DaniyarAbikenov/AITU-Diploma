@@ -62,7 +62,7 @@ describe("obligations and planned items", () => {
     expect(d.queryByLabelText(queue)).not.toBeNull();
     choose(d.getByLabelText("Тип"), "private");
     expect(d.queryByLabelText(queue)).toBeNull();
-    expect(dialog()).toHaveTextContent("лимит уберёт этот платёж первым");
+    expect(dialog()).toHaveTextContent("Договорились о дате возврата?");
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "Айгерим" } });
     fireEvent.change(d.getByLabelText("Сумма, ₸"), { target: { value: "10000" } });
     fireEvent.change(d.getByLabelText("День месяца"), { target: { value: "10" } });

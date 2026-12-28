@@ -206,7 +206,6 @@ export function LiveNavigator({
             <strong>{ru.pwa.signInToImport}</strong>
           </p>
         )}
-        <p>{ru.auth.text}</p>
         <div className="nav-actions">
           <a className="nav-primary" href="/login?next=/navigator">
             <LogIn size={17} /> {ru.auth.login}

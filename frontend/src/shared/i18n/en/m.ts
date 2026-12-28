@@ -86,7 +86,6 @@ export const enM: PartialDict = {
     onDate: (d: string) => `as of ${d}`,
     dataThrough: (d: string | null) =>
       d ? `Account balances are known as of ${d}.` : "The date of the account balances is unknown.",
-    disclaimer: "The resilience estimate is calculated as of the report date.",
     score: "Resilience index",
     pShortfall: "Probability of a money shortfall in 90 days",
     runway: "Reserve in months",

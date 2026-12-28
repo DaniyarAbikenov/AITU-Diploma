@@ -270,7 +270,6 @@ export const enA: PartialDict = {
   },
   auth: {
     title: "Sign in to see your data",
-    text: "The «My data» mode shows your accounts, operations and payments from the server. The demo stays available without signing in.",
     login: "Sign in",
     backToDemo: "Open the demo",
   },

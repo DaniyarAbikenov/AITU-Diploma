@@ -84,11 +84,6 @@ export function AccountRow({
           <AccountGoal account={a} goal={goal} goals={goals} today={today} notify={notify} />
         )}
         <CountTopups a={a} forGoal={!!goalName} notify={notify} />
-        {a.kind === "deposit" && (
-          <p className="nav-small">
-            {goalName ? ru.savings.depositForGoal : ru.savings.depositFree}
-          </p>
-        )}
         {(a.frozenAmount ?? 0) > 0 && a.frozenUntil && (
           <p className="nav-small">
             {ru.dep.rowFrozen(

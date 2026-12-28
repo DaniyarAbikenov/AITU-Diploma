@@ -56,11 +56,7 @@ export const enD: PartialDict = {
       chanceTitle: "Where this chance comes from",
       lateTitle: "If your salary arrives later",
       chanceHow: (limit: string) =>
-        `We run the coming days a thousand times. In each run your salary arrives on a day it arrived before, and the expected money you have not confirmed does not always arrive. The chance shows in what share of runs ${limit} a day is enough until payday. Ordinary purchases are not simulated: only payments and money on accounts are counted.`,
-      chanceLow:
-        "The chance may be low even with a normal limit. The limit is calculated by the calendar: money comes and goes on its own days. If little is left after payments, shifting a payout by a few days is enough for the same money to run short. The smaller the reserve, the faster the chance falls.",
-      chanceIncome:
-        "The limit includes the money on accounts and what you marked as «will surely arrive». The rest of the expected money (for example, part of a bonus above the minimum) is not in the limit: it may arrive, and that only raises the chance.",
+        `The chance shows in what share of cases ${limit} a day is enough until payday.`,
       lateHow: (sum: string) =>
         `If the salary shifts as in the worst past cases (1 in 10), the money lasts ${sum} a day. It is lower than the usual limit because the same money has to be stretched over extra days.`,
       chanceLine: (pct: string) => `Chance of lasting until payday: ${pct}`,
@@ -102,8 +98,7 @@ export const enD: PartialDict = {
       needsTitle: "Needs",
       freeTitle: "Free beyond needs",
       protectedTitle: "Protected in the limit",
-      protectedHint:
-        "This is not what you have already set aside: for a savings pot, this month's contribution minus what you have already put into it is shown (for example, a contribution of 100,000 ₸ and 3,230 ₸ put in — 96,770 ₸ protected). The limit does not spend this money. To remove a deposit: «Goals» → the pot → «Deposit history». If the money for a payment already lies on an account, say so in the payment («Payments and income»).",
+      protectedHint: "This money is set aside for a payment, the daily limit does not spend it.",
       total: "Total",
       notIncluded: "Not included: savings, deposits for goals, frozen money and property.",
       openAccounts: "Open accounts",
@@ -144,7 +139,7 @@ export const enD: PartialDict = {
     createGoal: "Create a goal",
     needsTitle: "Daily needs",
     suggest: (v: string) =>
-      `By your statements ≈ ${v} a day (the 60-day median, without housing and loans).`,
+      `By your statements ≈ ${v} a day (over 60 days, without housing and loans).`,
     useSuggest: "Add as «Everyday spending»",
     everyday: "Everyday spending",
     perDay: "a day",

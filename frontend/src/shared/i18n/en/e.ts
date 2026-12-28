@@ -29,8 +29,6 @@ export const enE: PartialDict = {
     back: "Return to the automatic calculation",
     clear: "Remove the manual value",
     value: (n: string) => `${n}, ₸ (by hand)`,
-    howTo:
-      "Required payments, 1/12 of the yearly and one-off required items for a year ahead, daily needs × days of the month.",
     day: (d: number) => `on the ${d}th`,
     toPayments: "Open payments and income",
   },

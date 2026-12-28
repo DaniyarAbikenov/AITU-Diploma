@@ -80,7 +80,7 @@
   },
   "alimony_wait": {
    "title": "We do not count «{alimony_name}» yet",
-   "text": "Two payments in a row are not visible in your operations, so the calculation is made without this money. When it arrives two months in a row, we will start counting it.",
+   "text": "Until two payments in a row appear in your operations, this money is not counted.",
    "action": {
     "label": "Check income"
    }
@@ -115,14 +115,14 @@
   },
   "on_credit": {
    "title": "The negative balance is counted",
-   "text": "The account «{overdraft_name}» is {overdraft} below zero. We subtracted it and count only your own money, without the credit limit.",
+   "text": "The account «{overdraft_name}» is {overdraft} below zero. We subtracted it from your money.",
    "action": {
     "label": "Open accounts"
    }
   },
   "credit_spend": {
    "title": "Part of the spending was on a credit card",
-   "text": "In 30 days this is {credit_spent} on credit. We count the limit only from your own money, without the credit limit.",
+   "text": "In 30 days this is {credit_spent} on credit.",
    "action": {
     "label": "View payments"
    }
@@ -157,14 +157,14 @@
   },
   "unplanned": {
    "title": "A one-off expense is counted",
-   "text": "«{unplanned_name}», {unplanned_sum}: the money is already subtracted, and this expense will not become a habit. You have {limit} a day to live on.",
+   "text": "«{unplanned_name}», {unplanned_sum}: the money is already subtracted. You have {limit} a day to live on.",
    "action": {
     "label": "Open operations"
    }
   },
   "savings_vs_debt": {
    "title": "The loan costs more than the deposit earns",
-   "text": "«{loan_name}» costs {loan_rate} a year, the deposit earns {deposit_rate}. On {rate_base} the difference is about {rate_cost} a year. Check the terms of withdrawal and early repayment in your contracts.",
+   "text": "«{loan_name}» costs {loan_rate} a year, the deposit earns {deposit_rate}. On {rate_base} the difference is about {rate_cost} a year.",
    "action": {
     "label": "View loans"
    }

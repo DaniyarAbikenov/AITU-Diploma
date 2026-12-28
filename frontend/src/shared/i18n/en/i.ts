@@ -94,8 +94,7 @@ export const enI: PartialDict = {
     removesAccount:
       "This upload created the account and there is nothing else in it: it will be deleted too.",
     keeps: "Your category rules and plan payments stay.",
-    legacy:
-      "The statement was uploaded before 10 December 2026, when the app did not record what an upload changed in the account. It will restore the balance and the account link by a rule: after cancelling, check the account balance in the profile.",
+    legacy: "After cancelling, check the account balance in your profile.",
     confirm: "Cancel the import",
     cancel: "Do not cancel",
     done: (n: number) =>
