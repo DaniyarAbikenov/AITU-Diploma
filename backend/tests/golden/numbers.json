@@ -1275,7 +1275,7 @@
 "section.goals": true,
 "section.home": true,
 "section.plan": true,
-"section.quests": true,
+"section.quests": false,
 "section.transactions": true,
 "spend_strategy": false,
 "survey": true
@@ -13731,7 +13731,7 @@
 "section.goals": true,
 "section.home": true,
 "section.plan": true,
-"section.quests": true,
+"section.quests": false,
 "section.transactions": true,
 "spend_strategy": false,
 "survey": true
@@ -27587,7 +27587,7 @@
 "section.goals": true,
 "section.home": true,
 "section.plan": true,
-"section.quests": true,
+"section.quests": false,
 "section.transactions": true,
 "spend_strategy": false,
 "survey": true

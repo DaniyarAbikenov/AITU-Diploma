@@ -41,7 +41,9 @@ def switch(client, admin, key, **v):
 def test_untouched_features_work_as_the_code_says(client):
     u = person(client)
     r = client.get(f"{API}/features", headers=u["h"]).json()
-    assert r["overview"] == "smart" and all(r["on"][k] for k in SECTIONS)
+    # «Мой путь» is hidden by default (XP stays in the database); the other sections are open
+    assert r["overview"] == "smart" and all(r["on"][k] for k in SECTIONS if k != "section.quests")
+    assert r["on"]["section.quests"] is False
     assert r["on"]["spend_strategy"] is False and r["on"]["assistant"] is True
     assert client.get(f"{API}/features/public").json() == {"announcement": None, "maintenance": None, "registration": None, "passkeys": False, "mail": False, "oauth": []}
 
@@ -96,6 +98,8 @@ def test_risky_switches_need_the_password(client):
 def test_the_last_section_stays(client):
     admin = person(client, "admin")
     for k in SECTIONS[1:]:
+        if k == "section.quests":
+            continue  # already off by default: switching it off again changes nothing
         assert switch(client, admin, k, on=False).status_code == 200
     assert switch(client, admin, SECTIONS[0], on=False).status_code == 422
     assert switch(client, admin, SECTIONS[0], audience="admins").status_code == 422
@@ -176,7 +180,17 @@ def test_nothing_sends_people_to_a_closed_section(client):
     u = person(client)
     with SessionLocal() as db:
         from app.models import User
-        assert svc.closed_tabs(db, db.get(User, u["id"])) == set()
+        hidden = set(BY_KEY["section.quests"].tabs)  # «Мой путь» is off by default
+        assert svc.closed_tabs(db, db.get(User, u["id"])) == hidden
         sysvars.put(db, PREFIX + "section.plan", {"on": False}, None)
         db.commit()
-        assert svc.closed_tabs(db, db.get(User, u["id"])) == set(BY_KEY["section.plan"].tabs)
+        assert svc.closed_tabs(db, db.get(User, u["id"])) == hidden | set(BY_KEY["section.plan"].tabs)
+
+
+def test_xp_survives_hiding_the_path_and_comes_back_with_the_switch(client):
+    """«Мой путь» is hidden by default, not removed: the award table is untouched and an administrator can open it again."""
+    admin = person(client, "admin")
+    assert client.get(f"{API}/features", headers=admin["h"]).json()["on"]["section.quests"] is False
+    assert client.get(f"{API}/path", headers=admin["h"]).status_code == 200  # the data and the route are still there
+    assert switch(client, admin, "section.quests", on=True).status_code == 200
+    assert client.get(f"{API}/features", headers=admin["h"]).json()["on"]["section.quests"] is True
