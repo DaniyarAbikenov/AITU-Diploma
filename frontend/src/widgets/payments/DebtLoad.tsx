@@ -152,10 +152,11 @@ export function DebtLoad({ notify }: { notify: (m: string) => void }) {
           {last.status === "check" && <p className="nav-warning">{t.dtiCheckHint}</p>}
           <DtiPayments month={last.month} count={last.payments ?? 0} notify={notify} />
           <Chart
-            height={140}
+            height={170}
+            onIndex={(i) => dti.data![i] && setPicked(dti.data![i])}
             label={`${t.dtiTitle}: ${dti.data!.map((d) => (d.dti == null ? "—" : formatPercent(d.dti))).join(", ")}`}
             option={(p) => ({
-              grid: { left: 0, right: 0, top: 10, bottom: 4 },
+              grid: { left: 0, right: 0, top: 28, bottom: 4 },
               xAxis: {
                 type: "category",
                 data: dti.data!.map((d) => formatMonth(d.month).slice(0, 3)),
@@ -170,7 +171,15 @@ export function DebtLoad({ notify }: { notify: (m: string) => void }) {
                   data: dti.data!.map((d) => d.dti),
                   connectNulls: false,
                   symbol: "circle",
-                  symbolSize: 5,
+                  symbolSize: 8,
+                  label: {
+                    show: true,
+                    position: "top",
+                    color: p["muted-foreground"],
+                    fontSize: 12,
+                    formatter: (x: { value: number | null }) =>
+                      x.value == null ? "" : formatPercent(x.value),
+                  },
                   lineStyle: { color: p.primary, width: 2 },
                   itemStyle: { color: p.primary },
                   markLine: {
