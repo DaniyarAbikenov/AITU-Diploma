@@ -1417,3 +1417,11 @@ body,
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* the top bar is 76 px tall: notices stand under it, not over the menu */
+.nav-offline {
+  top: calc(86px + env(safe-area-inset-top));
+}
+.nav-notices {
+  top: calc(130px + env(safe-area-inset-top));
+}
