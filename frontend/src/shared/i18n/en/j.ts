@@ -106,9 +106,9 @@ export const enJ: PartialDict = {
       lateRateDay: "Late interest, % of the payment for each day overdue (if stated)",
       payUntil: "Last day to pay (optional)",
       payUntilHint:
-        "If you can pay after the payment day. The same day means «until this date next month». The limit still counts by the payment day: the earlier you close it, the better.",
+        "If you can pay after the payment day. The same day means «until this date next month».",
       privateHint:
-        "Enter how much you are ready to give per month. If money is short, the limit drops this payment first. Agreed on a return date? Add a one-off payment.",
+        "Enter how much you are ready to give per month. Agreed on a return date? Add a one-off payment.",
       limitLevel: "Order if money is not enough for all payments",
       limitLevels: {
         "": "Usual for this kind of payment",
@@ -128,8 +128,7 @@ export const enJ: PartialDict = {
         "This money does not count as peace-of-mind reserve or cushion: it is already taken by the payment.",
       direction: "Expense or income",
       minimum: "Minimum that will surely arrive (0 if unsure)",
-      minimumHint:
-        "Only this amount goes into the daily limit. The rest is considered possible: it is seen in the chance and in the «if it arrives» line.",
+      minimumHint: "Only this amount goes into the daily limit.",
       minimumTooBig: "The amount that will surely arrive is larger than expected.",
       noAccount: "Not chosen",
       delete: "Delete",

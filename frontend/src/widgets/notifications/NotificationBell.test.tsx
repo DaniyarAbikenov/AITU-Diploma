@@ -204,4 +204,46 @@ describe("NotificationBell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Уведомления" }));
     expect(screen.getByText(/Платежей на ближайшие дни и предупреждений нет/)).toBeInTheDocument();
   });
+
+  it("keeps the tips in the savings stream and lets a tired one be put off or hidden", async () => {
+    const later = vi.spyOn(api, "snoozeSmart").mockResolvedValue({ ok: true } as never);
+    const hide = vi.spyOn(api, "hideSmart").mockResolvedValue({ ok: true } as never);
+    const dismiss = vi.spyOn(api, "dismissInsight").mockResolvedValue({ ok: true } as never);
+    const tip = (id: string, key: string, title: string, legacy = false) => ({
+      id,
+      kind: "insight" as const,
+      level: "info" as const,
+      date: "2026-12-12",
+      target: "goals",
+      read: true,
+      facts: { title, text: "Текст", actionLabel: "Открыть", key, tip: true, legacy },
+    });
+    show({
+      unread: 0,
+      items: [
+        tip("insight:K101:a", "K101:goal_gap:goal:1", "Сколько осталось до цели"),
+        tip("insight:K185:c", "K185:saving:c", "Можно откладывать больше"),
+        tip("insight:legacy:pace:b", "pace", "К концу месяца расходы около 400 000", true),
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Уведомления/ }));
+    thread(/^Накопления/);
+    expect(screen.getByText("Сколько осталось до цели")).toBeInTheDocument();
+    expect(screen.getByText(/К концу месяца расходы/)).toBeInTheDocument();
+    // the older hint cannot be put off, only hidden
+    expect(screen.getAllByRole("button", { name: "Напомнить позже" })).toHaveLength(2);
+    // each action takes the item off the list at once
+    fireEvent.click(screen.getAllByRole("button", { name: "Напомнить позже" })[0]);
+    await waitFor(() =>
+      expect(screen.queryByText("Сколько осталось до цели")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(later).toHaveBeenCalledWith("K101:goal_gap:goal:1", 3));
+    fireEvent.click(screen.getAllByRole("button", { name: "Скрыть" })[0]);
+    await waitFor(() =>
+      expect(screen.queryByText("Можно откладывать больше")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(hide).toHaveBeenCalledWith("K185:saving:c"));
+    fireEvent.click(screen.getByRole("button", { name: "Скрыть" }));
+    await waitFor(() => expect(dismiss).toHaveBeenCalledWith("pace"));
+  });
 });

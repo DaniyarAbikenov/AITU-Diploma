@@ -86,17 +86,12 @@ export const enF: PartialDict = {
       noNeed: "Needs are not given, there is nothing to compare with.",
       empty: "This month has no days covered by a statement or operations.",
       how: "How it is calculated",
-      formula: (total: string, days: string, v: string) => `${total} ÷ ${days} = ${v}`,
-      covered: (days: number, cal: number) =>
-        `Since the 1st there is data for ${days} of ${cal} days. Days without data are not divided.`,
       last: (d: string) => `Last operation: ${d}.`,
       excluded:
-        "Housing, loans, confirmed payments, paid planned items and transfers between your own accounts are not included. Transfers to other people are included.",
+        "Not included: housing, loans, confirmed payments and transfers between your own accounts.",
       foreign: (v: string) =>
         `From foreign-currency accounts ${v}: at the National Bank rate of the operation's day, or the current one if there is none.`,
       unconverted: (n: number) => `Operations without a rate, not counted: ${n}.`,
-      split:
-        "This is the fact by statements. «Daily needs» is your plan, «can spend no more than» is the limit until payday; these are three different numbers.",
       toNeeds: "Enter needs",
     },
     prev: "Last month, actual",
@@ -116,7 +111,7 @@ export const enF: PartialDict = {
     title: "Inflation in the forecast",
     inForecast: "What inflation and the exchange rate change in the forecast",
     intro:
-      "By default the forecast counts the plan's sums as you entered them. You can take official inflation into account: payments and income in the forecast will grow by its amount. We guess nothing: the latest published figure of stat.gov.kz is used, and if it is out of date, indexation is not applied.",
+      "By default the forecast counts the plan's sums as you entered them. You can take official inflation into account: payments and income in the forecast will grow by its amount.",
     payments: "Grow planned payments by inflation",
     paymentsHint:
       "Rent, utilities, subscriptions. Loans and instalment plans do not grow: their payment is fixed by the contract.",

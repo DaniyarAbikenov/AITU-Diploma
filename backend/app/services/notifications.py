@@ -19,6 +19,7 @@ Sources (each item names its own screen as an address «view?params#block», lik
 An id names the fact: the payment and its month, the import, the newest operation in review, the insight and its
 fingerprint. A read id that is no longer current is forgotten; a fact that changes gets a new id and is unread.
 """
+import hashlib
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -32,7 +33,7 @@ from app.domain.safe_to_spend import deadline, monthly_date
 from app.insights import engine
 from app.insights.snapshot import Snapshot
 from app.models import Account, ImportBatch, Transaction, User
-from app.services import features, gap_radar, savings_start, spend_alerts
+from app.services import dashboard, features, gap_radar, savings_start, spend_alerts
 from app.services import plan_money as pm
 
 DUE_AHEAD = 3  # days before a payment's day it shows up
@@ -40,6 +41,7 @@ LATE_DAYS = 5  # days after the day an unpaid payment is still named
 IMPORT_DAYS = 7
 ENDS_AHEAD = 60  # days before the last payout of an income it is named
 MAX_READ = 500
+MAX_TIPS = 3  # plan, goal and saving tips in the centre at once
 LEVELS = ("danger", "warn", "info")
 
 
@@ -100,13 +102,42 @@ def payments(s: Snapshot) -> list[Item]:
 def insights(db: Session, u: User, s: Snapshot) -> list[Item]:
     cards = engine.deliver(db, u, engine.build_cards(s, u.insight_settings or {}), "all")
     out = []
+    tips = 0
     for c in cards:
         if not (c.critical or c.tier <= 1 or c.entry_id in engine.REMINDERS):
-            continue  # plan, goal and saving tips stay on the overview
+            # plan, goal and saving tips: the overview no longer has a hints block, the bell carries a few of them
+            if tips >= MAX_TIPS:
+                continue
+            tips += 1
+            tip = True
+        else:
+            tip = False
         out.append(Item(id=f"insight:{c.key}:{c.fingerprint}", kind="insight",
                         level="danger" if c.critical else ("warn" if c.tier <= 1 else "info"), date=s.as_of.isoformat(),
                         target=c.tab, facts={"title": c.title, "text": c.text, "actionLabel": c.action_label,
-                                             "key": c.key, "how": c.why.get("how", [])}))
+                                             "key": c.key, "how": c.why.get("how", []), "tip": tip}))
+    return out
+
+
+LEGACY_TARGET = {"/expenses": "transactions", "/debts": "payments", "/goals": "goals", "/settings": "profile"}
+
+
+def legacy(db: Session, u: User, s: Snapshot, gaps: bool) -> list[Item]:
+    """The older forecast-based hints (spending pace, a category growing, personal inflation, a loan ending) that the
+    overview used to show: they are tips now, in the savings stream. The «minus soon» one is the radar's gap."""
+    try:
+        rows = dashboard.insights(db, u)
+    except Exception:  # a hint is never worth a failed centre
+        return []
+    out = []
+    for i in rows:
+        if i.id == "shortfall" and gaps:
+            continue
+        out.append(Item(id=f"insight:legacy:{i.id}:{hashlib.md5(i.title.encode()).hexdigest()[:8]}", kind="insight",
+                        level="warn" if i.status in ("risk", "warn") else "info", date=s.as_of.isoformat(),
+                        target=LEGACY_TARGET.get(i.to, "forecast"),
+                        facts={"title": i.title, "text": i.why, "actionLabel": i.action, "key": i.id,
+                               "legacy": True, "tip": True}))
     return out
 
 
@@ -201,6 +232,7 @@ def build(db: Session, u: User, now: datetime | None = None) -> list[Item]:
     gaps = gap(s)
     # one shortage, one notification: the radar's replaces the cards about the same gap
     cards = [i for i in insights(db, u, s) if not (gaps and i.facts.get("key", "").startswith(("K023:", "K181:", "K182:")))]
+    cards += legacy(db, u, s, bool(gaps) or any(c.facts.get('key', '').startswith('K023:') for c in cards))
     items = gaps + income_ends(s) + payments(s) + cards + spending(s) + weekly(db, u, s) + review(db, u, s.as_of) + imports(db, u, now)
     closed = features.closed_tabs(db, u)  # nobody is sent to a section the administrator closed for them
     items = [i for i in items if re.split(r"[?#]", i.target)[0] not in closed]

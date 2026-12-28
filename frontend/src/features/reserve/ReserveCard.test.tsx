@@ -26,13 +26,13 @@ describe("reserve card", () => {
     expect(screen.getByRole("img")).toHaveAccessibleName(/63 дня/);
     expect(screen.getByText(/\+3 дня, если отложить/)).toBeInTheDocument();
   });
-  it("says first that it is not the day the money runs out", () => {
+  it("shows what the reserve is built from", () => {
     card(63);
     fireEvent.click(screen.getByRole("button", { name: "Как это работает" }));
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Это не «когда закончатся все деньги»");
-    expect(dialog).toHaveTextContent("630 000 ₸ ÷ 300 000 ₸ × 30 = 63");
-    expect(dialog).toHaveTextContent("Не входят");
+    expect(dialog).toHaveTextContent("Накопления");
+    expect(dialog).toHaveTextContent("Обязательные расходы в месяц");
+    expect(dialog).not.toHaveTextContent("÷");
   });
   it("keeps the marker inside the ruler", () => {
     const zero = card(0);

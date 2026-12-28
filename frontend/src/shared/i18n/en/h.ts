@@ -107,12 +107,7 @@ export const enH: PartialDict = {
     onGoalAccounts: (a: string) => (a ? `on goal accounts ${a}` : "On accounts linked to goals"),
     kindHint:
       "A deposit is included in «can spend» until it is linked to a goal. A savings account is not included in «can spend». You can link an account to a goal in the goal window.",
-    depositFree:
-      "A free deposit: its available part is included in «can spend». To set this money aside, link the deposit to a goal or choose the «Savings» type.",
-    depositForGoal:
-      "The deposit is linked to a goal: it is not included in «can spend», top-ups do not count as spending.",
-    countHint:
-      "Transfers to this account go to expenses («Savings» category). Money on accounts and savings are counted as before.",
+    countHint: "Transfers to this account go to expenses («Savings» category).",
     title: "Savings top-ups by operation description",
     hint: "If a deposit is not set up here as a separate account, give a description mask: such debits count as spending, category «Savings». Case does not matter, * replaces any text. A type chosen manually on an operation beats the rule.",
     mask: "Top-up mask",

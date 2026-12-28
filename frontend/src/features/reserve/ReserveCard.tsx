@@ -85,9 +85,6 @@ export function ReserveCard({
         sheet={() => (
           <>
             <p>{t.lead}</p>
-            <p>
-              <strong>{t.notRunOut}</strong>
-            </p>
             {d !== null && reserve.savings !== null && reserve.essentialMonth !== null && (
               <>
                 <FactRows
@@ -99,16 +96,8 @@ export function ReserveCard({
                     [t.essential, money(reserve.essentialMonth)],
                   ]}
                 />
-                <p>
-                  {t.formula(
-                    money((reserve.savings ?? 0) - (reserve.earmarked ?? 0)),
-                    money(reserve.essentialMonth),
-                    String(d),
-                  )}
-                </p>
               </>
             )}
-            <p className="nav-small">{t.notIncluded}</p>
           </>
         )}
       >
