@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.errors import ApiError
 from app.core.inputs import PathId
 from app.core.security import current_user
 from app.models import User
@@ -42,13 +43,31 @@ def transaction_totals(date_from: date | None = None, date_to: date | None = Non
     return operations.transaction_totals(db, u, date_from, date_to, account, bank)
 
 
+def _parse_ids(raw: str | None) -> list[int] | None:
+    if raw is None:
+        return None
+    try:
+        found = [int(x) for x in raw.split(",") if x.strip()]
+    except ValueError:
+        raise ApiError(422, "ids: список чисел через запятую") from None
+    if len(found) > 200 or any(not 1 <= n <= 2**53 for n in found):
+        raise ApiError(422, "ids: не больше 200 номеров")
+    return found
+
+
 @router.get("/transactions", response_model=list[TransactionOut])
 def transactions(date_from: date | None = None, date_to: date | None = None, category: str | None = None,
                  subcategory: str | None = Query(default=None, max_length=60),
                  account: PathId | None = None, unassigned: bool = False, bank: str | None = None, q: str | None = Query(default=None, max_length=200),
+                 needs_review: bool | None = Query(default=None, description="true: only operations waiting for a category"),
+                 voided: bool | None = Query(default=None, description="true: only cancelled, false: without them; omitted: all"),
+                 kind: str | None = Query(default=None, max_length=30, description="income, expense, transfer_own... (the effective kind)"),
+                 ids: str | None = Query(default=None, max_length=2000, description="comma-separated operation ids, at most 200"),
                  limit: int = Query(default=5000, ge=1, le=10000),
                  offset: int = Query(default=0, ge=0, le=10**9), u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return operations.list_operations(db, u, date_from, date_to, category, subcategory, account, unassigned, bank, q, limit, offset)
+    picked = _parse_ids(ids)
+    return operations.list_operations(db, u, date_from, date_to, category, subcategory, account, unassigned, bank, q, limit, offset,
+                                      needs_review, voided, kind, picked)
 
 
 @router.post("/transactions", response_model=TransactionOut, status_code=201)

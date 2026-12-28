@@ -97,7 +97,7 @@ def ask_email(body: EmailIn, request: Request, u: User = Depends(current_user), 
     if webapp.has_placeholder(email) or email == DEMO_EMAIL:
         raise ApiError(422, "Введите настоящую почту")
     if db.scalar(select(User.id).where(User.email == email)):
-        raise ApiError(409, "Эта почта уже привязана к другому аккаунту. Войдите в него и подключите Telegram в профиле.")
+        raise ApiError(409, "Эта почта уже привязана к другому аккаунту. Войдите в него на сайте и нажмите «Привязать Telegram»: бот предложит объединить аккаунты.")
     email_codes.send(db, f"me:{u.id}", email, u.language or "ru")
     db.commit()
     return Ok()
@@ -113,7 +113,7 @@ def verify_email(body: CodeIn, request: Request, u: User = Depends(current_user)
     email_codes.check(db, f"me:{u.id}", row_email or "", body.code)
     if db.scalar(select(User.id).where(User.email == row_email)):
         db.rollback()
-        raise ApiError(409, "Эта почта уже привязана к другому аккаунту. Войдите в него и подключите Telegram в профиле.")
+        raise ApiError(409, "Эта почта уже привязана к другому аккаунту. Войдите в него на сайте и нажмите «Привязать Telegram»: бот предложит объединить аккаунты.")
     u.email, u.email_verified_at = row_email, datetime.now(timezone.utc)
     try:
         db.commit()

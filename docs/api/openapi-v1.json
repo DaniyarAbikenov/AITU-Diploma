@@ -42372,6 +42372,80 @@
       }
      },
      {
+      "description": "true: only operations waiting for a category",
+      "in": "query",
+      "name": "needs_review",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "true: only operations waiting for a category",
+       "title": "Needs Review"
+      }
+     },
+     {
+      "description": "true: only cancelled, false: without them; omitted: all",
+      "in": "query",
+      "name": "voided",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "true: only cancelled, false: without them; omitted: all",
+       "title": "Voided"
+      }
+     },
+     {
+      "description": "income, expense, transfer_own... (the effective kind)",
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 30,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "income, expense, transfer_own... (the effective kind)",
+       "title": "Kind"
+      }
+     },
+     {
+      "description": "comma-separated operation ids, at most 200",
+      "in": "query",
+      "name": "ids",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 2000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "comma-separated operation ids, at most 200",
+       "title": "Ids"
+      }
+     },
+     {
       "in": "query",
       "name": "limit",
       "required": false,

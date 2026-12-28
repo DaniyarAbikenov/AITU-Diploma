@@ -20,9 +20,9 @@ from app.core.config import DEFAULT_TZ
 from app.core.db import SessionLocal
 from app.core.lang import pick
 from app.insights.snapshot import Snapshot
-from app.models import TelegramLink, TelegramSent, User
+from app.models import TelegramLink, TelegramPending, TelegramSent, User
+from app.services import account_merge, nudge_feed, payday_plan, telegram_bot
 from app.services import notifications as centre
-from app.services import nudge_feed, payday_plan, telegram_bot
 from app.services.assistant import day, money
 from app.services.limit_sentence import limit_sentence
 from app.services.telegram_api import Blocked, TelegramError, tg
@@ -149,7 +149,15 @@ def _record(user_id: int, keys: list[str], now: datetime) -> None:
 def _unlink(user_id: int) -> None:
     with SessionLocal() as db:
         u = db.get(User, user_id)
-        if u is not None:
+        if u is None:
+            return
+        if account_merge.only_way_in_is_telegram(db, u):
+            # the person blocked the bot but may still open the Mini App: the link is their way in, so it stays; only the messages stop
+            link = telegram_bot.link_of(db, u)
+            link.digest_on = link.alerts_on = link.weekly_on = False
+            db.execute(delete(TelegramPending).where(TelegramPending.user_id == u.id))
+            db.commit()
+        else:
             telegram_bot.unlink(db, u)
 
 

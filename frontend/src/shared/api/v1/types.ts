@@ -21877,11 +21877,19 @@ export interface operations {
                 category?: string | null;
                 date_from?: string | null;
                 date_to?: string | null;
+                /** @description comma-separated operation ids, at most 200 */
+                ids?: string | null;
+                /** @description income, expense, transfer_own... (the effective kind) */
+                kind?: string | null;
                 limit?: number;
+                /** @description true: only operations waiting for a category */
+                needs_review?: boolean | null;
                 offset?: number;
                 q?: string | null;
                 subcategory?: string | null;
                 unassigned?: boolean;
+                /** @description true: only cancelled, false: without them; omitted: all */
+                voided?: boolean | null;
             };
             header?: {
                 authorization?: string | null;
