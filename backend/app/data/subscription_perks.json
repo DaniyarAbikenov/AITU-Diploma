@@ -74,9 +74,7 @@
     {
       "id": "apple-music-student",
       "match": [
-        "apple music",
-        "apple.com/bill",
-        "itunes"
+        "apple music"
       ],
       "service": "Apple Music",
       "condition": "студент колледжа или университета (бакалавриат, магистратура и т.п.), подтверждённый через сервис проверки; нужен студенческий билет и вузовская почта",
