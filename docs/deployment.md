@@ -534,6 +534,18 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs backend | j
 4. Заголовки: у `/tg` `frame-ancestors` разрешает Telegram, у остальных страниц DENY (`curl -I https://<сайт>/tg` и `/login`). Cloudflare не должен добавлять свой `X-Frame-Options`.
 5. Один бот имеет один адрес меню: отдельная проверка на stage идёт через тестовый бот (свой токен и webhook).
 
+## Смена домена (nav.abikenov.com → baiyz.kz)
+
+Адрес сайта задаёт `PUBLIC_HOST` в `.env` сервера: из него берутся Caddy, `CORS_ORIGINS`, `APP_URL` (ссылки в письмах, redirect Google, MCP OAuth, RP ID passkey). Порядок, при котором ничего не падает:
+
+1. DNS: A-записи нового домена на сервер, в Cloudflare «DNS only» (оранжевое облако только после шага 3).
+2. Выкатить версию с `ALIAS_HOSTS`. В `.env` добавить `ALIAS_HOSTS=baiyz.kz`, `PUBLIC_HOST` пока старый, `up -d gateway`. Caddy выпустит сертификат на новое имя; проверить `https://baiyz.kz/healthz` и `/navigator`. Приложение на новом имени уже работает, но ссылки в письмах ещё старые.
+3. В Google Cloud Console добавить redirect URI `https://baiyz.kz/api/v1/auth/oauth/google/callback` и origin `https://baiyz.kz`, старые не удалять.
+4. Переключение: в `.env` поменять `PUBLIC_HOST=baiyz.kz`, убрать `ALIAS_HOSTS`, поставить `LEGACY_HOST=nav.abikenov.com`, `up -d backend gateway`. Старый адрес теперь отвечает редиректом 301 на новый с тем же путём. Вместе с `ALIAS_HOSTS` `LEGACY_HOST` держать нельзя: Caddy откажется стартовать («ambiguous site definition»).
+5. Сразу после шага 4: в BotFather адрес меню и Mini App `https://baiyz.kz/tg`; `tg set-webhook https://baiyz.kz` и `tg info` (раздел «Telegram-бот»); правило Cloudflare для `/api/v1/telegram/webhook` на новой зоне; если в `.env` заданы `PASSKEY_RP_ID` и `PASSKEY_ORIGINS`, заменить.
+6. Последствия, о которых надо предупредить: все входят заново (cookie привязана к хосту), ключи passkey со старого домена не работают (заходят паролем и добавляют ключ заново), push-подписки и подключённые ИИ-клиенты (`claude mcp add ...`) оформляются заново.
+7. `SMTP_FROM` с адресом на новом домене менять только после замены записей SPF/DKIM/DMARC на записи почтового сервиса.
+
 ## Ассистент на локальной модели
 
 Без настроек ассистент отвечает готовыми фразами с цифрами из расчётов. Чтобы их пересказывала локальная модель,

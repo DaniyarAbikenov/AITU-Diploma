@@ -165,10 +165,10 @@ export const enJ: PartialDict = {
     login: "Sign in",
     openApp: "Open the app",
     openAppShort: "Open app",
-    brand: "Navigator",
+    brand: "Baiyz",
     h1a: "Nine days to payday, 41,000 on the card.",
     h1b: "Will it last?",
-    sub: "Navigator answers at once, with one number for today.",
+    sub: "Baiyz answers at once, with one number for today.",
     cta: "Calculate",
     exampleAria: "Example of the daily limit calculation",
     cardTitle: "You can spend",
@@ -225,7 +225,7 @@ export const enJ: PartialDict = {
       need: "needs 1,800 ₸",
       free: "free 1,979 ₸",
       featuresTitle: "One number a day and everything behind it",
-      tabsLabel: "Navigator screens",
+      tabsLabel: "Baiyz screens",
       tabs: ["Daily limit", "Forecast", "What if", "Payments", "Where it comes from"],
       p1Title: "How much you can spend today",
       p1Text:
@@ -259,7 +259,7 @@ export const enJ: PartialDict = {
       p3Buy: "Buy headphones",
       p4Title: "We find regular payments ourselves",
       p4Text:
-        "Navigator suggests subscriptions and regular charges, you confirm them. A confirmed payment goes into the calculation at once.",
+        "Baiyz suggests subscriptions and regular charges, you confirm them. A confirmed payment goes into the calculation at once.",
       p4Top: "Payments until 4 January",
       p4Count: "2 payments",
       p4Internet: "Internet",
@@ -268,7 +268,7 @@ export const enJ: PartialDict = {
       p4YandexDate: "2 January · found in the statement",
       total: "Total",
       p5Title: "Every number has a formula",
-      p5Text: "Tap a number to see what it is made of. If data is missing, Navigator says which.",
+      p5Text: "Tap a number to see what it is made of. If data is missing, Baiyz says which.",
       p5Top: "Where it comes from",
       p5Cash: "Money on the card",
       p5Pay: "Payments before payday",
@@ -283,7 +283,7 @@ export const enJ: PartialDict = {
         },
         {
           name: "Confirm payments",
-          text: "Navigator finds your salary and regular charges. You press “Correct” or fix them.",
+          text: "Baiyz finds your salary and regular charges. You press “Correct” or fix them.",
         },
         {
           name: "Check the number every day",
@@ -300,7 +300,7 @@ export const enJ: PartialDict = {
       shortPoints: [
         {
           name: "Usual spending first",
-          text: "Navigator names an amount you kept to for at least one week out of the last eight.",
+          text: "Baiyz names an amount you kept to for at least one week out of the last eight.",
         },
         { name: "Then we say it plainly", text: "Which payment is not covered and by how much." },
         { name: "A payout is late", text: "Tell us and the calculation moves the payday." },
@@ -314,7 +314,7 @@ export const enJ: PartialDict = {
         },
         {
           name: "We charge nothing",
-          text: "Navigator does not move money and does not enter your account. It only calculates.",
+          text: "Baiyz does not move money and does not enter your account. It only calculates.",
         },
         { name: "You can take your data", text: "The profile has export and full deletion." },
       ],
@@ -326,7 +326,7 @@ export const enJ: PartialDict = {
         },
         {
           q: "What about irregular income?",
-          a: "Navigator uses a shorter horizon, 14 days, and you confirm the payout yourself.",
+          a: "Baiyz uses a shorter horizon, 14 days, and you confirm the payout yourself.",
         },
         {
           q: "Does it work with dollar accounts?",
@@ -335,8 +335,8 @@ export const enJ: PartialDict = {
         { q: "Can I edit payments?", a: "Yes. You confirm or edit found payments yourself." },
       ],
       closeTitle: "Find your number for today",
-      footerName: "Navigator, Kazakhstan",
-      footerYear: "Navigator 2026",
+      footerName: "Baiyz, Kazakhstan",
+      footerYear: "Baiyz 2026",
       skip: "Skip to content",
     },
     today: (d: Date) => {

@@ -11,7 +11,7 @@ export const privacyPolicyEn: LegalDoc = {
     {
       heading: "1. Who processes the data",
       body: [
-        `The operator of the Financial Life Navigator service: ${OPERATOR_EN}, Astana. Requests about personal data: ${EMAIL}.`,
+        `The operator of the Baiyz service: ${OPERATOR_EN}, Astana. Requests about personal data: ${EMAIL}.`,
         "The service helps plan personal finances. It does not make payments, does not connect to banks and does not give investment or legal advice.",
       ],
     },

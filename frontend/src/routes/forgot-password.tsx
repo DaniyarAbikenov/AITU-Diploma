@@ -6,7 +6,7 @@ import { ru } from "@/shared/i18n/ru";
 import { FormError } from "@/features/forms";
 
 export const Route = createFileRoute("/forgot-password")({
-  head: () => ({ meta: [{ title: "Сброс пароля — Financial Life Navigator" }] }),
+  head: () => ({ meta: [{ title: "Сброс пароля — Baiyz" }] }),
   component: Forgot,
 });
 

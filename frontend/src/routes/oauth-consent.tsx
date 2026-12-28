@@ -6,10 +6,7 @@ import { completeOauth } from "@/shared/lib/auth";
 
 export const Route = createFileRoute("/oauth-consent")({
   head: () => ({
-    meta: [
-      { title: "Создать аккаунт — Financial Life Navigator" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Создать аккаунт — Baiyz" }, { name: "robots", content: "noindex" }],
   }),
   component: OauthConsent,
 });

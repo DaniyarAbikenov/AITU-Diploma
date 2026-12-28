@@ -69,7 +69,7 @@ export function ProfileTab({ s, m, open, change, pending }: DemoTabProps) {
           платежи и не использует данные основного приложения.
         </p>
         <p className="nav-small">
-          Дата модели зафиксирована: 27 ноября 2026. Сброс затронет только Financial Life Navigator.
+          Дата модели зафиксирована: 27 ноября 2026. Сброс затронет только Baiyz.
         </p>
         <button className="nav-secondary" onClick={() => open({ type: "reset" })}>
           Восстановить исходное демо

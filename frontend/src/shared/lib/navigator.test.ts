@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { initialNavigator, navMetrics, updateNavigator, projectNavigator } from "./navigator";
-describe("Navigator money model", () => {
+describe("Baiyz money model", () => {
   it("counts allocated goal funds once", () => {
     const s = initialNavigator(),
       m = navMetrics(s);

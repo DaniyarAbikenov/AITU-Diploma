@@ -65,7 +65,7 @@ def _verified(body: InitIn, request: Request, db: Session) -> dict:
     try:
         return webapp.verify(body.initData)
     except webapp.BadInitData:
-        raise ApiError(401, "Откройте Navigator из Telegram ещё раз") from None
+        raise ApiError(401, "Откройте Baiyz из Telegram ещё раз") from None
 
 
 def _session(request: Request, db: Session, u: User) -> AuthOut:

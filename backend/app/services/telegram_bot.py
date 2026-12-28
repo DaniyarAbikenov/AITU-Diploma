@@ -38,11 +38,11 @@ HELP = ("Вот что я умею:\n"
         "🧾 /report — отчёт для банка (PDF);\n"
         "🔌 /stop — отвязать Telegram.\n\n"
         "Или просто нажмите кнопку ниже.")
-NOT_LINKED = ("Этот чат пока не подключён к аккаунту, поэтому ничего показать не могу. Откройте Navigator → Профиль → "
+NOT_LINKED = ("Этот чат пока не подключён к аккаунту, поэтому ничего показать не могу. Откройте Baiyz → Профиль → "
               "«Привязать Telegram»: это минута, и я сразу начну работать.")
-WELCOME_NEW = ("{hello} Я бот Navigator. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю "
+WELCOME_NEW = ("{hello} Я бот Baiyz. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю "
                "выписки прямо из банка, без копирования в приложение.\n\n"
-               "Чтобы начать, подключите аккаунт: Navigator → Профиль → «Привязать Telegram». Это минута.")
+               "Чтобы начать, подключите аккаунт: Baiyz → Профиль → «Привязать Telegram». Это минута.")
 GREETINGS = ("привет", "здравствуй", "добрый", "доброе", "хай", "hi", "hello", "салам", "сәлем", "здорово", "/hi")
 EXPIRED = "Время ответа вышло, выписка удалена. Пришлите её ещё раз."
 
@@ -66,13 +66,13 @@ def first_name(name: str | None) -> str:
 
 
 def open_button() -> dict | None:
-    """«Открыть Navigator»: inside Telegram when the Mini App is on, a plain link otherwise; none without an https address."""
+    """«Открыть Baiyz»: inside Telegram when the Mini App is on, a plain link otherwise; none without an https address."""
     url = settings.app_url
     if not url.startswith("https://"):
         return None
     if settings.telegram_miniapp_enabled:
-        return {"text": "Открыть Navigator", "web_app": {"url": f"{url}/tg?lang={lang.current()}"}}  # the page speaks the chat's language
-    return {"text": "Открыть Navigator", "url": f"{url}/?lang={lang.current()}" if lang.current() != lang.DEFAULT else url}
+        return {"text": "Открыть Baiyz", "web_app": {"url": f"{url}/tg?lang={lang.current()}"}}  # the page speaks the chat's language
+    return {"text": "Открыть Baiyz", "url": f"{url}/?lang={lang.current()}" if lang.current() != lang.DEFAULT else url}
 
 
 def _open_row() -> list[list[dict]]:
@@ -203,7 +203,7 @@ async def _command(db: Session, chat: int, text: str, who: str | None = None) ->
         u = _user_of(db, chat)
         if u is not None:
             unlink(db, u)
-        await tg.send(chat, "Telegram отвязан, выписки в этом чате больше не принимаются. Данные в Navigator остались. "
+        await tg.send(chat, "Telegram отвязан, выписки в этом чате больше не принимаются. Данные в Baiyz остались. "
                       "Захотите вернуться: Профиль → «Привязать Telegram». Хорошего дня 🙂", _open_row() or None)
     elif cmd == "/today":
         from app.services import telegram_push  # here: telegram_push uses this module
@@ -464,7 +464,7 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
         lines.append(balance)
     lines.append("")
     lines.append(_limit_text(db, u))
-    lines += ["", "👀 Загляните в Navigator: там видно, как эти операции изменили прогноз."]
+    lines += ["", "👀 Загляните в Baiyz: там видно, как эти операции изменили прогноз."]
     buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}], *_open_row()]
     # the file and our question go from the chat; the result is a new message (the question it would edit is gone)
     await _forget(chat, file_mid, mid)

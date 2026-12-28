@@ -56,7 +56,7 @@ class Settings:
     smtp_user: str = os.getenv("SMTP_USER", "")
     smtp_password: str = os.getenv("SMTP_PASSWORD", "")
     smtp_from: str = os.getenv("SMTP_FROM", "")  # the address of the sender
-    smtp_from_name: str = os.getenv("SMTP_FROM_NAME", "Financial Life Navigator")
+    smtp_from_name: str = os.getenv("SMTP_FROM_NAME", "Baiyz")
     smtp_security: str = os.getenv("SMTP_SECURITY", "starttls")  # starttls | ssl | none
     smtp_timeout: int = int(os.getenv("SMTP_TIMEOUT", "15"))
     app_url: str = os.getenv("APP_URL", "").rstrip("/")  # the public address, for links in letters

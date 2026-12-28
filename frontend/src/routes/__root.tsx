@@ -39,10 +39,10 @@ function NotFoundComponent() {
     <PublicFrame>
       <div className="nav-panel nav-public-card">
         <h1>404</h1>
-        <p>Такой страницы нет. Возможно, она переехала в Navigator.</p>
+        <p>Такой страницы нет. Возможно, она переехала в Baiyz.</p>
         <div className="nav-actions nv-error-actions">
           <Link to="/navigator" className="nav-primary">
-            Открыть Navigator
+            Открыть Baiyz
           </Link>
           <Link to="/" className="nav-secondary">
             На главную
@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#ffffff" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Navigator" },
+      { name: "apple-mobile-web-app-title", content: "Baiyz" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

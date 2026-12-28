@@ -78,7 +78,7 @@ export const kkO: PartialDict = {
     identityRemove: "Ажырату",
     identityRemoveConfirm: "Кірудің бұл тәсілін ажырату керек пе?",
     identityErrors: {
-      taken: "Бұл Google аккаунты басқа Navigator аккаунтына қосылып қойған.",
+      taken: "Бұл Google аккаунты басқа Baiyz аккаунтына қосылып қойған.",
       already: "Бұл аккаунтқа басқа Google аккаунты қосылып қойған.",
       failed: "Қосу мүмкін болмады. Қайталап көріңіз.",
       denied: "Қосу тоқтатылды.",
