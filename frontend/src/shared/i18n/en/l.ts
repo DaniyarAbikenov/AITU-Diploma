@@ -161,6 +161,23 @@ const liveA = {
     deadline: "Desired date (month)",
     deleteConfirm: (name: string) => `Delete the goal «${name}»?`,
     invest: "Contribute",
+    take: "Withdraw",
+    takeTitle: (name: string) => `Withdraw from the goal: ${name}`,
+    takeHint: "The goal's saved amount decreases by this sum. You do not have to give a reason.",
+    savedNow: (a: string) => `In the goal now: ${a}`,
+    takeByTransfer: "Return to an account",
+    takeByWord: "Just remove from the goal",
+    takeByWordHint:
+      "No operation is created and balances do not change: only the amount saved in the goal decreases.",
+    takeAmount: "How much to withdraw, ₸",
+    takeSave: "Withdraw",
+    takeDone: "Withdrawn from the goal",
+    takenByWordLine: "withdrawn without a transfer",
+    cancelTake: "Undo the withdrawal",
+    cancelTakeConfirm:
+      "Undo this withdrawal? The amount returns to the goal. The transfer, if there was one, stays in operations.",
+    linkedTakeHint:
+      "The goal's money lies on an account: when you spend or transfer it from the account, the saved amount decreases by itself.",
     investTitle: (name: string) => `Contribute to the goal: ${name}`,
     investHint:
       "A contribution increases what is saved for the goal. It is not an expense: the money stays yours.",
@@ -179,7 +196,7 @@ const liveA = {
     note: "Comment (optional)",
     save: "Contribute",
     done: "Contributed to the goal",
-    history: (n: number) => `Contribution history (${n})`,
+    history: (n: number) => `Contributions and withdrawals (${n})`,
     byTransferLine: (from: string, to: string) => `transfer: ${from} → ${to}`,
     byWordLine: "set aside without a transfer",
     removeContribution: "Remove from the goal",

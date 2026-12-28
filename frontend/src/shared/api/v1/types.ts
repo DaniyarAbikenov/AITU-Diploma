@@ -2131,6 +2131,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/{goal_id}/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Withdrawal */
+        post: operations["add_withdrawal_api_v1_goals__goal_id__withdrawals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -7202,6 +7219,18 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * GoalWithdrawalIn
+         * @description Money taken out of a goal by the user's word (a hard month, a purchase): no operation is booked.
+         */
+        GoalWithdrawalIn: {
+            /** Amount */
+            amount: number;
+            /** Date */
+            date: string;
+            /** Note */
+            note?: string | null;
+        };
         /** GroupIdOut */
         GroupIdOut: {
             /** Id */
@@ -11524,6 +11553,11 @@ export interface components {
             fromAccountId: string;
             /** Goalid */
             goalId?: string | null;
+            /**
+             * Goalwithdraw
+             * @default false
+             */
+            goalWithdraw?: boolean;
             /** Note */
             note?: string | null;
             /** Requestid */
@@ -16391,6 +16425,44 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_withdrawal_api_v1_goals__goal_id__withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalWithdrawalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

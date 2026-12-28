@@ -905,6 +905,8 @@ export const api = {
     call<T.Dream>(`/dreams/${id}/stages/${goalId}`, () => ({}) as T.Dream, { method: "DELETE" }),
   addContribution: (goalId: string, c: T.ContributionIn) =>
     call(`/goals/${goalId}/contributions`, () => m.addContribution(goalId, c), body("POST", c)),
+  addWithdrawal: (goalId: string, c: T.WithdrawalIn) =>
+    call(`/goals/${goalId}/withdrawals`, () => m.addWithdrawal(goalId, c), body("POST", c)),
   deleteContribution: (goalId: string, id: string) =>
     call(`/goals/${goalId}/contributions/${id}`, () => m.deleteContribution(goalId, id), {
       method: "DELETE",

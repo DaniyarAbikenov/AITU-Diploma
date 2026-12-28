@@ -231,6 +231,7 @@
   "POST /dreams/{dream_id}/stages": "201 DreamOut",
   "POST /goals": "201 Ok",
   "POST /goals/{goal_id}/contributions": "201 GoalOut",
+  "POST /goals/{goal_id}/withdrawals": "201 GoalOut",
   "POST /imports": "201 ImportReportOut",
   "POST /imports/preview": "200 ImportPreviewOut",
   "POST /income-allocations/{tx_id}": "200 Ok",
