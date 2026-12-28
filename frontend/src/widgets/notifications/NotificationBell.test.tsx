@@ -147,6 +147,58 @@ describe("NotificationBell", () => {
     expect(screen.getByRole("button", { name: "Уведомления", hidden: true })).toBeInTheDocument();
   });
 
+  it("shows «read» before the server answers", async () => {
+    let answer: (v: Notifications) => void = () => {};
+    const read = vi
+      .spyOn(api, "readNotifications")
+      .mockReturnValue(new Promise<Notifications>((r) => (answer = r)));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /Уведомления/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Прочитано" }));
+    // the request is still open, the screen has already changed
+    expect(read).toHaveBeenCalledWith(["late:ob7:2026-12"]);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Уведомления, непрочитанных: 1", hidden: true }),
+      ).toBeInTheDocument(),
+    );
+    answer({ ...data, unread: 1 });
+  });
+
+  it("puts the notification back when the server refuses", async () => {
+    vi.spyOn(api, "readNotifications").mockRejectedValue(new Error("down"));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /Уведомления/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Прочитано" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Прочитано" })).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("button", { name: "Уведомления, непрочитанных: 2", hidden: true }),
+    ).toBeInTheDocument();
+  });
+
+  it("marks a savings message read at once", async () => {
+    let answer: (v: Feed) => void = () => {};
+    const act = vi.spyOn(api, "feedAction").mockReturnValue(new Promise<Feed>((r) => (answer = r)));
+    const msg = (id: string, kind: "missed" | "no_income") => ({
+      id,
+      kind,
+      level: "info" as const,
+      status: "unread" as const,
+      createdAt: "2026-12-16",
+      facts: {},
+    });
+    show({ items: [], unread: 0 }, { enabled: true, unread: 1, items: [msg("5", "missed")] });
+    fireEvent.click(screen.getByRole("button", { name: /Уведомления/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Прочитано" }));
+    expect(act).toHaveBeenCalledWith("5", "read");
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Прочитано" })).not.toBeInTheDocument(),
+    );
+    answer({ enabled: true, unread: 0, items: [] });
+  });
+
   it("says when there is nothing", () => {
     show({ items: [], unread: 0 });
     fireEvent.click(screen.getByRole("button", { name: "Уведомления" }));

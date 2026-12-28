@@ -7,11 +7,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { ru } from "@/shared/i18n/ru";
 import { badgeText, dayWords, notificationWords } from "@/shared/lib/notifications";
 import { THREADS, threadOf, type Thread } from "@/shared/lib/savings-feed";
-import { FeedCard } from "@/features/payday";
+import { FeedCard, quickFeed } from "@/features/payday";
 import { PaydayPlanDialog } from "@/features/payday";
 import type { Tab } from "@/shared/model/model";
 import { parseTarget } from "@/shared/routing/url-state";
 import { cardTab } from "@/shared/routing/card-tab";
+import { markRead, markUnread } from "@/shared/lib/optimistic-read";
 
 const t = ru.notifications;
 const BELL_DELAY_MS = 600;
@@ -56,25 +57,29 @@ export function NotificationBell({
     picked ?? THREADS.find((th) => unreadIn(th) > 0) ?? (messages.length ? "savings" : "payments");
   const items = thread === "savings" ? [] : inThread(thread);
   const empty = thread === "savings" ? messages.length === 0 : items.length === 0;
-  const readAll = async () => {
-    await read();
-    for (const m of messages.filter((x) => x.status === "unread"))
-      try {
-        qc.setQueryData(["feed"], await api.feedAction(m.id, "read"));
-      } catch {
-        /* stays unread */
-      }
+  // «Read» shows its result at once; a refusal puts the items back as they were
+  const readAll = () => {
+    read();
+    void quickFeed(
+      qc,
+      messages.filter((x) => x.status === "unread"),
+      "read",
+    );
   };
-  const read = async (ids?: string[]) => {
-    try {
-      qc.setQueryData<Notifications>(["notifications"], await api.readNotifications(ids));
-    } catch {
-      /* not read this time: it stays unread and the next list tells */
-    }
+  const read = (ids?: string[]) => {
+    const before = qc.getQueryData<Notifications>(["notifications"]);
+    const changed = (before?.items ?? [])
+      .filter((n) => !n.read && (!ids || ids.includes(n.id)))
+      .map((n) => n.id);
+    void qc.cancelQueries({ queryKey: ["notifications"] });
+    qc.setQueryData<Notifications>(["notifications"], (d) => d && markRead(d, ids ?? null));
+    api.readNotifications(ids).catch(() => {
+      qc.setQueryData<Notifications>(["notifications"], (d) => d && markUnread(d, changed));
+    });
   };
   const openItem = (n: AppNotification) => {
     setOpen(false);
-    if (!n.read) void read([n.id]);
+    if (!n.read) read([n.id]);
     const { tab, extra } = parseTarget(n.target);
     go(cardTab(tab), extra);
   };
@@ -119,7 +124,7 @@ export function NotificationBell({
           </div>
           {unread > 0 && (
             <div className="nav-actions">
-              <button type="button" className="nav-text-button" onClick={() => void readAll()}>
+              <button type="button" className="nav-text-button" onClick={readAll}>
                 {t.readAll}
               </button>
             </div>
@@ -176,7 +181,7 @@ export function NotificationBell({
                         <button
                           type="button"
                           className="nav-text-button"
-                          onClick={() => void read([n.id])}
+                          onClick={() => read([n.id])}
                         >
                           <Check size={14} aria-hidden="true" /> {t.markRead}
                         </button>

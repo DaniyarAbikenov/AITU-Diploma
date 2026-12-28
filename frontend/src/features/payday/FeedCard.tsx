@@ -9,6 +9,8 @@ import { formatMoney } from "@/shared/lib/format";
 import { feedWords } from "@/shared/lib/savings-feed";
 import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
+import { QUICK_FEED_ACTIONS } from "@/shared/lib/optimistic-read";
+import { quickFeed } from "./quick-feed";
 
 const t = ru.nudges;
 
@@ -33,6 +35,14 @@ export function FeedCard({
       setOther(false);
     },
   );
+  const [quickError, setQuickError] = useState<Error | null>(null);
+  // read / later / dismiss show their result at once; money actions wait for the server
+  const quick = (action: FeedAction) => {
+    setQuickError(null);
+    void quickFeed(qc, [m], action).then(setQuickError);
+  };
+  const run = (a: { action: FeedAction; plannedId?: number; amount?: number }) =>
+    QUICK_FEED_ACTIONS.includes(a.action) ? quick(a.action) : act.mutate(a);
   const words = feedWords(m);
   const plannedId = typeof m.facts.plannedId === "string" ? m.facts.plannedId : null;
   const step = typeof m.facts.step === "number" ? m.facts.step : 0;
@@ -62,7 +72,7 @@ export function FeedCard({
               type="button"
               className="nav-text-button"
               disabled={act.isPending}
-              onClick={() => act.mutate({ action: "read" })}
+              onClick={() => run({ action: "read" })}
             >
               <Check size={14} aria-hidden="true" /> {ru.notifications.markRead}
             </button>
@@ -76,14 +86,14 @@ export function FeedCard({
                 "nav-secondary",
               )}
               {button(t.otherAmount, () => setOther(!other))}
-              {button(t.later, () => act.mutate({ action: "later" }))}
+              {button(t.later, () => run({ action: "later" }))}
               {button(t.off, () => act.mutate({ action: "off", plannedId: Number(plannedId) }))}
             </>
           )}
           {m.kind === "no_income" && button(t.addIncome, () => onPayment(null), "nav-secondary")}
           {plannedId && m.kind !== "no_income" && button(t.openPayment, () => onPayment(plannedId))}
           {(m.kind === "missed" || m.kind === "no_income") &&
-            button(t.dismiss, () => act.mutate({ action: "dismiss" }))}
+            button(t.dismiss, () => run({ action: "dismiss" }))}
         </div>
       )}
       {other && plannedId && (
@@ -103,7 +113,7 @@ export function FeedCard({
           </button>
         </form>
       )}
-      <FormError error={act.error} />
+      <FormError error={act.error ?? quickError} />
     </li>
   );
 }
