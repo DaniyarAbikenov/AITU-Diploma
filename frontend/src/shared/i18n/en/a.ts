@@ -98,6 +98,7 @@ export const enA: PartialDict = {
     demo: "Demo",
     live: "My data",
     demoBadge: "DEMO MODE",
+    demoChip: "Demo",
     liveBadge: "MY DATA",
     demoNote: "Demo · no real transfers",
     liveNote: "Your data",

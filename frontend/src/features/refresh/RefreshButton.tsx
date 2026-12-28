@@ -13,7 +13,7 @@ const dayKey = () => new Date().toDateString();
  * on the first visit of a new day and here. The button makes the server forget what it kept for the person and the
  * screens ask again. The same refresh runs by itself when the tab comes back and the day has changed.
  */
-export function RefreshButton() {
+export function useRefresh() {
   const qc = useQueryClient();
   const run = useMutation({
     mutationFn: () => api.refresh(),
@@ -34,6 +34,11 @@ export function RefreshButton() {
       window.removeEventListener("focus", onShow);
     };
   }, [mutate]);
+  return run;
+}
+
+export function RefreshButton() {
+  const run = useRefresh();
   return (
     <span className={run.isPending ? "nav-refresh nav-refreshing" : "nav-refresh"}>
       <IconAction

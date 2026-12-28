@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/shared/api/client";
 import type { ImportReport } from "@/shared/api/types";
 import { accounts, db } from "@/shared/api/mock";
-import { open, openPayments, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { clickAdd, open, openPayments, resetLiveCrudBeforeEach } from "@/test/live-crud";
 vi.mock("@/shared/ui/charts", () => ({
   Chart: () => <div>График</div>,
   FanChart: () => <div>График</div>,
@@ -42,7 +42,7 @@ function otbasyReport(goal: Partial<NonNullable<ImportReport["goalProposal"]>> =
 async function importOtbasy(report: ImportReport) {
   vi.spyOn(api, "importStatement").mockResolvedValue(report);
   await open("Операции");
-  fireEvent.click(await screen.findByRole("button", { name: /Импорт выписки/ }));
+  await clickAdd(/Импорт выписки/);
   fireEvent.change(screen.getByLabelText("Выбрать файлы"), {
     target: { files: [new File(["%PDF"], "otbasy.pdf", { type: "application/pdf" })] },
   });

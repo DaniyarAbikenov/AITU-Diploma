@@ -172,8 +172,11 @@ describe("Navigator shell", () => {
   it("keeps the mode switch and the mode label outside the sidebar", async () => {
     await show();
     const label = screen.getByTestId("nav-mode-label");
-    expect(label).toHaveTextContent("ДЕМО-РЕЖИМ");
+    expect(label).toHaveTextContent("Демо");
     expect(label.closest("aside")).toBeNull();
-    expect(screen.getByRole("group", { name: "Режим навигатора" }).closest("aside")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+    expect(
+      (await screen.findByRole("group", { name: "Режим навигатора" })).closest("aside"),
+    ).toBeNull();
   });
 });

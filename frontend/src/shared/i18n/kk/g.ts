@@ -66,6 +66,7 @@ export const kkG: PartialDict = {
       `Қалдық күнінен бергі бағамдық қайта бағалау: ${v}. Бұл табыс та, шығын да емес.`,
     amountInAccount: "Сома (шот валютасында)",
     rateLine: (c: string, r: string, d: string) => `1 ${c} = ${r} ₸ · ${d}`,
+    calculatorLabel: "Валюта калькуляторы",
     widgetLabel: "Валюта бағамы",
     widgetMore: "Калькулятор",
     widgetPick: "Валюта бағамы",

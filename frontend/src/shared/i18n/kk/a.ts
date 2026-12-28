@@ -98,6 +98,7 @@ export const kkA: PartialDict = {
     demo: "Демо",
     live: "Менің деректерім",
     demoBadge: "ДЕМО РЕЖИМ",
+    demoChip: "Демо",
     liveBadge: "МЕНІҢ ДЕРЕКТЕРІМ",
     demoNote: "Демо · нақты аударымсыз",
     liveNote: "Сіздің деректеріңіз",

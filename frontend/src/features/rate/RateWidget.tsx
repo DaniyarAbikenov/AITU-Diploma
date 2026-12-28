@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowLeftRight } from "lucide-react";
 import { q } from "@/shared/api/client";
 import {
   Dialog,
@@ -46,27 +47,34 @@ export function RateWidget() {
   if (!list.length) return null;
   return (
     <>
-      <div className="nav-rate-widget" role="group" aria-label={t.widgetLabel}>
-        {shown.map((r) => (
-          <button
-            key={r.currency}
-            type="button"
-            className="nav-rate-chip"
-            onClick={() => setOpen(r.currency)}
-            title={t.rateLine(r.currency, String(r.rate).replace(".", ","), formatDay(r.rateDate))}
-          >
-            <strong>{r.currency}</strong> {r.stale && <span aria-label={t.stale}>~</span>}
-            {String(r.rate).replace(".", ",")}
-          </button>
-        ))}
+      {shown.length ? (
         <button
           type="button"
-          className="nav-rate-chip nav-rate-more"
-          onClick={() => setOpen(shown[0]?.currency ?? list[0].currency)}
+          className="nav-rate-widget nav-rate-line"
+          aria-label={t.calculatorLabel}
+          title={t.calculatorLabel}
+          onClick={() => setOpen(shown[0].currency)}
         >
-          {shown.length ? t.widgetMore : t.widgetPick}
+          {shown.map((r, i) => (
+            <span key={r.currency} className="nav-rate-item">
+              {i > 0 && <span aria-hidden="true"> · </span>}
+              <strong>{r.currency}</strong> {r.stale && <span aria-label={t.stale}>~</span>}
+              {String(r.rate).replace(".", ",")}
+            </span>
+          ))}
+          <ArrowLeftRight size={15} aria-hidden="true" />
         </button>
-      </div>
+      ) : (
+        <button
+          type="button"
+          className="nav-rate-widget nav-rate-icon"
+          aria-label={t.calculatorLabel}
+          title={t.calculatorLabel}
+          onClick={() => setOpen(list[0].currency)}
+        >
+          <ArrowLeftRight size={18} aria-hidden="true" />
+        </button>
+      )}
       <Dialog open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent>
           <DialogHeader>

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "@/shared/api/client";
 import { accounts, db } from "@/shared/api/mock";
-import { dialog, open, resetLiveCrudBeforeEach } from "@/test/live-crud";
+import { clickAdd, dialog, open, resetLiveCrudBeforeEach } from "@/test/live-crud";
 import { choose } from "@/test/choose";
 vi.mock("@/shared/ui/charts", () => ({
   Chart: () => <div>График</div>,
@@ -37,12 +37,13 @@ describe("foreign-currency accounts", () => {
   });
   it("converts in the rate widget in the corner (it replaced «Цены и курс»)", async () => {
     await open("План");
-    const corner = within(await screen.findByRole("group", { name: "Курс валют" }));
-    fireEvent.click(corner.getByRole("button", { name: /USD/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Калькулятор валют" }));
     expect(await screen.findByText(/Результат: 45 259 ₸/)).toBeInTheDocument();
     // the user picks the currencies shown in the corner
     fireEvent.click(screen.getByRole("checkbox", { name: /1 EUR/ }));
-    expect(corner.getByRole("button", { name: /EUR/, hidden: true })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Калькулятор валют", hidden: true }),
+    ).toHaveTextContent(/EUR/);
   });
 });
 
@@ -181,7 +182,7 @@ describe("deleting an account", () => {
 describe("transfers between own accounts", () => {
   it("creates both legs once even when the form is submitted twice", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "Добавить операцию" }));
+    await clickAdd("Добавить операцию");
     const d = within(dialog());
     choose(d.getByLabelText("Тип"), "transfer_own");
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "50000" } });
@@ -201,7 +202,7 @@ describe("statement import", () => {
   it("shows the target account before writing and imports into the chosen one", async () => {
     const spy = vi.spyOn(api, "importStatement");
     await open("Операции");
-    fireEvent.click(await screen.findByRole("button", { name: /Импорт выписки/ }));
+    await clickAdd(/Импорт выписки/);
     const input = screen.getByLabelText("Выбрать файлы") as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(["%PDF"], "kaspi.pdf", { type: "application/pdf" })] },
@@ -219,7 +220,7 @@ describe("statement import", () => {
     const preview = vi.spyOn(api, "previewStatement");
     const spy = vi.spyOn(api, "importStatement");
     await open("Операции");
-    fireEvent.click(await screen.findByRole("button", { name: /Импорт выписки/ }));
+    await clickAdd(/Импорт выписки/);
     const files = ["card.pdf", "deposit.pdf"].map(
       (n) => new File(["%PDF"], n, { type: "application/pdf" }),
     );

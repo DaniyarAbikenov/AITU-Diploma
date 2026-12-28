@@ -1,7 +1,7 @@
 import { tap } from "@/shared/lib/haptics";
 import { useTelegramBack } from "@/shared/lib/telegram";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronLeft, Compass, Database, FlaskConical, LogOut } from "lucide-react";
+import { ChevronLeft, Compass, Database, FlaskConical, LogOut, RefreshCw } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
 import { useQueryClient } from "@tanstack/react-query";
 import { ru } from "@/shared/i18n/ru";
@@ -12,7 +12,8 @@ import { ALL_OPEN, useFeatures, type FeatureView } from "@/shared/lib/features";
 import { useFocusTarget } from "@/shared/routing/url-state";
 import { useMediaQuery } from "@/shared/lib/media";
 import { RateWidget } from "@/features/rate";
-import { RefreshButton } from "@/features/refresh";
+import { useRefresh } from "@/features/refresh";
+import { AddMenu } from "./AddMenu";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
@@ -209,13 +210,13 @@ export function NavigatorFrame({
       {ru.tabs[view]}
     </button>
   );
+  const refresh = useRefresh();
   const accountLinks = tabs.filter((t) => t.id === "profile" || t.id === "faq");
   const phone = useMediaQuery("(max-width: 650px)");
   const initial = (name.trim()[0] ?? "").toUpperCase();
   const extras = (
     <>
       {features.on("rates_widget") && <RateWidget />}
-      {mode === "live" && <RefreshButton />}
       {bell}
     </>
   );
@@ -242,7 +243,7 @@ export function NavigatorFrame({
           </nav>
           <div className="nav-top-end">
             {!phone && extras}
-            {!phone && action}
+            {!phone && (plus ? <AddMenu actions={plus} /> : action)}
             {!signedOut && (
               <Popover.Root>
                 <Popover.Trigger className="nav-avatar-button" aria-label={ru.nav.account}>
@@ -261,6 +262,22 @@ export function NavigatorFrame({
                   >
                     {name && <strong>{name}</strong>}
                     {(note ?? mode === "demo") && <span>{note ?? ru.mode.demoNote}</span>}
+                    {demoEnabled() && (
+                      <div className="nav-account-mode">
+                        <ModeSwitch mode={mode} onMode={onMode} />
+                      </div>
+                    )}
+                    {mode === "live" && (
+                      <button
+                        type="button"
+                        disabled={refresh.isPending}
+                        onClick={() => refresh.mutate()}
+                        title={ru.refresh.tip}
+                      >
+                        <RefreshCw size={18} aria-hidden="true" />
+                        {refresh.isPending ? ru.refresh.running : ru.refresh.label}
+                      </button>
+                    )}
                     {accountLinks.map(({ id, name: label, icon: Icon }) => (
                       <Popover.Close asChild key={id}>
                         <button
@@ -282,16 +299,12 @@ export function NavigatorFrame({
         </div>
       </header>
       <div className="nav-workspace">
-        {(phone || demoEnabled()) && (
+        {(phone || (demoEnabled() && mode === "demo")) && (
           <header className="nav-modebar">
             {phone && extras}
-            {demoEnabled() && <ModeSwitch mode={mode} onMode={onMode} />}
-            {demoEnabled() && (
-              <span
-                className={`nav-mode-badge nav-mode-label-${mode}`}
-                data-testid="nav-mode-label"
-              >
-                {mode === "demo" ? ru.mode.demoBadge : ru.mode.liveBadge}
+            {demoEnabled() && mode === "demo" && (
+              <span className="nav-mode-badge nav-mode-label-demo" data-testid="nav-mode-label">
+                {ru.mode.demoChip}
               </span>
             )}
           </header>

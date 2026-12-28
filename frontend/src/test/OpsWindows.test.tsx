@@ -1,3 +1,4 @@
+import { clickAdd, openAddMenu } from "@/test/live-crud";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -34,12 +35,6 @@ async function open(address: string) {
   );
   await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
 }
-/** «Импорт выписки» of the page heading, next to «Добавить операцию». */
-const importButton = () =>
-  screen
-    .getAllByRole("button", { name: "Импорт выписки" })
-    .find((b) => b.closest(".nav-page-actions"))!;
-
 beforeEach(() => {
   cleanup();
   vi.stubGlobal("localStorage", storage());
@@ -55,18 +50,18 @@ async function openCategories() {
 }
 
 describe("operations: the month, the categories window and the import window (mobile first)", () => {
-  it("«Импорт выписки» stands next to «Добавить операцию» and opens the import window", async () => {
+  it("«Импорт выписки» is in the «Добавить» menu next to «Добавить операцию» and opens the import window", async () => {
     await open("/navigator?tab=transactions&mode=live");
-    const add = screen.getByRole("button", { name: "Добавить операцию" });
-    expect(importButton().parentElement).toBe(add.parentElement);
-    fireEvent.click(importButton());
+    await openAddMenu();
+    expect(await screen.findByRole("button", { name: "Добавить операцию" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Импорт выписки" }));
     const dialog = await screen.findByRole("dialog", { name: "Импорт выписки" });
     expect(within(dialog).getAllByText(/PDF/).length).toBeGreaterThan(0);
   });
 
   it("from another screen the import opens over the operations and closing it returns there", async () => {
     await open("/navigator?tab=home&mode=live");
-    fireEvent.click(importButton());
+    await clickAdd("Импорт выписки");
     const dialog = await screen.findByRole("dialog", { name: "Импорт выписки" });
     expect(params().get("tab")).toBe("transactions");
     expect(params().get("back")).toContain("tab=home");

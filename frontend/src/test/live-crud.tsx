@@ -1,6 +1,6 @@
 // Shared setup of the LiveCrud.*.test.tsx files: the navigator in «Мои данные» on the in-memory mock API.
-import { beforeEach, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, expect, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "@/app/navigator/Navigator";
 import { accounts } from "@/shared/api/mock";
@@ -35,6 +35,15 @@ export async function open(tab?: string) {
 /** The avatar in the top bar opens the menu with the profile, the FAQ and the way out. */
 export function openAccountMenu() {
   fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
+}
+/** «Добавить» in the top bar opens a menu with «Добавить операцию» and «Импорт выписки». */
+export async function openAddMenu() {
+  await waitFor(() => expect(document.querySelector(".nav-add-button")).not.toBeNull());
+  fireEvent.click(document.querySelector(".nav-add-button")!);
+}
+export async function clickAdd(name: string | RegExp) {
+  await openAddMenu();
+  fireEvent.click(await screen.findByRole("button", { name }));
 }
 export const dialog = () => screen.getByRole("dialog");
 export const planNav = () => within(screen.getByRole("navigation", { name: "Разделы плана" }));

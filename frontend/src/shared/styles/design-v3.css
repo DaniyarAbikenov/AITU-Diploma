@@ -1000,3 +1000,40 @@ body,
 .navigator .nav-calendar > div > small {
   pointer-events: none;
 }
+
+/* top bar: one green «Добавить», rates as one quiet button */
+.navigator .nav-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.navigator .nav-top-end .nav-rate-widget.nav-rate-line,
+.navigator .nav-top-end .nav-rate-widget.nav-rate-icon {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--nv-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.navigator .nav-top-end .nav-rate-widget:hover {
+  background: var(--nv-ground);
+  color: var(--nv-ink);
+}
+.navigator .nav-rate-widget strong {
+  font-weight: 400;
+}
+.navigator .nav-modebar .nav-mode-badge {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.navigator .nav-account-mode .nav-mode-switch {
+  width: 100%;
+}
