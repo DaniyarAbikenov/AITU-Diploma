@@ -60,7 +60,11 @@ services:
   gateway:
     logging: *logging
     environment:
-      SITE_ADDRESS: ${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}
+      # ALIAS_HOSTS (comma separated, optional): more names answered like the main one while moving to a new domain
+      SITE_ADDRESS: ${PUBLIC_HOST:?set PUBLIC_HOST in the server .env}${ALIAS_HOSTS:+, ${ALIAS_HOSTS}}
+      PUBLIC_HOST: ${PUBLIC_HOST}
+      # the old domain after the move: redirects to PUBLIC_HOST (deploy/caddy-sites/legacy.caddy)
+      LEGACY_HOST: ${LEGACY_HOST:-http://legacy.disabled}
       # not set: only the main domain; set: the stage subdomain too (docker-compose.stage.yml). The fallback must be
       # here: Caddy keeps an empty variable as empty and does not use its own default for it
       STAGE_HOST: ${STAGE_HOST:-http://stage.disabled}

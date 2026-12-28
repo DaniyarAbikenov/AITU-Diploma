@@ -1,0 +1,6 @@
+# The old address after a move (the site address changed from nav.abikenov.com to baiyz.kz): every request goes to the main
+# domain with the same path, permanently. Without LEGACY_HOST the block answers a name nobody can ask for: plain http, no
+# certificate is requested. Set LEGACY_HOST only after PUBLIC_HOST is the new domain (docs/deployment.md «Смена домена»).
+{$LEGACY_HOST:http://legacy.disabled} {
+	redir https://{$PUBLIC_HOST}{uri} permanent
+}
