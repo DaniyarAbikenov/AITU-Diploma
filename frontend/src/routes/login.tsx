@@ -53,7 +53,7 @@ function Login() {
     }
   };
   return (
-    <PublicFrame>
+    <PublicFrame account>
       <div className="nav-panel nav-public-card">
         <h1>{t.loginTitle}</h1>
         {oauthError && (

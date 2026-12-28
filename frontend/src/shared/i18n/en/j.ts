@@ -163,6 +163,8 @@ export const enJ: PartialDict = {
   },
   landingV3: {
     login: "Sign in",
+    openApp: "Open the app",
+    openAppShort: "Open app",
     brand: "Navigator",
     h1a: "Nine days to payday, 41,000 on the card.",
     h1b: "Will it last?",

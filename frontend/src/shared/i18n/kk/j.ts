@@ -162,6 +162,8 @@ export const kkJ: PartialDict = {
   },
   landingV3: {
     login: "Кіру",
+    openApp: "Қолданбаны ашу",
+    openAppShort: "Қолданба",
     brand: "Navigator",
     h1a: "Жалақыға тоғыз күн қалды, картада 41 000.",
     h1b: "Жете ме?",

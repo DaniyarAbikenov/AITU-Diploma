@@ -2124,6 +2124,8 @@ export const ruDict = {
   // design v2: new strings, kept in one block to ease merges
   landingV3: {
     login: "Войти",
+    openApp: "Открыть приложение",
+    openAppShort: "В приложение",
     brand: "Navigator",
     h1a: "До зарплаты девять дней, а на карте 41 000.",
     h1b: "Хватит?",

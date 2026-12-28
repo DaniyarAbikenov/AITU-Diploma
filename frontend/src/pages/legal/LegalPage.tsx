@@ -7,6 +7,7 @@ import { PublicFrame } from "@/widgets/shell";
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
     <PublicFrame
+      account
       actions={
         // an installed window has no back button: this page is often opened from the consent question
         <button

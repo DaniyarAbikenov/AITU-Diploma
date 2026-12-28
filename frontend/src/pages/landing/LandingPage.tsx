@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { LanguageSwitch } from "@/features/language";
 import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
+import { AccountMenu } from "@/widgets/shell";
 import "./landing.css";
 
 /**
@@ -42,9 +43,13 @@ export function LandingPage() {
         </Link>
         <div className="lp-top-end">
           <LanguageSwitch />
-          <Link to={session ? "/navigator" : "/login"} className="lp-btn lp-btn-quiet">
-            {t.login}
-          </Link>
+          <AccountMenu
+            signedOut={
+              <Link to="/login" className="lp-btn lp-btn-quiet">
+                {t.login}
+              </Link>
+            }
+          />
         </div>
       </header>
       <main id="main">

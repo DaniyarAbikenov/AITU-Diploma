@@ -41,7 +41,7 @@ function Register() {
   const closed = useQuery(q.siteState).data?.registration;
   if (closed)
     return (
-      <PublicFrame>
+      <PublicFrame account>
         <div className="nav-panel nav-public-card">
           <h1>{ru.site.registrationClosed}</h1>
           <p>{closed}</p>
@@ -52,7 +52,7 @@ function Register() {
       </PublicFrame>
     );
   return (
-    <PublicFrame>
+    <PublicFrame account>
       <div className="nav-panel nav-public-card">
         <h1>{t.registerTitle}</h1>
         <form
