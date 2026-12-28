@@ -6511,6 +6511,14 @@
      "projection": {
       "$ref": "#/components/schemas/GoalProjectionOut"
      },
+     "promos": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/GoalPromoOut"
+      },
+      "title": "Promos",
+      "type": "array"
+     },
      "saved": {
       "anyOf": [
        {
@@ -6779,6 +6787,55 @@
     "title": "GoalProjectionOut",
     "type": "object"
    },
+   "GoalPromoOut": {
+    "description": "A store's promotion for what the goal is about, read off the store's own page (services/promos.py).",
+    "properties": {
+     "checkedOn": {
+      "title": "Checkedon",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "pageIs": {
+      "title": "Pageis",
+      "type": "string"
+     },
+     "store": {
+      "title": "Store",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "validTo": {
+      "title": "Validto",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "store",
+     "title",
+     "text",
+     "validTo",
+     "url",
+     "pageIs",
+     "checkedOn"
+    ],
+    "title": "GoalPromoOut",
+    "type": "object"
+   },
    "GoalProposalOut": {
     "description": "Tie a goal to the deposit: link `goalId` when the user has such a goal without an account, else create `name`.",
     "properties": {
@@ -6823,6 +6880,40 @@
      "name"
     ],
     "title": "GoalProposalOut",
+    "type": "object"
+   },
+   "GoalWithdrawalIn": {
+    "description": "Money taken out of a goal by the user's word (a hard month, a purchase): no operation is booked.",
+    "properties": {
+     "amount": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 1000000000000.0,
+      "title": "Amount",
+      "type": "number"
+     },
+     "date": {
+      "maxLength": 1000,
+      "title": "Date",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "required": [
+     "amount",
+     "date"
+    ],
+    "title": "GoalWithdrawalIn",
     "type": "object"
    },
    "GroupIdOut": {
@@ -20315,6 +20406,11 @@
       ],
       "title": "Goalid"
      },
+     "goalWithdraw": {
+      "default": false,
+      "title": "Goalwithdraw",
+      "type": "boolean"
+     },
      "note": {
       "anyOf": [
        {
@@ -30490,6 +30586,92 @@
      }
     },
     "summary": "Delete Contribution",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/goals/{goal_id}/withdrawals": {
+   "post": {
+    "operationId": "add_withdrawal_api_v1_goals__goal_id__withdrawals_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "goal_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Goal Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoalWithdrawalIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Withdrawal",
     "tags": [
      "planning"
     ]

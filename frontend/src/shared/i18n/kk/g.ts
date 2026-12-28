@@ -16,7 +16,7 @@ export const kkG: PartialDict = {
       accounts: "Шоттар",
       transactions: "Операциялар",
       payments: "Төлемдер мен табыстар",
-      goals: "Мақсаттар мен арман",
+      goals: "Мақсаттар",
       other: "Басқасы",
       skipped: (n: number) => `Байланыссыз жазбалар жүктелмеді: ${n}`,
       replaces:

@@ -71,8 +71,10 @@ describe("Baiyz modes (FR-01)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Цели" })[0]);
     expect(await screen.findByText("Подушка безопасности")).toBeInTheDocument();
     expect(screen.queryByText("Своя квартира")).toBeNull();
+    // «Мой путь» is not in the menu
+    expect(screen.queryByRole("button", { name: /Мой путь/ })).toBeNull();
     // each screen keeps the label
-    for (const name of ["Операции", "План", "Мой путь", "Профиль"]) {
+    for (const name of ["Операции", "План", "Профиль"]) {
       if (name === "Профиль")
         fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
       fireEvent.click(screen.getAllByRole("button", { name: new RegExp(name) })[0]);

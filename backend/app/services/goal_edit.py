@@ -18,10 +18,11 @@ from app.schemas import (
     GoalOut,
     GoalPatch,
     GoalProjectionOut,
+    GoalWithdrawalIn,
     Ok,
 )
 from app.services import goals as goal_svc
-from app.services import matching, sinking
+from app.services import matching, promos, sinking
 from app.services.plan_items import own
 
 
@@ -64,7 +65,8 @@ def goal_out(db: Session, g: Goal, u: User, personal: bool = False) -> GoalOut:
                   monthly=to_major(g.monthly_minor), deadline=g.deadline,
                   projection=projection_out(g, o),
                   contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month),
-                  why=g.why if personal else None, isReserve=bool(g.is_reserve))
+                  why=g.why if personal else None, isReserve=bool(g.is_reserve),
+                  promos=[] if g.is_reserve else promos.for_goal(g.name, today))
     if g.planned_id is not None and (p := db.get(PlannedPayment, g.planned_id)) is not None:
         c = sinking.contribution(g.target_minor, max(0, saved - this_month), today, p.due_on)  # as the limit reads it
         out.plannedId = str(p.id)
@@ -148,6 +150,17 @@ def add_contribution(db: Session, u: User, personal: bool, goal_id: int, body: G
     if on > as_of(u):
         raise ApiError(422, "Вложение не может быть в будущем")
     goal_svc.contribute(db, g, to_minor(body.amount), on, note=(body.note or "").strip() or None)
+    db.commit()
+    return goal_out(db, g, u, personal)
+
+
+def add_withdrawal(db: Session, u: User, personal: bool, goal_id: int, body: GoalWithdrawalIn) -> GoalOut:
+    g = own(db, Goal, goal_id, u, "Цель")
+    goal_svc.not_linked(db, g)
+    on = date.fromisoformat(body.date)
+    if on > as_of(u):
+        raise ApiError(422, "Снятие не может быть в будущем")
+    goal_svc.take_out(db, g, to_minor(body.amount), on, note=(body.note or "").strip() or None)
     db.commit()
     return goal_out(db, g, u, personal)
 

@@ -2,7 +2,7 @@ import { Skel } from "@/shared/ui/Skel";
 import { anchorId } from "@/shared/lib/nav-target";
 import { useFeatures } from "@/shared/lib/features";
 import { AssistantChat } from "@/features/assistant";
-import { HomeWeek } from "@/widgets/overview";
+import { HomeOutlook, HomeWeek } from "@/widgets/overview";
 import { forGoal, goalAccountIds } from "@/shared/lib/goal-accounts";
 import { hereAddress } from "@/shared/routing/url-state";
 import { useEffect } from "react";
@@ -14,8 +14,6 @@ import { formatDate, formatPercent } from "@/shared/lib/format";
 import { accountNow } from "@/shared/lib/navigator-live";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { money, moneyIn } from "@/shared/model/model";
-import { Companion } from "@/entities/path";
-import { readAnimations } from "@/shared/lib/navigator-effects";
 import { PathTodayTags } from "@/entities/path";
 import { OverviewScreen, type Indicator } from "@/widgets/overview";
 import { NumberRef } from "@/entities/explain";
@@ -94,24 +92,26 @@ export function LiveHome(props: LiveProps) {
   const features = useFeatures();
   // the static overview: one set of blocks for everybody, nothing that comes and goes with the situation
   const fixed = features.staticOverview;
+  const questsOpen = features.open("quests");
   const savingStep = useQuery({ ...q.savingsStart, enabled: features.on("savings_start") }).data
     ?.step;
-  const path = useQuery(q.path).data,
+  const path = useQuery({ ...q.path, enabled: questsOpen }).data,
     next = path?.stations.find((x) => x.id === path.current);
   const challenge = useQuery({ ...q.challenge, enabled: features.on("challenge") }).data?.current;
   const anyStep =
-    features.open("quests") ||
+    questsOpen ||
     features.on("assistant") ||
     (features.on("savings_start") && !!savingStep) ||
-    (features.on("challenge") && !!challenge && !challenge.finished);
+    (questsOpen && features.on("challenge") && !!challenge && !challenge.finished);
   const qc = useQueryClient();
   // the overview was opened: the one daily action only the client can tell (paid once a day by the server)
   useEffect(() => {
+    if (!questsOpen) return;
     api
       .pathVisit()
       .then((r) => qc.setQueryData(q.path.queryKey, r))
       .catch(() => {}); // someone who only reads is refused: the path stays as it is
-  }, [qc]);
+  }, [qc, questsOpen]);
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;
@@ -204,6 +204,18 @@ export function LiveHome(props: LiveProps) {
           )}
         </>
       }
+      outlook={
+        snap.usable.length > 0 ? (
+          <HomeOutlook
+            go={go}
+            chance={
+              resilience.data?.pShortfall == null
+                ? null
+                : Math.round(resilience.data.pShortfall * 100)
+            }
+          />
+        ) : undefined
+      }
       aside={snap.usable.length > 0 ? <SpendCheck /> : undefined}
       attention={features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}
       goals={
@@ -229,13 +241,6 @@ export function LiveHome(props: LiveProps) {
       step={
         anyStep && (
           <section className="nv-block nv-step" id={anchorId("home-next")}>
-            {!path?.companionHidden && (
-              <Companion
-                size={64}
-                mood={short ? "support" : "neutral"}
-                animated={readAnimations()}
-              />
-            )}
             <div>
               {features.open("quests") && (
                 <>
@@ -257,7 +262,7 @@ export function LiveHome(props: LiveProps) {
                   {ru.savingsStart.pathLine(savingStep.xp)}
                 </button>
               )}
-              {features.on("challenge") && challenge && !challenge.finished && (
+              {questsOpen && features.on("challenge") && challenge && !challenge.finished && (
                 <button
                   type="button"
                   className="nv-link"

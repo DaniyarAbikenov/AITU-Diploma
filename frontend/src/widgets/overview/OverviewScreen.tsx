@@ -58,6 +58,7 @@ export function OverviewScreen({
   hero,
   before,
   attention,
+  outlook,
   aside,
   goals,
   step,
@@ -72,6 +73,8 @@ export function OverviewScreen({
   before?: ReactNode;
   /** The banner under the answer (the month's summary). */
   attention?: ReactNode;
+  /** The first block of the column next to the answer: the date of a gap, its chance, the debt load, «Что если». */
+  outlook?: ReactNode;
   /** The column next to the answer: what to do now, a spend check. */
   aside?: ReactNode;
   /** Absent: the section is closed. */
@@ -95,6 +98,7 @@ export function OverviewScreen({
           {hero}
         </div>
         <div className="nv-home-side">
+          {outlook}
           {aside}
           {cards.map((x) => (
             <section

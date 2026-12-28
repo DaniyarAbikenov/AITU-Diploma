@@ -678,6 +678,18 @@ export interface BankReport {
 export type ResilienceComponent = S["ResilienceComponentOut"];
 export type Resilience = S["ResilienceOut"];
 
+/** The first gap of the money calendar (GET /radar, services/gap_radar.out): the server's own figures. */
+export interface Radar {
+  ready: boolean;
+  gap?: {
+    date: string;
+    about: number;
+    level: "small" | "deep" | string;
+    nextIncome: string | null;
+    message: string;
+  } | null;
+}
+
 export type Shock = S["Shock"];
 export interface ScenarioPreset {
   id: string;
@@ -724,7 +736,10 @@ export interface Goal {
   fund?: GoalFund | null;
   /** «Это моя подушка»: the account of the goal stays in «Запас спокойствия». */
   isReserve?: boolean;
+  /** Active store promotions on the goal's subject (backend services/promos.py); empty or absent: show nothing. */
+  promos?: GoalPromo[];
 }
+export type GoalPromo = S["GoalPromoOut"];
 /** backend services/sinking.py: `contribution` is what to put aside this month. */
 export type GoalFund = S["GoalFundOut"];
 export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & {
@@ -732,6 +747,7 @@ export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "dead
   why?: string | null;
   isReserve?: boolean;
 };
+export type WithdrawalIn = ContributionIn;
 export interface ContributionIn {
   amount: number;
   date: string;

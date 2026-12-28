@@ -35,7 +35,8 @@ FEATURES: tuple[Feature, ...] = (
             risky=True, tabs=("transactions",)),
     Feature("section.goals", "sections", "Цели", "Цели и взносы сохраняются и дальше учитываются в лимите.", risky=True,
             tabs=("goals",)),
-    Feature("section.quests", "sections", "Мой путь", "Накопленный опыт сохраняется.", risky=True, tabs=("quests",)),
+    Feature("section.quests", "sections", "Мой путь", "Накопленный опыт сохраняется. Скрыт с декабря 2026 года.", default=False, risky=True,
+            tabs=("quests",)),
 
     Feature("overview", "overview", "Как показывать «Обзор»",
             "Умный: блоки и вид лимита зависят от ситуации человека. Статичный: один и тот же набор блоков у всех.",

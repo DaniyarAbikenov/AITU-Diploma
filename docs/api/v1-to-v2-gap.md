@@ -233,6 +233,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `PUT /obligations/{ob_id}/amounts/{month}` | `PUT /recurring-rules/{id}/amounts/{month}` | partial | в v1 сумма числом, нет версии записи | 2 | S |
 | `DELETE /obligations/{ob_id}/amounts/{month}` | `DELETE /recurring-rules/{id}/amounts/{month}` | partial | в v1 нет версии записи | 2 | S |
 | `POST /goals/{goal_id}/contributions` | `POST /goals/{id}/contributions` | partial | в v1 вложение без счёта, не allocation; нет идемпотентности | 2 | S |
+| `POST /goals/{goal_id}/withdrawals` | `POST /goals/{id}/withdrawals` | partial | в v1 снятие без счёта, запись со знаком минус; нет идемпотентности | 2 | S |
 | `DELETE /goals/{goal_id}/contributions/{contribution_id}` | `DELETE /goals/{id}/contributions/{contributionId}` | partial | в v2 это освобождение распределения | 2 | S |
 | `PUT /transactions/{tx_id}/goal` | `PUT /transactions/{id}/goal` | partial | в v2 goalId задаётся у перевода | 2 | S |
 | `POST /transfers/pair` | `POST /transfers/pair` | partial | v1 принимает сумму числом в тенге и отвечает списком из двух операций | 2 | S |

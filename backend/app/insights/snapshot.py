@@ -446,7 +446,36 @@ class Snapshot:
             total += v
             if a.currency != "KZT":
                 foreign += v
+        total = max(0, total - self.word_held_minor)  # set aside by word on those accounts: not the money of a gap
+        foreign = min(foreign, total)
         return total, foreign
+
+    @cached_property
+    def word_held_by_goal(self) -> dict[int, int]:
+        """Money put towards a goal by the person's word («Деньги уже отложены»): no operation is booked, so it still lies
+        on a spendable account. It is the goal's, not free: the limit and the forecast leave it out (SoT-013). A goal
+        linked to an account is read from that account instead; a withdrawal by word (a negative one) takes it back;
+        the sum never exceeds what the goal holds nor the spendable money."""
+        from app.models import GoalContribution
+
+        by_goal: dict[int, int] = {}
+        for g_id, v in self.db.execute(
+                select(GoalContribution.goal_id, GoalContribution.applied_minor).where(
+                    GoalContribution.user_id == self.user.id, GoalContribution.transaction_id.is_(None))):
+            by_goal[g_id] = by_goal.get(g_id, 0) + v
+        room = max(0, self.liquid_minor or 0)
+        out: dict[int, int] = {}
+        for g in self.db.scalars(select(Goal).where(Goal.user_id == self.user.id, Goal.account_id.is_(None),
+                                                    Goal.id.in_(list(by_goal) or [0])).order_by(Goal.id)):
+            take = min(max(0, by_goal[g.id]), max(0, g.saved_minor), room)
+            if take > 0:
+                out[g.id] = take
+                room -= take
+        return out
+
+    @cached_property
+    def word_held_minor(self) -> int:
+        return sum(self.word_held_by_goal.values())
 
     @cached_property
     def earmarks(self) -> list:
@@ -511,7 +540,7 @@ class Snapshot:
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         return (int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
-                + self.sinking_reserve_minor + self.earmarked_liquid_minor)
+                + self.sinking_reserve_minor + self.earmarked_liquid_minor + self.word_held_minor)
 
     def protected_items(self) -> list[tuple[str, int]]:
         """What `protected_minor` is made of, by name, and the waiting part of a windfall: adds up to `limit_held_minor`."""
@@ -526,6 +555,8 @@ class Snapshot:
         liquid = {a.id for a in self.usable_accounts if acc_svc.is_liquid(a, self.goal_account_ids)}
         out += [(f"Отложено под «{names.get(e.planned_id, e.name)}»", e.amount_minor)
                 for e in self.earmarks if e.account_id in liquid]
+        goal_names = {g.id: g.name for g in self.goals}
+        out += [(f"Отложено в копилку «{goal_names.get(i, '')}»", v) for i, v in self.word_held_by_goal.items()]
         if self.windfall_held_minor:
             out.append(("Из разовой суммы, до вашего решения", self.windfall_held_minor))
         return [(name, amount) for name, amount in out if amount]

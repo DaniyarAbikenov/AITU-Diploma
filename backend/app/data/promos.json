@@ -1,0 +1,90 @@
+{
+  "checkedOn": "2026-12-28",
+  "note": "Проба: акции магазинов у целей. Читается вручную со страницы акций магазина, в файл попадает только акция с датой конца. После validTo акция не показывается. Категория сопоставляется с названием цели (services/promos.py). Магазины пока: Sulpak.",
+  "offers": [
+    {
+      "id": "sulpak-asus-expertbook",
+      "store": "Sulpak",
+      "category": "laptop",
+      "title": "Скидки до 10% на ноутбуки ASUS ExpertBook",
+      "text": "Ноутбуки ASUS ExpertBook для работы и учёбы со скидками до 10 %.",
+      "validFrom": "2026-11-26",
+      "validTo": "2027-01-03",
+      "url": "https://www.sulpak.kz/Stocks/Action/9281/skidki_do_10_na_noutbuki_asus_expertbook",
+      "checkedOn": "2026-12-28",
+      "pageIs": "страница акций Sulpak"
+    },
+    {
+      "id": "sulpak-logitech-laptop",
+      "store": "Sulpak",
+      "category": "laptop",
+      "title": "Logitech в комплекте выгоднее",
+      "text": "При покупке ноутбука вместе с акционными аксессуарами Logitech скидка 15 % на аксессуары.",
+      "validFrom": "2026-11-12",
+      "validTo": "2027-03-31",
+      "url": "https://www.sulpak.kz/Stocks/Action/9249/logitech_v_komplekte_viygodnee",
+      "checkedOn": "2026-12-28",
+      "pageIs": "страница акций Sulpak"
+    },
+    {
+      "id": "sulpak-honor-x9e",
+      "store": "Sulpak",
+      "category": "smartphone",
+      "title": "HONOR X9e Pro: наушники в подарок",
+      "text": "При покупке смартфона HONOR X9e Pro в подарок TWS-наушники.",
+      "validFrom": "2026-12-01",
+      "validTo": "2026-12-31",
+      "url": "https://www.sulpak.kz/Stocks/Action/9181/honor_x9e_pro__naushniki_v_podarok",
+      "checkedOn": "2026-12-28",
+      "pageIs": "страница акций Sulpak"
+    },
+    {
+      "id": "sulpak-haier-tv",
+      "store": "Sulpak",
+      "category": "tv",
+      "title": "Телевизор Haier в подарок",
+      "text": "При покупке телевизора Haier из акционного списка в подарок QLED-телевизор Haier.",
+      "validFrom": "2026-12-09",
+      "validTo": "2026-12-31",
+      "url": "https://www.sulpak.kz/Stocks/Action/9295/televizor_haier_v_podarok",
+      "checkedOn": "2026-12-28",
+      "pageIs": "страница акций Sulpak"
+    },
+    {
+      "id": "sulpak-samsung-dryer",
+      "store": "Sulpak",
+      "category": "washer",
+      "title": "Samsung: сушильная машина со скидкой 30%",
+      "text": "При покупке стиральной машины Samsung скидка 30 % на сушильную из акционного списка.",
+      "validFrom": "2026-08-19",
+      "validTo": "2026-12-31",
+      "url": "https://www.sulpak.kz/Stocks/Action/8509/samsung_cushilnaya_mashina_so_skidkoj_20",
+      "checkedOn": "2026-12-28",
+      "pageIs": "страница акций Sulpak"
+    },
+    {
+      "id": "sulpak-panasonic-washer-dryer",
+      "store": "Sulpak",
+      "category": "washer",
+      "title": "Комплект Panasonic: стиральная и сушильная машины",
+      "text": "Стиральная и сушильная машины Panasonic по специальной цене за комплект.",
+      "validFrom": "2026-11-01",
+      "validTo": "2026-12-31",
+      "url": "https://www.sulpak.kz/Stocks/Action/9219/viygodniyj_komplekt_panasonic__stiralnaya_i_sushilnaya_mashiniy",
+      "checkedOn": "2026-12-28",
+      "pageIs": "страница акций Sulpak"
+    },
+    {
+      "id": "sulpak-new-year-sale",
+      "store": "Sulpak",
+      "category": "any",
+      "title": "Новогодняя распродажа в Sulpak",
+      "text": "С 1 декабря по 10 января новогодние скидки и выгодные предложения на технику.",
+      "validFrom": "2026-12-01",
+      "validTo": "2027-01-10",
+      "url": "https://www.sulpak.kz/Stocks/Action/9284/novogodnyaya_rasprodazha",
+      "checkedOn": "2026-12-28",
+      "pageIs": "страница акций Sulpak"
+    }
+  ]
+}

@@ -96,7 +96,10 @@ def create_transfer(db: Session, u: User, body: TransferIn) -> list[TransactionO
         value = goals_svc.value_minor(db, side)
         if value is None:
             raise ApiError(422, "Нет курса валюты: сумму в тенге посчитать нельзя")
-        goals_svc.contribute(db, goal, value, on, transaction_id=side.id)
+        if body.goalWithdraw:
+            goals_svc.take_out(db, goal, value, on, transaction_id=side.id)
+        else:
+            goals_svc.contribute(db, goal, value, on, transaction_id=side.id)
         db.flush()
     for t in legs:
         db.add(TransactionEdit(user_id=u.id, transaction_id=t.id, action="create", before=None,
