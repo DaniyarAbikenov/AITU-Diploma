@@ -1,5 +1,10 @@
 .navigator {
-  font-family: var(--nv-font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    var(--nv-font-body),
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
   color: var(--nv-ink);
   background: var(--nv-ground);
   min-height: 100vh;

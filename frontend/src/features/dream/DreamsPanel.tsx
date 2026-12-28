@@ -9,7 +9,6 @@ import { Select } from "@/shared/ui/select";
 import { formatMonth } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
 import { Panel } from "@/shared/ui/shared";
-import { Missing } from "@/shared/ui/common";
 import { FormError } from "@/features/forms";
 
 const t = ru.dream;
@@ -58,11 +57,7 @@ export function DreamsPanel({
           onCancel={() => setCreating(false)}
         />
       )}
-      {!items.length && !creating && (
-        <Missing action={t.add} onAction={() => setCreating(true)}>
-          {t.empty}
-        </Missing>
-      )}
+      {!items.length && !creating && <p className="nv-hint">{t.empty}</p>}
       {items.map((d) => (
         <DreamCard key={d.id} dream={d} free={free} onChange={refresh} notify={notify} />
       ))}

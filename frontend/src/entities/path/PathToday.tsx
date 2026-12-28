@@ -15,11 +15,12 @@ export function PathToday({ today, xp, cap, yesterday }: Today) {
       </div>
       <ul className="nv-rows">
         {today.map((a) => (
-          <li key={a.id} className="nv-task">
-            <strong>
-              {a.done && <Check size={16} aria-label={t.done} />} {a.label}
-            </strong>
-            <span className="nav-small">+{a.xp} XP</span>
+          <li key={a.id} className={`nv-task nv-today-row${a.done ? " done" : ""}`}>
+            <span className="nv-today-mark">
+              {a.done ? <Check size={14} aria-label={t.done} /> : null}
+            </span>
+            <strong>{a.label}</strong>
+            <span className="nv-today-xp">+{a.xp} XP</span>
           </li>
         ))}
       </ul>
