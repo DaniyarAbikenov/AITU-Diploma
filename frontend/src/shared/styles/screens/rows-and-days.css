@@ -254,7 +254,7 @@
   cursor: pointer;
 }
 .navigator .nv-day:not(.nv-date) {
-  text-decoration: underline dotted;
+  text-decoration: none;
   text-underline-offset: 3px;
 }
 .navigator .nv-day:hover {
@@ -265,7 +265,7 @@
   align-content: start;
 }
 .navigator .nv-day.nv-date small {
-  text-decoration: underline dotted;
+  text-decoration: none;
   text-underline-offset: 3px;
 }
 .nav-calendar > div {

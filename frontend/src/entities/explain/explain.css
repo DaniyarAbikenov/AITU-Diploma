@@ -1,7 +1,7 @@
 /* «Откуда это число»: the figure as a link, its hover card and the page. Colors come from tokens.css only. */
 .navigator .num-ref {
   color: inherit;
-  text-decoration: underline dotted;
+  text-decoration: none;
   text-decoration-color: var(--nv-graphite);
   text-underline-offset: 0.18em;
   text-decoration-thickness: 1px;
@@ -9,6 +9,7 @@
 }
 .navigator .num-ref:hover,
 .navigator .num-ref:focus-visible {
+  text-decoration: underline;
   text-decoration-style: solid;
   text-decoration-color: var(--nv-deep);
 }
