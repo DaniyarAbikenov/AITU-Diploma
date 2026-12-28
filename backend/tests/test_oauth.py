@@ -123,7 +123,7 @@ def test_a_signed_in_person_connects_and_disconnects(client, google):
     state = parse_qs(urlsplit(r.json()["url"]).query)["state"][0]
     sub = google(email)  # the same address: Google proves it
     back = client.get(f"{GOOGLE}/callback", params={"code": "c", "state": state}, headers={"Cookie": f"oauth_state={state}"}, follow_redirects=False)
-    assert back.headers["location"] == "/navigator?tab=profile#security"
+    assert back.headers["location"] == "/navigator?tab=profile&section=security"
     assert identity(sub) is not None
     assert client.get(f"{API}/me", headers=h).json()["emailVerified"] is True
     items = client.get(f"{API}/me/identities", headers=h).json()
@@ -154,7 +154,7 @@ def test_an_identity_of_another_account_is_not_stolen(client, google):
     state = parse_qs(urlsplit(r.json()["url"]).query)["state"][0]
     google(second, sub=sub)  # the same Google person
     back = client.get(f"{GOOGLE}/callback", params={"code": "c", "state": state}, headers={"Cookie": f"oauth_state={state}"}, follow_redirects=False)
-    assert back.headers["location"].endswith("oauth=taken")
+    assert back.headers["location"] == "/navigator?tab=profile&section=security&oauth=taken"
     with SessionLocal() as db:
         assert db.scalar(select(UserIdentity.user_id).where(UserIdentity.subject == sub)) != db.scalar(select(User.id).where(User.email == second))
 

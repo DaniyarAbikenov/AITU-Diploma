@@ -379,3 +379,12 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* a row of "Other ways in": the name on the left, the button on the right (the list has no other styling) */
+.navigator .nav-list > .nav-row:has(> .nav-oauth) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+}
