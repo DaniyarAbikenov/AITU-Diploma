@@ -70,7 +70,9 @@ export function PlanMonthScreen({
     <>
       <p className="nv-period">{month}</p>
       <Figures figures={figures} />
-      <div className="nv-columns">
+      {/* One flow of blocks in two columns: the short table is followed by the cards
+          instead of leaving a gap under it while the right column goes on. */}
+      <div className="nv-columns nv-flow">
         <section className="nv-block">
           <div className="nv-block-head">
             <h2>Статьи месяца</h2>
@@ -98,18 +100,16 @@ export function PlanMonthScreen({
           </table>
           {tableNote && <p className="nv-hint">{tableNote}</p>}
         </section>
-        <div className="nv-stack">
-          {check && (
-            <section className={`nv-block ${check.tone === "warn" ? "warn" : "check"}`}>
-              <h2>{check.title}</h2>
-              <p>{check.text}</p>
-              <button className="nav-primary" onClick={check.action.onClick}>
-                {check.action.label}
-              </button>
-            </section>
-          )}
-          {side}
-        </div>
+        {check && (
+          <section className={`nv-block ${check.tone === "warn" ? "warn" : "check"}`}>
+            <h2>{check.title}</h2>
+            <p>{check.text}</p>
+            <button className="nav-primary" onClick={check.action.onClick}>
+              {check.action.label}
+            </button>
+          </section>
+        )}
+        {side}
       </div>
     </>
   );
