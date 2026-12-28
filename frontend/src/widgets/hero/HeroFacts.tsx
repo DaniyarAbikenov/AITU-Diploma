@@ -206,7 +206,10 @@ export function FreeFact({ data, p }: { data: MoneyPlan; p: Plan }) {
   return (
     <>
       <FactRows rows={rows} />
-      <p className="nav-small">{ru.live.home.formula}</p>
+      <p className="nav-small">{ru.live.home.excluded}</p>
+      {left > 0 && p.days > 0 && Math.floor(left / p.days) > p.freeDaily && (
+        <p className="nav-small">{ru.live.home.tightDay}</p>
+      )}
       <p className="nav-small">
         {p.horizon === "income"
           ? ru.live.home.safeIncome
