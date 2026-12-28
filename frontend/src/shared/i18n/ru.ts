@@ -2929,7 +2929,9 @@ export const ruDict = {
       riskTitle: "Дни риска",
       riskLine: (p: string) =>
         `Шанс уйти в минус ≈ ${p}. Что делать: перенести крупные покупки или проверить плановые статьи.`,
-      paymentsTitle: (n: number) => `Платежи в прогнозе: ${n}`,
+      paymentsTitle: (n: number) => `Платежи в прогнозе · ${n}`,
+      paymentsAll: (n: number) => `Показать все (${n})`,
+      paymentsLess: "Свернуть",
       parts: "Из чего складывается",
       unconfirmed: "не подтверждён",
       legend: "Линия — вероятный остаток, зона — разброс, красное — минус.",

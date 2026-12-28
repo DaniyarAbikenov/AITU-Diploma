@@ -1572,3 +1572,16 @@ body,
 .navigator .nv-reserve .nv-link::after {
   content: "→";
 }
+
+/* the calendar floats above the page (portal): no layout shift, above cards and the sticky top bar */
+.date-input-float {
+  position: fixed;
+  z-index: 120;
+  min-height: 0 !important;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  background: transparent !important;
+}
+.date-input-float .date-input-panel {
+  box-shadow: 0 18px 50px -12px rgb(16 25 22 / 28%);
+}

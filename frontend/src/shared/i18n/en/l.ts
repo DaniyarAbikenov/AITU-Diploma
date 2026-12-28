@@ -327,7 +327,9 @@ const liveB = {
     riskTitle: "Risk days",
     riskLine: (p: string) =>
       `Chance of going into the red ≈ ${p}. What to do: move large purchases or check the planned items.`,
-    paymentsTitle: (n: number) => `Payments in the forecast: ${n}`,
+    paymentsTitle: (n: number) => `Payments in the forecast · ${n}`,
+    paymentsAll: (n: number) => `Show all (${n})`,
+    paymentsLess: "Show fewer",
     parts: "What it consists of",
     unconfirmed: "not confirmed",
     legend: "The line is the likely balance, the zone is the spread, red is below zero.",

@@ -159,23 +159,35 @@ function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today"
           </div>
         </Panel>
       )}
-      {!!d?.payments.length && (
-        <Panel>
-          <details>
-            <summary>{t.paymentsTitle(d.payments.length)}</summary>
-            {d.payments.map((p, i) => (
-              <div className="nav-account" key={i}>
-                <span>
-                  <DayButton date={p.date}>{formatDay(p.date)}</DayButton> · {p.name}
-                  {p.confirmed === false && <span className="nav-small"> · {t.unconfirmed}</span>}
-                </span>
-                <strong>{money(-p.amount)}</strong>
-              </div>
-            ))}
-          </details>
-        </Panel>
-      )}
+      {!!d?.payments.length && <ForecastPayments payments={d.payments} />}
     </>
+  );
+}
+
+const PAYMENTS_SHOWN = 8;
+type ForecastPayment = { date: string; name: string; amount: number; confirmed?: boolean };
+
+/** The payments the forecast counts: the main content of its card, so it is open, capped at a few rows. */
+function ForecastPayments({ payments }: { payments: ForecastPayment[] }) {
+  const [all, setAll] = useState(false);
+  const rows = all ? payments : payments.slice(0, PAYMENTS_SHOWN);
+  return (
+    <Panel title={t.paymentsTitle(payments.length)} className="nv-forecast-payments">
+      {rows.map((p, i) => (
+        <div className="nav-account" key={`${p.date}-${p.name}-${i}`}>
+          <span>
+            <DayButton date={p.date}>{formatDay(p.date)}</DayButton> · {p.name}
+            {p.confirmed === false && <span className="nav-small"> · {t.unconfirmed}</span>}
+          </span>
+          <strong>{money(-p.amount)}</strong>
+        </div>
+      ))}
+      {payments.length > PAYMENTS_SHOWN && (
+        <button type="button" className="nav-text-button" onClick={() => setAll((v) => !v)}>
+          {all ? t.paymentsLess : t.paymentsAll(payments.length)}
+        </button>
+      )}
+    </Panel>
   );
 }
 

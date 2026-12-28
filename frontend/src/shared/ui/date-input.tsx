@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { ru } from "@/shared/i18n/ru";
 import { formatDate, formatMonth } from "@/shared/lib/format";
@@ -117,6 +118,7 @@ function Picker({
         : parsed && max && parsed > max
           ? t.notAfter(show(max))
           : "";
+  const floating = useRef<HTMLDivElement>(null);
   useEffect(() => input.current?.setCustomValidity(problem), [problem]);
   useLayoutEffect(() => {
     const el = input.current;
@@ -149,7 +151,9 @@ function Picker({
       input.current?.focus();
     };
     const onDown = (e: PointerEvent) => {
-      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
+      const at = e.target as Node;
+      if (wrap.current && !wrap.current.contains(at) && !floating.current?.contains(at))
+        setOpen(false);
     };
     window.addEventListener("keydown", onKey, true);
     document.addEventListener("pointerdown", onDown);
@@ -216,24 +220,79 @@ function Picker({
         </button>
       </span>
       {open && (
-        <Calendar
-          id={panelId}
-          kind={kind}
-          value={parsed}
-          min={min}
-          max={max}
-          presets={presets ?? (max && max <= todayIn() ? "past" : "future")}
-          canClear={!required && !!text}
-          onPick={pick}
-          onClear={() => {
-            commit("");
-            setOpen(false);
-            input.current?.focus();
-          }}
-        />
+        <Floating anchor={wrap} panel={floating}>
+          <Calendar
+            id={panelId}
+            kind={kind}
+            value={parsed}
+            min={min}
+            max={max}
+            presets={presets ?? (max && max <= todayIn() ? "past" : "future")}
+            canClear={!required && !!text}
+            onPick={pick}
+            onClear={() => {
+              commit("");
+              setOpen(false);
+              input.current?.focus();
+            }}
+          />
+        </Floating>
       )}
       {name && <input type="hidden" name={name} value={parsed ?? ""} />}
     </span>
+  );
+}
+
+/**
+ * The calendar floats above the page: in a portal on the body, placed from the field's rectangle, flipped above
+ * when the space below is short, re-placed on scroll and resize. It never takes room in the layout.
+ * Inside a window or sheet it stays in the flow instead: there a portal would sit outside the window's focus
+ * trap, and the window scrolls with it.
+ */
+function Floating({
+  anchor,
+  panel,
+  children,
+}: {
+  anchor: RefObject<HTMLElement | null>;
+  panel: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  const inWindow = !!anchor.current?.closest('[role="dialog"], .nav-dialog, .nav-sheet');
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (inWindow) return;
+    const place = () => {
+      const box = anchor.current?.querySelector(".date-input-box") ?? anchor.current;
+      const el = panel.current;
+      if (!box || !el) return;
+      const r = box.getBoundingClientRect();
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const gap = 6;
+      const below = window.innerHeight - r.bottom - gap;
+      const top = below >= h || r.top < h + gap ? r.bottom + gap : r.top - h - gap;
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+      setAt((p) => (p && p.left === left && p.top === top ? p : { left, top }));
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  });
+  if (inWindow) return <>{children}</>;
+  return createPortal(
+    <div
+      ref={panel}
+      className="navigator date-input-float"
+      style={{ top: at?.top ?? 0, left: at?.left ?? 0, visibility: at ? "visible" : "hidden" }}
+    >
+      {children}
+    </div>,
+    document.body,
   );
 }
 
