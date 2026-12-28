@@ -54,6 +54,9 @@ const qs = (o: Record<string, string | undefined>) => {
   const p = new URLSearchParams(Object.entries(o).filter((e): e is [string, string] => !!e[1]));
   return p.size ? `?${p}` : "";
 };
+/** What a file upload may carry besides the file: hide names before they are stored, keep the file when it fails. */
+export type UploadOptions = { mask?: boolean; keepFile?: boolean };
+
 export const api = {
   navigator: async () => readNavigator(),
   updateNavigator: async (action: NavigatorAction) => mutateNavigator(action),
@@ -314,15 +317,30 @@ export const api = {
       },
       { method: "DELETE" },
     ),
-  previewStatement: (bank: string, file: File) => {
+  previewStatement: (bank: string, file: File, opt: UploadOptions = {}) => {
     const form = new FormData();
     form.append("bank", bank);
     form.append("file", file);
+    if (opt.mask) form.append("mask", "1");
+    if (opt.keepFile) form.append("keepFile", "1");
     return call<T.ImportPreview>("/imports/preview", () => m.fakePreview(bank), {
       method: "POST",
       body: form,
     });
   },
+  /** A statement that was read on the device: only the operations are sent, never the file. */
+  previewParsed: (statement: T.ParsedStatementBody) =>
+    call<T.ImportPreview>(
+      "/imports/parsed/preview",
+      () => m.fakePreview(statement.bank),
+      body("POST", statement),
+    ),
+  importParsed: (statement: T.ParsedStatementBody) =>
+    call<T.ImportReport>(
+      "/imports/parsed",
+      () => m.fakeImport(statement.bank),
+      body("POST", statement),
+    ),
   applyCertificate: (issuedOn: string, items: T.CertificateItem[], closedLoans: string[] = []) =>
     call<{ updated: number; created: number; closed: number }>(
       "/loans/certificate",
@@ -330,13 +348,15 @@ export const api = {
       body("POST", { issuedOn, items, closedLoans }),
     ),
   /** accountId: "auto" | "new" | an account id chosen in the preview. */
-  importStatement: (bank: string, file?: File, accountId = "auto") => {
+  importStatement: (bank: string, file?: File, accountId = "auto", opt: UploadOptions = {}) => {
     let init = body("POST", { bank });
     if (file) {
       const form = new FormData();
       form.append("bank", bank);
       form.append("file", file);
       form.append("accountId", accountId);
+      if (opt.mask) form.append("mask", "1");
+      if (opt.keepFile) form.append("keepFile", "1");
       init = { method: "POST", body: form };
     }
     return call<T.ImportReport>("/imports", () => m.fakeImport(bank), init);

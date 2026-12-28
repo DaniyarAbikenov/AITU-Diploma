@@ -18,7 +18,7 @@ const TAB_SWITCH: Partial<Record<Tab, FeatureKey>> = {
 };
 
 /** What the code gives while the server has said nothing (backend/app/features.py): everything works but this. */
-const OFF_BY_DEFAULT: FeatureKey[] = ["spend_strategy"];
+const OFF_BY_DEFAULT: FeatureKey[] = ["spend_strategy", "imports_local"];
 
 export type FeatureView = {
   /** The server has answered, or there is nobody to ask for: the screen may be drawn. */
