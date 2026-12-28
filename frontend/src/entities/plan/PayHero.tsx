@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { DayButton } from "@/entities/day";
+import { localeOf } from "@/shared/i18n/lang";
 import { ru } from "@/shared/i18n/ru";
 
 export type Stop = {
@@ -20,14 +21,14 @@ export type Stop = {
   what: string;
   amount?: string;
 };
-const SHORT = new Intl.DateTimeFormat("ru-RU", { month: "short", weekday: "short" });
+const short = () => new Intl.DateTimeFormat(localeOf(), { month: "short", weekday: "short" });
 /** A stop's date as the line's left column: the day, what the day is, and the words that came after «·». */
 function stopWhen(s: Stop): { day: string; label: string; note?: string } {
   const [head, ...rest] = s.when.split(" · ");
   const note = [...rest, s.flag].filter(Boolean).join(" · ") || undefined;
   if (s.date && /^\d{4}-\d{2}-\d{2}$/.test(s.date)) {
     const d = new Date(`${s.date}T12:00:00`);
-    const parts = SHORT.formatToParts(d);
+    const parts = short().formatToParts(d);
     const month = parts.find((x) => x.type === "month")?.value.replace(".", "") ?? "";
     const wd = parts.find((x) => x.type === "weekday")?.value ?? "";
     return {
@@ -140,6 +141,7 @@ export function PayHero({
                     <li key={s.key} className={s.kind}>
                       <div className="when" data-when={s.when + (s.flag ? ` · ${s.flag}` : "")}>
                         <b>{s.date ? <DayButton date={s.date}>{when.day}</DayButton> : when.day}</b>
+                        {when.day && when.label ? "\u00a0" : ""}
                         {when.label}
                       </div>
                       <div className="rl" aria-hidden="true">

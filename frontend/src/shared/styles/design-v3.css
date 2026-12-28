@@ -970,8 +970,13 @@ body,
   background: #c9d2ce;
 }
 .navigator .nav-calendar > div:has(.nv-day:focus-visible) {
-  outline: 3px solid var(--nv-focus);
-  outline-offset: 2px;
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--nv-focus);
+}
+/* a state never leaves its cell: the cell clips what it holds, nothing scales, nothing casts outside */
+.navigator .nav-calendar > div:has(.nv-day) {
+  overflow: clip;
+  transform: none;
 }
 .navigator .nav-calendar .nv-day:focus-visible {
   outline: 0;
@@ -1425,4 +1430,145 @@ body,
 }
 .nav-notices {
   top: calc(130px + env(safe-area-inset-top));
+}
+
+/* month switcher: one row on one centre line, two round buttons, the title between them at a fixed width */
+.navigator .nv-month-nav,
+.nv-day-dialog .nv-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.navigator .nv-month-nav h2,
+.navigator .nv-month-nav h3 {
+  min-width: 168px;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-month-nav button,
+.nv-day-dialog .nv-month-nav button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--nv-btn-line);
+  color: var(--nv-ink);
+}
+.navigator .nv-month-nav button:hover:not(:disabled),
+.nv-day-dialog .nv-month-nav button:hover:not(:disabled) {
+  background: var(--nv-mint-soft);
+}
+.navigator .nv-month-nav button:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--nv-focus);
+}
+.navigator .nv-month-nav button:disabled {
+  background: transparent;
+  color: var(--nv-muted);
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+@media (max-width: 520px) {
+  .navigator .nv-month-nav h2,
+  .navigator .nv-month-nav h3 {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+/* buttons, chips and action links are not underlined: the underline is a hover and focus cue only */
+.navigator .nav-text-button,
+.navigator .nv-chip,
+.navigator .nav-text-button:not(:hover):not(:focus-visible) {
+  text-decoration: none;
+}
+.navigator .nav-text-button:hover,
+.navigator .nav-text-button:focus-visible,
+.navigator .nv-chip:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* the row of actions under the limit: one line, one rhythm, full width, nothing underlined */
+.navigator .nv-limit .nv-hero-note,
+.navigator .nv-limit .nv-hero-foot {
+  align-items: center;
+  gap: 8px 16px;
+  max-width: none;
+  width: 100%;
+}
+.navigator .nv-limit .nv-hero-note {
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.navigator .nv-limit .nv-hero-note + .nv-hero-foot {
+  margin-top: 8px;
+}
+.navigator .nv-limit .nv-hero-foot {
+  margin-top: 16px;
+}
+.navigator .nv-limit .nv-hero-note .nav-secondary {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.navigator .nv-limit .nv-hero-note :is(button, .nav-text-button):not(.nav-secondary),
+.navigator .nv-limit .nv-hero-foot :is(button, .num-ref),
+.navigator .nv-limit .nv-hero-foot .nv-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--nv-progress);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.navigator .nv-limit .nv-hero-note .nav-text-button:not(.nav-secondary)::after,
+.navigator .nv-limit .nv-hero-foot :is(.nv-hero-link, .num-ref)::after {
+  content: "→";
+}
+.navigator .nv-limit .nv-hero-note :is(button, .nav-text-button):not(.nav-secondary):hover,
+.navigator .nv-limit .nv-hero-foot :is(button, .num-ref):hover,
+.navigator .nv-limit .nv-hero-foot .nv-hero-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator .nv-limit .nv-hero-foot p {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+/* a secondary action inside a card («Как это работает»): green medium text with an arrow, not a heading */
+.navigator .nv-link {
+  color: var(--nv-progress);
+  font-weight: 500;
+  text-decoration: none;
+}
+.navigator .nv-link:hover,
+.navigator .nv-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.navigator .nv-reserve .nv-link::after {
+  content: "→";
 }
