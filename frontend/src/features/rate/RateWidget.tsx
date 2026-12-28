@@ -55,8 +55,8 @@ export function RateWidget() {
             onClick={() => setOpen(r.currency)}
             title={t.rateLine(r.currency, String(r.rate).replace(".", ","), formatDay(r.rateDate))}
           >
-            <strong>{r.currency}</strong> {String(r.rate).replace(".", ",")}
-            {r.stale && <span aria-label={t.stale}> ·</span>}
+            <strong>{r.currency}</strong> {r.stale && <span aria-label={t.stale}>~</span>}
+            {String(r.rate).replace(".", ",")}
           </button>
         ))}
         <button

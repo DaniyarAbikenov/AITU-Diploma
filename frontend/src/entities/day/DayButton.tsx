@@ -7,10 +7,13 @@ export function DayButton({
   date,
   children,
   className = "",
+  label,
 }: {
   date: string;
   children?: ReactNode;
   className?: string;
+  /** What a screen reader says instead of the date alone, e.g. the events of the day */
+  label?: string;
 }) {
   const open = useOpenDay();
   const content = children ?? formatDate(date);
@@ -19,7 +22,7 @@ export function DayButton({
     <button
       type="button"
       className={`nv-day ${className}`}
-      aria-label={`${formatDate(date, true)}: операции за день`}
+      aria-label={`${formatDate(date, true)}: ${label ?? "операции за день"}`}
       aria-haspopup="dialog"
       onClick={() => open(date)}
     >
