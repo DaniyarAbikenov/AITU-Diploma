@@ -621,3 +621,8 @@
     display: none;
   }
 }
+
+/* store promotions under a goal: a quiet block, shown only when the API returns some */
+.nav-promos { display: grid; gap: 6px; margin-top: 10px; }
+.nav-promos-title { font-weight: 500; }
+.nav-promos a { display: inline-block; margin-left: 6px; color: var(--nv-deep); }

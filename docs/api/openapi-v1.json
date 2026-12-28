@@ -6511,6 +6511,14 @@
      "projection": {
       "$ref": "#/components/schemas/GoalProjectionOut"
      },
+     "promos": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/GoalPromoOut"
+      },
+      "title": "Promos",
+      "type": "array"
+     },
      "saved": {
       "anyOf": [
        {
@@ -6777,6 +6785,55 @@
      "onTrack"
     ],
     "title": "GoalProjectionOut",
+    "type": "object"
+   },
+   "GoalPromoOut": {
+    "description": "A store's promotion for what the goal is about, read off the store's own page (services/promos.py).",
+    "properties": {
+     "checkedOn": {
+      "title": "Checkedon",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "pageIs": {
+      "title": "Pageis",
+      "type": "string"
+     },
+     "store": {
+      "title": "Store",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "validTo": {
+      "title": "Validto",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "store",
+     "title",
+     "text",
+     "validTo",
+     "url",
+     "pageIs",
+     "checkedOn"
+    ],
+    "title": "GoalPromoOut",
     "type": "object"
    },
    "GoalProposalOut": {

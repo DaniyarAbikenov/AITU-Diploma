@@ -111,6 +111,7 @@ from app.schemas.goals import (  # noqa: F401
     GoalOut,
     GoalPatch,
     GoalProjectionOut,
+    GoalPromoOut,
     TxGoalIn,
 )
 from app.schemas.imports import (  # noqa: F401

@@ -240,6 +240,10 @@ const liveA = {
     reachedLine: "The goal is reached.",
     noPace:
       "There are no contributions or planned contribution yet: enter a monthly contribution and a date will appear.",
+    promosTitle: "Store promotions on the goal's subject",
+    promoLine: (store: string, title: string, until: string) =>
+      `${store}: ${title}, until ${until}`,
+    promoOpen: "Promotion page",
   },
 };
 

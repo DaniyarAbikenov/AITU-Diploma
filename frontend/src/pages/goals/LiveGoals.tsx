@@ -110,6 +110,21 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       ? t.inflowThisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
       : t.inflowThisMonth(money(g.savedThisMonth ?? 0)),
   ];
+  /** Store promotions on the goal's subject, with the last day and the store's page; nothing when there are none. */
+  const promoBlock = (g: LiveGoal): React.ReactNode =>
+    g.promos?.length ? (
+      <div className="nav-promos nv-hint">
+        <div className="nav-promos-title">{t.promosTitle}</div>
+        {g.promos.map((p) => (
+          <div key={p.id}>
+            {t.promoLine(p.store, p.title, formatDate(p.validTo, true))}{" "}
+            <a href={p.url} target="_blank" rel="noopener noreferrer">
+              {t.promoOpen}
+            </a>
+          </div>
+        ))}
+      </div>
+    ) : null;
   const item = (g: LiveGoal) => ({
     id: g.id,
     name: g.name,
@@ -121,6 +136,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       </NumberRef>
     ),
     why: g.why ? `«${g.why}»` : undefined,
+    extra: promoBlock(g),
     ...withFund(g, g.linked ? linkedItem(g) : ordinaryItem(g)),
   });
   const withFund = <T extends { lines: React.ReactNode[] }>(g: LiveGoal, x: T): T =>

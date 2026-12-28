@@ -7102,6 +7102,11 @@ export interface components {
             /** Plannedid */
             plannedId?: string | null;
             projection: components["schemas"]["GoalProjectionOut"];
+            /**
+             * Promos
+             * @default []
+             */
+            promos?: components["schemas"]["GoalPromoOut"][];
             /** Saved */
             saved: number;
             /**
@@ -7185,6 +7190,28 @@ export interface components {
             reached?: boolean;
             /** Requiredmonthly */
             requiredMonthly: number;
+        };
+        /**
+         * GoalPromoOut
+         * @description A store's promotion for what the goal is about, read off the store's own page (services/promos.py).
+         */
+        GoalPromoOut: {
+            /** Checkedon */
+            checkedOn: string;
+            /** Id */
+            id: string;
+            /** Pageis */
+            pageIs: string;
+            /** Store */
+            store: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Validto */
+            validTo: string;
         };
         /**
          * GoalProposalOut
