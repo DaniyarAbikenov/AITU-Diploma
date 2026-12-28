@@ -1,0 +1,41 @@
+{
+  "checkedOn": "2026-12-28",
+  "note": "Кэшбэки и распродажи. Каждая запись названа страницей-источником и датой чтения. Показывается только пока today лежит в [validFrom, validTo] (пустой validTo = без срока), а кэшбэк только тем, у кого есть счёт в этом банке (Account.bank). Условие по конкретной карте приводится текстом: приложение не знает, какая именно карта у человека.",
+  "kinds": [
+    "cashback",
+    "store_discount",
+    "sale"
+  ],
+  "offers": [
+    {
+      "id": "halyk-premium-cards-bonus",
+      "kind": "cashback",
+      "bank": "halyk",
+      "merchant": null,
+      "region": "KZ",
+      "validFrom": null,
+      "validTo": null,
+      "service": "Halyk: бонусы по премиальным картам",
+      "checkedOn": "2026-12-28",
+      "condition": "владелец одной из карт: Visa Signature и Union Pay Diamond (1 %), Mastercard World Elite (3 %), Visa Infinite Ultra и World Elite Imperial (5 %)",
+      "text": "Бонусы на покупки в сети Halyk: 1 % по Visa Signature и Union Pay Diamond (до 20 000 ₸ в месяц), 3 % по Mastercard World Elite (до 60 000 ₸), 5 % по Visa Infinite Ultra и World Elite Imperial (до 100 000 ₸). Бонусы начисляются в рамках лимита, при другой карте не действуют.",
+      "url": "https://halykbank.kz/cards",
+      "pageIs": "страница карт Halyk Bank"
+    },
+    {
+      "id": "freedom-social-card-cashback",
+      "kind": "cashback",
+      "bank": "freedom",
+      "merchant": null,
+      "region": "KZ",
+      "validFrom": null,
+      "validTo": null,
+      "service": "Freedom: социальная карта",
+      "checkedOn": "2026-12-28",
+      "condition": "получатель пенсии, пособия или алиментов, оформивший социальную карту Freedom",
+      "text": "До 15 % кешбэка на коммунальные услуги и аптеки по социальной карте; переводы и снятие без комиссии до 2,5 млн ₸. Точные условия смотрите на странице карты.",
+      "url": "https://bankffin.kz/ru/cards",
+      "pageIs": "страница карт Freedom Bank"
+    }
+  ]
+}
