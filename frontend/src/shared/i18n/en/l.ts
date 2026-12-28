@@ -75,8 +75,10 @@ const liveA = {
       saved: "The income is fixed, the limit is recalculated",
     },
     incomeStatus: { pending: "Expected (forecast)", confirmed: "Fixed" },
-    formula:
-      "F(d) = money on current accounts, in cash and on free deposits (not savings and not linked to a goal) − what you set aside − confirmed payments and daily needs up to day d. Free per day = floor(max(0, min F(d)/d)). Goals, savings and unconfirmed payments are not counted.",
+    excluded:
+      "Savings, money for goals and unconfirmed payments are not included.",
+    tightDay:
+      "Large payments before the end of the period lower the limit: we count by the tightest day.",
     noAccounts:
       "There are no current accounts or free deposits with a known balance, so we do not calculate the amount.",
     noAccountsAction: "Open accounts",

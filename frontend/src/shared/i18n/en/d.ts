@@ -129,7 +129,7 @@ export const enD: PartialDict = {
     addNeeds: "Enter needs",
     protected: "Protected in the limit",
     foreign: (v: string) =>
-      `Of it, ${v} is in foreign currency: converting is needed to spend it in tenge.`,
+      `${v} of this amount is in foreign currency; to spend it in tenge it must be exchanged.`,
     aside: "We suggest setting aside",
     asideNone:
       "There is nothing to set aside now: in the coming weeks no free money remains after needs and payments.",

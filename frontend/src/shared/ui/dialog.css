@@ -30,8 +30,12 @@
 }
 [data-dialog].nav-dialog > [data-dialog-close] {
   position: sticky;
-  top: 0;
+  /* A sticky box cannot leave the content box of its parent: the negative top margin below only shifts the flow, the
+     button itself stayed at the padding edge (--pad), lower than the title. So it is lifted with translate (sticky
+     ignores it) and pinned at --pad, which after the lift is 8px from the top edge, scrolled or not. */
+  top: var(--pad);
   right: auto;
+  translate: 0 calc(8px - var(--pad));
   order: -1;
   display: grid;
   place-items: center;
