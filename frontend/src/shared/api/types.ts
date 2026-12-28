@@ -722,7 +722,10 @@ export interface Goal {
   fund?: GoalFund | null;
   /** «Это моя подушка»: the account of the goal stays in «Запас спокойствия». */
   isReserve?: boolean;
+  /** Active store promotions on the goal's subject (backend services/promos.py); empty or absent: show nothing. */
+  promos?: GoalPromo[];
 }
+export type GoalPromo = S["GoalPromoOut"];
 /** backend services/sinking.py: `contribution` is what to put aside this month. */
 export type GoalFund = S["GoalFundOut"];
 export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "deadline">> & {

@@ -28944,6 +28944,7 @@
 "reached": false,
 "requiredMonthly": 24000
 },
+"promos": [],
 "saved": 0,
 "savedThisMonth": 0,
 "target": 120000,
@@ -28978,6 +28979,7 @@
 "reached": false,
 "requiredMonthly": 80000
 },
+"promos": [],
 "saved": 100000,
 "savedThisMonth": 0,
 "target": 900000,
@@ -29022,6 +29024,7 @@
 "reached": false,
 "requiredMonthly": 84000
 },
+"promos": [],
 "saved": 250000,
 "savedThisMonth": 50000,
 "target": 1500000,

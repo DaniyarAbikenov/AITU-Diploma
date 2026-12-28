@@ -81,6 +81,18 @@ class GoalFundOut(BaseModel):
     monthsLeft: int
 
 
+class GoalPromoOut(BaseModel):
+    """A store's promotion for what the goal is about, read off the store's own page (services/promos.py)."""
+    id: str
+    store: str
+    title: str
+    text: str
+    validTo: str  # YYYY-MM-DD, the last day
+    url: str
+    pageIs: str
+    checkedOn: str
+
+
 class GoalOut(BaseModel):
     id: str
     name: str
@@ -101,6 +113,7 @@ class GoalOut(BaseModel):
     plannedId: str | None = None  # a sinking fund of this yearly mandatory payment: target and month follow it
     fund: GoalFundOut | None = None
     isReserve: bool = False
+    promos: list[GoalPromoOut] = []  # active store promotions for this goal's subject; empty = show nothing
 
 
 class DreamIn(InModel):

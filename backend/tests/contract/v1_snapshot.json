@@ -1003,6 +1003,7 @@
    "name": "string",
    "plannedId": "null | string?",
    "projection": "GoalProjectionOut",
+   "promos": "[GoalPromoOut]?",
    "saved": "integer | number",
    "savedThisMonth": "integer | number?",
    "target": "integer | number",
@@ -1021,6 +1022,16 @@
    "plannedMonthly": "integer | number?",
    "reached": "boolean?",
    "requiredMonthly": "integer | number"
+  },
+  "GoalPromoOut": {
+   "checkedOn": "string",
+   "id": "string",
+   "pageIs": "string",
+   "store": "string",
+   "text": "string",
+   "title": "string",
+   "url": "string",
+   "validTo": "string"
   },
   "GoalProposalOut": {
    "accountId": "string",

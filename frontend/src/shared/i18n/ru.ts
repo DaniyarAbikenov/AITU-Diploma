@@ -2841,6 +2841,9 @@ export const ruDict = {
       perMonth: " в месяц",
       reachedLine: "Цель набрана.",
       noPace: "Пока нет ни взносов, ни планового взноса: укажите взнос в месяц, и появится дата.",
+      promosTitle: "Акции магазинов по теме цели",
+      promoLine: (store: string, title: string, until: string) => `${store}: ${title}, до ${until}`,
+      promoOpen: "Страница акции",
     },
     assistant: {
       open: "Спросить",

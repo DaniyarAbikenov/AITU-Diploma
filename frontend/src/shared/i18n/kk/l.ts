@@ -254,6 +254,10 @@ const liveA = {
     reachedLine: "Мақсат жиналды.",
     noPace:
       "Әзірге жарналар да, жоспарлы жарна да жоқ: айына жарнаны көрсетіңіз, күні пайда болады.",
+    promosTitle: "Мақсат тақырыбы бойынша дүкен акциялары",
+    promoLine: (store: string, title: string, until: string) =>
+      `${store}: ${title}, ${until} дейін`,
+    promoOpen: "Акция беті",
   },
 };
 

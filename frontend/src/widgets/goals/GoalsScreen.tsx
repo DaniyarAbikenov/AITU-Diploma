@@ -15,6 +15,8 @@ export type GoalItem = {
   savedNode?: ReactNode;
   /** Monthly payment, term and whatever else is known about the pace. */
   lines: ReactNode[];
+  /** Shown under the progress bar, not folded into «Подробнее» (store promotions on the goal's subject). */
+  extra?: ReactNode;
   actions?: ReactNode;
 };
 
@@ -81,6 +83,7 @@ export function GoalsScreen({
                         </details>
                       )}
                     </div>
+                    {g.extra}
                     {g.actions}
                   </div>
                 </li>

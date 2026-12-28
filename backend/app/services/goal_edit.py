@@ -22,7 +22,7 @@ from app.schemas import (
     Ok,
 )
 from app.services import goals as goal_svc
-from app.services import matching, sinking
+from app.services import matching, promos, sinking
 from app.services.plan_items import own
 
 
@@ -65,7 +65,8 @@ def goal_out(db: Session, g: Goal, u: User, personal: bool = False) -> GoalOut:
                   monthly=to_major(g.monthly_minor), deadline=g.deadline,
                   projection=projection_out(g, o),
                   contributions=[_contribution(db, c) for c in rows], savedThisMonth=to_major(this_month),
-                  why=g.why if personal else None, isReserve=bool(g.is_reserve))
+                  why=g.why if personal else None, isReserve=bool(g.is_reserve),
+                  promos=[] if g.is_reserve else promos.for_goal(g.name, today))
     if g.planned_id is not None and (p := db.get(PlannedPayment, g.planned_id)) is not None:
         c = sinking.contribution(g.target_minor, max(0, saved - this_month), today, p.due_on)  # as the limit reads it
         out.plannedId = str(p.id)
