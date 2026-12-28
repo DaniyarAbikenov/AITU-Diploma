@@ -1,5 +1,5 @@
 {
-  "checkedOn": "2026-12-26",
+  "checkedOn": "2026-12-28",
   "note": "Only offers read from the service's own page. Every entry names its page; conditions are the page's, not ours. A service whose page could not be read for Kazakhstan is not here.",
   "perks": [
     {
@@ -70,6 +70,32 @@
       "text": "Бесплатный образовательный доступ на один год с продлением каждый год, пока вы подходите по условиям. Autodesk проверяет статус при оформлении. Страница не перечисляет страны, уточняйте при подаче.",
       "url": "https://www.autodesk.com/education/edu-software/overview",
       "pageIs": "страница Autodesk для образования"
+    },
+    {
+      "id": "apple-music-student",
+      "match": [
+        "apple music",
+        "apple.com/bill",
+        "itunes"
+      ],
+      "service": "Apple Music",
+      "condition": "студент колледжа или университета (бакалавриат, магистратура и т.п.), подтверждённый через сервис проверки; нужен студенческий билет и вузовская почта",
+      "text": "Студенческая подписка по сниженной цене до 48 месяцев, статус подтверждают раз в год. Новым подписчикам доступен пробный период. По окончании или без подтверждения подписка переходит на обычную индивидуальную. Справка Apple говорит, что доступность зависит от страны, Казахстан на странице не назван.",
+      "url": "https://support.apple.com/en-us/106008",
+      "pageIs": "справка Apple"
+    },
+    {
+      "id": "microsoft-365-student",
+      "match": [
+        "microsoft 365",
+        "microsoft*365",
+        "office 365"
+      ],
+      "service": "Microsoft 365",
+      "condition": "студент колледжа или университета; страница Microsoft английская (США), страны для скидки не названы",
+      "text": "Microsoft пишет: студенты экономят 50 % на Microsoft 365 Personal. Отдельно: если учебное заведение подключено к Microsoft 365 Education, веб-версии Word, Excel, PowerPoint и Outlook бесплатны по учебной почте. Подключено ли ваше учебное заведение и действует ли скидка в Казахстане, уточняйте.",
+      "url": "https://www.microsoft.com/en-us/education/products/office",
+      "pageIs": "страница Microsoft Education (США)"
     }
   ]
 }
