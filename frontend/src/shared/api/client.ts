@@ -819,6 +819,7 @@ export const api = {
       { method: "DELETE" },
     ),
   resilience: () => call<T.Resilience>("/resilience", m.resilience),
+  radar: () => call<T.Radar>("/radar", m.radar),
   resilienceHistory: () =>
     call<{ month: string; score: number }[]>("/resilience/history", m.resilienceHistory),
   compare: (until: string, variants: T.IdeaDecision[][]) =>
@@ -911,6 +912,8 @@ export const api = {
     call<T.Dream>(`/dreams/${id}/stages/${goalId}`, () => ({}) as T.Dream, { method: "DELETE" }),
   addContribution: (goalId: string, c: T.ContributionIn) =>
     call(`/goals/${goalId}/contributions`, () => m.addContribution(goalId, c), body("POST", c)),
+  addWithdrawal: (goalId: string, c: T.WithdrawalIn) =>
+    call(`/goals/${goalId}/withdrawals`, () => m.addWithdrawal(goalId, c), body("POST", c)),
   deleteContribution: (goalId: string, id: string) =>
     call(`/goals/${goalId}/contributions/${id}`, () => m.deleteContribution(goalId, id), {
       method: "DELETE",
@@ -1237,6 +1240,7 @@ export const q = {
       placeholderData: keepPreviousData,
     }),
   resilience: queryOptions({ queryKey: ["resilience"], queryFn: api.resilience, ...KEPT }),
+  radar: queryOptions({ queryKey: ["radar"], queryFn: api.radar, ...KEPT }),
   resilienceHistory: queryOptions({
     queryKey: ["resilienceHistory"],
     queryFn: api.resilienceHistory,

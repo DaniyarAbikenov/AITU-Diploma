@@ -115,12 +115,14 @@ def _planned_dues(snap) -> list[Due]:
 
     until = snap.as_of + timedelta(days=400)
     # the money of a sinking fund on its own account lies outside the pool the forecast starts from (a goal's account is
-    # not spendable), so the current occurrence is paid from it and takes from the pool only the rest
+    # not spendable; money set aside by word is held out of the pool as well), so the current occurrence is paid from it and takes from the pool only the rest
     covered: dict[int, int] = {}
     for f in snap.sinking_funds:
         g = snap.db.get(Goal, f.goal_id)
         if g is not None and g.account_id is not None:
             covered[f.planned_id] = f.saved_minor
+        elif g is not None and (held := snap.word_held_by_goal.get(g.id, 0)) > 0:
+            covered[f.planned_id] = held  # set aside by word: left out of the pool above, so it pays its part
     out = []
     for p in snap.planned:
         if p.direction != "expense":

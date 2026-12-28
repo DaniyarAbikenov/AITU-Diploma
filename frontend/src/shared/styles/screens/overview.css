@@ -491,3 +491,24 @@ body > .nv-xp-spark {
   display: inline;
   vertical-align: -3px;
 }
+
+/* ---- the outlook next to the answer: a gap, its chance, the debt load, the way into «Что если» */
+.navigator .nv-outlook .nv-rows {
+  margin: 0 0 12px;
+}
+.navigator .nv-outlook-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.navigator .nv-outlook-row.is-gap strong {
+  color: var(--nv-amber, inherit);
+}
+.navigator .nv-outlook-row.is-deep strong {
+  color: var(--nv-risk, var(--nv-amber, inherit));
+}
+.navigator .nv-outlook > .nav-secondary {
+  width: 100%;
+}

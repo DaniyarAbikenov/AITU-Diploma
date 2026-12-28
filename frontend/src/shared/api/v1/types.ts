@@ -2131,6 +2131,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/{goal_id}/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Withdrawal */
+        post: operations["add_withdrawal_api_v1_goals__goal_id__withdrawals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -7102,6 +7119,11 @@ export interface components {
             /** Plannedid */
             plannedId?: string | null;
             projection: components["schemas"]["GoalProjectionOut"];
+            /**
+             * Promos
+             * @default []
+             */
+            promos?: components["schemas"]["GoalPromoOut"][];
             /** Saved */
             saved: number;
             /**
@@ -7187,6 +7209,28 @@ export interface components {
             requiredMonthly: number;
         };
         /**
+         * GoalPromoOut
+         * @description A store's promotion for what the goal is about, read off the store's own page (services/promos.py).
+         */
+        GoalPromoOut: {
+            /** Checkedon */
+            checkedOn: string;
+            /** Id */
+            id: string;
+            /** Pageis */
+            pageIs: string;
+            /** Store */
+            store: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Validto */
+            validTo: string;
+        };
+        /**
          * GoalProposalOut
          * @description Tie a goal to the deposit: link `goalId` when the user has such a goal without an account, else create `name`.
          */
@@ -7201,6 +7245,18 @@ export interface components {
             goalName?: string | null;
             /** Name */
             name: string;
+        };
+        /**
+         * GoalWithdrawalIn
+         * @description Money taken out of a goal by the user's word (a hard month, a purchase): no operation is booked.
+         */
+        GoalWithdrawalIn: {
+            /** Amount */
+            amount: number;
+            /** Date */
+            date: string;
+            /** Note */
+            note?: string | null;
         };
         /** GroupIdOut */
         GroupIdOut: {
@@ -11524,6 +11580,11 @@ export interface components {
             fromAccountId: string;
             /** Goalid */
             goalId?: string | null;
+            /**
+             * Goalwithdraw
+             * @default false
+             */
+            goalWithdraw?: boolean;
             /** Note */
             note?: string | null;
             /** Requestid */
@@ -16391,6 +16452,44 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_withdrawal_api_v1_goals__goal_id__withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalWithdrawalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

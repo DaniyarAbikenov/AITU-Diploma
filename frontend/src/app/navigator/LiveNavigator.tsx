@@ -39,8 +39,6 @@ import { LiveGoals } from "@/pages/goals";
 import { LiveSavingsStart } from "@/pages/savings";
 import { LivePath } from "@/pages/path";
 import { usePathSync } from "@/features/path-sync";
-import { ReactionLayer } from "@/widgets/reaction";
-import { readAnimations } from "@/shared/lib/navigator-effects";
 import { LiveHome } from "@/pages/overview";
 import { LivePlanMonth } from "@/pages/plan";
 import { LiveProfile } from "@/widgets/profile";
@@ -95,7 +93,7 @@ export function LiveNavigator({
   const tour = useTour(meQ.data, !results.some((r) => r.isPending || r.isError));
   // stations are checked on entering and on every change of view; a shortage gets no celebration
   const sync = usePathSync({
-    enabled: signedIn && meQ.isSuccess,
+    enabled: signedIn && meQ.isSuccess && features.open("quests"),
     tab,
     // no celebration over the tour either
     quiet: (moneyQ.data?.expected?.deficit ?? 0) > 0 || tour.open || meQ.data?.tourDone === false,
@@ -258,7 +256,6 @@ export function LiveNavigator({
   return frame(
     me.name,
     <ExplainContext.Provider value={(id, ref) => setExplained({ id, ref: ref ?? null })}>
-      <ReactionLayer reaction={sync.reaction} animate={readAnimations()} onClose={sync.clear} />
       {tab === "home" && <LiveHome {...props} />}
       {tab === "month" && <LivePlanMonth {...props} />}
       {tab === "dates" && <LiveDates {...props} />}

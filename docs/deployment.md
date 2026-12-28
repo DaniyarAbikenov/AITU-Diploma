@@ -370,6 +370,8 @@ echo 'STAGE_HOST=stage.diploma.example.com' >> ~/aitu-diploma/.env
 
 **Settings → Environments → New environment** `stage`, деплой только из `dev`. В нём те же `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, что у `production` (секреты окружений друг другу не видны). Затем переменная репозитория `STAGE_DEPLOY_ENABLED=true`.
 
+Сейчас CI запускается только на PR в `main` и на пуш в `main` (экономия минут Actions), поэтому для выкатки stage добавьте `dev` в `on.push.branches` в `.github/workflows/ci-cd.yml`.
+
 ### 4. Порядок первого запуска
 
 1. Деплой прода с этим изменением: он создаёт сеть `aitu-edge` и подключает к ней основной шлюз с блоком `STAGE_HOST`.

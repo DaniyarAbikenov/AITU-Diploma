@@ -16,8 +16,10 @@ import { Select } from "@/shared/ui/select";
 const t = ru.live.goals;
 const SAVING = ["savings", "deposit"];
 
-/** Put money towards a goal: record a move between own accounts, or say that it is already set aside. */
+/** Put money towards a goal: record a move between own accounts, or say that it is already set aside.
+ * With `take` the same form takes money out of the goal: returns it to an account or just lowers the saved amount. */
 export function ContributeDialog({
+  take = false,
   goal,
   accounts,
   today,
@@ -25,6 +27,7 @@ export function ContributeDialog({
   onProfile,
   notify,
 }: {
+  take?: boolean;
   goal: LiveGoal;
   accounts: Account[];
   today: string;
@@ -39,10 +42,10 @@ export function ContributeDialog({
     accounts.find((a) => a.kind === "savings") ??
     accounts.find((a) => SAVING.includes(a.kind ?? "")) ??
     accounts[1];
-  const [from, setFrom] = useState(
-    () => (accounts.find((a) => a.id !== target?.id && a.kind === "current") ?? accounts[0])?.id,
-  );
-  const [to, setTo] = useState(target?.id);
+  const current = accounts.find((a) => a.id !== target?.id && a.kind === "current") ?? accounts[0];
+  // taking out goes the other way: from the saving account back to the current one
+  const [from, setFrom] = useState(() => (take ? target : current)?.id);
+  const [to, setTo] = useState(take ? current?.id : target?.id);
   const [requestId] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   const src = accounts.find((a) => a.id === from),
     dst = accounts.find((a) => a.id === to);
@@ -50,13 +53,14 @@ export function ContributeDialog({
   const exchange =
     transfer && !!src && !!dst && (src.currency ?? "KZT") !== (dst.currency ?? "KZT");
   const left = Math.max(0, goal.target - goal.saved);
-  const suggested = left && goal.monthly ? Math.min(goal.monthly, left) : "";
+  const suggested = !take && left && goal.monthly ? Math.min(goal.monthly, left) : "";
   const save = useWrite(
     async (f: FormData): Promise<unknown> => {
       const amount = Number(f.get("amount")),
         date = String(f.get("date")),
         note = String(f.get("note") ?? "").trim() || null;
-      if (!transfer) return api.addContribution(goal.id, { amount, date, note });
+      if (!transfer)
+        return (take ? api.addWithdrawal : api.addContribution)(goal.id, { amount, date, note });
       if (from === to) throw new Error(ru.dep.transferSame);
       const toAmount = f.get("toAmount");
       return api.createTransfer({
@@ -67,12 +71,13 @@ export function ContributeDialog({
         date,
         note,
         goalId: goal.id,
+        goalWithdraw: take || undefined,
         requestId,
       });
     },
     () => {
       onClose();
-      notify(t.done);
+      notify(take ? t.takeDone : t.done);
     },
   );
   const select = (
@@ -97,7 +102,12 @@ export function ContributeDialog({
     </label>
   );
   return (
-    <Shell open title={t.investTitle(goal.name)} hint={t.investHint} onClose={onClose}>
+    <Shell
+      open
+      title={(take ? t.takeTitle : t.investTitle)(goal.name)}
+      hint={take ? t.takeHint : t.investHint}
+      onClose={onClose}
+    >
       <form
         className="nav-form"
         onSubmit={(e) => {
@@ -105,7 +115,9 @@ export function ContributeDialog({
           save.mutate(new FormData(e.currentTarget));
         }}
       >
-        <p className="nav-small">{left ? t.left(money(left)) : t.reached}</p>
+        <p className="nav-small">
+          {take ? t.savedNow(money(goal.saved)) : left ? t.left(money(left)) : t.reached}
+        </p>
         <div className="nav-mode-switch" role="group">
           {(["transfer", "word"] as const).map((m) => (
             <button
@@ -115,7 +127,13 @@ export function ContributeDialog({
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
             >
-              {m === "transfer" ? t.byTransfer : t.byWord}
+              {m === "transfer"
+                ? take
+                  ? t.takeByTransfer
+                  : t.byTransfer
+                : take
+                  ? t.takeByWord
+                  : t.byWord}
             </button>
           ))}
         </div>
@@ -128,7 +146,7 @@ export function ContributeDialog({
           </p>
         ) : (
           <>
-            {!transfer && <p className="nav-small">{t.byWordHint}</p>}
+            {!transfer && <p className="nav-small">{take ? t.takeByWordHint : t.byWordHint}</p>}
             {transfer && (
               <>
                 {select(ru.dep.transferFrom, from, setFrom)}
@@ -136,11 +154,12 @@ export function ContributeDialog({
               </>
             )}
             <label className="nav-field">
-              {exchange ? t.amountFrom(src!.currency ?? "KZT") : t.amount}
+              {exchange ? t.amountFrom(src!.currency ?? "KZT") : take ? t.takeAmount : t.amount}
               <MoneyInput
                 name="amount"
 
                 min={1}
+                max={take && !exchange ? goal.saved : undefined}
                 step={1}
                 required
                 inputMode="numeric"
@@ -164,7 +183,7 @@ export function ContributeDialog({
             </label>
             <DialogActions>
               <button className="nav-primary" disabled={save.isPending}>
-                {t.save}
+                {take ? t.takeSave : t.save}
               </button>
             </DialogActions>
           </>
@@ -202,15 +221,20 @@ export function ContributionHistory({
           {formatDay(c.date)} · <strong>{money(c.amount)}</strong> ·{" "}
           {c.transactionId
             ? t.byTransferLine(name(c.fromAccountId), name(c.toAccountId))
-            : t.byWordLine}
+            : c.amount < 0
+              ? t.takenByWordLine
+              : t.byWordLine}
           {c.note ? ` · ${c.note}` : ""}{" "}
           <button
             type="button"
             className="nav-text-button"
             disabled={remove.isPending}
-            onClick={async () => (await confirmed(t.removeConfirm)) && remove.mutate(c.id)}
+            onClick={async () =>
+              (await confirmed(c.amount < 0 ? t.cancelTakeConfirm : t.removeConfirm)) &&
+              remove.mutate(c.id)
+            }
           >
-            {t.removeContribution}
+            {c.amount < 0 ? t.cancelTake : t.removeContribution}
           </button>
         </p>
       ))}

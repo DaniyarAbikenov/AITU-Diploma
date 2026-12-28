@@ -3632,6 +3632,45 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
+  /goals/{id}/withdrawals:
+    post:
+      operationId: addGoalWithdrawal
+      tags: [goals]
+      summary: Снять деньги с цели
+      x-v1-status: partial
+      x-v1-routes: ['POST /goals/{goal_id}/withdrawals']
+      x-v1-gap: в v1 снятие без счёта, запись со знаком минус; нет идемпотентности
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                amountMinor: {$ref: '#/components/schemas/AmountMinor'}
+                bookedDate: {type: string, format: date}
+              required: [amountMinor, bookedDate]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandResult'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/TemporarilyUnavailable'}
   /goals/{id}/contributions:
     post:
       operationId: addGoalContribution

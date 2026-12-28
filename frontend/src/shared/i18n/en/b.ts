@@ -115,16 +115,16 @@ export const enB: PartialDict = {
   },
   dream: {
     title: "Dreams",
-    add: "New dream",
+    add: "Goal with stages",
     empty:
-      "A dream joins several goals into stages: for example, a cushion, small debts, the main debt.",
-    name: "What is the dream about",
+      "A goal with stages joins several goals: for example, a cushion, small debts, the main debt.",
+    name: "What do you want to save for",
     namePlaceholder: "For example: a trip, a safety cushion, paying off a loan",
     why: "What it gives you (optional)",
     whyPlaceholder: "For example: peace of mind, more freedom in the budget",
     whyHint:
       "Visible only to you. It does not go into the bank report, to observers or into hints.",
-    saved: "Dream saved",
+    saved: "Goal with stages saved",
     noStages: "No stages yet: add goals as stages.",
     overall: (when: string) => `All stages at the current pace: ${when}`,
     reached: "All stages are done",
@@ -135,8 +135,9 @@ export const enB: PartialDict = {
     between: (a: string, b: string) => `${a} — ${b}`,
     rangeNote: "Dates: from the current pace to a pace 30 % lower.",
     addStage: "Add a goal as a stage",
-    removeStage: "Remove from the dream",
-    noFreeGoals: "All goals are already in dreams. You can add a new goal above.",
-    deleteConfirm: (name: string) => `Delete the dream «${name}»? The goal stages will remain.`,
+    removeStage: "Remove from the stages",
+    noFreeGoals: "All goals are already stages. You can add a new goal above.",
+    deleteConfirm: (name: string) =>
+      `Delete «${name}»? The stage goals will remain as separate goals.`,
   },
 };

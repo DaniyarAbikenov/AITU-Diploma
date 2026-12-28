@@ -52,6 +52,13 @@ class GoalContributionIn(InModel):
     note: str | None = Field(default=None, max_length=200)
 
 
+class GoalWithdrawalIn(InModel):
+    """Money taken out of a goal by the user's word (a hard month, a purchase): no operation is booked."""
+    amount: float = Field(gt=0, le=MAX_MONEY)
+    date: IsoDate
+    note: str | None = Field(default=None, max_length=200)
+
+
 class TxGoalIn(InModel):
     goalId: str | None = Field(max_length=20)  # null takes the operation out of its goal
 
@@ -74,6 +81,18 @@ class GoalFundOut(BaseModel):
     monthsLeft: int
 
 
+class GoalPromoOut(BaseModel):
+    """A store's promotion for what the goal is about, read off the store's own page (services/promos.py)."""
+    id: str
+    store: str
+    title: str
+    text: str
+    validTo: str  # YYYY-MM-DD, the last day
+    url: str
+    pageIs: str
+    checkedOn: str
+
+
 class GoalOut(BaseModel):
     id: str
     name: str
@@ -94,6 +113,7 @@ class GoalOut(BaseModel):
     plannedId: str | None = None  # a sinking fund of this yearly mandatory payment: target and month follow it
     fund: GoalFundOut | None = None
     isReserve: bool = False
+    promos: list[GoalPromoOut] = []  # active store promotions for this goal's subject; empty = show nothing
 
 
 class DreamIn(InModel):
