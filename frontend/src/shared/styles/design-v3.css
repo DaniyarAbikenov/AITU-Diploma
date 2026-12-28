@@ -1585,3 +1585,147 @@ body,
 .date-input-float .date-input-panel {
   box-shadow: 0 18px 50px -12px rgb(16 25 22 / 28%);
 }
+
+/* ---- spacing: one 4 px scale and one vertical rhythm for every card ---- */
+.navigator {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+}
+/* blocks of a card: 20 px apart; the title is 16 px above its first block */
+.navigator .nav-panel > * + * {
+  margin-top: 20px;
+}
+.navigator .nav-panel > .nav-panel-heading {
+  margin-bottom: 0;
+}
+.navigator .nav-panel > .nav-panel-heading + * {
+  margin-top: var(--sp-4);
+}
+/* the line under a big number or a row is a caption: 8 px below what it explains */
+.navigator .nav-panel > .nav-large + .nav-small,
+.navigator .nav-panel > .nav-large + p {
+  margin-top: var(--sp-2);
+}
+.navigator .nav-panel > .period-input + .nav-large {
+  margin-top: var(--sp-5);
+}
+/* a row of pills or chips: 8 px between them, 12 px above */
+.navigator .nav-panel .nav-actions {
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.navigator .nav-panel .nav-actions:has(.nav-pill) {
+  align-items: center;
+  margin-top: var(--sp-4);
+}
+.navigator .nav-panel .period-input .nav-mode-switch {
+  margin-top: var(--sp-3);
+}
+/* a list of rows: 12 px above and below each divider */
+.navigator .nav-formula > div {
+  padding-block: var(--sp-3);
+}
+/* the note under a card's content («Оценка на …»): a small muted caption with room above it */
+.navigator .nav-panel > p.text-xs,
+.navigator .nav-panel > p.text-muted-foreground {
+  margin-top: var(--sp-4);
+  color: var(--nv-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+/* cards on a page: 16 px apart, sections 32 px */
+.navigator .nav-panel + .nav-panel {
+  margin-top: var(--sp-4);
+}
+@media (max-width: 650px) {
+  .navigator .nav-panel > * + * {
+    margin-top: var(--sp-4);
+  }
+}
+
+/* a phone: every control is a 44 px target, captions are not under 12 px (a floor, so it wins over local sizes) */
+@media (max-width: 650px) {
+  .navigator .nav-rate-widget,
+  .navigator .nv-chip,
+  .navigator summary,
+  .navigator .nav-brand,
+  .lp-brand {
+    min-height: 44px !important;
+  }
+  .navigator .nav-rate-widget,
+  .navigator .nv-chip {
+    display: inline-flex;
+    align-items: center;
+  }
+  .navigator summary {
+    display: flex;
+    align-items: center;
+  }
+  .navigator small,
+  .navigator .nav-pill,
+  .navigator .nav-small {
+    font-size: max(0.75rem, 12px) !important;
+  }
+}
+
+/* the sticky top bar clears the status bar of an installed app (a notch); 0 in a browser tab */
+.navigator .nav-top {
+  padding-top: env(safe-area-inset-top);
+}
+.navigator .nav-top-in {
+  padding-left: max(clamp(16px, 4.2vw, 63px), env(safe-area-inset-left));
+  padding-right: max(clamp(16px, 4.2vw, 63px), env(safe-area-inset-right));
+}
+
+/* a tablet: the top bar has less room, so the rate text yields to its icon and the links get tighter */
+@media (min-width: 651px) and (max-width: 1040px) {
+  .navigator .nav-top-end .nav-rate-line .nav-rate-item {
+    display: none;
+  }
+  .navigator .nav-top-end .nav-rate-line {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .navigator .nav-top .nav-brand {
+    margin-right: 8px;
+  }
+  .navigator .nav-top-links button {
+    padding: 0 10px;
+  }
+  .navigator .nav-top-in {
+    gap: 4px;
+  }
+}
+
+/* under the limit: the notes take a full row each, the links stand as one row, all left-aligned */
+.navigator .nv-limit .nv-hero-note > .nav-note {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 14px;
+  background: var(--nv-ground);
+  color: var(--nv-ink);
+  text-align: left;
+}
+.navigator .nv-limit .nv-hero-note > .nav-note > div {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: start;
+}
+.navigator .nv-limit .nv-hero-note > .nav-note p {
+  margin: 0;
+}
+.navigator .nv-limit .nv-hero-note > .nav-note svg {
+  flex: none;
+  margin-top: 2px;
+}
