@@ -122,4 +122,5 @@ def test_register_entries_name_their_page_and_date():
     assert reg["checkedOn"]
     for p in reg["perks"]:
         assert p["url"].startswith("https://") and p["match"] and p["condition"] and p["text"] and p["pageIs"]
+        assert p["checkedOn"]  # every entry carries its own read date
     assert sp.for_charge("Netflix") is None
