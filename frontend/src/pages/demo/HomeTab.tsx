@@ -1,7 +1,5 @@
 import { DEMO_DATE, NAV_QUESTS } from "@/shared/lib/navigator";
 import { formatDate } from "@/shared/lib/format";
-import { Companion } from "@/entities/path";
-import { readAnimations } from "@/shared/lib/navigator-effects";
 import { OverviewScreen } from "@/widgets/overview";
 import { PayHero, type Stop } from "@/entities/plan";
 import { paymentStops } from "@/entities/plan";
@@ -115,7 +113,6 @@ export function HomeTab({ s, m, open, go }: DemoTabProps) {
       }}
       step={
         <section className="nv-block nv-step">
-          <Companion size={64} mood={short ? "support" : "neutral"} animated={readAnimations()} />
           <div>
             <h2>{quest ? "Следующий шаг" : "Все задания выполнены"}</h2>
             <p>{quest ? `${quest.title} · +${quest.xp} XP` : "Уровень и XP — в «Моём пути»."}</p>

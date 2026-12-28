@@ -117,7 +117,7 @@ describe("My path", () => {
     expect(await screen.findByText("Изменения сохранены")).toBeInTheDocument();
     expect(document.querySelector(".nv-reaction")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Обзор" })[0]);
-    expect(document.querySelector(".nv-companion.support")).not.toBeNull();
+    expect(document.querySelector(".nv-companion")).toBeNull(); // the overview has no character
   });
   it("shows the five stations of the working mode with XP kept on the server", async () => {
     mock.pathReset();
