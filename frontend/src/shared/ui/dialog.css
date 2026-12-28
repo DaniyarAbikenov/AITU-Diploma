@@ -30,19 +30,20 @@
 }
 [data-dialog].nav-dialog > [data-dialog-close] {
   position: sticky;
-  /* A sticky box cannot leave the content box of its parent: the negative top margin below only shifts the flow, the
-     button itself stayed at the padding edge (--pad), lower than the title. So it is lifted with translate (sticky
-     ignores it) and pinned at --pad, which after the lift is 8px from the top edge, scrolled or not. */
-  top: var(--pad);
+  /* Chrome measures a sticky offset from the content edge of the scroll container (inside --pad), and a sticky box
+     is not drawn above it, so the negative top margin below only shifts the flow and the button stayed --pad
+     lower than the title. translate is ignored by sticky: it lifts the button to the title's line (17px from the top edge), scrolled
+     or not. */
+  top: 0;
   right: auto;
-  translate: 0 calc(8px - var(--pad));
+  translate: 0 calc(17px - var(--pad));
   order: -1;
   display: grid;
   place-items: center;
   align-self: flex-end;
-  width: 40px;
-  height: 40px;
-  margin: calc(8px - var(--pad)) calc(8px - var(--pad)) -40px 0;
+  width: 44px; /* the touch size on every screen, so the flow below does not depend on the pointer */
+  height: 44px;
+  margin: calc(8px - var(--pad)) calc(8px - var(--pad)) -44px 0;
   z-index: 3;
   border-radius: 10px;
   background: var(--nv-surface);
@@ -50,6 +51,18 @@
 }
 [data-dialog].nav-dialog > :nth-child(1) {
   padding-right: 24px;
+}
+/* The title and the close button stay on top while the content scrolls under them: a solid bar over the padding
+   too, so no line shows through beside or behind the button. The sticky offset counts from the content edge. */
+[data-dialog].nav-dialog > [data-dialog-header] {
+  position: sticky;
+  top: calc(-1 * var(--pad));
+  z-index: 2;
+  /* 24px = what is above it in the flow (the button's 8px and the 16px gap): the bar starts at the very top, so it
+     does not jump when the pinning begins */
+  margin: -24px calc(-1 * var(--pad)) calc(16px - var(--pad));
+  padding: var(--pad) calc(var(--pad) + 24px) 8px var(--pad);
+  background: var(--nv-surface);
 }
 
 .nav-dialog .nav-foot {
