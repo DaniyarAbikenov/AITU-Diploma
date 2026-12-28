@@ -109,7 +109,6 @@ export function MonthGrid({
               list = cells[day] ?? [];
             return (
               // the whole cell opens the day; the button inside stays the keyboard target
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
               <div
                 key={day}
                 onClick={() => openDay?.(monthlyDate(year, month, day))}
