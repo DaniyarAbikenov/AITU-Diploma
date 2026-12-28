@@ -44,7 +44,9 @@ describe("AccountMenu", () => {
     session.value = { user: { name: "Айгерим", email: "a@x.kz" }, onboarded: true };
     render(<AccountMenu signedOut={<a>Войти</a>} />);
     expect(screen.queryByText("Войти")).toBeNull();
-    expect(screen.getByText("Открыть приложение").getAttribute("href")).toBe("/navigator");
+    expect(screen.getByText("Открыть приложение").closest("a")?.getAttribute("href")).toBe(
+      "/navigator",
+    );
     expect(screen.getByText("А")).toBeTruthy();
   });
 });
