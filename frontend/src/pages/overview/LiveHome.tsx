@@ -92,24 +92,26 @@ export function LiveHome(props: LiveProps) {
   const features = useFeatures();
   // the static overview: one set of blocks for everybody, nothing that comes and goes with the situation
   const fixed = features.staticOverview;
+  const questsOpen = features.open("quests");
   const savingStep = useQuery({ ...q.savingsStart, enabled: features.on("savings_start") }).data
     ?.step;
-  const path = useQuery(q.path).data,
+  const path = useQuery({ ...q.path, enabled: questsOpen }).data,
     next = path?.stations.find((x) => x.id === path.current);
   const challenge = useQuery({ ...q.challenge, enabled: features.on("challenge") }).data?.current;
   const anyStep =
-    features.open("quests") ||
+    questsOpen ||
     features.on("assistant") ||
     (features.on("savings_start") && !!savingStep) ||
-    (features.on("challenge") && !!challenge && !challenge.finished);
+    (questsOpen && features.on("challenge") && !!challenge && !challenge.finished);
   const qc = useQueryClient();
   // the overview was opened: the one daily action only the client can tell (paid once a day by the server)
   useEffect(() => {
+    if (!questsOpen) return;
     api
       .pathVisit()
       .then((r) => qc.setQueryData(q.path.queryKey, r))
       .catch(() => {}); // someone who only reads is refused: the path stays as it is
-  }, [qc]);
+  }, [qc, questsOpen]);
   const attention = snap.needsAttention.length
     ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
     : null;
@@ -248,7 +250,7 @@ export function LiveHome(props: LiveProps) {
                   {ru.savingsStart.pathLine(savingStep.xp)}
                 </button>
               )}
-              {features.on("challenge") && challenge && !challenge.finished && (
+              {questsOpen && features.on("challenge") && challenge && !challenge.finished && (
                 <button
                   type="button"
                   className="nv-link"
