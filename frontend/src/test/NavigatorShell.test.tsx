@@ -175,8 +175,6 @@ describe("Baiyz shell", () => {
     expect(label).toHaveTextContent("Демо");
     expect(label.closest("aside")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
-    expect(
-      (await screen.findByRole("group", { name: "Режим Baiyz" })).closest("aside"),
-    ).toBeNull();
+    expect((await screen.findByRole("group", { name: "Режим Baiyz" })).closest("aside")).toBeNull();
   });
 });
