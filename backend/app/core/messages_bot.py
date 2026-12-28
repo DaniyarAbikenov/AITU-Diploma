@@ -86,6 +86,28 @@ LINES: dict[str, tuple[str, str]] = {
     "Лимит сейчас не посчитан: откройте сайт.": ("Лимит қазір есептелген жоқ: сайтты ашыңыз.", "The limit is not calculated now: open the site."),
     "Откроем Baiyz и посмотрим подробнее?": ("Baiyz-ды ашып, толығырақ қарайық па?", "Shall we open Baiyz and look closer?"),
     "Пока нечего показать. Добавьте счёт и остаток в Baiyz или пришлите выписку PDF прямо сюда.": ("Әзірге көрсететін ештеңе жоқ. Baiyz-ға шот пен қалдық қосыңыз немесе PDF үзіндісін осында жіберіңіз.", "Nothing to show yet. Add an account and a balance in Baiyz or send a PDF statement right here."),
+    "Этот Telegram уже открывал Baiyz, и в нём создан отдельный аккаунт.":
+        ("Бұл Telegram Baiyz-ды бұрын ашқан, онда бөлек аккаунт жасалған.", "This Telegram has already opened Baiyz, and a separate account was created in it."),
+    "Объединить аккаунты?": ("Аккаунттарды біріктіреміз бе?", "Merge the accounts?"),
+    "Да, объединить": ("Иә, біріктіру", "Yes, merge"),
+    "Нет, оставить как есть": ("Жоқ, қалай бар солай қалсын", "No, keep them as they are"),
+    "Готово, аккаунты объединены. Выписки из этого чата попадут в общий аккаунт.":
+        ("Дайын, аккаунттар біріктірілді. Осы чаттағы үзінділер ортақ аккаунтқа түседі.", "Done, the accounts are merged. Statements from this chat will go into the shared account."),
+    "Откройте Baiyz снова: в Telegram или на сайте вы увидите один и тот же аккаунт.":
+        ("Baiyz-ды қайта ашыңыз: Telegram-да да, сайтта да бір аккаунтты көресіз.", "Open Baiyz again: in Telegram and on the site you will see the same account."),
+    "Два аккаунта с данными пока нельзя объединить: так мы не потеряем и не задвоим операции.":
+        ("Деректері бар екі аккаунтты әзірге біріктіру мүмкін емес: осылай операциялар жоғалмайды және қайталанбайды.", "Two accounts with data cannot be merged yet: this way no operations are lost or duplicated."),
+    "Ничего не изменилось, оба аккаунта целы.": ("Ештеңе өзгерген жоқ, екі аккаунт та сақталды.", "Nothing has changed, both accounts are intact."),
+    "В обоих аккаунтах подключён вход через один и тот же сервис, поэтому объединить их пока нельзя.":
+        ("Екі аккаунтта да бір сервис арқылы кіру қосылған, сондықтан оларды әзірге біріктіру мүмкін емес.", "Both accounts have sign-in through the same service, so they cannot be merged yet."),
+    "Эти аккаунты нельзя объединить. Ничего не изменилось.": ("Бұл аккаунттарды біріктіру мүмкін емес. Ештеңе өзгерген жоқ.", "These accounts cannot be merged. Nothing has changed."),
+    "Хорошо, ничего не изменилось.": ("Жақсы, ештеңе өзгерген жоқ.", "Okay, nothing has changed."),
+    "Этот аккаунт создан в Telegram, и другого входа в него нет. Если отвязать Telegram, попасть в аккаунт и в его данные будет нельзя.":
+        ("Бұл аккаунт Telegram-да жасалған, оған басқа кіру жолы жоқ. Telegram-ды ажыратсаңыз, аккаунтқа және оның деректеріне кіре алмайсыз.",
+         "This account was created in Telegram and has no other way to sign in. If you disconnect Telegram, you will not be able to get into the account or its data."),
+    "Сначала добавьте почту: Baiyz → Профиль → «Добавить почту». После этого Telegram можно отвязать.":
+        ("Алдымен поштаны қосыңыз: Baiyz → Профиль → «Пошта қосу». Содан кейін Telegram-ды ажыратуға болады.",
+         "First add an email: Baiyz → Profile → «Add an email». After that you can disconnect Telegram."),
 }
 
 PATTERNS: list[tuple[str, str, str]] = [
@@ -121,4 +143,14 @@ PATTERNS: list[tuple[str, str, str]] = [
     (r"Баланс счёта после импорта: (.+)", "Импорттан кейінгі шот балансы: {1}", "Account balance after the import: {1}"),
     (r"Не удалось отменить: (.+)", "Болдырмау мүмкін болмады: {1}", "Could not undo: {1}"),
     (r"Импорт отменён, убрано операций: (\d+)\. Выписку можно отправить ещё раз\.", "Импорт болдырылмады, алынған операциялар: {1}. Үзіндіні қайта жіберуге болады.", "The import was undone, operations removed: {1}. You can send the statement again."),
+    (r"В нём пока нет данных\. Останется аккаунт (\S+), а пустой аккаунт из Telegram будет удалён\. Потом входить можно будет и с сайта, и из Telegram\.",
+     "Онда әзірге дерек жоқ. {1} аккаунты қалады, ал Telegram-дағы бос аккаунт жойылады. Кейін сайттан да, Telegram-нан да кіре аласыз.",
+     "It has no data yet. The account {1} will stay and the empty Telegram account will be deleted. After that you can sign in from the site and from Telegram."),
+    (r"Все данные лежат в аккаунте из Telegram, а аккаунт (\S+) пуст\. Останется аккаунт из Telegram: к нему добавятся почта (\S+) и пароль, а пустой аккаунт с сайта будет удалён\.",
+     "Барлық дерек Telegram-дағы аккаунтта, ал {1} аккаунты бос. Telegram-дағы аккаунт қалады: оған {2} поштасы мен пароль қосылады, ал сайттағы бос аккаунт жойылады.",
+     "All the data is in the Telegram account, and the account {1} is empty. The Telegram account will stay: it gets the email {2} and the password, and the empty account from the site will be deleted."),
+    (r"На сайте нужно войти заново: почта (\S+), пароль прежний\.", "Сайтқа қайта кіру керек: пошта {1}, пароль бұрынғыдай.", "On the site you need to sign in again: email {1}, the same password."),
+    (r"Этот Telegram уже открывал Baiyz, и в нём есть отдельный аккаунт с данными\. В аккаунте (\S+) данные тоже есть\.",
+     "Бұл Telegram Baiyz-ды бұрын ашқан, онда деректері бар бөлек аккаунт бар. {1} аккаунтында да дерек бар.",
+     "This Telegram has already opened Baiyz, and it has a separate account with data. The account {1} also has data."),
 ]
