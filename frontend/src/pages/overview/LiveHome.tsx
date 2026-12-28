@@ -14,8 +14,6 @@ import { formatDate, formatPercent } from "@/shared/lib/format";
 import { accountNow } from "@/shared/lib/navigator-live";
 import { addDays } from "@/shared/lib/safe-to-spend";
 import { money, moneyIn } from "@/shared/model/model";
-import { Companion } from "@/entities/path";
-import { readAnimations } from "@/shared/lib/navigator-effects";
 import { PathTodayTags } from "@/entities/path";
 import { OverviewScreen, type Indicator } from "@/widgets/overview";
 import { NumberRef } from "@/entities/explain";
@@ -229,13 +227,6 @@ export function LiveHome(props: LiveProps) {
       step={
         anyStep && (
           <section className="nv-block nv-step" id={anchorId("home-next")}>
-            {!path?.companionHidden && (
-              <Companion
-                size={64}
-                mood={short ? "support" : "neutral"}
-                animated={readAnimations()}
-              />
-            )}
             <div>
               {features.open("quests") && (
                 <>

@@ -7,9 +7,7 @@ import { api, q } from "@/shared/api/client";
 import { Loading } from "@/shared/ui/kit";
 import { navMetrics, type NavigatorAction, type NavigatorState } from "@/shared/lib/navigator";
 import { readAnimations, saveAnimations } from "@/shared/lib/navigator-effects";
-import { reactionFor, type Reaction } from "@/shared/lib/navigator-reactions";
 import { DayOutlet } from "@/entities/day";
-import { ReactionLayer } from "@/widgets/reaction";
 import { NavigatorDialog } from "@/pages/demo";
 import { NavigatorFrame, type NavMode } from "@/widgets/shell";
 import { MoreScreen } from "@/pages/more";
@@ -35,7 +33,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
   const [tab, setTab] = useUrlTab(),
     [modal, setModal] = useState<Modal>(null),
     [toast, setToast] = useState(""),
-    [reaction, setReaction] = useState<Reaction | null>(null),
     [animations, setAnimations] = useState(true),
     [formError, setFormError] = useState("");
   const [search, setSearch] = useState(""),
@@ -58,14 +55,10 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
   useEffect(() => setAnimations(readAnimations()), []);
   const mutate = useMutation({
     mutationFn: api.updateNavigator,
-    onSuccess: (state, action) => {
-      const before = qc.getQueryData<NavigatorState>(["navigator"]);
-      const next = before ? reactionFor(before, state, action) : null;
+    onSuccess: (state) => {
       qc.setQueryData(["navigator"], state);
       setModal(null);
-      setReaction(next);
-      // a reaction says what happened; the plain confirmation covers everything else
-      setToast(next ? "" : "Изменения сохранены");
+      setToast("Изменения сохранены");
       setFormError("");
     },
     onError: (e) => setFormError(e.message),
@@ -76,7 +69,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
       qc.setQueryData(["navigator"], state);
       setModal(null);
       setTab("home");
-      setReaction(null);
       setToast("Демо восстановлено");
     },
     onError: (e) => setFormError(e.message),
@@ -153,11 +145,6 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
               {toast}
             </div>
           )}
-          <ReactionLayer
-            reaction={reaction}
-            animate={animations}
-            onClose={() => setReaction(null)}
-          />
           <DayOutlet>
             {(date, close) => <DemoDay s={s} open={open} date={date} onClose={close} />}
           </DayOutlet>

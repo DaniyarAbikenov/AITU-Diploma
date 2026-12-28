@@ -39,8 +39,6 @@ import { LiveGoals } from "@/pages/goals";
 import { LiveSavingsStart } from "@/pages/savings";
 import { LivePath } from "@/pages/path";
 import { usePathSync } from "@/features/path-sync";
-import { ReactionLayer } from "@/widgets/reaction";
-import { readAnimations } from "@/shared/lib/navigator-effects";
 import { LiveHome } from "@/pages/overview";
 import { LivePlanMonth } from "@/pages/plan";
 import { LiveProfile } from "@/widgets/profile";
@@ -258,7 +256,6 @@ export function LiveNavigator({
   return frame(
     me.name,
     <ExplainContext.Provider value={(id, ref) => setExplained({ id, ref: ref ?? null })}>
-      <ReactionLayer reaction={sync.reaction} animate={readAnimations()} onClose={sync.clear} />
       {tab === "home" && <LiveHome {...props} />}
       {tab === "month" && <LivePlanMonth {...props} />}
       {tab === "dates" && <LiveDates {...props} />}
