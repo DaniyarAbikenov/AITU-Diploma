@@ -36,10 +36,13 @@
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.03em;
+  text-decoration: none;
+  gap: 9px;
+}
+.lp-brand-word {
   line-height: 1;
   /* the capitals sit above the middle of the line box: push the ink down to the middle of the buttons */
   padding-top: 0.14em;
-  text-decoration: none;
 }
 .lp-top-end {
   display: flex;

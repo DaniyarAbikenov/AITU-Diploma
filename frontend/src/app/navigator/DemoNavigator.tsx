@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Compass, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { ru } from "@/shared/i18n/ru";
 import { askConfirm } from "@/shared/ui/confirm-dialog";
 import { api, q } from "@/shared/api/client";
@@ -26,6 +26,7 @@ import { ProfileTab } from "@/pages/demo";
 import { QuestsTab } from "@/pages/demo";
 import { TransactionsTab } from "@/pages/demo";
 import "@/shared/styles/navigator.css";
+import { BrandMark } from "@/shared/ui/BrandMark";
 
 /** Demo mode: the fictional user from localStorage on a fixed date. Never mixed with real data. */
 export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
@@ -95,7 +96,7 @@ export function DemoNavigator({ onMode }: { onMode: (m: NavMode) => void }) {
     return (
       <div className="navigator">
         <main className="nav-loading">
-          <Compass size={38} />
+          <BrandMark size={38} />
           <h1>Готовим ваш финансовый обзор</h1>
           <Loading />
         </main>
