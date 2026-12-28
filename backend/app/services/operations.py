@@ -188,8 +188,16 @@ def transaction_totals(db: Session, u: User, date_from: date | None, date_to: da
 
 
 def list_operations(db: Session, u: User, date_from: date | None, date_to: date | None, category: str | None,
-                    subcategory: str | None, account: int | None, unassigned: bool, bank: str | None, q: str | None, limit: int, offset: int) -> list[TransactionOut]:
+                    subcategory: str | None, account: int | None, unassigned: bool, bank: str | None, q: str | None, limit: int, offset: int,
+                    needs_review: bool | None = None, voided: bool | None = None, kind: str | None = None,
+                    ids: list[int] | None = None) -> list[TransactionOut]:
     stmt = select(Transaction).where(Transaction.user_id == u.id)
+    if needs_review is not None:  # the review queue (True) or what is already decided (False)
+        stmt = stmt.where(Transaction.needs_review.is_(needs_review))
+    if voided is not None:  # cancelled operations only (True) or without them (False); None = both, as before
+        stmt = stmt.where(Transaction.voided.is_(voided))
+    if ids is not None:  # chosen operations, e.g. the other leg of a transfer
+        stmt = stmt.where(Transaction.id.in_(ids))
     if bank:
         stmt = stmt.join(Account, Account.id == Transaction.account_id).where(Account.bank == bank)
     if date_from:
@@ -205,8 +213,10 @@ def list_operations(db: Session, u: User, date_from: date | None, date_to: date 
     stmt = stmt.order_by(acc_svc.eff_date.desc(), Transaction.id.desc())
     if subcategory and not category:
         raise ApiError(422, "Подкатегория выбирается вместе с категорией")
-    if q or subcategory:  # both are decided in Python, so the page is cut after them
+    if q or subcategory or kind:  # decided in Python, so the page is cut after them
         found = list(db.scalars(stmt))
+        if kind:  # the effective kind: the person's word over the import (income, expense, transfer_own...)
+            found = [t for t in found if acc_svc.effective_kind(t) == kind]
         if q:  # a mask, like in the rules of payments: SQL LIKE does not fold Cyrillic case on SQLite
             key = matching.search_key(q)
             found = [t for t in found if matching.matches(key, matching.normalize(t.merchant))]
