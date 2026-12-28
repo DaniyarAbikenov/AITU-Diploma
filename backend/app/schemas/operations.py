@@ -21,6 +21,7 @@ class TransferIn(InModel):
     note: str | None = Field(default=None, max_length=200)
     requestId: str = Field(min_length=8, max_length=40)
     goalId: str | None = Field(default=None, max_length=20)  # this move is money put towards the goal
+    goalWithdraw: bool = False  # ...or, with goalId, money taken out of it: the amount leaves the goal
 
 
 class TransferCandidate(BaseModel):

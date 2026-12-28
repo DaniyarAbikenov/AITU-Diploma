@@ -733,6 +733,7 @@ export type GoalPatch = Partial<Pick<Goal, "name" | "target" | "monthly" | "dead
   why?: string | null;
   isReserve?: boolean;
 };
+export type WithdrawalIn = ContributionIn;
 export interface ContributionIn {
   amount: number;
   date: string;

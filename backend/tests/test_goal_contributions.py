@@ -72,7 +72,7 @@ def test_an_existing_transfer_moves_between_goals(client, h):
 
 
 def test_edits_of_the_transfer_follow_into_the_goal(client, h):
-    a, b, g = account(client, h), account(client, h, "savings", 0), goal(client, h, saved=0)
+    a, b, g = account(client, h), account(client, h, "savings", 40_000), goal(client, h, saved=0)
     legs = transfer(client, h, a, b, goalId=g["id"]).json()
     incoming = next(x for x in legs if x["amount"] > 0)
     client.patch(f"{API}/transactions/{incoming['id']}/kind", headers=h, json={"kind": "income"})
@@ -90,3 +90,42 @@ def test_only_own_moves_and_own_goals(client, h, new_user):
     assert transfer(client, h, a, b, goalId=other["id"]).status_code == 404
     assert client.get(f"{API}/transactions", headers=h).json()[0]["merchant"] == "Magnum"  # nothing was booked
     assert client.delete(f"{API}/goals/{g['id']}", headers=h).status_code == 200
+
+
+def test_taking_money_out_of_a_goal_by_word(client, h):
+    g = goal(client, h)  # saved 10 000
+    url = f"{API}/goals/{g['id']}/withdrawals"
+    assert client.post(url, headers=h, json={"amount": 10_001, "date": "2026-09-30"}).status_code == 422  # not more than saved
+    assert client.post(url, headers=h, json={"amount": 1_000, "date": "2026-10-21"}).status_code == 422  # not in the future
+    r = client.post(url, headers=h, json={"amount": 4_000, "date": "2026-09-30", "note": "срочные расходы"})
+    assert r.status_code == 201
+    out = r.json()
+    assert out["saved"] == 6_000
+    assert out["contributions"][0]["amount"] == -4_000
+    back = client.delete(f"{API}/goals/{g['id']}/contributions/{out['contributions'][0]['id']}", headers=h).json()
+    assert (back["saved"], back["contributions"]) == (10_000, [])
+
+
+def test_taking_money_out_of_a_goal_with_a_transfer_back(client, h):
+    a, b, g = account(client, h), account(client, h, "savings", 40_000), goal(client, h, saved=0)
+    put = {"fromAccountId": a["id"], "toAccountId": b["id"], "amount": 40_000, "date": "2026-10-19", "goalId": g["id"]}
+    assert client.post(f"{API}/transfers", headers=h, json={**put, "requestId": uuid.uuid4().hex}).status_code == 201
+    back = {"fromAccountId": b["id"], "toAccountId": a["id"], "amount": 15_000, "date": "2026-10-20", "goalId": g["id"], "goalWithdraw": True}
+    legs = client.post(f"{API}/transfers", headers=h, json={**back, "requestId": uuid.uuid4().hex}).json()
+    now = goals(client, h)["Отпуск"]
+    assert now["saved"] == 25_000
+    assert sorted(c["amount"] for c in now["contributions"]) == [-15_000, 40_000]
+    over = client.post(f"{API}/transfers", headers=h, json={**back, "amount": 30_000, "requestId": uuid.uuid4().hex})
+    assert over.status_code == 422
+    out_leg = next(x for x in legs if x["amount"] < 0)  # deleting the move gives the money back to the goal
+    client.delete(f"{API}/transactions/{out_leg['id']}", headers=h)
+    assert goals(client, h)["Отпуск"]["saved"] == 40_000
+
+
+def test_a_withdrawal_does_not_lower_the_pace(client, h):
+    g = goal(client, h, saved=0)
+    client.post(f"{API}/goals/{g['id']}/contributions", headers=h, json={"amount": 30_000, "date": "2026-08-01"})
+    client.post(f"{API}/goals/{g['id']}/withdrawals", headers=h, json={"amount": 20_000, "date": "2026-08-20"})
+    now = goals(client, h)["Отпуск"]
+    assert now["saved"] == 10_000
+    assert now["projection"]["actualMonthly"] == 15_000  # Aug and Sep: 30 000 in, the withdrawal is not netted

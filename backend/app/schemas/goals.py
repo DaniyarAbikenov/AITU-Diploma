@@ -52,6 +52,13 @@ class GoalContributionIn(InModel):
     note: str | None = Field(default=None, max_length=200)
 
 
+class GoalWithdrawalIn(InModel):
+    """Money taken out of a goal by the user's word (a hard month, a purchase): no operation is booked."""
+    amount: float = Field(gt=0, le=MAX_MONEY)
+    date: IsoDate
+    note: str | None = Field(default=None, max_length=200)
+
+
 class TxGoalIn(InModel):
     goalId: str | None = Field(max_length=20)  # null takes the operation out of its goal
 

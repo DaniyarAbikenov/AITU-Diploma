@@ -26,6 +26,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
   const qc = useQueryClient();
   const [formOpen, setFormOpen] = useState(false),
     [investing, setInvesting] = useState<string | null>(null),
+    [taking, setTaking] = useState<string | null>(null),
     [linking, setLinking] = useState<string | null>(null),
     [whyOf, setWhyOf] = useState<string | null>(null);
   const remove = useMutation({
@@ -105,6 +106,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       {g.accountBalanceAsOf ? ` · ${t.balanceAsOf(formatDate(g.accountBalanceAsOf, true))}` : ""}
     </>,
     ...(g.accountBalanceAsOf ? [] : [<Missing>{t.balanceUnknown}</Missing>]),
+    t.linkedTakeHint,
     outlookLine(g),
     g.monthly > 0
       ? t.inflowThisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
@@ -178,8 +180,8 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
       </>,
       outlookLine(g),
       g.monthly > 0
-        ? t.thisMonthOf(money(g.savedThisMonth ?? 0), money(g.monthly))
-        : t.thisMonth(money(g.savedThisMonth ?? 0)),
+        ? t.thisMonthOf(money(Math.max(0, g.savedThisMonth ?? 0)), money(g.monthly))
+        : t.thisMonth(money(Math.max(0, g.savedThisMonth ?? 0))),
       <ContributionHistory goal={g} accounts={accounts} notify={notify} />,
     ],
     actions: (
@@ -187,6 +189,11 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
         <button className="nav-primary" onClick={() => setInvesting(g.id)}>
           {t.invest}
         </button>
+        {g.saved > 0 && (
+          <button className="nav-secondary" onClick={() => setTaking(g.id)}>
+            {t.take}
+          </button>
+        )}
         <button className="nav-text-button" onClick={() => setLinking(g.id)}>
           {t.link}
         </button>
@@ -225,6 +232,18 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
               accounts={accounts}
               today={today}
               onClose={() => setInvesting(null)}
+              onProfile={() => go("profile", { section: "finance", focus: "accounts" })}
+              notify={notify}
+            />
+          )}
+          {taking && (
+            <ContributeDialog
+              take
+              key={taking}
+              goal={goals.find((g) => g.id === taking)!}
+              accounts={accounts}
+              today={today}
+              onClose={() => setTaking(null)}
               onProfile={() => go("profile", { section: "finance", focus: "accounts" })}
               notify={notify}
             />
