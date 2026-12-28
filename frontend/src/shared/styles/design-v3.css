@@ -1348,3 +1348,72 @@ body,
 .navigator .period-fields {
   position: relative;
 }
+
+/* КДН: a column of 44 px per month under the chart, each opens that month */
+.navigator .nv-dti-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+.navigator .nv-dti-months button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 4px 0;
+  border-radius: 10px;
+  color: var(--nv-muted);
+  font-size: 0.75rem;
+}
+.navigator .nv-dti-months button small {
+  color: var(--nv-ink);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-dti-months button:hover,
+.navigator .nv-dti-months button:focus-visible {
+  background: var(--nv-mint-soft);
+}
+@media (max-width: 520px) {
+  .navigator .nv-dti-months button small {
+    font-size: 0.6875rem;
+  }
+}
+
+/* suggestion chips: a tap fills the field, the field stays free text */
+.navigator .nav-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.navigator .nav-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--nv-ink);
+  font-size: 0.9375rem;
+}
+.navigator .nav-chip:hover {
+  background: var(--nv-mint-soft);
+}
+.navigator .nav-chip[aria-pressed="true"] {
+  background: var(--nv-rail);
+  color: #fff;
+  font-weight: 600;
+}
+.navigator .nav-preset-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  align-items: start;
+  gap: 12px;
+}
+@media (max-width: 520px) {
+  .navigator .nav-preset-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
