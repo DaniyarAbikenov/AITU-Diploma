@@ -2,7 +2,7 @@ import { Skel } from "@/shared/ui/Skel";
 import { anchorId } from "@/shared/lib/nav-target";
 import { useFeatures } from "@/shared/lib/features";
 import { AssistantChat } from "@/features/assistant";
-import { HomeWeek } from "@/widgets/overview";
+import { HomeOutlook, HomeWeek } from "@/widgets/overview";
 import { forGoal, goalAccountIds } from "@/shared/lib/goal-accounts";
 import { hereAddress } from "@/shared/routing/url-state";
 import { useEffect } from "react";
@@ -203,6 +203,18 @@ export function LiveHome(props: LiveProps) {
             <IncomeSplitPanel notify={props.notify} />
           )}
         </>
+      }
+      outlook={
+        snap.usable.length > 0 ? (
+          <HomeOutlook
+            go={go}
+            chance={
+              resilience.data?.pShortfall == null
+                ? null
+                : Math.round(resilience.data.pShortfall * 100)
+            }
+          />
+        ) : undefined
       }
       aside={snap.usable.length > 0 ? <SpendCheck /> : undefined}
       attention={features.on("month_story") && !fixed && <MonthStoryBanner go={go} />}

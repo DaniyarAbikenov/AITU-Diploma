@@ -27,6 +27,7 @@ import type {
   Obligation,
   ObligationPayment,
   PersonalInflation,
+  Radar,
   Resilience,
   SavedScenario,
   Transaction,
@@ -823,6 +824,17 @@ export function dtiHistory(): DtiPoint[] {
     okBelow: 0.3,
     riskFrom: 0.5,
   }));
+}
+
+/** The mock calendar has one gap ten days ahead: the demo shows what the line looks like. */
+export function radar(): Radar {
+  const d = new Date(AS_OF + "T00:00:00");
+  d.setDate(d.getDate() + 10);
+  const date = d.toISOString().slice(0, 10);
+  return {
+    ready: true,
+    gap: { date, about: 15_000, level: "small", nextIncome: null, message: "" },
+  };
 }
 
 export function resilience(): Resilience {

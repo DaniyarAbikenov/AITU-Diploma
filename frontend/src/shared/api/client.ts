@@ -813,6 +813,7 @@ export const api = {
       { method: "DELETE" },
     ),
   resilience: () => call<T.Resilience>("/resilience", m.resilience),
+  radar: () => call<T.Radar>("/radar", m.radar),
   resilienceHistory: () =>
     call<{ month: string; score: number }[]>("/resilience/history", m.resilienceHistory),
   compare: (until: string, variants: T.IdeaDecision[][]) =>
@@ -1233,6 +1234,7 @@ export const q = {
       placeholderData: keepPreviousData,
     }),
   resilience: queryOptions({ queryKey: ["resilience"], queryFn: api.resilience, ...KEPT }),
+  radar: queryOptions({ queryKey: ["radar"], queryFn: api.radar, ...KEPT }),
   resilienceHistory: queryOptions({
     queryKey: ["resilienceHistory"],
     queryFn: api.resilienceHistory,

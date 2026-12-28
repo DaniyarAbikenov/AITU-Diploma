@@ -2,6 +2,14 @@ import type { PartialDict } from "../ru";
 
 const liveA = {
   home: {
+    outlook: {
+      gap: (day: string, sum: string) => `Ақша ${day} күні бітеді, шамамен ${sum} жетпейді`,
+      gapOpen: "Не істеуге болады",
+      noGap: "Келесі жалақыларға дейін ақша жетеді",
+      chance: (p: string) => `90 күнде минусқа кету мүмкіндігі: ${p}`,
+      debt: (p: string) => `Қарыз төлемдері: табыстың ${p}`,
+      whatIf: "Егер…",
+    },
     glance: {
       week: "7 күн",
       weekTo: (day: string) => `${day} дейін 7 күн`,

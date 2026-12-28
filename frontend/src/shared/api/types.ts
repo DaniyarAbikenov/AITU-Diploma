@@ -676,6 +676,18 @@ export interface BankReport {
 export type ResilienceComponent = S["ResilienceComponentOut"];
 export type Resilience = S["ResilienceOut"];
 
+/** The first gap of the money calendar (GET /radar, services/gap_radar.out): the server's own figures. */
+export interface Radar {
+  ready: boolean;
+  gap?: {
+    date: string;
+    about: number;
+    level: "small" | "deep" | string;
+    nextIncome: string | null;
+    message: string;
+  } | null;
+}
+
 export type Shock = S["Shock"];
 export interface ScenarioPreset {
   id: string;
