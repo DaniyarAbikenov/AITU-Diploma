@@ -2589,6 +2589,14 @@ export const ruDict = {
   },
   live: {
     home: {
+      outlook: {
+        gap: (day: string, sum: string) => `Деньги закончатся ${day}, не хватит около ${sum}`,
+        gapOpen: "Что можно сделать",
+        noGap: "До ближайших зарплат денег хватает",
+        chance: (p: string) => `Шанс уйти в минус за 90 дней: ${p}`,
+        debt: (p: string) => `Платежи по долгам: ${p} дохода`,
+        whatIf: "Что если…",
+      },
       glance: {
         week: "7 дней",
         weekTo: (day: string) => `7 дней до ${day}`,
