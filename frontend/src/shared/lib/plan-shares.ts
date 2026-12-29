@@ -1,5 +1,6 @@
 import type { IncomeSource, Obligation } from "@/shared/api/types";
 import { inTenge } from "./plan-currency";
+import { enteredAmount, owedIn, todayIn } from "./safe-to-spend";
 
 export type Share = { key: string; label: string; amount: number; part: number };
 
@@ -11,9 +12,14 @@ const withParts = (rows: Omit<Share, "part">[]): Share[] => {
     .map((r) => ({ ...r, part: total ? r.amount / total : 0 }));
 };
 
-/** What one obligation costs in this month, in tenge. */
-export const obligationMonth = (o: Obligation) =>
-  o.rule ? (o.rule.amountThisMonth ?? 0) : inTenge(o, o.amount);
+/** What one obligation costs in a month (default: this one), in tenge: a price changed from a later month and an end are counted. */
+export function obligationMonth(o: Obligation, month?: string) {
+  if (!month || month === todayIn().slice(0, 7))
+    return o.rule ? (o.rule.amountThisMonth ?? 0) : inTenge(o, o.amount);
+  if (!owedIn(o, month)) return 0;
+  if (o.rule) return o.rule.amountsByMonth?.[month] ?? 0;
+  return inTenge(o, enteredAmount(o, month));
+}
 
 const live = (
   month: string,
@@ -29,7 +35,7 @@ export function obligationShares(
   const by = new Map<string, number>();
   for (const o of obligations) {
     if (!o.confirmed || !live(month, o)) continue;
-    by.set(o.kind, (by.get(o.kind) ?? 0) + obligationMonth(o));
+    by.set(o.kind, (by.get(o.kind) ?? 0) + obligationMonth(o, month));
   }
   return withParts([...by].map(([key, amount]) => ({ key, label: names[key] ?? key, amount })));
 }
@@ -43,7 +49,16 @@ export function incomeShares(incomes: IncomeSource[], month: string): Share[] {
       .map((i) => {
         const base = i.amountMin ?? i.amount;
         const k = i.season?.[mi] ?? 1;
-        return { key: i.id, label: i.name, amount: inTenge(i, base) * k };
+        // the server's amount of the month (a season or an end) wins over the plain multiplier
+        const seasonal = i.monthly?.[month];
+        const factor = seasonal != null && i.amount ? seasonal / i.amount : k;
+        return { key: i.id, label: i.name, amount: inTenge(i, base) * factor };
       }),
   );
 }
+
+/** The month (YYYY-MM) `n` months after the one `today` (YYYY-MM-DD) is in. */
+export const monthAt = (today: string, n: number) => {
+  const i = +today.slice(0, 4) * 12 + +today.slice(5, 7) - 1 + n;
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
+};

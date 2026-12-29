@@ -5,7 +5,7 @@ import type { Decision, Obligation } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { anchorId, objectAnchor } from "@/shared/lib/nav-target";
 import { formatMonth } from "@/shared/lib/navigator-live";
-import { todayIn } from "@/shared/lib/safe-to-spend";
+import { enteredAmount, todayIn } from "@/shared/lib/safe-to-spend";
 import { AmountChangeLine, CloseButtons, useObligationChanges } from "@/features/plan-edit";
 import { money, moneyIn } from "@/shared/model/model";
 import { amountLabel } from "@/shared/lib/plan-currency";
@@ -92,9 +92,12 @@ function MonthOverride({
 export function ObligationsPanel({
   obligations,
   notify,
+  month = todayIn().slice(0, 7),
 }: {
   obligations: Obligation[];
   notify: (m: string) => void;
+  /** the month the amounts are shown for (YYYY-MM) */
+  month?: string;
 }) {
   const [editing, setEditing] = useState<Obligation | "new" | null>(null),
     [linking, setLinking] = useState<string | null>(null),
@@ -110,7 +113,7 @@ export function ObligationsPanel({
   );
   const [showClosed, setShowClosed] = useState(false);
   const changes = useObligationChanges(obligations, notify);
-  const month = todayIn().slice(0, 7);
+  const now = month === todayIn().slice(0, 7);
   const live = obligations.filter((o) => !o.rejected),
     active = live.filter((o) => !o.endsAt || o.endsAt >= month),
     closed = live.filter((o) => !!o.endsAt && o.endsAt < month),
@@ -122,7 +125,7 @@ export function ObligationsPanel({
       id={anchorId(objectAnchor("obligation", o.id))}
     >
       <div>
-        <strong>{o.name}</strong> <DecisionPill r={o} /> <PaidPill o={o} />
+        <strong>{o.name}</strong> <DecisionPill r={o} /> {now && <PaidPill o={o} />}
         <p className="nav-small">
           {ru.obligationKind[o.kind]} · {t.monthly(o.dayOfMonth)}
           {o.payUntil ? ` · ${t.payUntil(o.payUntil)}` : ""}
@@ -140,7 +143,7 @@ export function ObligationsPanel({
         )}
         <AmountChangeLine o={o} />
         <RuleLine rule={o.rule} />
-        {o.rule && <MonthOverride id={o.id} currency={o.currency} notify={notify} />}
+        {now && o.rule && <MonthOverride id={o.id} currency={o.currency} notify={notify} />}
         {!o.rejected && !!(o.linkedOperations || o.matchRules?.length) && (
           <p className="nav-small">
             {ru.match.summary(o.linkedOperations ?? 0, o.matchRules?.length ?? 0)}
@@ -149,15 +152,15 @@ export function ObligationsPanel({
       </div>
       <strong>
         {o.rule ? (
-          o.rule.amountThisMonth == null ? (
+          (now ? o.rule.amountThisMonth : o.rule.amountsByMonth?.[month]) == null ? (
             "—"
           ) : (
-            `−${money(o.rule.amountThisMonth)}`
+            `−${money((now ? o.rule.amountThisMonth : o.rule.amountsByMonth?.[month]) ?? 0)}`
           )
         ) : (
           <>
-            −{moneyIn(o.amount, o.currency)}
-            <InTenge item={o} amount={o.amount} />
+            −{moneyIn(now ? o.amount : enteredAmount(o, month), o.currency)}
+            <InTenge item={o} amount={now ? o.amount : enteredAmount(o, month)} />
           </>
         )}
       </strong>
@@ -216,7 +219,7 @@ export function ObligationsPanel({
         </button>
       }
     >
-      <ObligationShares obligations={obligations} />
+      <ObligationShares obligations={obligations} month={month} />
       <FoundNote rows={active} hint={ru.paymentIcons.obligation.foundHint} />
       {active.length ? (
         <div className="nav-live-list">{active.map(row)}</div>
