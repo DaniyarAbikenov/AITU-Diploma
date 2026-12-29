@@ -1,5 +1,5 @@
 """The account balance follows the newest known balance, whether it came from a statement or was typed in."""
-from datetime import date
+from datetime import date, timedelta
 
 from app.core.config import as_of
 from app.core.db import SessionLocal
@@ -83,12 +83,31 @@ def test_older_statement_keeps_a_balance_stored_before_balance_history_existed(c
         assert db.query(Transaction).filter(Transaction.user_id == u.id).count() == 2
 
 
-def test_an_operation_added_today_moves_the_balance_recorded_today(client):
-    # the balance is dated today (a statement ends today): an operation the user adds afterwards for today still counts
-    h, _ = _user(client)
-    acc = _manual_account(client, h, 500000, as_of().isoformat())
+def _statement_ending_today() -> ParsedStatement:
+    today = as_of()
+    return ParsedStatement(bank="Kaspi Bank", account_name="Kaspi Gold", closing_balance_minor=500000 * 100,
+                           rows=[ParsedRow(today - timedelta(days=3), -100000, "Магазин")],
+                           period_from=today - timedelta(days=30), period_to=today)
+
+
+def test_an_operation_added_today_moves_a_statement_balance_ending_today(client):
+    # the statement ends today: an operation the user adds afterwards for today is not in it
+    h, email = _user(client)
+    _import(email, _statement_ending_today())
+    (a,) = client.get(f"{API}/accounts", headers=h).json()
     client.post(f"{API}/transactions", headers=h,
-                json={"accountId": acc, "date": as_of().isoformat(), "amount": 87000, "merchant": "Премия",
+                json={"accountId": a["id"], "date": as_of().isoformat(), "amount": 87000, "merchant": "Премия",
                       "category": "income", "kind": "income_other"})
     (a,) = client.get(f"{API}/accounts", headers=h).json()
     assert (a["balance"], a["currentBalance"]) == (500000, 587000)
+
+
+def test_an_operation_for_the_day_of_a_balance_typed_in_is_already_in_it(client):
+    # the user enters «now» and then settles today's payment: it is part of the entered balance (forecast tests rely on it)
+    h, _ = _user(client)
+    acc = _manual_account(client, h, 500000, as_of().isoformat())
+    client.post(f"{API}/transactions", headers=h,
+                json={"accountId": acc, "date": as_of().isoformat(), "amount": -87000, "merchant": "Курс",
+                      "category": "education", "kind": "expense"})
+    (a,) = client.get(f"{API}/accounts", headers=h).json()
+    assert a["currentBalance"] == 500000
