@@ -2657,7 +2657,8 @@
       "default": "people",
       "enum": [
        "people",
-       "catalog"
+       "catalog",
+       "base"
       ],
       "title": "Basis",
       "type": "string"

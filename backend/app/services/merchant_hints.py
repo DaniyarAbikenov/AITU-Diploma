@@ -219,7 +219,7 @@ def forget(db: Session, user: User) -> None:
 class Hint:
     category_id: str
     share: float | None  # people: share of the leader, rounded to 10 %; catalog: None (nobody's share)
-    basis: str = "people"  # people (enough people agree) | catalog (the seed, people do not disagree) | admin
+    basis: str = "people"  # people (enough people agree) | catalog (the seed, people do not disagree) | admin | base (seller base)
 
 
 def _top(rows: list[tuple[str, int]]) -> tuple[str, float] | None:
@@ -274,6 +274,10 @@ def leader(db: Session, keys: set[str]) -> dict[str, Hint]:
             out[k] = Hint(people[0], round(people[1], 1))
         elif k in SEED and (mixed := _top(rows + [(SEED[k], int(MIN_WEIGHT * FULL))])) is not None:
             out[k] = Hint(mixed[0], None, "catalog")
+    from app.services import seller_base  # here: seller_base reads VOTABLE of this module
+    rest = {k for k in keys if k not in out and not by_key.get(k)}
+    for k, cat in seller_base.lookup(db, rest).items():  # last: a name nobody has voted on, found in the OSM list
+        out[k] = Hint(cat, None, "base")
     return out
 
 

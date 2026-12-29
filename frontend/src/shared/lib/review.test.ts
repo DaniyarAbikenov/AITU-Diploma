@@ -41,6 +41,16 @@ describe("hintText", () => {
     expect(h?.tip).not.toContain("%");
   });
 
+  it("names the source of a hint from the seller base and does not claim people", () => {
+    const h = hintText(
+      { needsReview: true, hint: { categoryId: "food", share: null, basis: "base" } },
+      nameOf,
+    );
+    expect(h?.label).toBe("Возможно, это: Продукты");
+    expect(h?.tip).toContain("OpenStreetMap");
+    expect(h?.tip).not.toContain("%");
+  });
+
   it("is empty without a hint or out of the queue", () => {
     expect(hintText({ needsReview: true, hint: null }, nameOf)).toBeNull();
     expect(

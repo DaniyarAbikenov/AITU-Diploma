@@ -1679,6 +1679,9 @@ export const ruDict = {
     hintCatalog: (name: string) => `Обычно это: ${name}`,
     hintCatalogTip:
       "Известный продавец из справочника приложения. Это подсказка: категория не изменится, пока вы её не примете.",
+    hintBase: (name: string) => `Возможно, это: ${name}`,
+    hintBaseTip:
+      "Название найдено в списке заведений OpenStreetMap (© участники OpenStreetMap). Это подсказка: категория не изменится, пока вы её не примете.",
     hintAccept: "Принять",
     hintAcceptLabel: (name: string, merchant: string) =>
       `Принять категорию «${name}» для «${merchant}»`,

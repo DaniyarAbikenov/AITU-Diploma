@@ -45,7 +45,7 @@ class TransferPairIn(InModel):
 class CategoryHintOut(BaseModel):
     categoryId: str
     share: float | None  # of the people who marked this merchant, rounded to 10 %; None for the catalogue
-    basis: Literal["people", "catalog"] = "people"  # catalog: a well-known merchant, people have not decided yet
+    basis: Literal["people", "catalog", "base"] = "people"  # catalog: a well-known merchant, people have not decided yet; base: found in the seller list (OpenStreetMap)
 
 
 class TransactionOut(BaseModel):
