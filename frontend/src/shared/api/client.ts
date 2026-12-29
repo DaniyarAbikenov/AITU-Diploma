@@ -773,7 +773,7 @@ export const api = {
     })),
   prepayLoan: (
     id: string,
-    b: { amount: number; afterPayments: number; mode: "term" | "payment" },
+    b: { amount: number; afterPayments: number; mode: "term" | "payment"; on?: string },
   ) =>
     call<T.LoanPrepay>(
       `/loans/${id}/prepay`,

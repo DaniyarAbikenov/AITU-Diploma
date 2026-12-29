@@ -171,7 +171,7 @@ export const enC: PartialDict = {
     loanEditPenalty: "Enter penalties",
     loanWhatIf: "What if you repay early",
     loanWhatIfAmount: "Early repayment amount, ₸",
-    loanWhatIfAfter: "After how many payments (0 — now)",
+    loanWhatIfOn: "Repay on",
     loanWhatIfMode: "What to shorten",
     loanWhatIfTerm: "The term (same payment)",
     loanWhatIfPayment: "The payment (same term)",
@@ -180,7 +180,14 @@ export const enC: PartialDict = {
     loanWhatIfTerm2: (a: string, b: string) => `Term: ${a} → ${b}`,
     loanWhatIfPay2: (a: string, b: string) => `Payment: ${a} → ${b}`,
     loanWhatIfSaved: (sum: string) => `Interest: saving about ${sum}`,
-    loanWhatIfNoSaving: "The interest does not change.",
+    loanWhatIfEnds: (a: string, b: string) => `Ends: ${a} → ${b}`,
+    loanWhatIfEarlier: (n: string) => `Ends ${n} earlier`,
+    loanWhatIfGapNone: (min: string, day: string, until: string) =>
+      `No gap in the money until ${until}. The lowest balance is ${min}, ${day}.`,
+    loanWhatIfGap: (first: string, min: string, day: string) =>
+      `The money runs out from ${first}. The lowest balance is ${min}, ${day}.`,
+    loanWhatIfGapAnyway: (first: string) =>
+      `The gap from ${first} is there even without this payment.`,
     loanWhatIfClosed: "The debt is closed",
     loanWhatIfNever: "the payment does not cover the interest",
     loanMonths: (n: number) => {

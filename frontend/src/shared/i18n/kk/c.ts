@@ -169,7 +169,7 @@ export const kkC: PartialDict = {
     loanEditPenalty: "Айыппұлдарды көрсету",
     loanWhatIf: "Мерзімінен бұрын өтесе не болады",
     loanWhatIfAmount: "Мерзімінен бұрын өтеу сомасы, ₸",
-    loanWhatIfAfter: "Қанша төлемнен кейін (0 — қазір)",
+    loanWhatIfOn: "Қашан енгізу",
     loanWhatIfMode: "Нені қысқарту",
     loanWhatIfTerm: "Мерзімі (төлем сол күйі)",
     loanWhatIfPayment: "Төлем (мерзімі сол күйі)",
@@ -178,7 +178,13 @@ export const kkC: PartialDict = {
     loanWhatIfTerm2: (a: string, b: string) => `Мерзімі: ${a} → ${b}`,
     loanWhatIfPay2: (a: string, b: string) => `Төлем: ${a} → ${b}`,
     loanWhatIfSaved: (sum: string) => `Пайыздар: шамамен ${sum} үнемдеу`,
-    loanWhatIfNoSaving: "Пайыздар өзгермейді.",
+    loanWhatIfEnds: (a: string, b: string) => `Аяқталады: ${a} → ${b}`,
+    loanWhatIfEarlier: (n: string) => `${n} ерте аяқталады`,
+    loanWhatIfGapNone: (min: string, day: string, until: string) =>
+      `${until} дейін ақша үзілісі болмайды. Ең төмен қалдық ${min}, ${day}.`,
+    loanWhatIfGap: (first: string, min: string, day: string) =>
+      `${first} бастап ақша жетпейді. Ең төмен қалдық ${min}, ${day}.`,
+    loanWhatIfGapAnyway: (first: string) => `${first} бастап үзіліс бұл төлемсіз де бар.`,
     loanWhatIfClosed: "Қарыз жабылды",
     loanWhatIfNever: "төлем пайызды жаппайды",
     loanMonths: (n: number) => {

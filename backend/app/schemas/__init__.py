@@ -185,6 +185,7 @@ from app.schemas.obligations import (  # noqa: F401
     PlannedPaymentOut,
     PlannedPaymentPatch,
     PlannedStatus,
+    PrepayGapOut,
     Season,
     SettleIn,
     SettlementOut,

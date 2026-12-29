@@ -9196,6 +9196,18 @@
       ],
       "title": "Mode",
       "type": "string"
+     },
+     "on": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On"
      }
     },
     "required": [
@@ -9216,6 +9228,16 @@
        }
       ],
       "title": "Debtatrepayment"
+     },
+     "gap": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PrepayGapOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "interestAfter": {
       "anyOf": [
@@ -15207,6 +15229,61 @@
      }
     },
     "title": "PlannedPaymentPatch",
+    "type": "object"
+   },
+   "PrepayGapOut": {
+    "description": "The forecast's own answer to «will the money last»: the median balance with the repayment, and without it.",
+    "properties": {
+     "firstNegative": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Firstnegative"
+     },
+     "firstNegativeWithout": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Firstnegativewithout"
+     },
+     "minBalance": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Minbalance"
+     },
+     "minDate": {
+      "title": "Mindate",
+      "type": "string"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     }
+    },
+    "required": [
+     "until",
+     "firstNegative",
+     "firstNegativeWithout",
+     "minBalance",
+     "minDate"
+    ],
+    "title": "PrepayGapOut",
     "type": "object"
    },
    "PriceIn": {

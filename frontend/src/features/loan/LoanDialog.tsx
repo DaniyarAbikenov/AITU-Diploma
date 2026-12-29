@@ -12,12 +12,13 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { MoneyInput } from "@/shared/ui/money-input";
-import { NumberInput } from "@/shared/ui/number-input";
+import { DateInput } from "@/shared/ui/date-input";
 import { Select } from "@/shared/ui/select";
 import { ru } from "@/shared/i18n/ru";
 import { formatMoneyShort, formatMonth } from "@/shared/lib/format";
+import { localeOf } from "@/shared/i18n/lang";
 import { formatDay, formatMonth as monthName } from "@/shared/lib/navigator-live";
-import { todayIn } from "@/shared/lib/safe-to-spend";
+import { addDays, todayIn } from "@/shared/lib/safe-to-spend";
 import { money } from "@/shared/model/model";
 import { DayButton } from "@/entities/day";
 import { writeUrl } from "@/shared/routing/url-state";
@@ -209,18 +210,56 @@ function Penalty({ loan, onEdit }: { loan: Loan; onEdit: () => void }) {
   );
 }
 
-function Result({ r }: { r: LoanPrepay }) {
+/** «6 января 2027»: the year is shown, a repayment is planned across the new year. */
+const dayYear = (iso: string) =>
+  new Date(iso + "T12:00:00Z").toLocaleDateString(localeOf(), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** The day `months` months before `iso`, the day of the month kept as far as the month has it. */
+function monthsBefore(iso: string, months: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 - months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last)))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function Result({ r, endsAt }: { r: LoanPrepay; endsAt?: string | null }) {
   const term = (m: number | null) =>
     m == null ? t.loanWhatIfNever : m === 0 ? t.loanWhatIfClosed : t.loanMonths(m);
+  const saved =
+    r.monthsBefore != null && r.monthsAfter != null ? r.monthsBefore - r.monthsAfter : 0;
+  const gap = r.gap;
   return (
     <div className="nav-loan-result" aria-live="polite">
-      <p>{t.loanWhatIfTerm2(term(r.monthsBefore), term(r.monthsAfter))}</p>
+      {gap && (
+        <p className={gap.firstNegative ? "nav-error" : undefined}>
+          {gap.firstNegative
+            ? t.loanWhatIfGap(
+                dayYear(gap.firstNegative),
+                money(gap.minBalance),
+                dayYear(gap.minDate),
+              )
+            : t.loanWhatIfGapNone(money(gap.minBalance), dayYear(gap.minDate), dayYear(gap.until))}
+          {gap.firstNegative && gap.firstNegative === gap.firstNegativeWithout
+            ? ` ${t.loanWhatIfGapAnyway(dayYear(gap.firstNegative))}`
+            : ""}
+        </p>
+      )}
+      <p>
+        {endsAt && saved > 0 && r.monthsAfter
+          ? t.loanWhatIfEnds(dayYear(endsAt), dayYear(monthsBefore(endsAt, saved)))
+          : t.loanWhatIfTerm2(term(r.monthsBefore), term(r.monthsAfter))}
+      </p>
       {r.paymentAfter !== r.paymentBefore && (
         <p>{t.loanWhatIfPay2(money(r.paymentBefore), money(r.paymentAfter))}</p>
       )}
-      <p>
-        {r.interestSaved > 0 ? t.loanWhatIfSaved(money(r.interestSaved)) : t.loanWhatIfNoSaving}
-      </p>
+      {r.interestSaved > 0 && <p>{t.loanWhatIfSaved(money(r.interestSaved))}</p>}
     </div>
   );
 }
@@ -231,7 +270,8 @@ function WhatIf({ loan }: { loan: Loan }) {
     mutationFn: (f: FormData) =>
       api.prepayLoan(loan.id, {
         amount: Number(f.get("amount")),
-        afterPayments: Number(f.get("after") || 0),
+        afterPayments: 0,
+        on: String(f.get("on") || "") || undefined,
         mode: f.get("mode") === "payment" ? "payment" : "term",
       }),
     onSuccess: setResult,
@@ -251,8 +291,8 @@ function WhatIf({ loan }: { loan: Loan }) {
         <MoneyInput name="amount" min={1} required />
       </label>
       <label className="nav-field">
-        {t.loanWhatIfAfter}
-        <NumberInput name="after" min={0} max={600} defaultValue={0} />
+        {t.loanWhatIfOn}
+        <DateInput name="on" min={todayIn()} defaultValue={addDays(todayIn(), 1)} required />
       </label>
       {loan.kind === "credit" && (
         <label className="nav-field">
@@ -267,7 +307,7 @@ function WhatIf({ loan }: { loan: Loan }) {
         {t.loanWhatIfGo}
       </button>
       <FormError error={run.error} />
-      {result && <Result r={result} />}
+      {result && <Result r={result} endsAt={loan.endsAt} />}
     </form>
   );
 }
