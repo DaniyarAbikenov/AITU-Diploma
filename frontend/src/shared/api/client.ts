@@ -411,6 +411,12 @@ export const api = {
       m.monthEnd,
     ),
   scenarioPresets: () => call<T.ScenarioPreset[]>("/scenarios/presets", () => []),
+  scenarioRun: (shocks: T.Shock[]) =>
+    call<T.ScenarioResult>(
+      "/scenarios/run",
+      () => ({ as_of: "", model_version: "", base: [], scenario: [], deltas: [] }),
+      body("POST", { shocks, days: 90 }),
+    ),
   balance: (days: number, to?: string) =>
     call<T.BalanceForecast>(`/forecast/balance?${to ? `to=${to}` : `days=${days}`}`, () =>
       m.balance(days),

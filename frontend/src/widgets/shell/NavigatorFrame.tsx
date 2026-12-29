@@ -21,7 +21,7 @@ import { useFocusTarget } from "@/shared/routing/url-state";
 import { useMediaQuery } from "@/shared/lib/media";
 import { RateWidget } from "@/features/rate";
 import { useRefresh } from "@/features/refresh";
-import { AddMenu } from "./AddMenu";
+import { AddMenu, AddMenuHold } from "./AddMenu";
 import {
   MORE_TABS,
   PHONE_SECTIONS,
@@ -176,6 +176,7 @@ export function NavigatorFrame({
   plus,
   signedOut = false,
   bell,
+  addPending = false,
 }: {
   mode: NavMode;
   onMode: (m: NavMode) => void;
@@ -196,6 +197,8 @@ export function NavigatorFrame({
   signedOut?: boolean;
   /** The notification centre: only the person's own data has one. */
   bell?: ReactNode;
+  /** The «+» comes with the data: its place is held until then. */
+  addPending?: boolean;
 }) {
   useFocusTarget(); // ?focus=<anchor>: an exact address scrolls to its block once it is on the screen
   const mine = useFeatures();
@@ -257,7 +260,8 @@ export function NavigatorFrame({
           </nav>
           <div className="nav-top-end">
             {phone ? bell : extras}
-            {!phone && (plus ? <AddMenu actions={plus} /> : action)}
+            {!phone &&
+              (plus ? <AddMenu actions={plus} /> : (action ?? (addPending && <AddMenuHold />)))}
             {!signedOut && (
               <Popover.Root>
                 <Popover.Trigger className="nav-avatar-button" aria-label={ru.nav.account}>

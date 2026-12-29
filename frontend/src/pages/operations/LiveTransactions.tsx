@@ -384,7 +384,6 @@ export function LiveTransactions({
         }
         top={
           <>
-            {!importing && features.on("survey") && <SurveyPrompt notify={notify} />}
             {!importing &&
               !everything &&
               !custom &&
@@ -402,6 +401,7 @@ export function LiveTransactions({
               )}
           </>
         }
+        prompt={!importing && features.on("survey") && <SurveyPrompt notify={notify} />}
         figures={
           everything
             ? []

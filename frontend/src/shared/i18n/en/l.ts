@@ -350,6 +350,22 @@ const liveB = {
     noGap: "none",
     end: (d: string) => `On ${d}`,
   },
+  shocks: {
+    title: "What if",
+    lead: "Three ready-made shocks applied to your data: how the lowest balance and the chance of going below zero in 90 days change.",
+    names: { fx20: "Dollar +20%", inf5: "Inflation +5 pp", job3: "Three months without income" },
+    assumptions: {
+      fx20: "The dollar rate rises 20%. Payments and spending in dollars and part of imported goods get more expensive; dollars on your accounts and in your income are worth more tenge.",
+      inf5: "Prices rise 5 percentage points a year faster than inflation now. Everyday spending gets more expensive; loan and instalment payments stay the same.",
+      job3: "No income for three months; spending and payments go on.",
+    },
+    running: "Calculating…",
+    failed: "Could not calculate. Try again.",
+    lowest: "Lowest balance",
+    chance: "Chance of going below zero",
+    now: "now",
+    then: "in the scenario",
+  },
   forecast: {
     balanceTitle: (d: number) => `Balance on all accounts: ${d} days`,
     horizon: "Horizon",

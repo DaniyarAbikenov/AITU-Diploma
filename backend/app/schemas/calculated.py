@@ -18,6 +18,11 @@ class MoneyPlanPlanPaymentOut(BaseModel):
     amount: float
 
 
+class MoneyPlanPlanIncomingOut(BaseModel):
+    date: str
+    amount: float
+
+
 class MoneyPlanPlanPaymentOrderOut(BaseModel):
     date: str
     name: str
@@ -74,6 +79,12 @@ class MoneyPlanPlanOut(BaseModel):
     needs: float
     safeDaily: float
     deficit: float
+    incoming: list[MoneyPlanPlanIncomingOut] = Field(description="Planned one-off incomes inside the horizon that are not received yet: the limit counts each from the day after its date, so it rests on money that has not arrived.")
+    tightDay: int = Field(description="The day of the horizon (1 = today) whose money per day fixes the limit; the limit is tightLeft ÷ tightDay rounded down to a whole tenge, 0 when that is negative.")
+    tightLeft: float = Field(description="The money left on that day after the payments, the needs and the planned income up to it.")
+    tightPayments: float = Field(description="Payments due up to that day: balance − tightPayments − tightNeeds + tightIncome = tightLeft.")
+    tightNeeds: float = Field(description="The needs of the days up to it.")
+    tightIncome: float = Field(description="Planned income spendable by that day (an income counts from the day after its date).")
     limitDaily: float = Field(description="The whole daily budget, everyday needs included; freeDaily (= safeDaily) is what is left over the needs.")
     freeDaily: float
     payments: list[MoneyPlanPlanPaymentOut] | None = Field(default=None, description="The confirmed payments inside the horizon, by date: they add up to committed.")

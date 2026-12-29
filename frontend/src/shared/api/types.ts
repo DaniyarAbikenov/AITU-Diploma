@@ -708,6 +708,7 @@ export interface ReferenceNumber {
   old: boolean;
   note: string;
 }
+export type ScenarioResult = S["ScenarioResultOut"];
 export type SavedScenario = S["SavedScenarioOut"];
 export type PersonalInflation = S["PersonalInflationOut"];
 
@@ -900,6 +901,16 @@ export interface MoneyPlan {
     needs: number;
     safeDaily: number;
     deficit: number;
+    /** Planned one-off incomes inside the horizon that are not received yet: the limit counts each from the day after its date. */
+    incoming: { date: string; amount: number }[];
+    /** The day of the horizon (1 = today) whose money per day fixes the limit: the limit is `tightLeft` ÷ `tightDay`, rounded down. */
+    tightDay: number;
+    /** The money left on that day after the payments, the needs and the planned income up to it. */
+    tightLeft: number;
+    /** The parts of `tightLeft`: accounts − `tightPayments` − `tightNeeds` + `tightIncome`, all up to that day. */
+    tightPayments: number;
+    tightNeeds: number;
+    tightIncome: number;
     /** The whole daily budget, everyday needs included; `freeDaily` (= `safeDaily`) is what is left over the needs. */
     limitDaily: number;
     freeDaily: number;

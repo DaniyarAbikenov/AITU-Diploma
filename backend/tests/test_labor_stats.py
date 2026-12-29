@@ -74,4 +74,4 @@ def test_preset_of_job_loss_carries_the_reference(client, auth):
         _clean(db)
         ls.load(db, _get)
     presets = {p["id"]: p for p in client.get("/api/v1/scenarios/presets", headers=auth).json()}
-    assert presets["job3"]["reference"][0]["label"] == "Безработица по стране" and presets["fx15"]["reference"] == []
+    assert presets["job3"]["reference"][0]["label"] == "Безработица по стране" and presets["fx20"]["reference"] == []

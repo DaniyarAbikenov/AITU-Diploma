@@ -865,6 +865,11 @@ body,
   .navigator .nv-ops-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* while the lists are coming the row has the height of a usual one: the panels under it are not on the screen yet,
+     so they do not move when it fills */
+  .navigator .nv-ops-columns[data-loading] {
+    min-height: 600px;
+  }
 }
 
 /* 320 px: nothing is wider than the screen */
@@ -1915,5 +1920,27 @@ body,
     flex-wrap: wrap;
     margin-left: auto;
     gap: 6px;
+  }
+}
+
+/* «Прогноз»: until the balance is counted its place has the height of the summary and the chart, so the cards under
+   it (the comparison, the resilience) are not pushed off the screen when it arrives */
+.navigator .nv-forecast-hold {
+  min-height: 640px;
+  align-content: start;
+}
+
+/* «Обзор»: the answer's column is long (the timeline grows with the payments), the one next to it is short. The short
+   one follows the scroll instead of leaving an empty gap beside the list; if it is taller than the screen it scrolls
+   by itself, so none of it is out of reach. Nothing is added: with a short list it simply stays in its row. */
+@media (min-width: 1000px) {
+  .navigator .nv-home-side {
+    align-self: start;
+    position: sticky;
+    top: 92px;
+    max-height: calc(100vh - 108px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
 }
