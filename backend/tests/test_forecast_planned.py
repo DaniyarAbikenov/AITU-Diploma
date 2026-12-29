@@ -74,6 +74,20 @@ def test_overdue_yearly_and_beyond_horizon(client, new_user):
     assert _forecast(client, h, 60)["days"][-1]["p50"] == 850_000
 
 
+def test_income_window_that_has_begun_is_still_ahead(client, new_user):
+    """A planned income "from 4 days ago to in 3 days" has not come yet: it is waited for until the window ends,
+    in the forecast and in the chance of enough money, not dropped as overdue."""
+    h = new_user
+    acc = _setup(client, h)
+    _history(client, h, acc, 100)
+    due_to = (as_of() + timedelta(days=3)).isoformat()
+    _add(client, h, -4, direction="income", name="Премия", amount=500_000, minimum=500_000, dueTo=due_to)
+    f = _forecast(client, h)
+    assert f["days"][-1]["p50"] >= 1_400_000  # the income is in the line (a day's spending aside)
+    assert f["days"][0]["p50"] == 1_000_000 and f["days"][5]["p50"] >= 1_450_000  # the window is over by then
+    assert f["summary"]["plan"]["pShortfall"] in (None, 0, 0.0)
+
+
 def test_cash_gap_and_exchange_rate_scenario(client, new_user):
     h = new_user
     acc = _setup(client, h)
