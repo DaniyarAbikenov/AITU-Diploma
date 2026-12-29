@@ -43,7 +43,9 @@ async function boot(): Promise<Py> {
   )) {
     py.unpackArchive(await bytes(w), "wheel");
   }
-  const files = (await (await fetch(BASE + "parsers.json")).json()) as Record<string, string>;
+  const files = (await (
+    await fetch(BASE + "parsers.json", { cache: "no-cache" })
+  ).json()) as Record<string, string>;
   for (const [path, text] of Object.entries(files)) {
     const full = "/app/" + path;
     py.FS.mkdirTree(full.slice(0, full.lastIndexOf("/")));
