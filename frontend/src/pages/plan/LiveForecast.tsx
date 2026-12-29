@@ -8,7 +8,6 @@ import { initialPace, summaryText, type Pace } from "@/shared/lib/plan-summary";
 import { Chart, FanChart } from "@/shared/ui/charts";
 import { EstimateNote, Loading } from "@/shared/ui/kit";
 import { ru } from "@/shared/i18n/ru";
-import { useFeature } from "@/shared/lib/features";
 import { formatPercent } from "@/shared/lib/format";
 import { formatDay, formatMonth } from "@/shared/lib/navigator-live";
 import { money } from "@/shared/model/model";
@@ -19,7 +18,6 @@ import { Panel } from "@/shared/ui/shared";
 import { PeriodInput } from "@/shared/ui/PeriodInput";
 import { shiftDay } from "@/shared/lib/date-input";
 import { Missing } from "@/shared/ui/common";
-import { Compare } from "@/features/compare";
 import { ConfirmIncomeHint } from "@/features/income";
 import { ShockScenarios } from "@/features/shocks";
 import type { LiveProps } from "@/shared/model/types";
@@ -29,7 +27,6 @@ const pill = (s: string) => (s === "ok" ? "ok" : s === "warn" ? "warn" : "off");
 /** Forecast and decisions: the summary in words, the balance fan with the day it goes below zero, risk days, and «Сравнить два варианта». */
 export function LiveForecast({ snap, go, today, incomes, notify }: LiveProps) {
   const ready = snap.usable.length > 0;
-  const comparing = useFeature("compare");
   if (!ready)
     return (
       <Panel title={t.title}>
@@ -44,7 +41,6 @@ export function LiveForecast({ snap, go, today, incomes, notify }: LiveProps) {
   return (
     <div className="nv-forecast-page">
       <Balance incomes={incomes} today={today} notify={notify} />
-      {comparing && <Compare today={today} incomes={incomes} />}
       <ShockScenarios />
       <Resilience />
     </div>

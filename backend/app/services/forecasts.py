@@ -19,6 +19,7 @@ from app.schemas import (
     CompareIn,
     CompareOut,
     MonthEndForecastOut,
+    PrepayGapOut,
     ResilienceHistoryPoint,
     ResilienceOut,
     ScenarioResultOut,
@@ -101,6 +102,29 @@ def compare_variants(db: Session, u: User, body: CompareIn) -> CompareOut:
     log_run(db, u, "compare", ctx, {"until": body.until, "variants": variants},
             {"pShortfall": [v["result"]["pShortfall"] for v in out]})
     return CompareOut(as_of=ctx.as_of.isoformat(), until=body.until, model_version=MODEL, variants=out)
+
+
+def prepay_gap(db: Session, u: User, ob_id: int, amount: float, on: date, mode: str) -> tuple[int, PrepayGapOut | None]:
+    """«Will the money last if I repay on this day»: the forecast with the repayment and without it (services/decisions).
+    Returns the number of planned payments before the day and the gap check; None for the check when it cannot run."""
+    ctx = context_for(db, u)
+    day = max(on, date.fromordinal(ctx.as_of.toordinal() + 1))  # today's balance is already known
+    ob = next((o for o in ctx.obligations if o.id == ob_id), None)
+    if ob is None:
+        return 0, None
+    after = decisions.payments_before(ctx, ob, day)
+    days = min(180, max(60, (day - ctx.as_of).days + 30))
+    pay = {"type": "prepay", "enabled": True, "name": "", "amount": amount, "date": day.isoformat(),
+           "loanId": str(ob_id), "mode": mode}
+    try:
+        without, with_ = decisions.compare(ctx, fc.seed_for(u.id, ctx), days, settings.mc_paths, [[], [pay]],
+                                           decisions.loan_table(db, u), fx.factor(db, "USD"))
+    except decisions.DecisionError:
+        return after, None
+    r = with_["result"]
+    return after, PrepayGapOut(until=date.fromordinal(ctx.as_of.toordinal() + days).isoformat(),
+                               firstNegative=r["firstNegative"], firstNegativeWithout=without["result"]["firstNegative"],
+                               minBalance=r["minBalance"], minDate=r["minDate"])
 
 
 def resilience(db: Session, u: User) -> ResilienceOut:

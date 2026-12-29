@@ -731,7 +731,7 @@ export const ruDict = {
     loanEditPenalty: "Указать штрафы",
     loanWhatIf: "Что если погасить досрочно",
     loanWhatIfAmount: "Сумма досрочного погашения, ₸",
-    loanWhatIfAfter: "Через сколько платежей (0 — сейчас)",
+    loanWhatIfOn: "Когда внести",
     loanWhatIfMode: "Что сократить",
     loanWhatIfTerm: "Срок (платёж тот же)",
     loanWhatIfPayment: "Платёж (срок тот же)",
@@ -740,7 +740,13 @@ export const ruDict = {
     loanWhatIfTerm2: (a: string, b: string) => `Срок: ${a} → ${b}`,
     loanWhatIfPay2: (a: string, b: string) => `Платёж: ${a} → ${b}`,
     loanWhatIfSaved: (sum: string) => `Проценты: экономия около ${sum}`,
-    loanWhatIfNoSaving: "Проценты не меняются.",
+    loanWhatIfEnds: (a: string, b: string) => `Закончится: ${a} → ${b}`,
+    loanWhatIfEarlier: (n: string) => `Закончится на ${n} раньше`,
+    loanWhatIfGapNone: (min: string, day: string, until: string) =>
+      `Разрыва в деньгах не будет до ${until}. Самый низкий остаток ${min}, ${day}.`,
+    loanWhatIfGap: (first: string, min: string, day: string) =>
+      `Не хватит денег с ${first}. Самый низкий остаток ${min}, ${day}.`,
+    loanWhatIfGapAnyway: (first: string) => `Разрыв с ${first} есть и без этого платежа.`,
     loanWhatIfClosed: "Долг закрыт",
     loanWhatIfNever: "платёж не покрывает проценты",
     loanMonths: (n: number) => {

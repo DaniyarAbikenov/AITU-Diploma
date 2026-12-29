@@ -1,4 +1,6 @@
 """Loans and the debt load."""
+from datetime import date
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -15,7 +17,7 @@ from app.schemas import (
     LoanPrepayOut,
     LoansOut,
 )
-from app.services import debts
+from app.services import debts, forecasts
 
 router = APIRouter(tags=["planning"])
 
@@ -50,4 +52,10 @@ def apply_certificate(body: CertificateIn, u: User = Depends(current_user), db: 
 @router.post("/loans/{ob_id}/prepay", response_model=LoanPrepayOut)
 def loan_prepay(ob_id: PathId, body: LoanPrepayIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
     """«What if I repay early»: the schedule without and with it (services/loans.prepay). Nothing is saved."""
-    return debts.loan_prepay(db, u, ob_id, body)
+    gap = None
+    if body.on is not None:
+        after, gap = forecasts.prepay_gap(db, u, ob_id, body.amount, date.fromisoformat(body.on), body.mode)
+        body = body.model_copy(update={"afterPayments": after})
+    out = debts.loan_prepay(db, u, ob_id, body)
+    out.gap = gap
+    return out
