@@ -872,6 +872,15 @@ export const ruDict = {
       left: "Остаётся на срок",
       days: "Дней",
       freeADay: "Свободно в день",
+      incomeRow: (date: string) => `Плановый доход, ${date}`,
+      tightest: (n: number, total: number) => `Самый тесный день: ${n}-й из ${total}`,
+      incomeNote: (until: string) =>
+        `Срок до ${until} посчитан с плановым доходом, а он ещё не получен.`,
+      paymentsTill: (date: string) => `Платежи до ${date}`,
+      leftOn: (date: string) => `Остаётся к ${date}`,
+      restNotTighter: "Остальные дни срока не теснее.",
+      chipIncome: (v: string) => `${v} планового дохода`,
+      incomeTitle: "Плановый доход в лимите",
     },
     needs: (until: string) => `Нужды до ${until}`,
     needsMissing: {

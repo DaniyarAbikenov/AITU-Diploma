@@ -87,6 +87,11 @@ class SafeToSpend:
     mode: str = "normal"  # normal | needs | survival
     limit_daily_minor: int = 0  # the whole daily budget of the mode, needs included
     needs_daily_minor: int = 0  # the needs a day, the average of the horizon
+    tight_day: int = 0  # the day (1 = today) whose money-per-day fixes `safe_daily_minor`; 0 when there is no horizon
+    tight_left_minor: int = 0  # the money left on that day, after everything due and the planned income up to it
+    tight_payments_minor: int = 0  # the parts of that sum: payments due up to the day, the needs up to it, the income
+    tight_needs_minor: int = 0  # spendable by it (balance − payments − needs + income = tight_left_minor)
+    tight_income_minor: int = 0
     runway_days: int | None = None  # full days the money lasts with no income; None: to the next payout at least
     payments_cover_minor: int = 0  # of the payments: what the money left after the needs covers
     payment_order: list[OrderedPayment] = field(default_factory=list)
@@ -301,6 +306,7 @@ def compute(today: date, balance_minor: int, income_days: list[int],
     income = income_by_day(today, days, incoming)
     free, deficit, first_neg = safe_daily(balance_minor, net_by_day(due, income))
     needs_total = sum(need_due)
+    tight = tightest_day(balance_minor, net_by_day(due, income))
 
     everyday = [p for p in inside if levels.get(p.ref) == 0]  # needs kept as payments
     living = needs_total + sum(p.amount_minor for p in everyday)
@@ -323,4 +329,8 @@ def compute(today: date, balance_minor: int, income_days: list[int],
                        runway_days=runway,
                        payments_cover_minor=min(max(0, balance_minor - needs_total), sum(p.amount_minor for p in inside)),
                        payment_order=cover(balance_minor - needs_total, inside, levels),
-                       balance_minor=balance_minor, pay_due=pay_due)
+                       balance_minor=balance_minor, pay_due=pay_due,
+                       tight_day=0 if tight is None else tight[0] + 1, tight_left_minor=0 if tight is None else tight[1],
+                       tight_payments_minor=0 if tight is None else sum(pay_due[:tight[0] + 1]),
+                       tight_needs_minor=0 if tight is None else sum(need_due[:tight[0] + 1]),
+                       tight_income_minor=0 if tight is None else sum(income[:tight[0] + 1]))

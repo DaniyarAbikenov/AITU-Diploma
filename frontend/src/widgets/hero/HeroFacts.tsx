@@ -190,23 +190,47 @@ export function NeedsFact({ data, p, onOpen }: { data: MoneyPlan; p: Plan; onOpe
   );
 }
 
+/** The planned incomes the limit counts that have not arrived yet: the limit rests on them, so the screen lists them. */
+export function IncomeFact({ p }: { p: Plan }) {
+  return (
+    <>
+      <FactRows
+        rows={[
+          ...p.incoming.map((x): [string, string] => [formatDate(x.date), `+${money(x.amount)}`]),
+          [t.total, `+${money(incomingSum(p))}`],
+        ]}
+      />
+      <p className="nav-small">{t.incomeNote(formatDay(p.until))}</p>
+    </>
+  );
+}
+
+const incomingSum = (p: Plan) => p.incoming.reduce((sum, x) => sum + x.amount, 0);
+
+/** Adds up to the limit the way the server counts it: the money of the tightest day ÷ its number (`tightDay`). */
 export function FreeFact({ data, p }: { data: MoneyPlan; p: Plan }) {
-  const left = (data.liquid ?? 0) - data.protected - p.committed - p.needs;
+  const whole = !p.tightDay || p.tightDay >= p.days;
+  const days = whole ? p.days : p.tightDay;
+  const day = formatDay(addDays(p.until, days - p.days));
   const rows: [string, string][] = [[t.onAccounts, money(data.liquid ?? 0)]];
   if (data.protected > 0) rows.push([ru.plan.protected, `−${money(data.protected)}`]);
-  rows.push([t.payments, p.committed ? `−${money(p.committed)}` : money(0)]);
-  if (p.needs > 0)
-    rows.push([ru.plan.needs(formatDay(p.until)), p.needs ? `−${money(p.needs)}` : money(0)]);
-  rows.push([t.left, money(left)]);
-  rows.push([t.days, ru.common.days(p.days)]);
+  const payments = whole ? p.committed : p.tightPayments;
+  const needs = whole ? p.needs : p.tightNeeds;
+  rows.push([
+    whole ? t.payments : t.paymentsTill(day),
+    payments ? `−${money(payments)}` : money(0),
+  ]);
+  if (needs > 0) rows.push([ru.plan.needs(day), `−${money(needs)}`]);
+  if (p.tightIncome > 0) rows.push([t.incomeRow(day), `+${money(p.tightIncome)}`]);
+  rows.push([whole ? t.left : t.leftOn(day), money(p.tightLeft)]);
+  rows.push([t.days, ru.common.days(days)]);
   rows.push([t.freeADay, money(p.freeDaily)]);
   return (
     <>
       <FactRows rows={rows} />
+      {!whole && <p className="nav-small">{t.restNotTighter}</p>}
+      {p.incoming.length > 0 && <p className="nav-small">{t.incomeNote(formatDay(p.until))}</p>}
       <p className="nav-small">{ru.live.home.excluded}</p>
-      {left > 0 && p.days > 0 && Math.floor(left / p.days) > p.freeDaily && (
-        <p className="nav-small">{ru.live.home.tightDay}</p>
-      )}
       <p className="nav-small">
         {p.horizon === "income"
           ? ru.live.home.safeIncome
