@@ -19,6 +19,7 @@ from app.models.categories import (  # noqa: F401
     MerchantRule,
     MerchantSub,
     MerchantVote,
+    SellerBase,
     SubcategoryAnswer,
     SubcategorySkip,
     TxSub,

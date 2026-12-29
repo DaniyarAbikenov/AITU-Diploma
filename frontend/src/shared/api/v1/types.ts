@@ -5846,7 +5846,7 @@ export interface components {
              * @default people
              * @enum {string}
              */
-            basis?: "people" | "catalog";
+            basis?: "people" | "catalog" | "base";
             /** Categoryid */
             categoryId: string;
             /** Share */
@@ -8024,11 +8024,14 @@ export interface components {
              * @enum {string}
              */
             mode?: "term" | "payment";
+            /** On */
+            on?: string | null;
         };
         /** LoanPrepayOut */
         LoanPrepayOut: {
             /** Debtatrepayment */
             debtAtRepayment: number;
+            gap?: components["schemas"]["PrepayGapOut"] | null;
             /** Interestafter */
             interestAfter: number;
             /** Interestbefore */
@@ -9930,6 +9933,22 @@ export interface components {
             plan: components["schemas"]["PaceOutcomeOut"];
             /** Runwaymonths */
             runwayMonths?: number | null;
+        };
+        /**
+         * PrepayGapOut
+         * @description The forecast's own answer to «will the money last»: the median balance with the repayment, and without it.
+         */
+        PrepayGapOut: {
+            /** Firstnegative */
+            firstNegative: string | null;
+            /** Firstnegativewithout */
+            firstNegativeWithout: string | null;
+            /** Minbalance */
+            minBalance: number;
+            /** Mindate */
+            minDate: string;
+            /** Until */
+            until: string;
         };
         /** PriceIn */
         PriceIn: {

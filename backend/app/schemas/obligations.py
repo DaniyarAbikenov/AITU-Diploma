@@ -335,6 +335,16 @@ class LoanPrepayIn(InModel):
     amount: float = Field(gt=0, le=1e12)
     afterPayments: int = Field(default=0, ge=0, le=600)  # the repayment comes after this many more planned payments
     mode: Literal["term", "payment"] = "term"
+    on: IsoDate | None = None  # the day of the repayment: sets afterPayments itself and asks for the gap check
+
+
+class PrepayGapOut(BaseModel):
+    """The forecast's own answer to «will the money last»: the median balance with the repayment, and without it."""
+    until: str  # the last day looked at
+    firstNegative: str | None  # the day the balance goes below zero with the repayment
+    firstNegativeWithout: str | None  # the same without it: a gap that is there anyway
+    minBalance: int | float  # the lowest point with the repayment
+    minDate: str
 
 
 class LoanPrepayOut(BaseModel):
@@ -347,6 +357,7 @@ class LoanPrepayOut(BaseModel):
     interestBefore: int | float
     interestAfter: int | float
     interestSaved: int | float
+    gap: PrepayGapOut | None = None  # only when `on` was sent and the forecast could run
 
 
 class LoansOut(BaseModel):

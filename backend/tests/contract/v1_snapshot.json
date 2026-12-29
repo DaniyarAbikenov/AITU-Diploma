@@ -585,7 +585,7 @@
    "label": "string"
   },
   "CategoryHintOut": {
-   "basis": "enum(catalog,people)?",
+   "basis": "enum(base,catalog,people)?",
    "categoryId": "string",
    "share": "null | number"
   },
@@ -1302,6 +1302,7 @@
   },
   "LoanPrepayOut": {
    "debtAtRepayment": "integer | number",
+   "gap": "PrepayGapOut | null?",
    "interestAfter": "integer | number",
    "interestBefore": "integer | number",
    "interestSaved": "integer | number",
@@ -1930,6 +1931,13 @@
    "rule": "RuleInfoOut | null?",
    "settlements": "[SettlementOut]?",
    "status": "enum(cancelled,paid,partial,planned)"
+  },
+  "PrepayGapOut": {
+   "firstNegative": "null | string",
+   "firstNegativeWithout": "null | string",
+   "minBalance": "integer | number",
+   "minDate": "string",
+   "until": "string"
   },
   "PriceRowOut": {
    "item": "string",

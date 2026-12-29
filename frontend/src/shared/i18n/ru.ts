@@ -731,7 +731,7 @@ export const ruDict = {
     loanEditPenalty: "Указать штрафы",
     loanWhatIf: "Что если погасить досрочно",
     loanWhatIfAmount: "Сумма досрочного погашения, ₸",
-    loanWhatIfAfter: "Через сколько платежей (0 — сейчас)",
+    loanWhatIfOn: "Когда внести",
     loanWhatIfMode: "Что сократить",
     loanWhatIfTerm: "Срок (платёж тот же)",
     loanWhatIfPayment: "Платёж (срок тот же)",
@@ -740,7 +740,13 @@ export const ruDict = {
     loanWhatIfTerm2: (a: string, b: string) => `Срок: ${a} → ${b}`,
     loanWhatIfPay2: (a: string, b: string) => `Платёж: ${a} → ${b}`,
     loanWhatIfSaved: (sum: string) => `Проценты: экономия около ${sum}`,
-    loanWhatIfNoSaving: "Проценты не меняются.",
+    loanWhatIfEnds: (a: string, b: string) => `Закончится: ${a} → ${b}`,
+    loanWhatIfEarlier: (n: string) => `Закончится на ${n} раньше`,
+    loanWhatIfGapNone: (min: string, day: string, until: string) =>
+      `Разрыва в деньгах не будет до ${until}. Самый низкий остаток ${min}, ${day}.`,
+    loanWhatIfGap: (first: string, min: string, day: string) =>
+      `Не хватит денег с ${first}. Самый низкий остаток ${min}, ${day}.`,
+    loanWhatIfGapAnyway: (first: string) => `Разрыв с ${first} есть и без этого платежа.`,
     loanWhatIfClosed: "Долг закрыт",
     loanWhatIfNever: "платёж не покрывает проценты",
     loanMonths: (n: number) => {
@@ -1680,6 +1686,9 @@ export const ruDict = {
     hintCatalog: (name: string) => `Обычно это: ${name}`,
     hintCatalogTip:
       "Известный продавец из справочника приложения. Это подсказка: категория не изменится, пока вы её не примете.",
+    hintBase: (name: string) => `Возможно, это: ${name}`,
+    hintBaseTip:
+      "Название найдено в списке заведений OpenStreetMap (© участники OpenStreetMap). Это подсказка: категория не изменится, пока вы её не примете.",
     hintAccept: "Принять",
     hintAcceptLabel: (name: string, merchant: string) =>
       `Принять категорию «${name}» для «${merchant}»`,
@@ -2545,7 +2554,7 @@ export const ruDict = {
           },
           {
             q: "Почему просят проверить категорию операции?",
-            a: "Мы не уверены в категории этих операций. Выберите правильную; можно сразу применить её ко всем операциям получателя, тогда появится правило.",
+            a: "Мы не уверены в категории этих операций. Выберите правильную; можно сразу применить её ко всем операциям получателя, тогда появится правило. Иногда рядом с категорией стоит «Возможно, это: …»: так мы подсказываем по списку заведений OpenStreetMap (© участники OpenStreetMap, лицензия ODbL), категория меняется только после вашего «Принять».",
           },
           {
             q: "Как оформлять депозиты?",

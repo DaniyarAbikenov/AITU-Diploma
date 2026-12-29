@@ -65,6 +65,9 @@ def _payments_before(ctx: Context, ob: Ob, on: date) -> int:
     return sum(1 for d in _due_dates(ob, ctx.as_of, AHEAD_MONTHS) if d < on and ob.due(month_key(d)) > 0)
 
 
+payments_before = _payments_before
+
+
 def _monthly(name: str, kind: str, day: int, start: date, amount: float, months: int | None) -> Ob:
     ob = Ob(name, kind, 0.0, day)
     for i, d in enumerate(_due_dates(ob, start - timedelta(days=1), AHEAD_MONTHS)):

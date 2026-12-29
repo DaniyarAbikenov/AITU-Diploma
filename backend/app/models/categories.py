@@ -80,6 +80,18 @@ class MerchantRegistry(Base):
     voters: Mapped[int] = mapped_column(Integer)
 
 
+class SellerBase(Base):
+    """A reference list of merchants of Kazakhstan and their category, built outside the application from
+    OpenStreetMap (© OpenStreetMap contributors, ODbL) and loaded from data/seller_base.csv. Shared like the registry:
+    no person, amount or date. Read only by merchant_hints.leader as the last source of a hint; written only by
+    services/seller_base.load. Only rows that pass the thresholds of that module are stored."""
+    __tablename__ = "seller_base"
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    category_id: Mapped[str] = mapped_column(String(40))
+    share_permille: Mapped[int] = mapped_column(Integer)  # of the places of this name in the category
+    records: Mapped[int] = mapped_column(Integer)  # how many places carry the name
+
+
 class MerchantAdminRule(Base):
     """The administrator's decision for a merchant of the shared registry: the default category (decision "set") or
     "the default is right" (decision "keep", category_id = the default then). Shared like the registry: no person, amount

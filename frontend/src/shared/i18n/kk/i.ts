@@ -26,6 +26,9 @@ export const kkI: PartialDict = {
     hintCatalog: (name: string) => `Әдетте бұл: ${name}`,
     hintCatalogTip:
       "Қосымша анықтамалығындағы белгілі сатушы. Бұл ұсыныс: сіз қабылдамайынша санат өзгермейді.",
+    hintBase: (name: string) => `Мүмкін, бұл: ${name}`,
+    hintBaseTip:
+      "Атау OpenStreetMap орындар тізімінен табылды (© OpenStreetMap үлесқосушылары). Бұл ұсыныс: сіз қабылдамайынша санат өзгермейді.",
     hintAccept: "Қабылдау",
     hintAcceptLabel: (name: string, merchant: string) =>
       `«${merchant}» үшін «${name}» санатын қабылдау`,

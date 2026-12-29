@@ -161,7 +161,7 @@ export const enK: PartialDict = {
           },
           {
             q: "Why am I asked to check an operation's category?",
-            a: "We are not sure about the category of these operations. Choose the right one; you can apply it to all of the payee's operations at once, then a rule appears.",
+            a: "We are not sure about the category of these operations. Choose the right one; you can apply it to all of the payee's operations at once, then a rule appears. Sometimes the category comes with «Possibly: …»: that is a hint from the OpenStreetMap list of places (© OpenStreetMap contributors, ODbL licence); the category changes only when you press Accept.",
           },
           {
             q: "How do I record deposits?",

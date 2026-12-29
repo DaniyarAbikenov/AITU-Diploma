@@ -226,6 +226,20 @@ def test_prepay_what_if_shortens_the_term(client, kaspi):
     assert client.post(f"{API}/loans/{laptop}/prepay", headers=h, json={"amount": 1000}).status_code == 422
 
 
+def test_prepay_on_a_day_says_whether_the_money_lasts(client, kaspi):
+    h, phone, laptop, pay = kaspi
+    day = "2026-10-30"
+    small = ok(client.post(f"{API}/loans/{phone}/prepay", headers=h, json={"amount": 1_000, "on": day}))
+    assert small["gap"]["until"] > day and small["gap"]["minDate"]
+    assert small["monthsAfter"] <= small["monthsBefore"]
+    huge = ok(client.post(f"{API}/loans/{phone}/prepay", headers=h, json={"amount": 50_000_000, "on": day}))
+    # the whole debt leaves the account: the lowest point is lower, and the forecast still says there is no gap
+    assert huge["gap"]["minBalance"] < small["gap"]["minBalance"]
+    assert huge["gap"]["firstNegative"] is None and huge["gap"]["firstNegativeWithout"] is None
+    # without the day there is no check, as before
+    assert ok(client.post(f"{API}/loans/{phone}/prepay", headers=h, json={"amount": 1_000}))["gap"] is None
+
+
 def test_two_loans_that_fit_alike_are_a_question_not_a_guess(client, new_user):
     h = new_user
     card = ok(client.post(f"{API}/accounts", headers=h, json={"bank": "Kaspi", "name": "Gold", "kind": "current",
