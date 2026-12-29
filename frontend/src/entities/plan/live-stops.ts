@@ -33,9 +33,14 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       what: "Подтверждённые платежи за срок. Даты смотрите в «Плане».",
       amount: `−${money(p.committed)}`,
     });
-  // expected payouts that are not confirmed yet: points, not counted in the limit
-  for (const [n, x] of (data.expected?.items ?? []).entries())
-    stops.push({
+  // expected payouts that are not confirmed yet: points, not counted in the limit; each stands among the payments by date
+  const lastDated = stops.filter((x) => x.date).at(-1)?.date;
+  // the folded «Ещё платежи» has no date of its own: it starts with the first payment after the last shown day
+  const startOf = (x: Stop) =>
+    x.kind === "more" ? p.payments?.find((y) => y.date > (lastDated ?? ""))?.date : x.date;
+  for (const [n, x] of (data.expected?.items ?? []).entries()) {
+    const at = stops.findIndex((y, i) => i > 0 && (startOf(y) ?? "") > x.date);
+    stops.splice(at < 0 ? stops.length : at, 0, {
       key: `expected-${n}`,
       kind: "salary",
       date: x.date,
@@ -43,6 +48,7 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       what: x.name,
       amount: `+${money(x.amount)}`,
     });
+  }
   if (p.horizon === "income") {
     const date = addDays(p.until, 1);
     const due = snap.confirmedIncomes.filter(
