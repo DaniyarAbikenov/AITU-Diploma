@@ -1,6 +1,7 @@
 """The account balance follows the newest known balance, whether it came from a statement or was typed in."""
 from datetime import date
 
+from app.core.config import as_of
 from app.core.db import SessionLocal
 from app.models import Account, AccountCheckpoint, Transaction
 from app.parsers.base import ParsedRow, ParsedStatement
@@ -80,3 +81,14 @@ def test_older_statement_keeps_a_balance_stored_before_balance_history_existed(c
         u = _db_user(db, email)
         assert db.query(Account).filter(Account.user_id == u.id).one().balance_minor == 10000000
         assert db.query(Transaction).filter(Transaction.user_id == u.id).count() == 2
+
+
+def test_an_operation_added_today_moves_the_balance_recorded_today(client):
+    # the balance is dated today (a statement ends today): an operation the user adds afterwards for today still counts
+    h, _ = _user(client)
+    acc = _manual_account(client, h, 500000, as_of().isoformat())
+    client.post(f"{API}/transactions", headers=h,
+                json={"accountId": acc, "date": as_of().isoformat(), "amount": 87000, "merchant": "Премия",
+                      "category": "income", "kind": "income_other"})
+    (a,) = client.get(f"{API}/accounts", headers=h).json()
+    assert (a["balance"], a["currentBalance"]) == (500000, 587000)

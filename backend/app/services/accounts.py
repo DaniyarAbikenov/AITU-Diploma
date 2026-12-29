@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, object_session
 
 from app.core.config import as_of as app_today
 from app.core.money import to_major, to_minor
-from app.models import Account, AccountCheckpoint, Goal, ImportBatch, Transaction, User
+from app.models import Account, AccountCheckpoint, Goal, ImportBatch, Transaction, TransactionEdit, User
 from app.schemas import AccountOut
 from app.services import fx
 
@@ -38,6 +38,18 @@ def add_checkpoint(db: Session, acc: Account, balance_minor: int, on: date, sour
     return cp
 
 
+def manual_after(db: Session, a: Account, since: date):
+    """SQL condition: a manual operation that the known balance (dated `since`) does not contain yet: dated after it,
+    or dated that very day but entered after the balance was recorded (a statement ends on today's date, so an
+    operation the user adds today would otherwise never move the balance)."""
+    cp = latest_checkpoint(db, a)
+    later = eff_date > since
+    if cp is None:
+        return later
+    return or_(later, and_(eff_date == since, Transaction.id.in_(select(TransactionEdit.transaction_id).where(
+        TransactionEdit.user_id == a.user_id, TransactionEdit.action == "create", TransactionEdit.created_at > cp.created_at))))
+
+
 def account_out(db: Session, a: Account) -> AccountOut:
     cp = latest_checkpoint(db, a)
     known, as_of, source = cp is not None, cp.as_of.isoformat() if cp else None, cp.source if cp else None
@@ -54,7 +66,7 @@ def account_out(db: Session, a: Account) -> AccountOut:
         since = date.fromisoformat(as_of)
         delta = db.scalar(select(func.coalesce(func.sum(eff_amount), 0)).where(
             Transaction.account_id == a.id, Transaction.source == "manual", Transaction.voided.is_(False),
-            eff_date > since)) or 0
+            manual_after(db, a, since))) or 0
         current = to_major(a.balance_minor + int(delta))
     out = AccountOut(id=str(a.id), bank=a.bank, name=a.name, currency=a.currency, balance=to_major(a.balance_minor),
                      kind=a.kind, confirmed=a.confirmed, countTopups=a.kind == "savings" or a.count_topups, balanceKnown=known, balanceAsOf=as_of, balanceSource=source,
