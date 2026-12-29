@@ -34690,6 +34690,7 @@
 "POST /loans/6/prepay {\"amount\": 100000, \"mode\": \"payment\"}": {
 "body": {
 "debtAtRepayment": 400000,
+"gap": null,
 "interestAfter": 33979.59,
 "interestBefore": 44860.31,
 "interestSaved": 10881,
@@ -34704,6 +34705,7 @@
 "POST /loans/6/prepay {\"amount\": 100000, \"mode\": \"term\"}": {
 "body": {
 "debtAtRepayment": 400000,
+"gap": null,
 "interestAfter": 25264.22,
 "interestBefore": 44860.31,
 "interestSaved": 19596,
