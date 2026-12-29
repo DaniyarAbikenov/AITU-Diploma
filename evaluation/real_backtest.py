@@ -24,6 +24,7 @@ import argparse
 import math
 import secrets
 import sys
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -104,11 +105,39 @@ def anonymous_person(ctx: Context, label: str, rng: np.random.Generator) -> bt.P
 
 
 # ------------------------------------------------------------------------------------------------ reading the server
-def read_only(db) -> None:
-    """The session cannot write: the database refuses it, whatever the code below does."""
-    from sqlalchemy import text
+@contextmanager
+def read_only(db):
+    """Inside the block the session cannot write: the database refuses it, whatever the code does.
 
-    db.execute(text("PRAGMA query_only = ON" if db.get_bind().dialect.name == "sqlite" else "SET TRANSACTION READ ONLY"))
+    The mode is set again at the start of every transaction of the session, so a commit or a rollback in the middle
+    (the code of the app does both) cannot lift it. PostgreSQL: `SET TRANSACTION READ ONLY` lasts one transaction.
+    SQLite has only the connection setting `query_only`; it belongs to the pooled connection, so every connection that
+    got it is set back before the block ends (else the next user of the pool could not write)."""
+    from sqlalchemy import event, text
+
+    touched = []  # the pooled connections that were switched
+
+    def guard(_session, _transaction, conn) -> None:
+        if conn.dialect.name == "sqlite":
+            raw = conn.connection.dbapi_connection
+            if raw not in touched:
+                touched.append(raw)
+            conn.execute(text("PRAGMA query_only = ON"))
+        else:
+            conn.execute(text("SET TRANSACTION READ ONLY"))
+
+    event.listen(db, "after_begin", guard)
+    if db.in_transaction():  # a transaction already began: bring it under the guard as well
+        guard(db, None, db.connection())
+    try:
+        yield
+    finally:
+        event.remove(db, "after_begin", guard)
+        try:
+            for raw in touched:
+                raw.execute("PRAGMA query_only = OFF")
+        finally:
+            db.rollback()  # nothing was written; ends the transaction (and the read-only mode of PostgreSQL)
 
 
 def load_contexts(db, history_days: int = 4000) -> tuple[list[Context], dict]:
@@ -119,26 +148,25 @@ def load_contexts(db, history_days: int = 4000) -> tuple[list[Context], dict]:
     from app.models import Obligation, User
     from app.services.ledger import build_context
 
-    read_only(db)
     macro = bt.real_macro()
-    users = [u for u in db.scalars(select(User)) if u.email not in RESERVED_EMAILS]
-    left = {"users": len(users), "no_data": 0, "short": 0}
     out = []
-    for u in users:
-        ctx = build_context(db, u, as_of(u), history_days=history_days)
-        if not ctx.txs:
-            left["no_data"] += 1
-            continue
-        span = (max(t.on for t in ctx.txs) - min(t.on for t in ctx.txs)).days
-        if span < bt.MIN_HISTORY + bt.HORIZONS[0] + 7:
-            left["short"] += 1
-            continue
-        # today's obligations, as if they had always been there (the same as backtest.real_person)
-        ctx.obligations = [Ob(o.name, o.kind, o.amount_minor / 100, o.day_of_month, o.ends_at) for o in db.scalars(
-            select(Obligation).where(Obligation.user_id == u.id, Obligation.rejected.is_(False)))]
-        ctx.macro = macro
-        out.append(ctx)
-    db.rollback()  # nothing was written; end the read-only transaction
+    with read_only(db):
+        users = [u for u in db.scalars(select(User)) if u.email not in RESERVED_EMAILS]
+        left = {"users": len(users), "no_data": 0, "short": 0}
+        for u in users:
+            ctx = build_context(db, u, as_of(u), history_days=history_days)
+            if not ctx.txs:
+                left["no_data"] += 1
+                continue
+            span = (max(t.on for t in ctx.txs) - min(t.on for t in ctx.txs)).days
+            if span < bt.MIN_HISTORY + bt.HORIZONS[0] + 7:
+                left["short"] += 1
+                continue
+            # today's obligations, as if they had always been there (the same as backtest.real_person)
+            ctx.obligations = [Ob(o.name, o.kind, o.amount_minor / 100, o.day_of_month, o.ends_at) for o in db.scalars(
+                select(Obligation).where(Obligation.user_id == u.id, Obligation.rejected.is_(False)))]
+            ctx.macro = macro
+            out.append(ctx)
     return out, left
 
 
