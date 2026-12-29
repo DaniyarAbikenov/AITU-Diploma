@@ -865,6 +865,11 @@ body,
   .navigator .nv-ops-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* while the lists are coming the row has the height of a usual one: the panels under it are not on the screen yet,
+     so they do not move when it fills */
+  .navigator .nv-ops-columns[data-loading] {
+    min-height: 600px;
+  }
 }
 
 /* 320 px: nothing is wider than the screen */
@@ -1916,4 +1921,11 @@ body,
     margin-left: auto;
     gap: 6px;
   }
+}
+
+/* «Прогноз»: until the balance is counted its place has the height of the summary and the chart, so the cards under
+   it (the comparison, the resilience) are not pushed off the screen when it arrives */
+.navigator .nv-forecast-hold {
+  min-height: 640px;
+  align-content: start;
 }

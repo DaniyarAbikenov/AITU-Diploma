@@ -78,7 +78,7 @@ function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today"
           label={t.horizon}
         />
         {fc.isPending ? (
-          <Loading rows={2} h={44} />
+          <Loading rows={2} h={44} className="nv-forecast-hold" />
         ) : fc.isError ? (
           <p className="nav-error" role="alert">
             {fc.error.message}
