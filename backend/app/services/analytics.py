@@ -18,7 +18,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain.months import month_key
-from app.domain.operation_types import INCOME_KINDS, is_income, is_received_income, spending  # noqa: F401 - also read as analytics.*
+from app.domain.operation_types import (  # noqa: F401 - also read as analytics.*
+    INCOME_KINDS,
+    is_income,
+    is_received_income,
+    spending,
+)
 from app.models import Account, Transaction, User
 from app.services import fx
 from app.services.accounts import eff_amount, eff_date, is_cashflow
