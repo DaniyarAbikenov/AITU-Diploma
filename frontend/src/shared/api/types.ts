@@ -708,6 +708,7 @@ export interface ReferenceNumber {
   old: boolean;
   note: string;
 }
+export type ScenarioResult = S["ScenarioResultOut"];
 export type SavedScenario = S["SavedScenarioOut"];
 export type PersonalInflation = S["PersonalInflationOut"];
 

@@ -140,12 +140,19 @@ SUBSCRIPTION_HINTS = ("yandex plus", "netflix", "spotify", "youtube premium", "a
                       "chatgpt", "anthropic", "claude", "telegram premium", "google")
 
 PRESETS: list[dict] = [
-    {"id": "fx15", "name": "Тенге −15%", "description": "Импортные товары и техника дорожают",
-     "shocks": [{"type": "fx", "value": 15}]},
-    {"id": "inf15", "name": "Инфляция 15%", "description": "Цены на продукты и услуги растут быстрее",
-     "shocks": [{"type": "inflation", "value": 15}]},
+    # The three shocks the macro data are used for (they are not in the forecast itself: on real statements neither
+    # inflation nor the rate improved it, evaluation/results/2026-12-23-macro-gain-real.md). `shocks` is what
+    # /scenarios/run takes: fx = % the dollar rises against the tenge (the tenge loses 1 − 1/1.2 ≈ 17% of its value at +20);
+    # inflation = target annual inflation, %: a preset with `over_cpi_pp` is today's official figure plus that many points,
+    # filled in by scenario_store.presets; jobloss = months with no income.
+    {"id": "fx20", "name": "Доллар +20% к тенге", "description": "Курс доллара вырастает на 20%: дорожают платежи и траты в долларах и "
+     "часть импортных товаров, деньги и доход в долларах стоят больше тенге",
+     "shocks": [{"type": "fx", "value": 20}]},
+    {"id": "inf5", "name": "Инфляция +5 п.п.", "description": "Цены в тенге растут быстрее на 5 процентных пунктов в год: дорожают "
+     "повседневные траты; платежи по кредитам и рассрочкам не меняются",
+     "shocks": [{"type": "inflation", "value": 0}], "over_cpi_pp": 5},
     {"id": "inc20", "name": "Доход −20%", "description": "Сокращение премии или часов",
      "shocks": [{"type": "income", "value": 20}]},
-    {"id": "job3", "name": "Потеря работы на 3 месяца", "description": "Доход 0 на время поиска",
+    {"id": "job3", "name": "Три месяца без дохода", "description": "Доход 0 на время поиска, расходы остаются",
      "shocks": [{"type": "jobloss", "value": 3}]},
 ]
