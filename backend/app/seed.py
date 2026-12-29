@@ -54,6 +54,8 @@ SNAPSHOT_HISTORY = [70, 71, 69, 66, 64, 65, 61, 58, 60, 59, 61, 62]
 
 
 def ensure_reference_data(db: Session) -> None:
+    from app.services import seller_base
+    seller_base.ensure_loaded(db)
     known = set(db.scalars(select(Category.id)))
     for cid, name, color, cpi, fx in CATEGORIES:  # added one by one so new categories reach existing databases
         if cid not in known:

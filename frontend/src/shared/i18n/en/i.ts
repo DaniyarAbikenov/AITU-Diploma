@@ -28,6 +28,9 @@ export const enI: PartialDict = {
     hintCatalog: (name: string) => `Usually this is: ${name}`,
     hintCatalogTip:
       "A known seller from the app's directory. It is a hint: the category does not change until you accept it.",
+    hintBase: (name: string) => `Possibly: ${name}`,
+    hintBaseTip:
+      "The name was found in the OpenStreetMap list of places (© OpenStreetMap contributors). It is a hint: the category does not change until you accept it.",
     hintAccept: "Accept",
     hintAcceptLabel: (name: string, merchant: string) =>
       `Accept the category «${name}» for «${merchant}»`,

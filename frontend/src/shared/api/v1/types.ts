@@ -5846,7 +5846,7 @@ export interface components {
              * @default people
              * @enum {string}
              */
-            basis?: "people" | "catalog";
+            basis?: "people" | "catalog" | "base";
             /** Categoryid */
             categoryId: string;
             /** Share */

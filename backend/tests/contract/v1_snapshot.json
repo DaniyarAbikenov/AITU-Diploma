@@ -585,7 +585,7 @@
    "label": "string"
   },
   "CategoryHintOut": {
-   "basis": "enum(catalog,people)?",
+   "basis": "enum(base,catalog,people)?",
    "categoryId": "string",
    "share": "null | number"
   },
