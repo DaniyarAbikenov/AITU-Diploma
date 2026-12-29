@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EventList, markNext, monthEvents } from "@/entities/plan";
 import { useRowCancel } from "@/features/plan-edit";
 import { formatMonth } from "@/shared/lib/navigator-live";
+import { monthAt } from "@/shared/lib/plan-shares";
 import { money } from "@/shared/model/model";
 import { Panel } from "@/shared/ui/shared";
 import type { LiveProps } from "@/shared/model/types";
@@ -10,15 +10,11 @@ import type { LiveProps } from "@/shared/model/types";
 /** Months ahead the picker reaches, counting the current one. */
 const MONTHS = 12;
 
-const monthAt = (today: string, n: number) => {
-  const i = +today.slice(0, 4) * 12 + +today.slice(5, 7) - 1 + n;
-  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
-};
-
 /** What comes in and goes out in a chosen month, from the payments and incomes below. */
-export function MonthOutlook(props: LiveProps) {
-  const { today, notify } = props;
-  const [offset, setOffset] = useState(0);
+export function MonthOutlook(
+  props: LiveProps & { offset: number; setOffset: (n: number) => void },
+) {
+  const { today, notify, offset, setOffset } = props;
   const cancel = useRowCancel(notify);
   const month = monthAt(today, offset);
   const events = markNext(monthEvents(month, props), today);

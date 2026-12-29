@@ -4,6 +4,7 @@ import { Pencil, Plus, Receipt, Trash2 } from "lucide-react";
 import { api } from "@/shared/api/client";
 import type { Decision, IncomeSource } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
+import { todayIn } from "@/shared/lib/safe-to-spend";
 import { anchorId, objectAnchor } from "@/shared/lib/nav-target";
 import { formatMonth } from "@/shared/lib/navigator-live";
 import { compact, money, moneyIn } from "@/shared/model/model";
@@ -33,11 +34,15 @@ export function IncomesPanel({
   incomes,
   onEdit,
   notify,
+  month = todayIn().slice(0, 7),
 }: {
   incomes: IncomeSource[];
   onEdit: (i: IncomeSource | "new") => void;
   notify: (m: string) => void;
+  /** the month the amounts are shown for (YYYY-MM) */
+  month?: string;
 }) {
+  const now = month === todayIn().slice(0, 7);
   const decide = useWrite(
     ({ id, d }: { id: string; d: Decision }) => api.decideIncome(id, d),
     () => notify(ru.crud.saved),
@@ -57,87 +62,101 @@ export function IncomesPanel({
         </button>
       }
     >
-      <IncomeShares incomes={incomes} />
+      <IncomeShares incomes={incomes} month={month} />
       <FoundNote rows={incomes} hint={ru.paymentIcons.income.foundHint} />
       {incomes.length ? (
         <div className="nav-live-list">
-          {incomes.map((i) => (
-            <div
-              className="nav-live-row nav-row-split"
-              key={i.id}
-              id={anchorId(objectAnchor("income", i.id))}
-            >
-              <div>
-                <strong>{i.name}</strong> <DecisionPill r={i} labels={ru.live.home.incomeStatus} />
-                {i.kind && i.kind !== "salary" && (
-                  <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
-                )}
-                <p className="nav-small">
-                  {i.dayFrom ? t.monthlyRange(i.dayFrom, i.dayOfMonth) : t.monthly(i.dayOfMonth)}
-                  {i.endsAt ? ` · ${ru.season.until(formatMonth(i.endsAt))}` : ""}
-                  {offMonths(i.season).length
-                    ? ` · ${ru.season.without(offMonths(i.season).join(", "))}`
-                    : ""}
-                </p>
-                <ReceiptLines source={i} max={1} />
-              </div>
-              <strong className="nav-positive">
-                {i.amountMin != null && i.amountMax != null ? (
-                  <>
-                    {incomeAmount(i)}
-                    {isForeign(i) && !!i.rate && (
-                      <span className="nav-small">
-                        {" "}
-                        ≈{" "}
-                        {t.range(
-                          money(Math.round(inTenge(i, i.amountMin))),
-                          money(Math.round(inTenge(i, i.amountMax))),
-                        )}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    +{incomeAmount(i)}
-                    <InTenge item={i} amount={i.amount} />
-                  </>
-                )}
-              </strong>
-              <div className="nav-actions">
-                <DecisionButtons
-                  r={i}
-                  busy={decide.isPending}
-                  decide={(d) => decide.mutate({ id: i.id, d })}
-                  c={ru.paymentIcons.income}
-                />
-                {!i.rejected && (
-                  <IconAction
-                    icon={Receipt}
-                    label={`${ru.receipts.open}${i.receipts?.length ? ` (${i.receipts.length})` : ""}`}
-                    tip={ru.paymentIcons.receiptsTip}
-                    onClick={() => setReceiving(i.id)}
+          {incomes.map((i) => {
+            // an income that ended before the month, or that the season switches off, brings nothing in it
+            const ended = !!i.endsAt && i.endsAt < month;
+            const off = !ended && !now && i.monthly?.[month] === 0;
+            const shown = !now && i.monthly?.[month] != null && !ended ? i.monthly[month] : null;
+            return (
+              <div
+                className="nav-live-row nav-row-split"
+                key={i.id}
+                id={anchorId(objectAnchor("income", i.id))}
+              >
+                <div>
+                  <strong>{i.name}</strong>{" "}
+                  <DecisionPill r={i} labels={ru.live.home.incomeStatus} />
+                  {i.kind && i.kind !== "salary" && (
+                    <span className="nav-pill">{ru.incomeKind[i.kind]}</span>
+                  )}
+                  <p className="nav-small">
+                    {i.dayFrom ? t.monthlyRange(i.dayFrom, i.dayOfMonth) : t.monthly(i.dayOfMonth)}
+                    {i.endsAt ? ` · ${ru.season.until(formatMonth(i.endsAt))}` : ""}
+                    {offMonths(i.season).length
+                      ? ` · ${ru.season.without(offMonths(i.season).join(", "))}`
+                      : ""}
+                  </p>
+                  <ReceiptLines source={i} max={1} />
+                </div>
+                <strong className="nav-positive">
+                  {ended || off ? (
+                    <span className="nav-small">{ended ? "закончился" : "без выплаты"}</span>
+                  ) : shown != null ? (
+                    <>
+                      +{moneyIn(shown, i.currency)}
+                      <InTenge item={i} amount={shown} />
+                    </>
+                  ) : i.amountMin != null && i.amountMax != null ? (
+                    <>
+                      {incomeAmount(i)}
+                      {isForeign(i) && !!i.rate && (
+                        <span className="nav-small">
+                          {" "}
+                          ≈{" "}
+                          {t.range(
+                            money(Math.round(inTenge(i, i.amountMin))),
+                            money(Math.round(inTenge(i, i.amountMax))),
+                          )}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      +{incomeAmount(i)}
+                      <InTenge item={i} amount={i.amount} />
+                    </>
+                  )}
+                </strong>
+                <div className="nav-actions">
+                  <DecisionButtons
+                    r={i}
+                    busy={decide.isPending}
+                    decide={(d) => decide.mutate({ id: i.id, d })}
+                    c={ru.paymentIcons.income}
                   />
-                )}
-                <IconAction
-                  icon={Pencil}
-                  label={p.edit}
-                  tip={ru.paymentIcons.editTip}
-                  onClick={() => onEdit(i)}
-                />
-                <IconAction
-                  icon={Trash2}
-                  variant="danger"
-                  label={p.delete}
-                  tip={ru.paymentIcons.deleteTip}
-                  align="end"
-                  disabled={remove.isPending}
-                  onClick={async () =>
-                    (await confirmed(p.deleteIncomeConfirm(i.name))) && remove.mutate(i.id)
-                  }
-                />
+                  {!i.rejected && (
+                    <IconAction
+                      icon={Receipt}
+                      label={`${ru.receipts.open}${i.receipts?.length ? ` (${i.receipts.length})` : ""}`}
+                      tip={ru.paymentIcons.receiptsTip}
+                      onClick={() => setReceiving(i.id)}
+                    />
+                  )}
+                  <IconAction
+                    icon={Pencil}
+                    label={p.edit}
+                    tip={ru.paymentIcons.editTip}
+                    onClick={() => onEdit(i)}
+                  />
+                  <IconAction
+                    icon={Trash2}
+                    variant="danger"
+                    label={p.delete}
+                    tip={ru.paymentIcons.deleteTip}
+                    align="end"
+                    disabled={remove.isPending}
+                    onClick={async () =>
+                      (await confirmed(p.deleteIncomeConfirm(i.name))) && remove.mutate(i.id)
+                    }
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <Missing action={t.addIncome} onAction={() => onEdit("new")}>

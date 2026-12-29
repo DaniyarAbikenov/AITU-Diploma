@@ -19,6 +19,7 @@ import { IncomesPanel } from "./IncomesPanel";
 import { ObligationsPanel } from "./ObligationsPanel";
 import { PlannedPanel } from "./PlannedPanel";
 import { MonthOutlook } from "./MonthOutlook";
+import { monthAt } from "@/shared/lib/plan-shares";
 import { CandidatesPanel } from "./CandidatesPanel";
 import { DebtLoad } from "./DebtLoad";
 import { LiveLoans } from "./LiveLoans";
@@ -34,11 +35,14 @@ const t = ru.live.calendar;
 export function LivePlanPayments(props: LiveProps) {
   const { obligations, incomes, planned, accounts, today, notify, go } = props;
   const [editing, setEditing] = useState<IncomeSource | "new" | null>(null);
+  // one month for the whole screen: the summary, the chart and the lists below follow it
+  const [offset, setOffset] = useState(0);
+  const month = monthAt(today, offset);
   return (
     <>
-      <MonthOutlook {...props} />
-      <IncomesPanel incomes={incomes} onEdit={setEditing} notify={notify} />
-      <ObligationsPanel obligations={obligations} notify={notify} />
+      <MonthOutlook {...props} offset={offset} setOffset={setOffset} />
+      <IncomesPanel incomes={incomes} onEdit={setEditing} notify={notify} month={month} />
+      <ObligationsPanel obligations={obligations} notify={notify} month={month} />
       <CandidatesPanel notify={notify} />
       {obligations.some(
         (o) => !o.rejected && (o.kind === "credit" || o.kind === "installment"),
