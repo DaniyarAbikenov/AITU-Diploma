@@ -84,26 +84,53 @@ def test_report_has_only_pooled_numbers():
     assert not re.search(r"\b20\d\d-\d\d-\d\d\b|\bp\d+\b", text_)  # no date, no person label
 
 
-def test_the_session_cannot_write():
+def _writable_everywhere():
+    """Every connection of the pool takes a write: a mode left on one of them would break the next test or request."""
+    from app.core.db import SessionLocal, engine
+
+    dbs = [SessionLocal() for _ in range(4)]  # several at once: they are different pooled connections
+    try:
+        for db in dbs:
+            assert db.execute(text("PRAGMA query_only")).scalar() == 0
+            db.execute(text("UPDATE users SET name = name WHERE 0"))
+            db.rollback()
+    finally:
+        for db in dbs:
+            db.close()
+    engine.dispose()  # a fresh pool for what follows, as if nothing had happened
+
+
+def test_the_session_cannot_write_inside_and_can_after(client):
     from app.core.db import SessionLocal
+
     with SessionLocal() as db:
-        rb.read_only(db)
-        try:
+        with rb.read_only(db):
             with pytest.raises(OperationalError):
                 db.execute(text("UPDATE users SET name = name"))
-        finally:  # the pragma belongs to the pooled connection: give it back as it was
-            db.rollback()
-            db.execute(text("PRAGMA query_only = OFF"))
+            db.rollback()  # a commit or rollback in the middle must not lift the guard for the rest of the block
+            with pytest.raises(OperationalError):
+                db.execute(text("UPDATE users SET name = name"))
+        db.rollback()
+    _writable_everywhere()
 
 
-def test_loading_leaves_the_database_as_it_was(client, auth, monkeypatch):
-    """The demo user stands in for a real one; nothing is changed by reading and building contexts."""
+def test_loading_leaves_the_database_as_it_was_and_writable(client, auth, monkeypatch):
+    """The demo user stands in for a real one; nothing is changed by reading, and the pool is clean afterwards."""
     from app.core.db import SessionLocal
+
     monkeypatch.setattr("app.core.config.RESERVED_EMAILS", ())
     with SessionLocal() as db:
         snap = db.execute(text("SELECT count(*) FROM users")).scalar(), db.execute(text("SELECT count(*) FROM transactions")).scalar()
         contexts, left = rb.load_contexts(db)
-        db.execute(text("PRAGMA query_only = OFF"))
         assert (db.execute(text("SELECT count(*) FROM users")).scalar(),
                 db.execute(text("SELECT count(*) FROM transactions")).scalar()) == snap
     assert left["users"] >= 1 and len(contexts) + left["no_data"] + left["short"] == left["users"]
+    _writable_everywhere()
+
+
+def test_the_guard_is_lifted_even_when_the_work_fails(client):
+    from app.core.db import SessionLocal
+
+    with SessionLocal() as db, pytest.raises(RuntimeError), rb.read_only(db):
+        raise RuntimeError("boom")
+    _writable_everywhere()
