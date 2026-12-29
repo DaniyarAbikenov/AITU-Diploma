@@ -16987,6 +16987,18 @@
       "title": "Bymonth",
       "type": "array"
      },
+     "calm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The calm month of the place (lower quartile of the last full months); None with too little history.",
+      "title": "Calm"
+     },
      "key": {
       "title": "Key",
       "type": "string"
@@ -17309,6 +17321,30 @@
    },
    "SavingsStartPotentialLineOut": {
     "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "calm (to the person's own calm month), share (a fixed share, too little history) or subscription.",
+      "title": "Basis"
+     },
+     "calm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The calm month of the place, per month; only for basis calm.",
+      "title": "Calm"
+     },
      "monthly": {
       "title": "Monthly",
       "type": "number"
@@ -17320,6 +17356,18 @@
      "part": {
       "title": "Part",
       "type": "number"
+     },
+     "visits": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "About how many fewer visits `part` is at the usual check; only for basis calm.",
+      "title": "Visits"
      }
     },
     "required": [

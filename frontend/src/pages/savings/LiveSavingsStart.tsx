@@ -30,6 +30,8 @@ type Target = {
   ref: string | null;
   name: string;
   monthly: number;
+  /** The place's calm month (lower quartile of the last full months); only for places with enough history. */
+  calm?: number | null;
   target: SpendLimit | null;
   keys: string[];
   byMonth?: { month: string; amount: number }[];
@@ -60,6 +62,7 @@ export function LiveSavingsStart({ go, notify }: LiveProps) {
     ref: p.key,
     name: p.name,
     monthly: p.monthly,
+    calm: p.calm,
     target: p.target,
     keys: p.keys,
     byMonth: p.byMonth,
@@ -375,7 +378,7 @@ function LimitForm({
   busy: boolean;
   run: (f: () => Promise<unknown>) => void;
 }) {
-  const suggested = Math.round((item.monthly * (1 - cutShare)) / 100) * 100;
+  const suggested = Math.round((item.calm ?? item.monthly * (1 - cutShare)) / 100) * 100;
   const [limit, setLimit] = useState(String(item.target?.limit ?? suggested));
   const [merging, setMerging] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -460,7 +463,11 @@ function LimitForm({
         {t.monthLimit}
         <MoneyInput required min={1} value={limit} onValueChange={(v) => setLimit(String(v))} />
       </label>
-      <small>{t.hint(money(item.monthly), Math.round(cutShare * 100))}</small>
+      <small>
+        {item.calm != null
+          ? t.hintCalm(money(item.monthly), money(item.calm))
+          : t.hint(money(item.monthly), Math.round(cutShare * 100))}
+      </small>
       {item.kind === "place" && (
         <p className="sv-links">
           {others.length > 0 && (

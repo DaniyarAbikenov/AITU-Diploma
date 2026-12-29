@@ -284,7 +284,7 @@ export function LiveNavigator({
       {tab === "more" && <MoreScreen name={me.name} mode="live" onMode={onMode} go={go} />}
       {tab === "explain" && <ExplainView go={go} />}
       <Dialog open={!!explained} onOpenChange={(open) => !open && setExplained(null)}>
-        <DialogContent className="navigator nav-dialog" aria-describedby={undefined}>
+        <DialogContent className="navigator nav-dialog nx-dialog" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{ru.explain.where}</DialogTitle>
           </DialogHeader>
