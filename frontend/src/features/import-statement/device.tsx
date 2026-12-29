@@ -14,7 +14,7 @@ export function DeviceSettings({
   canDevice: boolean;
 }) {
   return (
-    <fieldset className="nav-field">
+    <fieldset className="nav-choices">
       <legend>{t.modeTitle}</legend>
       <label>
         <input
@@ -23,9 +23,11 @@ export function DeviceSettings({
           checked={settings.where === "device" && canDevice}
           disabled={!canDevice}
           onChange={() => set({ where: "device" })}
-        />{" "}
-        {t.onDevice}
-        <span className="nav-small"> {canDevice ? t.onDeviceHint : t.unavailable}</span>
+        />
+        <span>
+          {t.onDevice}
+          <span className="nav-small">{canDevice ? t.onDeviceHint : t.unavailable}</span>
+        </span>
       </label>
       <label>
         <input
@@ -33,17 +35,19 @@ export function DeviceSettings({
           name="parse-where"
           checked={settings.where === "server" || !canDevice}
           onChange={() => set({ where: "server" })}
-        />{" "}
-        {t.onServer}
-        <span className="nav-small"> {t.onServerHint}</span>
+        />
+        <span>
+          {t.onServer}
+          <span className="nav-small">{t.onServerHint}</span>
+        </span>
       </label>
       <label>
         <input
           type="checkbox"
           checked={settings.hide}
           onChange={(e) => set({ hide: e.target.checked })}
-        />{" "}
-        {t.hideNames}
+        />
+        <span>{t.hideNames}</span>
       </label>
       {(settings.where === "server" || !canDevice) && (
         <label>
@@ -51,8 +55,8 @@ export function DeviceSettings({
             type="checkbox"
             checked={settings.keep}
             onChange={(e) => set({ keep: e.target.checked })}
-          />{" "}
-          {t.keepFile}
+          />
+          <span>{t.keepFile}</span>
         </label>
       )}
     </fieldset>

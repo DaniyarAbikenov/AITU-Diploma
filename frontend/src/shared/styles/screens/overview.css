@@ -512,3 +512,16 @@ body > .nv-xp-spark {
 .navigator .nv-outlook > .nav-secondary {
   width: 100%;
 }
+
+/* The place of a card whose figures are still being counted: it has the card's size, so what is under it stays put */
+.navigator .nv-card-hold {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.navigator .nv-home-side .nv-card-hold {
+  min-height: 150px;
+}
+.navigator .nv-home-cards .nv-card-hold {
+  min-height: 233px;
+}

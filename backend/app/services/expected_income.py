@@ -48,12 +48,14 @@ def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[P
     for p in db.scalars(select(PlannedPayment).where(PlannedPayment.user_id == user.id, PlannedPayment.direction == "income",
                                                      PlannedPayment.cancelled.is_(False))):
         on = _next_occurrence(p.due_on, as_of) if p.repeat == "yearly" else p.due_on
-        if on < as_of or on > until:  # a one-off that is overdue is not waited for
+        end = on + (p.due_to - p.due_on) if p.due_to else None
+        if p.repeat != "yearly" and end is not None and on <= as_of < end:
+            on = as_of + timedelta(days=1)  # the window has begun and is not over: it comes between tomorrow and its end
+        if on < as_of or on > until:  # a one-off whose window is over is not waited for
             continue
         o = out(db, p)
         left = fx.kzt(db, to_minor(o.left), p.currency) / 100
         if left > 0:
-            end = on + (p.due_to - p.due_on) if p.due_to else None
             sure = max(0, fx.kzt(db, p.min_minor or 0, p.currency) - fx.kzt(db, to_minor(o.paid), p.currency)) / 100
             res.append(planned_payout(p.name, left, on, end, sure))
     return res

@@ -21,6 +21,7 @@ import { shiftDay } from "@/shared/lib/date-input";
 import { Missing } from "@/shared/ui/common";
 import { Compare } from "@/features/compare";
 import { ConfirmIncomeHint } from "@/features/income";
+import { ShockScenarios } from "@/features/shocks";
 import type { LiveProps } from "@/shared/model/types";
 
 const t = ru.live.forecast;
@@ -44,6 +45,7 @@ export function LiveForecast({ snap, go, today, incomes, notify }: LiveProps) {
     <div className="nv-forecast-page">
       <Balance incomes={incomes} today={today} notify={notify} />
       {comparing && <Compare today={today} incomes={incomes} />}
+      <ShockScenarios />
       <Resilience />
     </div>
   );
@@ -76,7 +78,7 @@ function Balance({ incomes, today, notify }: Pick<LiveProps, "incomes" | "today"
           label={t.horizon}
         />
         {fc.isPending ? (
-          <Loading rows={2} h={44} />
+          <Loading rows={2} h={44} className="nv-forecast-hold" />
         ) : fc.isError ? (
           <p className="nav-error" role="alert">
             {fc.error.message}

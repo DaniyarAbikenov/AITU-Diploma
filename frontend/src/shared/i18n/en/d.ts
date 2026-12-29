@@ -115,6 +115,15 @@ export const enD: PartialDict = {
       left: "Left for the period",
       days: "Days",
       freeADay: "Free per day",
+      incomeRow: (date: string) => `Planned income, ${date}`,
+      tightest: (n: number, total: number) => `Tightest day: ${n} of ${total}`,
+      incomeNote: (until: string) =>
+        `The period to ${until} is calculated with the planned income, which has not arrived yet.`,
+      paymentsTill: (date: string) => `Payments until ${date}`,
+      leftOn: (date: string) => `Left by ${date}`,
+      restNotTighter: "The other days of the period are not tighter.",
+      chipIncome: (v: string) => `${v} planned income`,
+      incomeTitle: "Planned income in the limit",
     },
     needs: (until: string) => `Needs until ${until}`,
     needsMissing: {

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { q } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
 import { formatDayShort, formatPercent } from "@/shared/lib/format";
+import { Skel } from "@/shared/ui/Skel";
 import { money } from "@/shared/model/model";
 import type { LiveProps } from "@/shared/model/types";
 
@@ -12,15 +13,41 @@ const t = ru.live.home.outlook;
 const tone = (level?: string | null) =>
   level === "risk" ? "off" : level === "warn" ? "warn" : "ok";
 
-export function HomeOutlook({ go, chance }: { go: LiveProps["go"]; chance: number | null }) {
-  const radar = useQuery(q.radar).data;
-  const dti = useQuery(q.dti).data?.at(-1);
+export function HomeOutlook({
+  go,
+  chance,
+  chanceWaiting = false,
+}: {
+  go: LiveProps["go"];
+  chance: number | null;
+  /** The chance is still being counted: its place is held with the other rows. */
+  chanceWaiting?: boolean;
+}) {
+  const radarQ = useQuery(q.radar);
+  const dtiQ = useQuery(q.dti);
+  const radar = radarQ.data;
+  const dti = dtiQ.data?.at(-1);
+  // the rows come with their figures: until both answers are here their place is held, so the column does not grow
+  const waiting = radarQ.isPending || dtiQ.isPending || chanceWaiting;
   const gap = radar?.gap ?? null;
   const debt = dti?.dti ?? null;
   return (
     <section className="nv-block nv-outlook" aria-label={t.whatIf}>
-      <ul className="nv-rows">
-        {gap ? (
+      <ul className="nv-rows" aria-busy={waiting || undefined}>
+        {waiting && (
+          <>
+            <li className="nv-outlook-row">
+              <Skel h={29} w="80%" />
+            </li>
+            <li className="nv-outlook-row">
+              <Skel h={29} w="60%" />
+            </li>
+            <li className="nv-outlook-row">
+              <Skel h={29} w="70%" />
+            </li>
+          </>
+        )}
+        {waiting ? null : gap ? (
           <li className={`nv-outlook-row ${gap.level === "deep" ? "is-deep" : "is-gap"}`}>
             <strong>{t.gap(formatDayShort(gap.date), money(gap.about))}</strong>
             <button
@@ -34,8 +61,10 @@ export function HomeOutlook({ go, chance }: { go: LiveProps["go"]; chance: numbe
         ) : (
           radar?.ready && <li className="nv-outlook-row">{t.noGap}</li>
         )}
-        {chance !== null && <li className="nv-outlook-row">{t.chance(`${chance}%`)}</li>}
-        {debt !== null && (
+        {!waiting && chance !== null && (
+          <li className="nv-outlook-row">{t.chance(`${chance}%`)}</li>
+        )}
+        {!waiting && debt !== null && (
           <li className="nv-outlook-row">
             <button
               type="button"
