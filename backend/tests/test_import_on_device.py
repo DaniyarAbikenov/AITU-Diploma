@@ -21,10 +21,15 @@ MASKED = [
     ("Перевод KZ12345678901234567890", "Перевод KZ…7890"),
     ("Оплата 4400 4301 2345 6789", "Оплата …6789"),
     ("Перевод на +7 701 123 45 67", "Перевод на +7 *** ***-**-67"),
+    ("Перевод: Поступление перевода от Петров Пётр Петрович", "Перевод: Поступление перевода от П. П. П."),
+    ("Входящий перевод: Сидоров С.", "Входящий перевод: С. С."),
+    ("Плательщик: Орлов Олег Олегович. COMTYPE: C2C", "Плательщик: О. О. О.. COMTYPE: C2C"),
+    ("По договору от 16.10.2026. Вкладчик: Лисов Л.Л.", "По договору от 16.10.2026. Вкладчик: Л. Л.Л."),
 ]
 KEPT = ["Пополнение: ТОО Работодатель", "Перевод на другую карту", "Перевод: Перевод на карту на kaspi.kz",
         'Пополнение депозита от АО "Kaspi bank"', "Перевод на свой счёт *0007", "GOOGLE*TEST AB12CD (-30,00 USD)",
-        "YANDEX.GO", "Перевод ИП Иванов Иван"]
+        "YANDEX.GO", "Перевод ИП Иванов Иван", "Зачисление по п/п 380 от 16.11.2026 Перечисление юридическим лицом",
+        "Поступление от ТОО Ромашка", "Оплата от Kaspi Gold"]
 
 
 @pytest.mark.parametrize(("text", "masked"), MASKED)
@@ -98,6 +103,19 @@ def test_the_same_statement_with_and_without_names_is_not_loaded_twice(client, d
     # and a second, different operation of the same sum on the same day is still a new one
     three = client.post(f"{API}/imports/parsed", headers=u["h"], json=body(named + [op("Перевод: Петров Пётр", -500000)]))
     assert three.json()["parsed"] == 1
+
+
+def test_a_statement_stored_before_the_name_rule_grew_is_not_loaded_twice(client, door):
+    """Rows stored with the name in the middle of the text (the older masking left it) must still match the same
+    statement masked by the current rule: the stored text is masked again before the comparison."""
+    u = person(client)
+    old = [op("Перевод: Поступление перевода от Петров Пётр Петрович", -500000), op("Магнум", -250000, "2026-12-03")]
+    one = client.post(f"{API}/imports/parsed", headers=u["h"], json=body(old, accountId="new"))
+    assert one.json()["parsed"] == 2
+    now = [op(mask_merchant(r["merchant"]), r["amountMinor"], r["bookedOn"]) for r in old]
+    assert now[0]["merchant"].endswith("от П. П. П.")
+    two = client.post(f"{API}/imports/parsed", headers=u["h"], json=body(now))
+    assert two.json()["parsed"] == 0 and two.json()["duplicates"] == 2
 
 
 def test_the_file_path_can_hide_names_before_they_are_stored(client):
