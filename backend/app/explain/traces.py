@@ -187,9 +187,9 @@ def account_balance(s: Snapshot, ref_id: str | None) -> Trace:
     if not v.balanceKnown:
         return Trace(None, a.currency, ("balance",), subject=subject)
     since = v.balanceAsOf
-    manual = [t for t in s.db.scalars(select(Transaction).where(
-        Transaction.account_id == a.id, Transaction.source == "manual", Transaction.voided.is_(False)))
-        if acc_svc.tx_date(t).isoformat() > since]
+    manual = list(s.db.scalars(select(Transaction).where(
+        Transaction.account_id == a.id, Transaction.source == "manual", Transaction.voided.is_(False),
+        acc_svc.manual_after(s.db, a, date.fromisoformat(since)))))
     base = a.balance_minor
     inputs = [line("base", "Известный остаток", "plus", base, note=SOURCE_WORDS.get(v.balanceSource or "", None),
                    date=date.fromisoformat(since), to=ref("account", a.id))]

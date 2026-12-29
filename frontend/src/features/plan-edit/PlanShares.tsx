@@ -2,6 +2,7 @@ import { Chart, alpha } from "@/shared/ui/charts";
 import type { IncomeSource, Obligation } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { incomeShares, obligationShares, type Share } from "@/shared/lib/plan-shares";
+import { formatMonth } from "@/shared/lib/navigator-live";
 import { todayIn } from "@/shared/lib/safe-to-spend";
 import { money } from "@/shared/model/model";
 
@@ -32,15 +33,23 @@ function List({ rows, sign }: { rows: Share[]; sign: string }) {
 }
 
 /** Mandatory payments of the month by kind. A donut: a few parts of one whole, and the middle says the total. */
-export function ObligationShares({ obligations }: { obligations: Obligation[] }) {
-  const rows = obligationShares(obligations, todayIn().slice(0, 7), ru.obligationKind);
+export function ObligationShares({
+  obligations,
+  month = todayIn().slice(0, 7),
+}: {
+  obligations: Obligation[];
+  month?: string;
+}) {
+  const rows = obligationShares(obligations, month, ru.obligationKind);
+  const now = month === todayIn().slice(0, 7);
+  const unit = now ? "в месяц" : `за ${formatMonth(month)}`;
   if (rows.length < 2) return null;
   const total = rows.reduce((s, r) => s + r.amount, 0);
   return (
     <div className="nv-shares">
       <Chart
         height={200}
-        label={`Обязательные платежи в месяц: ${rows.map((r) => `${r.label} ${Math.round(r.part * 100)}%`).join(", ")}`}
+        label={`Обязательные платежи ${unit}: ${rows.map((r) => `${r.label} ${Math.round(r.part * 100)}%`).join(", ")}`}
         option={(p) => ({
           animation: false,
           series: [
@@ -62,7 +71,7 @@ export function ObligationShares({ obligations }: { obligations: Obligation[] })
             left: "center",
             top: "middle",
             style: {
-              text: `${money(Math.round(total))}\nв месяц`,
+              text: `${money(Math.round(total))}\n${unit}`,
               textAlign: "center",
               fill: p.foreground,
               fontSize: 15,
@@ -77,8 +86,14 @@ export function ObligationShares({ obligations }: { obligations: Obligation[] })
 }
 
 /** Income of the month by source. Bars: the sources are compared by size, and names can be long. */
-export function IncomeShares({ incomes }: { incomes: IncomeSource[] }) {
-  const rows = incomeShares(incomes, todayIn().slice(0, 7));
+export function IncomeShares({
+  incomes,
+  month = todayIn().slice(0, 7),
+}: {
+  incomes: IncomeSource[];
+  month?: string;
+}) {
+  const rows = incomeShares(incomes, month);
   if (rows.length < 2) return null;
   const height = 24 + rows.length * 34;
   return (
