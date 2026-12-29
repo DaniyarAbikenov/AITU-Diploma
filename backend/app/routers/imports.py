@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 
+from app.catalog import CATEGORIES
 from app.core import logs
 from app.core.config import as_of, demo_allowed
 from app.core.db import get_db
@@ -17,7 +18,6 @@ from app.core.ratelimit import hit
 from app.core.security import current_user
 from app.deps import gate
 from app.models import User
-from app.catalog import CATEGORIES
 from app.parsers import sandbox, synthetic
 from app.parsers.base import ParsedRow, ParsedStatement
 from app.parsers.redact import mask_statement
