@@ -16,6 +16,7 @@ export type HistoryView = "operations" | "uploads";
  */
 export function OperationsScreen({
   top,
+  prompt,
   figures,
   figuresNote,
   listTitle,
@@ -31,6 +32,8 @@ export function OperationsScreen({
   tools,
 }: {
   top?: ReactNode;
+  /** An optional question: under the figures and the lists, so its arrival does not push them down. */
+  prompt?: ReactNode;
   figures: Figure[];
   figuresNote?: ReactNode;
   listTitle: string;
@@ -86,7 +89,7 @@ export function OperationsScreen({
       </section>
       <Figures figures={figures} />
       {figuresNote}
-      <div className="nv-ops-columns">
+      <div className="nv-ops-columns" data-loading={state ? "" : undefined}>
         <section className="nv-block nv-ops-analysis">
           <div className="nv-block-head">
             <h2>{main.title}</h2>
@@ -119,6 +122,7 @@ export function OperationsScreen({
           )}
         </section>
       </div>
+      {prompt}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="navigator nav-dialog nav-history nv-sheet-full"
