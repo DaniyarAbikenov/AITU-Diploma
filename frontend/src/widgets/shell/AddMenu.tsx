@@ -37,3 +37,18 @@ export function AddMenu({ actions }: { actions: PlusActions }) {
     </Popover.Root>
   );
 }
+
+/** The button's place while the data it needs is loading: the same size, not shown, so the avatar next to it stays put. */
+export function AddMenuHold() {
+  return (
+    <span
+      className="nav-primary nav-add-button"
+      aria-hidden="true"
+      style={{ visibility: "hidden" }}
+    >
+      <Plus size={18} />
+      <span className="nav-action-text">{ru.nav.add}</span>
+      <ChevronDown size={16} />
+    </span>
+  );
+}

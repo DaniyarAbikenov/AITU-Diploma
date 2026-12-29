@@ -151,12 +151,19 @@ export function LiveNavigator({
       !meQ.data?.mustChangePassword,
   );
   const fresh: { value?: Freshness } = {};
-  const frame = (name: string, body: ReactNode, action?: ReactNode, plus?: PlusActions) => (
+  const frame = (
+    name: string,
+    body: ReactNode,
+    action?: ReactNode,
+    plus?: PlusActions,
+    addPending = false,
+  ) => (
     <FreshnessContext.Provider value={fresh.value ?? { stale: true, through: null }}>
       <NavigatorFrame
         note={fresh.value && !fresh.value.stale ? ru.mode.liveNote : undefined}
         action={action}
         plus={plus}
+        addPending={addPending}
         signedOut={!signedIn}
         badge={
           fresh.value && (
@@ -217,7 +224,7 @@ export function LiveNavigator({
       </Panel>,
     );
   if (results.some((r) => r.isPending) || !features.ready || closed)
-    return frame("", <PageSkeleton />);
+    return frame("", <PageSkeleton />, undefined, undefined, session?.user.role !== "observer");
   const failed = results.find((r) => r.isError);
   if (failed || !meQ.data)
     return frame(
