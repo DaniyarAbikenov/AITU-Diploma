@@ -86,6 +86,7 @@ export const privacyPolicyEn: LegalDoc = {
         "Rows enter the shared calculation only when they have been collected from at least 20 different people.",
         "Consent can be withdrawn with one button in the profile: the sharing is turned off, the rows already shared are deleted at once, shared corrections are recalculated without them. Everything shared can be seen and downloaded there too. Deleting the account or the data deletes these rows as well.",
         "Category hints (the «Help others with categories» section): off by default. If you turn it on, only the seller's name and the category you chose go to the shared registry, without amounts, dates and any link to you.",
+        "The hint «Possibly: …» is built from a list of places from OpenStreetMap kept in our database: data © OpenStreetMap contributors, ODbL licence (openstreetmap.org/copyright). Nothing about you is sent to that list: it is shared and holds no people, amounts or dates.",
       ],
     },
     {
