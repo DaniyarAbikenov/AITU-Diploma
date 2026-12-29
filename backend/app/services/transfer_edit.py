@@ -3,7 +3,7 @@ import hashlib
 import uuid
 from datetime import date, timedelta
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,19 +22,6 @@ from app.services.operations import tx_out
 
 def _account(db: Session, u: User, account_id: str) -> Account:
     return owned(db, u, Account, account_id, "Счёт не найден")
-
-
-def _same_day_minor(db: Session, a: Account, known_on: str | None) -> int:
-    """Manual operations entered after the balance was recorded but dated on that very day: the shown balance counts
-    only later days, so without this the same money could be transferred again and again."""
-    cp = acc_svc.latest_checkpoint(db, a)
-    if cp is None or known_on is None:
-        return 0
-    return int(db.scalar(select(func.coalesce(func.sum(acc_svc.eff_amount), 0)).where(
-        Transaction.account_id == a.id, Transaction.source == "manual", Transaction.voided.is_(False),
-        acc_svc.eff_date == date.fromisoformat(known_on),
-        Transaction.id.in_(select(TransactionEdit.transaction_id).where(
-            TransactionEdit.user_id == a.user_id, TransactionEdit.action == "create", TransactionEdit.created_at > cp.created_at)))) or 0)
 
 
 def create_transfer(db: Session, u: User, body: TransferIn) -> list[TransactionOut]:
@@ -75,7 +62,7 @@ def create_transfer(db: Session, u: User, body: TransferIn) -> list[TransactionO
     db.execute(select(Account.id).where(Account.id.in_([src.id, dst.id])).order_by(Account.id).with_for_update())
     info = acc_svc.account_out(db, src)
     if (info.balanceKnown and info.availableBalance is not None
-            and to_minor(info.availableBalance) + _same_day_minor(db, src, info.balanceAsOf) < out_minor):
+            and to_minor(info.availableBalance) < out_minor):
         raise ApiError(422, "На счёте-источнике недостаточно доступных средств")
     goal = None
     if body.goalId is not None:
