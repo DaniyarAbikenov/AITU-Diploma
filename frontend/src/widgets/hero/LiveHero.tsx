@@ -62,6 +62,9 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
               aria-busy="true"
               role="status"
               aria-label={ru.common.loading}
+              // the answer is tall (the figures, the facts, what is ahead): a short stand-in would push the blocks
+              // under it down by a screen when it arrives
+              style={{ minHeight: 520, alignContent: "start" }}
             >
               <Skel h={48} w="60%" />
               <Skel h={20} w="40%" />

@@ -139,7 +139,14 @@ export function LiveHome(props: LiveProps) {
     {
       key: "reserve",
       label: t.reserveTitle,
-      card: money_.data && (
+      // the card's place is held while the plan is counted: the column next to the answer must not grow later
+      card: !money_.data ? (
+        <div className="nv-card-hold" aria-busy="true">
+          <Skel h={22} w="50%" />
+          <Skel h={16} w="85%" />
+          <Skel h={56} r={12} />
+        </div>
+      ) : (
         <ReserveCard
           reserve={money_.data.accounts.reserve}
           days={
@@ -208,6 +215,7 @@ export function LiveHome(props: LiveProps) {
         snap.usable.length > 0 ? (
           <HomeOutlook
             go={go}
+            chanceWaiting={recent.isPending || (hasOps && resilience.isPending)}
             chance={
               resilience.data?.pShortfall == null
                 ? null
@@ -285,6 +293,12 @@ export function LiveHome(props: LiveProps) {
       indicators={indicators}
       glance={
         <>
+          {!money_.data && (
+            <section className="nv-block nv-week nv-card-hold" aria-busy="true">
+              <Skel h={22} w="55%" />
+              <Skel h={150} r={12} />
+            </section>
+          )}
           {money_.data?.week && (
             <HomeWeek
               week={money_.data.week}
