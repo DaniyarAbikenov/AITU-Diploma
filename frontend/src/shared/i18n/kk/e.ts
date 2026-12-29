@@ -85,6 +85,7 @@ export const kkE: PartialDict = {
     more: "Тағы қайда үнемдеуге болады",
     monthLimit: "Айлық лимит, ₸",
     hint: (avg: string, share: number) => `Орташа ${avg}, минус ${share}%.`,
+    hintCalm: (avg: string, calm: string) => `Әдетте ${avg}, тыныш айда ${calm}.`,
     save: "Сақтау",
     removeLimit: "Лимитті алып тастау",
     sameAs: "Бұл … сол орын",

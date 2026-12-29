@@ -386,11 +386,25 @@ def savings_potential(s: Snapshot, _: str | None) -> Trace:
     data = savings_start.overview(s)
     if data["potential"] is None:
         return Trace(None, "money", ("operations",))
-    inputs = [line(str(i), x["name"], "plus", round(x["part"] * 100), note=f"в месяц {num(round(x['monthly'] * 100))}")
+    def note(x: dict) -> str:
+        out = f"в месяц {num(round(x['monthly'] * 100))}"
+        if x["basis"] == "calm":
+            out += f", в спокойный месяц {num(round(x['calm'] * 100))}"
+            if x["visits"]:
+                out += f", это примерно на {x['visits']} посещ. меньше"
+        elif x["basis"] == "share":
+            out += f", {round(data['cutShare'] * 100)}% (мало истории)"
+        return out
+
+    inputs = [line(str(i), x["name"], "plus", round(x["part"] * 100), note=note(x))
               for i, x in enumerate(data["potentialLines"])]
-    return Trace(money(round(data["potential"] * 100)), inputs=inputs,
-                 notes=[f"По тратам за {data['months']} мес. Из мест берётся {round(data['cutShare'] * 100)}%, "
-                        "подписки целиком. Сумма округлена до тысячи."])
+    calm = any(x["basis"] == "calm" for x in data["potentialLines"])
+    text = (f"По тратам за {data['months']} мес. Из мест берётся разница между обычным месяцем и вашим спокойным: "
+            "уровень, ниже которого траты в этом месте опускались в четверти месяцев. Подписки целиком. "
+            if calm else
+            f"По тратам за {data['months']} мес. Истории мало для спокойного месяца, из мест берётся "
+            f"{round(data['cutShare'] * 100)}%, подписки целиком. ")
+    return Trace(money(round(data["potential"] * 100)), inputs=inputs, notes=[text + "Сумма округлена до тысячи."])
 
 
 def forecast_macro(s: Snapshot, _: str | None) -> Trace:

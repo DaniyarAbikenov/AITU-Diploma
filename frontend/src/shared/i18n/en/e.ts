@@ -85,6 +85,7 @@ export const enE: PartialDict = {
     more: "Where else you can save",
     monthLimit: "Monthly limit, ₸",
     hint: (avg: string, share: number) => `Average ${avg}, minus ${share}%.`,
+    hintCalm: (avg: string, calm: string) => `Usually ${avg}, in a calm month ${calm}.`,
     save: "Save",
     removeLimit: "Remove the limit",
     sameAs: "This is the same place as…",

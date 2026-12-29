@@ -194,3 +194,16 @@
   font-size: 0.8125rem;
   word-break: break-word;
 }
+
+/* In a window the blocks of the explanation are sections of one sheet, not cards: no card padding and no card margins
+   (they stacked into a hundred-pixel gap between «Как считается» and «Из чего сложилось»). */
+[data-dialog].navigator.nav-dialog.nx-dialog > .nav-panel {
+  margin: 0;
+  padding: 0;
+}
+[data-dialog].navigator.nav-dialog.nx-dialog > .nav-panel:first-of-type {
+  margin-top: 12px;
+}
+[data-dialog].navigator.nav-dialog.nx-dialog > .nav-panel + .nav-panel {
+  margin-top: 8px;
+}
