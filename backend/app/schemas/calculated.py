@@ -483,6 +483,9 @@ class SavingsStartPotentialLineOut(BaseModel):
     name: str
     monthly: float
     part: float
+    basis: str | None = Field(default=None, description="calm (to the person's own calm month), share (a fixed share, too little history) or subscription.")
+    calm: float | None = Field(default=None, description="The calm month of the place, per month; only for basis calm.")
+    visits: float | None = Field(default=None, description="About how many fewer visits `part` is at the usual check; only for basis calm.")
 
 
 class SavingsPlaceByMonthOut(BaseModel):
@@ -503,6 +506,7 @@ class SavingsPlaceOut(BaseModel):
     monthly: float
     visits: float
     average: float
+    calm: float | None = Field(default=None, description="The calm month of the place (lower quartile of the last full months); None with too little history.")
     share: float
     keys: list[str]
     byMonth: list[SavingsPlaceByMonthOut]

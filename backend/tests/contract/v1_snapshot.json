@@ -2105,6 +2105,7 @@
   "SavingsPlaceOut": {
    "average": "number",
    "byMonth": "[SavingsPlaceByMonthOut]",
+   "calm": "null | number?",
    "key": "string",
    "keys": "[string]",
    "monthly": "number",
@@ -2154,9 +2155,12 @@
    "weekly": "boolean"
   },
   "SavingsStartPotentialLineOut": {
+   "basis": "null | string?",
+   "calm": "null | number?",
    "monthly": "number",
    "name": "string",
-   "part": "number"
+   "part": "number",
+   "visits": "null | number?"
   },
   "SavingsStepOut": {
    "amount": "null | number",

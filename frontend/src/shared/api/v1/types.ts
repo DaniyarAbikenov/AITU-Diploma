@@ -10503,6 +10503,11 @@ export interface components {
             average: number;
             /** Bymonth */
             byMonth: components["schemas"]["SavingsPlaceByMonthOut"][];
+            /**
+             * Calm
+             * @description The calm month of the place (lower quartile of the last full months); None with too little history.
+             */
+            calm?: number | null;
             /** Key */
             key: string;
             /** Keys */
@@ -10593,12 +10598,27 @@ export interface components {
         };
         /** SavingsStartPotentialLineOut */
         SavingsStartPotentialLineOut: {
+            /**
+             * Basis
+             * @description calm (to the person's own calm month), share (a fixed share, too little history) or subscription.
+             */
+            basis?: string | null;
+            /**
+             * Calm
+             * @description The calm month of the place, per month; only for basis calm.
+             */
+            calm?: number | null;
             /** Monthly */
             monthly: number;
             /** Name */
             name: string;
             /** Part */
             part: number;
+            /**
+             * Visits
+             * @description About how many fewer visits `part` is at the usual check; only for basis calm.
+             */
+            visits?: number | null;
         };
         /** SavingsStepOut */
         SavingsStepOut: {

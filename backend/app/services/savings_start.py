@@ -1,7 +1,11 @@
 """«С чего начать экономить»: where the money goes by place, the repeating charges, and one step at a time.
 
 The figure is counted only from what was really spent in the last full months, without moves between own accounts and
-without needs: `places top PLACES × cut_share + subscriptions the person has not decided to keep`. Places are
+without needs: `for the top PLACES places (a subscription is not a place) the gap between the usual month and the
+person's own calm month + subscriptions the person has not decided to keep`. The calm month is the lower quartile of
+the place's monthly spending (a month without it counts as 0): a sum the person has already lived within, so it is not
+a percentage chosen for everyone. With fewer than `calm_min_months` full months it falls back to `cut_share`, and the
+line says so. Places are
 operations grouped by `merchant_hints.key` (the same names, however a bank writes them); what has no name (a bank, a
 marketplace, a person) stays in its category only. Nothing here moves money and nothing is promised: it says «около».
 """
@@ -29,6 +33,8 @@ from app.services import analytics, categories, fx, merchant_hints, path, subscr
 VARIABLES = {
     "savings_start.months": (3, "«С чего начать экономить»: сколько полных месяцев смотреть", "мес."),
     "savings_start.cut_share": (0.2, "Насколько сократить топ мест в расчёте (доля)", None),
+    "savings_start.calm_min_months": (3, "Сколько полных месяцев нужно, чтобы взять «спокойный месяц» вместо доли", "мес."),
+    "savings_start.calm_quantile": (0.25, "«Спокойный месяц»: какая доля месяцев по месту была ниже (квартиль)", None),
     "savings_start.min_months": (2, "Меньше месяцев данных: сумму не показываем", "мес."),
     "savings_start.max_xp_steps_per_day": (2, "Шагов с XP в день, не больше", None),
     "savings_start.check_after_days": (35, "Через сколько дней проверять отменённую подписку", "дн."),
@@ -77,13 +83,25 @@ def _ops(s: Snapshot, start: date, end: date) -> list[tuple]:
     return out
 
 
-def _window(s: Snapshot) -> tuple[date, date, int]:
-    """The last full months and how many of them have any operation."""
+def _window(s: Snapshot) -> tuple[date, date, list[str]]:
+    """The last full months and the ones of them that have any operation (as «YYYY-MM»)."""
     first = s.as_of.replace(day=1)
     start = add_months(first, -int(var(s.db, "months")))
     end = first - timedelta(days=1)
     seen = {(d.year, d.month) for d in (s.day(t) for t in s.transactions) if start <= d <= end}
-    return start, end, len(seen)
+    return start, end, [f"{y}-{m:02d}" for y, m in sorted(seen)]
+
+
+def calm_level(by_month: dict[str, int], months: list[str], quantile: float) -> int:
+    """The calm month of a place: the lower quartile of its spending over `months` (a month without it is 0). The
+    minimum would be a holiday or a month with data missing; the quartile is a level the person reached often."""
+    vals = sorted(by_month.get(m, 0) for m in months)
+    if not vals:
+        return 0
+    pos = (len(vals) - 1) * quantile
+    lo = int(pos)
+    hi = min(lo + 1, len(vals) - 1)
+    return int(vals[lo] + (vals[hi] - vals[lo]) * (pos - lo))
 
 
 def _aliases(db: Session, user_id: int) -> dict[str, MerchantAlias]:
@@ -103,9 +121,11 @@ def _collect(ops: list[tuple], aliases) -> dict[str, dict]:
         if k is None or k == HIDDEN:
             continue
         p = found.setdefault(k, {"total": 0, "visits": 0, "names": Counter(), "keys": set(), "label": None,
-                                 "months": defaultdict(int), "cats": Counter()})
+                                 "months": defaultdict(int), "cats": Counter(), "checks": []})
         p["total"] += v
         p["visits"] += 1 if v > 0 else 0
+        if v > 0:
+            p["checks"].append(v)
         p["names"][t.merchant.strip()] += 1
         p["keys"].add(merchant_hints.key(t.merchant))
         p["months"][f"{d.year}-{d.month:02d}"] += v
@@ -164,7 +184,8 @@ def _round_thousand(minor: float) -> int:
 
 def overview(s: Snapshot) -> dict:
     db, user = s.db, s.user
-    start, end, months = _window(s)
+    start, end, seen = _window(s)
+    months = len(seen)
     aliases = _aliases(db, user.id)
     ops = _ops(s, start, end)
     spent = sum(v for _, _, v in ops)
@@ -186,8 +207,13 @@ def overview(s: Snapshot) -> dict:
         return None if t is None else {"id": t.id, "limit": _money(t.limit_minor), "spent": _money(spent_now)}
 
     ranked = sorted(((k, p) for k, p in found.items() if p["total"] > 0), key=lambda x: -x[1]["total"])
+    calm_on = months >= int(var(db, "calm_min_months"))
+    quantile = float(var(db, "calm_quantile"))
     places = [{"key": k, "name": p["label"] or p["names"].most_common(1)[0][0],
                "monthly": _money(p["total"] // per), "visits": p["visits"],
+               "calm": _money(calm_level(p["months"], seen, quantile)) if calm_on else None,
+               "check": _money(int(median(p["checks"]))) if p["checks"] else None,
+               "subscription": p["cats"].most_common(1)[0][0] == "subscriptions",
                "average": _money(p["total"] // max(p["visits"], 1)), "share": p["total"] / spent if spent else 0,
                "keys": sorted(p["keys"]),
                "byMonth": [{"month": m, "amount": _money(v)} for m, v in sorted(p["months"].items())],
@@ -215,15 +241,27 @@ def overview(s: Snapshot) -> dict:
     lines: list[dict] = []
     if months >= int(var(db, "min_months")):
         total = 0.0
-        for p in places[:PLACES]:
-            part = p["monthly"] * 100 * share
+        # a subscription is decided on its own below, a place is something one can spend less at
+        for p in [p for p in places if not p["subscription"]][:PLACES]:
+            if p["calm"] is not None:
+                part = max(0.0, p["monthly"] - p["calm"]) * 100
+                if part <= 0:
+                    continue  # already at the calm level: nothing to ask for
+                visits = round(part / (p["check"] * 100)) if p["check"] else None
+                line = {"basis": "calm", "calm": p["calm"], "visits": visits or None}
+            else:
+                part = p["monthly"] * 100 * share
+                line = {"basis": "share", "calm": None, "visits": None}
             total += part
-            lines.append({"name": p["name"], "monthly": p["monthly"], "part": _money(round(part))})
+            lines.append({"name": p["name"], "monthly": p["monthly"], "part": _money(round(part)), **line})
         for w in wins:
             if w["decision"] is None or w["stillCharged"]:
                 total += w["monthly"] * 100
-                lines.append({"name": w["name"], "monthly": w["monthly"], "part": w["monthly"]})
+                lines.append({"name": w["name"], "monthly": w["monthly"], "part": w["monthly"], "basis": "subscription",
+                              "calm": None, "visits": None})
         potential = _money(_round_thousand(total))
+    for p in places:  # only the lines above needed these
+        del p["check"], p["subscription"]
 
     coffee = [p for p in places if any(w in k for k in p["keys"] for w in COFFEE)]
     groups = []
@@ -255,7 +293,7 @@ def _queue(data: dict) -> list[dict]:
     """Every step this person has, in order; `met` = the data shows it is done."""
     def place(p: dict) -> dict:
         return {"id": f"place:{p['key']}"[:37], "kind": "place", "ref": p["key"], "name": p["name"],
-                "visits": p["visits"], "amount": p["monthly"], "suggested": round(p["monthly"] * (1 - data["cutShare"]), -2),
+                "visits": p["visits"], "amount": p["monthly"], "suggested": round(p["calm"] if p["calm"] is not None else p["monthly"] * (1 - data["cutShare"]), -2),
                 "met": p["target"] is not None}
 
     top = data["places"][:PLACES]

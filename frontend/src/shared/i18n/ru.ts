@@ -1029,6 +1029,7 @@ export const ruDict = {
     more: "Где ещё можно сэкономить",
     monthLimit: "Лимит на месяц, ₸",
     hint: (avg: string, share: number) => `Среднее ${avg}, минус ${share}%.`,
+    hintCalm: (avg: string, calm: string) => `Обычно ${avg}, в спокойный месяц ${calm}.`,
     save: "Сохранить",
     removeLimit: "Убрать лимит",
     sameAs: "Это одно место с…",
