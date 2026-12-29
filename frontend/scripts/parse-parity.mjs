@@ -25,7 +25,11 @@ let bad = 0;
 for (const [name, { bank, result }] of Object.entries(want)) {
   py.FS.writeFile("/tmp/s.pdf", readFileSync(`${dir}/${name}.pdf`));
   py.globals.set("bank", bank);
-  const got = JSON.parse(py.runPython("from app.parsers.device import read_json\nread_json(open('/tmp/s.pdf','rb').read(), bank)"));
+  const got = JSON.parse(
+    py.runPython(
+      "from app.parsers.device import read_json\nread_json(open('/tmp/s.pdf','rb').read(), bank)",
+    ),
+  );
   const same = isDeepStrictEqual(got, result);
   if (!same) bad++;
   console.log(`${same ? "same" : "DIFFERENT"}  ${name}`);
