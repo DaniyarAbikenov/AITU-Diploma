@@ -1929,3 +1929,18 @@ body,
   min-height: 640px;
   align-content: start;
 }
+
+/* «Обзор»: the answer's column is long (the timeline grows with the payments), the one next to it is short. The short
+   one follows the scroll instead of leaving an empty gap beside the list; if it is taller than the screen it scrolls
+   by itself, so none of it is out of reach. Nothing is added: with a short list it simply stays in its row. */
+@media (min-width: 1000px) {
+  .navigator .nv-home-side {
+    align-self: start;
+    position: sticky;
+    top: 92px;
+    max-height: calc(100vh - 108px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+}
