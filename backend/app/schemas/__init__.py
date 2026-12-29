@@ -161,6 +161,7 @@ from app.schemas.obligations import (  # noqa: F401
     CalendarMonth,
     DtiPaymentOut,
     DtiPointOut,
+    LoanCloseIn,
     LoanNext,
     LoanOut,
     LoanPaymentOut,

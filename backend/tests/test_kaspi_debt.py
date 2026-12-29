@@ -140,3 +140,17 @@ def test_the_person_confirms_a_loan_closed_and_the_app_does_not_close_it_itself(
     assert done == {"updated": 0, "created": 0, "closed": 1}
     got = next(x for x in ok(client.get(f"{API}/loans", headers=h))["items"] if x["id"] == ob["id"])
     assert got["endsAt"] == "2026-10" and got["debtLeft"] == 0
+
+
+def test_the_person_closes_an_instalment_by_hand_and_takes_it_back(client, new_user):
+    h = new_user
+    ob = ok(client.post(f"{API}/obligations", headers=h, json={
+        "name": "Телефон", "kind": "installment", "amount": 9_000, "dayOfMonth": 12, "debtLeft": 18_000,
+        "debtLeftOn": "2026-09-01"}), 201)
+    ok(client.post(f"{API}/loans/{ob['id']}/close", headers=h, json={"on": "2999-01-01"}), 422)  # not yet
+    got = next(x for x in ok(client.post(f"{API}/loans/{ob['id']}/close", headers=h, json={})) ["items"]
+               if x["id"] == ob["id"])
+    assert got["debtLeft"] == 0 and got["endsAt"] is not None and got["next"] is None
+    back = next(x for x in ok(client.post(f"{API}/loans/{ob['id']}/reopen", headers=h)) ["items"]
+                if x["id"] == ob["id"])
+    assert back["endsAt"] is None and back["debtLeft"] is None

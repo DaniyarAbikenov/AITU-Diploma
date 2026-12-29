@@ -2621,6 +2621,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/loans/{ob_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan Close
+         * @description The person closes a loan or an instalment by hand (the debt is 0 from the day, no payments after its month).
+         */
+        post: operations["loan_close_api_v1_loans__ob_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans/{ob_id}/prepay": {
         parameters: {
             query?: never;
@@ -2635,6 +2655,26 @@ export interface paths {
          * @description «What if I repay early»: the schedule without and with it (services/loans.prepay). Nothing is saved.
          */
         post: operations["loan_prepay_api_v1_loans__ob_id__prepay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{ob_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan Reopen
+         * @description Takes a manual closing back: the loan pays again, its debt left is unknown until typed.
+         */
+        post: operations["loan_reopen_api_v1_loans__ob_id__reopen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7880,6 +7920,11 @@ export interface components {
             kind: ("current" | "savings" | "deposit" | "cash") | null;
             /** Name */
             name: string;
+        };
+        /** LoanCloseIn */
+        LoanCloseIn: {
+            /** On */
+            on?: string | null;
         };
         /** LoanNext */
         LoanNext: {
@@ -17695,6 +17740,44 @@ export interface operations {
             };
         };
     };
+    loan_close_api_v1_loans__ob_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                ob_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     loan_prepay_api_v1_loans__ob_id__prepay_post: {
         parameters: {
             query?: never;
@@ -17720,6 +17803,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoanPrepayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loan_reopen_api_v1_loans__ob_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                ob_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoansOut"];
                 };
             };
             /** @description Validation Error */

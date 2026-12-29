@@ -96,6 +96,15 @@ def missing(obs: list[Obligation], parsed: ParsedStatement, seen: set[str], matc
             and (o.ends_at is None or o.ends_at >= month)]
 
 
+def close(o: Obligation, day: date) -> None:
+    """A loan the person says is closed on `day`: no debt left, no payments after that month. The one place that shuts
+    a loan (the certificate and the loan window); the caller syncs the links and commits."""
+    o.debt_left_minor, o.debt_left_on, o.certificate_on, o.overdue_minor = 0, day, day, None
+    month = month_key(day)
+    if o.ends_at is None or o.ends_at > month:
+        o.ends_at = max(month, o.starts_at or month)
+
+
 def apply(db: Session, user: User, issued_on: str, items: list, closed_loans: list[str] | None = None) -> tuple[int, int, int]:
     """Save what the person confirmed. All or nothing; the caller commits. Returns (updated, created, closed).
     `closed_loans`: loans the person said are closed (the contract is no longer in the certificate): they end this
@@ -139,10 +148,7 @@ def apply(db: Session, user: User, issued_on: str, items: list, closed_loans: li
             raise ApiError(404, "Кредит не найден")
         if o.id in used:
             raise ApiError(422, "Кредит нельзя обновить по договору и закрыть одновременно")
-        o.debt_left_minor, o.debt_left_on, o.certificate_on, o.overdue_minor = 0, day, day, None
-        month = month_key(day)
-        if o.ends_at is None or o.ends_at > month:
-            o.ends_at = max(month, o.starts_at or month)
+        close(o, day)
         shut += 1
     if not items and not shut:
         raise ApiError(422, "Нечего сохранять")

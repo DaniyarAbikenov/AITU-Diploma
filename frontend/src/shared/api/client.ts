@@ -771,6 +771,22 @@ export const api = {
       extraThisMonth: 0,
       unassigned: [],
     })),
+  closeLoan: (id: string, on?: string) =>
+    call<T.Loans>(
+      `/loans/${id}/close`,
+      () => {
+        throw new Error("Доступно в режиме «Мои данные»");
+      },
+      body("POST", { on }),
+    ),
+  reopenLoan: (id: string) =>
+    call<T.Loans>(
+      `/loans/${id}/reopen`,
+      () => {
+        throw new Error("Доступно в режиме «Мои данные»");
+      },
+      { method: "POST" },
+    ),
   prepayLoan: (
     id: string,
     b: { amount: number; afterPayments: number; mode: "term" | "payment"; on?: string },

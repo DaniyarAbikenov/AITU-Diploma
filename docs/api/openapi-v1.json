@@ -8730,6 +8730,24 @@
     "title": "LiquidAccountOut",
     "type": "object"
    },
+   "LoanCloseIn": {
+    "properties": {
+     "on": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On"
+     }
+    },
+    "title": "LoanCloseIn",
+    "type": "object"
+   },
    "LoanNext": {
     "properties": {
      "amount": {
@@ -33172,6 +33190,93 @@
     ]
    }
   },
+  "/api/v1/loans/{ob_id}/close": {
+   "post": {
+    "description": "The person closes a loan or an instalment by hand (the debt is 0 from the day, no payments after its month).",
+    "operationId": "loan_close_api_v1_loans__ob_id__close_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ob_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Ob Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoanCloseIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoansOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Loan Close",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
   "/api/v1/loans/{ob_id}/prepay": {
    "post": {
     "description": "«What if I repay early»: the schedule without and with it (services/loans.prepay). Nothing is saved.",
@@ -33254,6 +33359,83 @@
      }
     },
     "summary": "Loan Prepay",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/loans/{ob_id}/reopen": {
+   "post": {
+    "description": "Takes a manual closing back: the loan pays again, its debt left is unknown until typed.",
+    "operationId": "loan_reopen_api_v1_loans__ob_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ob_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Ob Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoansOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Loan Reopen",
     "tags": [
      "planning"
     ]

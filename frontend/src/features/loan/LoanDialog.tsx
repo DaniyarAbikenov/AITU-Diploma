@@ -21,6 +21,7 @@ import { formatDay, formatMonth as monthName } from "@/shared/lib/navigator-live
 import { addDays, todayIn } from "@/shared/lib/safe-to-spend";
 import { money } from "@/shared/model/model";
 import { DayButton } from "@/entities/day";
+import { confirmed, useWrite } from "@/shared/ui/hooks";
 import { writeUrl } from "@/shared/routing/url-state";
 import { FormError, ObligationDialog } from "@/features/forms";
 
@@ -264,6 +265,54 @@ function Result({ r, endsAt }: { r: LoanPrepay; endsAt?: string | null }) {
   );
 }
 
+/** Closes the loan by hand (the debt is 0 from the day) or takes that back. */
+function Shut({ loan, notify }: { loan: Loan; notify: (m: string) => void }) {
+  const done = loan.debtLeft === 0 && loan.endsAt != null;
+  const close = useWrite(
+    (on: string) => api.closeLoan(loan.id, on),
+    () => notify(ru.crud.saved),
+  );
+  const reopen = useWrite(
+    () => api.reopenLoan(loan.id),
+    () => notify(ru.crud.saved),
+  );
+  if (done)
+    return (
+      <>
+        <p className="nav-small">{t.loanShutDone(formatMonth(loan.endsAt!))}</p>
+        <button
+          type="button"
+          className="nav-secondary"
+          disabled={reopen.isPending}
+          onClick={async () => (await confirmed(t.loanShutBackConfirm)) && reopen.mutate(undefined)}
+        >
+          {t.loanShutBack}
+        </button>
+        <FormError error={reopen.error} />
+      </>
+    );
+  return (
+    <form
+      className="nav-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const on = String(new FormData(e.currentTarget).get("on") || "") || undefined;
+        if (on && (await confirmed(t.loanShutConfirm))) close.mutate(on);
+      }}
+    >
+      <p className="nav-small">{t.loanShutHint}</p>
+      <label className="nav-field">
+        {t.loanShutOn}
+        <DateInput name="on" max={todayIn()} defaultValue={todayIn()} required />
+      </label>
+      <button type="submit" className="nav-secondary" disabled={close.isPending}>
+        {t.loanShutGo}
+      </button>
+      <FormError error={close.error} />
+    </form>
+  );
+}
+
 function WhatIf({ loan }: { loan: Loan }) {
   const [result, setResult] = useState<LoanPrepay | null>(null);
   const run = useMutation({
@@ -383,6 +432,9 @@ export function LoanDialog({
               </Section>
               <Section title={t.loanWhatIf}>
                 <WhatIf loan={loan} />
+              </Section>
+              <Section title={t.loanShutTitle}>
+                <Shut loan={loan} notify={notify} />
               </Section>
               <DialogActions>
                 <button

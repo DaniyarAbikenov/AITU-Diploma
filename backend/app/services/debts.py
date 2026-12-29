@@ -1,4 +1,6 @@
 """Loans and the debt load: balances, early repayment, the debt certificate, debt-to-income by month."""
+from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,7 @@ from app.schemas import (
     CertificateIn,
     DtiPaymentOut,
     DtiPointOut,
+    LoanCloseIn,
     LoanNext,
     LoanOut,
     LoanPaymentOut,
@@ -114,6 +117,34 @@ def apply_certificate(db: Session, u: User, body: CertificateIn) -> CertificateD
     updated, created, closed = debt_certificate.apply(db, u, body.issuedOn, body.items, body.closedLoans)
     db.commit()
     return CertificateDoneOut(updated=updated, created=created, closed=closed)
+
+
+def _loan(db: Session, u: User, ob_id: int) -> Obligation:
+    o = own(db, Obligation, ob_id, u, "Обязательство")
+    if o.kind not in loans_svc.LOAN_KINDS:
+        raise ApiError(404, "Кредит не найден")
+    return o
+
+
+def close_loan(db: Session, u: User, ob_id: int, body: LoanCloseIn) -> LoansOut:
+    """The person closes a loan or an instalment by hand: the debt is 0 from the day, the payments stop after its month."""
+    o = _loan(db, u, ob_id)
+    day = date.fromisoformat(body.on) if body.on else as_of(u)
+    if day > as_of(u):
+        raise ApiError(422, "Дата закрытия ещё не наступила")
+    debt_certificate.close(o, day)
+    matching.sync(db, u)
+    db.commit()
+    return list_loans(db, u)
+
+
+def reopen_loan(db: Session, u: User, ob_id: int) -> LoansOut:
+    """Takes the closing back: the loan pays again and its debt is unknown until the person types it."""
+    o = _loan(db, u, ob_id)
+    o.ends_at, o.debt_left_minor, o.debt_left_on = None, None, None
+    matching.sync(db, u)
+    db.commit()
+    return list_loans(db, u)
 
 
 def loan_prepay(db: Session, u: User, ob_id: int, body: LoanPrepayIn) -> LoanPrepayOut:

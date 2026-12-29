@@ -194,6 +194,15 @@ export const kkC: PartialDict = {
     },
     loanNotFound: "Бұл несие табылмады: мүмкін, оны жойған шығарсыз.",
     loanClose: "Жабу",
+    loanShutTitle: "Қолмен жабу",
+    loanShutHint:
+      "Бөліп төлеуді өтеп қойсаңыз, бірақ үзіндіде көрінбесе. Қалдық нөл болады, төлемдері жоспар мен болжамнан кетеді.",
+    loanShutOn: "Жабылған күні",
+    loanShutGo: "Бөліп төлеуді жабу",
+    loanShutConfirm: "Бөліп төлеуді жабу керек пе? Қалдық нөл болады, төлемдері жоспардан кетеді.",
+    loanShutDone: (day: string) => `${day} жабылды`,
+    loanShutBack: "Қайтару",
+    loanShutBackConfirm: "Бөліп төлеуді қайтару керек пе? Қалдықты қайта көрсету керек.",
     loansTotal: (sum: string, known: number, total: number) =>
       `Барлығы ${sum} қалды (${total} ішінен ${known} бойынша белгілі)`,
     loansExtraNote:

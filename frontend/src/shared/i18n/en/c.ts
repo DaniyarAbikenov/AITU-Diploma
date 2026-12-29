@@ -197,6 +197,15 @@ export const enC: PartialDict = {
     },
     loanNotFound: "This loan was not found: maybe it was deleted.",
     loanClose: "Close",
+    loanShutTitle: "Close by hand",
+    loanShutHint:
+      "If you have paid this instalment off but the statement does not show it. The debt becomes zero and its payments leave the plan and the forecast.",
+    loanShutOn: "Closing date",
+    loanShutGo: "Close the instalment",
+    loanShutConfirm: "Close the instalment? The debt becomes zero and its payments leave the plan.",
+    loanShutDone: (day: string) => `Closed ${day}`,
+    loanShutBack: "Reopen",
+    loanShutBackConfirm: "Reopen the instalment? You will need to enter the debt again.",
     loansTotal: (sum: string, known: number, total: number) =>
       `${sum} left in total (known for ${known} of ${total})`,
     loansExtraNote:
