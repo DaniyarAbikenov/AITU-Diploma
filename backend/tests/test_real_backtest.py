@@ -2,6 +2,7 @@
 changes nothing in the database."""
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -134,3 +135,21 @@ def test_the_guard_is_lifted_even_when_the_work_fails(client):
     with SessionLocal() as db, pytest.raises(RuntimeError), rb.read_only(db):
         raise RuntimeError("boom")
     _writable_everywhere()
+
+
+def test_chronos_draws_follow_the_quantiles_without_torch(monkeypatch):
+    """The comparison with Chronos-2 turns each day's quantiles into draws; the model itself is not needed for it."""
+    import chronos_compare as cc
+
+    levels = np.array(cc.LEVELS)
+    q = np.tile(1000.0 * levels, (6, 1))  # a uniform 0..1000 each day
+    monkeypatch.setattr(cc.ChronosFit, "_get", lambda self, days: q[:days])
+    series = sm.Series(date(2026, 1, 1), date(2025, 1, 1), np.ones(365))
+    days = sm.forecast_days(date(2026, 1, 1), 6)
+    indep = cc.ChronosFit(series, together=False).draw(days, 4000, np.random.default_rng(1))
+    comon = cc.ChronosFit(series, together=True).draw(days, 4000, np.random.default_rng(1))
+    assert indep.shape == comon.shape == (4000, 6) and indep.min() >= 0
+    assert indep.mean() == pytest.approx(500, rel=0.05) and comon.mean() == pytest.approx(500, rel=0.05)
+    assert np.allclose(comon, comon[:, :1])  # one level for all days of a path
+    assert indep.sum(axis=1).std() < comon.sum(axis=1).std() / 2  # independent days: a much narrower sum
+    assert cc.ChronosFit(series, together=False).mean(days) == pytest.approx(np.full(6, 500), rel=0.02)

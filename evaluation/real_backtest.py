@@ -179,7 +179,9 @@ def trust(people: int, origins: int, top_share: float) -> str:
     return "умеренная"
 
 
-def report(records: dict[str, list[dict]], left: dict, step: int, min_people: int = MIN_PEOPLE) -> str:
+def report(records: dict[str, list[dict]], left: dict, step: int, min_people: int = MIN_PEOPLE,
+           methods: list[str] | None = None) -> str:
+    methods = methods or METHODS
     base = records[sm.BASELINE]
     people = {r["person"] for r in base}
     n_people, n_origins = len(people), len(base)
@@ -190,14 +192,14 @@ def report(records: dict[str, list[dict]], left: dict, step: int, min_people: in
     for r in base:
         counts[r["person"]] = counts.get(r["person"], 0) + 1
     top = round(max(counts.values()) / n_origins * 20) / 20  # the largest share of one person, in steps of 5%
-    summary = {m: bt.summarize(records[m]) for m in METHODS}
+    summary = {m: bt.summarize(records[m]) for m in methods}
     lines = [f"Людей в расчёте: {n_people} из {left['users']} (без операций {left['no_data']}, история короче "
              f"{bt.MIN_HISTORY + bt.HORIZONS[0] + 7} дн. {left['short']}). Стартов прогноза: {n_origins}, шаг {step} дн. "
              f"Соседние старты пересекаются, поэтому надёжность ниже, чем говорит число стартов. "
              f"Доля самого большого вклада одного человека: {top * 100:.0f}%.",
              f"Надёжность: {trust(n_people, n_origins, top)}.", ""]
-    lines.append(bt.table(summary, {m: bt.note(m) for m in METHODS}))
-    lines.append(bt.diff_table(records, METHODS))
+    lines.append(bt.table(summary, {m: bt.note(m) for m in methods}))
+    lines.append(bt.diff_table(records, methods))
     synth = cb.GENERAL.get(sm.DEFAULT)
     if synth is not None and synth.quality:
         q = synth.quality
@@ -207,14 +209,16 @@ def report(records: dict[str, list[dict]], left: dict, step: int, min_people: in
     return "\n".join(lines)
 
 
-def run_all(contexts: list[Context], step: int, paths: int, seed: int | None = None) -> dict[str, list[dict]]:
+def run_all(contexts: list[Context], step: int, paths: int, seed: int | None = None,
+            methods: list[str] | None = None) -> dict[str, list[dict]]:
+    methods = methods or METHODS
     rng = np.random.default_rng(secrets.randbits(64) if seed is None else seed)
     order = rng.permutation(len(contexts))  # the label does not follow the order of the users
     people = [anonymous_person(contexts[i], f"p{n}", rng) for n, i in enumerate(order)]
-    records: dict[str, list[dict]] = {m: [] for m in METHODS}
+    records: dict[str, list[dict]] = {m: [] for m in methods}
     for p in people:
-        got = bt.run(p, METHODS, step, paths, prepare=bt.plan_dated)
-        for m in METHODS:
+        got = bt.run(p, methods, step, paths, prepare=bt.plan_dated)
+        for m in methods:
             records[m] += got[m]
     return records
 
