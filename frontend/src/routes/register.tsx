@@ -6,13 +6,18 @@ import { useQuery } from "@tanstack/react-query";
 import { q } from "@/shared/api/client";
 import { PublicFrame } from "@/widgets/shell";
 import { ru } from "@/shared/i18n/ru";
+import { previewMeta } from "@/shared/lib/link-preview";
 import { track } from "@/shared/lib/analytics";
 import { register as registerUser } from "@/shared/lib/auth";
 import { rolesRu } from "@/shared/i18n/ru-admin";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
-    meta: [{ title: ru.titles.register }, { name: "description", content: ru.titles.registerText }],
+    meta: previewMeta({
+      title: ru.titles.register,
+      description: ru.titles.registerText,
+      path: "/register",
+    }),
   }),
   component: Register,
 });

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PublicFrame } from "@/widgets/shell";
 import { GoogleIcon } from "@/shared/ui/GoogleIcon";
 import { ru } from "@/shared/i18n/ru";
+import { previewMeta } from "@/shared/lib/link-preview";
 import { useQuery } from "@tanstack/react-query";
 import { Fingerprint } from "lucide-react";
 import { q } from "@/shared/api/client";
@@ -14,7 +15,11 @@ import { API_BASE, demoEnabled } from "@/shared/lib/env";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: [{ title: ru.titles.login }, { name: "description", content: ru.titles.loginText }],
+    meta: previewMeta({
+      title: ru.titles.login,
+      description: ru.titles.loginText,
+      path: "/login",
+    }),
   }),
   component: Login,
 });

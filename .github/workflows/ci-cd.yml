@@ -131,6 +131,9 @@ jobs:
             -d '{"email":"compose-ci@example.com","password":"CI-only-64cd3ceaf9","name":"Compose CI","consent":true}' \
             | jq -e '.token == null and (.csrf | length) > 0'
           curl --fail --silent --show-error -b "$jar" http://127.0.0.1:8080/api/v1/me | jq -e '.email == "compose-ci@example.com"'
+      # title, description, 1200x630 picture and icons of the address, in ru/kk/en: what a messenger shows
+      - name: Check the link preview of the landing page
+        run: node frontend/scripts/check-link-preview.mjs http://127.0.0.1:8080
       # the image of the scanner is pinned by digest: its tags were hijacked in March 2026
       - name: Trivy scan of the images (high and critical with a fix)
         env:

@@ -1,4 +1,5 @@
 import { getLang } from "@/shared/i18n/lang";
+import { previewMeta } from "@/shared/lib/link-preview";
 import { LangSync } from "@/features/language";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -93,19 +94,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
-      { title: ru.titles.root },
-      {
-        name: "description",
-        content: ru.titles.rootText,
-      },
+      // the preview of a link (title, description, picture): shared/lib/link-preview.ts; a page names its own below
+      ...previewMeta({ title: ru.titles.root, description: ru.titles.rootText }),
       // installed app (public/manifest.webmanifest): the top of the window matches the white page
       { name: "theme-color", content: "#ffffff" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Baiyz" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       {
