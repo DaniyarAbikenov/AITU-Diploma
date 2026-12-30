@@ -281,7 +281,7 @@ BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
         "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"},
-        "POST /loans/{ob_id}/prepay": {"amount": 1}}
+        "POST /loans/{ob_id}/prepay": {"amount": 1}, "POST /loans/{ob_id}/close": {}, "POST /loans/{ob_id}/reopen": {}}
 NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
                "GET /explain/{number_id}", "GET /stress/scenarios/{sc_id}", "GET /scenarios/catalog/{sid}", "POST /scenarios/catalog/{sid}/run",
                "DELETE /auth/sessions/{session_id}", "DELETE /auth/passkeys/{passkey_id}",
@@ -556,7 +556,7 @@ def test_unexpected_errors_reveal_nothing():
         raise RuntimeError("SELECT secret FROM users")
     try:
         r = boom.get("/_boom")
-        assert r.status_code == 500 and "secret" not in r.text and r.json()["title"] == "Внутренняя ошибка"
+        assert r.status_code == 500 and "secret" not in r.text and r.json()["title"] == "Что-то сломалось у нас"
     finally:
         app.router.routes[:] = [x for x in app.router.routes if getattr(x, "path", "") != "/_boom"]
         app.openapi_schema = None

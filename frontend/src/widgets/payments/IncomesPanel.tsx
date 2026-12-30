@@ -94,7 +94,7 @@ export function IncomesPanel({
                 </div>
                 <strong className="nav-positive">
                   {ended || off ? (
-                    <span className="nav-small">{ended ? "закончился" : "без выплаты"}</span>
+                    <span className="nav-small">{ended ? "закончился" : "без дохода"}</span>
                   ) : shown != null ? (
                     <>
                       +{moneyIn(shown, i.currency)}

@@ -49,7 +49,7 @@ async def _parse_upload(request: Request, db: Session, u: User):
     form = await request.form()
     bank, file = str(form.get("bank", "")), form.get("file")
     if not isinstance(file, UploadFile):
-        raise ApiError(422, "Приложите файл выписки в поле file")
+        raise ApiError(422, "Выберите PDF-файл выписки")
     # for the admin's list of failed imports: the bank the person chose, never anything from the file
     request.state.note = f"bank={bank}" if re.fullmatch(r"[A-Za-zА-Яа-яЁё ]{2,30}", bank) else None
     data = await file.read(MAX_UPLOAD + 1)
@@ -71,7 +71,7 @@ async def _parse_upload(request: Request, db: Session, u: User):
         raise ApiError(422, str(e)) from None
     except NotImplementedError:
         _keep_failure(request, u, 501, "разбор выписок этого банка не реализован")
-        raise ApiError(501, "Разбор PDF-выписок этого банка ещё не реализован. Используйте демо-импорт (JSON).") from None
+        raise ApiError(501, "Выписки этого банка пока не читаем. Добавьте операции вручную и напишите нам, какой банк нужен.") from None
     except ValueError as e:
         _keep_failure(request, u, 422, f"не удалось прочитать выписку: {e}")
         raise ApiError(422, f"Не удалось прочитать выписку: {e}") from None

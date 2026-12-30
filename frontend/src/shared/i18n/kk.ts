@@ -16,6 +16,7 @@ import { kkL } from "./kk/l";
 import { kkM } from "./kk/m";
 import { kkN } from "./kk/n";
 import { kkO } from "./kk/o";
+import { kkP } from "./kk/p";
 
 const base: PartialDict = {
   ...kkA,
@@ -32,6 +33,7 @@ const base: PartialDict = {
   ...kkL,
   ...kkM,
   ...kkN,
+  ...kkP,
 };
 
 export const kkDict: PartialDict = mergeDict(base, kkO);

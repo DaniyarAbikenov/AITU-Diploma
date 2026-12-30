@@ -37,7 +37,7 @@ function plannedEvent(
     date,
     title: p.name,
     note: [
-      "плановая статья",
+      "разовый платёж",
       done && "оплачена",
       overdue && "срок прошёл",
       part && `осталось из ${moneyIn(p.amount, p.currency)}`,
@@ -103,7 +103,7 @@ export function monthEvents(
         key: `i${i.id}-${month}`,
         date: on(i.dayOfMonth),
         title: i.name,
-        note: `доход${i.amountMin != null ? ", минимум" : ""}${i.endsAt === month ? " · последняя выплата" : ""} · ${status}`,
+        note: `доход${i.amountMin != null ? ", минимум" : ""}${i.endsAt === month ? " · последний раз" : ""} · ${status}`,
         amount: `+${moneyIn(Math.round((i.amountMin ?? i.amount) * factor), i.currency)}`,
         positive: true,
         kzt: inTenge(i, Math.round((i.amountMin ?? i.amount) * factor)),

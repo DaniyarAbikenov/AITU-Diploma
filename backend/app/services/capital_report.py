@@ -51,7 +51,8 @@ def bank_report(db: Session, u: User, sections: str) -> dict:
     if "resilience" in chosen:
         try:
             r = forecasts.resilience(db, u)
-            out["resilience"] = {"score": r.score, "pShortfall": r.pShortfall, "runwayMonths": r.runwayMonths,
+            out["resilience"] = {"score": r.score, "pShortfall": r.pShortfall, "pShortfallPlan": r.pShortfallPlan,
+                                 "runwayMonths": r.runwayMonths,
                                  "components": [{"name": c.name, "status": c.status, "value": c.value} for c in r.components]}
         except Exception:  # not enough data to estimate: the section says so instead of failing the whole report
             out["resilience"] = None

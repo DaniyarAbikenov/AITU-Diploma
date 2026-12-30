@@ -338,6 +338,10 @@ class LoanPrepayIn(InModel):
     on: IsoDate | None = None  # the day of the repayment: sets afterPayments itself and asks for the gap check
 
 
+class LoanCloseIn(InModel):
+    on: IsoDate | None = None  # the day the loan was closed; today when not sent
+
+
 class PrepayGapOut(BaseModel):
     """The forecast's own answer to «will the money last»: the median balance with the repayment, and without it."""
     until: str  # the last day looked at

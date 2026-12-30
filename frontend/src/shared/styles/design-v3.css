@@ -166,11 +166,6 @@ body,
 .nav-account-menu button:hover {
   background: var(--nv-ground);
 }
-.nav-account-mode {
-  display: grid;
-  gap: 8px;
-  padding: 8px 12px;
-}
 @media (max-width: 1020px) {
   .navigator .nav-top-end .nav-action-text {
     display: none;
@@ -893,14 +888,6 @@ body,
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .navigator .nav-modebar {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .navigator .nav-modebar .nav-rate-widget {
-    flex-wrap: wrap;
-    min-width: 0;
-  }
   .navigator .nav-page-heading {
     flex-wrap: wrap;
   }
@@ -1035,15 +1022,6 @@ body,
 }
 .navigator .nav-rate-widget strong {
   font-weight: 400;
-}
-.navigator .nav-modebar .nav-mode-badge {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.navigator .nav-account-mode .nav-mode-switch {
-  width: 100%;
 }
 
 /* «Мой путь»: rows with a fixed marker column, equal-height rows of cards, no empty areas */

@@ -247,24 +247,3 @@ describe("hints", () => {
     expect(parseTarget("goals")).toEqual({ tab: "goals", extra: {} });
   });
 });
-
-describe("production build", () => {
-  it("has no demo mode, no switch and ignores ?mode=demo", async () => {
-    vi.stubEnv("VITE_APP_ENV", "production");
-    await open("/navigator?mode=demo");
-    expect(screen.queryByRole("button", { name: "Демо" })).toBeNull();
-    expect(screen.queryByTestId("nav-mode-label")).toBeNull();
-    expect(screen.queryByText(/ДЕМО/)).toBeNull();
-  });
-  it("without a session asks to sign in and does not offer the demo", async () => {
-    vi.stubEnv("VITE_APP_ENV", "production");
-    window.history.replaceState(null, "", "/navigator?mode=demo");
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <Navigator />
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByText("Войдите, чтобы увидеть свои данные")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /демо/i })).toBeNull();
-  });
-});

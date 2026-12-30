@@ -46,7 +46,7 @@ describe("ShockScenarios", () => {
   it("shows the lowest balance and the chance of a gap for a picked shock", async () => {
     const run = setup(true);
     fireEvent.click(await screen.findByRole("button", { name: "Доллар +20%" }));
-    expect(await screen.findByText(/Шанс уйти в минус: сейчас 5%, в сценарии 40%/)).toBeTruthy();
+    expect(await screen.findByText(/Риск уйти в минус: сейчас 5%, в сценарии 40%/)).toBeTruthy();
     expect(screen.getByText(/Самый низкий остаток/)).toBeTruthy();
     expect(run).toHaveBeenCalledTimes(1);
   });
@@ -55,6 +55,6 @@ describe("ShockScenarios", () => {
     setup(false);
     fireEvent.click(await screen.findByRole("button", { name: "Три месяца без дохода" }));
     expect(await screen.findByText(/Самый низкий остаток/)).toBeTruthy();
-    expect(screen.queryByText(/Шанс уйти в минус:/)).toBeNull();
+    expect(screen.queryByText(/Риск уйти в минус:/)).toBeNull();
   });
 });

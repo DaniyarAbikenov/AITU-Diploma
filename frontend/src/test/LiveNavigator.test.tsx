@@ -31,7 +31,6 @@ function storage() {
   };
 }
 const signIn = () => authSignIn("mock@example.com");
-const label = () => screen.getByTestId("nav-mode-label");
 
 beforeEach(() => {
   cleanup();
@@ -40,33 +39,25 @@ beforeEach(() => {
   signOut();
 });
 
-describe("Baiyz modes (FR-01)", () => {
-  it("starts in demo without a session and shows the mode label", async () => {
+describe("the signed-in user's data (FR-01)", () => {
+  it("asks to sign in without a session, an old ?mode=demo link too", async () => {
+    window.history.pushState({}, "", "/navigator?mode=demo");
     show();
-    await screen.findByRole("heading", { name: "Можно тратить" });
-    expect(label()).toHaveTextContent("Демо");
-  });
-  it("working mode asks to sign in instead of showing demo data", async () => {
-    show();
-    await screen.findByRole("heading", { name: "Можно тратить" });
-    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Мои данные" }));
     expect(await screen.findByText("Войдите, чтобы увидеть свои данные")).toBeInTheDocument();
-    expect(screen.queryByTestId("nav-mode-label")).toBeNull(); // real data: no extra mark
-    expect(screen.queryByText(/Алия/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /демо/i })).toBeNull();
+    window.history.pushState({}, "", "/");
   });
-  it("signed-in user opens in working mode with no demo names, goals or fake numbers", async () => {
+  it("signed-in user sees no made-up names, goals or fake numbers", async () => {
     await signIn();
     show();
     expect(
       await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("nav-mode-label")).toBeNull();
     // mock accounts are not confirmed yet: no Safe-to-Spend, a reason and a way to fix it instead
     expect(
       screen.getAllByText(/Нет текущих счетов или свободных депозитов с известным остатком/).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText(/Индекс не показываем/)).toBeInTheDocument();
+    expect(screen.getByText(/Нужны счета с остатком и операции/)).toBeInTheDocument();
     expect(screen.queryByText(/Алия|в этом демо/i)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Цели" })[0]);
     expect(await screen.findByText("Подушка безопасности")).toBeInTheDocument();
@@ -78,7 +69,6 @@ describe("Baiyz modes (FR-01)", () => {
       if (name === "Профиль")
         fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
       fireEvent.click(screen.getAllByRole("button", { name: new RegExp(name) })[0]);
-      expect(screen.queryByTestId("nav-mode-label")).toBeNull();
     }
   });
   it("confirming an account with a known balance turns on Safe-to-Spend", async () => {
@@ -133,19 +123,11 @@ describe("Baiyz modes (FR-01)", () => {
     expect(
       screen.getByRole("button", { name: "Платежи и доходы", current: "page" }),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Доля дохода на долги (КДН)")).toBeInTheDocument();
+    expect(await screen.findByText("Сколько дохода уходит на долги")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /Операции/ })[0]);
     // categories, their rules and the operations to check are one section with tabs
     fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
     expect(await screen.findByRole("tab", { name: "Правила категорий" })).toBeInTheDocument();
-    window.history.pushState({}, "", "/");
-  });
-  it("demo mode opens a folded view's new place", async () => {
-    window.history.pushState({}, "", "/navigator?tab=macro&mode=demo");
-    show();
-    expect(
-      await screen.findByRole("button", { name: "Прогноз и решения", current: "page" }),
-    ).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });
   it("shows no debt-to-income percentage for a month without usable income", async () => {
@@ -200,7 +182,7 @@ describe("Baiyz modes (FR-01)", () => {
     ];
     await signIn();
     show();
-    await screen.findByText("Лимит трат");
+    await screen.findByText("Можно тратить в день");
     await waitFor(() => expect(screen.queryByText("Главное сейчас")).toBeNull());
     expect(screen.queryByText(/Заполнено 2 из 4/)).toBeNull();
     db.smart = [];

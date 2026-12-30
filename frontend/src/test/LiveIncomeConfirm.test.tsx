@@ -56,7 +56,7 @@ describe("wording of a shortage while income is not confirmed", () => {
     const due = { ...salary, type: "due" as const, date: "2026-12-01" };
     const s = incomeStatus(data({ deficit: 0, items: [due] }), plan, [income("1", 1, true)]);
     expect(s.alert).toBeUndefined();
-    expect(s.notice?.title).toBe("Ждём выплату");
+    expect(s.notice?.title).toBe("Ждём доход");
     expect(s.action).toBe("receive");
   });
   it("stays red when even the expected money is not enough", () => {
@@ -68,7 +68,7 @@ describe("wording of a shortage while income is not confirmed", () => {
   });
   it("says that a fixed payout comes too late and offers nothing to confirm", () => {
     const s = incomeStatus(data({ deficit: 107_190, items: [] }), plan, [income("2", 15, true)]);
-    expect(s.alert).toMatch(/Зафиксированная выплата 15 декабря придёт позже/);
+    expect(s.alert).toMatch(/Доход 15 декабря придёт позже/);
     expect(s.notice).toBeUndefined();
     expect(s.action).toBeUndefined();
   });

@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -37,6 +37,12 @@ class DayPoint(BaseModel):
     value: int
 
 
+class SourceRow(BaseModel):
+    source: str | None  # None: came without a labelled link
+    people: int
+    withData: int  # of them, how many have at least one operation
+
+
 class DashboardOut(BaseModel):
     at: str
     users: dict  # total, active, blocked, deleted, withData
@@ -55,6 +61,7 @@ class DashboardOut(BaseModel):
     problems: dict  # open, withFile
     errors24h: int
     signups: list[DayPoint]
+    sources: list[SourceRow]  # sign-ups of the last 30 days by the label of the link
     logins: list[DayPoint]
     loaded: list[DayPoint]
     hourly: list[DayPoint]  # sign-ins by hour of the last 24 hours (Almaty time)
@@ -93,6 +100,11 @@ def dashboard(_: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
     new = {"today": count(User.created_at >= day_start), "week": count(User.created_at >= now - timedelta(days=7)),
            "month": count(User.created_at >= now - timedelta(days=30))}
 
+    has_ops = select(Transaction.id).where(Transaction.user_id == User.id).exists()
+    sources = [SourceRow(source=s, people=n, withData=m or 0) for s, n, m in db.execute(
+        select(User.came_from, func.count(), func.sum(case((has_ops, 1), else_=0)))
+        .where(alive, User.role == "user", User.created_at >= now - timedelta(days=30))
+        .group_by(User.came_from).order_by(func.count().desc(), User.came_from))]
     signups = [(at, 1) for (at,) in db.execute(select(User.created_at).where(User.created_at >= since))]
     sign_rows = list(db.execute(select(AuditLog.at).where(AuditLog.action == "login", AuditLog.at >= since)))
     logins = [(at, 1) for (at,) in sign_rows]
@@ -123,7 +135,7 @@ def dashboard(_: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
         logins24h=audits("login", timedelta(days=1)), logouts24h=audits("logout", timedelta(days=1)),
         failedLogins24h=audits("login_failed", timedelta(days=1)), operations=ops, imports=imp, support=sup, problems=prob,
         errors24h=db.scalar(select(func.count()).select_from(ErrorLog).where(ErrorLog.level == "error", ErrorLog.at >= now - timedelta(days=1))) or 0,
-        signups=_by_day(signups, days), logins=_by_day(logins, days), loaded=_by_day(loads, days), hourly=hourly)
+        signups=_by_day(signups, days), sources=sources, logins=_by_day(logins, days), loaded=_by_day(loads, days), hourly=hourly)
 
 
 # ---- anomalies

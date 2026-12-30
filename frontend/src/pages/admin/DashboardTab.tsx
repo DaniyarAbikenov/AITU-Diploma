@@ -93,6 +93,14 @@ export function DashboardTab() {
               <Tile label={t.stats.newMonth} value={d.newUsers.month} />
             </div>
             <Bars title={t.charts.signups} points={d.signups} />
+            <h3>{t.charts.sources}</h3>
+            <ul className="adm-list">
+              {(d.sources ?? []).map((s) => (
+                <li key={s.source ?? ""}>
+                  {s.source ?? t.charts.noSource}: {t.charts.sourceRow(s.people, s.withData)}
+                </li>
+              ))}
+            </ul>
           </Panel>
           <Panel title={t.groups.online}>
             <p className="nav-small">{t.onlineHint}</p>

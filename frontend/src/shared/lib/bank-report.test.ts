@@ -13,6 +13,13 @@ const base: BankReport = {
 };
 
 describe("reportHtml", () => {
+  it("names both chances only when there is a plan", () => {
+    const resilience = { score: 50, pShortfall: 0.81, runwayMonths: 1, components: [] };
+    const both = reportHtml({ ...base, resilience: { ...resilience, pShortfallPlan: 0 } });
+    expect(both).toContain("по тратам</span><strong>81%");
+    expect(both).toContain("по плану</span><strong>0%");
+    expect(reportHtml({ ...base, resilience })).not.toContain("по плану");
+  });
   it("has only the chosen sections, the date and the model", () => {
     const html = reportHtml({
       ...base,

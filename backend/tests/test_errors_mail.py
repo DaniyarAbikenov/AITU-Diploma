@@ -60,7 +60,7 @@ def test_person_gets_a_short_text_and_a_code_nothing_else(client, clean):
     r = client.get(f"{API}/_t/boom/7?token=abc123&month=2026-10", headers=u["h"])
     assert r.status_code == 500
     body = r.json()
-    assert body["detail"].startswith("Что-то пошло не так") and body["requestId"] in body["detail"]
+    assert body["detail"].startswith("Что-то сломалось у нас") and body["requestId"] in body["detail"]
     assert "debug" not in body and "RuntimeError" not in r.text and SECRET not in r.text
     assert r.headers["x-request-id"] == body["requestId"]
 

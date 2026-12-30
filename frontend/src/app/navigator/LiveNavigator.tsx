@@ -4,7 +4,6 @@ import { Check, LogIn, Plus, Upload } from "lucide-react";
 import { API_MODE, q } from "@/shared/api/client";
 import { PageSkeleton } from "@/shared/ui/kit";
 import { ru } from "@/shared/i18n/ru";
-import { demoEnabled } from "@/shared/lib/env";
 import { trackScreen } from "@/shared/lib/analytics";
 import { liveSnapshot } from "@/shared/lib/navigator-live";
 import { setProfileZone, todayIn } from "@/shared/lib/safe-to-spend";
@@ -14,7 +13,7 @@ import { clearSharedFile, hasSharedFile, takeSharedFile } from "@/shared/lib/sha
 import { dataFreshness, type Freshness } from "@/shared/lib/data-freshness";
 import { FreshnessBadge } from "@/shared/ui/common";
 import { FreshnessContext } from "@/shared/ui/freshness";
-import { NavigatorFrame, type NavMode } from "@/widgets/shell";
+import { NavigatorFrame } from "@/widgets/shell";
 import { MoreScreen } from "@/pages/more";
 import type { PlusActions } from "@/widgets/shell";
 import { type Tab } from "@/shared/model/model";
@@ -51,13 +50,7 @@ import { useTour } from "@/features/tour";
 import type { LiveGoal, LiveProps } from "@/shared/model/types";
 
 /** Working mode: the signed-in user's data from /api/v1, "today" in the user's time zone (BR-06). */
-export function LiveNavigator({
-  onMode,
-  signedIn,
-}: {
-  onMode: (m: NavMode) => void;
-  signedIn: boolean;
-}) {
+export function LiveNavigator({ signedIn }: { signedIn: boolean }) {
   const [tab, setTab] = useUrlTab(),
     [toast, setToast] = useState(""),
     [explained, setExplained] = useState<{ id: string; ref: string | null } | null>(null);
@@ -172,8 +165,6 @@ export function LiveNavigator({
             />
           )
         }
-        mode="live"
-        onMode={onMode}
         bell={
           signedIn && !session?.back && session?.user.role !== "observer" ? (
             <NotificationBell go={go} />
@@ -215,11 +206,6 @@ export function LiveNavigator({
           <a className="nav-primary" href="/login?next=/navigator">
             <LogIn size={17} /> {ru.auth.login}
           </a>
-          {demoEnabled() && (
-            <button className="nav-secondary" onClick={() => onMode("demo")}>
-              {ru.auth.backToDemo}
-            </button>
-          )}
         </div>
       </Panel>,
     );
@@ -281,7 +267,7 @@ export function LiveNavigator({
       {tab === "savings" && <LiveSavingsStart {...props} />}
       {tab === "profile" && <LiveProfile {...props} />}
       {tab === "faq" && <FaqTab />}
-      {tab === "more" && <MoreScreen name={me.name} mode="live" onMode={onMode} go={go} />}
+      {tab === "more" && <MoreScreen name={me.name} go={go} />}
       {tab === "explain" && <ExplainView go={go} />}
       <Dialog open={!!explained} onOpenChange={(open) => !open && setExplained(null)}>
         <DialogContent className="navigator nav-dialog nx-dialog" aria-describedby={undefined}>

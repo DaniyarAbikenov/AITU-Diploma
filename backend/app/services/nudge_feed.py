@@ -11,11 +11,11 @@ from app.core.config import as_of, settings
 from app.core.errors import ApiError
 from app.core.money import to_major, to_minor
 from app.domain import forecast as fc
-from app.domain import montecarlo as mc
 from app.insights.snapshot import Snapshot
 from app.models import AssistantEvent, AssistantMessage, PlannedPayment, User
 from app.repositories.owned import owned
-from app.services import fx, nudges, payday_plan, sinking
+from app.schemas.engagement import PaydayLineIn
+from app.services import fx, nudges, payday_plan, salary_split, sinking
 from app.services import goals as goal_svc
 from app.services.ledger import context_for
 
@@ -35,17 +35,21 @@ def event(db: Session, u: User, kind: str, message_id: int | None = None, planne
                           amount_minor=amount_minor))
 
 
-def _shortfall_chance(db: Session, u: User, until: date) -> int | None:
-    """The forecast's probability of running out before the payment's day, in percent; None when unknown."""
+def _shortfall_chance(db: Session, u: User, until: date) -> tuple[int | None, int | None]:
+    """The probability of running out before the payment's day, in percent: by real spending and by the stated needs.
+    None when unknown or, for real spending, too small to show."""
     try:
         ctx = context_for(db, u)
         if not fc.enough_history(ctx):  # ADR-0003
-            return None
+            return None, None
         days = max(7, min(180, (until - ctx.as_of).days + 1))
-        pct = round(mc.p_shortfall(mc.simulate(ctx, days, settings.mc_paths, fc.seed_for(u.id, ctx))) * 100)
+        odds = fc.chances(ctx, u.id, days, settings.mc_paths)
     except ApiError:
-        return None
-    return pct if pct >= nudges.var(db, "nudge.prob_show_pct") else None
+        return None, None
+    pct = round(odds.p * 100)
+    if pct < nudges.var(db, "nudge.prob_show_pct"):
+        return None, None
+    return pct, None if odds.p_plan is None else round(odds.p_plan * 100)
 
 
 def _wanted(db: Session, u: User, s: Snapshot) -> list[dict]:
@@ -55,14 +59,17 @@ def _wanted(db: Session, u: User, s: Snapshot) -> list[dict]:
     if plan["status"] in ("ready", "gap"):
         o = payday_plan.out(plan)
         heavy = [h for h in o["heavy"] if h["amount"] > 0 or h["status"] != "full"]
-        total = o["variants"]["usual"]["saved"]
+        offer = plan["offered"]
+        total = to_major(offer["savedMinor"])
         if plan["status"] == "ready" and total > 0:
             facts = {"date": o["payout"]["date"], "received": o["payout"]["amount"], "saved": total,
-                     "perDay": o["variants"]["usual"]["perDay"], "until": o["until"], "heavy": heavy,
+                     "perDay": to_major(offer["perDayMinor"]),
+                     "perDayUntil": offer["perDayUntil"] and offer["perDayUntil"].isoformat(),
+                     "perDayLater": None if offer["laterMinor"] is None else to_major(offer["laterMinor"]), "until": o["until"], "heavy": heavy,
                      "computedAt": today.isoformat()}
             if heavy:
                 due = date.fromisoformat(heavy[0]["due"])
-                facts["chance"] = _shortfall_chance(db, u, due)
+                facts["chance"], facts["chancePlan"] = _shortfall_chance(db, u, due)
                 facts["chanceUntil"] = heavy[0]["due"]
             out.append({"key": f"payday:{o['payout']['date']}", "kind": "payday_plan", "level": "info", "facts": facts,
                         "planned_id": int(heavy[0]["plannedId"]) if heavy else None})
@@ -116,7 +123,8 @@ def generate(db: Session, u: User) -> None:
         if w["key"] in have:
             old = have[w["key"]]
             if old.status in OPEN and old.kind == "payday_plan":
-                old.facts = {**w["facts"], "chance": old.facts.get("chance")}
+                old.facts = {**w["facts"], "chance": old.facts.get("chance"),
+                             "chancePlan": old.facts.get("chancePlan")}
             continue
         if w["kind"] in NUDGES:
             if recent >= limit or (w["kind"] == "milestone" and w["planned_id"] in in_plan):
@@ -163,25 +171,18 @@ def put_aside(db: Session, u: User, planned_id: int, amount: float) -> None:
     event(db, u, "contribution", planned_id=p.id, amount_minor=to_minor(amount))
 
 
-def apply_plan(db: Session, u: User, lines: list[tuple[str, int, float]], suggested: float) -> None:
-    """Records the chosen lines («planned» or «goal», id, tenge) once per payout."""
-    today = as_of(u)
-    plan = payday_plan.build(Snapshot(db, u))
-    if plan["status"] != "ready":
-        raise ApiError(409, "План на эту выплату сейчас не посчитать")
+def apply_plan(db: Session, u: User, lines: list[PaydayLineIn], suggested: float, keep: bool = False) -> None:
+    """Records the window «Распределить зарплату»; a second time changes the same split by the difference."""
+    s = Snapshot(db, u)
+    plan = payday_plan.build(s, editing=True)
+    split = salary_split.of(s, plan["payout"]["date"]) if "payout" in plan else None
+    if plan["status"] != "ready" and not (plan["status"] == "gap" and split):
+        raise ApiError(409, "Эту зарплату сейчас не распределить")
     day = plan["payout"]["date"]
-    if applied(db, u, day):
-        raise ApiError(409, "План этой выплаты уже применён")
-    from app.models import Goal
-
-    for kind, ident, amount in lines:
-        if kind == "planned":
-            put_aside(db, u, ident, amount)
-            continue
-        g = owned(db, u, Goal, ident, "Цель не найдена")
-        goal_svc.not_linked(db, g)
-        goal_svc.contribute(db, g, to_minor(amount), today)
-    total = sum(to_minor(a) for _, _, a in lines)
+    if split is None and applied(db, u, day):  # applied before splits were kept: there is nothing to change it from
+        raise ApiError(409, "План для этого дохода уже применён")
+    split = salary_split.save(s, plan, lines, keep)
+    total = sum(x["amountMinor"] for x in split.items)
     event(db, u, "plan_applied", amount_minor=total)
     if total != to_minor(suggested):
         event(db, u, "plan_edited", amount_minor=to_minor(suggested))

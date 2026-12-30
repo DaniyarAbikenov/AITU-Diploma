@@ -120,7 +120,7 @@ def pick_payment(db: Session, u: User, ob_id: int, body: PickPaymentIn) -> Oblig
     if t is None or t.user_id != u.id:
         raise ApiError(404, "Операция не найдена")
     if all(x.id != t.id for x in matching.candidates(db, u)):
-        raise ApiError(422, "Эту операцию нельзя привязать: поступление, свой перевод, отменённая или уже в плановой статье")
+        raise ApiError(422, "Эту операцию нельзя привязать: это доход, свой перевод, она отменена или уже привязана к плану")
     matching.pick(db, u, o, t)
     db.commit()
     return ob_out(o, db, u)

@@ -197,7 +197,7 @@ describe("transfers between own accounts", () => {
     const save = d.getByRole("button", { name: "Сохранить" });
     fireEvent.click(save);
     fireEvent.click(save);
-    expect(await screen.findByText("Успешно сохранено")).toBeInTheDocument();
+    expect(await screen.findByText("Сохранено")).toBeInTheDocument();
     const ids = new Set(spy.mock.calls.map((c) => c[0].requestId));
     expect(ids.size).toBe(1);
     const legs = db.transactions.filter((t) => t.transferGroup?.startsWith("tr-"));
@@ -209,7 +209,7 @@ describe("statement import", () => {
   it("shows the target account before writing and imports into the chosen one", async () => {
     const spy = vi.spyOn(api, "importStatement");
     await open("Операции");
-    await clickAdd(/Импорт выписки/);
+    await clickAdd(/Загрузить выписку/);
     const input = screen.getByLabelText("Выбрать файлы") as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(["%PDF"], "kaspi.pdf", { type: "application/pdf" })] },
@@ -227,7 +227,7 @@ describe("statement import", () => {
     const preview = vi.spyOn(api, "previewStatement");
     const spy = vi.spyOn(api, "importStatement");
     await open("Операции");
-    await clickAdd(/Импорт выписки/);
+    await clickAdd(/Загрузить выписку/);
     const files = ["card.pdf", "deposit.pdf"].map(
       (n) => new File(["%PDF"], n, { type: "application/pdf" }),
     );

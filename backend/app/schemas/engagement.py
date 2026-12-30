@@ -1,7 +1,7 @@
 """The path, challenge, assistant, savings messages, stories."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.core.inputs import MAX_MONEY
 from app.schemas.common import InModel
@@ -219,6 +219,40 @@ class NudgesIn(InModel):
 class PaydayPayoutOut(BaseModel):
     date: str
     amount: float
+    transactionIds: list[str] = []
+
+
+class PaydayRowOut(BaseModel):
+    """A row of «Распределить зарплату» with the value the window opens with."""
+    key: str
+    type: Literal["reserve", "goal", "planned", "own"]
+    id: str | None = None
+    name: str
+    mode: Literal["fixed", "percent"]
+    value: float  # tenge, or percent of the payout
+    amount: float
+    saved: float | None = None
+    total: float | None = None
+    due: str | None = None
+    payouts: int | None = None
+
+
+class PaydaySplitItemOut(BaseModel):
+    key: str
+    type: Literal["reserve", "goal", "planned", "own"]
+    name: str
+    amount: float
+    held: bool  # taken off the daily limit until marked done
+    done: bool
+
+
+class PaydaySplitOut(BaseModel):
+    """The salary as the person split it; there until the day before the next payout."""
+    date: str
+    until: str
+    keep: bool
+    total: float
+    items: list[PaydaySplitItemOut]
 
 
 class PaydayShareOut(BaseModel):
@@ -251,7 +285,18 @@ class PaydayVariantOut(BaseModel):
     saved: float
     living: float
     perDay: float
+    perDayUntil: str | None = None  # the last day of `perDay` when a planned income comes later in the period
+    perDayLater: float | None = None  # a day after that
+    reserve: float = 0
     goals: list[PaydayGoalOut]
+
+
+class PaydayStageOut(BaseModel):
+    """The money after the payments and the needs by the end of a stretch between planned incomes."""
+    days: int
+    until: str
+    money: float
+    needs: float
 
 
 class PaydayOut(BaseModel):
@@ -259,27 +304,49 @@ class PaydayOut(BaseModel):
     applied: bool = False
     payout: PaydayPayoutOut | None = None
     available: float | None = None
+    coming: float | None = None  # planned incomes sure to come before the next payout
     mandatory: float | None = None
     needs: float | None = None
     cushion: float | None = None
     free: float | None = None
+    canSave: float | None = None  # the part of `free` that has already come: only it can be put aside
     shortfall: float | None = None
     until: str | None = None
     days: int | None = None
+    stages: list[PaydayStageOut] = []
     share: PaydayShareOut | None = None
     heavy: list[PaydayHeavyOut] = []
     variants: dict[str, PaydayVariantOut] = {}
+    rows: list[PaydayRowOut] = []
+    split: PaydaySplitOut | None = None
 
 
 class PaydayLineIn(InModel):
-    type: Literal["planned", "goal"]
-    id: int
-    amount: float = Field(gt=0, le=MAX_MONEY)
+    type: Literal["reserve", "goal", "planned", "own"]
+    id: int | None = None  # a goal or a planned payment
+    name: str | None = Field(default=None, max_length=80)  # an own item
+    amount: float | None = Field(default=None, gt=0, le=MAX_MONEY)
+    percent: float | None = Field(default=None, gt=0, le=100)  # of the payout, instead of `amount`
+
+    @model_validator(mode="after")
+    def whole(self):
+        if (self.amount is None) == (self.percent is None):
+            raise ValueError("Укажите сумму или процент")
+        if self.type in ("goal", "planned") and self.id is None:
+            raise ValueError("Укажите цель или платёж")
+        if self.type == "own" and not (self.name or "").strip():
+            raise ValueError("Укажите название пункта")
+        return self
 
 
 class PaydayApplyIn(InModel):
     lines: list[PaydayLineIn] = Field(max_length=50)
     suggested: float = Field(ge=0, le=MAX_MONEY)
+    keep: bool = False  # open the next payout's window with the same rows
+
+
+class PaydayDoneIn(InModel):
+    key: str = Field(max_length=40)
 
 
 class StoryCardOut(BaseModel):

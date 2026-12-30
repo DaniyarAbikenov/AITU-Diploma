@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { PencilLine, Plus, Upload } from "lucide-react";
 import { ru } from "@/shared/i18n/ru";
 
-/** What the «+» can do on this screen; no `statement` means importing is not offered (the demo, someone else's account). */
+/** What the «+» can do on this screen; no `statement` means importing is not offered (someone else's account). */
 export type PlusActions = {
   manual: () => void;
   statement?: () => void;

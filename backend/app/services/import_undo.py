@@ -143,7 +143,7 @@ def undo(db: Session, u: User, b: ImportBatch, confirm: int | None) -> Impact:
     """Undo import `b` of user `u`. Does not commit."""
     seen = impact(db, b)
     if confirm != seen.operations:
-        raise ApiError(409, f"Подтвердите отмену импорта: уйдёт {seen.operations} операций, "
+        raise ApiError(409, f"Подтвердите отмену загрузки: уйдёт {seen.operations} операций, "
                             "число в запросе не совпадает")
     acc = db.get(Account, b.account_id) if b.account_id else None
     if acc is not None:  # PostgreSQL: one change at a time per account

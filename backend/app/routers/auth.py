@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core import lang, logs, passwords
+from app.core import came_from, lang, logs, passwords
 from app.core.config import CONSENT_VERSION, RESERVED_EMAILS, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -43,7 +43,7 @@ from app.schemas import (
     SessionOut,
     UserOut,
 )
-from app.services import email_tokens, features, profile
+from app.services import email_tokens, features, identities, profile
 
 router = APIRouter(tags=["auth"])
 
@@ -63,7 +63,8 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
         raise ApiError(409, "Не удалось создать аккаунт с этими данными. Если он у вас уже есть, войдите.")
     u = User(email=email, name=body.name.strip(), city=body.city or "Алматы", password_hash=digest,
              role=body.role, consent_at=datetime.now(timezone.utc) if body.consent else None,
-             consent_version=CONSENT_VERSION if body.consent else None, language=lang.current())
+             consent_version=CONSENT_VERSION if body.consent else None, language=lang.current(),
+             came_from=came_from.clean(body.cameFrom))
     db.add(u)
     db.flush()
     email_tokens.send(db, u, "confirm")  # a letter with the link; registration does not wait for it
@@ -140,14 +141,15 @@ def back_to_admin(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/auth/password", response_model=AuthOut)
-def change_password(body: PasswordChangeIn, request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Ends every session of the user; the answer carries the new one."""
+def change_password(body: PasswordChangeIn, request: Request, s: AuthSession = Depends(current_session), u: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Ends every session of the user and closes the other ways in; the answer carries the new session."""
     confirm_password(db, u, body.current, request)
     if why := passwords.problem_with(body.new, u.email):
         raise ApiError(422, why)
     u.password_hash = hash_password(body.new)
     u.must_change_password = False
-    revoke_sessions(db, u.id)
+    identities.close_other_doors(db, u, keep_telegram=s.device == "Telegram")
     db.commit()
     return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=profile.user_out(db, u), onboarded=profile.onboarded(db, u))
 
@@ -183,7 +185,7 @@ def end_session(session_id: str, s: AuthSession = Depends(current_session), db: 
     """Ends one of the person's own sessions; another person's id answers 404, never 403."""
     row = db.get(AuthSession, session_id)
     if row is None or row.user_id != s.user_id:
-        raise ApiError(404, "Сессия не найдена")
+        raise ApiError(404, "Вход не найден")
     db.delete(row)
     db.commit()
     return Ok()
@@ -239,7 +241,7 @@ def give_consent(u: User = Depends(current_user), db: Session = Depends(get_db))
 def export_my_data(u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Everything stored about the person, as JSON: the profile (without the password hash) and every table that has
     their user_id. Money is in minor units (tiyn), as stored."""
-    return JSONResponse(profile.export(db, u), headers={"Content-Disposition": 'attachment; filename="zapas-export.json"'})
+    return JSONResponse(profile.export(db, u), headers={"Content-Disposition": 'attachment; filename="baiyz-export.json"'})
 
 
 @router.post("/me/import/preview", response_model=DataFileOut)

@@ -308,3 +308,16 @@ class IncomeAllocation(Base):
     transaction_id: Mapped[int] = mapped_column(Integer)
     items: Mapped[list] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(String(10))  # confirmed | done | skipped
+
+
+class SalarySplit(Base):
+    """«Распределить зарплату»: how the person split one payout (services/salary_split.py). Items without a record
+    elsewhere are held back from the daily limit until marked done or until the period of the payout ends."""
+    __tablename__ = "salary_splits"
+    __table_args__ = (UniqueConstraint("user_id", "payout_on", name="uq_salary_split"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    payout_on: Mapped[date] = mapped_column(Date)
+    until: Mapped[date] = mapped_column(Date)  # the last day before the next payout
+    items: Mapped[list] = mapped_column(JSON)
+    keep: Mapped[bool] = mapped_column(Boolean, default=False)  # open the next payout's window with the same rows

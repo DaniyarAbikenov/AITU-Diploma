@@ -10,17 +10,17 @@ import { Panel } from "@/shared/ui/shared";
 import { PlanMonthScreen, type PlanCheck, type PlanRow } from "@/entities/plan";
 import { MonthEndPanel } from "@/widgets/insights";
 import { incomeStatus } from "@/entities/income";
-import { EverydayPanel, SetAsidePanel } from "@/widgets/money-plan";
+import { SalarySplitPanel } from "@/features/payday";
+import { EverydayPanel } from "@/widgets/money-plan";
 import type { LiveProps } from "@/shared/model/types";
 
-const known = (n: number | null | undefined, missing = "не задано") =>
-  n == null ? missing : money(n);
+const t = ru.planMonth;
+const known = (n: number | null | undefined, missing = t.unset) => (n == null ? missing : money(n));
 
 /** Where a figure of the plan basis came from, in a few words. */
 function sourceNote(source: string | undefined, none: string) {
-  if (source === "manual" || source === "fallback") return "введено вручную в «Платежах и доходах»";
-  if (source === "partial")
-    return "не хватает ежедневных нужд, они задаются в «Платежах и доходах»";
+  if (source === "manual" || source === "fallback") return t.manual;
+  if (source === "partial") return t.noEveryday;
   // counted by the app: nothing to say, the figure explains itself
   return source === "auto" ? undefined : none;
 }
@@ -74,28 +74,25 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
   const rows: PlanRow[] = [
     {
       key: "income",
-      name: "Доходы",
+      name: t.income,
       note:
         income?.low != null && income.high != null && income.low !== income.high
-          ? `по плану от ${money(income.low)} до ${money(income.high)}`
+          ? t.incomeRange(money(income.low), money(income.high))
           : undefined,
       plan: known(income?.value),
       fact: fact(totals.income),
     },
     {
       key: "essential",
-      name: "Обязательные",
-      note:
-        essential?.source === "partial"
-          ? "известны только платежи, в расчётах не используются"
-          : undefined,
+      name: t.essential,
+      note: essential?.source === "partial" ? t.paymentsOnly : undefined,
       plan: known(essential?.value),
       fact: "—",
     },
-    { key: "spending", name: "Все расходы", plan: "—", fact: fact(totals.expense) },
+    { key: "spending", name: t.spending, plan: "—", fact: fact(totals.expense) },
     ...goals.map((g) => ({
       key: `goal-${g.id}`,
-      name: `Взнос: ${g.name}`,
+      name: t.goal(g.name),
       plan: money(g.monthly),
       fact: g.savedThisMonth ? money(g.savedThisMonth) : "—",
     })),
@@ -103,18 +100,18 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       ? oneOff.map((x) => ({
           key: x.id,
           name: x.name,
-          note: `разовая статья, ${formatDate(x.dueOn)}`,
+          note: t.onceOn(formatDate(x.dueOn)),
           plan: moneyIn(x.amount, x.currency),
           fact: x.paid ? moneyIn(x.paid, x.currency) : "—",
         }))
-      : [{ key: "once", name: "Разовые", plan: "не заданы", fact: "—" }]),
+      : [{ key: "once", name: t.once, plan: t.onceNone, fact: "—" }]),
   ];
   const status = p && plan.data ? incomeStatus(plan.data, p, incomes) : null;
   const waiting = status && !status.alert && p!.deficit > 0 ? status.notice : undefined;
   const check: PlanCheck | null = !p
     ? {
         tone: "warn",
-        title: "Лимит пока не посчитан",
+        title: t.noLimit,
         text: ru.live.home.noAccounts,
         action: {
           label: ru.live.home.noAccountsAction,
@@ -123,12 +120,9 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       }
     : {
         tone: p.deficit > 0 && !waiting ? "warn" : "ok",
-        title: waiting?.title ?? (p.deficit > 0 ? "Денег не хватает" : "Денег хватает"),
-        text:
-          waiting?.lines[0] ??
-          status?.alert ??
-          `${stale ? "Предварительно, до" : "До"} ${formatDate(p.until)}.`,
-        action: { label: "Открыть даты", onClick: () => go("dates") },
+        title: waiting?.title ?? (p.deficit > 0 ? t.short : t.enough),
+        text: waiting?.lines[0] ?? status?.alert ?? t.until(formatDate(p.until), stale),
+        action: { label: t.openDates, onClick: () => go("dates") },
       };
   const title = formatMonth(month);
   return (
@@ -136,25 +130,25 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       month={title.charAt(0).toUpperCase() + title.slice(1)}
       figures={[
         {
-          label: "Деньги на счетах",
-          value: known(plan.data?.liquid, "не посчитано"),
+          label: t.onAccounts,
+          value: known(plan.data?.liquid, t.notCounted),
         },
         {
-          label: "Доход по плану",
+          label: t.incomePlan,
           value: known(income?.value),
-          note: sourceNote(income?.source, "нет подтверждённых выплат"),
+          note: sourceNote(income?.source, t.noIncome),
         },
         {
-          label: "Обязательные расходы",
+          label: t.essentialSpending,
           value: known(essential?.value),
-          note: sourceNote(essential?.source, "нет платежей и нужд"),
+          note: sourceNote(essential?.source, t.noEssential),
         },
         ...(p
           ? [
               {
-                label: "Лимит трат в день",
+                label: t.perDay,
                 value: money(p.limitDaily),
-                note: `до ${formatDate(p.until)}`,
+                note: t.to(formatDate(p.until)),
                 strong: true,
               },
             ]
@@ -162,16 +156,12 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       ]}
       rows={rows}
       tableNote={
-        hasOps
-          ? totals.unconverted
-            ? ru.fx.unconverted(totals.unconverted)
-            : ""
-          : "Операций за этот месяц ещё нет, поэтому факт не показан."
+        hasOps ? (totals.unconverted ? ru.fx.unconverted(totals.unconverted) : "") : t.noFacts
       }
       check={check}
       side={
         <>
-          <SetAsidePanel go={go} />
+          <SalarySplitPanel onNeeds={() => go("payments", { focus: "needs" })} />
           <MonthEndPanel />
           <EverydayPanel go={go} />
         </>

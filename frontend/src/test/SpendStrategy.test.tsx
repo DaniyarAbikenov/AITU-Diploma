@@ -63,7 +63,7 @@ describe("spending strategy switch (SoT-015)", () => {
     expect(
       screen.getByText("Цель «Ноутбук»: апрель 2027 — на 2 месяца раньше плана."),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Шиковать" }));
+    fireEvent.click(screen.getByRole("button", { name: "Свободно" }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("max"));
   });
   it("marks a short history and tells why the habit is cut", () => {
@@ -91,7 +91,7 @@ describe("spending strategy switch (SoT-015)", () => {
     const s = strategies();
     s.items[1] = { ...s.items[1], daily: null, source: "none", goal: null };
     show(s);
-    expect(screen.getByText(/нужна история трат/)).toBeInTheDocument();
+    expect(screen.getByText(/Чтобы посчитать темп, загрузите выписку/)).toBeInTheDocument();
     const { container } = show(null);
     expect(container).toBeEmptyDOMElement();
   });

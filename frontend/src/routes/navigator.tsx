@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Navigator } from "@/app/navigator/Navigator";
 import { PageSkeleton } from "@/shared/ui/kit";
 import { ru } from "@/shared/i18n/ru";
+import { NOINDEX } from "@/shared/lib/seo";
 function Pending() {
   return (
     <div className="navigator">
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/navigator")({
         name: "description",
         content: ru.titles.navigatorText,
       },
+      NOINDEX,
     ],
   }),
   // Everything here depends on what only the browser knows: the session, the stored mode, the open view in the

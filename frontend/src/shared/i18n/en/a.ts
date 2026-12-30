@@ -62,12 +62,12 @@ export const enA: PartialDict = {
     installText:
       "Baiyz will open in a separate window with its own icon. Your data is still kept only on the server, not on the device.",
     iosTitle: "Install on iPhone or iPad",
-    iosText: "In Safari the app is installed from the «Share» menu.",
-    iosShare: "the «Share» icon",
+    iosText: "In Safari the app is installed from the “Share” menu.",
+    iosShare: "the “Share” icon",
     iosSteps: [
-      "Tap «Share» at the bottom or top of the screen",
-      "Choose «Add to Home Screen»",
-      "Tap «Add»",
+      "Tap “Share” at the bottom or top of the screen",
+      "Choose “Add to Home Screen”",
+      "Tap “Add”",
     ],
     iosDone: "Got it",
     shareError: {
@@ -94,13 +94,6 @@ export const enA: PartialDict = {
     logout: "Sign out",
   },
   mode: {
-    switchLabel: "Baiyz mode",
-    demo: "Demo",
-    live: "My data",
-    demoBadge: "DEMO MODE",
-    demoChip: "Demo",
-    liveBadge: "MY DATA",
-    demoNote: "Demo · no real transfers",
     liveNote: "Your data",
     mockWarning: "The server is not connected (VITE_API_MODE=mock): test data is shown, not yours.",
   },
@@ -113,7 +106,7 @@ export const enA: PartialDict = {
     payments: "Payments and income",
     forecast: "Forecast and decisions",
     debts: "Debts",
-    reserve: "Safety cushion",
+    reserve: "Reserve",
     macro: "Prices and rates",
     scenarios: "Scenarios",
     tree: "Decision tree",
@@ -158,7 +151,7 @@ export const enA: PartialDict = {
   sinking: {
     presetsTitle: "Common yearly payments",
     presetsHint:
-      "Type your own name or pick a suggestion. A savings pot opens for the payment: its monthly contribution is set aside from «can spend per day».",
+      "Type your own name or pick a suggestion. A savings pot opens for the payment: a part is set aside into it every month, and the daily amount takes this into account.",
     name: "Name",
     namePlaceholder: "For example: insurance, tuition, tax",
     suggestions: "Suggestions",
@@ -181,7 +174,7 @@ export const enA: PartialDict = {
     title: "For developers",
     logs: "Show logs",
     logsHint:
-      "A «Log» tab with the calculation steps will appear on the «Where this number comes from» page. Development only.",
+      "A “Log” tab with the calculation steps will appear on the “Where this number comes from” page. Development only.",
   },
   common: {
     offline: "No connection, the latest data is shown",
@@ -271,7 +264,6 @@ export const enA: PartialDict = {
   auth: {
     title: "Sign in to see your data",
     login: "Sign in",
-    backToDemo: "Open the demo",
   },
   banks: {
     "Kaspi Bank": "Kaspi Bank",

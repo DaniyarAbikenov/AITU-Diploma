@@ -36,7 +36,7 @@ def words(i: Item) -> str | None:
                     f"We could not find the payment «{name}»: {amount} was due on {_day(i.date)}. "
                     "If you have already paid, mark it as paid in the app.")
     if i.kind == "income_ends":
-        return pick(f"Скоро закончится доход «{name}»: последняя выплата {_day(i.date)}, дальше на {amount} в месяц меньше.",
+        return pick(f"Скоро закончится доход «{name}»: последний раз {_day(i.date)}, дальше на {amount} в месяц меньше.",
                     f"«{name}» табысы жақында аяқталады: соңғы төлем {_day(i.date)}, содан кейін айына {amount} аз болады.",
                     f"The income «{name}» ends soon: the last payout is on {_day(i.date)}, after that you will have {amount} less a month.")
     if i.kind == "gap_ahead":

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "@/app/navigator/Navigator";
 import { liveStops } from "@/entities/plan";
@@ -23,9 +23,9 @@ function storage() {
     clear: () => values.clear(),
   };
 }
-async function show(tab: string, mode: "demo" | "live" = "demo") {
-  if (mode === "live") await signIn("mock@example.com");
-  window.history.pushState({}, "", `/navigator?mode=${mode}&tab=${tab}`);
+async function show(tab: string) {
+  await signIn("mock@example.com");
+  window.history.pushState({}, "", `/navigator?tab=${tab}`);
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -33,9 +33,7 @@ async function show(tab: string, mode: "demo" | "live" = "demo") {
       <Navigator />
     </QueryClientProvider>,
   );
-  if (mode === "live")
-    await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
-  else await screen.findByTestId("nav-mode-label");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
 }
 const text = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
 const all = (selector: string) => [...document.querySelectorAll(selector)].map(text);
@@ -52,58 +50,7 @@ beforeEach(() => {
   );
 });
 
-describe("demo: Plan", () => {
-  it("shows the December figures taken from the schedule and says what is not set", async () => {
-    await show("month");
-    await screen.findByText("Статьи месяца");
-    expect(all(".nv-figures > div")).toEqual([
-      "На счёте 27 ноября485 000 ₸расчётный остаток демо",
-      "Доход по расписанию+550 000 ₸выплаты декабря",
-      "Платежи по расписанию−177 900 ₸обязательные платежи декабря",
-      "Остаток в конце месяца857 100 ₸счёт плюс доход минус платежи",
-    ]);
-    const rows = all(".nv-table tbody tr");
-    expect(rows[0]).toContain("177 900 ₸");
-    expect(rows[1]).toContain("250 000 ₸");
-    expect(rows.slice(2).every((r) => r.includes("не задано"))).toBe(true);
-    expect(screen.getByText("Разрыва по датам нет")).toBeInTheDocument();
-    expect(screen.getByText(/Самый низкий остаток до зарплаты — 307 100 ₸/)).toBeInTheDocument();
-    expect(screen.queryByText(/navigator-demo-v1/)).toBeNull();
-  });
-  it("lists the remainder after each event and marks the nearest payment", async () => {
-    await show("dates");
-    fireEvent.click(await screen.findByRole("button", { name: "Лента" }));
-    await screen.findByText("Самый низкий остаток до зарплаты");
-    expect(all(".nv-dates li")).toEqual([
-      "5декАренда5 декабря. ближайший платёж · останется 340 000 ₸−145 000 ₸",
-      "10декКоммунальные услуги10 декабря. останется 307 100 ₸−32 900 ₸",
-      "25декЗарплата25 декабря. останется 857 100 ₸+550 000 ₸",
-    ]);
-    expect(document.querySelectorAll(".nv-dates li.next")).toHaveLength(1);
-  });
-});
-
-describe("demo: Operations", () => {
-  it("prints the large date once per day and filters by search", async () => {
-    await show("transactions");
-    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
-    await screen.findByRole("dialog", { name: "История операций" });
-    expect(all(".nv-ops .nv-date")).toEqual(["27ноя", "26ноя", "", "25ноя", "", "", "24ноя"]);
-    fireEvent.change(screen.getByLabelText("Найти операцию"), { target: { value: "аренда" } });
-    expect(all(".nv-ops .nv-date")).toEqual(["25ноя"]);
-  });
-  it("keeps one block of tools with the history button, the category chart stands on the page", async () => {
-    await show("transactions");
-    const heading = await screen.findByRole("heading", { name: "Инструменты" });
-    const head = heading.closest(".nv-block-head")!;
-    expect(head.querySelector("button")).toHaveAccessibleName("Открыть историю");
-    expect(await screen.findByRole("heading", { name: "Расходы по категориям" })).toBeVisible();
-    expect(document.querySelectorAll(".nv-ops-main")).toHaveLength(1);
-    expect(document.querySelector(".nv-aside")).toBeNull();
-  });
-});
-
-describe("working mode uses the same screens", () => {
+describe("plan screens", () => {
   const stops = (
     committed: number,
     dated: { payments: { date: string; amount: number; name: string }[] },
@@ -186,13 +133,13 @@ describe("working mode uses the same screens", () => {
   });
   it("lists confirmed events by date without inventing a remainder", async () => {
     db.obligations[0].confirmed = true;
-    await show("dates", "live");
+    await show("dates");
     await screen.findByText(/без повседневных трат/i);
     expect(all(".nv-dates li").length).toBeGreaterThan(0);
     expect(all(".nv-dates li").join(" ")).not.toContain("останется");
   });
   it("shows a month with unknown values as not entered, not as zero", async () => {
-    await show("month", "live");
+    await show("month");
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Доходы")).toBeInTheDocument();
     expect(within(table).getByText("Все расходы")).toBeInTheDocument();

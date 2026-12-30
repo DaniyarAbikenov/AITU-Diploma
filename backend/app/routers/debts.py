@@ -13,6 +13,7 @@ from app.schemas import (
     CertificateIn,
     DtiPaymentOut,
     DtiPointOut,
+    LoanCloseIn,
     LoanPrepayIn,
     LoanPrepayOut,
     LoansOut,
@@ -59,3 +60,15 @@ def loan_prepay(ob_id: PathId, body: LoanPrepayIn, u: User = Depends(current_use
     out = debts.loan_prepay(db, u, ob_id, body)
     out.gap = gap
     return out
+
+
+@router.post("/loans/{ob_id}/close", response_model=LoansOut)
+def loan_close(ob_id: PathId, body: LoanCloseIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The person closes a loan or an instalment by hand (the debt is 0 from the day, no payments after its month)."""
+    return debts.close_loan(db, u, ob_id, body)
+
+
+@router.post("/loans/{ob_id}/reopen", response_model=LoansOut)
+def loan_reopen(ob_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Takes a manual closing back: the loan pays again, its debt left is unknown until typed."""
+    return debts.reopen_loan(db, u, ob_id)

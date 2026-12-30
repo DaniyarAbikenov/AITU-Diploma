@@ -5,7 +5,7 @@ and its median and 10-90 % band are compared with what the month really cost (se
 Three ways of drawing the rest of the month's everyday spending:
   * history  — no stated needs (the default for most users);
   * stated-before — stated daily needs taken as one number a day (the code before the fix: a band of zero width);
-  * stated-after — stated daily needs with enough history: drawn from the history (engine/forecast._spend_basis).
+  * stated-after — stated daily needs with enough history: drawn from the history (engine/forecast.real_spending).
 The stated figure is the person's average everyday spending of the last 30 days times `--stated-share`.
 
 Run from backend/ (only aggregate numbers are printed):
@@ -41,7 +41,7 @@ def stated_daily(ctx, share: float) -> float:
 
 
 def run(people, day: int, share: float, paths: int) -> dict[str, dict]:
-    old_basis = fc._spend_basis
+    old_basis = fc.real_spending
     out: dict[str, list] = {"history": [], "stated-before": [], "stated-after": []}
     for p in people:
         origin = add_months(p.first.replace(day=1), 4).replace(day=day)
@@ -52,11 +52,11 @@ def run(people, day: int, share: float, paths: int) -> dict[str, dict]:
                 stated = stated_daily(ctx, share)
                 for name in out:
                     c = B.at(p.base, origin, None if name == "history" else stated)
-                    fc._spend_basis = (lambda x: x) if name == "stated-before" else old_basis
+                    fc.real_spending = (lambda x: x) if name == "stated-before" else old_basis
                     try:
                         me = fc.month_end(c, user_id=1, n=paths)
                     finally:
-                        fc._spend_basis = old_basis
+                        fc.real_spending = old_basis
                     out[name].append((y, me.median, me.low, me.high, me.naive))
             origin = add_months(origin.replace(day=1), 1).replace(day=day)
     res = {}

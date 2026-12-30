@@ -60,7 +60,7 @@ export function liveStops({ snap, today }: LiveProps, data: MoneyPlan, p: Plan):
       date,
       kind: "salary",
       when: `${formatDate(date)} · в лимит не входит`,
-      what: due.length ? due.map((i) => i.name).join(", ") : "Выплата дохода",
+      what: due.length ? due.map((i) => i.name).join(", ") : "Доход",
       // the cautious plan counts on the lower bound of each payout (FR-29)
       amount: due.length
         ? `${ranged ? "от " : "+"}${money(due.reduce((a, i) => a + inTenge(i, i.amountMin ?? i.amount), 0))}`

@@ -1,0 +1,60 @@
+.dcalc {
+  padding: 22px 24px;
+  border-radius: 24px;
+  background: var(--nv-mint);
+  scroll-margin-top: 16px;
+}
+.dcalc p {
+  margin: 0;
+}
+.dcalc-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.dcalc .dcalc-amount {
+  margin-top: 8px;
+  font-family: var(--nv-font-head);
+  font-size: clamp(2.6rem, 5vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.dcalc-unit {
+  margin-bottom: 14px !important;
+  font-size: 0.9rem;
+}
+.dcalc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid rgb(16 25 22 / 10%);
+  font-size: 0.95rem;
+}
+.dcalc-row small {
+  display: block;
+  color: var(--nv-muted);
+  font-size: 0.75rem;
+}
+.dcalc-row input {
+  width: 8.5em;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--nv-btn-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--nv-ink);
+  font: inherit;
+  /* 16px: iOS zooms the page into a smaller field */
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: end;
+}
+.dcalc .dcalc-note {
+  margin: 10px 0 16px;
+  color: var(--nv-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}

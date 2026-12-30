@@ -23,6 +23,7 @@ import { liveOpRows } from "@/entities/operation";
 import { IncomeSplitPanel } from "@/widgets/money-plan";
 import { StaleReminder } from "@/features/stale-balance";
 import { MonthStoryBanner } from "@/features/month-story";
+import { PaydayCard } from "@/features/payday";
 import { ReserveCard } from "@/features/reserve";
 import { SpendCheck } from "@/features/spend-check";
 import type { LiveProps } from "@/shared/model/types";
@@ -113,7 +114,7 @@ export function LiveHome(props: LiveProps) {
       .catch(() => {}); // someone who only reads is refused: the path stays as it is
   }, [qc, questsOpen]);
   const attention = snap.needsAttention.length
-    ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
+    ? ru.overviewCards.waiting(snap.needsAttention.map((a) => bankName(a.bank)).join(", "))
     : null;
   const plan = money_.data?.plan;
   const indicators: Indicator[] = [
@@ -124,14 +125,19 @@ export function LiveHome(props: LiveProps) {
       hint: resilience.data
         ? resilience.data.pShortfall == null
           ? t.scoreNoChance(resilience.data.historyDays ?? 0, resilience.data.needDays ?? 90)
-          : t.scoreShortfall(formatPercent(resilience.data.pShortfall))
+          : t.scoreShortfall(
+              formatPercent(resilience.data.pShortfall),
+              resilience.data.pShortfallPlan == null
+                ? null
+                : formatPercent(resilience.data.pShortfallPlan),
+            )
         : resilience.isFetching
           ? ru.common.loading
           : t.scoreEmpty,
       action:
         resilience.data && features.open("forecast")
           ? {
-              label: "Из чего складывается",
+              label: ru.overviewCards.scoreParts,
               onClick: () => go("forecast", { focus: "forecast-summary" }),
             }
           : undefined,
@@ -188,7 +194,7 @@ export function LiveHome(props: LiveProps) {
         </>
       ),
       details: snap.usable.length
-        ? { summary: "По счетам", content: <Accounts {...props} /> }
+        ? { summary: ru.overviewCards.byAccounts, content: <Accounts {...props} /> }
         : undefined,
     },
   ];
@@ -205,6 +211,7 @@ export function LiveHome(props: LiveProps) {
               notify={props.notify}
             />
           )}
+          <PaydayCard notify={props.notify} />
           {/* split proposals only once a statement is imported: before that the money may already be gone */}
           {!fixed && accounts.some((a) => a.balanceSource === "statement") && (
             <IncomeSplitPanel notify={props.notify} />
@@ -216,11 +223,7 @@ export function LiveHome(props: LiveProps) {
           <HomeOutlook
             go={go}
             chanceWaiting={recent.isPending || (hasOps && resilience.isPending)}
-            chance={
-              resilience.data?.pShortfall == null
-                ? null
-                : Math.round(resilience.data.pShortfall * 100)
-            }
+            odds={resilience.data}
           />
         ) : undefined
       }
@@ -239,7 +242,7 @@ export function LiveHome(props: LiveProps) {
               })),
               empty: (
                 <Missing action={ru.plan.createGoal} onAction={() => go("goals")}>
-                  Целей пока нет.
+                  {ru.overviewCards.noGoals}
                 </Missing>
               ),
               onAll: () => go("goals"),

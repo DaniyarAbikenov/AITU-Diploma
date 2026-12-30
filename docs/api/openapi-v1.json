@@ -2422,6 +2422,17 @@
       ],
       "title": "Pshortfall"
      },
+     "pShortfallPlan": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfallplan"
+     },
      "runwayMonths": {
       "title": "Runwaymonths",
       "type": "number"
@@ -3686,6 +3697,18 @@
    },
    "CompleteIn": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "consent": {
       "default": false,
       "title": "Consent",
@@ -4093,6 +4116,13 @@
       "title": "Signups",
       "type": "array"
      },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceRow"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
      "support": {
       "additionalProperties": true,
       "title": "Support",
@@ -4126,6 +4156,7 @@
      "problems",
      "errors24h",
      "signups",
+     "sources",
      "logins",
      "loaded",
      "hourly"
@@ -4911,6 +4942,18 @@
    },
    "EmailVerifyTg": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "code": {
       "maxLength": 6,
       "minLength": 6,
@@ -8728,6 +8771,24 @@
      "amountKzt"
     ],
     "title": "LiquidAccountOut",
+    "type": "object"
+   },
+   "LoanCloseIn": {
+    "properties": {
+     "on": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On"
+     }
+    },
+    "title": "LoanCloseIn",
     "type": "object"
    },
    "LoanNext": {
@@ -13714,6 +13775,11 @@
    },
    "PaydayApplyIn": {
     "properties": {
+     "keep": {
+      "default": false,
+      "title": "Keep",
+      "type": "boolean"
+     },
      "lines": {
       "items": {
        "$ref": "#/components/schemas/PaydayLineIn"
@@ -13734,6 +13800,20 @@
      "suggested"
     ],
     "title": "PaydayApplyIn",
+    "type": "object"
+   },
+   "PaydayDoneIn": {
+    "properties": {
+     "key": {
+      "maxLength": 40,
+      "title": "Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "PaydayDoneIn",
     "type": "object"
    },
    "PaydayGoalOut": {
@@ -13825,28 +13905,67 @@
    "PaydayLineIn": {
     "properties": {
      "amount": {
-      "exclusiveMinimum": 0.0,
-      "maximum": 1000000000000.0,
-      "title": "Amount",
-      "type": "number"
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 1000000000000.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
      },
      "id": {
-      "title": "Id",
-      "type": "integer"
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "percent": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 100.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Percent"
      },
      "type": {
       "enum": [
+       "reserve",
+       "goal",
        "planned",
-       "goal"
+       "own"
       ],
       "title": "Type",
       "type": "string"
      }
     },
     "required": [
-     "type",
-     "id",
-     "amount"
+     "type"
     ],
     "title": "PaydayLineIn",
     "type": "object"
@@ -13868,6 +13987,28 @@
        }
       ],
       "title": "Available"
+     },
+     "canSave": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cansave"
+     },
+     "coming": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coming"
      },
      "cushion": {
       "anyOf": [
@@ -13942,6 +14083,14 @@
        }
       ]
      },
+     "rows": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PaydayRowOut"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
      "share": {
       "anyOf": [
        {
@@ -13962,6 +14111,24 @@
        }
       ],
       "title": "Shortfall"
+     },
+     "split": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PaydaySplitOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "stages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PaydayStageOut"
+      },
+      "title": "Stages",
+      "type": "array"
      },
      "status": {
       "enum": [
@@ -14010,6 +14177,14 @@
      "date": {
       "title": "Date",
       "type": "string"
+     },
+     "transactionIds": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Transactionids",
+      "type": "array"
      }
     },
     "required": [
@@ -14017,6 +14192,110 @@
      "amount"
     ],
     "title": "PaydayPayoutOut",
+    "type": "object"
+   },
+   "PaydayRowOut": {
+    "description": "A row of «Распределить зарплату» with the value the window opens with.",
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "fixed",
+       "percent"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "payouts": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payouts"
+     },
+     "saved": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "type": {
+      "enum": [
+       "reserve",
+       "goal",
+       "planned",
+       "own"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "key",
+     "type",
+     "name",
+     "mode",
+     "value",
+     "amount"
+    ],
+    "title": "PaydayRowOut",
     "type": "object"
    },
    "PaydayShareOut": {
@@ -14048,6 +14327,116 @@
     "title": "PaydayShareOut",
     "type": "object"
    },
+   "PaydaySplitItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "done": {
+      "title": "Done",
+      "type": "boolean"
+     },
+     "held": {
+      "title": "Held",
+      "type": "boolean"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "reserve",
+       "goal",
+       "planned",
+       "own"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "type",
+     "name",
+     "amount",
+     "held",
+     "done"
+    ],
+    "title": "PaydaySplitItemOut",
+    "type": "object"
+   },
+   "PaydaySplitOut": {
+    "description": "The salary as the person split it; there until the day before the next payout.",
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PaydaySplitItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "keep": {
+      "title": "Keep",
+      "type": "boolean"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "until",
+     "keep",
+     "total",
+     "items"
+    ],
+    "title": "PaydaySplitOut",
+    "type": "object"
+   },
+   "PaydayStageOut": {
+    "description": "The money after the payments and the needs by the end of a stretch between planned incomes.",
+    "properties": {
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     },
+     "money": {
+      "title": "Money",
+      "type": "number"
+     },
+     "needs": {
+      "title": "Needs",
+      "type": "number"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     }
+    },
+    "required": [
+     "days",
+     "until",
+     "money",
+     "needs"
+    ],
+    "title": "PaydayStageOut",
+    "type": "object"
+   },
    "PaydayVariantOut": {
     "properties": {
      "goals": {
@@ -14063,6 +14452,33 @@
      },
      "perDay": {
       "title": "Perday",
+      "type": "number"
+     },
+     "perDayLater": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Perdaylater"
+     },
+     "perDayUntil": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Perdayuntil"
+     },
+     "reserve": {
+      "default": 0,
+      "title": "Reserve",
       "type": "number"
      },
      "saved": {
@@ -16060,6 +16476,18 @@
    },
    "RegisterIn": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "city": {
       "anyOf": [
        {
@@ -16111,6 +16539,18 @@
    },
    "RegisterTgIn": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "consent": {
       "default": false,
       "title": "Consent",
@@ -16517,6 +16957,28 @@
       "title": "Components",
       "type": "array"
      },
+     "dailyPlan": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dailyplan"
+     },
+     "dailySpend": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dailyspend"
+     },
      "historyDays": {
       "default": 0,
       "title": "Historydays",
@@ -16541,6 +17003,17 @@
        }
       ],
       "title": "Pshortfall"
+     },
+     "pShortfallPlan": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfallplan"
      },
      "probabilistic": {
       "default": true,
@@ -18168,6 +18641,36 @@
      "why"
     ],
     "title": "SmartCardOut",
+    "type": "object"
+   },
+   "SourceRow": {
+    "properties": {
+     "people": {
+      "title": "People",
+      "type": "integer"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "withData": {
+      "title": "Withdata",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "source",
+     "people",
+     "withData"
+    ],
+    "title": "SourceRow",
     "type": "object"
    },
    "SpendCheckOut": {
@@ -25037,7 +25540,7 @@
   },
   "/api/v1/admin/users/{user_id}/password": {
    "post": {
-    "description": "Sets a new password, or makes up a temporary one when none is sent. The old one is never shown: only its hash\nis stored. Every session of the user ends and they are asked to change the password.",
+    "description": "Sets a new password, or makes up a temporary one when none is sent. The old one is never shown: only its hash\nis stored. Every session and other way in of the user ends and they are asked to change the password.",
     "operationId": "set_password_api_v1_admin_users__user_id__password_post",
     "parameters": [
      {
@@ -26668,6 +27171,82 @@
     ]
    }
   },
+  "/api/v1/assistant/plan/done": {
+   "post": {
+    "description": "The money of one item is already spent or moved: the limit does not hold it any more.",
+    "operationId": "done_api_v1_assistant_plan_done_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PaydayDoneIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Done",
+    "tags": [
+     "assistant"
+    ]
+   }
+  },
   "/api/v1/auth/back": {
    "post": {
     "description": "The administrator stops working in a user's account (or its 30 minutes are over): that session ends and their\nown sign-in, kept in its own cookie, is the session again.",
@@ -27432,25 +28011,9 @@
   },
   "/api/v1/auth/password": {
    "post": {
-    "description": "Ends every session of the user; the answer carries the new one.",
+    "description": "Ends every session of the user and closes the other ways in; the answer carries the new session.",
     "operationId": "change_password_api_v1_auth_password_post",
     "parameters": [
-     {
-      "in": "header",
-      "name": "x-view-as",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-View-As"
-      }
-     },
      {
       "in": "header",
       "name": "authorization",
@@ -27465,6 +28028,22 @@
         }
        ],
        "title": "Authorization"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
       }
      }
     ],
@@ -27550,7 +28129,7 @@
   },
   "/api/v1/auth/password/reset": {
    "post": {
-    "description": "Sets a new password and ends every session of the person (the new password is then used to sign in). Opening the\nlink proves the address, so it is marked as proved.",
+    "description": "Sets a new password and closes every other way in (the new password is then used to sign in). Opening the link\nproves the address, so it is marked as proved.",
     "operationId": "reset_password_api_v1_auth_password_reset_post",
     "requestBody": {
      "content": {
@@ -27995,7 +28574,7 @@
   },
   "/api/v1/auth/telegram/email/verify": {
    "post": {
-    "description": "The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is\nmade with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)\nis taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new\npassword through «Забыли пароль?».",
+    "description": "The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is\nmade with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)\nis taken back from whoever made it: its password and every other way in are voided, the owner of the mailbox sets a new\npassword through «Забыли пароль?».",
     "operationId": "telegram_email_verify_api_v1_auth_telegram_email_verify_post",
     "requestBody": {
      "content": {
@@ -33172,6 +33751,93 @@
     ]
    }
   },
+  "/api/v1/loans/{ob_id}/close": {
+   "post": {
+    "description": "The person closes a loan or an instalment by hand (the debt is 0 from the day, no payments after its month).",
+    "operationId": "loan_close_api_v1_loans__ob_id__close_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ob_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Ob Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoanCloseIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoansOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Loan Close",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
   "/api/v1/loans/{ob_id}/prepay": {
    "post": {
     "description": "«What if I repay early»: the schedule without and with it (services/loans.prepay). Nothing is saved.",
@@ -33254,6 +33920,83 @@
      }
     },
     "summary": "Loan Prepay",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
+  "/api/v1/loans/{ob_id}/reopen": {
+   "post": {
+    "description": "Takes a manual closing back: the loan pays again, its debt left is unknown until typed.",
+    "operationId": "loan_reopen_api_v1_loans__ob_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ob_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Ob Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoansOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Loan Reopen",
     "tags": [
      "planning"
     ]
@@ -33924,7 +34667,7 @@
   },
   "/api/v1/me/email": {
    "post": {
-    "description": "«Добавить почту» for an account made in Telegram: a code goes to the typed address.",
+    "description": "«Добавить почту» for an account made in Telegram: a code goes to the typed address. The address of an empty account\nmay be taken over: the code proves the mailbox, and that account goes (services/account_merge.py).",
     "operationId": "ask_email_api_v1_me_email_post",
     "parameters": [
      {

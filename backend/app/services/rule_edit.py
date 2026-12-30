@@ -18,7 +18,7 @@ def _target(db: Session, u: User, target_type: str, target_id: int):
     model = TARGETS.get(target_type)
     row = db.get(model, target_id) if model else None
     if row is None or row.user_id != u.id:
-        raise ApiError(404, "Статья не найдена")
+        raise ApiError(404, "Платёж не найден")
     return row
 
 
@@ -45,7 +45,7 @@ def set_rule(db: Session, u: User, target_type: str, target_id: int, body: RuleI
     except ValueError as e:
         raise ApiError(422, str(e)) from None
     if svc.ref_name(target_type, target_id) in expr:
-        raise ApiError(422, "Статья не может ссылаться сама на себя")
+        raise ApiError(422, "Платёж не может зависеть сам от себя")
     month = month_key(as_of(u))
     same = db.scalar(select(AmountRule).where(AmountRule.user_id == u.id, AmountRule.target_type == target_type,
                                               AmountRule.target_id == target_id, AmountRule.valid_from == month))

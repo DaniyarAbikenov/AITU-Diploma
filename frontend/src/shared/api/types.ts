@@ -639,6 +639,7 @@ export interface BankReport {
   resilience?: {
     score: number;
     pShortfall?: number | null;
+    pShortfallPlan?: number | null;
     runwayMonths: number;
     components: { name: string; status: Status; value: string }[];
   } | null;
@@ -837,17 +838,23 @@ export type FeedAction = "read" | "saved" | "later" | "off" | "dismiss";
 
 export type PaydayHeavy = S["PaydayHeavyOut"];
 export type PaydayVariant = S["PaydayVariantOut"];
+export type PaydayRow = S["PaydayRowOut"];
+export type PaydaySplit = S["PaydaySplitOut"];
 export type PaydayVariantName = "careful" | "usual" | "active";
-/** «План на зарплату» (GET /assistant/plan): the money fields come with status ready and gap only. */
+/** «Распределить зарплату» (GET /assistant/plan): the money fields come with status ready and gap only. */
 export interface PaydayPlan {
   status: "ready" | "gap" | "no_payout" | "no_needs" | "no_limit" | "off";
   applied: boolean;
-  payout?: { date: string; amount: number } | null;
+  payout?: { date: string; amount: number; transactionIds: string[] } | null;
   available?: number | null;
+  /** Planned incomes sure to come before the next payout. */
+  coming?: number | null;
   mandatory?: number | null;
   needs?: number | null;
   cushion?: number | null;
   free?: number | null;
+  /** The part of `free` that has already come: only it can be put aside. */
+  canSave?: number | null;
   shortfall?: number | null;
   until?: string | null;
   days?: number | null;
@@ -856,8 +863,14 @@ export interface PaydayPlan {
     reason: "history" | "stretch" | "cut" | "default";
     periods: number;
   } | null;
+  /** The money after payments, and the needs, by the end of each stretch between planned incomes. */
+  stages: { days: number; until: string; money: number; needs: number }[];
   heavy: PaydayHeavy[];
   variants: Partial<Record<PaydayVariantName, PaydayVariant>>;
+  /** The rows of «Распределить зарплату» with the values the window opens with. */
+  rows: PaydayRow[];
+  /** The salary as the person split it, until the day before the next payout. */
+  split: PaydaySplit | null;
 }
 export type PaydayApply = S["PaydayApplyIn"];
 

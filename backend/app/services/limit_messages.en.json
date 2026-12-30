@@ -3,58 +3,58 @@
  "messages": {
   "overdue_short": {
    "title": "There is an overdue payment",
-   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on «{overdue_name}». We count it as a payment for today. If you cannot close it in full, write to the lender and agree a schedule.",
+   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on “{overdue_name}”. We count it as a payment for today. If you cannot close it in full, write to the lender and agree a schedule.",
    "action": {
     "label": "View payments"
    }
   },
   "overdue": {
    "title": "The overdue payment is counted",
-   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on «{overdue_name}». We took this amount off today’s money, so {limit} a day is left to live on. If you have already paid it, upload a fresh certificate.",
+   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on “{overdue_name}”. We took this amount off today’s money, so {limit} a day is left to live on. If you have already paid it, upload a fresh certificate.",
    "action": {
     "label": "Upload a certificate"
    }
   },
   "income_late_survival": {
-   "title": "A payout did not arrive",
-   "text": "We expected the payout «{late_name}» on {late_on}, but it is not in your operations. Without it the money lasts {runway}. What happened to it?",
+   "title": "Income did not arrive",
+   "text": "We expected the income “{late_name}” on {late_on}, but it is not in your operations. Without it the money lasts {runway}. What happened to it?",
    "action": {
-    "label": "Clarify the payout"
+    "label": "Clarify the income"
    }
   },
   "income_late_needs": {
-   "title": "A payout did not arrive",
-   "text": "We expected the payout «{late_name}» on {late_on}, but it is not in your operations. Without it, {needs} a day is enough for food, transport and phone, and you are short of {deficit} for payments. What happened to it?",
+   "title": "Income did not arrive",
+   "text": "We expected the income “{late_name}” on {late_on}, but it is not in your operations. Without it, {needs} a day is enough for food, transport and phone, and you are short of {deficit} for payments. What happened to it?",
    "action": {
-    "label": "Clarify the payout"
+    "label": "Clarify the income"
    }
   },
   "income_late": {
-   "title": "A payout did not arrive",
-   "text": "We expected the payout «{late_name}» on {late_on}, but it is not in your operations. This money is not in the limit, and we expect the next payout on schedule. What happened to it?",
+   "title": "Income did not arrive",
+   "text": "We expected the income “{late_name}” on {late_on}, but it is not in your operations. It is not in the daily amount, and we expect the next one on schedule. What happened to it?",
    "action": {
-    "label": "Clarify the payout"
+    "label": "Clarify the income"
    }
   },
   "trim_usual": {
    "title": "Payments may be covered",
    "text": "By your operations, about {trim_usual} a day goes on food, transport and phone, while the calculation has {trim_stated}. If you spend up to {trim_to} a day, payments until {until} will be covered.",
    "action": {
-    "label": "Change needs"
+    "label": "Change everyday spending"
    }
   },
   "trim_week": {
    "title": "Enough if you spend up to {trim_to} a day",
    "text": "Then payments until {until} will be closed. Usually about {trim_above} a day goes on food, transport and phone, but you stayed within this amount in {trim_weeks} of the last weeks. If it does not work out, write to the lender before {deficit_on}.",
    "action": {
-    "label": "Change needs"
+    "label": "Change everyday spending"
    }
   },
   "trim_part": {
    "title": "The shortfall can be reduced",
    "text": "By your operations, about {trim_part} a day goes on food, transport and phone, less than in the calculation. With this amount you are short of {trim_left} instead of {deficit} for payments until {until}. You can write to the lender about the rest in advance.",
    "action": {
-    "label": "Change needs"
+    "label": "Change everyday spending"
    }
   },
   "survival": {
@@ -66,7 +66,7 @@
   },
   "survival_today": {
    "title": "Food and transport first",
-   "text": "There is not enough money for today’s needs and payments. So that payments do not become overdue, you can write to the lender in advance and ask to move the date.",
+   "text": "There is not enough money for today’s spending and payments. So that payments do not become overdue, you can write to the lender in advance and ask to move the date.",
    "action": {
     "label": "View payments"
    }
@@ -79,7 +79,7 @@
    }
   },
   "alimony_wait": {
-   "title": "We do not count «{alimony_name}» yet",
+   "title": "We do not count “{alimony_name}” yet",
    "text": "Until two payments in a row appear in your operations, this money is not counted.",
    "action": {
     "label": "Check income"
@@ -87,21 +87,21 @@
   },
   "windfall": {
    "title": "A one-off sum arrived",
-   "text": "{windfall} arrived on {windfall_on}. {windfall_in} went into the limit, and another {windfall_held} is set aside until you decide.",
+   "text": "{windfall} arrived on {windfall_on}. {windfall_in} went into the daily amount, and another {windfall_held} is set aside until you decide.",
    "action": {
     "label": "Open goals"
    }
   },
   "windfall_cushion": {
    "title": "A one-off sum arrived",
-   "text": "{windfall} arrived on {windfall_on}. For now we keep {windfall_held} apart from the limit: there is no three-month cushion for needs yet. It is up to you.",
+   "text": "{windfall} arrived on {windfall_on}. For now we keep {windfall_held} apart from the daily amount: there is no three-month reserve yet. It is up to you.",
    "action": {
     "label": "Open goals"
    }
   },
   "payments_heavy": {
    "title": "Payments take {pay_share} of your income",
-   "text": "Until {until} you have {limit} a day to live on, {free} of it free. The biggest payment: «{top_name}», {top_amount} a month.",
+   "text": "Until {until} you have {limit} a day to live on, {free} of it free. The biggest payment: “{top_name}”, {top_amount} a month.",
    "action": {
     "label": "View payments"
    }
@@ -115,7 +115,7 @@
   },
   "on_credit": {
    "title": "The negative balance is counted",
-   "text": "The account «{overdraft_name}» is {overdraft} below zero. We subtracted it from your money.",
+   "text": "The account “{overdraft_name}” is {overdraft} below zero. We subtracted it from your money.",
    "action": {
     "label": "Open accounts"
    }
@@ -149,7 +149,7 @@
    }
   },
   "windfall_all": {
-   "title": "The one-off sum is fully in the limit",
+   "title": "The one-off sum is fully in the daily amount",
    "text": "{windfall_all} arrived on {windfall_on}, and the whole sum is in the daily calculation. You can set a part aside so that the money lasts longer.",
    "action": {
     "label": "Open goals"
@@ -157,35 +157,35 @@
   },
   "unplanned": {
    "title": "A one-off expense is counted",
-   "text": "«{unplanned_name}», {unplanned_sum}: the money is already subtracted. You have {limit} a day to live on.",
+   "text": "“{unplanned_name}”, {unplanned_sum}: the money is already subtracted. You have {limit} a day to live on.",
    "action": {
     "label": "Open operations"
    }
   },
   "savings_vs_debt": {
    "title": "The loan costs more than the deposit earns",
-   "text": "«{loan_name}» costs {loan_rate} a year, the deposit earns {deposit_rate}. On {rate_base} the difference is about {rate_cost} a year.",
+   "text": "“{loan_name}” costs {loan_rate} a year, the deposit earns {deposit_rate}. On {rate_base} the difference is about {rate_cost} a year.",
    "action": {
     "label": "View loans"
    }
   },
   "irregular": {
    "title": "Income arrives unevenly",
-   "text": "So we count for {days} and only from the money you already have. If you know the date of the next payout, enter it and the calculation will be more accurate.",
+   "text": "So we count for {days} and only from the money you already have. If you know the date of the next income, enter it and the calculation will be more accurate.",
    "action": {
-    "label": "Enter a payout"
+    "label": "Enter income"
    }
   },
   "no_income": {
-   "title": "No payouts ahead",
-   "text": "We do not see confirmed payouts. With usual needs and payments the money lasts about {runway}.",
+   "title": "No income ahead",
+   "text": "We do not see confirmed income. With usual spending and payments the money lasts about {runway}.",
    "action": {
-    "label": "Enter a payout"
+    "label": "Enter income"
    }
   },
   "tight": {
    "title": "Money is tight",
-   "text": "Until {until} almost everything goes on needs and payments, {free} a day is free.",
+   "text": "Until {until} almost everything goes on everyday spending and payments, {free} a day is free.",
    "action": {
     "label": "Where to cut back"
    }

@@ -1,15 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LandingPage } from "@/pages/landing";
 import { ru } from "@/shared/i18n/ru";
+import { previewMeta } from "@/shared/lib/link-preview";
+import { searchLinks } from "@/shared/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    meta: [
-      { title: ru.titles.home },
-      { name: "description", content: ru.pub.landingText },
-      { property: "og:title", content: "Baiyz" },
-      { property: "og:description", content: ru.pub.landingTitle },
-    ],
+    meta: previewMeta({ title: ru.titles.home, description: ru.titles.homeText, path: "/" }),
+    links: searchLinks("/"),
   }),
   component: LandingPage,
 });

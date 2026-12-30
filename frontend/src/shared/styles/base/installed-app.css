@@ -68,9 +68,6 @@
   margin-left: calc(232px + env(safe-area-inset-left));
   padding-right: env(safe-area-inset-right);
 }
-.navigator .nav-modebar {
-  padding-top: calc(14px + env(safe-area-inset-top));
-}
 .navigator .nav-toast {
   bottom: calc(24px + env(safe-area-inset-bottom));
 }
@@ -91,17 +88,11 @@
   .navigator .nav-workspace {
     margin-left: calc(92px + env(safe-area-inset-left));
   }
-  .navigator .nav-modebar {
-    padding-top: calc(12px + env(safe-area-inset-top));
-  }
 }
 @media (max-width: 650px) {
   .navigator .nav-workspace {
     margin-left: 0;
     padding-left: env(safe-area-inset-left);
-  }
-  .navigator .nav-modebar {
-    padding-top: calc(10px + env(safe-area-inset-top));
   }
   .navigator .nav-bar {
     padding-right: calc(4px + env(safe-area-inset-right));

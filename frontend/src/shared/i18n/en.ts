@@ -16,6 +16,7 @@ import { enL } from "./en/l";
 import { enM } from "./en/m";
 import { enN } from "./en/n";
 import { enO } from "./en/o";
+import { enP } from "./en/p";
 
 const base: PartialDict = {
   ...enA,
@@ -32,6 +33,7 @@ const base: PartialDict = {
   ...enL,
   ...enM,
   ...enN,
+  ...enP,
 };
 
 export const enDict: PartialDict = mergeDict(base, enO);

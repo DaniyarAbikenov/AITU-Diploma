@@ -13,13 +13,14 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core import lang
+from app.core import came_from, lang
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.ratelimit import hit
 from app.models import Account, ImportBatch, TelegramCode, TelegramLink, TelegramPending, User
 from app.parsers import sandbox
 from app.services import account_edit, account_merge, accounts, imports, statements
+from app.services import telegram_webapp as webapp
 from app.services.limit_sentence import limit_sentence
 from app.services.telegram_api import Blocked, TelegramError, tg
 
@@ -34,7 +35,7 @@ BOT_ROLES = ("user", "admin")  # an observer has no data of their own, an operat
 HELP = ("Вот что я умею:\n"
         "📄 пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего подтверждения;\n"
         "💰 /limit — сколько можно тратить сегодня;\n"
-        "☀️ /today — сводка: лимит, платежи, план на зарплату;\n"
+        "☀️ /today — сводка: сумма на день, платежи, план на зарплату;\n"
         "🧾 /report — отчёт для банка (PDF);\n"
         "🔌 /stop — отвязать Telegram.\n\n"
         "Или просто нажмите кнопку ниже.")
@@ -42,7 +43,12 @@ NOT_LINKED = ("Этот чат пока не подключён к аккаун�
               "«Привязать Telegram»: это минута, и я сразу начну работать.")
 WELCOME_NEW = ("{hello} Я бот Baiyz. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю "
                "выписки прямо из банка, без копирования в приложение.\n\n"
-               "Чтобы начать, подключите аккаунт: Baiyz → Профиль → «Привязать Telegram». Это минута.")
+               "{begin}")
+BEGIN_HERE = "Чтобы начать, нажмите «Открыть Baiyz»: аккаунт создаётся прямо здесь. Если он уже есть на сайте, войдите в него там же."
+BEGIN_ON_SITE = "Чтобы начать, подключите аккаунт: Baiyz → Профиль → «Привязать Telegram». Это минута."
+# `/start <payload>` carries two different things: the one-time code of «Привязать Telegram» and the label of a link in a
+# post. The prefix tells them apart, so a label is never read as a dead code. Telegram allows 64 of A-Z a-z 0-9 _ -
+LINK_PREFIX = "link_"
 GREETINGS = ("привет", "здравствуй", "добрый", "доброе", "хай", "hi", "hello", "салам", "сәлем", "здорово", "/hi")
 NO_UNLINK_ALONE = ("Этот аккаунт создан в Telegram, и другого входа в него нет. Если отвязать Telegram, попасть в аккаунт и в его данные будет нельзя.\n"
                    "Сначала добавьте почту: Baiyz → Профиль → «Добавить почту». После этого Telegram можно отвязать.")
@@ -52,17 +58,19 @@ EXPIRED = "Время ответа вышло, выписка удалена. П
 MERGE_INTRO = "Этот Telegram уже открывал Baiyz, и в нём создан отдельный аккаунт."
 MERGE_KEEP_SITE = ("В нём пока нет данных. Останется аккаунт {mask}, а пустой аккаунт из Telegram будет удалён. "
                    "Потом входить можно будет и с сайта, и из Telegram.")
-MERGE_KEEP_TG = ("Все данные лежат в аккаунте из Telegram, а аккаунт {mask} пуст. Останется аккаунт из Telegram: к нему добавятся "
-                 "почта {mask} и пароль, а пустой аккаунт с сайта будет удалён.")
 MERGE_ASK = "Объединить аккаунты?"
 MERGE_DONE = "Готово, аккаунты объединены. Выписки из этого чата попадут в общий аккаунт."
 MERGE_DONE_SITE = "Откройте Baiyz снова: в Telegram или на сайте вы увидите один и тот же аккаунт."
-MERGE_DONE_TG = "На сайте нужно войти заново: почта {mask}, пароль прежний."
 MERGE_BOTH_DATA = ("Этот Telegram уже открывал Baiyz, и в нём есть отдельный аккаунт с данными. В аккаунте {mask} данные тоже есть.\n"
                    "Два аккаунта с данными пока нельзя объединить: так мы не потеряем и не задвоим операции.\n"
                    "Ничего не изменилось, оба аккаунта целы.")
-MERGE_CLASH = ("В обоих аккаунтах подключён вход через один и тот же сервис, поэтому объединить их пока нельзя.\n"
+MERGE_ADD_EMAIL = ("Этот Telegram уже открывал Baiyz, и ваши данные лежат в аккаунте из Telegram.\n"
+                   "Чтобы входить в него и с сайта, добавьте свою почту: Baiyz в Telegram → Профиль → «Добавить почту». На неё придёт код.\n"
+                   "Ничего не изменилось, оба аккаунта целы.")
+MERGE_OTHER = ("К этому Telegram уже подключён другой аккаунт с данными.\n"
+               "Чтобы сменить аккаунт, сначала отвяжите Telegram командой /stop.\n"
                "Ничего не изменилось, оба аккаунта целы.")
+LINK_WARN = "Соглашайтесь, только если вы сами нажали «Привязать Telegram» на сайте: владелец этого аккаунта увидит всё, что вы сюда пришлёте."
 MERGE_NOT_ALLOWED = "Эти аккаунты нельзя объединить. Ничего не изменилось."
 
 
@@ -84,18 +92,20 @@ def first_name(name: str | None) -> str:
     return "" if word in ("", "Пользователь") else word
 
 
-def open_button() -> dict | None:
-    """«Открыть Baiyz»: inside Telegram when the Mini App is on, a plain link otherwise; none without an https address."""
+def open_button(source: str | None = None) -> dict | None:
+    """«Открыть Baiyz»: inside Telegram when the Mini App is on, a plain link otherwise; none without an https address.
+    `source`: the label of the link that opened the bot goes on to the sign-up (core/came_from.py)."""
     url = settings.app_url
     if not url.startswith("https://"):
         return None
     if settings.telegram_miniapp_enabled:
-        return {"text": "Открыть Baiyz", "web_app": {"url": f"{url}/tg?lang={lang.current()}"}}  # the page speaks the chat's language
-    return {"text": "Открыть Baiyz", "url": f"{url}/?lang={lang.current()}" if lang.current() != lang.DEFAULT else url}
+        return {"text": "Открыть Baiyz", "web_app": {"url": f"{url}/tg?lang={lang.current()}{f'&src={source}' if source else ''}"}}  # the page speaks the chat's language
+    query = "&".join(([f"lang={lang.current()}"] if lang.current() != lang.DEFAULT else []) + ([f"src={source}"] if source else []))
+    return {"text": "Открыть Baiyz", "url": f"{url}/?{query}" if query else url}
 
 
-def _open_row() -> list[list[dict]]:
-    b = open_button()
+def _open_row(source: str | None = None) -> list[list[dict]]:
+    b = open_button(source)
     return [[b]] if b else []
 
 
@@ -108,6 +118,12 @@ def _menu() -> list[list[dict]]:
 def _hello(name: str | None) -> str:
     n = first_name(name)
     return f"Привет, {n}! 👋" if n else "Привет! 👋"
+
+
+def _welcome(who: str | None) -> str:
+    """The first words to a person without an account: where the Mini App is on, they start right here."""
+    here = settings.telegram_miniapp_enabled and open_button() is not None
+    return WELCOME_NEW.format(hello=_hello(who), begin=BEGIN_HERE if here else BEGIN_ON_SITE)
 
 
 def _mask(email: str) -> str:
@@ -126,7 +142,7 @@ def new_link(db: Session, u: User) -> tuple[str, datetime]:
     expires = _now() + CODE_TTL
     db.add(TelegramCode(user_id=u.id, code_hash=_hash(code), expires_at=expires))
     db.commit()
-    return f"https://t.me/{settings.telegram_bot_username}?start={code}", expires
+    return f"https://t.me/{settings.telegram_bot_username}?start={LINK_PREFIX}{code}", expires
 
 
 def link_of(db: Session, u: User) -> TelegramLink | None:
@@ -203,21 +219,20 @@ async def _chat(db: Session, chat: int, text: str, who: str | None) -> None:
     """Free text: a greeting gets a greeting, anything else gets the list of what the bot can do."""
     u = _user_of(db, chat)
     if u is None:
-        await tg.send(chat, WELCOME_NEW.format(hello=_hello(who)), _open_row() or None)
+        await tg.send(chat, _welcome(who), _open_row() or None)
         return
     name = u.name or who
     if text.lower().startswith(GREETINGS):
-        await tg.send(chat, f"{_hello(name)} Рад вас видеть 🙂 Что сделаем: посмотрим лимит на сегодня или добавим выписку?", _menu())
+        await tg.send(chat, f"{_hello(name)} Показать, сколько можно тратить сегодня, или добавить выписку?", _menu())
     else:
-        await tg.send(chat, "Я не умею вести беседу, зато умею быстро отвечать на главное. Выберите, что показать, "
-                      "или пришлите выписку PDF.", _menu())
+        await tg.send(chat, "Я понимаю только кнопки и PDF-выписки. Выберите, что показать, или пришлите выписку.", _menu())
 
 
 async def _command(db: Session, chat: int, text: str, who: str | None = None) -> None:
     cmd, _, arg = text.partition(" ")
     cmd = cmd.split("@")[0].lower()
-    if cmd == "/start" and arg.strip():
-        await _start_with_code(db, chat, arg.strip())
+    if cmd == "/start" and arg.strip().startswith(LINK_PREFIX):
+        await _start_with_code(db, chat, arg.strip().removeprefix(LINK_PREFIX))
     elif cmd == "/stop":
         u = _user_of(db, chat)
         if u is not None and account_merge.only_way_in_is_telegram(db, u):
@@ -244,7 +259,7 @@ async def _command(db: Session, chat: int, text: str, who: str | None = None) ->
     else:  # /start, /help and anything unknown
         u = _user_of(db, chat)
         if u is None:
-            await tg.send(chat, WELCOME_NEW.format(hello=_hello(who)), _open_row() or None)
+            await tg.send(chat, _welcome(who), _open_row(came_from.clean(arg) if cmd == "/start" else None) or None)
         else:
             lead = "С возвращением" + (f", {first_name(u.name or who)}" if first_name(u.name or who) else "") + "! "
             await tg.send(chat, lead + HELP, _menu())
@@ -261,7 +276,7 @@ async def _start_with_code(db: Session, chat: int, code: str) -> None:
         return
     row.chat_id = chat
     db.commit()
-    await tg.send(chat, f"Подключить аккаунт {_mask(u.email)} к этому чату? Выписки из чата будут попадать в него.",
+    await tg.send(chat, f"Подключить аккаунт {_mask(u.email)} к этому чату? Выписки из чата будут попадать в него.\n{LINK_WARN}",
                   [[{"text": "Да, подключить", "callback_data": f"lk:y:{row.id}"},
                     {"text": "Нет", "callback_data": f"lk:n:{row.id}"}]])
 
@@ -350,30 +365,32 @@ async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: i
             await tg.send(old.chat_id, "Аккаунт подключён к другому чату, здесь он отвязан.")
         except TelegramError:
             pass
-    await tg.edit(chat, mid, "Отлично, аккаунт подключён! 🎉 Теперь я на связи.\n\n"
+    await tg.edit(chat, mid, "Аккаунт подключён.\n\n"
                    "Для начала пришлите выписку из банка или нажмите «Сколько можно тратить?».\n\n" + HELP, _menu())
 
 
+def _refusal(e: account_merge.MergeRefused, site: User | None, tgu: User | None) -> str:
+    if e.reason == "both_have_data":
+        return MERGE_BOTH_DATA.format(mask=_mask(site.email))
+    if e.reason == "chat_has_data":
+        return MERGE_ADD_EMAIL if webapp.has_placeholder(tgu.email) else MERGE_OTHER
+    return MERGE_NOT_ALLOWED
+
+
 async def _offer_merge(db: Session, chat: int, mid: int, row: TelegramCode, other: TelegramLink) -> None:
-    """The chat has its own account (made in the Mini App). The code proves the site account, the chat proves the other:
-    if one of them is empty, the person is asked to merge them; if both hold data, nothing is changed."""
+    """The chat has its own account (made in the Mini App). When it is empty, the person is asked to join it to the site
+    account; when it holds data, nothing is changed and the person is told what to do (services/account_merge.check)."""
     site, tgu = db.get(User, row.user_id), db.get(User, other.user_id)
     try:
         if site is None or tgu is None:
             raise account_merge.MergeRefused("not_allowed")
-        p = account_merge.plan(db, site, tgu)
+        account_merge.check(db, site, tgu)
     except account_merge.MergeRefused as e:
         db.delete(row)
         db.commit()
-        text = {"both_have_data": MERGE_BOTH_DATA, "login_clash": MERGE_CLASH}.get(e.reason, MERGE_NOT_ALLOWED)
-        await tg.edit(chat, mid, text.format(mask=_mask(site.email)) if site is not None else text, _open_row() or None)
+        await tg.edit(chat, mid, _refusal(e, site, tgu), _open_row() or None)
         return
-    lines = [MERGE_INTRO]
-    if p.keep.id == site.id:
-        lines.append(MERGE_KEEP_SITE.format(mask=_mask(site.email)))
-    else:
-        lines.append(MERGE_KEEP_TG.format(mask=_mask(site.email)))
-    lines.append(MERGE_ASK)
+    lines = [MERGE_INTRO, MERGE_KEEP_SITE.format(mask=_mask(site.email)), LINK_WARN, MERGE_ASK]
     await tg.edit(chat, mid, "\n".join(lines), [[{"text": "Да, объединить", "callback_data": f"lm:y:{row.id}"},
                                                 {"text": "Нет, оставить как есть", "callback_data": f"lm:n:{row.id}"}]])
 
@@ -397,24 +414,21 @@ async def _merge_answer(db: Session, chat: int, mid: int, answer: str, code_id: 
         await tg.edit(chat, mid, "Ссылка устарела. На сайте нажмите «Привязать Telegram» ещё раз.")
         return
     try:
-        p, old_chat = account_merge.merge(db, site, tgu, chat)
+        old_chat = account_merge.merge(db, site, tgu, chat)
     except account_merge.MergeRefused as e:
         db.rollback()
         db.execute(delete(TelegramCode).where(TelegramCode.id == code_id))
         db.commit()
-        text = {"both_have_data": MERGE_BOTH_DATA, "login_clash": MERGE_CLASH}.get(e.reason, MERGE_NOT_ALLOWED)
-        await tg.edit(chat, mid, text.format(mask=_mask(site.email)), _open_row() or None)
+        await tg.edit(chat, mid, _refusal(e, site, tgu), _open_row() or None)
         return
-    mask, kept_site = _mask(site.email), p.keep.id == site.id
-    db.execute(delete(TelegramCode).where(TelegramCode.user_id == p.keep.id))
+    db.execute(delete(TelegramCode).where(TelegramCode.user_id == site.id))
     db.commit()
     if old_chat is not None:
         try:
             await tg.send(old_chat, "Аккаунт подключён к другому чату, здесь он отвязан.")
         except TelegramError:
             pass
-    tail = MERGE_DONE_SITE if kept_site else MERGE_DONE_TG.format(mask=mask)
-    await tg.edit(chat, mid, MERGE_DONE + "\n" + tail, _menu())
+    await tg.edit(chat, mid, MERGE_DONE + "\n" + MERGE_DONE_SITE, _menu())
 
 
 # ---- a statement
@@ -485,7 +499,7 @@ async def _parse(chat: int, data: bytes):
     except LookupError as e:
         await tg.send(chat, str(e))
     except NotImplementedError:
-        await tg.send(chat, "Разбор выписок этого банка ещё не реализован.")
+        await tg.send(chat, "Выписки этого банка пока не читаем.")
     except ValueError as e:
         await tg.send(chat, f"Не удалось прочитать выписку: {e}")
     return None
@@ -556,7 +570,7 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
     lines.append("")
     lines.append(_limit_text(db, u))
     lines += ["", "👀 Загляните в Baiyz: там видно, как эти операции изменили прогноз."]
-    buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}], *_open_row()]
+    buttons = [[{"text": "Отменить загрузку", "callback_data": f"un:{batch.id}"}], *_open_row()]
     # the file and our question go from the chat; the result is a new message (the question it would edit is gone)
     await _forget(chat, file_mid, mid)
     await tg.send(chat, "\n".join(lines), buttons)
@@ -584,13 +598,13 @@ def _balance_line(db: Session, acc: Account) -> str | None:
         return None
     if not out.balanceKnown or out.currentBalance is None:
         return None
-    return f"Баланс счёта после импорта: {out.currentBalance:,.2f} {out.currency}".replace(",", " ")
+    return f"Баланс счёта после загрузки: {out.currentBalance:,.2f} {out.currency}".replace(",", " ")
 
 
 async def _undo(db: Session, chat: int, mid: int, batch_id: int) -> None:
     u = _user_of(db, chat)
     if u is None or db.scalar(select(ImportBatch.id).where(ImportBatch.id == batch_id, ImportBatch.user_id == u.id)) is None:
-        await tg.edit(chat, mid, "Импорт не найден.")
+        await tg.edit(chat, mid, "Загрузка не найдена.")
         return
     try:
         count = statements.import_undo_preview(db, u, batch_id).operations
@@ -598,7 +612,7 @@ async def _undo(db: Session, chat: int, mid: int, batch_id: int) -> None:
     except ApiError as e:
         await tg.edit(chat, mid, f"Не удалось отменить: {e.detail}")
         return
-    await tg.edit(chat, mid, f"Импорт отменён, убрано операций: {out.operations}. Выписку можно отправить ещё раз.")
+    await tg.edit(chat, mid, f"Загрузка отменена, убрано операций: {out.operations}. Выписку можно отправить ещё раз.")
 
 
 # ---- the bank report
@@ -653,4 +667,4 @@ def _limit_text(db: Session, u: User) -> str:
         return limit_sentence(db, u)
     except Exception:  # noqa: BLE001 (a failed limit must not hide the result of the import)
         log.exception("telegram: the limit could not be computed")
-        return "Лимит сейчас не посчитан: откройте сайт."
+        return "Сумма на день сейчас не посчитана: откройте сайт."

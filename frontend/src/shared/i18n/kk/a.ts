@@ -94,13 +94,6 @@ export const kkA: PartialDict = {
     logout: "Шығу",
   },
   mode: {
-    switchLabel: "Baiyz режимі",
-    demo: "Демо",
-    live: "Менің деректерім",
-    demoBadge: "ДЕМО РЕЖИМ",
-    demoChip: "Демо",
-    liveBadge: "МЕНІҢ ДЕРЕКТЕРІМ",
-    demoNote: "Демо · нақты аударымсыз",
     liveNote: "Сіздің деректеріңіз",
     mockWarning:
       "Сервер қосылмаған (VITE_API_MODE=mock): сіздің емес, сынақ деректері көрсетілген.",
@@ -114,7 +107,7 @@ export const kkA: PartialDict = {
     payments: "Төлемдер мен табыстар",
     forecast: "Болжам және шешімдер",
     debts: "Қарыздар",
-    reserve: "Беріктік қоры",
+    reserve: "Қор",
     macro: "Бағалар мен бағам",
     scenarios: "Сценарийлер",
     tree: "Шешімдер ағашы",
@@ -159,7 +152,7 @@ export const kkA: PartialDict = {
   sinking: {
     presetsTitle: "Жиі кездесетін жылдық төлемдер",
     presetsHint:
-      "Өз атауыңызды енгізіңіз немесе ұсыныстан таңдаңыз. Төлем үшін жинақ ашылады: ай сайынғы жарна «күніне жұмсауға болады» сомасынан бөлінеді.",
+      "Өз атауыңызды енгізіңіз немесе ұсыныстан таңдаңыз. Төлем үшін жинақ ашылады: ай сайын оған бір бөлігін бөліп қоямыз, күндік сома мұны ескереді.",
     name: "Атауы",
     namePlaceholder: "Мысалы: сақтандыру, оқу, салық",
     suggestions: "Ұсыныстар",
@@ -272,7 +265,6 @@ export const kkA: PartialDict = {
   auth: {
     title: "Деректеріңізді көру үшін кіріңіз",
     login: "Кіру",
-    backToDemo: "Демоны ашу",
   },
   banks: {
     "Kaspi Bank": "Kaspi Bank",

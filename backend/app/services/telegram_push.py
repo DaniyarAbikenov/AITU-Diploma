@@ -36,7 +36,7 @@ MAX_PER_DAY = 2
 KEEP_DAYS = 45
 ALERT_KINDS = ("payment_due", "planned_due", "payment_late", "income_ends", "gap_ahead")
 DIGEST_KINDS = ("payment_due", "planned_due", "payment_late", "gap_ahead")  # told in the digest, so not again
-NO_NUMBER = ("Лимит пока не посчитан", "Лимит әлі есептелген жоқ", "The limit is not calculated yet")
+NO_NUMBER = ("Сумма на день пока не посчитана", "Күндік сома әлі есептелген жоқ", "The limit is not calculated yet")
 
 
 @dataclass
@@ -86,8 +86,7 @@ def digest(db, u: User, items: list[centre.Item]) -> tuple[str, list[str]] | Non
         keys.append(weekly[0].id)
     n = telegram_bot.first_name(u.name)
     head = f"Привет, {n}! ☀️ Вот сводка на сегодня." if n else "Привет! ☀️ Вот сводка на сегодня."  # translated when sent (core/messages_bot.py)
-    tail = ["", "Откроем Baiyz и посмотрим подробнее?"] if telegram_bot.open_button() else []
-    return ("\n".join([head, "", *lines, *tail]), keys) if lines else None
+    return ("\n".join([head, "", *lines]), keys) if lines else None
 
 
 def on_request(db, u: User) -> str:

@@ -21,7 +21,7 @@ def r031(s: Snapshot) -> Signal:
     """I_floor = sum(confirmedIncomeLowerBound[j]); triggered when planned spending > I_floor + spendable opening."""
     p = _plan(s)
     if p is None or s.liquid_minor is None:
-        return not_ready("R031", "нужны подтверждённые выплаты дохода, обязательные расходы и остатки")
+        return not_ready("R031", "нужны подтверждённые доходы, обязательные расходы и остатки")
     i_floor, e_plan, _ = p
     short = e_plan - (i_floor + s.liquid_minor)
     return Signal("R031", ready=True, triggered=short > 0, evidence_valid=True,
@@ -37,7 +37,7 @@ def r038(s: Snapshot) -> Signal:
     """unmatchedDue = sum(plannedIncome where dueDate < today - grace AND no linked receipt this month)."""
     inc = s.confirmed_incomes
     if not inc:
-        return not_ready("R038", "нет подтверждённых выплат дохода")
+        return not_ready("R038", "нет подтверждённых доходов")
     if not s.transactions:
         return not_ready("R038", "нет операций за период")
     grace = s.th.incomeGraceDays
@@ -55,7 +55,7 @@ def r038(s: Snapshot) -> Signal:
     total = sum(pm.inc_low(s.db, i, s.month) for i, _ in missing)
     return Signal("R038", ready=True, triggered=bool(missing), evidence_valid=True, values={"unmatchedDue": money(total)},
                   evidence_ids=[f"income:{i.id}" for i, _ in missing],
-                  summary="Ожидаемая выплата не найдена в операциях: " + "; ".join(
+                  summary="Ожидаемый доход не найден в операциях: " + "; ".join(
                       f"«{i.name}» за {d.strftime('%d.%m.%Y')}" for i, d in missing) + "." if missing else None,
                   entity="income", period=s.month, root_cause="missing_income", impact_minor=total, urgency=0.7,
                   critical=bool(missing))
@@ -66,12 +66,12 @@ def r039(s: Snapshot) -> Signal:
     """breakEvenIncome = essentialPlan + debtDue + taxesDue + chosenSavings; triggered when I_floor < breakEven."""
     p = _plan(s)
     if p is None:
-        return not_ready("R039", "нужны подтверждённые выплаты дохода и обязательные расходы")
+        return not_ready("R039", "нужны подтверждённые доходы и обязательные расходы")
     i_floor, e_plan, savings = p
     need = e_plan + savings
     return Signal("R039", ready=True, triggered=i_floor < need, evidence_valid=True,
                   values={"breakEven": money(need), "I_floor": money(i_floor)},
-                  summary=f"Для текущего плана (обязательное {tenge(e_plan)} и взносы в цели {tenge(savings)}) нужен доход "
+                  summary=f"Для текущего плана (обязательное {tenge(e_plan)} и отложенное на цели {tenge(savings)}) нужен доход "
                           f"{tenge(need)} в месяц, осторожная оценка дохода — {tenge(i_floor)}." if i_floor < need else None,
                   entity="month", period=s.month, root_cause="plan_gap", impact_minor=max(0, need - i_floor))
 
@@ -99,12 +99,12 @@ def r042(s: Snapshot) -> Signal:
     """surplus = I_plan - E_plan - savingsPlan."""
     p = _plan(s)
     if p is None:
-        return not_ready("R042", "нужны подтверждённые выплаты дохода и обязательные расходы")
+        return not_ready("R042", "нужны подтверждённые доходы и обязательные расходы")
     i, e, sv = p
     surplus = i - e - sv
     return Signal("R042", ready=True, triggered=surplus < 0, evidence_valid=True,
                   values={"surplus": money(surplus), "I_plan": money(i), "E_plan": money(e), "savingsPlan": money(sv)},
-                  summary=(f"План месяца: осторожный доход {tenge(i)} − обязательное {tenge(e)} − взносы в цели {tenge(sv)} "
+                  summary=(f"План месяца: осторожный доход {tenge(i)} − обязательное {tenge(e)} − отложенное на цели {tenge(sv)} "
                            f"= {'−' if surplus < 0 else ''}{tenge(abs(surplus))}."),
                   entity="month", period=s.month, root_cause="plan_gap", impact_minor=max(0, -surplus))
 
@@ -114,7 +114,7 @@ def r043(s: Snapshot) -> Signal:
     """variance = E_actual - E_plannedToDate for variable spending of this month (plan = everyday essentials
     spread over the days; obligations are planned separately)."""
     if not s.living_minor:
-        return not_ready("R043", "нужны ежедневные потребности или обязательные расходы")
+        return not_ready("R043", "нужны повседневные траты или обязательные расходы")
     first = s.as_of.replace(day=1)
     ops = s.cashflow_any(first, s.as_of)
     if not ops:
@@ -138,11 +138,11 @@ def r045(s: Snapshot) -> Signal:
     """cutNeed = max(0, E_plan + savingsPlan - I_plan - openingAllowed); openingAllowed = 0 (not chosen by the user)."""
     p = _plan(s)
     if p is None:
-        return not_ready("R045", "нужны подтверждённые выплаты дохода и обязательные расходы")
+        return not_ready("R045", "нужны подтверждённые доходы и обязательные расходы")
     i, e, sv = p
     cut = max(0, e + sv - i)
     return Signal("R045", ready=True, triggered=cut > 0, evidence_valid=True, values={"cutNeed": money(cut)},
-                  summary=f"Чтобы план сошёлся с осторожным доходом, нужно сократить траты или взносы на {tenge(cut)} в месяц."
+                  summary=f"Чтобы план сошёлся с осторожным доходом, нужно тратить или откладывать меньше на {tenge(cut)} в месяц."
                   if cut else None,
                   entity="month", period=s.month, root_cause="plan_gap", impact_minor=cut)
 

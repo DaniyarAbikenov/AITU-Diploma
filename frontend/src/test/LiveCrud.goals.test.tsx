@@ -24,7 +24,7 @@ describe("manual operations", () => {
     expect(await d.findByRole("alert")).toHaveTextContent("больше нуля");
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "4500" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
-    expect(await screen.findByText("Успешно сохранено")).toBeInTheDocument();
+    expect(await screen.findByText("Сохранено")).toBeInTheDocument();
     expect(db.transactions[0]).toMatchObject({
       merchant: "Рынок",
       amount: -4500,
@@ -41,7 +41,7 @@ describe("manual operations", () => {
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
     expect(await d.findByRole("alert")).toHaveTextContent("Сеть недоступна");
     expect(d.getByLabelText("Описание")).toHaveValue("Такси");
-    expect(screen.queryByText("Успешно сохранено")).toBeNull();
+    expect(screen.queryByText("Сохранено")).toBeNull();
   });
 });
 
@@ -50,26 +50,26 @@ describe("goals", () => {
     await open("Цели");
     const goal = db.goals[0];
     const before = goal.saved;
-    fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Отложить" }))[0]);
     let d = within(dialog());
     choose(d.getByLabelText("Со счёта (откуда)"), accounts[0].id);
     choose(d.getByLabelText("На счёт (куда)"), accounts[1].id);
-    fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "7000" } });
-    fireEvent.click(d.getByRole("button", { name: "Вложить" }));
+    fireEvent.change(d.getByLabelText("Сколько отложить, ₸"), { target: { value: "7000" } });
+    fireEvent.click(d.getByRole("button", { name: "Отложить" }));
     await waitFor(() => expect(goal.saved).toBe(before + 7000));
     expect(goal.contributions?.[0]).toMatchObject({
       fromAccountId: accounts[0].id,
       toAccountId: accounts[1].id,
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    fireEvent.click(screen.getAllByRole("button", { name: "Вложить" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Отложить" })[0]);
     d = within(dialog());
     fireEvent.click(d.getByRole("button", { name: "Деньги уже отложены" }));
     expect(d.queryByLabelText("Со счёта (откуда)")).toBeNull();
-    fireEvent.change(d.getByLabelText("Сколько вложить, ₸"), { target: { value: "3000" } });
-    fireEvent.click(d.getByRole("button", { name: "Вложить" }));
+    fireEvent.change(d.getByLabelText("Сколько отложить, ₸"), { target: { value: "3000" } });
+    fireEvent.click(d.getByRole("button", { name: "Отложить" }));
     await waitFor(() => expect(goal.saved).toBe(before + 10_000));
-    await screen.findByText("История вложений и снятий (2)");
+    await screen.findByText("Сколько откладывали и снимали (2)");
     fireEvent.click(
       (await screen.findAllByRole("button", { name: "Убрать из цели", hidden: true }))[0],
     );
@@ -82,13 +82,13 @@ describe("goal linked to an account", () => {
     const goal = db.goals[0];
     try {
       await open("Цели");
-      const before = (await screen.findAllByRole("button", { name: "Вложить" })).length;
+      const before = (await screen.findAllByRole("button", { name: "Отложить" })).length;
       fireEvent.click(screen.getAllByRole("button", { name: "Привязать к счёту" })[0]);
       choose(screen.getByLabelText(/Где лежат деньги/), accounts[1].id);
       fireEvent.click(screen.getByRole("button", { name: "Привязать" }));
       await screen.findByText(/Остаток счёта Halyk карта/);
       expect(goal.accountId).toBe(accounts[1].id);
-      expect(screen.getAllByRole("button", { name: "Вложить" })).toHaveLength(before - 1);
+      expect(screen.getAllByRole("button", { name: "Отложить" })).toHaveLength(before - 1);
       expect(screen.getByRole("button", { name: "Открыть счёт" })).toBeTruthy();
       // the same account is not offered to another goal
       fireEvent.click(screen.getAllByRole("button", { name: "Привязать к счёту" })[0]);
@@ -113,7 +113,7 @@ describe("savings account for goals", () => {
     Object.assign(accounts[0], { kind: "savings" });
     try {
       await open("Цели");
-      fireEvent.click((await screen.findAllByRole("button", { name: "Вложить" }))[0]);
+      fireEvent.click((await screen.findAllByRole("button", { name: "Отложить" }))[0]);
       const d = within(dialog());
       const to = d.getByLabelText("На счёт (куда)") as HTMLButtonElement;
       expect(to.value).toBe(accounts[0].id);

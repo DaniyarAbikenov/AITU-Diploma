@@ -4,7 +4,7 @@ const ops = (n: number) => `${n} ${n === 1 ? "operation" : "operations"}`;
 
 export const enI: PartialDict = {
   tools: {
-    importButton: "Import a statement",
+    importButton: "Upload a statement",
     backTo: (place: string) => `Back to: ${place}`,
     reviewTitle: (n: number) => `Check the categories (${n})`,
     reviewEmpty:
@@ -15,11 +15,11 @@ export const enI: PartialDict = {
     reviewGroupCount: (n: number) => ops(n),
     applyAll: "Apply to all",
     applyAllLabel: (category: string, merchant: string) =>
-      `Apply the category «${category}» to all operations of «${merchant}»`,
+      `Apply the category “${category}” to all operations of “${merchant}”`,
     applyAllCount: (n: number) => `Category changes: ${n}`,
     applyAllEvery: "Apply all",
     reasonUnknown:
-      "Neither a rule nor a word in the description suggested a category: «Other» is set.",
+      "Neither a rule nor a word in the description suggested a category: “Other” is set.",
     reasonAmbiguous: (names: string) =>
       `Several categories fit: ${names}. The first is suggested, choose the right one.`,
     hint: (name: string) => `Most often: ${name}`,
@@ -33,7 +33,7 @@ export const enI: PartialDict = {
       "The name was found in the OpenStreetMap list of places (© OpenStreetMap contributors). It is a hint: the category does not change until you accept it.",
     hintAccept: "Accept",
     hintAcceptLabel: (name: string, merchant: string) =>
-      `Accept the category «${name}» for «${merchant}»`,
+      `Accept the category “${name}” for “${merchant}”`,
     hintDismiss: "Not that",
     hintDismissTip: "Hide the hint for this payee",
     reviewConfirm: "Correct",
@@ -44,23 +44,23 @@ export const enI: PartialDict = {
       "There are no rules. They appear when you apply a category or type to all operations of a payee.",
     ruleDelete: "Delete the rule",
     ruleDeleteConfirm: (m: string) =>
-      `Delete the rule for «${m}»? Operations already labelled do not change.`,
+      `Delete the rule for “${m}”? Operations already labelled do not change.`,
     compareTitle: "Spending by category",
     compareNoData:
-      "There are no months with operations yet: the comparison appears after the first import.",
+      "There are no months with operations yet: the comparison appears after the first statement.",
     compareEmpty: "There is no spending this month and last month.",
     thisMonth: "This month",
     prevMonth: "Last month",
     compareTotal: (change: string) => `Total versus last month: ${change}`,
     compareChanges: "Changed the most",
-    compareNew: "new item",
+    compareNew: "new category",
     compareSame: "no change",
     more: (n: number) => `Show more (${n})`,
   },
   imports: {
     title: "Uploaded statements",
     empty:
-      "You have not uploaded statements yet. Upload the first one with the «Import a statement» button.",
+      "You have not uploaded statements yet. Upload the first one with the “Upload a statement” button.",
     hint: "Did a statement go to the wrong account? Cancel its upload and upload the file again, choosing the right account. There will be no duplicates.",
     row: (bank: string, account: string, from: string, to: string) =>
       `${bank} → ${account} · ${from} – ${to}`,
@@ -78,10 +78,10 @@ export const enI: PartialDict = {
     linkChange: "Account for this card",
     linkDone: "The link is updated.",
     linkGone: "The link is reset.",
-    undo: "Cancel the import",
+    undo: "Undo the upload",
     undoTip: "Remove this statement completely, as if it had not been uploaded",
     more: (n: number) => `Show more (${n})`,
-    dialogTitle: "Cancel the statement import?",
+    dialogTitle: "Undo the statement upload?",
     dialogHint:
       "The app returns to the state before this upload. Then the file can be uploaded to the right account.",
     loading: "Counting what will go…",
@@ -98,10 +98,10 @@ export const enI: PartialDict = {
       "This upload created the account and there is nothing else in it: it will be deleted too.",
     keeps: "Your category rules and plan payments stay.",
     legacy: "After cancelling, check the account balance in your profile.",
-    confirm: "Cancel the import",
+    confirm: "Undo the upload",
     cancel: "Do not cancel",
     done: (n: number) =>
-      `The import is cancelled, operations removed: ${n}. Upload the statement again and choose the right account.`,
+      `The upload is undone, operations removed: ${n}. Upload the statement again and choose the right account.`,
   },
   coverage: {
     title: "Statement coverage",
@@ -113,7 +113,7 @@ export const enI: PartialDict = {
       `History by statements is ${have} d. Forecast probabilities need at least ${need} d: upload statements for earlier months.`,
     whole: (account: string, from: string, to: string) =>
       `${account}: statements without gaps from ${from} to ${to}.`,
-    hint: "Upload the missing statements with the «Import a statement» button: repeats will not be doubled.",
+    hint: "Upload the missing statements with the “Upload a statement” button: repeats will not be doubled.",
     chartLabel: (n: number) => `Which days the statements cover, accounts: ${n}`,
     legend: {
       covered: "Statement exists",
@@ -129,7 +129,7 @@ export const enI: PartialDict = {
   prof: {
     dependents: "Dependants, people",
     dependentsHint:
-      "Whom you support. Needed while there is no spending history: later we calculate needs from statements.",
+      "Whom you support. Needed while there is no spending history: later we calculate everyday spending from statements.",
     nav: "Profile sections",
     tabs: {
       general: "General",
@@ -142,9 +142,9 @@ export const enI: PartialDict = {
     phone: "Phone",
     language: "Language",
     languages: { ru: "Русский", kk: "Қазақша", en: "English" },
-    sessionsTitle: "Active sessions",
+    sessionsTitle: "Active sign-ins",
     sessionsText: "Do not recognise a device? End the session and change your password.",
-    sessionsEmpty: "No sessions found.",
+    sessionsEmpty: "No sign-ins found.",
     sessionThis: "This device",
     sessionSince: (d: string) => `signed in ${d}`,
     sessionUnknown: "Device not identified",
@@ -202,7 +202,7 @@ export const enI: PartialDict = {
         get_operations_with_merchants: "Operations with shop names (for debugging the service)",
       } as Record<string, string>,
       toolShort: {
-        get_spending_limit: "daily limit",
+        get_spending_limit: "daily amount",
         get_shortfall_risk: "shortfall risk",
         get_month_spending: "month spending",
         get_reserve: "reserve",
@@ -226,7 +226,7 @@ export const enI: PartialDict = {
     passkeyUnsupported: "This device or browser does not support sign-in with a key.",
     telegramTitle: "Telegram bot",
     telegramText:
-      "Send statements to the bot with «Share»: it adds them to your accounts after you confirm with a button and answers /limit. The file passes through Telegram servers: Telegram chats are not end-to-end encrypted by default.",
+      "Send statements to the bot with “Share”: it adds them to your accounts after you confirm with a button and answers /limit. The file passes through Telegram servers: Telegram chats are not end-to-end encrypted by default.",
     telegramLink: "Link Telegram",
     telegramOpen: "Open Telegram",
     telegramWaiting:
@@ -236,17 +236,17 @@ export const enI: PartialDict = {
     telegramTopicsTitle: "What the bot sends by itself",
     telegramDigest: "Morning summary: how much you can spend, payments, salary plan (at 9:00)",
     telegramAlerts:
-      "Reminders: a payment is near or not found, money runs out before the payout, income ends",
+      "Reminders: a payment is near or not found, money runs out before the next income, income ends",
     telegramWeekly: "Weekly summary",
     telegramQuiet:
       "No more than two messages a day, the bot is silent from 22:00 to 9:00. The /today command gives a summary on request.",
     telegramUnlinkConfirm:
       "Unlink Telegram? Statements in the bot will stop being accepted, data on the site stays.",
-    sessionEndConfirm: "End this session? The device will sign out of the account.",
+    sessionEndConfirm: "End this sign-in? The device will sign out of the account.",
     endOthers: "Sign out on other devices",
-    endOthersConfirm: "End all sessions except this one?",
+    endOthersConfirm: "Sign out on all devices except this one?",
     endAll: "Sign out on all devices",
-    endAllConfirm: "End all sessions, including this one? You will have to sign in again.",
+    endAllConfirm: "Sign out on all devices, including this one? You will have to sign in again.",
     moveUp: "Up",
     moveDown: "Down",
     orderSaved: "Order saved",
@@ -281,7 +281,7 @@ export const enI: PartialDict = {
     show: "Bring back",
     rename: "Rename",
     remove: "Delete",
-    removeConfirm: (name: string) => `Delete «${name}»? Operations stay in the category.`,
+    removeConfirm: (name: string) => `Delete “${name}”? Operations stay in the category.`,
     hiddenMark: "hidden",
     own: "own",
     survey: {
@@ -291,7 +291,7 @@ export const enI: PartialDict = {
         places: "What do the places belong to?",
       },
       step: (n: number) => `Question ${n}, optional`,
-      hint: "One tap — «I buy», second — ★ «the most». You can skip.",
+      hint: "One tap — “I buy”, second — ★ “the most”. You can skip.",
       more: "more",
       byStatement: (low: string, high: string) => `by your operations usually ${low} – ${high}`,
       dontKnow: "I do not know",
@@ -300,7 +300,7 @@ export const enI: PartialDict = {
         "These places will be counted exactly. The link is only yours and does not go to the shared list.",
       done: "Done",
       skip: "Skip",
-      prompt: (name: string) => `What does «${name}» go on? One question.`,
+      prompt: (name: string) => `What does “${name}” go on? One question.`,
       answer: "Answer",
       saved: "Thanks, taken into account in the estimate",
     },
@@ -313,17 +313,17 @@ export const enI: PartialDict = {
     empty: "There are no categories.",
     own: "own",
     builtin: "standard",
-    was: (n: string) => `usual name «${n}»`,
+    was: (n: string) => `usual name “${n}”`,
     hidden: "archived",
     used: (n: number) => `records: ${n}`,
     rename: "Rename",
-    renameLabel: (n: string) => `New name for «${n}»`,
-    restoreName: (n: string) => `Restore «${n}»`,
+    renameLabel: (n: string) => `New name for “${n}”`,
+    restoreName: (n: string) => `Restore “${n}”`,
     hide: "To archive",
     show: "Restore from archive",
     remove: "Delete",
-    removeConfirm: (n: string) => `Delete the category «${n}»? It has no records.`,
-    removeTitle: (n: string) => `Delete the category «${n}»`,
+    removeConfirm: (n: string) => `Delete the category “${n}”? It has no records.`,
+    removeTitle: (n: string) => `Delete the category “${n}”`,
     removeHint: (n: number) =>
       `It has records (${n}): operations, rules or payments. Choose where to move them or send the category to the archive.`,
     moveTo: "Move records to",
@@ -334,8 +334,8 @@ export const enI: PartialDict = {
     essential: "essential",
     optional: "optional",
     makeEssential: "Make essential",
-    makeOptional: "Make «optional»",
+    makeOptional: "Make “optional”",
     essentialHint:
-      "Essential categories stay in the «Save hard» strategy on the limit screen; «optional» spending goes to goals there.",
+      "Essential categories stay in the “Economical” strategy; “optional” spending goes to goals there.",
   },
 };

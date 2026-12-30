@@ -33,7 +33,7 @@ describe("amount rules", () => {
   it("shows a formula error instead of saving a wrong amount", async () => {
     await openPayments();
     fireEvent.click(
-      (await screen.findAllByRole("button", { name: "Добавить плановую статью" }))[0],
+      (await screen.findAllByRole("button", { name: "Добавить разовый платёж или доход" }))[0],
     );
     const d = within(dialog());
     fireEvent.click(d.getByRole("button", { name: "Рассчитывать по правилу" }));

@@ -24,7 +24,7 @@ def _first_payday(s: Snapshot):
 def r181(s: Snapshot) -> Signal:
     """firstPayGap = max(0, outflows before the first pay - opening spendable)."""
     if s.sts is None or not s.confirmed_incomes:
-        return not_ready("R181", "нужны остатки и подтверждённые выплаты дохода")
+        return not_ready("R181", "нужны остатки и подтверждённые доходы")
     st = s.sts
     first = _first_payday(s)
     have, out = st.balance_minor, sum(st.due)
@@ -45,7 +45,7 @@ def r182(s: Snapshot) -> Signal:
     """firstPayReserve = max(0, obligations and daily needs until the second pay - money after the first pay)."""
     pays = _paydays(s)
     if s.sts is None or len(pays) < 2 or s.essential_minor is None:
-        return not_ready("R182", "нужны две подтверждённые выплаты в месяц, остатки и обязательные расходы")
+        return not_ready("R182", "нужны два подтверждённых дохода в месяц, остатки и обязательные расходы")
     (d1, i1), (d2, _i2) = pays[0], pays[1]
     from app.domain import safe_to_spend as sts_svc
 
@@ -133,12 +133,12 @@ def r188(s: Snapshot) -> Signal:
     """carryRequired = max(0, -min cumulative next-month flows before the first reliable income); compared with the
     money expected to be left at the end of this month."""
     if s.sts is None or s.essential_minor is None or not s.confirmed_incomes:
-        return not_ready("R188", "нужны остатки, обязательные расходы и подтверждённые выплаты")
+        return not_ready("R188", "нужны остатки, обязательные расходы и подтверждённые доходы")
     nxt = add_months(s.as_of.replace(day=1), 1)
     nkey = month_key(nxt)
     paying = [i for i in s.confirmed_incomes if i.pays_in(nkey)]
     if not paying:
-        return not_ready("R188", "в следующем месяце нет подтверждённых выплат")
+        return not_ready("R188", "в следующем месяце нет подтверждённых доходов")
     first_pay = min(monthly_date(nxt.year, nxt.month, i.day_of_month) for i in paying)
     carry = sum(s.obligation_month_minor(o, nkey) for o in s.obligations if o.confirmed
                 and monthly_date(nxt.year, nxt.month, o.day_of_month) < first_pay and o.active_in(nkey))
@@ -154,10 +154,10 @@ def r188(s: Snapshot) -> Signal:
     end_free = s.liquid_minor + income_left - this_month_pay - s.living_between(s.as_of, month_end)
     return Signal("R188", ready=True, triggered=end_free < carry, evidence_valid=True,
                   values={"carryRequired": money(carry), "projectedEnd": money(end_free)},
-                  summary=f"До первой выплаты {first_pay.strftime('%d.%m.%Y')} в следующем месяце нужно {tenge(carry)}, "
+                  summary=f"До первого дохода {first_pay.strftime('%d.%m.%Y')} в следующем месяце нужно {tenge(carry)}, "
                           f"а к концу этого месяца ожидается {tenge(max(0, end_free))}." if end_free < carry else None,
                   entity="month_end", period=s.month, root_cause="carry", impact_minor=max(0, carry - end_free))
 
 
-needs("нужны данные: фонды под крупные платежи по датам выплат", "R184")
-needs("нужны данные: связь даты разблокировки и выплат", "R187")
+needs("нужны данные: фонды под крупные платежи по датам доходов", "R184")
+needs("нужны данные: связь даты разблокировки и доходов", "R187")

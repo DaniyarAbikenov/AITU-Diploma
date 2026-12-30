@@ -252,5 +252,5 @@ def test_split_items_name_the_rule_that_set_them_aside(client):
     client.put(f"{API}/allocation-rules", headers=h, json=[{"name": "Налог", "kind": "tax", "mode": "percent", "value": 3},
                                                            {"name": "Налог ИП", "kind": "tax", "mode": "fixed", "value": 31000}])
     items = client.get(f"{API}/income-allocations", headers=h).json()["proposals"][0]["items"]
-    assert [i["rule"] for i in items] == ["«Налог»: 3 % от поступления", "«Налог ИП»: фиксированно 31 000 ₸"]
+    assert [i["rule"] for i in items] == ["«Налог»: 3 % от дохода", "«Налог ИП»: фиксированно 31 000 ₸"]
     assert items[1]["amount"] == 31000

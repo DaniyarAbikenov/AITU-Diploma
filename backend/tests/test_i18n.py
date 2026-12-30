@@ -47,8 +47,8 @@ def test_pick_and_plural_fall_back_to_russian():
 
 
 def test_error_catalogue_translates_and_never_empties():
-    assert messages.tr("Внутренняя ошибка", "en") == "Internal error"
-    assert messages.tr("Внутренняя ошибка", "ru") == "Внутренняя ошибка"
+    assert messages.tr("Что-то сломалось у нас", "en") == "Something broke on our side"
+    assert messages.tr("Что-то сломалось у нас", "ru") == "Что-то сломалось у нас"
     assert messages.tr("Текста нет в каталоге", "kk") == "Текста нет в каталоге"
     for ru_text, (kk, en) in ERRORS.items():
         assert kk.strip() and en.strip(), ru_text
@@ -86,7 +86,7 @@ def test_signal_facts_are_translated_and_keep_their_numbers():
     assert "5 000 ₸" in en and "6 000 ₸" in en and "31.12.2026" in en and "За " not in en
     assert fact(text, "ru") == text
     assert fact("Текст без шаблона", "kk") == "Текст без шаблона"
-    gap = "16 января не хватит около 40 000 ₸ на платежи и ежедневные нужды, а зарплата придёт 19-го"
+    gap = "16 января не хватит около 40 000 ₸ на платежи и повседневные траты, а зарплата придёт 19-го"
     assert fact(gap, "en").startswith("On January 16 about 40 000 ₸ will be short")
     assert fact(gap, "kk").startswith("16 қаңтар шамамен 40 000 ₸")
     items = "Не найдена оплата: «Кредит» 50 000 ₸ за 05.12.2026; «Х» 1 ₸ за 06.12.2026."

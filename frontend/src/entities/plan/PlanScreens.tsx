@@ -75,14 +75,14 @@ export function PlanMonthScreen({
       <div className="nv-columns nv-flow">
         <section className="nv-block">
           <div className="nv-block-head">
-            <h2>Статьи месяца</h2>
+            <h2>{ru.planMonth.title}</h2>
           </div>
           <table className="nv-table">
             <thead>
               <tr>
-                <th scope="col">Статья</th>
-                <th scope="col">План</th>
-                <th scope="col">Факт</th>
+                <th scope="col">{ru.planMonth.what}</th>
+                <th scope="col">{ru.planMonth.plan}</th>
+                <th scope="col">{ru.planMonth.fact}</th>
               </tr>
             </thead>
             <tbody>

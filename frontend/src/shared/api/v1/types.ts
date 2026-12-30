@@ -785,7 +785,7 @@ export interface paths {
         /**
          * Set Password
          * @description Sets a new password, or makes up a temporary one when none is sent. The old one is never shown: only its hash
-         *     is stored. Every session of the user ends and they are asked to change the password.
+         *     is stored. Every session and other way in of the user ends and they are asked to change the password.
          */
         post: operations["set_password_api_v1_admin_users__user_id__password_post"];
         delete?: never;
@@ -1094,6 +1094,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/plan/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Done
+         * @description The money of one item is already spent or moved: the limit does not hold it any more.
+         */
+        post: operations["done_api_v1_assistant_plan_done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/back": {
         parameters: {
             query?: never;
@@ -1363,7 +1383,7 @@ export interface paths {
         put?: never;
         /**
          * Change Password
-         * @description Ends every session of the user; the answer carries the new one.
+         * @description Ends every session of the user and closes the other ways in; the answer carries the new session.
          */
         post: operations["change_password_api_v1_auth_password_post"];
         delete?: never;
@@ -1403,8 +1423,8 @@ export interface paths {
         put?: never;
         /**
          * Reset Password
-         * @description Sets a new password and ends every session of the person (the new password is then used to sign in). Opening the
-         *     link proves the address, so it is marked as proved.
+         * @description Sets a new password and closes every other way in (the new password is then used to sign in). Opening the link
+         *     proves the address, so it is marked as proved.
          */
         post: operations["reset_password_api_v1_auth_password_reset_post"];
         delete?: never;
@@ -1582,7 +1602,7 @@ export interface paths {
          * Telegram Email Verify
          * @description The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is
          *     made with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)
-         *     is taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new
+         *     is taken back from whoever made it: its password and every other way in are voided, the owner of the mailbox sets a new
          *     password through «Забыли пароль?».
          */
         post: operations["telegram_email_verify_api_v1_auth_telegram_email_verify_post"];
@@ -2621,6 +2641,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/loans/{ob_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan Close
+         * @description The person closes a loan or an instalment by hand (the debt is 0 from the day, no payments after its month).
+         */
+        post: operations["loan_close_api_v1_loans__ob_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans/{ob_id}/prepay": {
         parameters: {
             query?: never;
@@ -2635,6 +2675,26 @@ export interface paths {
          * @description «What if I repay early»: the schedule without and with it (services/loans.prepay). Nothing is saved.
          */
         post: operations["loan_prepay_api_v1_loans__ob_id__prepay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{ob_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan Reopen
+         * @description Takes a manual closing back: the loan pays again, its debt left is unknown until typed.
+         */
+        post: operations["loan_reopen_api_v1_loans__ob_id__reopen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2801,7 +2861,8 @@ export interface paths {
         put?: never;
         /**
          * Ask Email
-         * @description «Добавить почту» for an account made in Telegram: a code goes to the typed address.
+         * @description «Добавить почту» for an account made in Telegram: a code goes to the typed address. The address of an empty account
+         *     may be taken over: the code proves the mailbox, and that account goes (services/account_merge.py).
          */
         post: operations["ask_email_api_v1_me_email_post"];
         delete?: never;
@@ -5787,6 +5848,8 @@ export interface components {
             components: components["schemas"]["BankReportResilienceComponentOut"][];
             /** Pshortfall */
             pShortfall?: number | null;
+            /** Pshortfallplan */
+            pShortfallPlan?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */
@@ -6206,6 +6269,8 @@ export interface components {
         };
         /** CompleteIn */
         CompleteIn: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /**
              * Consent
              * @default false
@@ -6393,6 +6458,8 @@ export interface components {
             };
             /** Signups */
             signups: components["schemas"]["DayPoint"][];
+            /** Sources */
+            sources: components["schemas"]["SourceRow"][];
             /** Support */
             support: {
                 [key: string]: unknown;
@@ -6685,6 +6752,8 @@ export interface components {
         };
         /** EmailVerifyTg */
         EmailVerifyTg: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /** Code */
             code: string;
             /**
@@ -7880,6 +7949,11 @@ export interface components {
             kind: ("current" | "savings" | "deposit" | "cash") | null;
             /** Name */
             name: string;
+        };
+        /** LoanCloseIn */
+        LoanCloseIn: {
+            /** On */
+            on?: string | null;
         };
         /** LoanNext */
         LoanNext: {
@@ -9485,10 +9559,20 @@ export interface components {
         };
         /** PaydayApplyIn */
         PaydayApplyIn: {
+            /**
+             * Keep
+             * @default false
+             */
+            keep?: boolean;
             /** Lines */
             lines: components["schemas"]["PaydayLineIn"][];
             /** Suggested */
             suggested: number;
+        };
+        /** PaydayDoneIn */
+        PaydayDoneIn: {
+            /** Key */
+            key: string;
         };
         /** PaydayGoalOut */
         PaydayGoalOut: {
@@ -9528,14 +9612,18 @@ export interface components {
         /** PaydayLineIn */
         PaydayLineIn: {
             /** Amount */
-            amount: number;
+            amount?: number | null;
             /** Id */
-            id: number;
+            id?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Percent */
+            percent?: number | null;
             /**
              * Type
              * @enum {string}
              */
-            type: "planned" | "goal";
+            type: "reserve" | "goal" | "planned" | "own";
         };
         /** PaydayOut */
         PaydayOut: {
@@ -9546,6 +9634,10 @@ export interface components {
             applied?: boolean;
             /** Available */
             available?: number | null;
+            /** Cansave */
+            canSave?: number | null;
+            /** Coming */
+            coming?: number | null;
             /** Cushion */
             cushion?: number | null;
             /** Days */
@@ -9562,9 +9654,20 @@ export interface components {
             /** Needs */
             needs?: number | null;
             payout?: components["schemas"]["PaydayPayoutOut"] | null;
+            /**
+             * Rows
+             * @default []
+             */
+            rows?: components["schemas"]["PaydayRowOut"][];
             share?: components["schemas"]["PaydayShareOut"] | null;
             /** Shortfall */
             shortfall?: number | null;
+            split?: components["schemas"]["PaydaySplitOut"] | null;
+            /**
+             * Stages
+             * @default []
+             */
+            stages?: components["schemas"]["PaydayStageOut"][];
             /**
              * Status
              * @enum {string}
@@ -9586,6 +9689,45 @@ export interface components {
             amount: number;
             /** Date */
             date: string;
+            /**
+             * Transactionids
+             * @default []
+             */
+            transactionIds?: string[];
+        };
+        /**
+         * PaydayRowOut
+         * @description A row of «Распределить зарплату» with the value the window opens with.
+         */
+        PaydayRowOut: {
+            /** Amount */
+            amount: number;
+            /** Due */
+            due?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "fixed" | "percent";
+            /** Name */
+            name: string;
+            /** Payouts */
+            payouts?: number | null;
+            /** Saved */
+            saved?: number | null;
+            /** Total */
+            total?: number | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "reserve" | "goal" | "planned" | "own";
+            /** Value */
+            value: number;
         };
         /** PaydayShareOut */
         PaydayShareOut: {
@@ -9599,6 +9741,54 @@ export interface components {
              */
             reason: "history" | "stretch" | "cut" | "default";
         };
+        /** PaydaySplitItemOut */
+        PaydaySplitItemOut: {
+            /** Amount */
+            amount: number;
+            /** Done */
+            done: boolean;
+            /** Held */
+            held: boolean;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "reserve" | "goal" | "planned" | "own";
+        };
+        /**
+         * PaydaySplitOut
+         * @description The salary as the person split it; there until the day before the next payout.
+         */
+        PaydaySplitOut: {
+            /** Date */
+            date: string;
+            /** Items */
+            items: components["schemas"]["PaydaySplitItemOut"][];
+            /** Keep */
+            keep: boolean;
+            /** Total */
+            total: number;
+            /** Until */
+            until: string;
+        };
+        /**
+         * PaydayStageOut
+         * @description The money after the payments and the needs by the end of a stretch between planned incomes.
+         */
+        PaydayStageOut: {
+            /** Days */
+            days: number;
+            /** Money */
+            money: number;
+            /** Needs */
+            needs: number;
+            /** Until */
+            until: string;
+        };
         /** PaydayVariantOut */
         PaydayVariantOut: {
             /** Goals */
@@ -9607,6 +9797,15 @@ export interface components {
             living: number;
             /** Perday */
             perDay: number;
+            /** Perdaylater */
+            perDayLater?: number | null;
+            /** Perdayuntil */
+            perDayUntil?: string | null;
+            /**
+             * Reserve
+             * @default 0
+             */
+            reserve?: number;
             /** Saved */
             saved: number;
             /** Sharepct */
@@ -10171,6 +10370,8 @@ export interface components {
         };
         /** RegisterIn */
         RegisterIn: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /** City */
             city?: string | null;
             /**
@@ -10193,6 +10394,8 @@ export interface components {
         };
         /** RegisterTgIn */
         RegisterTgIn: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /**
              * Consent
              * @default false
@@ -10321,6 +10524,10 @@ export interface components {
             as_of: string;
             /** Components */
             components: components["schemas"]["ResilienceComponentOut"][];
+            /** Dailyplan */
+            dailyPlan?: number | null;
+            /** Dailyspend */
+            dailySpend?: number | null;
             /**
              * Historydays
              * @default 0
@@ -10340,6 +10547,8 @@ export interface components {
             probabilistic?: boolean;
             /** Pshortfall */
             pShortfall?: number | null;
+            /** Pshortfallplan */
+            pShortfallPlan?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */
@@ -10906,6 +11115,15 @@ export interface components {
             why: {
                 [key: string]: unknown;
             };
+        };
+        /** SourceRow */
+        SourceRow: {
+            /** People */
+            people: number;
+            /** Source */
+            source: string | null;
+            /** Withdata */
+            withData: number;
         };
         /**
          * SpendCheckOut
@@ -14521,6 +14739,42 @@ export interface operations {
             };
         };
     };
+    done_api_v1_assistant_plan_done_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaydayDoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     back_to_admin_api_v1_auth_back_post: {
         parameters: {
             query?: never;
@@ -17695,6 +17949,44 @@ export interface operations {
             };
         };
     };
+    loan_close_api_v1_loans__ob_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                ob_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoanCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     loan_prepay_api_v1_loans__ob_id__prepay_post: {
         parameters: {
             query?: never;
@@ -17720,6 +18012,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoanPrepayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loan_reopen_api_v1_loans__ob_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path: {
+                ob_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoansOut"];
                 };
             };
             /** @description Validation Error */

@@ -71,7 +71,7 @@ def add_income(db: Session, u: User, body: IncomeSourceIn) -> IncomeSourceOut:
                      amount_max_minor=None if body.amountMax is None else to_minor(body.amountMax), confirmed=True,
                      kind=body.kind)
     i.starts_at, i.ends_at, i.season = body.startsAt, body.endsAt, checked_season(None, body.season)
-    check_months(i.starts_at, i.ends_at, "Последняя выплата раньше первой")
+    check_months(i.starts_at, i.ends_at, "Последняя дата дохода раньше первой")
     _check_range(i)
     db.add(i)
     db.commit()
@@ -103,7 +103,7 @@ def update_income(db: Session, u: User, inc_id: int, body: IncomeSourcePatch) ->
     if "endsAt" in sent:
         i.ends_at = body.endsAt
     if "startsAt" in sent or "endsAt" in sent:
-        check_months(i.starts_at, i.ends_at, "Последняя выплата раньше первой")
+        check_months(i.starts_at, i.ends_at, "Последняя дата дохода раньше первой")
     if "season" in sent:
         i.season = checked_season(None, body.season)
     _check_range(i)
@@ -117,7 +117,7 @@ def answer_late(db: Session, u: User, inc_id: int, body: LateAnswerIn) -> Income
     today, period = as_of(u), date.fromisoformat(body.period)
     if not i.confirmed or i.rejected or not 0 <= (today - period).days <= income_links.MAX_SHIFT_DAYS \
             or period != monthly_date(period.year, period.month, i.day_of_month):
-        raise ApiError(422, "Это не дата выплаты этого дохода за последний месяц")
+        raise ApiError(422, "Это не дата этого дохода за последний месяц")
     if body.answer == "delayed":
         until = date.fromisoformat(body.until) if body.until else None
         if until is None or not 1 <= (until - today).days <= income_links.MAX_SHIFT_DAYS:
@@ -161,7 +161,7 @@ def pick_receipt(db: Session, u: User, inc_id: int, body: PickReceiptIn) -> Inco
     if t is None or t.user_id != u.id:
         raise ApiError(404, "Операция не найдена")
     if all(x.id != t.id for x in income_links.candidates(db, u)):
-        raise ApiError(422, "Эту операцию нельзя привязать: это не поступление, свой перевод или отменённая операция")
+        raise ApiError(422, "Эту операцию нельзя привязать: это не доход, свой перевод или отменённая операция")
     try:
         income_links.link(db, u, i, t, None if body.period is None else date.fromisoformat(body.period))
     except ValueError as e:

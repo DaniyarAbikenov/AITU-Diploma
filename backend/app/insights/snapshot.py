@@ -23,6 +23,7 @@ from app.models import (
     IncomeSource,
     Obligation,
     PlannedPayment,
+    SalarySplit,
     Transaction,
     User,
 )
@@ -535,12 +536,21 @@ class Snapshot:
                     for n in self.needs if not self._covered(n)), Fraction(0))
 
     @cached_property
+    def split_held(self) -> list[tuple[str, int]]:
+        """Items of a split salary (services/salary_split) that no goal or account holds: (name, amount) until they are
+        marked done or the payout's period ends."""
+        rows = self.db.scalars(select(SalarySplit).where(SalarySplit.user_id == self.user.id,
+                                                         SalarySplit.until >= self.as_of))
+        return [(x["name"], x["amountMinor"]) for r in rows for x in r.items if not x["word"] and not x["done"]]
+
+    @cached_property
     def protected_minor(self) -> int:
         """Money the user set aside by confirming a payout split and has not marked as done, plus the own buffer."""
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         return (int(self.th.bufferMinor) + sum(x["amountMinor"] for r in rows for x in r.items)
-                + self.sinking_reserve_minor + self.earmarked_liquid_minor + self.word_held_minor)
+                + self.sinking_reserve_minor + self.earmarked_liquid_minor + self.word_held_minor
+                + sum(v for _, v in self.split_held))
 
     def protected_items(self) -> list[tuple[str, int]]:
         """What `protected_minor` is made of, by name, and the waiting part of a windfall: adds up to `limit_held_minor`."""
@@ -548,6 +558,7 @@ class Snapshot:
         rows = self.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == self.user.id,
                                                               IncomeAllocation.status == "confirmed"))
         out += [(x["name"], x["amountMinor"]) for r in rows for x in r.items]
+        out += self.split_held
         end = sinking.horizon_end(self.as_of, self.pay_days, self.settled_payouts, self.no_income_days, self.delayed_days)
         out += [(f"Копилка «{f.name}»: осталось отложить", f.still_this_month_minor)
                 for f in self.sinking_funds if f.due > end]

@@ -10,11 +10,12 @@ import { formatMoney } from "@/shared/lib/format";
 import { sessionReady, signOut } from "@/shared/lib/auth";
 import "@/pages/admin/admin.css";
 import { ru } from "@/shared/i18n/ru";
+import { NOINDEX } from "@/shared/lib/seo";
 
 const t = rolesRu.observer;
 
 export const Route = createFileRoute("/observer")({
-  head: () => ({ meta: [{ title: ru.titles.observer }] }),
+  head: () => ({ meta: [{ title: ru.titles.observer }, NOINDEX] }),
   beforeLoad: async () => {
     if (typeof window !== "undefined" && !(await sessionReady())) throw redirect({ to: "/login" });
   },

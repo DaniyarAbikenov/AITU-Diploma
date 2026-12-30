@@ -61,6 +61,7 @@ from app.models import (
     ProgressAward,
     PushSubscription,
     ResilienceSnapshot,
+    SalarySplit,
     SavedScenario,
     SavingsMask,
     SavingsSkip,
@@ -173,7 +174,7 @@ def erase(db: Session, u: User) -> None:
     research_share.forget(db, u, commit=False)  # the shared numbers go too; the rows are tied to the person by a key only
     merchant_hints.forget(db, u)  # before the votes are deleted below: the shared registry is rebuilt without them
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
-    for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
+    for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, SalarySplit, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, Goal, Dream, PeoplePrice, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
@@ -238,7 +239,8 @@ NOT_TRANSFERRED = {
 }
 # columns of `users` that stay the new account's own: sign-in, role, consent, the clock, read marks of the old feed
 KEPT_OF_USER = {"id", "email", "password_hash", "role", "is_active", "must_change_password", "created_at", "last_seen_at",
-                "consent_at", "consent_version", "notifications_read", "share_category_votes", "email_verified_at", "onboarded_at"}
+                "consent_at", "consent_version", "notifications_read", "share_category_votes", "email_verified_at", "onboarded_at",
+                "came_from"}
 # a column that holds the id of a row of another table without a foreign key in the schema
 EXTRA_REFS = {
     ("account_checkpoints", "batch_id"): "import_batches", ("statement_links", "batch_id"): "import_batches",
@@ -255,7 +257,7 @@ TRANSFER_GROUPS = {
     "transactions": {"transactions", "transaction_edits", "tx_subs", "merchant_subs", "savings_masks"},
     "payments": {"obligations", "obligation_amounts", "obligation_links", "obligation_match_rules", "obligation_paid_marks",
                  "income_sources", "income_links", "planned_payments", "planned_settlements", "amount_rules",
-                 "amount_overrides", "daily_needs", "allocation_rules", "income_allocations"},
+                 "amount_overrides", "daily_needs", "allocation_rules", "income_allocations", "salary_splits"},
     "goals": {"goals", "goal_contributions", "dreams"},
 }
 
@@ -282,6 +284,7 @@ def _transfer_tables() -> list:
     deps["amount_rules"] |= {"obligations", "planned_payments"}
     deps["amount_overrides"] |= {"obligations", "planned_payments"}
     deps["income_allocations"] |= {"goals"}
+    deps["salary_splits"] |= {"goals", "planned_payments"}
     deps["daily_needs"] |= {"obligations", "planned_payments"}
     return [tables[n] for n in TopologicalSorter(deps).static_order()]
 
@@ -497,5 +500,16 @@ def _relink_json(table: str, p: dict, maps: dict) -> None:
                 if new is None:
                     continue
                 it = {**it, "id": str(new)}
+            items.append(it)
+        p["items"] = items
+    if table == "salary_splits":
+        items = []
+        for it in p.get("items") or []:
+            if isinstance(it, dict) and it.get("type") in ("goal", "planned"):
+                refs = maps["goals"] if it["type"] == "goal" else maps.get("planned_payments", {})
+                new = refs.get(int(it["id"])) if str(it.get("id")).isdigit() else None
+                if new is None:
+                    continue
+                it = {**it, "id": str(new), "key": f"{it['type']}:{new}"}
             items.append(it)
         p["items"] = items

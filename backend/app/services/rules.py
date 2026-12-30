@@ -22,9 +22,9 @@ from app.services import plan_money as pm
 VARIABLES = {
     "days_in_month": "дней в месяце (28–31)",
     "days_left": "дней до конца месяца, включая сегодня (для будущих месяцев — все дни)",
-    "income_month": "ожидаемый доход месяца: сумма подтверждённых выплат",
-    "income_min": "осторожный доход: нижние границы подтверждённых выплат",
-    "income_max": "верхние границы подтверждённых выплат",
+    "income_month": "ожидаемый доход месяца: сумма подтверждённых доходов",
+    "income_min": "осторожный доход: нижние границы подтверждённых доходов",
+    "income_max": "верхние границы подтверждённых доходов",
     "income_confirmed": "доход, уже пришедший в этом месяце по операциям (для будущих месяцев неизвестен)",
 }
 INCOME_VARS = {"income_month", "income_min", "income_max"}
@@ -64,7 +64,7 @@ def compile_rule(kind: str, params: dict, expression: str | None = None) -> str:
     if kind == "percent_of":
         ref = str(params.get("ref", ""))
         if not (ref.startswith("ob_") or ref.startswith("pl_")):
-            raise ValueError("выберите статью, от которой считается процент")
+            raise ValueError("выберите платёж, от которого считается процент")
         return f"{num('percent')} / 100 * {ref}"
     if kind == "fixed_plus":
         extra = (params.get("formula") or "0").strip()

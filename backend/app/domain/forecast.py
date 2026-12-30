@@ -59,7 +59,7 @@ def month_end(ctx: Context, user_id: int, n: int, date_from: date | None = None,
     left = len(days)
     # obligations and planned expenses still to be paid in the period (not yet visible in the statement)
     remaining_obl = sum(ob.due(k) for d in days for ob in ctx.obligations for k in mc.due_months(ob, d))
-    src = _spend_basis(ctx)
+    src = real_spending(ctx)
     draws = mc.draw_spend(src, left, n, seed_for(user_id, ctx)) if left > 0 else np.zeros((n, 0))
     remaining_planned = sum(p.amount for p in ctx.planned if first <= p.on <= end)
     totals = spent + remaining_obl + remaining_planned + sum(mc.uncovered_on(ctx, d) for d in days) + draws.sum(axis=1)
@@ -89,10 +89,10 @@ def _spent_between(ctx: Context, start: date, end: date, category: str | None = 
     return sum(t.spent for t in ctx.txs if start <= t.on <= end and (category is None or t.category == category))
 
 
-def _spend_basis(ctx: Context) -> Context:
-    """The context the month-end spending is drawn from. The card forecasts what will really be spent, so the
-    user's stated daily needs (a plan, one number a day) lead only while the history is too short to draw from;
-    with it, the stated figure would give 2000 identical paths and a band of zero width."""
+def real_spending(ctx: Context) -> Context:
+    """The context where everyday spending is what the person really spends: the one rule for the month-end card and for
+    every single chance of going below zero. The user's stated daily needs (a plan, one number a day) lead only while
+    the history is too short to draw from; with it, the stated figure would give 2000 identical paths."""
     if ctx.planned_daily is not None and np.count_nonzero(ctx.var_all) >= MIN_SPEND_DAYS:
         return replace(ctx, planned_daily=None)
     return ctx
@@ -129,6 +129,31 @@ def history_days(ctx: Context) -> int:
 
 def enough_history(ctx: Context) -> bool:
     return history_days(ctx) >= PROBABILITY_MIN_DAYS
+
+
+@dataclass
+class Chances:
+    """The chance to go below zero: by real spending first, by the stated needs next to it when there are any."""
+    ctx: Context  # the context `paths` are drawn from
+    paths: np.ndarray
+    p: float
+    daily: int | None  # everyday spending a day behind `p`; None when the history is too short and `p` is by the plan
+    p_plan: float | None = None
+    daily_plan: int | None = None
+
+
+def chances(ctx: Context, user_id: int, days: int, n: int) -> Chances:
+    """The owner of the chance shown as one number (overview, resilience, assistant, notice, bank report)."""
+    seed = seed_for(user_id, ctx)
+    real = real_spending(ctx)
+    paths = mc.simulate(real, days, n, seed)
+    if real.planned_daily is not None:
+        return Chances(real, paths, mc.p_shortfall(paths), None)
+    out = Chances(real, paths, mc.p_shortfall(paths), round(float(ctx.var_all.mean())) if len(ctx.var_all) else 0)
+    if ctx.planned_daily is not None:
+        out.p_plan = mc.p_shortfall(mc.simulate(ctx, days, n, seed))
+        out.daily_plan = round(ctx.planned_daily)
+    return out
 
 
 def flatten(points: list[dict] | None) -> list[dict] | None:
@@ -174,6 +199,6 @@ def _risk_days(ctx: Context, paths, payments: list[dict], days: int) -> list[dic
         if below[i] >= 0.05 and len(out) < 6:
             d = ctx.as_of + timedelta(days=i)
             due = [p["name"] for p in payments if p["date"] == d.isoformat()]
-            reason = f"Платёж «{due[0]}» до поступления дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
+            reason = f"Платёж «{due[0]}» до дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
             out.append({"date": d.isoformat(), "reason": reason, "pBelowZero": round(float(below[i]), 2)})
     return out

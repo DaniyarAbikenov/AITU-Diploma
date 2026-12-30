@@ -102,11 +102,12 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
     held = [item("Свой неприкосновенный остаток", int(s.th.bufferMinor), to=ref("setting", "insights"))] if s.th.bufferMinor else []
     for r in s.db.scalars(select(IncomeAllocation).where(IncomeAllocation.user_id == s.user.id,
                                                          IncomeAllocation.status == "confirmed")):
-        held += [item(x["name"], x["amountMinor"], note="часть выплаты, отложенная вами",
+        held += [item(x["name"], x["amountMinor"], note="часть дохода, отложенная вами",
                       to=ref("transaction", r.transaction_id)) for x in r.items]
+    held += [item(name, v, note="часть зарплаты, распределённая вами") for name, v in s.split_held]
     end = st.until
     held += [item(f"Копилка «{f.name}»", f.still_this_month_minor,
-                  note=f"взнос этого месяца на платёж {f.due.strftime('%d.%m.%Y')}", to=ref("goal", f.goal_id))
+                  note=f"отложено в этом месяце на платёж {f.due.strftime('%d.%m.%Y')}", to=ref("goal", f.goal_id))
              for f in s.sinking_funds if f.due > end and f.still_this_month_minor]
 
     payments = [item(p.name, p.amount_minor, p.due, to=_own_ref(*p.ref.split("_", 1)) if "_" in p.ref else None)
@@ -144,34 +145,34 @@ def safe_daily(s: Snapshot, _: str | None) -> Trace:
         src = s.limit_needs
         needs.append(item("Еда, транспорт и связь" if src.source == "history" else "Прожиточный минимум", st.needs_minor,
                           note=(f"в среднем за {_plural_days(src.days)} с данными, " if src.source == "history"
-                                else "своих нужд вы не указали, а истории трат мало, ")
+                                else "повседневные траты вы не указали, а истории трат мало, ")
                           + f"{num(st.needs_daily_minor)} ₸ в день"))
     if needs:
-        inputs.append(line("needs", "Ежедневные нужды", "minus", st.needs_minor, needs))
+        inputs.append(line("needs", "Повседневные траты", "minus", st.needs_minor, needs))
     if any(st.incoming):
         inputs.append(line("planned_income", "Плановый доход", "plus", sum(st.incoming),
                            [item("Плановый доход", v, d) for d, v in sorted(s.planned_income.items()) if d < st.until],
                            note="тратить его можно со дня после прихода"))
     inputs.append(line("horizon", "Горизонт", "info", unit="text",
                        text=f"{_plural_days(st.days)}, до {st.until.strftime('%d.%m.%Y')} включительно",
-                       note=("до дня перед ближайшей подтверждённой выплатой" if st.horizon == "income"
-                             else f"подтверждённых выплат впереди нет, считаем на {_plural_days(st.days)}")))
+                       note=("до дня перед ближайшим подтверждённым доходом" if st.horizon == "income"
+                             else f"подтверждённых доходов впереди нет, считаем на {_plural_days(st.days)}")))
 
     steps = [step("Свободные деньги", free, expr="счета − отложено")]
     tight = sts_svc.tightest_day(free, st.net)
-    notes = ["Лимит — предварительный: платежи и нужды вычтены заранее, а любая трата вне плана его уменьшит."]
+    notes = ["Сумма предварительная: платежи и повседневные траты вычтены заранее, а любая трата вне плана её уменьшит."]
     if tight is not None:
         i, left = tight
         steps.append(step(f"Самый тесный день — {(s.as_of + timedelta(days=i)).strftime('%d.%m')}, "
-                          f"день {i + 1} из {st.days}", left, expr="свободные деньги − платежи и нужды до этого дня"
+                          f"день {i + 1} из {st.days}", left, expr="свободные деньги − платежи и повседневные траты до этого дня"
                           + (" + плановый доход до него" if any(st.incoming) else "")))
         steps.append(step("Делим на число дней до него", max(0, left) // (i + 1), expr=f"{num(left)} ÷ {i + 1}"))
-    steps.append(step("Округляем вниз до целого тенге — это лимит в день", st.safe_daily_minor))
-    notes.append({"normal": f"Вместе с нуждами на день приходится {num(st.limit_daily_minor)} ₸.",
-                  "needs": f"Режим «Только нужды»: на них хватает, {num(st.limit_daily_minor)} ₸ в день.",
-                  "survival": "Денег не хватает даже на нужды: вместо лимита показываем, на сколько дней их хватит."}[st.mode])
+    steps.append(step("Округляем вниз до целого тенге — это сумма на день", st.safe_daily_minor))
+    notes.append({"normal": f"Вместе с повседневными тратами на день приходится {num(st.limit_daily_minor)} ₸.",
+                  "needs": f"Режим «Только повседневные траты»: на них хватает, {num(st.limit_daily_minor)} ₸ в день.",
+                  "survival": "Денег не хватает даже на повседневные траты: вместо суммы на день показываем, на сколько дней их хватит."}[st.mode])
     if st.deficit_minor:
-        notes.append(f"Денег не хватает на {num(st.deficit_minor)} ₸: платежи и нужды больше свободных денег"
+        notes.append(f"Денег не хватает на {num(st.deficit_minor)} ₸: платежи и повседневные траты больше свободных денег"
                      + (f", первый день дефицита — {st.first_deficit_day.strftime('%d.%m')}." if st.first_deficit_day else "."))
     if city_note:
         notes.append(city_note)
@@ -216,7 +217,7 @@ def reserve_days(s: Snapshot, _: str | None) -> Trace:
     accounts = s.reserve_accounts
     e = s.essential
     notes = [{"manual": "Обязательные расходы заданы вручную.", "fallback": "Автоматический расчёт неполный, взято введённое значение."}
-             .get(e.source, "Обязательные расходы посчитаны автоматически из платежей, плановых статей и нужд.")]
+             .get(e.source, "Обязательные расходы посчитаны автоматически из платежей, плановых платежей и повседневных трат.")]
     inputs = [
         line("savings", "Накопления (доступная часть)", "plus", sav,
              [item(f"{a.bank} · {a.name}", s.available_kzt_minor(a), to=ref("account", a.id)) for a in accounts],
@@ -246,14 +247,14 @@ def goal_saved(s: Snapshot, ref_id: str | None) -> Trace:
     initial = g.saved_minor - sum(c.applied_minor for c in rows)
     inputs = [line("initial", "Начальная сумма при создании цели", "plus", initial, to=ref("goal", g.id))]
     if rows:
-        inputs.append(line("contributions", "Взносы", "plus", sum(c.applied_minor for c in rows), [
+        inputs.append(line("contributions", "Отложено", "plus", sum(c.applied_minor for c in rows), [
             item(c.note or ("Перевод между своими счетами" if c.transaction_id else "Записано «по слову»"), c.applied_minor, c.on,
                  note=None if c.transaction_id else "без перевода, по вашему слову",
                  to=ref("transaction", c.transaction_id, c.on.isoformat()) if c.transaction_id else None) for c in rows]))
     left = max(0, g.target_minor - g.saved_minor)
     pct = round(100 * g.saved_minor / g.target_minor) if g.target_minor else 0
     steps = [step("Цель", g.target_minor), step("Осталось накопить", left, expr=f"выполнено {pct}%")]
-    notes = [f"Срок цели — {month_name(g.deadline)}, плановый взнос в месяц — {num(g.monthly_minor)} ₸."]
+    notes = [f"Срок цели — {month_name(g.deadline)}, по плану откладывать в месяц {num(g.monthly_minor)} ₸."]
     return Trace(money(g.saved_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
 
 
@@ -272,8 +273,8 @@ def _goal_from_account(s: Snapshot, g) -> Trace:
     left = max(0, g.target_minor - g.saved_minor)
     pct = round(100 * g.saved_minor / g.target_minor) if g.target_minor else 0
     steps = [step("Цель", g.target_minor), step("Осталось накопить", left, expr=f"выполнено {pct}%")]
-    notes = [f"Цель связана со счётом «{a.name}»: накоплено — это его остаток, взносы вручную не прибавляются.",
-             f"Срок цели — {month_name(g.deadline)}, плановый взнос в месяц — {num(g.monthly_minor)} ₸."]
+    notes = [f"Цель связана со счётом «{a.name}»: накоплено — это его остаток, отложенное вручную не прибавляется.",
+             f"Срок цели — {month_name(g.deadline)}, по плану откладывать в месяц {num(g.monthly_minor)} ₸."]
     return Trace(money(g.saved_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
 
 
@@ -285,10 +286,10 @@ def goal_required(s: Snapshot, ref_id: str | None) -> Trace:
     o = g.outlook
     if o.pace == "actual":
         pace = line("pace", f"Нынешний темп: средний приток за {o.actual_months} мес.", "info", o.pace_minor,
-                    note="пополнения связанного счёта без процентов" if g.account is not None else "взносы в цель",
+                    note="пополнения связанного счёта без процентов" if g.account is not None else "отложено на цель",
                     to=ref("goal", g.id))
     else:
-        pace = line("pace", "Нынешний темп: плановый взнос", "info", o.pace_minor,
+        pace = line("pace", "Нынешний темп: сколько планируете откладывать", "info", o.pace_minor,
                     note="полного месяца истории пока нет", to=ref("goal", g.id))
     inputs = [line("target", "Цель", "plus", o.target_minor, to=ref("goal", g.id)),
               line("saved", "Накоплено", "minus", o.saved_minor, to=ref("goal", g.id),
@@ -302,7 +303,7 @@ def goal_required(s: Snapshot, ref_id: str | None) -> Trace:
                   text=month_name(o.eta_month) if o.eta_month else "дата не определена: темп 0")]
     notes = ["Расчёт без доходности и без инфляции."]
     if o.pace == "actual" and o.planned_minor:
-        notes.append(f"Ваш плановый взнос — {num(o.planned_minor)} ₸ в месяц; темп берётся из фактических пополнений.")
+        notes.append(f"Вы планируете откладывать {num(o.planned_minor)} ₸ в месяц; темп берётся из фактических пополнений.")
     return Trace(money(o.required_minor), inputs=inputs, steps=steps, notes=notes, subject=g.name)
 
 
@@ -433,7 +434,7 @@ def forecast_macro(s: Snapshot, _: str | None) -> Trace:
     if not used.enabled:
         notes.append("Учёт инфляции и курса в повседневных тратах выключен: замер не показал, что прогноз от этого точнее.")
     if used.enabled and ctx.planned_daily is not None:
-        notes.append("Траты взяты из ваших «Ежедневных потребностей», поэтому инфляция и курс их не меняют.")
+        notes.append("Траты взяты из указанных вами повседневных трат, поэтому инфляция и курс их не меняют.")
     notes += [r[0].upper() + r[1:] + "." for r in used.reasons] if used.enabled else []
     notes.append(f"Число — разница медианы остатка через {days} дней с этими факторами и без них. Это не прогноз цен и курса.")
     return Trace(money(round((with_factors - without) * 100)), inputs=inputs, notes=notes)
@@ -450,9 +451,9 @@ def _pace(sid: str):
             return Trace(None, missing=("operations",))
         inputs = []
         if sid == "max":
-            inputs = [line("limit", "Дневной лимит после нужд", "info", out.limit_minor),
+            inputs = [line("limit", "Сумма на день после повседневных трат", "info", out.limit_minor),
                       line("goals", "Отложено на цели за срок", "minus", out.goal_reserve_minor),
-                      line("needs", "Нужды в день (входят в темп)", "info", out.needs_per_day_minor)]
+                      line("needs", "Повседневные траты в день (входят в темп)", "info", out.needs_per_day_minor)]
         else:
             inputs = [line("days", "Дней, которые покрывают выписки", "info", unit="text",
                            text=f"{out.history_days} из {out.window_days}")]
@@ -462,7 +463,7 @@ def _pace(sid: str):
         if out.low_data and sid != "max":
             notes.append(f"Мало данных: покрыто {out.history_days} дней, нужно хотя бы {out.enough_days}.")
         if p.source == "stated":
-            notes.append("Истории трат нет, взяты ежедневные потребности.")
+            notes.append("Истории трат нет, взяты повседневные траты.")
         if p.set_aside_minor is not None:
             notes.append(f"При таком темпе предлагаем отложить {num(p.set_aside_minor)} ₸ (35 дней, самый трудный день).")
         if p.goal is not None and p.goal.months_earlier:

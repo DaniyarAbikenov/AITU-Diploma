@@ -84,7 +84,7 @@ def compute(ctx: Context, p_shortfall: float | None, shocks: Shocks | None = Non
         return "ok" if value >= ok else "warn" if value >= warn else "risk"
 
     st = status(runway, 3, 1.5, higher_is_worse=False)
-    comps.append({"key": "buffer", "name": "Финансовая подушка", "status": st, "value": _fmt_months(runway),
+    comps.append({"key": "buffer", "name": "Запас на случай без дохода", "status": st, "value": _fmt_months(runway),
                   "explain": f"Остатка на счетах хватит примерно на {_fmt_months(runway)} обязательных расходов без дохода.",
                   "action": "Откладывать 10% с каждой зарплаты до запаса в 3 месяца" if st != "ok" else "Запас достаточный, поддерживайте его"})
     st = debt_load.level(dti)

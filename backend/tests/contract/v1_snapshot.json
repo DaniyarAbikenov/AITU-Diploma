@@ -200,6 +200,7 @@
   "POST /assistant/mcp/tokens": "201 McpTokenCreatedOut",
   "POST /assistant/messages/{message_id}/actions": "200 FeedOut",
   "POST /assistant/plan/apply": "200 Ok",
+  "POST /assistant/plan/done": "200 Ok",
   "POST /auth/back": "200 AuthOut",
   "POST /auth/cookie": "200 CsrfOut",
   "POST /auth/email/confirm": "200 Ok",
@@ -244,7 +245,9 @@
   "POST /insights/smart/snooze": "200 Ok",
   "POST /insights/{insight_id}/dismiss": "200 Ok",
   "POST /loans/certificate": "200 CertificateDoneOut",
+  "POST /loans/{ob_id}/close": "200 LoansOut",
   "POST /loans/{ob_id}/prepay": "200 LoanPrepayOut",
+  "POST /loans/{ob_id}/reopen": "200 LoansOut",
   "POST /me/consent": "200 UserOut",
   "POST /me/delete-account": "200 Ok",
   "POST /me/email": "200 Ok",
@@ -559,6 +562,7 @@
   "BankReportResilienceOut": {
    "components": "[BankReportResilienceComponentOut]",
    "pShortfall": "null | number?",
+   "pShortfallPlan": "null | number?",
    "runwayMonths": "number",
    "score": "number"
   },
@@ -757,6 +761,7 @@
    "operations": "object",
    "problems": "object",
    "signups": "[DayPoint]",
+   "sources": "[SourceRow]",
    "support": "object",
    "users": "object",
    "wau": "integer"
@@ -1802,6 +1807,8 @@
   "PaydayOut": {
    "applied": "boolean?",
    "available": "null | number?",
+   "canSave": "null | number?",
+   "coming": "null | number?",
    "cushion": "null | number?",
    "days": "integer | null?",
    "free": "null | number?",
@@ -1809,25 +1816,66 @@
    "mandatory": "null | number?",
    "needs": "null | number?",
    "payout": "PaydayPayoutOut | null?",
+   "rows": "[PaydayRowOut]?",
    "share": "PaydayShareOut | null?",
    "shortfall": "null | number?",
+   "split": "PaydaySplitOut | null?",
+   "stages": "[PaydayStageOut]?",
    "status": "enum(gap,no_limit,no_needs,no_payout,off,ready)",
    "until": "null | string?",
    "variants": "map<PaydayVariantOut>?"
   },
   "PaydayPayoutOut": {
    "amount": "number",
-   "date": "string"
+   "date": "string",
+   "transactionIds": "[string]?"
+  },
+  "PaydayRowOut": {
+   "amount": "number",
+   "due": "null | string?",
+   "id": "null | string?",
+   "key": "string",
+   "mode": "enum(fixed,percent)",
+   "name": "string",
+   "payouts": "integer | null?",
+   "saved": "null | number?",
+   "total": "null | number?",
+   "type": "enum(goal,own,planned,reserve)",
+   "value": "number"
   },
   "PaydayShareOut": {
    "pct": "integer",
    "periods": "integer",
    "reason": "enum(cut,default,history,stretch)"
   },
+  "PaydaySplitItemOut": {
+   "amount": "number",
+   "done": "boolean",
+   "held": "boolean",
+   "key": "string",
+   "name": "string",
+   "type": "enum(goal,own,planned,reserve)"
+  },
+  "PaydaySplitOut": {
+   "date": "string",
+   "items": "[PaydaySplitItemOut]",
+   "keep": "boolean",
+   "total": "number",
+   "until": "string"
+  },
+  "PaydayStageOut": {
+   "days": "integer",
+   "money": "number",
+   "needs": "number",
+   "until": "string"
+  },
   "PaydayVariantOut": {
    "goals": "[PaydayGoalOut]",
    "living": "number",
    "perDay": "number",
+   "perDayLater": "null | number?",
+   "perDayUntil": "null | string?",
+   "reserve": "number?",
    "saved": "number",
    "sharePct": "integer"
   },
@@ -2050,10 +2098,13 @@
   "ResilienceOut": {
    "as_of": "string",
    "components": "[ResilienceComponentOut]",
+   "dailyPlan": "integer | null?",
+   "dailySpend": "integer | null?",
    "historyDays": "integer?",
    "model_version": "string",
    "needDays": "integer?",
    "pShortfall": "null | number?",
+   "pShortfallPlan": "null | number?",
    "probabilistic": "boolean?",
    "runwayMonths": "number",
    "score": "integer"
@@ -2262,6 +2313,11 @@
    "tierName": "string",
    "title": "string",
    "why": "object"
+  },
+  "SourceRow": {
+   "people": "integer",
+   "source": "null | string",
+   "withData": "integer"
   },
   "SpendCheckOut": {
    "amount": "number",

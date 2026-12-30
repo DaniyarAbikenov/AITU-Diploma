@@ -5,16 +5,25 @@ import { z } from "zod";
 import { PublicFrame } from "@/widgets/shell";
 import { GoogleIcon } from "@/shared/ui/GoogleIcon";
 import { ru } from "@/shared/i18n/ru";
+import { previewMeta } from "@/shared/lib/link-preview";
 import { useQuery } from "@tanstack/react-query";
 import { Fingerprint } from "lucide-react";
 import { q } from "@/shared/api/client";
 import { getRole, signIn, signInWithPasskey } from "@/shared/lib/auth";
 import { cancelled, passkeysSupported } from "@/shared/lib/passkeys";
-import { API_BASE, demoEnabled } from "@/shared/lib/env";
+import { API_BASE } from "@/shared/lib/env";
+import { NOINDEX } from "@/shared/lib/seo";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: [{ title: ru.titles.login }, { name: "description", content: ru.titles.loginText }],
+    meta: [
+      ...previewMeta({
+        title: ru.titles.login,
+        description: ru.titles.loginText,
+        path: "/login",
+      }),
+      NOINDEX,
+    ],
   }),
   component: Login,
 });
@@ -130,12 +139,6 @@ function Login() {
           )}
           <p className="nav-small">
             {t.noAccount} <Link to="/register">{t.register}</Link>
-            {demoEnabled() && (
-              <>
-                {" "}
-                · <a href="/navigator?mode=demo">{t.demo}</a>
-              </>
-            )}
           </p>
         </form>
       </div>

@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.db import Base, SessionLocal
-from app.models import PasskeyCredential, TelegramCode, TelegramLink, User, UserIdentity
+from app.models import TelegramCode, TelegramLink, User
 from app.services import account_merge
 from tests.conftest import API
 from tests.test_telegram import say, tap, tgbot  # noqa: F401 (tgbot is a fixture)
@@ -131,42 +131,49 @@ def test_nothing_is_deleted_without_the_yes(client, tgbot, miniapp, new_user):
         assert db.scalars(select(TelegramCode).where(TelegramCode.user_id == site)).first() is None
 
 
-def test_the_account_with_data_stays_and_takes_the_address_and_password_of_the_empty_one(client, tgbot, miniapp, new_user):
+def test_a_telegram_account_with_data_is_not_joined_by_a_link(client, tgbot, miniapp, new_user):
     site = site_account(client, new_user)
-    with SessionLocal() as db:
-        site_email, site_hash = db.get(User, site).email, db.get(User, site).password_hash
-        db.add(UserIdentity(user_id=site, provider="google", subject="g-" + uuid.uuid4().hex, email=site_email))
-        db.add(PasskeyCredential(user_id=site, credential_id=uuid.uuid4().bytes, public_key=b"k"))
-        db.commit()
     h, chat, tgid = tg_account(client)
     add_card(client, h, "Из Telegram")
+    before = users(tgid)[0].email
     start_link(client, tgbot, new_user, chat)
-    tap(client, tgbot, chat, tgbot.data("Да, объединить"))
-    with SessionLocal() as db:
-        kept = db.get(User, tgid)
-        assert db.get(User, site) is None
-        assert (kept.email, kept.password_hash) == (site_email, site_hash)
-        assert db.scalar(select(UserIdentity.user_id).where(UserIdentity.user_id == tgid)) == tgid  # the Google sign-in moved over
-        assert db.scalar(select(PasskeyCredential.user_id).where(PasskeyCredential.user_id == tgid)) == tgid
+    text, buttons = tgbot.last()[0], tgbot.last()[1] or []
+    assert "Добавить почту" in text and "Ничего не изменилось" in text
+    assert not any("callback_data" in b for row in buttons for b in row)
     assert link_of(chat) == tgid
-    login = client.post(f"{API}/auth/login", json={"email": site_email, "password": "secret-test-12"})
-    assert login.status_code == 200
-    cards = client.get(f"{API}/accounts", headers={"Authorization": f"Bearer {login.cookies['session']}"}).json()
-    assert any(a["name"] == "Из Telegram" for a in cards)
+    kept, other = users(tgid, site)
+    assert kept.email == before and other is not None
+
+
+def test_data_that_appears_in_the_chat_account_before_the_yes_stops_the_merge(client, tgbot, miniapp, new_user):
+    site = site_account(client, new_user)
+    h, chat, tgid = tg_account(client)
+    start_link(client, tgbot, new_user, chat)
+    add_card(client, h)
+    tap(client, tgbot, chat, tgbot.data("Да, объединить"))
+    assert "Добавить почту" in tgbot.last()[0]
+    assert link_of(chat) == tgid and all(users(tgid, site))
+
+
+def test_a_chat_of_a_site_account_with_data_keeps_it(client, tgbot, miniapp, new_user):
+    h, chat, tgid = tg_account(client)
+    add_card(client, h)
+    with SessionLocal() as db:
+        db.get(User, tgid).email = f"real-{uuid.uuid4().hex[:6]}@example.com"
+        db.commit()
+    start_link(client, tgbot, new_user, chat)
+    assert "/stop" in tgbot.last()[0] and link_of(chat) == tgid
 
 
 def test_the_consent_of_the_removed_account_is_not_lost(client, tgbot, miniapp, new_user):
     site = site_account(client, new_user)
     h, chat, tgid = tg_account(client, consent=True)
     with SessionLocal() as db:
-        db.get(User, tgid).consent_at = None  # the account with data never gave it, the empty one did
-        db.get(User, site).consent_at = datetime.now(timezone.utc)
+        db.get(User, site).consent_at = None
         db.commit()
-    add_card(client, h)
     start_link(client, tgbot, new_user, chat)
     tap(client, tgbot, chat, tgbot.data("Да, объединить"))
-    with SessionLocal() as db:
-        assert db.get(User, tgid).consent_at is not None
+    assert users(site)[0].consent_at is not None
 
 
 def test_two_accounts_with_data_are_left_alone(client, tgbot, miniapp, new_user):
@@ -211,18 +218,6 @@ def test_data_that_appears_before_the_yes_stops_the_merge(client, tgbot, miniapp
     assert link_of(chat) == tgid
 
 
-def test_the_same_outside_sign_in_in_both_accounts_stops_the_merge(client, tgbot, miniapp, new_user):
-    site = site_account(client, new_user)
-    h, chat, tgid = tg_account(client)
-    with SessionLocal() as db:
-        for uid in (site, tgid):
-            db.add(UserIdentity(user_id=uid, provider="google", subject="g-" + uuid.uuid4().hex))
-        db.commit()
-    start_link(client, tgbot, new_user, chat)
-    assert "один и тот же сервис" in tgbot.last()[0]
-    assert link_of(chat) == tgid
-
-
 def test_a_chat_of_the_same_account_is_connected_as_before(client, tgbot, new_user):
     from tests.test_telegram import connect
 
@@ -236,8 +231,8 @@ def test_the_kazakh_and_english_texts_of_the_merge_exist():
     from app.services import telegram_bot as b
 
     for text in (b.MERGE_INTRO, b.MERGE_ASK, b.MERGE_DONE, b.MERGE_DONE_SITE, b.NO_UNLINK_ALONE,
-                 b.MERGE_KEEP_SITE.format(mask="a***@x.kz"), b.MERGE_KEEP_TG.format(mask="a***@x.kz"), b.MERGE_DONE_TG.format(mask="a***@x.kz"),
-                 b.MERGE_BOTH_DATA.format(mask="a***@x.kz"), b.MERGE_CLASH, b.MERGE_NOT_ALLOWED, "Да, объединить", "Нет, оставить как есть"):
+                 b.MERGE_KEEP_SITE.format(mask="a***@x.kz"), b.MERGE_ADD_EMAIL, b.MERGE_OTHER, b.LINK_WARN,
+                 b.MERGE_BOTH_DATA.format(mask="a***@x.kz"), b.MERGE_NOT_ALLOWED, "Да, объединить", "Нет, оставить как есть"):
         for to in ("kk", "en"):
-            assert messages.tr_text(text, to) != text, (to, text)
-    assert "{" not in messages.tr_text(b.MERGE_KEEP_TG.format(mask="a***@x.kz"), "en")
+            for line in text.split("\n"):
+                assert messages.tr_text(line, to) != line, (to, line)

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import logs
+from app.core import came_from, logs
 from app.core.config import CONSENT_VERSION, DEMO_EMAIL, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -47,6 +47,7 @@ class IdentitiesOut(BaseModel):
 class CompleteIn(InModel):
     ticket: str = Field(min_length=20, max_length=100)
     consent: bool = False
+    cameFrom: str | None = Field(default=None, max_length=200)
 
 
 def _go(request: Request, path: str) -> RedirectResponse:
@@ -163,7 +164,8 @@ def complete(body: CompleteIn, request: Request, db: Session = Depends(get_db)):
         db.rollback()
         raise ApiError(409, "Аккаунт с этой почтой уже есть. Войдите через Google ещё раз.")
     u = User(email=row.email, name=(row.name or row.email.split("@")[0])[:120], password_hash=webapp.unusable_password(), role="user",
-             email_verified_at=now, consent_at=now if body.consent else None, consent_version=CONSENT_VERSION if body.consent else None)
+             email_verified_at=now, consent_at=now if body.consent else None, consent_version=CONSENT_VERSION if body.consent else None,
+             came_from=came_from.clean(body.cameFrom))
     try:
         db.add(u)
         db.flush()

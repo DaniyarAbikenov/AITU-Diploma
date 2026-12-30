@@ -42,7 +42,7 @@ function otbasyReport(goal: Partial<NonNullable<ImportReport["goalProposal"]>> =
 async function importOtbasy(report: ImportReport) {
   vi.spyOn(api, "importStatement").mockResolvedValue(report);
   await open("Операции");
-  await clickAdd(/Импорт выписки/);
+  await clickAdd(/Загрузить выписку/);
   fireEvent.change(screen.getByLabelText("Выбрать файлы"), {
     target: { files: [new File(["%PDF"], "otbasy.pdf", { type: "application/pdf" })] },
   });

@@ -37,7 +37,7 @@ describe("FreeFact", () => {
       />,
     );
     const text = (document.body.textContent ?? "").replace(/\s/g, " ");
-    expect(text).toContain("Остальные дни срока не теснее");
+    expect(text).toContain("В остальные дни срока денег не меньше");
     expect(text).toMatch(/13\s860/);
     expect(text).toMatch(/13\s372,8/);
     expect(text).toContain("3 дня");

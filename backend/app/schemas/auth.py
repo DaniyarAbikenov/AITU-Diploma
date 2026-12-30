@@ -13,6 +13,7 @@ class RegisterIn(InModel):
     name: str = Field(min_length=1, max_length=120)
     city: str | None = Field(default=None, max_length=80)
     consent: bool = False  # consent to personal data processing; registration is refused without it
+    cameFrom: str | None = Field(default=None, max_length=200)  # the label of the link (core/came_from.py)
     role: Literal["user"] = "user"  # other roles are given only by an administrator
 
 
