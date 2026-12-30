@@ -82,6 +82,7 @@ export const enD: PartialDict = {
       windfallAll: "Count it all in the daily amount",
       windfallPart: "Set a part aside",
       windfallBack: "Set aside a part of the one-off sum",
+      hideNote: "Hide",
       covered: "enough",
       notCovered: "short",
       needsFrom: {
