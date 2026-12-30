@@ -714,6 +714,6 @@
   margin-left: 6px;
   color: var(--nv-deep);
 }
-.nav-payday .nav-foot {
-  width: auto;
+.navigator.nav-payday .nav-form > .nav-foot {
+  max-width: none;
 }
