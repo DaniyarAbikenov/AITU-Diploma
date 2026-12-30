@@ -69,7 +69,7 @@ def _top(db: Session, u: User) -> str:
 def _reserve(db: Session, u: User) -> str:
     r = money_plan(u=u, db=db)["accounts"]["reserve"]
     if r["days"] is None:
-        return "Запас в днях пока не посчитать: нужны накопления, обязательные платежи и ежедневные потребности."
+        return "Запас в днях пока не посчитать: нужны накопления, обязательные платежи и повседневные траты."
     text = (f"Накоплений {money(r['savings'])} хватит на {r['days']} дн. обязательных расходов "
             f"({money(r['essentialMonth'])} в месяц).")
     if r["missingToTarget"]:

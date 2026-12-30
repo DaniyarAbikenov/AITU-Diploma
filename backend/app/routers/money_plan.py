@@ -48,7 +48,7 @@ def spend_check_(amount: float = Query(gt=0, le=1e9), u: User = Depends(current_
     """«Могу ли я потратить»: the amount today against the daily limit. Reads only, changes nothing."""
     out = spend_check.check(Snapshot(db, u), to_minor(amount))
     if out is None:
-        raise ApiError(409, "Лимит не считается: нет текущего счёта с известным остатком.", code="no_limit")
+        raise ApiError(409, "Сумму на день не посчитать: нет текущего счёта с известным остатком.", code="no_limit")
     return out
 
 

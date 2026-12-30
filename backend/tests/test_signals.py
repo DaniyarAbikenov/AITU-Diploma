@@ -378,7 +378,7 @@ def test_a002_surplus_to_goal_or_reserve(we):
     we.income(5, 500_000)
     we.obligation(1, 100_000)  # surplus 100 000, reserve gap 800 000
     s = we.sig("A002")
-    assert s.triggered and s.values["amount"]["value_minor"] == 100_000 * K and "в резерв" in s.summary
+    assert s.triggered and s.values["amount"]["value_minor"] == 100_000 * K and "в запас" in s.summary
 
 
 def test_a003_tax_from_income(w):

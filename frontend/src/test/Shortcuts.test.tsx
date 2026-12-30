@@ -56,7 +56,7 @@ describe("shortcuts of the installed app (manifest.webmanifest)", () => {
     window.history.replaceState(null, "", "/navigator?tab=transactions&import=1&mode=live");
     await signIn("mock@example.com");
     show();
-    expect(await screen.findByRole("heading", { name: "Импорт выписки" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Загрузить выписку" })).toBeInTheDocument();
     expect(params().get("import")).toBeNull();
   });
   it("without a session the action is not done: the sign-in screen shows instead", async () => {
@@ -72,7 +72,7 @@ describe("shortcuts of the installed app (manifest.webmanifest)", () => {
     const bar = () => within(screen.getByRole("navigation", { name: "Мобильная навигация" }));
     fireEvent.click(await bar().findByRole("button", { name: "Добавить" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /Загрузить выписку/ }));
-    expect(await screen.findByRole("heading", { name: "Импорт выписки" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Загрузить выписку" })).toBeInTheDocument();
     expect(params().get("tab")).toBe("transactions");
     // once more from the start: the other way of the same menu
     cleanup();

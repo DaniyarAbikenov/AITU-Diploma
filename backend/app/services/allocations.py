@@ -47,7 +47,7 @@ def replace_rules(db: Session, u: User, rules: list[dict]) -> list[dict]:
 
 def _rule_text(r: AllocationRule) -> str:
     v = r.value / 100
-    return f"«{r.name}»: " + (f"{v:g} % от поступления" if r.mode == "percent" else f"фиксированно {v:,.0f}".replace(",", " ") + " ₸")
+    return f"«{r.name}»: " + (f"{v:g} % от дохода" if r.mode == "percent" else f"фиксированно {v:,.0f}".replace(",", " ") + " ₸")
 
 
 def _split(s: Snapshot, rules: list[AllocationRule], amount: int) -> tuple[list[dict], int]:
@@ -98,9 +98,9 @@ def decide(db: Session, u: User, tx_id: int, action: str) -> None:
     else:
         t = next((x for x in income_ops(s) if x.id == tx_id), None)
         if t is None:
-            raise ApiError(404, "Поступление не найдено")
+            raise ApiError(404, "Доход не найден")
         if row is not None:
-            raise ApiError(409, "По этому поступлению решение уже принято")
+            raise ApiError(409, "По этому доходу решение уже принято")
         items = _split(s, _rules(db, u), s.tenge(t))[0] if action == "confirm" else []
         db.add(IncomeAllocation(user_id=u.id, transaction_id=tx_id, items=items,
                                 status="confirmed" if action == "confirm" else "skipped"))

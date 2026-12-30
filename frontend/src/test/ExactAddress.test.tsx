@@ -21,7 +21,7 @@ describe("?focus=: the block a button leads to", () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     render(<FocusProbe />);
-    const block = screen.getByText("Ежедневные потребности");
+    const block = screen.getByText("Повседневные траты");
     expect(scroll).toHaveBeenCalledTimes(1);
     expect(block.closest("details")?.open).toBe(true);
     expect(block.classList.contains("nv-focused")).toBe(true);

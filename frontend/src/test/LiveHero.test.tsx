@@ -82,7 +82,7 @@ describe("the limit on the overview", () => {
       },
     ];
     await open();
-    await screen.findByText("Лимит трат");
+    await screen.findByText("Можно тратить в день");
     return () => db.income.forEach((i, n) => Object.assign(i, before[n]));
   };
   const close = () => fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -102,11 +102,11 @@ describe("the limit on the overview", () => {
       open_(/платежей/);
       expect(screen.getByRole("dialog").textContent).toMatch(/Платежей в этом сроке нет|Итого/);
       close();
-      open_(/на нужды/);
+      open_(/из них на повседневные траты/);
       expect(screen.getByRole("dialog")).toHaveTextContent("Еда");
       close();
-      open_(/свободно сверх нужд/);
-      expect(screen.getByRole("dialog")).toHaveTextContent("Свободно в день");
+      open_(/свободно сверх повседневных трат/);
+      expect(screen.getByRole("dialog")).toHaveTextContent("Остаётся в день");
       close();
       expect(
         within(hero())
@@ -132,9 +132,9 @@ describe("the limit on the overview", () => {
       message: {
         id: "income_late",
         tag: "income_late",
-        title: "Выплата не пришла",
+        title: "Доход не пришёл",
         text: "Что с ней?",
-        action: { label: "Уточнить выплату", target: "payments#incomes" },
+        action: { label: "Уточнить доход", target: "payments#incomes" },
         disclaimer: null,
       },
     });
@@ -142,12 +142,12 @@ describe("the limit on the overview", () => {
     const restore = await setup();
     try {
       const click = (name: string) => fireEvent.click(within(hero()).getByRole("button", { name }));
-      expect(within(hero()).queryByRole("button", { name: "Уточнить выплату" })).toBeNull();
+      expect(within(hero()).queryByRole("button", { name: "Уточнить доход" })).toBeNull();
       click("Уже пришла");
       expect(screen.getByRole("dialog")).toHaveTextContent("Выбрать из операций");
       close();
       click("Задерживается");
-      expect(screen.getByRole("dialog")).toHaveTextContent("Когда ждёте эту выплату?");
+      expect(screen.getByRole("dialog")).toHaveTextContent("Когда ждёте этот доход?");
       close();
       vi.stubGlobal("confirm", () => false);
       click("Больше не придёт");
@@ -181,7 +181,7 @@ describe("the limit on the overview", () => {
     const put = vi.spyOn(api, "setWindfall");
     const restore = await setup();
     try {
-      fireEvent.click(within(hero()).getByRole("button", { name: "Учесть всё в лимите" }));
+      fireEvent.click(within(hero()).getByRole("button", { name: "Учесть всё в сумме на день" }));
       await waitFor(() => expect(put).toHaveBeenCalledWith("t1", true));
     } finally {
       restore();
@@ -228,8 +228,8 @@ describe("the limit on the overview", () => {
     });
     try {
       await open();
-      await screen.findByText("в день, только на нужды");
-      expect(hero()).toHaveTextContent(/2\s000 ₸ в день, только на нужды/);
+      await screen.findByText("в день, только на повседневные траты");
+      expect(hero()).toHaveTextContent(/2\s000 ₸ в день, только на повседневные траты/);
       fireEvent.click(within(hero()).getByRole("button", { name: /не хватает на платежи/ }));
       const text = screen.getByRole("dialog").textContent!;
       expect(text.indexOf("Аренда")).toBeLessThan(text.indexOf("Кредит"));
@@ -273,15 +273,15 @@ describe("the limit on the overview", () => {
       message: {
         id: "income_late_survival",
         tag: "income_late",
-        title: "Выплата не пришла",
+        title: "Доход не пришёл",
         text: "Она задерживается или больше не придёт?",
-        action: { label: "Уточнить выплату", target: "payments#incomes" },
+        action: { label: "Уточнить доход", target: "payments#incomes" },
         disclaimer: "Расчёт приблизительный.",
       },
     });
     try {
       await open();
-      await screen.findByText("Выплата не пришла");
+      await screen.findByText("Доход не пришёл");
       expect(screen.getByRole("heading", { name: "На сколько хватит денег" })).toBeInTheDocument();
       expect(hero().querySelector(".nv-hero-alert")).toBeNull();
       expect(hero()).toHaveTextContent("Расчёт приблизительный.");

@@ -107,7 +107,7 @@ def apply(ctx: Context, decisions: list[dict], loan_info: dict[int, LoanInfo], u
             planned.append(Due("Доллары ждут обмена", max(on, first), amount * usd))
             payouts.append(Payout("Обмен долларов", "confirmed", tenge, tenge, 1.0, on=max(sold, first)))
         elif kind == "once" and d.get("direction") == "income":
-            payouts.append(Payout(name or "Поступление", "confirmed", amount, amount, 1.0, on=on))
+            payouts.append(Payout(name or "Доход", "confirmed", amount, amount, 1.0, on=on))
         elif kind == "once":
             planned.append(Due(name or "Расход", on, amount))
         elif kind == "monthly" and d.get("direction") == "income":

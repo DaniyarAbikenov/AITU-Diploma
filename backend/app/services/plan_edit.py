@@ -24,7 +24,7 @@ def add_need(db: Session, u: User, name: str, amount: float, period: str, covere
 
 
 def _own_need(db: Session, u: User, need_id: int) -> DailyNeed:
-    return owned(db, u, DailyNeed, need_id, "Потребность не найдена")
+    return owned(db, u, DailyNeed, need_id, "Трата не найдена")
 
 
 def update_need(db: Session, u: User, need_id: int, name: str, amount: float, period: str, covered_by: str | None) -> None:

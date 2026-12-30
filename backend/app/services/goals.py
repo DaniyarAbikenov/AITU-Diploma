@@ -158,8 +158,8 @@ def not_linked(db: Session, g: Goal) -> None:
     """Contributions by hand or by an operation make no sense for a goal that reads an account balance."""
     a = account_of(db, g)
     if a is not None:
-        raise ApiError(409, f"Цель считается по остатку счёта «{a.name}»: вкладывать вручную не нужно, "
-                            "пополните сам счёт. Чтобы вести взносы вручную, отвяжите цель от счёта.")
+        raise ApiError(409, f"Цель считается по остатку счёта «{a.name}»: откладывать вручную не нужно, "
+                            "пополните сам счёт. Чтобы отмечать отложенное вручную, отвяжите цель от счёта.")
 
 
 def link(db: Session, g: Goal, account: Account | None, today: date) -> None:

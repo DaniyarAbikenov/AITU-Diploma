@@ -30,12 +30,12 @@ export const enG: PartialDict = {
     shareVotesText:
       "When you change the category of a statement purchase, only the seller's name and the chosen category go to the shared registry: no sums, no dates and no link to you. A hint appears for other people once at least five of them marked the seller the same way. Turn it off and your marks leave the registry at once.",
     wipeConfirm:
-      "Delete permanently all operations, accounts, goals, payments, plans and scenarios? Your name and city are deleted too, and all sessions end. Your sign-in (email and password) stays; the data cannot be restored.",
+      "Delete permanently all operations, accounts, goals, payments, plans and scenarios? Your name and city are deleted too, and you will have to sign in again on every device. Your email and password stay; the data cannot be restored.",
     changePassword: "Change password",
     mustChangePassword:
       "This administrator's password was set at installation. Change it: “Data and privacy” → “Change password”.",
     passwordChanged:
-      "The password is changed, other sessions are ended. Telegram, Face ID, Google with another email and AI client tokens are off; you can connect them again.",
+      "The password is changed. Other devices have to sign in again. Telegram, Face ID, Google with another email and AI client tokens are off; you can connect them again.",
     currentPassword: "Current password",
     newPassword: "New password (at least 10 characters)",
     deleteAccount: "Delete account",
@@ -51,7 +51,7 @@ export const enG: PartialDict = {
   },
   refresh: {
     label: "Refresh data",
-    tip: "Recalculate the limit, forecast and hints. They update by themselves after any change and once a day.",
+    tip: "Recalculate the daily amount, forecast and hints. They update by themselves after any change and once a day.",
     running: "Recalculating…",
   },
   fx: {
@@ -135,9 +135,9 @@ export const enG: PartialDict = {
   },
   season: {
     ends: "Income is not forever",
-    lastMonth: "Month of the last payout",
-    lastPayout: (day: string) => `Last payout ${day}`,
-    off: "Some months have no payouts",
+    lastMonth: "Last month of income",
+    lastPayout: (day: string) => `Last time ${day}`,
+    off: "Some months have no income",
     offHint: "Mark the months when there will be no money",
     bySeason: "The amount depends on the season",
     bySeasonHint: "An empty field means the usual amount",
@@ -145,7 +145,7 @@ export const enG: PartialDict = {
     needBase: "Enter the usual amount first",
     tooBig: "A month's amount cannot be more than 5 times the usual one",
     until: (month: string) => `until ${month}`,
-    without: (months: string) => `no payouts: ${months}`,
+    without: (months: string) => `no income: ${months}`,
     range: (lo: string, hi: string) => `by season from ${lo} to ${hi}`,
   },
 };

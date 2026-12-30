@@ -185,7 +185,7 @@ def end_session(session_id: str, s: AuthSession = Depends(current_session), db: 
     """Ends one of the person's own sessions; another person's id answers 404, never 403."""
     row = db.get(AuthSession, session_id)
     if row is None or row.user_id != s.user_id:
-        raise ApiError(404, "Сессия не найдена")
+        raise ApiError(404, "Вход не найден")
     db.delete(row)
     db.commit()
     return Ok()

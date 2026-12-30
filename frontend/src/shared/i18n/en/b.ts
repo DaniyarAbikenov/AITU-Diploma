@@ -122,9 +122,9 @@ export const enB: PartialDict = {
     title: "Dreams",
     add: "Goal with stages",
     empty:
-      "A goal with stages joins several goals: for example, a cushion, small debts, the main debt.",
+      "A goal with stages joins several goals: for example, a reserve, small debts, the main debt.",
     name: "What do you want to save for",
-    namePlaceholder: "For example: a trip, a safety cushion, paying off a loan",
+    namePlaceholder: "For example: a trip, a reserve, paying off a loan",
     why: "What it gives you (optional)",
     whyPlaceholder: "For example: peace of mind, more freedom in the budget",
     whyHint:
@@ -135,7 +135,7 @@ export const enB: PartialDict = {
     reached: "All stages are done",
     done: "done",
     of: "of",
-    noDate: "the date is not defined yet: there are no contributions",
+    noDate: "the date is not defined yet: nothing has been set aside",
     since: (a: string) => `not before ${a}`,
     between: (a: string, b: string) => `${a} — ${b}`,
     rangeNote: "Dates: from the current pace to a pace 30 % lower.",

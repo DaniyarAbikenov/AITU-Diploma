@@ -106,7 +106,7 @@ export const enA: PartialDict = {
     payments: "Payments and income",
     forecast: "Forecast and decisions",
     debts: "Debts",
-    reserve: "Safety cushion",
+    reserve: "Reserve",
     macro: "Prices and rates",
     scenarios: "Scenarios",
     tree: "Decision tree",
@@ -151,7 +151,7 @@ export const enA: PartialDict = {
   sinking: {
     presetsTitle: "Common yearly payments",
     presetsHint:
-      "Type your own name or pick a suggestion. A savings pot opens for the payment: its monthly contribution is set aside from “can spend per day”.",
+      "Type your own name or pick a suggestion. A savings pot opens for the payment: a part is set aside into it every month, and the daily amount takes this into account.",
     name: "Name",
     namePlaceholder: "For example: insurance, tuition, tax",
     suggestions: "Suggestions",

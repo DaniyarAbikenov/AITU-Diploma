@@ -33,7 +33,7 @@ def test_control_example_small_gap_before_payday(w):  # noqa: F811
     assert r.paydays == [date(2026, 12, 19), date(2027, 1, 19)] and r.until == date(2027, 1, 18)
     assert g.day == date(2026, 12, 18) and g.shortfall_minor == 2_019 * K and g.stretch_due_minor == 35_000 * K
     assert g.level == "small" and not g.lasts and g.next_income == date(2026, 12, 19) and r.soon
-    assert gap_radar.message(g) == "18 декабря не хватит около 2 000 ₸ на платежи и ежедневные нужды, а зарплата придёт 19-го"
+    assert gap_radar.message(g) == "18 декабря не хватит около 2 000 ₸ на платежи и повседневные траты, а зарплата придёт 19-го"
 
 
 def test_gap_after_the_payday_names_the_payment_and_the_next_income(w, no_estimated_needs):  # noqa: F811
@@ -73,7 +73,7 @@ def test_without_income_the_calendar_runs_for_two_fixed_horizons(w, no_estimated
     assert REGISTRY["R023"](snap(w)).triggered is False
     w.obligation(10, 60_000)
     g = gap_radar.build(snap(w)).gap
-    assert g.day == date(2027, 1, 10) and g.next_income is None and "подтверждённой выплаты до этого дня нет" in gap_radar.message(g)
+    assert g.day == date(2027, 1, 10) and g.next_income is None and "подтверждённого дохода до этого дня нет" in gap_radar.message(g)
 
 
 def test_levels_follow_the_system_variables(w):  # noqa: F811

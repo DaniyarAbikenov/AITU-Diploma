@@ -126,7 +126,7 @@ export const enP: PartialDict = {
     holds: (pace: string, min: string, day: string) =>
       `${pace}: the money lasts. The lowest is ≈ ${min}, ${day}.`,
     recovers: (pace: string, day: string, short: string) =>
-      `${pace}: the money runs out around ${day}. At the lowest point you will be about ${short} short, then incoming money brings the balance back above zero.`,
+      `${pace}: the money runs out around ${day}. At the lowest point you will be about ${short} short, then income brings the balance back above zero.`,
     stays: (pace: string, day: string, low: string, short: string) =>
       `${pace}: the money runs out around ${day} and does not come back above zero by the end of the period: by ${low} you will be about ${short} below zero.`,
     payment: (name: string, sum: string, day: string) => `“${name}” ${sum} on ${day}`,

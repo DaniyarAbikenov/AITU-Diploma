@@ -94,7 +94,7 @@ def test_cash_gap_and_exchange_rate_scenario(client, new_user):
     _history(client, h, acc, 100)
     _add(client, h, 5, amount=3_000, currency="USD")  # 1 410 000 tenge, more than there is
     f = _forecast(client, h)
-    assert f["riskDays"][0]["reason"] == "Платёж «Курс» до поступления дохода"
+    assert f["riskDays"][0]["reason"] == "Платёж «Курс» до дохода"
     r = client.post(f"{API}/scenarios/run", headers=h, json={"shocks": [{"type": "fx", "value": 10}], "days": 30})
     assert r.status_code == 200, r.text
     assert (r.json()["base"][-1]["p50"], r.json()["scenario"][-1]["p50"]) == (-410_000, -551_000)

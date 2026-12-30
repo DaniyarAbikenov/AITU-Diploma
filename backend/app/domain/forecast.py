@@ -174,6 +174,6 @@ def _risk_days(ctx: Context, paths, payments: list[dict], days: int) -> list[dic
         if below[i] >= 0.05 and len(out) < 6:
             d = ctx.as_of + timedelta(days=i)
             due = [p["name"] for p in payments if p["date"] == d.isoformat()]
-            reason = f"Платёж «{due[0]}» до поступления дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
+            reason = f"Платёж «{due[0]}» до дохода" if due else "Остаток может уйти в минус из-за ежедневных трат"
             out.append({"date": d.isoformat(), "reason": reason, "pBelowZero": round(float(below[i]), 2)})
     return out

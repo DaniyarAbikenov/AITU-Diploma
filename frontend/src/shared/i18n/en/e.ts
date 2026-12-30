@@ -16,12 +16,12 @@ export const enE: PartialDict = {
       none: "not calculated",
     },
     on: (d: string) => `as of ${d}`,
-    none: "Not calculated: add required payments or daily needs.",
+    none: "Not calculated: add required payments or everyday spending.",
     partial:
-      "Only payments are counted, without food and transport. Add daily needs: for now this sum does not go to the reserve and hints.",
-    incomeNone: "Not calculated: confirm income payouts in “Payments and income”.",
+      "Only payments are counted, without food and transport. Add everyday spending to calculate the reserve and get hints.",
+    incomeNone: "Not calculated: confirm income in “Payments and income”.",
     range: (lo: string, hi: string) =>
-      `Payout range: ${lo} – ${hi}. Cautious calculations use the lower bound.`,
+      `Income ranges from ${lo} to ${hi}. Cautious calculations use the lower bound.`,
     perDay: (v: string, days: number) => `${v} × ${days} d.`,
     total: "Total",
     auto: (v: string) => `Automatic calculation: ${v}`,
@@ -41,7 +41,7 @@ export const enE: PartialDict = {
       "Hints about weekends, spending after payday, night purchases, cost in work hours and subscriptions are off until you turn them on.",
     remindersTitle: "Reminders",
     remindersText:
-      "A goal reminder comes only after a real step — a contribution or a top-up of the goal's account, no more than once a week. It can be turned off.",
+      "A goal reminder comes only after you have set something aside for it, no more than once a week. It can be turned off.",
     save: "Save settings",
   },
   savingsStart: {
@@ -111,7 +111,7 @@ export const enE: PartialDict = {
     gapAction: "Open the plan",
     incomeEnds: (name: string) => `The income “${name}” ends soon`,
     incomeEndsText: (day: string, amount: string) =>
-      `The last payout is on ${day}. After that you will have ${amount} less a month.`,
+      `It arrives for the last time on ${day}. After that you will have ${amount} less a month.`,
     incomeEndsAction: "Open income",
     how: "How it was calculated",
     markRead: "Read",

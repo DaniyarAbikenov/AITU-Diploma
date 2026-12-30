@@ -24,7 +24,7 @@ const text = (c: SpendCheck) =>
 
 describe("spend check words", () => {
   it("says how the limit moves, until when the money lasts and the most to spend", () => {
-    expect(text(base)).toContain("Лимит в день был 20 000 ₸, станет 19 000 ₸.");
+    expect(text(base)).toContain("Сумма на день была 20 000 ₸, станет 19 000 ₸.");
     expect(text(base)).toContain("Денег хватает до 31 октября.");
     expect(text(base)).toContain("Сегодня можно потратить до 240 000 ₸.");
   });

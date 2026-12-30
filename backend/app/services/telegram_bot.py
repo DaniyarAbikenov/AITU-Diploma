@@ -35,7 +35,7 @@ BOT_ROLES = ("user", "admin")  # an observer has no data of their own, an operat
 HELP = ("Вот что я умею:\n"
         "📄 пришлите выписку PDF (в приложении банка: «Поделиться» → этот бот), и я добавлю её в ваш счёт после вашего подтверждения;\n"
         "💰 /limit — сколько можно тратить сегодня;\n"
-        "☀️ /today — сводка: лимит, платежи, план на зарплату;\n"
+        "☀️ /today — сводка: сумма на день, платежи, план на зарплату;\n"
         "🧾 /report — отчёт для банка (PDF);\n"
         "🔌 /stop — отвязать Telegram.\n\n"
         "Или просто нажмите кнопку ниже.")
@@ -570,7 +570,7 @@ async def _import(db: Session, u: User, row: TelegramPending, chat: int, mid: in
     lines.append("")
     lines.append(_limit_text(db, u))
     lines += ["", "👀 Загляните в Baiyz: там видно, как эти операции изменили прогноз."]
-    buttons = [[{"text": "Отменить импорт", "callback_data": f"un:{batch.id}"}], *_open_row()]
+    buttons = [[{"text": "Отменить загрузку", "callback_data": f"un:{batch.id}"}], *_open_row()]
     # the file and our question go from the chat; the result is a new message (the question it would edit is gone)
     await _forget(chat, file_mid, mid)
     await tg.send(chat, "\n".join(lines), buttons)
@@ -598,13 +598,13 @@ def _balance_line(db: Session, acc: Account) -> str | None:
         return None
     if not out.balanceKnown or out.currentBalance is None:
         return None
-    return f"Баланс счёта после импорта: {out.currentBalance:,.2f} {out.currency}".replace(",", " ")
+    return f"Баланс счёта после загрузки: {out.currentBalance:,.2f} {out.currency}".replace(",", " ")
 
 
 async def _undo(db: Session, chat: int, mid: int, batch_id: int) -> None:
     u = _user_of(db, chat)
     if u is None or db.scalar(select(ImportBatch.id).where(ImportBatch.id == batch_id, ImportBatch.user_id == u.id)) is None:
-        await tg.edit(chat, mid, "Импорт не найден.")
+        await tg.edit(chat, mid, "Загрузка не найдена.")
         return
     try:
         count = statements.import_undo_preview(db, u, batch_id).operations
@@ -612,7 +612,7 @@ async def _undo(db: Session, chat: int, mid: int, batch_id: int) -> None:
     except ApiError as e:
         await tg.edit(chat, mid, f"Не удалось отменить: {e.detail}")
         return
-    await tg.edit(chat, mid, f"Импорт отменён, убрано операций: {out.operations}. Выписку можно отправить ещё раз.")
+    await tg.edit(chat, mid, f"Загрузка отменена, убрано операций: {out.operations}. Выписку можно отправить ещё раз.")
 
 
 # ---- the bank report
@@ -667,4 +667,4 @@ def _limit_text(db: Session, u: User) -> str:
         return limit_sentence(db, u)
     except Exception:  # noqa: BLE001 (a failed limit must not hide the result of the import)
         log.exception("telegram: the limit could not be computed")
-        return "Лимит сейчас не посчитан: откройте сайт."
+        return "Сумма на день сейчас не посчитана: откройте сайт."

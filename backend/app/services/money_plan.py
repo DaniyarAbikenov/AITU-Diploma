@@ -271,7 +271,7 @@ def targets(s: Snapshot) -> list[dict]:
     if s.essential_minor and s.savings_total_minor is not None:
         goal = int(s.th.targetReserveMonths * s.essential_minor)
         if goal > s.savings_total_minor:
-            out.append({"type": "reserve", "id": None, "name": "Резерв", "needMinor": goal - s.savings_total_minor})
+            out.append({"type": "reserve", "id": None, "name": "Запас", "needMinor": goal - s.savings_total_minor})
     for g in sorted(s.goals, key=lambda x: (x.deadline, x.id)):
         if g.saved_minor < g.target_minor:
             out.append({"type": "goal", "id": str(g.id), "name": g.name, "needMinor": g.target_minor - g.saved_minor})

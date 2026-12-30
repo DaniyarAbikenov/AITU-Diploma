@@ -18,7 +18,7 @@ export const enH: PartialDict = {
     byRule: "The amount is calculated by a rule. To change it, open “Edit” and fix the rule.",
     closeTitle: (name: string) => `Close the payment: ${name}`,
     closeHint:
-      "For a repaid loan or a cancelled service. After the last month the payment is no longer subtracted from the limit, and past months stay in history.",
+      "For a repaid loan or a cancelled service. After the last month the payment stops reducing the daily amount, and past months stay in history.",
     lastMonth: "Last month we still pay",
     closeSave: "Close the payment",
     closed: "The payment is closed",
@@ -38,40 +38,41 @@ export const enH: PartialDict = {
     obligation: {
       confirm: "This is my payment",
       confirmTip:
-        "The payment was found in a statement. Confirm it and it joins the daily limit, the forecast and the risk of running short.",
+        "The payment was found in a statement. Confirm it and it joins the daily amount, the forecast and the risk of running short.",
       reject: "Not my payment",
       rejectTip:
         "The payment was found in a statement, but it is not a regular payment: it will not enter the plan. You can bring it back.",
-      foundHint: (n: number) => `Found in statements: ${n}. Confirm to count it in the limit.`,
+      foundHint: (n: number) =>
+        `Found in statements: ${n}. Confirm to count it in the daily amount.`,
       restore: "Bring back",
       restoreTip: "Return the payment to the list for confirmation.",
     },
     income: {
       confirm: "This is my income",
       confirmTip:
-        "The payout was found in a statement. Confirm it and it joins the daily limit and the forecast in full, not by probability.",
+        "The income was found in a statement. Confirm it and it joins the daily amount and the forecast in full, not by probability.",
       reject: "Not my income",
       rejectTip:
-        "The payout was found in a statement, but it is not your regular income: it will not enter the plan. You can bring it back.",
-      foundHint: (n: number) => `Found in statements: ${n}. Confirm to count it in the limit.`,
+        "Found in a statement, but it is not your regular income: it will not enter the plan. You can bring it back.",
+      foundHint: (n: number) =>
+        `Found in statements: ${n}. Confirm to count it in the daily amount.`,
       restore: "Bring back",
-      restoreTip: "Return the payout to the list for confirmation.",
+      restoreTip: "Return the income to the list for confirmation.",
     },
     markTip:
-      "The payment has already gone out and the account balance reflects it: it will stop being subtracted from the limit this month.",
+      "The payment has already gone out and the account balance reflects it: this month it will no longer reduce the daily amount.",
     unmarkTip: "Count the payment as unpaid again this month.",
     linkTip: "Link statement operations to the payment so it is marked paid by itself.",
     amountTip: "A new amount from the chosen month. Past months do not change.",
     termTip: "Change the payment's last month or close it if it has ended.",
-    closeTip:
-      "The payment has ended: after the last month it will stop being subtracted from the limit.",
+    closeTip: "The payment has ended: after the last month it will stop reducing the daily amount.",
     reopenTip: "Return the payment to the active ones.",
     editTip: "Change the name, day, category and other data.",
     deleteTip:
       "Delete completely, with history. If the payment simply ended, it is better to close it.",
-    receiptsTip: "Choose the operations this payout came in.",
+    receiptsTip: "Choose the operations this income came in.",
     historyTip: "Which payments of past months were not found as paid.",
-    cancelTip: "Not needed this month: it will not reduce “free per day”. You can bring it back.",
+    cancelTip: "Not needed this month: it will not reduce the daily amount. You can bring it back.",
     uncancelTip: "Count it in the plan again.",
   },
   paidMarks: {
@@ -79,7 +80,7 @@ export const enH: PartialDict = {
     unmark: "Remove the mark",
     pill: "Marked as paid",
     confirm: (name: string) =>
-      `Mark “${name}” as paid this month? The payment will stop being subtracted from the limit. Mark it when the money has already gone and the account balance reflects it.`,
+      `Mark “${name}” as paid this month? The payment will stop reducing the daily amount. Mark it when the money has already gone and the account balance reflects it.`,
     open: "Past months",
     title: "Payment by month",
     hint: "A payment counts as paid if an operation is linked to it or you marked it yourself. No new operation is created when you mark it.",
@@ -116,26 +117,26 @@ export const enH: PartialDict = {
     remove: "Delete the rule",
   },
   receipts: {
-    open: "Receipts",
-    title: (name: string) => `Receipts: ${name}`,
-    hint: "Choose the incoming operation this payout came in. A new operation is not created.",
-    search: "Search receipts",
-    empty: "There are no receipts with this description.",
-    none: "There are no receipts yet: upload a statement or add an operation.",
-    pick: "This is this payout",
+    open: "Income operations",
+    title: (name: string) => `Income operations: ${name}`,
+    hint: "Choose the operation this income came in. A new operation is not created.",
+    search: "Search operations",
+    empty: "There is no income with this description.",
+    none: "There is no income yet: upload a statement or add an operation.",
+    pick: "This is the one",
     farDate: (date: string, period: string) =>
-      `The money came on ${date}, and the payout is for ${period}. It may be another payout. Link it anyway?`,
-    mine: "linked to this payout",
+      `The money came on ${date}, and the income was expected for ${period}. It may be other income. Link it anyway?`,
+    mine: "linked to this income",
     taken: (name: string) => `linked to “${name}”`,
     linked: "Linked operations",
     line: (period: string, date: string, amount: string, merchant: string) =>
-      `Payout ${period}: came ${date}, +${amount} · ${merchant}`,
-    picked: "The receipt is linked",
-    unlinked: "The receipt is unlinked",
-    received: "The receipt is linked, the limit is recalculated",
+      `Income ${period}: came ${date}, +${amount} · ${merchant}`,
+    picked: "The operation is linked",
+    unlinked: "The operation is unlinked",
+    received: "The operation is linked, the daily amount is recalculated",
     byOperation: "Choose from operations",
     byHand: "Enter manually",
-    optional: "Link a past receipt (optional)",
+    optional: "Link a past operation (optional)",
   },
   match: {
     open: "Linking",
@@ -169,7 +170,7 @@ export const enH: PartialDict = {
     found: (n: number) => `Matching operations: ${n}.`,
     foundNone: "There are no matching operations yet.",
     skipped: (n: number) =>
-      `${n} more with this description do not fit: receipts, your own transfers, cancelled ones or already linked to the plan.`,
+      `${n} more with this description do not fit: income, your own transfers, cancelled ones or already linked to the plan.`,
     taken: (name: string) => `currently linked to “${name}”`,
     more: (n: number) => `and ${n} more`,
     linked: (n: number) => `operations: ${n}`,
@@ -206,7 +207,7 @@ export const enH: PartialDict = {
     percent: "Percent, %",
     base: "Base",
     bases: {
-      income_min: "cautious income (lower bounds of payouts)",
+      income_min: "cautious income (at its lower bound)",
       income_month: "expected income of the month",
       income_max: "income by upper bounds",
       income_confirmed: "income that has already arrived this month",

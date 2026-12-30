@@ -67,7 +67,7 @@ describe("Baiyz shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
     fireEvent.click(screen.getByRole("button", { name: "Вопросы и ответы" }));
     expect(window.location.search).toContain("tab=faq");
-    expect(await screen.findByText("Что значит «Можно тратить не больше»?")).toBeInTheDocument();
+    expect(await screen.findByText("Что значит «Можно тратить в день»?")).toBeInTheDocument();
     expect(screen.getByText(/Это верхняя граница/)).toBeInTheDocument();
   });
   it("opens «Ещё» as a page, and goals from it with the way back", async () => {

@@ -67,10 +67,10 @@
 "K008": {
 "title": "Planned and actual income differ",
 "action": {
-"label": "Compare deposits"
+"label": "Compare income"
 },
 "message": {
-"base_text": "You planned more than reached your accounts. Some payments may be missing from the statements."
+"base_text": "You planned more than reached your accounts. Some income may be missing from the statements."
 }
 },
 "K009": {
@@ -124,7 +124,7 @@
 "label": "See what income is made of"
 },
 "message": {
-"base_text": "Total deposits include money that isn't earnings: transfers to yourself, refunds, repaid loans."
+"base_text": "Income includes money that isn't earnings: transfers to yourself, refunds, repaid loans."
 }
 },
 "K015": {
@@ -331,16 +331,16 @@
 "label": "Add a delay"
 },
 "message": {
-"base_text": "In past months payments arrived late. Check payments before payday with that in mind."
+"base_text": "In past months income arrived late. Check payments before payday with that in mind."
 }
 },
 "K038": {
-"title": "Expected payment hasn't arrived",
+"title": "Expected income hasn't arrived",
 "action": {
-"label": "Check payment"
+"label": "Check income"
 },
 "message": {
-"base_text": "The expected payment date has passed, but nothing arrived on your account."
+"base_text": "The expected income date has passed, but nothing arrived on your account."
 }
 },
 "K039": {
@@ -358,7 +358,7 @@
 "label": "See how much to set aside"
 },
 "message": {
-"base_text": "Cover near-term needs first, then part of the one-off income can go to a goal."
+"base_text": "Cover upcoming spending first, then part of the one-off income can go to a goal."
 }
 },
 "K041": {
@@ -371,12 +371,12 @@
 }
 },
 "K042": {
-"title": "Spending and contributions exceed income",
+"title": "Spending and what you set aside exceed income",
 "action": {
-"label": "Review contributions"
+"label": "Change how much to set aside"
 },
 "message": {
-"base_text": "Spending plus savings contributions are above planned income."
+"base_text": "Spending plus what you set aside is above planned income."
 }
 },
 "K043": {
@@ -580,7 +580,7 @@
 "K065": {
 "title": "Spending rises after payday",
 "action": {
-"label": "Split the payment"
+"label": "Split the income"
 },
 "message": {
 "base_text": "Right after payday you spend more on non-essentials. Split the money in advance."
@@ -610,7 +610,7 @@
 "label": "Check limit"
 },
 "message": {
-"base_text": "You rarely stay within the weekly limit. It may not fit your needs."
+"base_text": "You rarely stay within the weekly limit. It may not suit you."
 }
 },
 "K069": {
@@ -832,10 +832,10 @@
 "K093": {
 "title": "Reserve will be ready later than planned",
 "action": {
-"label": "Compare term and contribution"
+"label": "Compare date and amount"
 },
 "message": {
-"base_text": "At this contribution the amount builds up later than you wanted."
+"base_text": "If you set aside this much, the amount builds up later than you wanted."
 }
 },
 "K094": {
@@ -875,7 +875,7 @@
 }
 },
 "K098": {
-"title": "The reserve won't survive a late payment",
+"title": "The reserve won't last if income is late",
 "action": {
 "label": "Check reserve"
 },
@@ -911,9 +911,9 @@
 }
 },
 "K102": {
-"title": "Contribution is too small",
+"title": "You set aside less than needed",
 "action": {
-"label": "Compare contribution and date"
+"label": "Compare amount and date"
 },
 "message": {
 "base_text": "To reach the goal on time you need to save more than now."
@@ -925,7 +925,7 @@
 "label": "Review the date"
 },
 "message": {
-"base_text": "At this contribution you'll save later than you wanted."
+"base_text": "If you set aside this much, you'll save later than you wanted."
 }
 },
 "K104": {
@@ -976,7 +976,7 @@
 "K109": {
 "title": "Money isn't enough for all goals",
 "action": {
-"label": "Split contributions"
+"label": "Split between goals"
 },
 "message": {
 "base_text": "There's less free money than all goals need. Split it by priority."
@@ -1109,12 +1109,12 @@
 }
 },
 "K124": {
-"title": "A late payment would hurt the plan",
+"title": "Late income would hurt the plan",
 "action": {
 "label": "Check plan"
 },
 "message": {
-"base_text": "If this payment is late, the calendar leaves you short of money."
+"base_text": "If this income is late, the calendar leaves you short of money."
 }
 },
 "K125": {
@@ -1492,7 +1492,7 @@
 "label": "Clarify timing"
 },
 "message": {
-"base_text": "Clients often pay after the due date. Check your incoming plan with that in mind."
+"base_text": "Clients often pay after the due date. Check your income plan with that in mind."
 }
 },
 "K167": {
@@ -1628,7 +1628,7 @@
 }
 },
 "K182": {
-"title": "Not enough until the next payment",
+"title": "Not enough until the next income",
 "action": {
 "label": "Open plan"
 }
@@ -1684,7 +1684,7 @@
 "label": "Keep a reserve"
 },
 "message": {
-"base_text": "Part of the balance will be needed before the first reliable payment next month."
+"base_text": "Part of the balance will be needed before the first reliable income next month."
 }
 },
 "K189": {
@@ -1753,7 +1753,7 @@
 "K196": {
 "title": "Refunds hide missing income",
 "action": {
-"label": "Compare payment"
+"label": "Compare income"
 },
 "message": {
 "base_text": "Refunds arrived, but your regular income isn't confirmed yet. In the plan, refunds don't replace a salary."

@@ -125,7 +125,7 @@ export const kkP: PartialDict = {
     holds: (pace: string, min: string, day: string) =>
       `${pace}: ақша жетеді. Ең азы ≈ ${min}, ${day}.`,
     recovers: (pace: string, day: string, short: string) =>
-      `${pace}: ақша шамамен ${day} таусылады. Ең төмен сәтте шамамен ${short} жетпейді, кейін түсімдер қалдықты қайта плюске шығарады.`,
+      `${pace}: ақша шамамен ${day} таусылады. Ең төмен сәтте шамамен ${short} жетпейді, кейін табыс қалдықты қайта плюске шығарады.`,
     stays: (pace: string, day: string, low: string, short: string) =>
       `${pace}: ақша шамамен ${day} таусылады және мерзім соңына дейін плюске шықпайды: ${low} қарай минус шамамен ${short} болады.`,
     payment: (name: string, sum: string, day: string) => `«${name}» ${sum}, ${day}`,
