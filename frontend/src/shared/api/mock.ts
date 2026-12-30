@@ -963,7 +963,7 @@ export function personalInflation(): PersonalInflation {
   };
 }
 
-/** Demo only (the working mode reads the server's projection): the demo has no history, so the pace is the plan. */
+/** The mock API has no history, so the pace is the plan. */
 export function goalProjection(g: Goal): GoalProjection {
   const left = Math.max(0, g.target - g.saved);
   const months = g.monthly > 0 ? Math.ceil(left / g.monthly) : null;

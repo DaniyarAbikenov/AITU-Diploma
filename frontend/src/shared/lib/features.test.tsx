@@ -6,7 +6,7 @@ import { api } from "@/shared/api/client";
 import { Navigator } from "@/app/navigator/Navigator";
 import { signIn } from "@/shared/lib/auth";
 import type { Features } from "@/shared/api/types";
-import { ALL_OPEN, featureView } from "./features";
+import { featureView } from "./features";
 import { open, resetLiveCrudBeforeEach } from "@/test/live-crud";
 
 vi.mock("@/shared/ui/charts", () => ({
@@ -20,11 +20,10 @@ const serve = (f: Partial<Features>) =>
 
 describe("featureView", () => {
   it("opens everything but the hidden strategy while the server has said nothing", () => {
-    expect(ALL_OPEN.open("home") && ALL_OPEN.open("payments") && ALL_OPEN.on("assistant")).toBe(
-      true,
-    );
-    expect(ALL_OPEN.on("spend_strategy")).toBe(false);
-    expect(ALL_OPEN.staticOverview).toBe(false);
+    const v = featureView(undefined, true);
+    expect(v.open("home") && v.open("payments") && v.on("assistant")).toBe(true);
+    expect(v.on("spend_strategy")).toBe(false);
+    expect(v.staticOverview).toBe(false);
   });
   it("closes every view of a section, never the profile, and lands on the first open one", () => {
     const v = featureView(

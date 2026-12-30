@@ -27,7 +27,7 @@ import type { LiveGoal, LiveProps } from "@/shared/model/types";
 
 const t = ru.live.goals;
 
-/** Goals from /api/v1/goals only: no demo goals here, amounts and dates come from the user. */
+/** Goals from /api/v1/goals only: amounts and dates come from the user. */
 export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProps) {
   const onGoalAccounts = snap.onGoalAccounts;
   const qc = useQueryClient();

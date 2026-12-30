@@ -94,13 +94,6 @@ export const kkA: PartialDict = {
     logout: "Шығу",
   },
   mode: {
-    switchLabel: "Baiyz режимі",
-    demo: "Демо",
-    live: "Менің деректерім",
-    demoBadge: "ДЕМО РЕЖИМ",
-    demoChip: "Демо",
-    liveBadge: "МЕНІҢ ДЕРЕКТЕРІМ",
-    demoNote: "Демо · нақты аударымсыз",
     liveNote: "Сіздің деректеріңіз",
     mockWarning:
       "Сервер қосылмаған (VITE_API_MODE=mock): сіздің емес, сынақ деректері көрсетілген.",
@@ -272,7 +265,6 @@ export const kkA: PartialDict = {
   auth: {
     title: "Деректеріңізді көру үшін кіріңіз",
     login: "Кіру",
-    backToDemo: "Демоны ашу",
   },
   banks: {
     "Kaspi Bank": "Kaspi Bank",

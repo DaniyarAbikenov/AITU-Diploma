@@ -52,7 +52,7 @@ function Block({
   );
 }
 
-/** One overview for both modes: only the data and its states differ. On a wide screen the answer stands next to
+/** The overview. On a wide screen the answer stands next to
  * the reserve and the next step, under them small cards; on a phone it is one column in the same order. */
 export function OverviewScreen({
   hero,

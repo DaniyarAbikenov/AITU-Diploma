@@ -11,7 +11,7 @@ import { Fingerprint } from "lucide-react";
 import { q } from "@/shared/api/client";
 import { getRole, signIn, signInWithPasskey } from "@/shared/lib/auth";
 import { cancelled, passkeysSupported } from "@/shared/lib/passkeys";
-import { API_BASE, demoEnabled } from "@/shared/lib/env";
+import { API_BASE } from "@/shared/lib/env";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -135,12 +135,6 @@ function Login() {
           )}
           <p className="nav-small">
             {t.noAccount} <Link to="/register">{t.register}</Link>
-            {demoEnabled() && (
-              <>
-                {" "}
-                · <a href="/navigator?mode=demo">{t.demo}</a>
-              </>
-            )}
           </p>
         </form>
       </div>

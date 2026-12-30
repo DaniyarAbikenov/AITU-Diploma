@@ -117,31 +117,6 @@
   min-width: 0;
   margin-left: 232px;
 }
-.navigator .nav-modebar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 12px;
-  padding: 14px 40px 0;
-}
-.navigator .nav-modebar .nav-mode-switch button {
-  min-height: 36px;
-  font-size: 13px;
-}
-.navigator .nav-mode-badge {
-  padding: 5px 12px;
-  border-radius: 30px;
-  background: var(--nv-soft);
-  color: var(--nv-ink);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-.navigator .nav-mode-badge.nav-mode-label-live {
-  background: var(--nv-ink);
-  color: var(--nv-on-deep);
-}
 
 .navigator .nav-main {
   max-width: var(--nv-container);
@@ -278,9 +253,6 @@
   .navigator .nav-workspace {
     margin-left: 92px;
   }
-  .navigator .nav-modebar {
-    padding: 12px 20px 0;
-  }
   .navigator .nav-main {
     padding: 14px 20px 0;
   }
@@ -292,10 +264,6 @@
   }
   .navigator .nav-workspace {
     margin-left: 0;
-  }
-  .navigator .nav-modebar {
-    justify-content: space-between;
-    padding: 10px 14px 0;
   }
   .navigator .nav-main {
     padding: 12px 14px calc(94px + env(safe-area-inset-bottom));
@@ -316,9 +284,6 @@
     align-items: center;
     gap: 2px;
     min-height: 44px;
-  }
-  .navigator .nav-modebar .nav-mode-switch {
-    display: none;
   }
   .navigator .nav-subnav {
     display: flex;
@@ -556,16 +521,6 @@
   margin-bottom: 6px;
 }
 
-/* the one mark of out-of-date data, in the header of every view */
-.navigator .nav-modebar .nv-fresh {
-  min-height: 32px;
-  border: 0;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 /* Streams of the notification centre, a savings message and the payday plan window. */
 .navigator.nav-notifications .nv-switch,
 .navigator.nav-payday .nv-switch,
@@ -613,13 +568,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-}
-
-/* on a phone the badge of your own data takes a whole row of the top bar and says nothing new */
-@media (max-width: 650px) {
-  .navigator .nav-mode-badge.nav-mode-label-live {
-    display: none;
-  }
 }
 
 /* store promotions under a goal: a quiet block, shown only when the API returns some */

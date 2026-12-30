@@ -1,8 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import * as subs from "./mock-subs";
 import * as m from "./mock";
-import { readNavigator, mutateNavigator, resetNavigator } from "./navigator-store";
-import type { NavigatorAction } from "@/shared/lib/navigator";
 import type * as T from "./types";
 import { isProduction } from "@/shared/lib/env";
 import { ApiError, http, type ErrorDebug } from "./http";
@@ -31,7 +29,7 @@ type CustomReportArgs = {
   accountId?: string;
   minAmount?: number;
 };
-/** The demo has no statement history: the screen says so. */
+/** The mock API has no statement history: the screen says so. */
 const emptySavings: T.SavingsStart = {
   potential: null,
   months: 0,
@@ -58,9 +56,6 @@ const qs = (o: Record<string, string | undefined>) => {
 export type UploadOptions = { mask?: boolean; keepFile?: boolean };
 
 export const api = {
-  navigator: async () => readNavigator(),
-  updateNavigator: async (action: NavigatorAction) => mutateNavigator(action),
-  resetNavigator: async () => resetNavigator(),
   rates: () => call<T.Rates>("/rates", () => m.rates),
   me: () => call<T.User>("/me", () => m.db.me),
   updateMe: (patch: T.ProfilePatch) =>
@@ -1110,13 +1105,6 @@ const KEPT = {
 } as const;
 
 export const q = {
-  navigator: queryOptions({
-    queryKey: ["navigator"],
-    queryFn: api.navigator,
-    enabled: typeof window !== "undefined",
-    retry: false,
-    networkMode: "always",
-  }),
   /** The switches of /admin → «Функции»: asked again on focus and every 5 minutes, so an open page follows them. */
   features: queryOptions({
     queryKey: ["features"],

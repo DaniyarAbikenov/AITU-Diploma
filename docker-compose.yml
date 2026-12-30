@@ -23,6 +23,7 @@ services:
       DATABASE_URL: postgresql+psycopg://diploma:${POSTGRES_PASSWORD:-diploma-local}@db:5432/diploma
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       SEED_DEMO: ${SEED_DEMO:-0}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}  # the password of demo@zapas.kz; used only with SEED_DEMO=1
       DEMO_AS_OF: "2026-10-20"
       NBK_RATES: ${NBK_RATES:-1}
       PRICE_STATS: ${PRICE_STATS:-1}

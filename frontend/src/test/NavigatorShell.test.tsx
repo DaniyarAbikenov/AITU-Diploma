@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "@/app/navigator/Navigator";
+import { api } from "@/shared/api/client";
+import { signIn, signOut } from "@/shared/lib/auth";
 vi.mock("@/shared/ui/charts", () => ({
   Chart: () => <div>График прогноза</div>,
   baseAxis: () => ({}),
 }));
-async function show(url = "/navigator?mode=demo") {
+async function show(url = "/navigator") {
+  await signIn("mock@example.com");
   window.history.pushState({}, "", url);
   render(
     <QueryClientProvider
@@ -15,8 +18,13 @@ async function show(url = "/navigator?mode=demo") {
       <Navigator />
     </QueryClientProvider>,
   );
-  await screen.findByTestId("nav-mode-label");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
 }
+// section.quests is off by default: an administrator switches «Мой путь» on
+const questsOn = () =>
+  vi
+    .spyOn(api, "features")
+    .mockResolvedValue({ on: { "section.quests": true }, overview: "smart" });
 const nav = (name: string) => within(screen.getByRole("navigation", { name }));
 const names = (name: string) =>
   nav(name)
@@ -37,6 +45,8 @@ beforeEach(() => {
     clear: () => values.clear(),
   });
   vi.stubGlobal("scrollTo", () => {});
+  vi.restoreAllMocks();
+  signOut();
 });
 
 describe("Baiyz shell", () => {
@@ -74,9 +84,7 @@ describe("Baiyz shell", () => {
       "href",
       "/privacy",
     );
-    // the demo has no sections of settings and nothing to import
-    expect(page.queryByRole("button", { name: "Безопасность" })).toBeNull();
-    expect(page.getByRole("group", { name: "Режим Baiyz" })).toBeInTheDocument();
+    expect(page.getByRole("button", { name: "Безопасность" })).toBeInTheDocument();
     fireEvent.click(page.getByRole("button", { name: "Цели" }));
     expect(screen.getByRole("heading", { level: 1, name: "Цели" })).toBeInTheDocument();
     expect(current("Разделы Baiyz")).toEqual(["Цели"]);
@@ -85,17 +93,21 @@ describe("Baiyz shell", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Ещё" })).toBeInTheDocument();
   });
   it.each(["goals", "quests", "profile", "faq", "more"])("marks «Ещё» on ?tab=%s", async (tab) => {
-    await show(`/navigator?mode=demo&tab=${tab}`);
+    questsOn();
+    await show(`/navigator?tab=${tab}`);
     expect(current("Мобильная навигация")).toEqual(["Ещё"]);
   });
-  it("the «+» opens a menu, moves by arrows and closes by Escape; the demo offers no statement", async () => {
+  it("the «+» opens a menu, moves by arrows and closes by Escape", async () => {
     await show();
     const plus = nav("Мобильная навигация").getByRole("button", { name: "Добавить" });
     expect(plus).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(plus);
     expect(plus).toHaveAttribute("aria-expanded", "true");
     const items = screen.getAllByRole("menuitem");
-    expect(items.map((x) => x.textContent)).toEqual(["Добавить вручнуюоперация за минуту"]);
+    expect(items.map((x) => x.textContent)).toEqual([
+      "Загрузить выпискуPDF банка",
+      "Добавить вручнуюоперация за минуту",
+    ]);
     expect(items[0]).toHaveFocus();
     fireEvent.keyDown(items[0], { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
@@ -105,7 +117,7 @@ describe("Baiyz shell", () => {
     fireEvent.click(document.querySelector(".nav-plus-veil")!);
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.click(plus);
-    fireEvent.click(screen.getByRole("menuitem"));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Добавить вручную/ }));
     expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -149,7 +161,7 @@ describe("Baiyz shell", () => {
     ["tree", "План", "Прогноз и решения"],
     ["macro", "План", "Прогноз и решения"],
   ])("opens the old address ?tab=%s inside Plan", async (tab, section, view) => {
-    await show(`/navigator?mode=demo&tab=${tab}`);
+    await show(`/navigator?tab=${tab}`);
     expect(current("Разделы Baiyz")).toEqual([section]);
     expect(current("Разделы плана")).toEqual([view]);
   });
@@ -159,24 +171,17 @@ describe("Baiyz shell", () => {
     ["quests", "Мой путь"],
     ["profile", "Профиль"],
   ])("opens the old address ?tab=%s", async (tab, title) => {
-    await show(`/navigator?mode=demo&tab=${tab}`);
+    questsOn();
+    await show(`/navigator?tab=${tab}`);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
   });
   it("shows the dates as a grid for the old calendar address and switches to the feed", async () => {
-    await show("/navigator?mode=demo&tab=calendar");
-    const view = within(screen.getByRole("group", { name: "Вид дат" }));
+    await show("/navigator?tab=calendar");
+    const view = within(await screen.findByRole("group", { name: "Вид дат" }));
     expect(view.getByRole("button", { name: "Сетка" })).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelector(".nav-calendar")).not.toBeNull();
     fireEvent.click(view.getByRole("button", { name: "Лента" }));
     expect(document.querySelector(".nav-calendar")).toBeNull();
     expect(screen.getByRole("region", { name: "Лента событий" })).toBeInTheDocument();
-  });
-  it("keeps the mode switch and the mode label outside the sidebar", async () => {
-    await show();
-    const label = screen.getByTestId("nav-mode-label");
-    expect(label).toHaveTextContent("Демо");
-    expect(label.closest("aside")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
-    expect((await screen.findByRole("group", { name: "Режим Baiyz" })).closest("aside")).toBeNull();
   });
 });

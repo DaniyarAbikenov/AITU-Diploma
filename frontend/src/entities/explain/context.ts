@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-/** Opens the page of a number. Only the working mode provides it: in the demo a number has no server trace. */
+/** Opens the page of a number. Without a provider a number stays plain text. */
 export const ExplainContext = createContext<((id: string, ref?: string | null) => void) | null>(
   null,
 );

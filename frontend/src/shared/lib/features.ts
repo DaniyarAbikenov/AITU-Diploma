@@ -46,9 +46,6 @@ export function featureView(data: Features | undefined, ready: boolean): Feature
   };
 }
 
-/** Everything as the code gives it: the demo is not the site's to switch. */
-export const ALL_OPEN = featureView(undefined, true);
-
 /** The switches of /admin → «Функции» for the person who signed in. The server refuses what is closed on its own. */
 export function useFeatures(): FeatureView {
   const session = useSession();
