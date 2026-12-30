@@ -1,4 +1,4 @@
-/* ---- modes (FR-01) and working-mode blocks */
+/* ---- the segmented switch and page blocks */
 .nav-mode-switch {
   display: inline-flex;
   border: 1px solid var(--nv-line);

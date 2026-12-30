@@ -24,9 +24,9 @@ function storage() {
     clear: () => values.clear(),
   };
 }
-async function show(tab: string, mode: "demo" | "live" = "demo") {
-  if (mode === "live") await signIn("mock@example.com");
-  window.history.pushState({}, "", `/navigator?mode=${mode}&tab=${tab}`);
+async function show(tab: string) {
+  await signIn("mock@example.com");
+  window.history.pushState({}, "", `/navigator?tab=${tab}`);
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -34,12 +34,8 @@ async function show(tab: string, mode: "demo" | "live" = "demo") {
       <Navigator />
     </QueryClientProvider>,
   );
-  if (mode === "live")
-    await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
-  else await screen.findByTestId("nav-mode-label");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
 }
-const day = (name: string) =>
-  screen.findAllByRole("button", { name: `${name}: операции за день` }).then((x) => x[0]);
 const text = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim();
 const rows = (dialog: HTMLElement) => [...dialog.querySelectorAll(".nv-op-name strong")].map(text);
 
@@ -56,56 +52,21 @@ beforeEach(() => {
 });
 
 describe("a date opens the operations of its day", () => {
-  it("operations list: every operation of the day, its totals, and closes", async () => {
-    await show("transactions");
-    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
-    fireEvent.click(await day("25 ноября 2026"));
-    const dialog = await screen.findByRole("dialog", { name: "25 ноября 2026" });
-    expect(rows(dialog)).toEqual(["Зарплата", "Аренда квартиры", "Коммунальные услуги"]);
-    expect(text(dialog.querySelector(".nv-day-totals")!)).toBe(
-      "Поступило550 000 ₸Потрачено177 900 ₸",
-    );
-    expect(dialog).toHaveTextContent("среда");
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "25 ноября 2026" })).toBeNull(),
-    );
-  });
-  it("goes to the neighbouring day and says when a day is empty", async () => {
-    await show("transactions");
-    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
-    fireEvent.click(await day("27 ноября 2026"));
-    fireEvent.click(await screen.findByRole("button", { name: "Предыдущий день" }));
-    expect(rows(await screen.findByRole("dialog", { name: "26 ноября 2026" }))).toHaveLength(2);
+  it("goes to the neighbouring day, says when a day is empty, and closes", async () => {
+    await show("forecast");
+    fireEvent.click(await screen.findByText("День графика"));
+    await screen.findByRole("dialog", { name: "21 октября 2026" });
+    fireEvent.click(screen.getByRole("button", { name: "Предыдущий день" }));
+    await screen.findByRole("dialog", { name: "20 октября 2026" });
     fireEvent.click(screen.getByRole("button", { name: "Следующий день" }));
-    fireEvent.click(screen.getByRole("button", { name: "Следующий день" }));
-    const empty = await screen.findByRole("dialog", { name: "28 ноября 2026" });
-    expect(empty).toHaveTextContent("Операций за этот день нет.");
+    const empty = await screen.findByRole("dialog", { name: "21 октября 2026" });
+    await waitFor(() => expect(empty).toHaveTextContent("Операций за этот день нет."));
     expect(empty).not.toHaveTextContent("Поступило");
+    fireEvent.keyDown(empty, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
-  it("calendar: a future day shows its schedule separately from operations", async () => {
-    await show("calendar");
-    fireEvent.click(await day("5 декабря 2026"));
-    const dialog = await screen.findByRole("dialog", { name: "5 декабря 2026" });
-    expect(dialog).toHaveTextContent("Операций за этот день нет.");
-    expect(within(dialog).getByText("По расписанию")).toBeInTheDocument();
-    expect(rows(dialog)).toEqual(["Аренда"]);
-  });
-  it("an operation opens its editor above the day", async () => {
+  it("asks the server for that one day, all accounts", async () => {
     await show("transactions");
-    fireEvent.click(await screen.findByRole("button", { name: /Открыть историю/ }));
-    fireEvent.click(await day("26 ноября 2026"));
-    const dialog = await screen.findByRole("dialog", { name: "26 ноября 2026" });
-    fireEvent.click(within(dialog).getByText("Magnum"));
-    expect(await screen.findByText("Изменить операцию")).toBeInTheDocument();
-  });
-  it.each(["dates", "home"])("demo %s: a dated event opens its day", async (tab) => {
-    await show(tab);
-    fireEvent.click(await day("25 декабря 2026"));
-    expect(rows(await screen.findByRole("dialog"))).toEqual(["Зарплата"]);
-  });
-  it("working mode: asks the server for that one day, all accounts", async () => {
-    await show("transactions", "live");
     // the operations to check (with their days) are in the «Категории» window; the month is chosen above the page
     fireEvent.click(await screen.findByRole("button", { name: "Предыдущий месяц" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));
@@ -127,8 +88,8 @@ describe("a date opens the operations of its day", () => {
         .sort(),
     );
   });
-  it("working mode: a click on the forecast chart opens the day", async () => {
-    await show("forecast", "live");
+  it("a click on the forecast chart opens the day", async () => {
+    await show("forecast");
     fireEvent.click(await screen.findByText("День графика"));
     expect(await screen.findByRole("dialog", { name: "21 октября 2026" })).toBeInTheDocument();
   });

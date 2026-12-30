@@ -1,8 +1,6 @@
 import type { PartialDict } from "../ru";
 
 export const enM: PartialDict = {
-  demoOnlyLive:
-    "This section works in «My data» mode: the demo has no data for it. Switch at the top to open it.",
   assets: {
     title: "Property",
     add: "Add property",

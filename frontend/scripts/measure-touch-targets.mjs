@@ -2,12 +2,12 @@
 // Not part of the build and not a dependency: run it by hand with Playwright installed anywhere
 // (`npm i playwright` in a scratch folder, then set PLAYWRIGHT_MODULE to its path), against a running dev server:
 //   BASE=http://localhost:5173 PLAYWRIGHT_MODULE=/path/to/node_modules/playwright/index.mjs \
-//   [CHROME=/path/to/chrome] [OUT=report.json] [QUERY="mode=demo"] [LOGIN_EMAIL=.. LOGIN_PASSWORD=..] node scripts/measure-touch-targets.mjs
+//   [CHROME=/path/to/chrome] [OUT=report.json] [QUERY=..] LOGIN_EMAIL=.. LOGIN_PASSWORD=.. node scripts/measure-touch-targets.mjs
 // Inline links inside a sentence are listed separately: WCAG 2.2 (2.5.8) excepts them.
 
 const MIN = 44;
 const BASE = process.env.BASE ?? "http://localhost:5173";
-const QUERY = process.env.QUERY ?? (process.env.LOGIN_EMAIL ? "" : "mode=demo");
+const QUERY = process.env.QUERY ?? "";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
 
 const SCREENS = [

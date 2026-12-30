@@ -16,7 +16,7 @@ export const enC: PartialDict = {
     categorizing: "Finding the categories…",
     synthetic: "No statement at hand? Upload a synthetic one",
     syntheticConfirm:
-      "Add a made-up statement (synthetic operations) to your account? You will have to delete them by hand later. To try the app it is better to use the demo mode.",
+      "Add a made-up statement (synthetic operations) to your account? You will have to delete them by hand later. To try the app it is better to use the demo account.",
     added: (n: number) => `Operations added: ${n}`,
     none: "There are no new operations: all operations of this statement were uploaded earlier.",
     review: (n: number) => `Categories need a check: ${n}`,

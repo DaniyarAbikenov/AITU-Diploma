@@ -1,4 +1,4 @@
-/* Shared screens of both modes, by topic. The order matters: it is the cascade. */
+/* The screens, by topic. The order matters: it is the cascade. */
 @import "./screens/limit.css";
 @import "./screens/rows-and-days.css";
 @import "./screens/plan-operations-goals.css";

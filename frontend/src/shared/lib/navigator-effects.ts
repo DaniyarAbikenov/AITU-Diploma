@@ -1,4 +1,4 @@
-/** The effect preference lives under its own key: saved demos are not touched. */
+/** The effect preference, kept on this device. */
 const KEY = "navigator-effects-v1";
 
 export function readAnimations(): boolean {

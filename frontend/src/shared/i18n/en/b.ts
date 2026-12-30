@@ -5,7 +5,6 @@ export const enB: PartialDict = {
     brandTagline: "YOUR FINANCIAL ROUTE",
     login: "Sign in",
     register: "Create an account",
-    demo: "Open the demo",
     landingTitle: "Nine days to payday and 41,000 on the card. Will it last?",
     landingText: "Baiyz answers at once, with one number for today.",
     landingCta: "Start",

@@ -138,7 +138,7 @@ export function replaceTab(tab: Tab) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/** Changes the query without touching the other parameters (mode, ...); a null value removes it. */
+/** Changes the query without touching the other parameters; a null value removes it. */
 export function writeUrl(patch: Record<string, string | null>, how: "push" | "replace") {
   if (typeof window === "undefined") return;
   const p = params();
@@ -164,7 +164,7 @@ export function explainFromUrl(): { id: string; ref: string | null } | null {
 
 /** The address that opens the page of a number (a real link: it can be copied and opened in a new tab). */
 export function explainHref(id: string, ref?: string | null) {
-  const p = params(); // keeps ?mode=
+  const p = params(); // keeps the other parameters
   p.delete("view");
   p.delete("focus");
   p.delete("back");

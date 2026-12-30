@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigator } from "@/app/navigator/Navigator";
+import { signIn, signOut } from "@/shared/lib/auth";
 vi.mock("@/shared/ui/charts", () => ({
   Chart: () => <div>График прогноза</div>,
   baseAxis: () => ({}),
 }));
-async function show(url = "/navigator?mode=demo") {
+async function show(url = "/navigator") {
+  await signIn("mock@example.com");
   window.history.replaceState(null, "", url);
   render(
     <QueryClientProvider
@@ -15,7 +17,7 @@ async function show(url = "/navigator?mode=demo") {
       <Navigator />
     </QueryClientProvider>,
   );
-  await screen.findByTestId("nav-mode-label");
+  await screen.findByText("Айгерим", { selector: "[data-testid=nav-account-name]" });
 }
 const params = () => new URLSearchParams(window.location.search);
 const plan = (name: string) => {
@@ -43,22 +45,22 @@ beforeEach(() => {
     clear: () => values.clear(),
   });
   vi.stubGlobal("scrollTo", () => {});
+  signOut();
 });
 
 describe("the open view is kept in the address", () => {
-  it("writes the section and the plan view into ?tab= and keeps the mode", async () => {
+  it("writes the section and the plan view into ?tab=", async () => {
     await show();
     side("План");
     expect(params().get("tab")).toBe("month");
     plan("Платежи и доходы");
     expect(params().get("tab")).toBe("payments");
-    expect(params().get("mode")).toBe("demo");
     side("Цели");
     expect(params().get("tab")).toBe("goals");
     expect(screen.getByRole("heading", { level: 1, name: "Цели" })).toBeInTheDocument();
   });
   it("opens the view named in the address and shows it after a reload", async () => {
-    await show("/navigator?mode=demo&tab=dates");
+    await show("/navigator?tab=dates");
     expect(open()).toEqual(["Даты"]);
     cleanup();
     await show(window.location.pathname + window.location.search);
@@ -79,9 +81,9 @@ describe("the open view is kept in the address", () => {
     expect(params().get("tab")).toBe("dates");
   });
   it("keeps the dates layout in ?view= without adding history entries and drops it elsewhere", async () => {
-    await show("/navigator?mode=demo&tab=dates");
+    await show("/navigator?tab=dates");
     const length = window.history.length;
-    const layout = within(screen.getByRole("group", { name: "Вид дат" }));
+    const layout = within(await screen.findByRole("group", { name: "Вид дат" }));
     fireEvent.click(layout.getByRole("button", { name: "Лента" }));
     expect(params().get("view")).toBe("feed");
     fireEvent.click(layout.getByRole("button", { name: "Сетка" }));
@@ -91,34 +93,23 @@ describe("the open view is kept in the address", () => {
     expect(params().has("view")).toBe(false);
   });
   it("opens the dates layout named in ?view=", async () => {
-    await show("/navigator?mode=demo&tab=dates&view=feed");
-    const layout = within(screen.getByRole("group", { name: "Вид дат" }));
+    await show("/navigator?tab=dates&view=feed");
+    const layout = within(await screen.findByRole("group", { name: "Вид дат" }));
     expect(layout.getByRole("button", { name: "Лента" })).toHaveAttribute("aria-pressed", "true");
   });
   it("rewrites the old addresses to the current ones", async () => {
-    await show("/navigator?mode=demo&tab=plan");
+    await show("/navigator?tab=plan");
     await waitFor(() => expect(params().get("tab")).toBe("month"));
     expect(open()).toEqual(["Месяц"]);
     cleanup();
-    await show("/navigator?mode=demo&tab=calendar");
+    await show("/navigator?tab=calendar");
     await waitFor(() => expect(params().get("tab")).toBe("dates"));
     expect(params().get("view")).toBe("grid");
     expect(open()).toEqual(["Даты"]);
   });
   it("falls back to the overview for an unknown tab", async () => {
-    await show("/navigator?mode=demo&tab=nonsense");
+    await show("/navigator?tab=nonsense");
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Разделы плана" })).toBeNull();
-  });
-  it("keeps the chosen mode in the address and the view across the switch", async () => {
-    await show("/navigator?mode=demo&tab=goals");
-    fireEvent.click(screen.getByRole("button", { name: "Меню аккаунта" }));
-    fireEvent.click(
-      within(await screen.findByRole("group", { name: "Режим Baiyz" })).getByRole("button", {
-        name: "Мои данные",
-      }),
-    );
-    expect(params().get("mode")).toBe("live");
-    expect(params().get("tab")).toBe("goals");
   });
 });

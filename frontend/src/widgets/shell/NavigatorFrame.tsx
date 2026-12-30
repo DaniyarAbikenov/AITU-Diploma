@@ -13,10 +13,9 @@ import {
 import * as Popover from "@radix-ui/react-popover";
 import { useQueryClient } from "@tanstack/react-query";
 import { ru } from "@/shared/i18n/ru";
-import { demoEnabled } from "@/shared/lib/env";
 import { signOut, useSession } from "@/shared/lib/auth";
 import { PlusMenu, type PlusActions } from "./PlusMenu";
-import { ALL_OPEN, useFeatures, type FeatureView } from "@/shared/lib/features";
+import { useFeatures, type FeatureView } from "@/shared/lib/features";
 import { useFocusTarget } from "@/shared/routing/url-state";
 import { useMediaQuery } from "@/shared/lib/media";
 import { RateWidget } from "@/features/rate";
@@ -34,28 +33,6 @@ import {
   type Tab,
 } from "@/shared/model/model";
 import { BrandMark } from "@/shared/ui/BrandMark";
-
-export type NavMode = "demo" | "live";
-
-/** Segmented switch between the demo and the user's own data (FR-01). */
-export function ModeSwitch({ mode, onMode }: { mode: NavMode; onMode: (m: NavMode) => void }) {
-  return (
-    <div className="nav-mode-switch" role="group" aria-label={ru.mode.switchLabel}>
-      {(["live", "demo"] as const).map((m) => (
-        <button
-          key={m}
-          type="button"
-          className={mode === m ? "active" : ""}
-          aria-pressed={mode === m}
-          onClick={() => onMode(m)}
-        >
-          {m === "live" ? <Database size={15} /> : <FlaskConical size={15} />}
-          {m === "live" ? ru.mode.live : ru.mode.demo}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Ends the session here and on the server: under "Questions and answers" in the sidebar, on «Ещё» on a phone. */
 export function LogoutButton({ className = "" }: { className?: string }) {
@@ -160,10 +137,8 @@ function PhoneBar({
   );
 }
 
-/** Sidebar, mode bar, page heading and phone navigation shared by both modes. */
+/** Top bar, page heading and phone navigation. */
 export function NavigatorFrame({
-  mode,
-  onMode,
   tab,
   go,
   name,
@@ -178,8 +153,6 @@ export function NavigatorFrame({
   bell,
   addPending = false,
 }: {
-  mode: NavMode;
-  onMode: (m: NavMode) => void;
   tab: Tab;
   go: Go;
   name: string;
@@ -187,7 +160,7 @@ export function NavigatorFrame({
   /** A mark in the header that holds for every view (out-of-date data). */
   badge?: ReactNode;
   error?: ReactNode;
-  /** Sidebar caption under the name; defaults to the mode's own note. */
+  /** Caption under the name in the account menu. */
   note?: string;
   children: ReactNode;
   overlay?: ReactNode;
@@ -201,8 +174,7 @@ export function NavigatorFrame({
   addPending?: boolean;
 }) {
   useFocusTarget(); // ?focus=<anchor>: an exact address scrolls to its block once it is on the screen
-  const mine = useFeatures();
-  const features = mode === "live" ? mine : ALL_OPEN;
+  const features = useFeatures();
   const section = sectionOf(tab);
   // the Mini App's back arrow: a view under «Ещё» goes back to it, any other but the first goes to the first
   const back = useMemo(
@@ -237,7 +209,7 @@ export function NavigatorFrame({
     </>
   );
   return (
-    <div className={`navigator nav-app nav-mode-${mode}`}>
+    <div className="navigator nav-app">
       <header className="nav-top">
         <div className="nav-top-in">
           <a href="/navigator" className="nav-brand" aria-label={ru.brand.app}>
@@ -279,23 +251,16 @@ export function NavigatorFrame({
                     sideOffset={8}
                   >
                     {name && <strong>{name}</strong>}
-                    {(note ?? mode === "demo") && <span>{note ?? ru.mode.demoNote}</span>}
-                    {demoEnabled() && (
-                      <div className="nav-account-mode">
-                        <ModeSwitch mode={mode} onMode={onMode} />
-                      </div>
-                    )}
-                    {mode === "live" && (
-                      <button
-                        type="button"
-                        disabled={refresh.isPending}
-                        onClick={() => refresh.mutate()}
-                        title={ru.refresh.tip}
-                      >
-                        <RefreshCw size={18} aria-hidden="true" />
-                        {refresh.isPending ? ru.refresh.running : ru.refresh.label}
-                      </button>
-                    )}
+                    {note && <span>{note}</span>}
+                    <button
+                      type="button"
+                      disabled={refresh.isPending}
+                      onClick={() => refresh.mutate()}
+                      title={ru.refresh.tip}
+                    >
+                      <RefreshCw size={18} aria-hidden="true" />
+                      {refresh.isPending ? ru.refresh.running : ru.refresh.label}
+                    </button>
                     {rates && !wide && (
                       <Popover.Close asChild>
                         <button type="button" onClick={() => setRatesOpen(true)}>
@@ -326,13 +291,6 @@ export function NavigatorFrame({
       </header>
       {rates && !wide && <RateWidget dialog={{ open: ratesOpen, onOpenChange: setRatesOpen }} />}
       <div className="nav-workspace">
-        {demoEnabled() && mode === "demo" && (
-          <header className="nav-modebar">
-            <span className="nav-mode-badge nav-mode-label-demo" data-testid="nav-mode-label">
-              {ru.mode.demoChip}
-            </span>
-          </header>
-        )}
         <main className="nav-main">
           {MORE_TABS.includes(tab) && (
             <button type="button" className="nav-text-button nav-back" onClick={() => go("more")}>
@@ -341,7 +299,7 @@ export function NavigatorFrame({
           )}
           <div className="nav-page-heading">
             <h1>{section === "plan" ? ru.nav.plan : ru.tabs[tab]}</h1>
-            {tab === "home" && mode === "live" && (
+            {tab === "home" && (
               <span className="nav-page-date">{ru.designV2.today(new Date())}</span>
             )}
             {badge}

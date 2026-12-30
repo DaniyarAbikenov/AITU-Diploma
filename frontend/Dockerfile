@@ -6,7 +6,7 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile
 COPY . .
-# VITE_APP_ENV=production (build arg) removes the Демо mode from the bundle's behaviour; empty keeps it for local runs
+# VITE_APP_ENV=production (build arg) turns off the mock API and the synthetic statement; empty keeps them for local runs
 ARG VITE_APP_ENV=
 # Google Analytics 4 measurement id (G-XXXXXXXXXX); empty: nothing of Google Analytics is loaded
 ARG VITE_GA_ID=

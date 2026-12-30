@@ -10,7 +10,7 @@ import { OpList, type OpRow } from "@/entities/operation";
 export type HistoryView = "operations" | "uploads";
 
 /**
- * One operations screen for both modes: the history opens in its own window (own scroll, month switch),
+ * The operations screen: the history opens in its own window (own scroll, month switch),
  * so a long list never stretches the page; the page keeps one block (the categories chart) with the button in its header.
  * With `uploads` the history has a second tab: the uploaded statements (each with «Отменить импорт»).
  */

@@ -5,7 +5,6 @@ export const kkB: PartialDict = {
     brandTagline: "СІЗДІҢ ҚАРЖЫЛЫҚ МАРШРУТЫҢЫЗ",
     login: "Кіру",
     register: "Аккаунт құру",
-    demo: "Демоны ашу",
     landingTitle: "Жалақыға тоғыз күн қалды, ал картада 41 000. Жете ме?",
     landingText: "Baiyz бірден жауап береді: бүгінге бір сан.",
     landingCta: "Бастау",

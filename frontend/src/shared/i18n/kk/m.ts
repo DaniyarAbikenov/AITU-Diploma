@@ -1,8 +1,6 @@
 import type { PartialDict } from "../ru";
 
 export const kkM: PartialDict = {
-  demoOnlyLive:
-    "Бұл бөлім «Менің деректерім» режимінде жұмыс істейді: демода оның деректері жоқ. Ашу үшін жоғарыда ауыстырыңыз.",
   assets: {
     title: "Мүлік",
     add: "Мүлік қосу",

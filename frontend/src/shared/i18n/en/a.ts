@@ -94,13 +94,6 @@ export const enA: PartialDict = {
     logout: "Sign out",
   },
   mode: {
-    switchLabel: "Baiyz mode",
-    demo: "Demo",
-    live: "My data",
-    demoBadge: "DEMO MODE",
-    demoChip: "Demo",
-    liveBadge: "MY DATA",
-    demoNote: "Demo · no real transfers",
     liveNote: "Your data",
     mockWarning: "The server is not connected (VITE_API_MODE=mock): test data is shown, not yours.",
   },
@@ -271,7 +264,6 @@ export const enA: PartialDict = {
   auth: {
     title: "Sign in to see your data",
     login: "Sign in",
-    backToDemo: "Open the demo",
   },
   banks: {
     "Kaspi Bank": "Kaspi Bank",

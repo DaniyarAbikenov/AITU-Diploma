@@ -7,7 +7,7 @@ import type { ImportPreview, ImportReport } from "@/shared/api/types";
 import { ResearchSharePanel } from "@/features/profile";
 import { bankName, ru } from "@/shared/i18n/ru";
 import { track } from "@/shared/lib/analytics";
-import { demoEnabled } from "@/shared/lib/env";
+import { syntheticEnabled } from "@/shared/lib/env";
 import { uploadSizeError } from "@/shared/lib/http-errors";
 import { batchTarget, MAX_FILES, sameNewAccount, type ImportItem } from "@/shared/lib/import-batch";
 import { formatDay } from "@/shared/lib/navigator-live";
@@ -338,7 +338,7 @@ function Import({ onDone, initialFile, initialError, go, bare }: ImportPanelProp
               >
                 {t.choose}
               </button>
-              {demoEnabled() && (
+              {syntheticEnabled() && (
                 <button
                   className="nav-text-button"
                   type="button"

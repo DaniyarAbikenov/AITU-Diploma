@@ -11,13 +11,6 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import type {
-  NavGoal,
-  NavigatorAction,
-  NavigatorState,
-  NavTransaction,
-  navMetrics,
-} from "@/shared/lib/navigator";
 import { formatMoney, formatMoneyShort } from "@/shared/lib/format";
 import { counted, ru } from "@/shared/i18n/ru";
 
@@ -76,22 +69,3 @@ export const initialDatesView = (): DatesView =>
   typeof window !== "undefined" && window.matchMedia?.("(max-width: 650px)").matches
     ? "feed"
     : "grid";
-export type Modal =
-  | { type: "transaction"; entry?: NavTransaction }
-  | { type: "transfer"; goal: NavGoal }
-  | { type: "goal" }
-  | { type: "strategy" }
-  | { type: "score" }
-  | { type: "lesson" }
-  | { type: "delete"; entry: NavTransaction }
-  | { type: "reset" }
-  | null;
-/** Everything a demo tab needs from the Navigator shell. */
-export type DemoTabProps = {
-  s: NavigatorState;
-  m: ReturnType<typeof navMetrics>;
-  open: (m: Modal) => void;
-  go: Go;
-  change: (a: NavigatorAction) => void;
-  pending: boolean;
-};

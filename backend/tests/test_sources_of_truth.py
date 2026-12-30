@@ -495,8 +495,8 @@ def test_the_debt_points_carry_the_level(client, person):
     assert (point["okBelow"], point["riskFrom"]) == (dti.OK_BELOW, dti.RISK_FROM)
 
 
-# the working-mode screens keep no copy of the server's formulas (step 8); the mock server and the demo mode may
-# (api/mock*.ts, the demo store and its tabs have no server to ask)
+# the working-mode screens keep no copy of the server's formulas (step 8); the mock server may
+# (api/mock*.ts has no server to ask)
 COPIES = [
     (r"(?<![.\w])dtiStatus\s*\(|0\.3\s*\?\s*\"ok\"|<\s*0\.5\s*\?\s*\"warn\"|yAxis:\s*0\.[35]\b",
      "debt-to-income thresholds: read `level` of /obligations/dti-history"),
