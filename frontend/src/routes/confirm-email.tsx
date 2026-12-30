@@ -4,9 +4,10 @@ import { useMutation } from "@tanstack/react-query";
 import { PublicFrame } from "@/widgets/shell";
 import { api } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
+import { NOINDEX } from "@/shared/lib/seo";
 
 export const Route = createFileRoute("/confirm-email")({
-  head: () => ({ meta: [{ title: "Подтверждение почты — Baiyz" }] }),
+  head: () => ({ meta: [{ title: "Подтверждение почты — Baiyz" }, NOINDEX] }),
   component: Confirm,
 });
 

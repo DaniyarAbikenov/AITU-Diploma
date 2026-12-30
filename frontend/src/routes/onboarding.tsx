@@ -23,6 +23,7 @@ import { updateSession, useSession } from "@/shared/lib/auth";
 import { formatDate } from "@/shared/lib/format";
 import { todayIn } from "@/shared/lib/safe-to-spend";
 import { Loading } from "@/shared/ui/kit";
+import { NOINDEX } from "@/shared/lib/seo";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/onboarding")({
         name: "description",
         content: ru.titles.onboardingText,
       },
+      NOINDEX,
     ],
   }),
   component: Onboarding,
