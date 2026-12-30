@@ -47,6 +47,7 @@ from app.models import (
 from app.schemas import AuthOut, InModel, Ok
 from app.services import (
     gap_radar,
+    identities,
     key_rate,
     limit_inputs,
     macro_feed,
@@ -224,7 +225,7 @@ def user_card(user_id: int, who: User = Depends(require(ADMIN)), db: Session = D
 @router.post("/admin/users/{user_id}/password", response_model=PasswordSetOut)
 def set_password(user_id: int, body: PasswordSetIn, who: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
     """Sets a new password, or makes up a temporary one when none is sent. The old one is never shown: only its hash
-    is stored. Every session of the user ends and they are asked to change the password."""
+    is stored. Every session and other way in of the user ends and they are asked to change the password."""
     u = _user(db, user_id)
     if u.id == who.id:
         raise ApiError(422, "Свой пароль меняется в профиле")
@@ -234,7 +235,7 @@ def set_password(user_id: int, body: PasswordSetIn, who: User = Depends(require(
         raise ApiError(422, why)
     u.password_hash = hash_password(password)
     u.must_change_password = True
-    revoke_sessions(db, u.id)
+    identities.close_other_doors(db, u)
     audit(db, who, "set_password", u.id, "temporary" if temporary else "typed by admin")
     db.commit()
     return PasswordSetOut(temporary=temporary)

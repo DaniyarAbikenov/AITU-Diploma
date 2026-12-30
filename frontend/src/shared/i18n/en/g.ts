@@ -34,7 +34,8 @@ export const enG: PartialDict = {
     changePassword: "Change password",
     mustChangePassword:
       "This administrator's password was set at installation. Change it: «Data and privacy» → «Change password».",
-    passwordChanged: "The password is changed, other sessions are ended.",
+    passwordChanged:
+      "The password is changed, other sessions are ended. Telegram, Face ID, Google with another email and AI client tokens are off; you can connect them again.",
     currentPassword: "Current password",
     newPassword: "New password (at least 10 characters)",
     deleteAccount: "Delete account",

@@ -43,7 +43,7 @@ from app.schemas import (
     SessionOut,
     UserOut,
 )
-from app.services import email_tokens, features, profile
+from app.services import email_tokens, features, identities, profile
 
 router = APIRouter(tags=["auth"])
 
@@ -140,14 +140,15 @@ def back_to_admin(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/auth/password", response_model=AuthOut)
-def change_password(body: PasswordChangeIn, request: Request, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Ends every session of the user; the answer carries the new one."""
+def change_password(body: PasswordChangeIn, request: Request, s: AuthSession = Depends(current_session), u: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Ends every session of the user and closes the other ways in; the answer carries the new session."""
     confirm_password(db, u, body.current, request)
     if why := passwords.problem_with(body.new, u.email):
         raise ApiError(422, why)
     u.password_hash = hash_password(body.new)
     u.must_change_password = False
-    revoke_sessions(db, u.id)
+    identities.close_other_doors(db, u, keep_telegram=s.device == "Telegram")
     db.commit()
     return AuthOut(csrf=sign_in(request, db, u.id, device_label(request)), user=profile.user_out(db, u), onboarded=profile.onboarded(db, u))
 

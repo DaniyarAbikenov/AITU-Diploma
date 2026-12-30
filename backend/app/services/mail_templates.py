@@ -17,9 +17,9 @@ TEMPLATES: dict[str, dict[str, dict[str, str]]] = {
         "kk": {"subject": "Қош келдіңіз", "body": "Сәлем, {name}!\n\nСіз {app} жүйесінде тіркелдіңіз. Үзіндіні жүктеңіз немесе кіріс пен төлемдерді қолмен қосыңыз."},
     },
     "password_changed": {
-        "ru": {"subject": "Пароль изменён", "body": "Здравствуйте, {name}!\n\nПароль вашей учётной записи в «{app}» изменён. Если это были не вы, срочно напишите в поддержку."},
-        "en": {"subject": "Password changed", "body": "Hello, {name}!\n\nThe password of your {app} account was changed. If it was not you, contact support right away."},
-        "kk": {"subject": "Құпиясөз өзгертілді", "body": "Сәлем, {name}!\n\n{app} тіркелгісінің құпиясөзі өзгертілді. Егер мұны сіз жасамасаңыз, дереу қолдау қызметіне жазыңыз."},
+        "ru": {"subject": "Пароль изменён", "body": "Здравствуйте, {name}!\n\nПароль вашей учётной записи в «{app}» изменён. Остальные входы отключены: Telegram, вход по Face ID, Google с другой почтой и токены ИИ-клиентов. Подключить их снова можно в профиле. Если это были не вы, срочно напишите в поддержку."},
+        "en": {"subject": "Password changed", "body": "Hello, {name}!\n\nThe password of your {app} account was changed. The other ways to sign in are off: Telegram, Face ID, Google with another email and AI client tokens. You can connect them again in your profile. If it was not you, contact support right away."},
+        "kk": {"subject": "Құпиясөз өзгертілді", "body": "Сәлем, {name}!\n\n{app} тіркелгісінің құпиясөзі өзгертілді. Басқа кіру жолдары өшірілді: Telegram, Face ID, басқа поштадағы Google және ЖИ-клиент токендері. Оларды профильде қайта қосуға болады. Егер мұны сіз жасамасаңыз, дереу қолдау қызметіне жазыңыз."},
     },
     "support_reply": {
         "ru": {"subject": "Ответ службы поддержки", "body": "Здравствуйте!\n\n{text}\n\nЕсли остались вопросы, напишите в чат поддержки в «{app}».\n\n{name}, поддержка"},

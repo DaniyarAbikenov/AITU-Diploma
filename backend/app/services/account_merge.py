@@ -1,15 +1,15 @@
 """Two accounts of one person become one: the account the person made in Telegram (e-mail `tg-<id>@telegram.invalid`, no
-password) and the account made on the site. The bot offers it when a chat that already has an account is connected to
-another one (services/telegram_bot.py): the one-time code from the signed-in site proves the first account, the chat
-proves the second.
+password) and the account made on the site. Only an account with no data of its own is ever removed, and the account that
+stays never gets a password, a passkey or an outside sign-in from the one that goes.
 
-Only an account with no data of its own is ever removed. The one with data stays and takes every way in of the other:
-Telegram, an outside sign-in (Google), passkeys, and the address with the password when it has only a placeholder. Two
-accounts that both hold data are not merged (the case is written up in docs/account-merge.md): nothing is deleted
-and nothing is moved for them."""
-from dataclasses import dataclass
+Two directions, by where the data is:
+- the Telegram account is empty: the bot offers to join it to the site account when the person connects the chat
+  (`merge`, services/telegram_bot.py);
+- the data is in the Telegram account: its owner adds the address in the Mini App and proves it with a code from the
+  letter; the empty account on that address goes (`take_place`, POST /me/email/verify).
 
-from sqlalchemy import delete, func, select, update
+Two accounts that both hold data are not merged (the case is written up in docs/account-merge.md)."""
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core import logs
@@ -19,7 +19,7 @@ from app.models import AccountShare, PasskeyCredential, TelegramLink, TelegramPe
 from app.services import profile
 from app.services import telegram_webapp as webapp
 
-# Tables with a user_id that do not make an account «not empty»: the ways in (they are moved), the mail and the chat
+# Tables with a user_id that do not make an account «not empty»: the ways in, the mail and the chat
 # plumbing, sessions, and what is computed from the data again on demand. Every other table counts as data, so a table
 # added later makes the account non-empty until someone decides otherwise (tests/test_account_merge.py).
 NOT_DATA_TABLES = {
@@ -35,17 +35,12 @@ SETTING_FLAGS = ("essential_override", "planned_income_override", "index_payment
 
 
 class MergeRefused(Exception):
-    """Why two accounts cannot be merged: `both_have_data`, `login_clash` (the same outside provider in both) or `not_allowed`."""
+    """Why two accounts cannot be merged: `both_have_data`, `chat_has_data` (only the chat's account
+    holds data) or `not_allowed`."""
 
     def __init__(self, reason: str):
         super().__init__(reason)
         self.reason = reason
-
-
-@dataclass
-class Plan:
-    keep: User
-    absorb: User
 
 
 def holds_data(db: Session, u: User) -> bool:
@@ -65,54 +60,61 @@ def _mergeable(u: User) -> bool:
     return u.is_active and u.deleted_at is None and u.role == "user" and u.email != DEMO_EMAIL and not demo_account_off(u.email)
 
 
-def plan(db: Session, first: User, second: User) -> Plan:
-    """Which account stays. The one with data; when both are empty, `first` (the one the person is signed in to).
-    Raises MergeRefused when the two must stay as they are."""
-    if first.id == second.id or not (_mergeable(first) and _mergeable(second)):
+def check(db: Session, site: User, tgu: User) -> None:
+    """Raises MergeRefused unless the chat's account `tgu` is empty and may be joined to `site`. Data that
+    is already in the chat's account stays there: its owner adds an address to it instead (`take_place`)."""
+    if site.id == tgu.id or not (_mergeable(site) and _mergeable(tgu)):
         raise MergeRefused("not_allowed")
-    first_data, second_data = holds_data(db, first), holds_data(db, second)
-    if first_data and second_data:
-        raise MergeRefused("both_have_data")
-    keep, absorb = (second, first) if second_data else (first, second)
-    mine = set(db.scalars(select(UserIdentity.provider).where(UserIdentity.user_id == keep.id)))
-    theirs = set(db.scalars(select(UserIdentity.provider).where(UserIdentity.user_id == absorb.id)))
-    if mine & theirs:
-        raise MergeRefused("login_clash")
-    return Plan(keep=keep, absorb=absorb)
+    if holds_data(db, tgu):
+        raise MergeRefused("both_have_data" if holds_data(db, site) else "chat_has_data")
 
 
-def merge(db: Session, first: User, second: User, chat: int) -> tuple[Plan, int | None]:
-    """Merges the two accounts and leaves the chat connected to the survivor. Checked again here, in the same transaction
-    as the removal. Returns the plan and the chat the survivor used before, if it was another one. The caller commits."""
-    for u in sorted((first, second), key=lambda x: x.id):  # a fixed order: two merges at once do not wait for each other
+def _lock(db: Session, *people: User) -> None:
+    for u in sorted(people, key=lambda x: x.id):  # a fixed order: two merges at once do not wait for each other
         db.execute(select(User.id).where(User.id == u.id).with_for_update())
         db.refresh(u)
-    p = plan(db, first, second)
-    keep, absorb = p.keep, p.absorb
-    # what the survivor takes from the other account, read before that account is erased
-    email, password, proved = absorb.email, absorb.password_hash, absorb.email_verified_at
-    take_address = webapp.has_placeholder(keep.email) and not webapp.has_placeholder(email)
-    consent = (absorb.consent_at, absorb.consent_version) if keep.consent_at is None else None
-    old = db.scalar(select(TelegramLink).where(TelegramLink.user_id == keep.id))
+
+
+def _remove(db: Session, u: User) -> None:
+    profile.erase(db, u)  # nothing but the leftovers of sign-in is in it: the check before made sure
+    db.flush()
+    db.delete(u)
+    db.flush()
+
+
+def merge(db: Session, site: User, tgu: User, chat: int) -> int | None:
+    """Removes the empty account of the chat and connects the chat to the site account. Checked again here, in the same
+    transaction as the removal. Returns the chat the site account used before, if it was another one. The caller commits."""
+    _lock(db, site, tgu)
+    check(db, site, tgu)
+    consent = (tgu.consent_at, tgu.consent_version)
+    old = db.scalar(select(TelegramLink).where(TelegramLink.user_id == site.id))
     old_chat = old.chat_id if old is not None and old.chat_id != chat else None
-    # the ways in move first: erasing an account erases them
-    db.execute(update(UserIdentity).where(UserIdentity.user_id == absorb.id).values(user_id=keep.id))
-    db.execute(update(PasskeyCredential).where(PasskeyCredential.user_id == absorb.id).values(user_id=keep.id))
-    db.execute(delete(TelegramPending).where(TelegramPending.user_id.in_([keep.id, absorb.id])))
-    db.execute(delete(TelegramLink).where(TelegramLink.user_id.in_([keep.id, absorb.id])))
-    db.flush()
-    profile.erase(db, absorb)  # nothing but the leftovers of sign-in is in it: the check above made sure
-    db.flush()
-    db.delete(absorb)
-    db.flush()
-    if take_address:
-        keep.email, keep.password_hash, keep.email_verified_at = email, password, proved
-    if consent is not None and consent[0] is not None:
-        keep.consent_at, keep.consent_version = consent
-    db.add(TelegramLink(user_id=keep.id, chat_id=chat))
+    db.execute(delete(TelegramPending).where(TelegramPending.user_id == site.id))
+    db.execute(delete(TelegramLink).where(TelegramLink.user_id == site.id))
+    _remove(db, tgu)
+    if site.consent_at is None and consent[0] is not None:
+        site.consent_at, site.consent_version = consent
+    db.add(TelegramLink(user_id=site.id, chat_id=chat))
     db.flush()
     logs.event("accounts_merged")
-    return p, old_chat
+    return old_chat
+
+
+def gives_way(db: Session, u: User, other: User) -> bool:
+    """True when `other` is an empty account whose address `u` may take after proving the mailbox."""
+    return u.id != other.id and _mergeable(u) and _mergeable(other) and not holds_data(db, other)
+
+
+def take_place(db: Session, u: User, other: User) -> bool:
+    """The owner of the mailbox has proved it: the empty account on that address is removed, with its password and every way
+    in, so that `u` can take the address. False when it is not empty (any more). The caller commits."""
+    _lock(db, u, other)
+    if not gives_way(db, u, other):
+        return False
+    _remove(db, other)
+    logs.event("accounts_merged")
+    return True
 
 
 def only_way_in_is_telegram(db: Session, u: User) -> bool:
