@@ -80,6 +80,7 @@ export const kkD: PartialDict = {
       windfallAll: "Бәрін лимитте ескеру",
       windfallPart: "Бір бөлігін бөліп қою",
       windfallBack: "Бір реттік соманың бір бөлігін бөліп қою",
+      hideNote: "Жасыру",
       covered: "жетеді",
       notCovered: "жетпейді",
       needsFrom: {

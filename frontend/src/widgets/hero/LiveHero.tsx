@@ -1,5 +1,5 @@
 import { Skel } from "@/shared/ui/Skel";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, q } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
@@ -31,6 +31,7 @@ import { useWrite } from "@/shared/ui/hooks";
 import { NumberRef } from "@/entities/explain";
 import { SpendStrategy } from "@/features/strategy";
 import { useFeature } from "@/shared/lib/features";
+import { forgetNotes, hideNote, HIDEABLE_NOTES, noteHidden } from "@/shared/lib/hero-note";
 import type { LiveProps } from "@/shared/model/types";
 
 const t = ru.plan,
@@ -46,12 +47,17 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
   const [confirming, setConfirming] = useState(false);
   const [arrived, setArrived] = useState<Payout | null>(null); // the late payout the user says has come
   const [morePayments, setMorePayments] = useState(false);
+  const [, setHidden] = useState(0); // redraws after a note is hidden
   const windfall = useWrite(
     (v: { id: string; include: boolean }) => api.setWindfall(v.id, v.include),
     () => props.notify(ru.crud.saved),
   );
   const p = data?.plan;
   const title = t.title;
+  const planTag = p ? (p.message?.tag ?? null) : undefined;
+  useEffect(() => {
+    if (planTag !== undefined) forgetNotes(planTag);
+  }, [planTag]);
   if (!data || !p)
     return (
       <PayHero
@@ -109,7 +115,10 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
   // mode; the server's message already names the shortage, so the red line stays only for what it does not know
   const covered = p.deficit > 0 && !status.alert;
   // the expected payout covers the shortage: no plain words about it and no advice to spend less
-  const message = covered && (!p.message?.tag || p.message.tag === "trim") ? null : p.message;
+  const message =
+    (covered && (!p.message?.tag || p.message.tag === "trim")) || noteHidden(p.message?.tag)
+      ? null
+      : p.message;
   const alert = message && !data.expected?.items.length ? undefined : status.alert;
   const late = message?.tag === "income_late" ? p.late?.[0] : undefined;
   const due = data.expected?.items.find((x) => x.type === "due");
@@ -297,6 +306,18 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
                 }}
               >
                 {message.action.label}
+              </button>
+            )}
+            {message.tag && (HIDEABLE_NOTES as readonly string[]).includes(message.tag) && (
+              <button
+                type="button"
+                className="nav-text-button"
+                onClick={() => {
+                  hideNote(message.tag!);
+                  setHidden((n) => n + 1);
+                }}
+              >
+                {f.hideNote}
               </button>
             )}
             {message.tag === "windfall" && p.windfall && (

@@ -845,6 +845,7 @@ export const ruDict = {
       windfallAll: "Учесть всё в лимите",
       windfallPart: "Отложить часть",
       windfallBack: "Отложить часть разовой суммы",
+      hideNote: "Скрыть",
       covered: "хватает",
       notCovered: "не хватает",
       needsFrom: {
