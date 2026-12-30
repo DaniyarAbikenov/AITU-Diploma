@@ -10,3 +10,6 @@ export const isProduction = () =>
 export const demoEnabled = () => !isProduction();
 /** Where the backend answers. */
 export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
+/** The Telegram bot's username without @ (its link on the landing); empty until it is set at the build. */
+export const telegramBot = () =>
+  ((import.meta.env.VITE_TELEGRAM_BOT as string | undefined) ?? "").replace(/^@/, "");
