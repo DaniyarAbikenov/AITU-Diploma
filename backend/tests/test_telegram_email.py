@@ -106,13 +106,46 @@ def test_the_answer_does_not_tell_whether_an_account_exists(client, miniapp, let
     assert a.status_code == b.status_code == 200 and a.json() == b.json()
 
 
+def test_an_empty_account_gives_its_address_to_the_owner_of_the_mailbox(client, miniapp, letters):  # noqa: F811
+    email, other_h = register(client)
+    with SessionLocal() as db:
+        other = db.scalar(select(User.id).where(User.email == email))
+        db.add(PasskeyCredential(user_id=other, credential_id=uuid.uuid4().bytes, public_key=b"k"))
+        db.commit()
+    r = client.post(f"{API}/auth/telegram/register", json={"initData": signed(tg_id()), "consent": True})
+    h, uid = {"Authorization": "Bearer " + r.json()["token"]}, int(r.json()["user"]["id"])
+    assert client.post(f"{API}/me/email", headers=h, json={"email": email}).status_code == 200
+    assert client.get(f"{API}/me", headers=other_h).status_code == 200  # nothing happens before the code
+    assert client.post(f"{API}/me/email/verify", headers=h, json={"code": code_for(email)}).status_code == 200
+    assert client.get(f"{API}/me", headers=h).json()["email"] == email
+    assert client.get(f"{API}/me", headers=other_h).status_code == 401
+    assert client.post(f"{API}/auth/login", json={"email": email, "password": PASSWORD}).status_code == 401  # its password is not taken over
+    with SessionLocal() as db:
+        assert db.get(User, other) is None
+        assert db.scalar(select(PasskeyCredential.id).where(PasskeyCredential.user_id == uid)) is None
+
+
+def test_an_account_that_got_data_before_the_code_keeps_its_address(client, miniapp, letters):  # noqa: F811
+    email, other_h = register(client)
+    r = client.post(f"{API}/auth/telegram/register", json={"initData": signed(tg_id()), "consent": True})
+    h = {"Authorization": "Bearer " + r.json()["token"]}
+    assert client.post(f"{API}/me/email", headers=h, json={"email": email}).status_code == 200
+    card = {"bank": "Kaspi", "name": "Карта", "kind": "current", "balance": 1000, "currency": "KZT"}
+    assert client.post(f"{API}/accounts", headers=other_h, json=card).status_code in (200, 201)
+    assert client.post(f"{API}/me/email/verify", headers=h, json={"code": code_for(email)}).status_code == 409
+    assert client.get(f"{API}/me", headers=other_h).json()["email"] == email
+
+
 def test_add_an_address_to_a_telegram_account(client, miniapp, letters, site_user):  # noqa: F811
     uid = tg_id()
     r = client.post(f"{API}/auth/telegram/register", json={"initData": signed(uid), "consent": True})
     assert r.status_code == 201
     h = {"Authorization": "Bearer " + r.json()["token"]}
+    with SessionLocal() as db:
+        db.scalar(select(User).where(User.email == site_user["email"])).phone = "+77010000000"  # not empty
+        db.commit()
     taken = client.post(f"{API}/me/email", headers=h, json={"email": site_user["email"]})
-    assert taken.status_code == 409  # that address is another account: no silent merge
+    assert taken.status_code == 409  # that address is another account with data: no silent merge
     email = f"add-{uuid.uuid4().hex[:8]}@example.com"
     assert client.post(f"{API}/me/email", headers=h, json={"email": email}).status_code == 200
     assert client.post(f"{API}/me/email/verify", headers=h, json={"code": "000000"}).status_code == 400

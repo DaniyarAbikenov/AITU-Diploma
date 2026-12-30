@@ -785,7 +785,7 @@ export interface paths {
         /**
          * Set Password
          * @description Sets a new password, or makes up a temporary one when none is sent. The old one is never shown: only its hash
-         *     is stored. Every session of the user ends and they are asked to change the password.
+         *     is stored. Every session and other way in of the user ends and they are asked to change the password.
          */
         post: operations["set_password_api_v1_admin_users__user_id__password_post"];
         delete?: never;
@@ -1363,7 +1363,7 @@ export interface paths {
         put?: never;
         /**
          * Change Password
-         * @description Ends every session of the user; the answer carries the new one.
+         * @description Ends every session of the user and closes the other ways in; the answer carries the new session.
          */
         post: operations["change_password_api_v1_auth_password_post"];
         delete?: never;
@@ -1403,8 +1403,8 @@ export interface paths {
         put?: never;
         /**
          * Reset Password
-         * @description Sets a new password and ends every session of the person (the new password is then used to sign in). Opening the
-         *     link proves the address, so it is marked as proved.
+         * @description Sets a new password and closes every other way in (the new password is then used to sign in). Opening the link
+         *     proves the address, so it is marked as proved.
          */
         post: operations["reset_password_api_v1_auth_password_reset_post"];
         delete?: never;
@@ -1582,7 +1582,7 @@ export interface paths {
          * Telegram Email Verify
          * @description The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is
          *     made with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)
-         *     is taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new
+         *     is taken back from whoever made it: its password and every other way in are voided, the owner of the mailbox sets a new
          *     password through «Забыли пароль?».
          */
         post: operations["telegram_email_verify_api_v1_auth_telegram_email_verify_post"];
@@ -2801,7 +2801,8 @@ export interface paths {
         put?: never;
         /**
          * Ask Email
-         * @description «Добавить почту» for an account made in Telegram: a code goes to the typed address.
+         * @description «Добавить почту» for an account made in Telegram: a code goes to the typed address. The address of an empty account
+         *     may be taken over: the code proves the mailbox, and that account goes (services/account_merge.py).
          */
         post: operations["ask_email_api_v1_me_email_post"];
         delete?: never;

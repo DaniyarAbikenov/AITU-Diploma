@@ -98,8 +98,16 @@ LINES: dict[str, tuple[str, str]] = {
     "Два аккаунта с данными пока нельзя объединить: так мы не потеряем и не задвоим операции.":
         ("Деректері бар екі аккаунтты әзірге біріктіру мүмкін емес: осылай операциялар жоғалмайды және қайталанбайды.", "Two accounts with data cannot be merged yet: this way no operations are lost or duplicated."),
     "Ничего не изменилось, оба аккаунта целы.": ("Ештеңе өзгерген жоқ, екі аккаунт та сақталды.", "Nothing has changed, both accounts are intact."),
-    "В обоих аккаунтах подключён вход через один и тот же сервис, поэтому объединить их пока нельзя.":
-        ("Екі аккаунтта да бір сервис арқылы кіру қосылған, сондықтан оларды әзірге біріктіру мүмкін емес.", "Both accounts have sign-in through the same service, so they cannot be merged yet."),
+    "Этот Telegram уже открывал Baiyz, и ваши данные лежат в аккаунте из Telegram.":
+        ("Бұл Telegram Baiyz-ды бұрын ашқан, деректеріңіз Telegram-дағы аккаунтта сақталған.", "This Telegram has already opened Baiyz, and your data is in the account made in Telegram."),
+    "Чтобы входить в него и с сайта, добавьте свою почту: Baiyz в Telegram → Профиль → «Добавить почту». На неё придёт код.":
+        ("Оған сайттан да кіру үшін өз поштаңызды қосыңыз: Telegram-дағы Baiyz → Профиль → «Пошта қосу». Оған код келеді.",
+         "To sign in to it from the site too, add your own email: Baiyz in Telegram → Profile → «Add an email». A code will come to it."),
+    "К этому Telegram уже подключён другой аккаунт с данными.": ("Бұл Telegram-ға деректері бар басқа аккаунт қосылған.", "Another account with data is already connected to this Telegram."),
+    "Чтобы сменить аккаунт, сначала отвяжите Telegram командой /stop.": ("Аккаунтты ауыстыру үшін алдымен /stop командасымен Telegram-ды ажыратыңыз.", "To switch accounts, first disconnect Telegram with /stop."),
+    "Соглашайтесь, только если вы сами нажали «Привязать Telegram» на сайте: владелец этого аккаунта увидит всё, что вы сюда пришлёте.":
+        ("Сайтта «Telegram байлау» батырмасын өзіңіз басқан болсаңыз ғана келісіңіз: осы аккаунттың иесі мұнда жібергеніңіздің бәрін көреді.",
+         "Agree only if you pressed «Connect Telegram» on the site yourself: the owner of this account will see everything you send here."),
     "Эти аккаунты нельзя объединить. Ничего не изменилось.": ("Бұл аккаунттарды біріктіру мүмкін емес. Ештеңе өзгерген жоқ.", "These accounts cannot be merged. Nothing has changed."),
     "Хорошо, ничего не изменилось.": ("Жақсы, ештеңе өзгерген жоқ.", "Okay, nothing has changed."),
     "Этот аккаунт создан в Telegram, и другого входа в него нет. Если отвязать Telegram, попасть в аккаунт и в его данные будет нельзя.":
@@ -146,10 +154,6 @@ PATTERNS: list[tuple[str, str, str]] = [
     (r"В нём пока нет данных\. Останется аккаунт (\S+), а пустой аккаунт из Telegram будет удалён\. Потом входить можно будет и с сайта, и из Telegram\.",
      "Онда әзірге дерек жоқ. {1} аккаунты қалады, ал Telegram-дағы бос аккаунт жойылады. Кейін сайттан да, Telegram-нан да кіре аласыз.",
      "It has no data yet. The account {1} will stay and the empty Telegram account will be deleted. After that you can sign in from the site and from Telegram."),
-    (r"Все данные лежат в аккаунте из Telegram, а аккаунт (\S+) пуст\. Останется аккаунт из Telegram: к нему добавятся почта (\S+) и пароль, а пустой аккаунт с сайта будет удалён\.",
-     "Барлық дерек Telegram-дағы аккаунтта, ал {1} аккаунты бос. Telegram-дағы аккаунт қалады: оған {2} поштасы мен пароль қосылады, ал сайттағы бос аккаунт жойылады.",
-     "All the data is in the Telegram account, and the account {1} is empty. The Telegram account will stay: it gets the email {2} and the password, and the empty account from the site will be deleted."),
-    (r"На сайте нужно войти заново: почта (\S+), пароль прежний\.", "Сайтқа қайта кіру керек: пошта {1}, пароль бұрынғыдай.", "On the site you need to sign in again: email {1}, the same password."),
     (r"Этот Telegram уже открывал Baiyz, и в нём есть отдельный аккаунт с данными\. В аккаунте (\S+) данные тоже есть\.",
      "Бұл Telegram Baiyz-ды бұрын ашқан, онда деректері бар бөлек аккаунт бар. {1} аккаунтында да дерек бар.",
      "This Telegram has already opened Baiyz, and it has a separate account with data. The account {1} also has data."),

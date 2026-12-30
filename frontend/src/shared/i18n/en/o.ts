@@ -50,7 +50,8 @@ export const enO: PartialDict = {
     resetTitle: "New password",
     resetSave: "Save password",
     resetNoToken: "The link has no key. Request the email again.",
-    resetDone: "Password changed and all sessions ended. Sign in with the new password.",
+    resetDone:
+      "Password changed and all sessions ended. Sign in with the new password. Connect Telegram, Face ID and Google with another email again in your profile.",
     confirmTitle: "Email confirmation",
     confirmChecking: "Checking the link…",
     confirmOk: "Email confirmed.",

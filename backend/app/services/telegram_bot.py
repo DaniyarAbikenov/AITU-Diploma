@@ -20,6 +20,7 @@ from app.core.ratelimit import hit
 from app.models import Account, ImportBatch, TelegramCode, TelegramLink, TelegramPending, User
 from app.parsers import sandbox
 from app.services import account_edit, account_merge, accounts, imports, statements
+from app.services import telegram_webapp as webapp
 from app.services.limit_sentence import limit_sentence
 from app.services.telegram_api import Blocked, TelegramError, tg
 
@@ -52,17 +53,19 @@ EXPIRED = "Время ответа вышло, выписка удалена. П
 MERGE_INTRO = "Этот Telegram уже открывал Baiyz, и в нём создан отдельный аккаунт."
 MERGE_KEEP_SITE = ("В нём пока нет данных. Останется аккаунт {mask}, а пустой аккаунт из Telegram будет удалён. "
                    "Потом входить можно будет и с сайта, и из Telegram.")
-MERGE_KEEP_TG = ("Все данные лежат в аккаунте из Telegram, а аккаунт {mask} пуст. Останется аккаунт из Telegram: к нему добавятся "
-                 "почта {mask} и пароль, а пустой аккаунт с сайта будет удалён.")
 MERGE_ASK = "Объединить аккаунты?"
 MERGE_DONE = "Готово, аккаунты объединены. Выписки из этого чата попадут в общий аккаунт."
 MERGE_DONE_SITE = "Откройте Baiyz снова: в Telegram или на сайте вы увидите один и тот же аккаунт."
-MERGE_DONE_TG = "На сайте нужно войти заново: почта {mask}, пароль прежний."
 MERGE_BOTH_DATA = ("Этот Telegram уже открывал Baiyz, и в нём есть отдельный аккаунт с данными. В аккаунте {mask} данные тоже есть.\n"
                    "Два аккаунта с данными пока нельзя объединить: так мы не потеряем и не задвоим операции.\n"
                    "Ничего не изменилось, оба аккаунта целы.")
-MERGE_CLASH = ("В обоих аккаунтах подключён вход через один и тот же сервис, поэтому объединить их пока нельзя.\n"
+MERGE_ADD_EMAIL = ("Этот Telegram уже открывал Baiyz, и ваши данные лежат в аккаунте из Telegram.\n"
+                   "Чтобы входить в него и с сайта, добавьте свою почту: Baiyz в Telegram → Профиль → «Добавить почту». На неё придёт код.\n"
+                   "Ничего не изменилось, оба аккаунта целы.")
+MERGE_OTHER = ("К этому Telegram уже подключён другой аккаунт с данными.\n"
+               "Чтобы сменить аккаунт, сначала отвяжите Telegram командой /stop.\n"
                "Ничего не изменилось, оба аккаунта целы.")
+LINK_WARN = "Соглашайтесь, только если вы сами нажали «Привязать Telegram» на сайте: владелец этого аккаунта увидит всё, что вы сюда пришлёте."
 MERGE_NOT_ALLOWED = "Эти аккаунты нельзя объединить. Ничего не изменилось."
 
 
@@ -261,7 +264,7 @@ async def _start_with_code(db: Session, chat: int, code: str) -> None:
         return
     row.chat_id = chat
     db.commit()
-    await tg.send(chat, f"Подключить аккаунт {_mask(u.email)} к этому чату? Выписки из чата будут попадать в него.",
+    await tg.send(chat, f"Подключить аккаунт {_mask(u.email)} к этому чату? Выписки из чата будут попадать в него.\n{LINK_WARN}",
                   [[{"text": "Да, подключить", "callback_data": f"lk:y:{row.id}"},
                     {"text": "Нет", "callback_data": f"lk:n:{row.id}"}]])
 
@@ -354,26 +357,28 @@ async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: i
                    "Для начала пришлите выписку из банка или нажмите «Сколько можно тратить?».\n\n" + HELP, _menu())
 
 
+def _refusal(e: account_merge.MergeRefused, site: User | None, tgu: User | None) -> str:
+    if e.reason == "both_have_data":
+        return MERGE_BOTH_DATA.format(mask=_mask(site.email))
+    if e.reason == "chat_has_data":
+        return MERGE_ADD_EMAIL if webapp.has_placeholder(tgu.email) else MERGE_OTHER
+    return MERGE_NOT_ALLOWED
+
+
 async def _offer_merge(db: Session, chat: int, mid: int, row: TelegramCode, other: TelegramLink) -> None:
-    """The chat has its own account (made in the Mini App). The code proves the site account, the chat proves the other:
-    if one of them is empty, the person is asked to merge them; if both hold data, nothing is changed."""
+    """The chat has its own account (made in the Mini App). When it is empty, the person is asked to join it to the site
+    account; when it holds data, nothing is changed and the person is told what to do (services/account_merge.check)."""
     site, tgu = db.get(User, row.user_id), db.get(User, other.user_id)
     try:
         if site is None or tgu is None:
             raise account_merge.MergeRefused("not_allowed")
-        p = account_merge.plan(db, site, tgu)
+        account_merge.check(db, site, tgu)
     except account_merge.MergeRefused as e:
         db.delete(row)
         db.commit()
-        text = {"both_have_data": MERGE_BOTH_DATA, "login_clash": MERGE_CLASH}.get(e.reason, MERGE_NOT_ALLOWED)
-        await tg.edit(chat, mid, text.format(mask=_mask(site.email)) if site is not None else text, _open_row() or None)
+        await tg.edit(chat, mid, _refusal(e, site, tgu), _open_row() or None)
         return
-    lines = [MERGE_INTRO]
-    if p.keep.id == site.id:
-        lines.append(MERGE_KEEP_SITE.format(mask=_mask(site.email)))
-    else:
-        lines.append(MERGE_KEEP_TG.format(mask=_mask(site.email)))
-    lines.append(MERGE_ASK)
+    lines = [MERGE_INTRO, MERGE_KEEP_SITE.format(mask=_mask(site.email)), LINK_WARN, MERGE_ASK]
     await tg.edit(chat, mid, "\n".join(lines), [[{"text": "Да, объединить", "callback_data": f"lm:y:{row.id}"},
                                                 {"text": "Нет, оставить как есть", "callback_data": f"lm:n:{row.id}"}]])
 
@@ -397,24 +402,21 @@ async def _merge_answer(db: Session, chat: int, mid: int, answer: str, code_id: 
         await tg.edit(chat, mid, "Ссылка устарела. На сайте нажмите «Привязать Telegram» ещё раз.")
         return
     try:
-        p, old_chat = account_merge.merge(db, site, tgu, chat)
+        old_chat = account_merge.merge(db, site, tgu, chat)
     except account_merge.MergeRefused as e:
         db.rollback()
         db.execute(delete(TelegramCode).where(TelegramCode.id == code_id))
         db.commit()
-        text = {"both_have_data": MERGE_BOTH_DATA, "login_clash": MERGE_CLASH}.get(e.reason, MERGE_NOT_ALLOWED)
-        await tg.edit(chat, mid, text.format(mask=_mask(site.email)), _open_row() or None)
+        await tg.edit(chat, mid, _refusal(e, site, tgu), _open_row() or None)
         return
-    mask, kept_site = _mask(site.email), p.keep.id == site.id
-    db.execute(delete(TelegramCode).where(TelegramCode.user_id == p.keep.id))
+    db.execute(delete(TelegramCode).where(TelegramCode.user_id == site.id))
     db.commit()
     if old_chat is not None:
         try:
             await tg.send(old_chat, "Аккаунт подключён к другому чату, здесь он отвязан.")
         except TelegramError:
             pass
-    tail = MERGE_DONE_SITE if kept_site else MERGE_DONE_TG.format(mask=mask)
-    await tg.edit(chat, mid, MERGE_DONE + "\n" + tail, _menu())
+    await tg.edit(chat, mid, MERGE_DONE + "\n" + MERGE_DONE_SITE, _menu())
 
 
 # ---- a statement

@@ -40,7 +40,12 @@ export function SecurityPanel({
   };
   const password = useMutation({
     mutationFn: (v: { current: string; next: string }) => changePassword(v.current, v.next),
-    onSuccess: () => setForm(null),
+    onSuccess: () => {
+      setForm(null);
+      // the other ways in are closed with the old password: the panels of this page show it at once
+      for (const key of ["identities", "passkeys", "telegram", "mcp"])
+        void qc.invalidateQueries({ queryKey: [key] });
+    },
   });
   const removeAccount = useMutation({ mutationFn: api.deleteAccount, onSuccess: leave });
   const mailOn = useQuery(q.siteState).data?.mail;

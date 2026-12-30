@@ -164,7 +164,7 @@ def telegram_email_code(body: EmailAskTg, request: Request, db: Session = Depend
 def telegram_email_verify(body: EmailVerifyTg, request: Request, db: Session = Depends(get_db)):
     """The code proves the mailbox. With an account on this address, Telegram is connected to it; without one, an account is
     made with this address already proved. An account whose address was never proved (anyone could have typed it at sign-up)
-    is taken back from whoever made it: its password, passkeys and sessions are voided, the owner of the mailbox sets a new
+    is taken back from whoever made it: its password and every other way in are voided, the owner of the mailbox sets a new
     password through «Забыли пароль?»."""
     _open()
     tg = _verified(body, request, db)
