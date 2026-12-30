@@ -149,7 +149,10 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
     mine = {h["goal"].id for h in found if h["goal"]}
     back = sum(f.still_this_month_minor for f in s.sinking_funds if f.goal_id in mine and f.due > st.until)
     available = s.liquid_minor - s.protected_minor + back  # money set aside on a spendable account is protected
-    spare = available - mandatory - st.needs_minor
+    # a planned one-off income that is sure to come before the payout the plan runs to (the limit counts the same, from
+    # the day after); one that has come is not in `planned_income` any more and is already in the money on the accounts
+    coming = sum(v for d, v in s.planned_income.items() if d <= st.until)
+    spare = available + coming - mandatory - st.needs_minor
     free = max(0, spare - cushion)
     days = s.pay_days
     heavy, left_free = [], free
