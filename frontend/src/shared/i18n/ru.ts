@@ -1160,7 +1160,8 @@ export const ruDict = {
     enabled: "Напоминать о крупных платежах и предлагать план на зарплату",
     plan: {
       came: (sum: string) => `Пришла зарплата ${sum}`,
-      freeAfter: (day: string, sum: string) => `После платежей и повседневных трат до ${day} свободно ${sum}.`,
+      freeAfter: (day: string, sum: string) =>
+        `После платежей и повседневных трат до ${day} свободно ${sum}.`,
       received: (day: string) => `Зарплата пришла ${day}`,
       available: "Всего на счетах",
       coming: (day: string) => `Ещё придёт до ${day}`,
@@ -1205,6 +1206,7 @@ export const ruDict = {
       itemIsDone: "готово",
       heldNote: (day: string) =>
         `Нажмите «Готово», когда деньги ушли со счёта. До этого, но не дольше ${day}, они вычтены из лимита.`,
+      gap: (amount: string) => `До следующего дохода не хватает около ${amount}.`,
       needNeeds: "Укажите повседневные траты, чтобы посчитать, сколько можно распределить.",
       noPlan: "Новой зарплаты пока нет.",
     },

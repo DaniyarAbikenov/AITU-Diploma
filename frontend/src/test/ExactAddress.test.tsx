@@ -10,7 +10,7 @@ function FocusProbe({ late = false }: { late?: boolean }) {
   return (
     <details>
       <summary>Ещё</summary>
-      {!late && <section id="nv-needs">Ежедневные потребности</section>}
+      {!late && <section id="nv-needs">Повседневные траты</section>}
     </details>
   );
 }
