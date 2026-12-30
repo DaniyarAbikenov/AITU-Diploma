@@ -24,7 +24,7 @@ describe("manual operations", () => {
     expect(await d.findByRole("alert")).toHaveTextContent("больше нуля");
     fireEvent.change(d.getByLabelText("Сумма (в валюте счёта)"), { target: { value: "4500" } });
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
-    expect(await screen.findByText("Успешно сохранено")).toBeInTheDocument();
+    expect(await screen.findByText("Сохранено")).toBeInTheDocument();
     expect(db.transactions[0]).toMatchObject({
       merchant: "Рынок",
       amount: -4500,
@@ -41,7 +41,7 @@ describe("manual operations", () => {
     fireEvent.click(d.getByRole("button", { name: "Сохранить" }));
     expect(await d.findByRole("alert")).toHaveTextContent("Сеть недоступна");
     expect(d.getByLabelText("Описание")).toHaveValue("Такси");
-    expect(screen.queryByText("Успешно сохранено")).toBeNull();
+    expect(screen.queryByText("Сохранено")).toBeNull();
   });
 });
 

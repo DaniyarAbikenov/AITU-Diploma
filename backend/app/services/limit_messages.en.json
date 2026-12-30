@@ -3,35 +3,35 @@
  "messages": {
   "overdue_short": {
    "title": "There is an overdue payment",
-   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on «{overdue_name}». We count it as a payment for today. If you cannot close it in full, write to the lender and agree a schedule.",
+   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on “{overdue_name}”. We count it as a payment for today. If you cannot close it in full, write to the lender and agree a schedule.",
    "action": {
     "label": "View payments"
    }
   },
   "overdue": {
    "title": "The overdue payment is counted",
-   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on «{overdue_name}». We took this amount off today’s money, so {limit} a day is left to live on. If you have already paid it, upload a fresh certificate.",
+   "text": "According to the certificate of {overdue_on}, {overdue} is overdue on “{overdue_name}”. We took this amount off today’s money, so {limit} a day is left to live on. If you have already paid it, upload a fresh certificate.",
    "action": {
     "label": "Upload a certificate"
    }
   },
   "income_late_survival": {
    "title": "A payout did not arrive",
-   "text": "We expected the payout «{late_name}» on {late_on}, but it is not in your operations. Without it the money lasts {runway}. What happened to it?",
+   "text": "We expected the payout “{late_name}” on {late_on}, but it is not in your operations. Without it the money lasts {runway}. What happened to it?",
    "action": {
     "label": "Clarify the payout"
    }
   },
   "income_late_needs": {
    "title": "A payout did not arrive",
-   "text": "We expected the payout «{late_name}» on {late_on}, but it is not in your operations. Without it, {needs} a day is enough for food, transport and phone, and you are short of {deficit} for payments. What happened to it?",
+   "text": "We expected the payout “{late_name}” on {late_on}, but it is not in your operations. Without it, {needs} a day is enough for food, transport and phone, and you are short of {deficit} for payments. What happened to it?",
    "action": {
     "label": "Clarify the payout"
    }
   },
   "income_late": {
    "title": "A payout did not arrive",
-   "text": "We expected the payout «{late_name}» on {late_on}, but it is not in your operations. This money is not in the limit, and we expect the next payout on schedule. What happened to it?",
+   "text": "We expected the payout “{late_name}” on {late_on}, but it is not in your operations. This money is not in the limit, and we expect the next payout on schedule. What happened to it?",
    "action": {
     "label": "Clarify the payout"
    }
@@ -79,7 +79,7 @@
    }
   },
   "alimony_wait": {
-   "title": "We do not count «{alimony_name}» yet",
+   "title": "We do not count “{alimony_name}” yet",
    "text": "Until two payments in a row appear in your operations, this money is not counted.",
    "action": {
     "label": "Check income"
@@ -101,7 +101,7 @@
   },
   "payments_heavy": {
    "title": "Payments take {pay_share} of your income",
-   "text": "Until {until} you have {limit} a day to live on, {free} of it free. The biggest payment: «{top_name}», {top_amount} a month.",
+   "text": "Until {until} you have {limit} a day to live on, {free} of it free. The biggest payment: “{top_name}”, {top_amount} a month.",
    "action": {
     "label": "View payments"
    }
@@ -115,7 +115,7 @@
   },
   "on_credit": {
    "title": "The negative balance is counted",
-   "text": "The account «{overdraft_name}» is {overdraft} below zero. We subtracted it from your money.",
+   "text": "The account “{overdraft_name}” is {overdraft} below zero. We subtracted it from your money.",
    "action": {
     "label": "Open accounts"
    }
@@ -157,14 +157,14 @@
   },
   "unplanned": {
    "title": "A one-off expense is counted",
-   "text": "«{unplanned_name}», {unplanned_sum}: the money is already subtracted. You have {limit} a day to live on.",
+   "text": "“{unplanned_name}”, {unplanned_sum}: the money is already subtracted. You have {limit} a day to live on.",
    "action": {
     "label": "Open operations"
    }
   },
   "savings_vs_debt": {
    "title": "The loan costs more than the deposit earns",
-   "text": "«{loan_name}» costs {loan_rate} a year, the deposit earns {deposit_rate}. On {rate_base} the difference is about {rate_cost} a year.",
+   "text": "“{loan_name}” costs {loan_rate} a year, the deposit earns {deposit_rate}. On {rate_base} the difference is about {rate_cost} a year.",
    "action": {
     "label": "View loans"
    }

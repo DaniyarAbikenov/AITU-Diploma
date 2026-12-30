@@ -14,6 +14,7 @@ import type { LiveProps } from "@/shared/model/types";
 
 /** Days the feed looks ahead, counting today. */
 const AHEAD = 30;
+const t = ru.datesFeed;
 
 export function LiveDates(props: LiveProps) {
   const { obligations, incomes, planned, today, snap, go } = props;
@@ -44,11 +45,11 @@ export function LiveDates(props: LiveProps) {
   const feed = () => {
     if (offset > 0)
       return (
-        <section className="nv-block nv-feed" aria-label="Лента событий">
+        <section className="nv-block nv-feed" aria-label={t.label}>
           {events.length ? (
             <EventList onCancel={cancelRow} events={events} />
           ) : (
-            <p>В этом месяце событий нет.</p>
+            <p>{t.noneMonth}</p>
           )}
         </section>
       );
@@ -64,14 +65,14 @@ export function LiveDates(props: LiveProps) {
     const after = ahead.filter((e) => !e.date.startsWith(month));
     const past = events.filter((e) => e.date < today && !e.overdue);
     return (
-      <section className="nv-block nv-feed" aria-label="Лента событий">
+      <section className="nv-block nv-feed" aria-label={t.label}>
         {late.length > 0 && (
           <>
-            <h3>Срок прошёл</h3>
+            <h3>{t.late}</h3>
             <EventList onCancel={cancelRow} events={late} />
           </>
         )}
-        {late.length > 0 && here.length > 0 && <h3>Впереди</h3>}
+        {late.length > 0 && here.length > 0 && <h3>{t.ahead}</h3>}
         {here.length > 0 && <EventList onCancel={cancelRow} events={here} />}
         {after.length > 0 && (
           <>
@@ -79,10 +80,10 @@ export function LiveDates(props: LiveProps) {
             <EventList onCancel={cancelRow} events={after} />
           </>
         )}
-        {!ahead.length && <p>На {AHEAD} дней вперёд событий нет.</p>}
+        {!ahead.length && <p>{t.noneAhead(AHEAD)}</p>}
         {past.length > 0 && (
           <details className="nv-past">
-            <summary>Прошедшие дни этого месяца: {past.length}</summary>
+            <summary>{t.past(past.length)}</summary>
             <EventList onCancel={cancelRow} events={past} />
           </details>
         )}
@@ -97,9 +98,7 @@ export function LiveDates(props: LiveProps) {
       next={offset < 11 ? () => setOffset(offset + 1) : undefined}
       view={view}
       onView={setView}
-      hint={`${
-        view === "feed" && offset === 0 ? `${AHEAD} дней вперёд, ` : ""
-      }без повседневных трат`.replace(/^б/, "Б")}
+      hint={view === "feed" && offset === 0 ? t.hintAhead(AHEAD) : t.hint}
       feed={feed()}
       grid={
         <MonthGrid
@@ -109,17 +108,13 @@ export function LiveDates(props: LiveProps) {
           pendingDays={events.filter((e) => e.pending).map((e) => +e.date.slice(8))}
           events={events}
           onCancel={cancelRow}
-          empty={<p>В этом месяце событий нет.</p>}
+          empty={<p>{t.noneMonth}</p>}
         />
       }
       below={
         <>
           {(nothing || waiting > 0) && (
-            <p className="nv-hint nv-dates-note">
-              {nothing
-                ? "Здесь пока пусто: добавьте доходы и платежи."
-                : `Ждут вашего подтверждения: ${waiting}.`}
-            </p>
+            <p className="nv-hint nv-dates-note">{nothing ? t.empty : t.waiting(waiting)}</p>
           )}
           {snap.unlocks.length > 0 && (
             <Panel title={ru.dep.unlockTitle}>

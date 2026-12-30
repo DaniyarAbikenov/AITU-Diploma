@@ -76,7 +76,7 @@ def update_planned(db: Session, u: User, pid: int, body: PlannedPaymentPatch) ->
             setattr(p, attr, value)
     if body.currency and body.currency != p.currency:
         if db.scalar(select(PlannedSettlement.id).where(PlannedSettlement.planned_id == p.id)):
-            raise ApiError(409, "По статье уже есть оплаты: валюту изменить нельзя")
+            raise ApiError(409, "По этому платежу уже есть оплаты: валюту изменить нельзя")
         fx.require_rate(db, body.currency)
         p.currency = body.currency
     if body.amount is not None:
@@ -127,15 +127,15 @@ def delete_planned(db: Session, u: User, pid: int) -> Ok:
 def settle(db: Session, u: User, pid: int, body: SettleIn) -> PlannedPaymentOut:
     p = _own(db, u, pid)
     if p.cancelled:
-        raise ApiError(409, "Статья отменена")
+        raise ApiError(409, "Платёж отменён")
     paid = sum(s.amount_minor for s in planned_svc.settlements(db, p))
     left = planned_svc.amount_of(db, p)[0] - paid
     if left <= 0:
-        raise ApiError(409, "Статья уже оплачена")
+        raise ApiError(409, "Платёж уже оплачен")
     if body.transactionId:
         t = owned(db, u, Transaction, body.transactionId, "Операция не найдена")
         if db.scalar(select(PlannedSettlement.id).where(PlannedSettlement.transaction_id == t.id)):
-            raise ApiError(409, "Эта операция уже привязана к плановой статье")
+            raise ApiError(409, "Эта операция уже привязана к платежу из плана")
         if body.amount:
             amount = to_minor(body.amount)
         else:
@@ -165,7 +165,7 @@ def settle(db: Session, u: User, pid: int, body: SettleIn) -> PlannedPaymentOut:
         db.add(TransactionEdit(user_id=u.id, transaction_id=t.id, action="create", before=None,
                                after={"date": on.isoformat(), "amount": to_major(sign * booked), "plannedId": str(p.id)}))
     if amount > left:
-        raise ApiError(422, f"Сумма больше остатка по статье ({to_major(left)} {'₸' if p.currency == 'KZT' else p.currency})")
+        raise ApiError(422, f"Сумма больше, чем осталось заплатить ({to_major(left)} {'₸' if p.currency == 'KZT' else p.currency})")
     db.add(PlannedSettlement(user_id=u.id, planned_id=p.id, transaction_id=t.id, amount_minor=amount, period=p.due_on))
     db.flush()
     if p.repeat == "yearly" and paid + amount >= planned_svc.amount_of(db, p)[0]:

@@ -181,28 +181,30 @@ describe("obligations and planned items", () => {
     fireEvent.click(r.getByRole("button", { name: "Привязать" }));
     fireEvent.click(await r.findByRole("button", { name: "Отвязать" }, slow));
     await r.findByRole("button", { name: "Привязать" }, slow);
-    fireEvent.click(r.getByRole("button", { name: "Взять как маску" }));
-    expect(r.getByLabelText("Новая маска")).toHaveValue("Услуги Қазақтелеком по лицевому счету");
+    fireEvent.click(r.getByRole("button", { name: "Сделать правилом" }));
+    expect(r.getByLabelText("Если в описании есть")).toHaveValue(
+      "Услуги Қазақтелеком по лицевому счету",
+    );
     // second way: a mask
-    const input = await r.findByLabelText("Новая маска");
+    const input = await r.findByLabelText("Если в описании есть");
     fireEvent.change(input, { target: { value: "аб" } });
     expect(r.getByText("Введите минимум 3 буквы или цифры.")).toBeInTheDocument();
-    expect(r.getByRole("button", { name: "Добавить маску" })).toBeDisabled();
+    expect(r.getByRole("button", { name: "Добавить правило" })).toBeDisabled();
     fireEvent.change(input, { target: { value: "ҚАЗАҚТЕЛЕКОМ*счету" } });
     expect(await r.findByText("Подходит операций: 1.")).toBeInTheDocument();
-    fireEvent.click(r.getByRole("button", { name: "Добавить маску" }));
+    fireEvent.click(r.getByRole("button", { name: "Добавить правило" }));
     fireEvent.click(await r.findByRole("button", { name: "Не тот платёж" }, slow));
     fireEvent.click(await r.findByRole("button", { name: "Вернуть" }, slow));
     await r.findByRole("button", { name: "Не тот платёж" }, slow);
-    fireEvent.click(r.getByRole("button", { name: "Изменить маску" }));
-    fireEvent.change(r.getByLabelText("Маска"), { target: { value: "лицевому" } });
+    fireEvent.click(r.getByRole("button", { name: "Изменить правило" }));
+    fireEvent.change(r.getByLabelText("Правило"), { target: { value: "лицевому" } });
     fireEvent.click(r.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
       expect(db.obligations.find((o) => o.id === "net")?.matchRules).toMatchObject([
         { pattern: "лицевому" },
       ]),
     );
-    fireEvent.click(await r.findByRole("button", { name: "Удалить маску" }, slow));
+    fireEvent.click(await r.findByRole("button", { name: "Удалить правило" }, slow));
     await waitFor(() => expect(db.obligations.find((o) => o.id === "net")?.matchRules).toEqual([]));
     db.obligations = db.obligations.filter((o) => o.id !== "net");
     db.transactions = db.transactions.filter((x) => x.id !== "kt1");
@@ -268,12 +270,12 @@ describe("obligations and planned items", () => {
     expect(
       screen.queryByLabelText("Пополнения этого счёта считать тратой: Накопительный"),
     ).toBeNull();
-    fireEvent.change(screen.getByLabelText("Маска пополнения"), {
+    fireEvent.change(screen.getByLabelText("Если в описании есть"), {
       target: { value: "отбасы*депозит" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Добавить маску" }));
+    fireEvent.click(screen.getByRole("button", { name: "Добавить правило" }));
     expect(await screen.findByText("отбасы*депозит", {}, slow)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Удалить маску" }));
+    fireEvent.click(screen.getByRole("button", { name: "Удалить правило" }));
     await waitFor(() => expect(screen.queryByText("отбасы*депозит")).not.toBeInTheDocument(), slow);
     for (const id of ["sav1", "sav2"])
       accounts.splice(
@@ -316,7 +318,7 @@ describe("obligations and planned items", () => {
   it("plans a one-off expense and pays it partly", async () => {
     await openPayments();
     fireEvent.click(
-      (await screen.findAllByRole("button", { name: "Добавить плановую статью" }))[0],
+      (await screen.findAllByRole("button", { name: "Добавить разовый платёж или доход" }))[0],
     );
     const d = within(dialog());
     fireEvent.change(d.getByLabelText("Название"), { target: { value: "Взнос за магистратуру" } });

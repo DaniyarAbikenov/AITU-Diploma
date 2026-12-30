@@ -1,22 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { ru } from "@/shared/i18n/ru";
 import { supportApi, type SupportSay, type SupportState } from "@/shared/api/support";
 import "./support.css";
 
 const KEY = "support_token";
-const t = {
-  open: "Написать в поддержку",
-  title: "Поддержка",
-  close: "Закрыть",
-  placeholder: "Ваше сообщение",
-  email: "name@example.com",
-  send: "Отправить",
-  more: "Добавить ещё",
-  helped: "Помогло",
-  notHelped: "Не помогло, продолжу писать",
-  done: "Это всё",
-  failed: "Сообщение не отправилось. Попробуйте ещё раз.",
-};
 
 const stored = () => {
   try {
@@ -37,6 +25,7 @@ const keep = (token: string | null) => {
 /** The chat in the lower right corner: the person describes what happened, the bot offers ready answers as buttons,
     and when the person says that is all it asks for an e-mail so that staff can answer (services/support.py). */
 export function SupportWidget() {
+  const t = ru.supportChat; // read here, not at import: the server renders the page in the language of the request
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<SupportState | null>(null);
   const [text, setText] = useState("");

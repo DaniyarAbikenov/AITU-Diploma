@@ -1,3 +1,4 @@
+import { ru } from "@/shared/i18n/ru";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthlyDate } from "@/shared/lib/safe-to-spend";
@@ -14,8 +15,8 @@ export type CalendarCell = {
 };
 
 const VIEWS: [DatesView, string][] = [
-  ["feed", "Лента"],
-  ["grid", "Сетка"],
+  ["feed", ru.datesFeed.feed],
+  ["grid", ru.datesFeed.grid],
 ];
 
 /** "Dates": when money comes and goes. One month at a time, as a feed or as a calendar. */
@@ -44,7 +45,7 @@ export function DatesScreen({
   return (
     <>
       <div className="nv-dates-head nv-month">
-        <div className="nv-switch" role="group" aria-label="Вид дат">
+        <div className="nv-switch" role="group" aria-label={ru.datesFeed.view}>
           {VIEWS.map(([id, name]) => (
             <button key={id} type="button" aria-pressed={view === id} onClick={() => onView(id)}>
               {name}
@@ -52,11 +53,11 @@ export function DatesScreen({
           ))}
         </div>
         <div className="nv-month-nav">
-          <button aria-label="Предыдущий месяц" disabled={!prev} onClick={prev}>
+          <button aria-label={ru.datesFeed.prev} disabled={!prev} onClick={prev}>
             <ChevronLeft size={20} />
           </button>
           <h2>{title}</h2>
-          <button aria-label="Следующий месяц" disabled={!next} onClick={next}>
+          <button aria-label={ru.datesFeed.next} disabled={!next} onClick={next}>
             <ChevronRight size={20} />
           </button>
         </div>
@@ -96,9 +97,9 @@ export function MonthGrid({
   const blank = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
   return (
     <div className="nv-dates-split">
-      <section className="nv-block" aria-label="Сетка месяца">
+      <section className="nv-block" aria-label={ru.datesFeed.gridLabel}>
         <div className="nav-calendar">
-          {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
+          {ru.dateInput.weekdays.map((d) => (
             <strong key={d}>{d}</strong>
           ))}
           {Array.from({ length: blank }, (_, i) => (
@@ -145,7 +146,7 @@ export function MonthGrid({
       </section>
       <section className="nv-block nv-month-events">
         <div className="nv-block-head">
-          <h2>События месяца</h2>
+          <h2>{ru.datesFeed.events}</h2>
         </div>
         {events.length ? <EventList events={events} onCancel={onCancel} /> : empty}
         {notes}

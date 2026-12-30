@@ -38,17 +38,17 @@ export const Route = createFileRoute("/onboarding")({
 });
 
 const t = ru.onboarding;
-const [CITY, ACCOUNTS, INCOME, PAYMENTS, EVERYDAY, ASSETS, GOALS, RESULT] = [
+const [ACCOUNTS, INCOME, PAYMENTS, EVERYDAY, ASSETS, GOALS, CITY, RESULT] = [
   0, 1, 2, 3, 4, 5, 6, 7,
 ];
 const STEP_NAMES = [
-  "city",
   "accounts",
   "income",
   "payments",
   "everyday",
   "assets",
   "goals",
+  "city",
   "result",
 ];
 
@@ -67,7 +67,7 @@ function Onboarding() {
   const session = useSession();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [step, setStep] = useState(CITY);
+  const [step, setStep] = useState(ACCOUNTS);
   const [city, setCity] = useState(session?.user.city ?? "Алматы");
   const [toast, setToast] = useState("");
   const [editingAccount, setEditingAccount] = useState<string | null>(null);
@@ -99,7 +99,7 @@ function Onboarding() {
     onSuccess: (u) => {
       qc.setQueryData(["me"], u);
       updateSession({ user: { city } });
-      setStep(ACCOUNTS);
+      setStep(RESULT);
     },
   });
   const finish = (to?: string) => {
@@ -112,22 +112,24 @@ function Onboarding() {
   const known = (accounts.data ?? []).filter((a) => a.balanceKnown !== false);
   const incomes = (income.data ?? []).filter((i) => !i.rejected);
   const counts = [
-    1,
     known.length,
     incomes.length,
     (obligations.data ?? []).filter((o) => !o.rejected).length,
     plan.data?.needs.length ?? 0,
     (assets.data ?? []).length,
     (goals.data ?? []).length,
+    me.data?.city ? 1 : 0,
   ];
-  const nav = (last = false) => (
+  const nav = () => (
     <div className="nav-actions">
       <button className="nav-primary" onClick={() => setStep(step + 1)}>
-        {last ? t.next : counts[step] ? t.next : t.skip}
+        {counts[step] ? t.next : t.skip}
       </button>
-      <button className="nav-secondary" onClick={() => setStep(step - 1)}>
-        {t.back}
-      </button>
+      {step > ACCOUNTS && (
+        <button className="nav-secondary" onClick={() => setStep(step - 1)}>
+          {t.back}
+        </button>
+      )}
       {!counts[step] && <span className="nav-small">{t.later}</span>}
     </div>
   );
@@ -140,7 +142,7 @@ function Onboarding() {
       }
     >
       <div className="nav-public-wide">
-        <ol className="nav-steps" aria-label="Шаги">
+        <ol className="nav-steps" aria-label={t.stepsLabel}>
           {t.steps.map((s, i) => (
             <li key={s} className={i === step ? "active" : counts[i] && i !== RESULT ? "done" : ""}>
               <button
@@ -160,15 +162,19 @@ function Onboarding() {
             <MapPin aria-hidden />
             <h1>{ru.pub.cityTitle(session?.user.name)}</h1>
             <p className="nav-small">{ru.pub.cityText}</p>
-            <p className="nav-small">{t.eta}</p>
             <CityPicker value={city} onChange={setCity} />
-            <button
-              className="nav-primary"
-              disabled={saveCity.isPending}
-              onClick={() => saveCity.mutate()}
-            >
-              {t.next}
-            </button>
+            <div className="nav-actions">
+              <button
+                className="nav-primary"
+                disabled={saveCity.isPending}
+                onClick={() => saveCity.mutate()}
+              >
+                {t.next}
+              </button>
+              <button className="nav-secondary" onClick={() => setStep(GOALS)}>
+                {t.back}
+              </button>
+            </div>
             {saveCity.isError && (
               <p className="nav-error" role="alert">
                 {saveCity.error.message}
@@ -179,6 +185,7 @@ function Onboarding() {
         {step === ACCOUNTS && (
           <>
             <Step title={t.accountsTitle} text={t.accountsText}>
+              <p className="nav-small">{t.eta}</p>
               {(accounts.data ?? []).length ? (
                 <div className="nav-live-list">
                   {(accounts.data ?? []).map((a) => (
@@ -358,14 +365,12 @@ function Result({
   return (
     <>
       <section className="nav-panel">
-        <h1>{t.resultTitle}</h1>
+        <h1>{p || loading ? t.resultTitle : t.missingTitle}</h1>
         {loading ? (
           <Loading rows={2} h={44} />
         ) : p ? (
           <>
-            <p className="nav-large">
-              {money(p.limitDaily)} <span className="nav-small">{t.perDay}</span>
-            </p>
+            <p className="nav-large">{money(p.limitDaily)}</p>
             <p className="nav-small">{t.perDayUntil(formatDate(p.until), p.days)}</p>
             {plan?.liquid != null && (
               <p>
@@ -376,10 +381,7 @@ function Result({
             <p className="nav-small">{t.preliminary}</p>
           </>
         ) : (
-          <>
-            <h2>{t.missingTitle}</h2>
-            <p className="nav-small">{t.missingText}</p>
-          </>
+          <p className="nav-small">{t.missingText}</p>
         )}
         {missing.length > 0 && (
           <ul className="nav-live-list">
@@ -408,12 +410,12 @@ function Result({
       <section className="nav-panel">
         <h2>{t.summary}</h2>
         <ul className="nav-live-list">
-          {ru.onboarding.steps.slice(ACCOUNTS, RESULT).map((name, i) => (
+          {ru.onboarding.steps.slice(ACCOUNTS, CITY).map((name, i) => (
             <li className="nav-live-row" key={name}>
               <span>
-                {name}: {counts[i + 1] ? t.filled(counts[i + 1]) : t.empty}
+                {name}: {counts[i] ? t.filled(counts[i]) : t.empty}
               </span>
-              <button className="nav-text-button" onClick={() => go(i + 1)}>
+              <button className="nav-text-button" onClick={() => go(i)}>
                 {t.goTo}
               </button>
             </li>
@@ -424,7 +426,7 @@ function Result({
         <button className="nav-primary" onClick={() => finish()}>
           {t.finish}
         </button>
-        <button className="nav-secondary" onClick={() => go(GOALS)}>
+        <button className="nav-secondary" onClick={() => go(CITY)}>
           {t.back}
         </button>
       </div>

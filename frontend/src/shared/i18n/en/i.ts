@@ -15,11 +15,11 @@ export const enI: PartialDict = {
     reviewGroupCount: (n: number) => ops(n),
     applyAll: "Apply to all",
     applyAllLabel: (category: string, merchant: string) =>
-      `Apply the category «${category}» to all operations of «${merchant}»`,
+      `Apply the category “${category}” to all operations of “${merchant}”`,
     applyAllCount: (n: number) => `Category changes: ${n}`,
     applyAllEvery: "Apply all",
     reasonUnknown:
-      "Neither a rule nor a word in the description suggested a category: «Other» is set.",
+      "Neither a rule nor a word in the description suggested a category: “Other” is set.",
     reasonAmbiguous: (names: string) =>
       `Several categories fit: ${names}. The first is suggested, choose the right one.`,
     hint: (name: string) => `Most often: ${name}`,
@@ -33,7 +33,7 @@ export const enI: PartialDict = {
       "The name was found in the OpenStreetMap list of places (© OpenStreetMap contributors). It is a hint: the category does not change until you accept it.",
     hintAccept: "Accept",
     hintAcceptLabel: (name: string, merchant: string) =>
-      `Accept the category «${name}» for «${merchant}»`,
+      `Accept the category “${name}” for “${merchant}”`,
     hintDismiss: "Not that",
     hintDismissTip: "Hide the hint for this payee",
     reviewConfirm: "Correct",
@@ -44,7 +44,7 @@ export const enI: PartialDict = {
       "There are no rules. They appear when you apply a category or type to all operations of a payee.",
     ruleDelete: "Delete the rule",
     ruleDeleteConfirm: (m: string) =>
-      `Delete the rule for «${m}»? Operations already labelled do not change.`,
+      `Delete the rule for “${m}”? Operations already labelled do not change.`,
     compareTitle: "Spending by category",
     compareNoData:
       "There are no months with operations yet: the comparison appears after the first import.",
@@ -53,14 +53,14 @@ export const enI: PartialDict = {
     prevMonth: "Last month",
     compareTotal: (change: string) => `Total versus last month: ${change}`,
     compareChanges: "Changed the most",
-    compareNew: "new item",
+    compareNew: "new category",
     compareSame: "no change",
     more: (n: number) => `Show more (${n})`,
   },
   imports: {
     title: "Uploaded statements",
     empty:
-      "You have not uploaded statements yet. Upload the first one with the «Import a statement» button.",
+      "You have not uploaded statements yet. Upload the first one with the “Import a statement” button.",
     hint: "Did a statement go to the wrong account? Cancel its upload and upload the file again, choosing the right account. There will be no duplicates.",
     row: (bank: string, account: string, from: string, to: string) =>
       `${bank} → ${account} · ${from} – ${to}`,
@@ -113,7 +113,7 @@ export const enI: PartialDict = {
       `History by statements is ${have} d. Forecast probabilities need at least ${need} d: upload statements for earlier months.`,
     whole: (account: string, from: string, to: string) =>
       `${account}: statements without gaps from ${from} to ${to}.`,
-    hint: "Upload the missing statements with the «Import a statement» button: repeats will not be doubled.",
+    hint: "Upload the missing statements with the “Import a statement” button: repeats will not be doubled.",
     chartLabel: (n: number) => `Which days the statements cover, accounts: ${n}`,
     legend: {
       covered: "Statement exists",
@@ -226,7 +226,7 @@ export const enI: PartialDict = {
     passkeyUnsupported: "This device or browser does not support sign-in with a key.",
     telegramTitle: "Telegram bot",
     telegramText:
-      "Send statements to the bot with «Share»: it adds them to your accounts after you confirm with a button and answers /limit. The file passes through Telegram servers: Telegram chats are not end-to-end encrypted by default.",
+      "Send statements to the bot with “Share”: it adds them to your accounts after you confirm with a button and answers /limit. The file passes through Telegram servers: Telegram chats are not end-to-end encrypted by default.",
     telegramLink: "Link Telegram",
     telegramOpen: "Open Telegram",
     telegramWaiting:
@@ -281,7 +281,7 @@ export const enI: PartialDict = {
     show: "Bring back",
     rename: "Rename",
     remove: "Delete",
-    removeConfirm: (name: string) => `Delete «${name}»? Operations stay in the category.`,
+    removeConfirm: (name: string) => `Delete “${name}”? Operations stay in the category.`,
     hiddenMark: "hidden",
     own: "own",
     survey: {
@@ -291,7 +291,7 @@ export const enI: PartialDict = {
         places: "What do the places belong to?",
       },
       step: (n: number) => `Question ${n}, optional`,
-      hint: "One tap — «I buy», second — ★ «the most». You can skip.",
+      hint: "One tap — “I buy”, second — ★ “the most”. You can skip.",
       more: "more",
       byStatement: (low: string, high: string) => `by your operations usually ${low} – ${high}`,
       dontKnow: "I do not know",
@@ -300,7 +300,7 @@ export const enI: PartialDict = {
         "These places will be counted exactly. The link is only yours and does not go to the shared list.",
       done: "Done",
       skip: "Skip",
-      prompt: (name: string) => `What does «${name}» go on? One question.`,
+      prompt: (name: string) => `What does “${name}” go on? One question.`,
       answer: "Answer",
       saved: "Thanks, taken into account in the estimate",
     },
@@ -313,17 +313,17 @@ export const enI: PartialDict = {
     empty: "There are no categories.",
     own: "own",
     builtin: "standard",
-    was: (n: string) => `usual name «${n}»`,
+    was: (n: string) => `usual name “${n}”`,
     hidden: "archived",
     used: (n: number) => `records: ${n}`,
     rename: "Rename",
-    renameLabel: (n: string) => `New name for «${n}»`,
-    restoreName: (n: string) => `Restore «${n}»`,
+    renameLabel: (n: string) => `New name for “${n}”`,
+    restoreName: (n: string) => `Restore “${n}”`,
     hide: "To archive",
     show: "Restore from archive",
     remove: "Delete",
-    removeConfirm: (n: string) => `Delete the category «${n}»? It has no records.`,
-    removeTitle: (n: string) => `Delete the category «${n}»`,
+    removeConfirm: (n: string) => `Delete the category “${n}”? It has no records.`,
+    removeTitle: (n: string) => `Delete the category “${n}”`,
     removeHint: (n: number) =>
       `It has records (${n}): operations, rules or payments. Choose where to move them or send the category to the archive.`,
     moveTo: "Move records to",
@@ -334,8 +334,8 @@ export const enI: PartialDict = {
     essential: "essential",
     optional: "optional",
     makeEssential: "Make essential",
-    makeOptional: "Make «optional»",
+    makeOptional: "Make “optional”",
     essentialHint:
-      "Essential categories stay in the «Save hard» strategy on the limit screen; «optional» spending goes to goals there.",
+      "Essential categories stay in the “Economical” strategy on the limit screen; “optional” spending goes to goals there.",
   },
 };

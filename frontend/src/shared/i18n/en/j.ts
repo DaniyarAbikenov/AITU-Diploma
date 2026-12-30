@@ -4,14 +4,14 @@ export const enJ: PartialDict = {
   strategy: {
     title: "Spending strategy",
     switch: "Spending strategy",
-    names: { save: "Save hard", normal: "Normal pace", max: "Splurge" },
+    names: { save: "Economical", normal: "Normal pace", max: "Relaxed" },
     perDay: "a day on everyday spending",
     until: (days: string) => `The same period as the limit: ${days}.`,
     withNeeds: (v: string) => `Including daily needs of ${v} a day.`,
     about: {
       save: "Only essential categories (groceries, transport and others you marked). The rest goes to goals.",
       normal: "Your average pace of everyday spending in recent months.",
-      max: "The upper bound that still works out: no cash gap before payday and with planned goal contributions.",
+      max: "The upper bound that still works out: the money lasts until payday and covers planned goal contributions.",
     },
     goalReserve: (v: string) => `${v} is set aside for goals until payday.`,
     lowData: "Little data",
@@ -28,7 +28,7 @@ export const enJ: PartialDict = {
     limitNote: "The daily limit does not go higher: the strategy is the pace inside it.",
   },
   crud: {
-    saved: "Saved successfully",
+    saved: "Saved",
     deleted: "Deleted",
     networkKeep: "Could not save. The entered data stayed in the form — try again.",
     tx: {
@@ -53,10 +53,10 @@ export const enJ: PartialDict = {
       original: (amount: string, date: string) => `In the statement: ${amount}, ${date}`,
       delete: "Delete the operation",
       cancelManual: "Cancel the expense",
-      deleteConfirm: (name: string) => `Delete the operation «${name}»? This cannot be undone.`,
+      deleteConfirm: (name: string) => `Delete the operation “${name}”? This cannot be undone.`,
       void: "Cancel the operation",
       voidConfirm: (name: string) =>
-        `Cancel «${name}»? It stays in history but is no longer counted in the balance and calculations.`,
+        `Cancel “${name}”? It stays in history but is no longer counted in the balance and calculations.`,
       restore: "Restore the operation",
       voided: "Cancelled",
       manual: "manual",
@@ -69,18 +69,18 @@ export const enJ: PartialDict = {
         restore: "Restored",
         delete: "Deleted",
       } as Record<string, string>,
-      futureHint: "Add future spending as a planned item in «Payments and income».",
+      futureHint: "Add future spending as a one-off payment in “Payments and income”.",
     },
     payments: {
       obligationsTitle: "Mandatory payments",
       edit: "Edit",
-      plannedTitle: "Planned items",
+      plannedTitle: "One-off payments and income",
       plannedHint:
-        "One-off and yearly expenses and income. The unpaid part of planned expenses reduces «free per day».",
+        "One-off and yearly expenses and income. The unpaid part of planned expenses reduces “free per day”.",
       add: "Add a payment",
-      addPlanned: "Add a planned item",
+      addPlanned: "Add a one-off payment or income",
       editObligation: "Mandatory payment",
-      editPlanned: "Planned item",
+      editPlanned: "One-off payment or income",
       name: "Name",
       kind: "Type",
       periodicity: "Frequency",
@@ -106,7 +106,7 @@ export const enJ: PartialDict = {
       lateRateDay: "Late interest, % of the payment for each day overdue (if stated)",
       payUntil: "Last day to pay (optional)",
       payUntilHint:
-        "If you can pay after the payment day. The same day means «until this date next month».",
+        "If you can pay after the payment day. The same day means “until this date next month”.",
       privateHint:
         "Enter how much you are ready to give per month. Agreed on a return date? Add a one-off payment.",
       limitLevel: "Order if money is not enough for all payments",
@@ -133,10 +133,10 @@ export const enJ: PartialDict = {
       noAccount: "Not chosen",
       delete: "Delete",
       deletePlannedConfirm: (name: string) =>
-        `Delete the planned item «${name}»? Linked operations stay in history.`,
-      cancel: "Cancel the item",
-      cancelled: "The item is cancelled. You can bring it back in «Payments and income».",
-      uncancel: "Bring the item back",
+        `Delete “${name}” from the plan? Linked operations stay in history.`,
+      cancel: "Cancel it",
+      cancelled: "Cancelled. You can bring it back in “Payments and income”.",
+      uncancel: "Bring back",
       pay: "Mark as paid",
       payTitle: (name: string) => `Payment: ${name}`,
       payHint:
@@ -156,8 +156,8 @@ export const enJ: PartialDict = {
       overdue: "The date has passed — mark the payment or move the date",
       emptyObligations:
         "There are no mandatory payments yet. Add rent, a loan, utilities or subscriptions.",
-      emptyPlanned: "There are no planned items yet.",
-      deleteIncomeConfirm: (name: string) => `Delete the payout «${name}»?`,
+      emptyPlanned: "There are no one-off payments or income yet.",
+      deleteIncomeConfirm: (name: string) => `Delete the payout “${name}”?`,
     },
   },
   dailyCalculator: {
@@ -183,27 +183,29 @@ export const enJ: PartialDict = {
     brand: "Baiyz",
     h1a: "Nine days to payday, 41,000 on the card.",
     h1b: "Will it last?",
-    sub: "Baiyz answers at once, with one number for today.",
+    sub: "Baiyz subtracts your upcoming bills and shows what you can spend a day until payday.",
     cta: "Calculate",
     ctaNote:
       "No sign-up and no bank statement: the card balance, the payments and the number of days are enough.",
     saturday: "Invited to a restaurant on Saturday? See how much you can spend today.",
     insurance: "Insurance due soon? Add the payment and the daily amount is recalculated with it.",
-    inside: "What is inside",
+    inside: "What Baiyz can do",
     tiles: [
-      ["Number for today", "How much you can spend and still reach payday."],
+      ["What you can spend today", "A daily amount that lasts until payday."],
       ["Month plan", "Income, payments and what is left free."],
       ["Forecast", "Whether the money lasts the next weeks."],
-      ["Spending review", "Where the money goes: spending by category without manual tagging."],
+      [
+        "Spending review",
+        "Spending is sorted into categories by itself. You check the doubtful ones.",
+      ],
       ["Goals", "A holiday, a cushion, a purchase: you see when you will have saved it."],
     ],
-    freeTitle: "Almost everything is free.",
-    freeA:
-      "The number for today, the month plan, the forecast, goals and the spending review cost nothing.",
-    freeB: "You can export or delete your data at any moment, and that is free too.",
+    freeTitle: "Baiyz is free.",
+    freeB: "You can export or delete your data at any moment.",
     howTitle: "How we calculate",
-    howText: "Every number can be opened to see what it is made of. Your data stays yours.",
-    howLink: "How it is calculated",
+    howText:
+      "Every number can be opened to see what it is made of. Baiyz does not connect to your bank and cannot move your money.",
+    howLink: "How we store your data",
     closing: "Calculate now, no sign-up needed.",
     open: "Open",
     privacy: "Privacy",
@@ -384,23 +386,23 @@ export const enJ: PartialDict = {
     steps: {
       add: {
         title: "Add an operation",
-        text: "This button records an expense, income or transfer. A bank statement can be uploaded in the «Operations» section.",
+        text: "This button records an expense, income or transfer. A bank statement can be uploaded in the “Operations” section.",
       },
       payments: {
         title: "Payments and income",
-        text: "Here, in the «Plan» section, you add salary, loans, rent, subscriptions and one-off expenses.",
+        text: "Here, in the “Plan” section, you add salary, loans, rent, subscriptions and one-off expenses.",
       },
       dates: {
         title: "Calendar",
-        text: "«Dates» shows by day when to expect payouts and payments. Tap a day to open it.",
+        text: "“Dates” shows by day when to expect payouts and payments. Tap a day to open it.",
       },
       scenarios: {
-        title: "«What if»",
-        text: "«Forecast and decisions» shows when the money may run out and why, and «Compare two options» shows where the reserve dips and what is left at the month's end with one decision or the other.",
+        title: "“What if”",
+        text: "“Forecast and decisions” shows when the money may run out and why, and “Compare two options” shows where the reserve dips and what is left at the month's end with one decision or the other.",
       },
       shortfall: {
-        title: "Cash gap probability",
-        text: "This is an estimate of the chance that at some point in the next 90 days the money will not be enough. It appears here when there are accounts and operations.",
+        title: "Risk of running short",
+        text: "How likely it is that on some day in the next 90 days the money runs short. Appears once you add accounts and operations.",
       },
       source: {
         title: "Where this number comes from",

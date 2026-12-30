@@ -3,7 +3,7 @@ import type { PartialDict } from "../ru";
 export const kkG: PartialDict = {
   privacy: {
     title: "Деректер және құпиялылық",
-    text: "Үзінділер талданғаннан кейін сақталмайды. Есептеуге қажет операциялар ғана сақталады; деректер үшінші тұлғаларға берілмейді.",
+    text: "Үзінділер талданғаннан кейін сақталмайды, есептеуге керек операциялар ғана қалады. Біз деректерді сатпаймыз және жарнама берушілерге бермейміз. Кім не алатыны саясатта жазылған.",
     export: "Деректерді экспорттау (JSON)",
     wipe: "Барлық деректерімді жою",
     transfer: {
@@ -86,7 +86,7 @@ export const kkG: PartialDict = {
     noGoal: "Мақсатқа емес",
     goalLabel: (name: string) => `мақсат «${name}»`,
     available: "Қолжетімді",
-    frozen: "Қатырылған",
+    frozen: "Уақытша алынбайды",
     frozenUntil: (a: string, d: string) => `${a}, ${d} бастап қолжетімді`,
     early: (days: string) =>
       `Анықтама үшін, депозиттерді мерзімінен бұрын алуды ескере отырып: ${days} (пайыздан айырылуы мүмкін)`,
@@ -94,8 +94,8 @@ export const kkG: PartialDict = {
     creditLimitHint: "Лимит сіздің ақшаңыз емес: есепке одан асатын қалдық ғана кіреді.",
     rowCredit: (limit: string, debt: string) => `Несиелік лимит ${limit}, берешек ${debt}`,
     availability: "Қатыру",
-    frozenUntilField: "Қатырылған мерзімі",
-    frozenAmountField: "Қанша қатырылған (бос = бүкіл қалдық)",
+    frozenUntilField: "Қай күнге дейін алынбайды",
+    frozenAmountField: "Қанша алынбайды (бос = бүкіл қалдық)",
     rate: "Мөлшерлеме, жылдық %",
     earlyField: "Мерзімінен бұрын алу",
     earlyOptions: {
@@ -105,7 +105,7 @@ export const kkG: PartialDict = {
       lose_interest: "Пайызынан айырылып",
     } as Record<string, string>,
     unfreeze: "Ақша қолжетімді (қатыруды алу)",
-    rowFrozen: (a: string, d: string) => `${a} ${d} дейін қатырылған`,
+    rowFrozen: (a: string, d: string) => `${a} ${d} дейін алынбайды`,
     rowAvailable: (a: string) => `Қолжетімді ${a}`,
     unlockTitle: "Депозиттер ашылады",
     unlockEvent: (a: string) => `${a} қолжетімді болады`,

@@ -2,6 +2,7 @@ import { cameFrom } from "@/shared/lib/came-from";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loading } from "@/shared/ui/kit";
+import { ru } from "@/shared/i18n/ru";
 import { PublicFrame } from "@/widgets/shell";
 import { API_BASE } from "@/shared/lib/env";
 import { adoptSession } from "@/shared/lib/auth";
@@ -30,6 +31,7 @@ async function post<T>(
 
 /** The Mini App: the same site, opened from the bot. The sign-in is the data Telegram signs, checked by the server. */
 function TelegramStart() {
+  const t = ru.tg;
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("loading");
   const [name, setName] = useState("");
@@ -90,7 +92,7 @@ function TelegramStart() {
     setBusy(false);
     if (r?.ok) return enter(r.data);
     haptic("error");
-    setMessage(r?.data.detail ?? "Не получилось. Попробуйте ещё раз.");
+    setMessage(r?.data.detail ?? t.failed);
   }
 
   const card = (children: React.ReactNode) => (
@@ -103,36 +105,33 @@ function TelegramStart() {
   if (step === "closed")
     return card(
       <>
-        <h1>Скоро</h1>
-        <p>Вход через Telegram пока не включён. Откройте сайт.</p>
+        <h1>{t.soon}</h1>
+        <p>{t.closed}</p>
       </>,
     );
   if (step === "outside")
     return card(
       <>
-        <h1>Откройте из Telegram</h1>
-        <p>Эта страница работает внутри Telegram. Откройте Baiyz из меню бота.</p>
+        <h1>{t.outsideTitle}</h1>
+        <p>{t.outside}</p>
         <a className="nav-secondary" href="/login">
-          Войти на сайте
+          {t.onSite}
         </a>
       </>,
     );
   if (step === "error")
     return card(
       <>
-        <h1>Нет связи</h1>
-        <p>Проверьте интернет и откройте Baiyz ещё раз.</p>
+        <h1>{t.offlineTitle}</h1>
+        <p>{t.offline}</p>
       </>,
     );
 
   if (step === "existing" && mail && !byPassword)
     return card(
       <>
-        <h1>Войти по почте</h1>
-        <p>
-          Укажите почту. Мы пришлём код: если на ней есть аккаунт, Telegram подключится к нему, если
-          нет, создадим новый.
-        </p>
+        <h1>{t.byMailTitle}</h1>
+        <p>{t.byMail}</p>
         <form
           className="nav-form"
           onSubmit={async (e) => {
@@ -147,7 +146,7 @@ function TelegramStart() {
               setBusy(false);
               if (r?.ok) return setSent(true);
               haptic("error");
-              return setMessage(r?.data.detail ?? "Не получилось. Попробуйте ещё раз.");
+              return setMessage(r?.data.detail ?? t.failed);
             }
             void submit("/auth/telegram/email/verify", {
               email,
@@ -159,7 +158,7 @@ function TelegramStart() {
           }}
         >
           <label className="nav-field">
-            Почта
+            {t.mail}
             <input
               type="email"
               autoComplete="email"
@@ -172,7 +171,7 @@ function TelegramStart() {
           {sent && (
             <>
               <label className="nav-field">
-                Код из письма
+                {t.code}
                 <input
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -189,7 +188,7 @@ function TelegramStart() {
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
                 />
-                <span>Согласен на обработку персональных данных</span>
+                <span>{t.consent}</span>
               </label>
             </>
           )}
@@ -199,7 +198,7 @@ function TelegramStart() {
             </span>
           )}
           <button type="submit" className="nav-primary" disabled={busy || (sent && !consent)}>
-            {sent ? "Войти" : "Получить код"}
+            {sent ? t.enter : t.getCode}
           </button>
           <button
             type="button"
@@ -209,7 +208,7 @@ function TelegramStart() {
               setByPassword(true);
             }}
           >
-            Войти по паролю
+            {t.usePassword}
           </button>
           <button
             type="button"
@@ -221,7 +220,7 @@ function TelegramStart() {
               setStep("welcome");
             }}
           >
-            Назад
+            {t.back}
           </button>
         </form>
       </>,
@@ -230,8 +229,8 @@ function TelegramStart() {
   if (step === "existing")
     return card(
       <>
-        <h1>Войти в аккаунт</h1>
-        <p>Введите почту и пароль от сайта. Этот Telegram будет подключён к аккаунту.</p>
+        <h1>{t.accountTitle}</h1>
+        <p>{t.account}</p>
         <form
           className="nav-form"
           onSubmit={(e) => {
@@ -240,7 +239,7 @@ function TelegramStart() {
           }}
         >
           <label className="nav-field">
-            Почта
+            {t.mail}
             <input
               type="email"
               autoComplete="email"
@@ -250,7 +249,7 @@ function TelegramStart() {
             />
           </label>
           <label className="nav-field">
-            Пароль
+            {t.password}
             <input
               type="password"
               autoComplete="current-password"
@@ -265,7 +264,7 @@ function TelegramStart() {
             </span>
           )}
           <button type="submit" className="nav-primary" disabled={busy}>
-            Войти и подключить
+            {t.enterAndLink}
           </button>
           {mail && (
             <button
@@ -276,7 +275,7 @@ function TelegramStart() {
                 setByPassword(false);
               }}
             >
-              Нет пароля? Войти по коду из письма
+              {t.noPassword}
             </button>
           )}
           <button
@@ -287,7 +286,7 @@ function TelegramStart() {
               setStep("welcome");
             }}
           >
-            Назад
+            {t.back}
           </button>
         </form>
       </>,
@@ -295,12 +294,9 @@ function TelegramStart() {
 
   return card(
     <>
-      <h1>{name ? `Привет, ${name}` : "Привет"}</h1>
-      <p>Baiyz считает, сколько можно тратить в день, по вашим выпискам.</p>
-      <p className="nav-small">
-        Аккаунт создастся из вашего Telegram. Почта и пароль не нужны, их можно добавить позже в
-        профиле.
-      </p>
+      <h1>{t.hello(name)}</h1>
+      <p>{t.about}</p>
+      <p className="nav-small">{t.aboutAccount}</p>
       <form
         className="nav-form"
         onSubmit={(e) => {
@@ -310,7 +306,7 @@ function TelegramStart() {
       >
         <label className="nav-checkbox">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>Согласен на обработку персональных данных</span>
+          <span>{t.consent}</span>
         </label>
         <a
           className="nav-consent-more"
@@ -320,7 +316,7 @@ function TelegramStart() {
             webApp()?.openLink(location.origin + "/consent");
           }}
         >
-          Подробнее
+          {t.more}
         </a>
         {message && (
           <span className="nav-field-error" role="alert">
@@ -328,7 +324,7 @@ function TelegramStart() {
           </span>
         )}
         <button type="submit" className="nav-primary" disabled={!consent || busy}>
-          Начать
+          {t.start}
         </button>
         <button
           type="button"
@@ -338,7 +334,7 @@ function TelegramStart() {
             setStep("existing");
           }}
         >
-          У меня уже есть аккаунт
+          {t.haveAccount}
         </button>
       </form>
     </>,

@@ -2407,7 +2407,7 @@
     {
       "id": "K031",
       "version": "1.0.0",
-      "title": "Плана не выдержит скромный доход",
+      "title": "В слабый месяц дохода не хватит на план",
       "topic": "Доходы и их устойчивость",
       "module": "income",
       "entry_type": "financial_insight",
@@ -3181,7 +3181,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "За период вы потратили больше, чем заработали. Разницу покрывают накопления или придётся менять план.",
+        "base_text": "За период вы потратили больше, чем заработали. Разница идёт из накоплений. Если их мало, план придётся менять.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -4035,7 +4035,7 @@
     {
       "id": "K053",
       "version": "1.0.0",
-      "title": "Эта категория вырастила расходы",
+      "title": "Расходы выросли из-за этой категории",
       "topic": "Категории и структура расходов",
       "module": "categories",
       "entry_type": "financial_insight",
@@ -4069,7 +4069,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Расходы выросли в основном из-за неё.",
+        "base_text": "На неё пришлась большая часть роста.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -4217,7 +4217,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Одна покупка в среднем стала дороже. Это цены или в корзине стало другое.",
+        "base_text": "Одна покупка в среднем стала дороже. Либо выросли цены, либо вы покупаете другое.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -6363,7 +6363,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Для выбранных условий рассчитан аннуитетный платёж. Комиссии и особенности договора он не учитывает.",
+        "base_text": "Для выбранных условий рассчитан равный ежемесячный платёж. Комиссии и особенности договора он не учитывает.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -11361,7 +11361,7 @@
     {
       "id": "K152",
       "version": "1.0.0",
-      "title": "Капитализация добавит денег",
+      "title": "Проценты на проценты дадут больше",
       "topic": "Депозиты и доступность накоплений",
       "module": "deposits",
       "entry_type": "financial_insight",

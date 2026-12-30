@@ -272,7 +272,7 @@
 }
 },
 "K031": {
-"title": "A modest income won't carry the plan",
+"title": "In a weak month your income won't cover the plan",
 "action": {
 "label": "Open cautious plan"
 },
@@ -367,7 +367,7 @@
 "label": "See what covers the gap"
 },
 "message": {
-"base_text": "This period you spent more than you earned. Savings cover the gap, or the plan has to change."
+"base_text": "This period you spent more than you earned. The difference comes from savings. If they are low, the plan has to change."
 }
 },
 "K042": {
@@ -470,12 +470,12 @@
 }
 },
 "K053": {
-"title": "This category drove spending up",
+"title": "Spending grew because of this category",
 "action": {
 "label": "See transactions"
 },
 "message": {
-"base_text": "Spending grew mostly because of it."
+"base_text": "Most of the growth is here."
 }
 },
 "K054": {
@@ -493,7 +493,7 @@
 "label": "See purchases"
 },
 "message": {
-"base_text": "One purchase now costs more on average. It's either prices or what's in the basket."
+"base_text": "One purchase now costs more on average. Either prices went up or you are buying different things."
 }
 },
 "K056": {
@@ -754,7 +754,7 @@
 "label": "See calculation"
 },
 "message": {
-"base_text": "The annuity payment is calculated for the chosen terms. Fees and contract details aren't included."
+"base_text": "An equal monthly payment is calculated for the chosen terms. Fees and contract details aren't included."
 }
 },
 "K085": {
@@ -1361,7 +1361,7 @@
 }
 },
 "K152": {
-"title": "Compounding adds money",
+"title": "Interest on interest gives you more",
 "action": {
 "label": "See compounding"
 },

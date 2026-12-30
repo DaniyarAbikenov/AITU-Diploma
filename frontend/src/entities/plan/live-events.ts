@@ -37,7 +37,7 @@ function plannedEvent(
     date,
     title: p.name,
     note: [
-      "плановая статья",
+      "разовый платёж",
       done && "оплачена",
       overdue && "срок прошёл",
       part && `осталось из ${moneyIn(p.amount, p.currency)}`,

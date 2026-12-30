@@ -9,17 +9,17 @@ export const enF: PartialDict = {
     perDay: (day: string, amount: string) =>
       `Until ${day} you will have ${amount} a day to live on.`,
     heavyLine: (name: string, day: string, amount: string, left: string) =>
-      `«${name}», ${day}: ${amount} from this payout, ${left} is short in total.`,
+      `“${name}”, ${day}: ${amount} from this payout, ${left} is short in total.`,
     partial: (asked: string) => `By the schedule ${asked}.`,
-    chance: (pct: number, day: string) => `Risk of a gap until ${day}: about ${pct} %.`,
+    chance: (pct: number, day: string) => `Risk of running short until ${day}: about ${pct} %.`,
     openPlan: "Open the plan",
-    milestone: (name: string, days: string) => `${days} until the payment «${name}»`,
-    milestoneToday: (name: string) => `The payment «${name}» is today`,
+    milestone: (name: string, days: string) => `${days} until the payment “${name}”`,
+    milestoneToday: (name: string) => `The payment “${name}” is today`,
     milestoneText: (left: string, total: string) => `${left} of ${total} is short.`,
-    missed: (name: string) => `Payment «${name}»: not everything is saved`,
+    missed: (name: string) => `Payment “${name}”: not everything is saved`,
     missedText: (day: string, saved: string, total: string) =>
       `The date was ${day}, the pot has ${saved} of ${total}.`,
-    noIncome: (name: string) => `Large payment «${name}»`,
+    noIncome: (name: string) => `Large payment “${name}”`,
     noIncomeText: "Add income to calculate the contribution from a payout.",
     addIncome: "Add income",
     openPayment: "Open the payment",
@@ -42,7 +42,7 @@ export const enF: PartialDict = {
       free: "Free beyond this",
       heavy: "For large payments",
       heavyHint: (name: string, day: string, payouts: number) =>
-        `«${name}», ${day}, payouts before the date: ${payouts}`,
+        `“${name}”, ${day}, payouts before the date: ${payouts}`,
       goals: "For goals",
       variants: "How much to set aside",
       names: { careful: "Cautious", usual: "As usual", active: "More active" },

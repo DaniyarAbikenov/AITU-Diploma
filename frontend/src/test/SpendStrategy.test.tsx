@@ -63,7 +63,7 @@ describe("spending strategy switch (SoT-015)", () => {
     expect(
       screen.getByText("Цель «Ноутбук»: апрель 2027 — на 2 месяца раньше плана."),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Шиковать" }));
+    fireEvent.click(screen.getByRole("button", { name: "Свободно" }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("max"));
   });
   it("marks a short history and tells why the habit is cut", () => {

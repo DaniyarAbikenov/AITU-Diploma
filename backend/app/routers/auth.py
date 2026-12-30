@@ -241,7 +241,7 @@ def give_consent(u: User = Depends(current_user), db: Session = Depends(get_db))
 def export_my_data(u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Everything stored about the person, as JSON: the profile (without the password hash) and every table that has
     their user_id. Money is in minor units (tiyn), as stored."""
-    return JSONResponse(profile.export(db, u), headers={"Content-Disposition": 'attachment; filename="zapas-export.json"'})
+    return JSONResponse(profile.export(db, u), headers={"Content-Disposition": 'attachment; filename="baiyz-export.json"'})
 
 
 @router.post("/me/import/preview", response_model=DataFileOut)

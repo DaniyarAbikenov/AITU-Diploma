@@ -40,7 +40,7 @@ export const enO: PartialDict = {
     oauthConsentTitle: "Last step",
     oauthConsentText:
       "Google has confirmed your email. Give your consent and the account will be created.",
-    oauthConsentNo: "The link has no key. Sign in with Google again.",
+    oauthConsentNo: "The link is incomplete. Sign in with Google again.",
     oauthCreate: "Create account",
     forgotLink: "Forgot your password?",
     forgotTitle: "Reset password",
@@ -49,7 +49,7 @@ export const enO: PartialDict = {
     forgotSent: "If this account exists, the email is on its way. The link works for an hour.",
     resetTitle: "New password",
     resetSave: "Save password",
-    resetNoToken: "The link has no key. Request the email again.",
+    resetNoToken: "The link is incomplete. Request a new email.",
     resetDone:
       "Password changed and all sessions ended. Sign in with the new password. Connect Telegram, Face ID and Google with another email again in your profile.",
     confirmTitle: "Email confirmation",
@@ -126,13 +126,13 @@ export const enO: PartialDict = {
     groupName: { category: "by category", merchant: "by payee", account: "by account" },
     basis: (from: string, to: string, months: boolean) =>
       `From ${from} to ${to}, ${months ? "by month" : "by week"}. Transfers between your own accounts are not counted.`,
-    name: "Item",
+    name: "Category",
     total: "Total",
     all: "All",
     empty: "No such transactions in this period.",
     failed: "The report could not be built. Please try again.",
     csv: "Download CSV",
-    note: "The amounts are the same as on the Transactions screen for the same days. Small items are collected in the “Other” row.",
+    note: "The amounts are the same as on the Transactions screen for the same days. Small categories are collected in the “Other” row.",
   },
   opsTools: { views: { report: "Report" } },
 };

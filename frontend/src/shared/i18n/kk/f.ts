@@ -10,7 +10,7 @@ export const kkF: PartialDict = {
     heavyLine: (name: string, day: string, amount: string, left: string) =>
       `«${name}», ${day}: осы төлемнен ${amount}, барлығы ${left} жетпейді.`,
     partial: (asked: string) => `Кесте бойынша ${asked}.`,
-    chance: (pct: number, day: string) => `${day} дейінгі алшақтық қаупі: шамамен ${pct} %.`,
+    chance: (pct: number, day: string) => `${day} дейін ақша жетпеу қаупі: шамамен ${pct} %.`,
     openPlan: "Жоспарды ашу",
     milestone: (name: string, days: string) => `«${name}» төлеміне дейін ${days}`,
     milestoneToday: (name: string) => `«${name}» төлемі бүгін`,
@@ -37,7 +37,7 @@ export const kkF: PartialDict = {
       available: "Шоттардағы ақша",
       mandatory: (day: string) => `${day} дейінгі төлемдер`,
       needs: "Төлемге дейінгі күнделікті қажеттіліктер",
-      cushion: "Күтпеген жағдайға жастық",
+      cushion: "Күтпеген жағдайға қор",
       free: "Осыдан тыс бос",
       heavy: "Ірі төлемдерге",
       heavyHint: (name: string, day: string, payouts: number) =>
@@ -49,12 +49,12 @@ export const kkF: PartialDict = {
       reason: {
         history: (n: number) => `Сіз осылай ${n} тыныш кезеңде бөліп қойдыңыз.`,
         stretch: () => "Ақша жұмсалмай қалды, сондықтан әдеттегіден сәл көбірек.",
-        cut: () => "Өткен кезеңдерде жастыққа ақша жиі жетпеді, сондықтан азырақ.",
+        cut: () => "Өткен кезеңдерде қорға ақша жиі жетпеді, сондықтан азырақ.",
         default: () => "Тарих әзірге аз, сондықтан бұл бастапқы үлес.",
       },
       saved: "Барлығы бөліп қою",
       living: (day: string) => `${day} дейін өмір сүруге қалады`,
-      perDay: (amount: string) => `жастықсыз күніне ${amount}`,
+      perDay: (amount: string) => `қорсыз күніне ${amount}`,
       tooMuch: "Сомалар төлемдерден тыс бар ақшадан көп. Оларды азайтыңыз.",
       apply: "Жоспарды қолдану",
       applied: "Бұл төлемнің жоспары қолданылған.",

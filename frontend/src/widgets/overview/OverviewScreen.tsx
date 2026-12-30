@@ -119,8 +119,8 @@ export function OverviewScreen({
         {goals && (
           <Block
             anchor="home-goals"
-            title="Цели"
-            link={{ label: "Все цели", onClick: goals.onAll }}
+            title={ru.overviewCards.goals}
+            link={{ label: ru.overviewCards.allGoals, onClick: goals.onAll }}
           >
             {goals.rows.length ? (
               <ul className="nv-rows">
@@ -132,7 +132,7 @@ export function OverviewScreen({
                     </div>
                     <div className="nv-end">
                       <strong>{g.savedNode ?? money(g.saved)}</strong>
-                      <small>из {money(g.target)}</small>
+                      <small>{ru.overviewCards.of(money(g.target))}</small>
                     </div>
                   </li>
                 ))}
@@ -148,11 +148,11 @@ export function OverviewScreen({
         {recent && (
           <Block
             anchor="home-operations"
-            title="Последние операции"
-            link={{ label: "Все", onClick: recent.onAll }}
+            title={ru.overviewCards.recent}
+            link={{ label: ru.overviewCards.all, onClick: recent.onAll }}
           >
             {!recent.rows ? (
-              <p className="nav-small">Загружаем…</p>
+              <p className="nav-small">{ru.overviewCards.loading}</p>
             ) : recent.rows.length ? (
               <OpList rows={recent.rows} dated={false} dateInSub />
             ) : (
@@ -162,7 +162,7 @@ export function OverviewScreen({
         )}
         <section
           className="nv-block"
-          aria-label="Показатели"
+          aria-label={ru.designV2.indicators}
           data-tour="indicators"
           id={anchorId("home-indicators")}
         >

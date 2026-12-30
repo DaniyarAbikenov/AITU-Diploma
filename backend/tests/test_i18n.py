@@ -47,8 +47,8 @@ def test_pick_and_plural_fall_back_to_russian():
 
 
 def test_error_catalogue_translates_and_never_empties():
-    assert messages.tr("Внутренняя ошибка", "en") == "Internal error"
-    assert messages.tr("Внутренняя ошибка", "ru") == "Внутренняя ошибка"
+    assert messages.tr("Что-то сломалось у нас", "en") == "Something broke on our side"
+    assert messages.tr("Что-то сломалось у нас", "ru") == "Что-то сломалось у нас"
     assert messages.tr("Текста нет в каталоге", "kk") == "Текста нет в каталоге"
     for ru_text, (kk, en) in ERRORS.items():
         assert kk.strip() and en.strip(), ru_text

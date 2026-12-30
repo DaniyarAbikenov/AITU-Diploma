@@ -86,8 +86,7 @@ def digest(db, u: User, items: list[centre.Item]) -> tuple[str, list[str]] | Non
         keys.append(weekly[0].id)
     n = telegram_bot.first_name(u.name)
     head = f"Привет, {n}! ☀️ Вот сводка на сегодня." if n else "Привет! ☀️ Вот сводка на сегодня."  # translated when sent (core/messages_bot.py)
-    tail = ["", "Откроем Baiyz и посмотрим подробнее?"] if telegram_bot.open_button() else []
-    return ("\n".join([head, "", *lines, *tail]), keys) if lines else None
+    return ("\n".join([head, "", *lines]), keys) if lines else None
 
 
 def on_request(db, u: User) -> str:

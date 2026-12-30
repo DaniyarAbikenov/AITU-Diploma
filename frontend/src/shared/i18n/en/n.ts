@@ -18,7 +18,7 @@ export const enN: PartialDict = {
     registerText: "Create an account and upload your first bank statement.",
     onboarding: "Setup — Baiyz",
     onboardingText:
-      "Accounts, income, payments, property and goals in five minutes, without statements. The first «can spend per day» number comes at the end.",
+      "Accounts, income, payments, property and goals in five minutes, without statements. The first “can spend per day” number comes at the end.",
     observer: "Shared accounts — Baiyz",
   },
 };

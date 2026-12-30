@@ -9,7 +9,6 @@ import { ru } from "@/shared/i18n/ru";
 import { previewMeta } from "@/shared/lib/link-preview";
 import { track } from "@/shared/lib/analytics";
 import { register as registerUser } from "@/shared/lib/auth";
-import { rolesRu } from "@/shared/i18n/ru-admin";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
@@ -22,27 +21,30 @@ export const Route = createFileRoute("/register")({
   component: Register,
 });
 
-const t = ru.pub;
-const schema = z.object({
-  name: z.string().min(2, t.nameShort),
-  email: z.string().email(t.emailInvalid),
-  password: z.string().min(10, t.passwordShort(10)).max(128),
-  consent: z.boolean().refine((v) => v, rolesRu.consentRequired),
-});
-const FIELDS = [
-  ["name", t.name, "text", "name"],
-  ["email", t.email, "email", "email"],
-  ["password", t.password, "password", "new-password"],
-] as const;
+// read on render: the server renders for people with different languages
+const schema = () =>
+  z.object({
+    name: z.string().min(2, ru.pub.nameShort),
+    email: z.string().email(ru.pub.emailInvalid),
+    password: z.string().min(10, ru.pub.passwordShort(10)).max(128),
+    consent: z.boolean().refine((v) => v, ru.pub.consentRequired),
+  });
+const fields = () =>
+  [
+    ["name", ru.pub.name, "text", "name"],
+    ["email", ru.pub.email, "email", "email"],
+    ["password", ru.pub.passwordNew(10), "password", "new-password"],
+  ] as const;
 
 function Register() {
+  const t = ru.pub;
   const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(schema) });
+  } = useForm({ resolver: zodResolver(schema()) });
   const closed = useQuery(q.siteState).data?.registration;
   if (closed)
     return (
@@ -72,7 +74,7 @@ function Register() {
             }
           })}
         >
-          {FIELDS.map(([f, label, type, auto]) => (
+          {fields().map(([f, label, type, auto]) => (
             <label key={f} className="nav-field">
               {label}
               <input type={type} autoComplete={auto} aria-invalid={!!errors[f]} {...register(f)} />
@@ -85,16 +87,16 @@ function Register() {
           ))}
           <label className="nav-checkbox">
             <input type="checkbox" aria-invalid={!!errors.consent} {...register("consent")} />{" "}
-            {rolesRu.consent}
+            {t.consent}
           </label>
           <p className="nav-small">
             {/* a new tab, so the filled form is not lost */}
             <a href="/consent" target="_blank" rel="noopener">
-              {rolesRu.consentText}
+              {t.consentText}
             </a>
             {" · "}
             <a href="/privacy" target="_blank" rel="noopener">
-              {rolesRu.privacyLink}
+              {t.privacyLink}
             </a>
           </p>
           {errors.consent && (
@@ -103,7 +105,7 @@ function Register() {
             </span>
           )}
           <button type="submit" className="nav-primary" disabled={isSubmitting}>
-            {t.continue}
+            {t.register}
           </button>
           <p className="nav-small">
             {t.haveAccount} <Link to="/login">{t.login}</Link>
