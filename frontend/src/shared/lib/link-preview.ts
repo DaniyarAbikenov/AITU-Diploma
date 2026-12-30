@@ -14,7 +14,7 @@ export const ogImagePath = (lang: Lang) => `/og/baiyz-${lang}.png`;
 const OG_LOCALES: Record<Lang, string> = { ru: "ru_RU", kk: "kk_KZ", en: "en_US" };
 
 /** Where the page lives, as the person who asked sees it: a preview needs absolute addresses. */
-const requestOrigin = createIsomorphicFn()
+export const requestOrigin = createIsomorphicFn()
   .server(() => {
     const host = getRequestHeader("x-forwarded-host") ?? getRequestHeader("host");
     if (!host) return "";

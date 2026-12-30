@@ -12,14 +12,18 @@ import { q } from "@/shared/api/client";
 import { getRole, signIn, signInWithPasskey } from "@/shared/lib/auth";
 import { cancelled, passkeysSupported } from "@/shared/lib/passkeys";
 import { API_BASE } from "@/shared/lib/env";
+import { NOINDEX } from "@/shared/lib/seo";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: previewMeta({
-      title: ru.titles.login,
-      description: ru.titles.loginText,
-      path: "/login",
-    }),
+    meta: [
+      ...previewMeta({
+        title: ru.titles.login,
+        description: ru.titles.loginText,
+        path: "/login",
+      }),
+      NOINDEX,
+    ],
   }),
   component: Login,
 });

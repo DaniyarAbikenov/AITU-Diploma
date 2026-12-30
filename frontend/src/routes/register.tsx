@@ -9,14 +9,18 @@ import { ru } from "@/shared/i18n/ru";
 import { previewMeta } from "@/shared/lib/link-preview";
 import { track } from "@/shared/lib/analytics";
 import { register as registerUser } from "@/shared/lib/auth";
+import { NOINDEX } from "@/shared/lib/seo";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
-    meta: previewMeta({
-      title: ru.titles.register,
-      description: ru.titles.registerText,
-      path: "/register",
-    }),
+    meta: [
+      ...previewMeta({
+        title: ru.titles.register,
+        description: ru.titles.registerText,
+        path: "/register",
+      }),
+      NOINDEX,
+    ],
   }),
   component: Register,
 });

@@ -11,5 +11,11 @@ export async function switchLang(lang: Lang) {
   if (lang === getLang()) return;
   rememberLang(lang);
   if (getSession()) await api.updateMe({ language: lang }).catch(() => undefined);
+  // an address with ?lang= (search results, the bot) would win over the choice just made
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("lang")) {
+    url.searchParams.delete("lang");
+    window.history.replaceState(window.history.state, "", url);
+  }
   window.location.reload();
 }

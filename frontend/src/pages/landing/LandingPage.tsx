@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { DailyCalculator } from "@/features/daily-calculator";
 import { LanguageSwitch } from "@/features/language";
+import { LANGS, LANG_NAMES } from "@/shared/i18n/lang";
 import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
 import { AccountMenu } from "@/widgets/shell";
@@ -104,6 +105,14 @@ export function LandingPage() {
       <footer className="lp-foot">
         <Link to="/privacy">{t.privacy}</Link>
         <Link to="/consent">{t.consent}</Link>
+        {/* plain links, not only the list in the header: a search robot finds the other languages by them */}
+        <nav className="lp-langs" aria-label="Язык · Тіл · Language">
+          {LANGS.map((l) => (
+            <a key={l} href={`/?lang=${l}`} hrefLang={l} lang={l}>
+              {LANG_NAMES[l]}
+            </a>
+          ))}
+        </nav>
       </footer>
     </div>
   );

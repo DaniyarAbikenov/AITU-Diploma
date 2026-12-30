@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- pages open to search, in three languages: INDEXED_PATHS of src/shared/lib/seo.ts (seo.test.ts compares them) -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://baiyz.kz/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/?lang=kk</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/privacy" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/privacy?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/privacy" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/privacy?lang=kk</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/privacy" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/privacy?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/privacy" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/privacy?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/privacy" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/privacy?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/privacy" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/consent</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/consent" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/consent?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/consent?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/consent" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/consent?lang=kk</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/consent" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/consent?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/consent?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/consent" />
+  </url>
+  <url>
+    <loc>https://baiyz.kz/consent?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://baiyz.kz/consent" />
+    <xhtml:link rel="alternate" hreflang="kk" href="https://baiyz.kz/consent?lang=kk" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://baiyz.kz/consent?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://baiyz.kz/consent" />
+  </url>
+</urlset>

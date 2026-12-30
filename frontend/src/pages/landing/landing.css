@@ -191,10 +191,15 @@
 }
 .lp-foot {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 0 20px;
   padding-block: 0 40px;
   color: var(--nv-muted);
   font-size: 0.875rem;
+}
+.lp-langs {
+  display: flex;
+  gap: 20px;
 }
 .lp-foot a {
   display: inline-flex;

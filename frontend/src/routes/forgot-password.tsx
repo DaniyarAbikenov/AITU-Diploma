@@ -4,9 +4,10 @@ import { PublicFrame } from "@/widgets/shell";
 import { api } from "@/shared/api/client";
 import { ru } from "@/shared/i18n/ru";
 import { FormError } from "@/features/forms";
+import { NOINDEX } from "@/shared/lib/seo";
 
 export const Route = createFileRoute("/forgot-password")({
-  head: () => ({ meta: [{ title: "Сброс пароля — Baiyz" }] }),
+  head: () => ({ meta: [{ title: "Сброс пароля — Baiyz" }, NOINDEX] }),
   component: Forgot,
 });
 
