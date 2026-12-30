@@ -5,7 +5,10 @@ export const enN: PartialDict = {
     root: "Baiyz — financial resilience forecast",
     rootText:
       "Upload a bank statement and learn what financial problems may arise and how your decisions affect resilience.",
-    home: "Baiyz — how much you can spend today",
+    home: "Baiyz — how much you can spend a day until payday",
+    homeText:
+      "Upload a bank statement and Baiyz shows how much you can spend a day, whether the money lasts until payday and what happens when an unexpected expense comes.",
+    ogAlt: "Baiyz: how much you can spend a day and whether the money lasts until payday",
     navigator: "Baiyz — your financial future",
     navigatorText:
       "How much you can spend today, whether the money lasts until payday and how to reach your goals sooner. A forecast from your own accounts and payments.",
