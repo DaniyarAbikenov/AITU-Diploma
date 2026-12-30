@@ -5807,6 +5807,8 @@ export interface components {
             components: components["schemas"]["BankReportResilienceComponentOut"][];
             /** Pshortfall */
             pShortfall?: number | null;
+            /** Pshortfallplan */
+            pShortfallPlan?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */
@@ -10466,6 +10468,10 @@ export interface components {
             as_of: string;
             /** Components */
             components: components["schemas"]["ResilienceComponentOut"][];
+            /** Dailyplan */
+            dailyPlan?: number | null;
+            /** Dailyspend */
+            dailySpend?: number | null;
             /**
              * Historydays
              * @default 0
@@ -10485,6 +10491,8 @@ export interface components {
             probabilistic?: boolean;
             /** Pshortfall */
             pShortfall?: number | null;
+            /** Pshortfallplan */
+            pShortfallPlan?: number | null;
             /** Runwaymonths */
             runwayMonths: number;
             /** Score */

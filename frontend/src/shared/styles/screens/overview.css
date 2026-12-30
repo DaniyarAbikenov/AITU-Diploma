@@ -509,6 +509,39 @@ body > .nv-xp-spark {
 .navigator .nv-outlook-row.is-deep strong {
   color: var(--nv-risk, var(--nv-amber, inherit));
 }
+.navigator .nv-outlook-odds {
+  display: grid;
+  gap: 8px;
+  padding-block: 10px;
+}
+.navigator .nv-outlook-odds .nv-nowrap {
+  white-space: nowrap;
+}
+.navigator .nv-outlook-odds p {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+.navigator .nv-outlook-odds strong {
+  font-size: 28px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.navigator .nv-outlook-odds .is-risk strong {
+  color: var(--nv-risk, var(--nv-amber, inherit));
+}
+.navigator .nv-outlook-odds .is-warn strong {
+  color: var(--nv-amber, inherit);
+}
+.navigator .nv-outlook-odds .is-plan {
+  color: var(--nv-muted);
+}
+.navigator .nv-outlook-odds .is-plan strong {
+  font-size: 20px;
+  color: inherit;
+}
 .navigator .nv-outlook > .nav-secondary {
   width: 100%;
 }

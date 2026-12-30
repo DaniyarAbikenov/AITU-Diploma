@@ -6,7 +6,10 @@ const liveA = {
       gap: (day: string, sum: string) => `The money runs out on ${day}, about ${sum} short`,
       gapOpen: "What can be done",
       noGap: "The money lasts until the next paydays",
-      chance: (p: string) => `Chance of going negative within 90 days: ${p}`,
+      chance: "Chance of going negative within 90 days",
+      chanceNow: "at your current spending,",
+      chancePlan: "if you keep to the plan,",
+      chanceDaily: (sum: string) => `${sum} a day`,
       debt: (p: string) => `Debt payments: ${p} of income`,
       whatIf: "What if…",
     },
@@ -98,7 +101,8 @@ const liveA = {
     scoreTitle: "Financial resilience",
     scoreEmpty:
       "Not enough data: confirmed accounts and operations are needed. We do not show the index so as not to mislead.",
-    scoreShortfall: (p: string) => `Chance that the money is not enough in 90 days: ${p}`,
+    scoreShortfall: (p: string, plan: string | null) =>
+      `Chance of going negative within 90 days: ${p}${plan === null ? "" : `, by the plan ${plan}`}`,
     scoreNoChance: (have: number, need: number) =>
       `The chance of a shortfall appears after ${need} days of history, now ${have}. Upload statements for a longer period.`,
     capitalTitle: "Money on accounts",
@@ -418,7 +422,8 @@ const liveB = {
       `Spending is known for only ${days} ${days === 1 ? "day" : "days"}. The forecast is rough: in a month, with more operations, it will be more accurate.`,
     resilienceTitle: "Financial resilience",
     score: "Index",
-    pShortfall: "Chance that the money is not enough",
+    pShortfall: "Chance of going negative",
+    pShortfallPlan: "By the plan",
     historyTitle: "Index history",
     shocks: {
       fx: "Weaker tenge",

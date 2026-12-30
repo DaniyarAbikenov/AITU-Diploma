@@ -560,6 +560,7 @@
   "BankReportResilienceOut": {
    "components": "[BankReportResilienceComponentOut]",
    "pShortfall": "null | number?",
+   "pShortfallPlan": "null | number?",
    "runwayMonths": "number",
    "score": "number"
   },
@@ -2094,10 +2095,13 @@
   "ResilienceOut": {
    "as_of": "string",
    "components": "[ResilienceComponentOut]",
+   "dailyPlan": "integer | null?",
+   "dailySpend": "integer | null?",
    "historyDays": "integer?",
    "model_version": "string",
    "needDays": "integer?",
    "pShortfall": "null | number?",
+   "pShortfallPlan": "null | number?",
    "probabilistic": "boolean?",
    "runwayMonths": "number",
    "score": "integer"

@@ -21,7 +21,11 @@ class ResilienceOut(BaseModel):
     as_of: str
     model_version: str
     score: int
-    pShortfall: float | None = None  # None under 90 days of history (ADR-0003): the score is then built without it
+    # by real spending; None under 90 days of history (ADR-0003): the score is then built without it
+    pShortfall: float | None = None
+    pShortfallPlan: float | None = None  # the same by the stated daily needs; None when none are stated
+    dailySpend: int | None = None  # everyday spending a day behind pShortfall
+    dailyPlan: int | None = None  # the stated needs a day behind pShortfallPlan
     probabilistic: bool = True
     historyDays: int = 0
     needDays: int = 90

@@ -125,7 +125,12 @@ export function LiveHome(props: LiveProps) {
       hint: resilience.data
         ? resilience.data.pShortfall == null
           ? t.scoreNoChance(resilience.data.historyDays ?? 0, resilience.data.needDays ?? 90)
-          : t.scoreShortfall(formatPercent(resilience.data.pShortfall))
+          : t.scoreShortfall(
+              formatPercent(resilience.data.pShortfall),
+              resilience.data.pShortfallPlan == null
+                ? null
+                : formatPercent(resilience.data.pShortfallPlan),
+            )
         : resilience.isFetching
           ? ru.common.loading
           : t.scoreEmpty,
@@ -218,11 +223,7 @@ export function LiveHome(props: LiveProps) {
           <HomeOutlook
             go={go}
             chanceWaiting={recent.isPending || (hasOps && resilience.isPending)}
-            chance={
-              resilience.data?.pShortfall == null
-                ? null
-                : Math.round(resilience.data.pShortfall * 100)
-            }
+            odds={resilience.data}
           />
         ) : undefined
       }

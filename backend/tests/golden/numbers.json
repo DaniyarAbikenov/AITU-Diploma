@@ -3666,6 +3666,7 @@
 }
 ],
 "pShortfall": null,
+"pShortfallPlan": null,
 "runwayMonths": 12.0,
 "score": 80
 },
@@ -3783,10 +3784,13 @@
 "value": "0% расходов"
 }
 ],
+"dailyPlan": null,
+"dailySpend": null,
 "historyDays": 4,
 "model_version": "fc-2.0-oneoff-cal-1",
 "needDays": 90,
 "pShortfall": null,
+"pShortfallPlan": null,
 "probabilistic": false,
 "runwayMonths": 12.0,
 "score": 80
@@ -16631,6 +16635,7 @@
 }
 ],
 "pShortfall": null,
+"pShortfallPlan": null,
 "runwayMonths": 0.2,
 "score": 40
 },
@@ -16736,10 +16741,13 @@
 "value": "0% расходов"
 }
 ],
+"dailyPlan": null,
+"dailySpend": null,
 "historyDays": 0,
 "model_version": "fc-2.0-oneoff-cal-1",
 "needDays": 90,
 "pShortfall": null,
+"pShortfallPlan": null,
 "probabilistic": false,
 "runwayMonths": 0.2,
 "score": 40
@@ -31819,6 +31827,7 @@
 }
 ],
 "pShortfall": 0.0,
+"pShortfallPlan": null,
 "runwayMonths": 2.2,
 "score": 65
 },
@@ -32052,10 +32061,13 @@
 "value": "31% расходов"
 }
 ],
+"dailyPlan": null,
+"dailySpend": 13675,
 "historyDays": 299,
 "model_version": "fc-2.0-oneoff-cal-1",
 "needDays": 90,
 "pShortfall": 0.0,
+"pShortfallPlan": null,
 "probabilistic": true,
 "runwayMonths": 2.2,
 "score": 65

@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { q } from "@/shared/api/client";
+import type { Resilience } from "@/shared/api/types";
 import { ru } from "@/shared/i18n/ru";
 import { formatDayShort, formatPercent } from "@/shared/lib/format";
 import { Skel } from "@/shared/ui/Skel";
@@ -12,14 +13,17 @@ import type { LiveProps } from "@/shared/model/types";
 const t = ru.live.home.outlook;
 const tone = (level?: string | null) =>
   level === "risk" ? "off" : level === "warn" ? "warn" : "ok";
+/** The same steps as the server's status of this chance (domain/scenarios._prob_status). */
+const chanceTone = (p: number) => (p >= 0.3 ? "is-risk" : p >= 0.1 ? "is-warn" : "");
 
 export function HomeOutlook({
   go,
-  chance,
+  odds,
   chanceWaiting = false,
 }: {
   go: LiveProps["go"];
-  chance: number | null;
+  /** The chance by real spending and, when daily needs are stated, by the plan. */
+  odds?: Pick<Resilience, "pShortfall" | "pShortfallPlan" | "dailySpend" | "dailyPlan">;
   /** The chance is still being counted: its place is held with the other rows. */
   chanceWaiting?: boolean;
 }) {
@@ -61,8 +65,28 @@ export function HomeOutlook({
         ) : (
           radar?.ready && <li className="nv-outlook-row">{t.noGap}</li>
         )}
-        {!waiting && chance !== null && (
-          <li className="nv-outlook-row">{t.chance(`${chance}%`)}</li>
+        {!waiting && odds?.pShortfall != null && (
+          <li className="nv-outlook-odds">
+            <span>{t.chance}</span>
+            <p className={chanceTone(odds.pShortfall)}>
+              <strong>{formatPercent(odds.pShortfall)}</strong>
+              {odds.dailySpend != null && (
+                <span>
+                  {t.chanceNow}{" "}
+                  <span className="nv-nowrap">{t.chanceDaily(money(odds.dailySpend))}</span>
+                </span>
+              )}
+            </p>
+            {odds.pShortfallPlan != null && odds.dailyPlan != null && (
+              <p className="is-plan">
+                <strong>{formatPercent(odds.pShortfallPlan)}</strong>
+                <span>
+                  {t.chancePlan}{" "}
+                  <span className="nv-nowrap">{t.chanceDaily(money(odds.dailyPlan))}</span>
+                </span>
+              </p>
+            )}
+          </li>
         )}
         {!waiting && debt !== null && (
           <li className="nv-outlook-row">
