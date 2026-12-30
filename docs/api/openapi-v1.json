@@ -2422,6 +2422,17 @@
       ],
       "title": "Pshortfall"
      },
+     "pShortfallPlan": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfallplan"
+     },
      "runwayMonths": {
       "title": "Runwaymonths",
       "type": "number"
@@ -16661,6 +16672,28 @@
       "title": "Components",
       "type": "array"
      },
+     "dailyPlan": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dailyplan"
+     },
+     "dailySpend": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dailyspend"
+     },
      "historyDays": {
       "default": 0,
       "title": "Historydays",
@@ -16685,6 +16718,17 @@
        }
       ],
       "title": "Pshortfall"
+     },
+     "pShortfallPlan": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pshortfallplan"
      },
      "probabilistic": {
       "default": true,

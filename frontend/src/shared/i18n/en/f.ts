@@ -13,7 +13,8 @@ export const enF: PartialDict = {
     heavyLine: (name: string, day: string, amount: string, left: string) =>
       `“${name}”, ${day}: ${amount} from this income, ${left} is short in total.`,
     partial: (asked: string) => `By the schedule ${asked}.`,
-    chance: (pct: number, day: string) => `Risk of running short until ${day}: about ${pct} %.`,
+    chance: (pct: number, day: string, plan: number | null) =>
+      `The money may run out before ${day}. The risk is ${pct} % at the spending of the last 3 months.${plan === null ? "" : ` By the plan it is ${plan} %.`}`,
     openPlan: "Open the plan",
     milestone: (name: string, days: string) => `${days} until the payment “${name}”`,
     milestoneToday: (name: string) => `The payment “${name}” is today`,

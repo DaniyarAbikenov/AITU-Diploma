@@ -13,7 +13,8 @@ export const kkF: PartialDict = {
     heavyLine: (name: string, day: string, amount: string, left: string) =>
       `«${name}», ${day}: осы табыстан ${amount}, барлығы ${left} жетпейді.`,
     partial: (asked: string) => `Кесте бойынша ${asked}.`,
-    chance: (pct: number, day: string) => `${day} дейін ақша жетпеу қаупі: шамамен ${pct} %.`,
+    chance: (pct: number, day: string, plan: number | null) =>
+      `${day} дейін ақша жетпеуі мүмкін. Соңғы 3 айдағы шығындармен қаупі ${pct} %.${plan === null ? "" : ` Жоспар бойынша ${plan} %.`}`,
     openPlan: "Жоспарды ашу",
     milestone: (name: string, days: string) => `«${name}» төлеміне дейін ${days}`,
     milestoneToday: (name: string) => `«${name}» төлемі бүгін`,

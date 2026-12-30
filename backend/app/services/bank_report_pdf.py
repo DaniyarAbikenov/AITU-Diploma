@@ -84,8 +84,10 @@ def render(r: dict) -> bytes:
             out.append(p("Для оценки устойчивости пока мало данных.", note))
         else:
             out += [total("Индекс устойчивости", f"{round(x['score'])} / 100"),
-                    *([total("Вероятность нехватки денег за 90 дней", f"{round(x['pShortfall'] * 100)} %")]
-                      if x.get("pShortfall") is not None else []),
+                    *([total("Шанс минуса за 90 дней" + (", по тратам" if x.get("pShortfallPlan") is not None else ""),
+                             f"{round(x['pShortfall'] * 100)} %")] if x.get("pShortfall") is not None else []),
+                    *([total("Шанс минуса за 90 дней, по плану", f"{round(x['pShortfallPlan'] * 100)} %")]
+                      if x.get("pShortfallPlan") is not None else []),
                     total("Запас в месяцах", f"{x['runwayMonths']:g}"),
                     table(["", ""], [[c["name"], c["value"]] for c in x["components"]]), p(DISCLAIMER, note)]
     if r.get("income") is not None:

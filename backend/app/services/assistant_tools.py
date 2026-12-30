@@ -16,7 +16,6 @@ from sqlalchemy.orm import Session
 from app.core.config import as_of, settings
 from app.core.money import to_major
 from app.domain import forecast as fc
-from app.domain import montecarlo as mc
 from app.models import Transaction, User
 from app.services import categories, challenge, decisions, subcategories
 from app.services.accounts import eff_amount, eff_date, effective_kind
@@ -60,8 +59,10 @@ def shortfall_risk(db: Session, u: User) -> dict:
     if not fc.enough_history(ctx):  # ADR-0003: no chance on a short history
         return {"horizonDays": 90, "known": False, "historyDays": fc.history_days(ctx),
                 "needDays": fc.PROBABILITY_MIN_DAYS}
-    m = decisions.metrics(ctx, mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx)))
-    return {"horizonDays": 90, "chancePercent": round(m["pShortfall"] * 100), "minBalance": _round(m["minBalance"]),
+    odds = fc.chances(ctx, u.id, 90, settings.mc_paths)
+    m = decisions.metrics(odds.ctx, odds.paths)
+    plan = {} if odds.p_plan is None else {"chanceByPlanPercent": round(odds.p_plan * 100), "plannedPerDay": odds.daily_plan}
+    return {"horizonDays": 90, "chancePercent": round(odds.p * 100), "spendingPerDay": odds.daily, **plan, "minBalance": _round(m["minBalance"]),
             "minDate": m["minDate"], "firstNegative": m["firstNegative"]}
 
 
@@ -99,7 +100,7 @@ def saving_suggestion(db: Session, u: User) -> dict:
 TOOLS: dict[str, Tool] = {t.name: t for t in (
     Tool("get_spending_limit", "Сколько можно тратить в день и до какой даты, остаток на счетах и платежи до этой даты.",
          spending_limit),
-    Tool("get_shortfall_risk", "Шанс уйти в минус за 90 дней, самый низкий остаток и дата, когда деньги могут закончиться.",
+    Tool("get_shortfall_risk", "Шанс уйти в минус за 90 дней по реальным тратам и по плану, самый низкий остаток и дата, когда деньги могут закончиться.",
          shortfall_risk),
     Tool("get_month_spending", "Траты с начала месяца: всего и три самые большие категории.", month_spending),
     Tool("get_reserve", "На сколько дней хватит накоплений и сколько не хватает до цели.", reserve),

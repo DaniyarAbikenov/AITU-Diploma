@@ -1140,7 +1140,8 @@ export const ruDict = {
     heavyLine: (name: string, day: string, amount: string, left: string) =>
       `«${name}», ${day}: ${amount} из этого дохода, всего не хватает ${left}.`,
     partial: (asked: string) => `По графику ${asked}.`,
-    chance: (pct: number, day: string) => `Риск, что не хватит денег до ${day}: около ${pct} %.`,
+    chance: (pct: number, day: string, plan: number | null) =>
+      `До ${day} денег может не хватить. Риск ${pct} % при тратах последних 3 месяцев.${plan === null ? "" : ` По плану ${plan} %.`}`,
     openPlan: "Открыть план",
     milestone: (name: string, days: string) => `До платежа «${name}» ${days}`,
     milestoneToday: (name: string) => `Платёж «${name}» сегодня`,
@@ -2785,7 +2786,10 @@ export const ruDict = {
         gap: (day: string, sum: string) => `Деньги закончатся ${day}, не хватит около ${sum}`,
         gapOpen: "Что можно сделать",
         noGap: "До ближайших зарплат денег хватает",
-        chance: (p: string) => `Риск уйти в минус за 90 дней: ${p}`,
+        chance: "Риск уйти в минус за 90 дней",
+        chanceNow: "если тратить как сейчас,",
+        chancePlan: "если держаться плана,",
+        chanceDaily: (sum: string) => `${sum} в день`,
         debt: (p: string) => `Платежи по долгам: ${p} дохода`,
         whatIf: "Что если…",
       },
@@ -2874,7 +2878,8 @@ export const ruDict = {
       reserveNoSavings: "Накопительных счетов нет или их остаток не подтверждён.",
       scoreTitle: "Финансовая устойчивость",
       scoreEmpty: "Нужны счета с остатком и операции.",
-      scoreShortfall: (p: string) => `Риск уйти в минус за 90 дней: ${p}`,
+      scoreShortfall: (p: string, plan: string | null) =>
+        `Риск уйти в минус за 90 дней: ${p}${plan === null ? "" : `, по плану ${plan}`}`,
       scoreNoChance: (have: number, need: number) =>
         `Шанс нехватки денег появится после ${need} дней истории, сейчас ${have}. Загрузите выписки за больший период.`,
       capitalTitle: "Деньги на счетах",
@@ -3188,7 +3193,8 @@ export const ruDict = {
         `Траты известны только за ${days} ${plural(days, "день", "дня", "дней")}. Прогноз грубый: через месяц операций он станет точнее.`,
       resilienceTitle: "Финансовая устойчивость",
       score: "Индекс",
-      pShortfall: "Риск, что не хватит денег",
+      pShortfall: "Риск минуса",
+      pShortfallPlan: "По плану",
       historyTitle: "История индекса",
       shocks: {
         fx: "Ослабление тенге",
@@ -3301,7 +3307,9 @@ export const ruDict = {
     dataThrough: (d: string | null) =>
       d ? `Остатки по счетам известны на ${d}.` : "Дата остатков по счетам неизвестна.",
     score: "Индекс устойчивости",
-    pShortfall: "Вероятность нехватки денег за 90 дней",
+    pShortfall: "Шанс минуса за 90 дней",
+    pShortfallSpend: "Шанс минуса за 90 дней, по тратам",
+    pShortfallPlan: "Шанс минуса за 90 дней, по плану",
     runway: "Запас в месяцах",
     noResilience: "Для оценки устойчивости пока мало данных.",
     monthlyIncome: "Доход в месяц",

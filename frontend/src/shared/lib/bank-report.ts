@@ -27,7 +27,14 @@ export function reportHtml(r: BankReport): string {
       const x = r.resilience;
       parts.push(
         total(t.score, `${x.score} / 100`),
-        ...(x.pShortfall == null ? [] : [total(t.pShortfall, formatPercent(x.pShortfall))]),
+        ...(x.pShortfall == null
+          ? []
+          : x.pShortfallPlan == null
+            ? [total(t.pShortfall, formatPercent(x.pShortfall))]
+            : [
+                total(t.pShortfallSpend, formatPercent(x.pShortfall)),
+                total(t.pShortfallPlan, formatPercent(x.pShortfallPlan)),
+              ]),
         total(t.runway, String(x.runwayMonths)),
         table(
           ["", ""],

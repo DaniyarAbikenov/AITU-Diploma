@@ -21,19 +21,39 @@ describe("the outlook next to the limit", () => {
     state.radar = { ready: true, gap: { date: "2026-01-12", about: 15_000, level: "small" } };
     state.dti = [{ month: "2026-12", dti: 0.38, level: "warn" }];
     const go = vi.fn();
-    render(<HomeOutlook go={go} chance={23} />);
+    render(
+      <HomeOutlook
+        go={go}
+        odds={{ pShortfall: 0.81, pShortfallPlan: 0, dailySpend: 11_400, dailyPlan: 4_000 }}
+      />,
+    );
     expect(
       screen.getByText(/Деньги закончатся 12 янв, не хватит около 15\s000\s₸/),
     ).toBeInTheDocument();
-    expect(screen.getByText("Риск уйти в минус за 90 дней: 23%")).toBeInTheDocument();
+    expect(screen.getByText("Риск уйти в минус за 90 дней")).toBeInTheDocument();
+    expect(screen.getByText("81%")).toBeInTheDocument();
+    expect(screen.getByText(/11\s400\s₸ в день/)).toBeInTheDocument();
+    expect(screen.getByText(/если тратить как сейчас,/)).toBeInTheDocument();
+    expect(screen.getByText("0%")).toBeInTheDocument();
+    expect(screen.getByText(/4\s000\s₸ в день/)).toBeInTheDocument();
     expect(screen.getByText("Платежи по долгам: 38% дохода")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Что если…" }));
     expect(go).toHaveBeenCalledWith("forecast", { focus: "ideas" });
   });
+  it("shows no plan next to the chance while no daily needs are stated", () => {
+    render(
+      <HomeOutlook
+        go={vi.fn()}
+        odds={{ pShortfall: 0.81, pShortfallPlan: null, dailySpend: 11_400, dailyPlan: null }}
+      />,
+    );
+    expect(screen.getByText("81%")).toBeInTheDocument();
+    expect(screen.queryByText(/если держаться плана/)).toBeNull();
+  });
   it("draws no line without its figure", () => {
     state.radar = undefined;
     state.dti = [];
-    render(<HomeOutlook go={vi.fn()} chance={null} />);
+    render(<HomeOutlook go={vi.fn()} />);
     expect(screen.queryByText(/Деньги закончатся/)).toBeNull();
     expect(screen.queryByText(/Шанс/)).toBeNull();
     expect(screen.queryByText(/Платежи по долгам/)).toBeNull();

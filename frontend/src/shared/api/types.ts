@@ -639,6 +639,7 @@ export interface BankReport {
   resilience?: {
     score: number;
     pShortfall?: number | null;
+    pShortfallPlan?: number | null;
     runwayMonths: number;
     components: { name: string; status: Status; value: string }[];
   } | null;

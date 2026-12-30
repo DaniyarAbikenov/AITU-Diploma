@@ -48,6 +48,12 @@ describe("savings feed", () => {
     const w = feedWords(m);
     expect(w.title).toMatch(/200\s000.*15\s000/);
     expect(w.lines).toHaveLength(2);
+    const chance = (facts: object) =>
+      feedWords({ ...m, facts: { ...m.facts, chanceUntil: "2027-03-15", ...facts } }).lines.at(-1);
+    expect(chance({ chance: 81, chancePlan: 0 })).toBe(
+      "До 15 марта денег может не хватить. Риск 81 % при тратах последних 3 месяцев. По плану 0 %.",
+    );
+    expect(chance({ chance: 81, chancePlan: null })).not.toContain("По плану");
     expect(w.lines[1]).toContain("ИПН");
   });
 
