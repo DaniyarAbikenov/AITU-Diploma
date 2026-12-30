@@ -7,6 +7,11 @@ import { useSession } from "@/shared/lib/auth";
 import { AccountMenu } from "@/widgets/shell";
 import "./landing.css";
 import { BrandMark } from "@/shared/ui/BrandMark";
+import { InstallButton } from "@/features/install";
+import { telegramBot } from "@/shared/lib/env";
+import { Send } from "lucide-react";
+import { Situations } from "./Situations";
+import { nb } from "./nb";
 
 const CALC = "calc";
 
@@ -33,7 +38,12 @@ export function LandingPage() {
       {t.cta}
     </a>
   );
-  const [a, b] = [t.h1a, t.h1b];
+  const story = ru.landingStory;
+  const bot = telegramBot();
+  // the figure of the headline has its own colour and never breaks across lines
+  const [before, figure = "", after = ""] = t.h1a.split(/(41[\s\u00a0,.]000)/);
+  const punct = /^[.,]/.test(after) ? after[0] : "";
+  const rest = after.slice(punct.length);
   return (
     <div className="lp">
       <a className="lp-skip" href="#main">
@@ -59,11 +69,19 @@ export function LandingPage() {
         <section className="lp-hero">
           <div>
             <h1>
-              {a} {b}
+              {before}
+              <span className="lp-figure">
+                {figure.replace(/\s/g, "\u00a0")}
+                {punct}
+              </span>
+              {rest} {t.h1b}
             </h1>
             <p className="lp-sub">{t.sub}</p>
-            {cta}
-            {!session && <p className="lp-cta-note">{t.ctaNote}</p>}
+            <div className="lp-cta-row">
+              {cta}
+              <InstallButton className="lp-link" />
+            </div>
+            <p className="lp-cta-note">{story.heroNote}</p>
           </div>
           <DailyCalculator id={CALC}>
             <Link to={session ? "/navigator" : "/register"} className="lp-btn lp-btn-wide">
@@ -71,20 +89,119 @@ export function LandingPage() {
             </Link>
           </DailyCalculator>
         </section>
-        <section className="lp-says">
-          <p>{t.saturday}</p>
-          <p>{t.insurance}</p>
+        <section className="lp-how-it" aria-labelledby="lp-steps">
+          <p className="lp-kicker">{story.howKicker}</p>
+          <h2 id="lp-steps">{story.howTitle}</h2>
+          <p className="lp-lede">{story.howSub}</p>
+          <div className="lp-step lp-step-main">
+            <div>
+              <h3>
+                <b className="lp-num">1</b>
+                {story.s1Title}
+                <span className="lp-badge">{story.s1Badge}</span>
+              </h3>
+              <p className="lp-step-lead">{story.s1Lead}</p>
+              <ol className="lp-substeps">
+                {story.s1Steps.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ol>
+              <InstallButton className="lp-btn lp-btn-install" />
+              <div className="lp-tg">
+                <p>{story.s1Telegram}</p>
+                {bot && (
+                  <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer">
+                    <Send size={15} aria-hidden="true" /> {story.s1TelegramLink}
+                  </a>
+                )}
+              </div>
+            </div>
+            <div className="lp-phone" role="img" aria-label={story.phoneAria}>
+              <p className="lp-phone-title">
+                <BrandMark /> {story.phoneTitle}
+              </p>
+              <p className="lp-phone-loaded">{story.phoneLoaded}</p>
+              <div className="lp-phone-card">
+                <small>{story.phoneToday}</small>
+                <b>{nb("2 466 ₸")}</b>
+                <small>{story.phonePerDay}</small>
+              </div>
+              <p className="lp-phone-row">
+                <span>{story.phoneCard}</span>
+                <span>{nb("41 000 ₸")}</span>
+              </p>
+              <p className="lp-phone-row">
+                <span>{story.phonePayments}</span>
+                <span>{nb("−18 800 ₸")}</span>
+              </p>
+            </div>
+          </div>
+          <div className="lp-step-pair">
+            <div className="lp-step">
+              <h3>
+                <b className="lp-num">2</b>
+                {story.s2Title}
+              </h3>
+              <p>{story.s2Text}</p>
+              <ul className="lp-tags">
+                {story.s2Chips.map((x) => (
+                  <li key={x}>{nb(x)}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="lp-step">
+              <h3>
+                <b className="lp-num">3</b>
+                {story.s3Title}
+              </h3>
+              <p>{story.s3Text}</p>
+              <p className="lp-formula">{nb(story.s3Formula)}</p>
+            </div>
+          </div>
         </section>
+        <Situations />
         <section className="lp-inside" aria-labelledby="lp-inside">
-          <h2 id="lp-inside">{t.inside}</h2>
-          <ul>
-            {t.tiles.map(([title, text]) => (
-              <li key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ul>
+          <p className="lp-kicker">{t.inside}</p>
+          <h2 id="lp-inside">{story.insideTitle}</h2>
+          <p className="lp-lede">{story.insideSub}</p>
+          <ol>
+            {t.tiles.map(([title, text], k) => {
+              const ex = story.examples[k];
+              return (
+                <li key={title}>
+                  <div>
+                    <span className="lp-idx">{String(k + 1).padStart(2, "0")}</span>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
+                  {ex && (
+                    <div className="lp-example">
+                      <p className="lp-label">{ex.label}</p>
+                      {ex.lead && <p className="lp-ex-lead">{nb(ex.lead)}</p>}
+                      {ex.big && <p className="lp-ex-big">{nb(ex.big)}</p>}
+                      {ex.bar != null && (
+                        <p className="lp-bar" aria-hidden="true">
+                          <i style={{ width: `${ex.bar}%` }} />
+                        </p>
+                      )}
+                      {ex.rows?.map(([name, value, bar]) => (
+                        <p key={name} className={bar == null ? "lp-row" : "lp-row lp-row-bar"}>
+                          <span>{name}</span>
+                          <b>{nb(value)}</b>
+                          {bar != null && (
+                            <i aria-hidden="true">
+                              <u style={{ width: `${bar}%` }} />
+                            </i>
+                          )}
+                        </p>
+                      ))}
+                      {ex.note && <p className="lp-ex-note">{nb(ex.note)}</p>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </section>
         <section className="lp-pair">
           <div className="lp-free">

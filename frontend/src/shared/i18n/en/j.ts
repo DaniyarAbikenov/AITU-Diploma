@@ -185,10 +185,6 @@ export const enJ: PartialDict = {
     h1b: "Will it last?",
     sub: "Baiyz subtracts your upcoming bills and shows what you can spend a day until payday.",
     cta: "Calculate",
-    ctaNote:
-      "No sign-up and no bank statement: the card balance, the payments and the number of days are enough.",
-    saturday: "Invited to a restaurant on Saturday? See how much you can spend today.",
-    insurance: "Insurance due soon? Add the payment and the daily amount is recalculated with it.",
     inside: "What Baiyz can do",
     tiles: [
       ["What you can spend today", "A daily amount that lasts until payday."],
