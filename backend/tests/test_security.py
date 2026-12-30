@@ -281,7 +281,7 @@ BODY = {"POST /assistant/messages/{message_id}/actions": {"action": "read"},
         "POST /planned-payments/{pid}/settle": {"accountId": "B.acc"}, "PUT /daily-needs/{need_id}": {"name": "x", "amount": 1},
         "PUT /rules/{target_type}/{target_id}": {"kind": "per_day", "params": {"perDay": 1}},
         "PUT /overrides/{target_type}/{target_id}/{month}": {"amount": 1}, "POST /income-allocations/{tx_id}": {"action": "confirm"},
-        "POST /loans/{ob_id}/prepay": {"amount": 1}}
+        "POST /loans/{ob_id}/prepay": {"amount": 1}, "POST /loans/{ob_id}/close": {}, "POST /loans/{ob_id}/reopen": {}}
 NOT_OBJECTS = {"GET /macro/series/{code}", "POST /insights/{insight_id}/dismiss",
                "GET /explain/{number_id}", "GET /stress/scenarios/{sc_id}", "GET /scenarios/catalog/{sid}", "POST /scenarios/catalog/{sid}/run",
                "DELETE /auth/sessions/{session_id}", "DELETE /auth/passkeys/{passkey_id}",

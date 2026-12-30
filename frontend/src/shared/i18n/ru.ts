@@ -770,6 +770,15 @@ export const ruDict = {
     },
     loanNotFound: "Этот кредит не найден: возможно, его удалили.",
     loanClose: "Закрыть",
+    loanShutTitle: "Закрыть вручную",
+    loanShutHint:
+      "Если вы выплатили рассрочку, а в выписке этого не видно. Остаток станет нулём, платежи по ней пропадут из плана и прогноза.",
+    loanShutOn: "Дата закрытия",
+    loanShutGo: "Закрыть рассрочку",
+    loanShutConfirm: "Закрыть рассрочку? Остаток станет нулём, платежи по ней пропадут из плана.",
+    loanShutDone: (day: string) => `Закрыта ${day}`,
+    loanShutBack: "Вернуть",
+    loanShutBackConfirm: "Вернуть рассрочку? Остаток придётся указать заново.",
     loansTotal: (sum: string, known: number, total: number) =>
       `Всего осталось ${sum} (известно по ${known} из ${total})`,
     loansExtraNote:
