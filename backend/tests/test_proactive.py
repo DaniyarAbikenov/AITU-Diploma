@@ -149,6 +149,29 @@ def test_no_free_money_means_no_savings_offer(client):
     assert [m for m in _feed(client, h)["items"] if m["kind"] == "payday_plan"] == []
 
 
+def _income_on(client, h, due, amount=500_000):
+    x = client.post(f"{API}/planned-payments", headers=h, json={
+        "name": "Премия", "direction": "income", "amount": amount, "minimum": amount, "dueOn": due})
+    assert x.status_code == 201, x.text
+
+
+def test_planned_income_before_the_payout_is_in_the_plan(client):
+    h, _ = _person(client, balance=30_000, needs=6000)
+    assert _plan(client, h)["status"] == "gap"
+    _income_on(client, h, "2026-10-25")
+    plan = _plan(client, h)
+    assert plan["status"] == "ready" and plan["free"] > 0 and plan["shortfall"] == 0
+
+
+def test_planned_income_after_the_payout_or_only_expected_is_not_counted(client):
+    h, _ = _person(client, balance=30_000, needs=6000)
+    _income_on(client, h, "2027-03-01")  # beyond the horizon of this plan
+    x = client.post(f"{API}/planned-payments", headers=h, json={
+        "name": "Может быть", "direction": "income", "amount": 500_000, "minimum": 0, "dueOn": "2026-10-25"})
+    assert x.status_code == 201, x.text  # expected, not sure: the limit does not count it either
+    assert _plan(client, h)["status"] == "gap"
+
+
 def test_without_needs_no_plan(client):
     h, _ = _person(client, needs=0)
     assert _plan(client, h)["status"] == "no_needs"
