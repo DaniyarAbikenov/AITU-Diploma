@@ -91,7 +91,7 @@ describe("spending strategy switch (SoT-015)", () => {
     const s = strategies();
     s.items[1] = { ...s.items[1], daily: null, source: "none", goal: null };
     show(s);
-    expect(screen.getByText(/нужна история трат/)).toBeInTheDocument();
+    expect(screen.getByText(/Чтобы посчитать темп, загрузите выписку/)).toBeInTheDocument();
     const { container } = show(null);
     expect(container).toBeEmptyDOMElement();
   });

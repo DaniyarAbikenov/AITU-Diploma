@@ -244,7 +244,7 @@ def set_password(user_id: int, body: PasswordSetIn, who: User = Depends(require(
 def end_user_sessions(user_id: int, who: User = Depends(require(ADMIN)), db: Session = Depends(get_db)):
     u = _user(db, user_id)
     if u.id == who.id:
-        raise ApiError(422, "Свои сессии завершаются в профиле")
+        raise ApiError(422, "Свои входы завершаются в профиле")
     revoke_sessions(db, u.id)
     audit(db, who, "force_logout", u.id)
     db.commit()

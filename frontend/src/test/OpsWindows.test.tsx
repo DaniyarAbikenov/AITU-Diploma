@@ -50,19 +50,19 @@ async function openCategories() {
 }
 
 describe("operations: the month, the categories window and the import window (mobile first)", () => {
-  it("«Импорт выписки» is in the «Добавить» menu next to «Добавить операцию» and opens the import window", async () => {
+  it("«Загрузить выписку» is in the «Добавить» menu next to «Добавить операцию» and opens the import window", async () => {
     await open("/navigator?tab=transactions&mode=live");
     await openAddMenu();
     expect(await screen.findByRole("button", { name: "Добавить операцию" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: "Импорт выписки" }));
-    const dialog = await screen.findByRole("dialog", { name: "Импорт выписки" });
+    fireEvent.click(await screen.findByRole("button", { name: "Загрузить выписку" }));
+    const dialog = await screen.findByRole("dialog", { name: "Загрузить выписку" });
     expect(within(dialog).getAllByText(/PDF/).length).toBeGreaterThan(0);
   });
 
   it("from another screen the import opens over the operations and closing it returns there", async () => {
     await open("/navigator?tab=home&mode=live");
-    await clickAdd("Импорт выписки");
-    const dialog = await screen.findByRole("dialog", { name: "Импорт выписки" });
+    await clickAdd("Загрузить выписку");
+    const dialog = await screen.findByRole("dialog", { name: "Загрузить выписку" });
     expect(params().get("tab")).toBe("transactions");
     expect(params().get("back")).toContain("tab=home");
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));

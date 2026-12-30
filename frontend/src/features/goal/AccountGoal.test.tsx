@@ -75,7 +75,7 @@ describe("the goal of an account", () => {
     fireEvent.click(screen.getByRole("button", { name: "Сменить" }));
     const sheet = within(await screen.findByRole("dialog"));
     expect(
-      sheet.getByText("Деньги с депозита перестанут входить в “можно тратить”"),
+      sheet.getByText("Деньги с депозита перестанут входить в «можно тратить»"),
     ).toBeInTheDocument();
     expect(sheet.queryByRole("button", { name: "Создать цель для этого счёта" })).toBeNull();
     fireEvent.click(sheet.getByRole("button", { name: "Без цели" }));

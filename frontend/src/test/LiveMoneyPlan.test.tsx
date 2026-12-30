@@ -81,8 +81,8 @@ describe("money plan on the overview and in Plan", () => {
       },
     ];
     await open();
-    expect(await screen.findByText("Лимит трат")).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: /из них на нужды/ }));
+    expect(await screen.findByText("Можно тратить в день")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /из них на повседневные траты/ }));
     expect(screen.getByRole("dialog")).toHaveTextContent("5 000 ₸ в день");
     expect(screen.queryByText(/Вы не указали траты на еду/)).toBeNull();
     expect(screen.queryByText(/^−0/)).toBeNull();
@@ -129,17 +129,17 @@ describe("money plan on the overview and in Plan", () => {
       amount: 50_000,
       free: 50_000,
       missing: [],
-      items: [{ type: "reserve", id: null, name: "Резерв", amount: 50_000 }],
+      items: [{ type: "reserve", id: null, name: "Запас", amount: 50_000 }],
       days: 35,
       hasTargets: true,
     };
     await open("План");
     fireEvent.click(await screen.findByRole("button", { name: "Посмотреть распределение" }));
-    expect(screen.getByText(/Отложить в резерв: Резерв/)).toBeInTheDocument();
+    expect(screen.getByText(/Отложить в запас: Запас/)).toBeInTheDocument();
   });
   it("names the missing inputs instead of proposing a number", async () => {
     await open("План");
-    expect(await screen.findByText(/не хватает: ежедневных потребностей/)).toBeInTheDocument();
+    expect(await screen.findByText(/не хватает: повседневных трат/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Посмотреть распределение" })).toBeNull();
   });
   it("shows everyday spending as a fact next to the need, with the way it is computed", async () => {
@@ -190,8 +190,8 @@ describe("needs and rules in «Платежи и доходы»", () => {
   });
   it("converts a need between a day and a month by the days of the month", async () => {
     await open("Платежи и доходы");
-    fireEvent.click(await screen.findByRole("button", { name: /Добавить потребность/ }));
-    const p = within(panel(screen.getByText("Ежедневные потребности")));
+    fireEvent.click(await screen.findByRole("button", { name: /Добавить трату/ }));
+    const p = within(panel(screen.getByText("Повседневные траты")));
     fireEvent.change(p.getByLabelText("Сумма, ₸"), { target: { value: "5000" } });
     expect(p.getByText(/155\s000 ₸ в месяц/)).toBeInTheDocument(); // October: 31 days
     choose(p.getByLabelText("Период"), "month");
@@ -250,7 +250,7 @@ describe("old profile addresses", () => {
   it("open the new place of a moved block", async () => {
     window.history.replaceState(null, "", "/navigator?tab=profile#needs");
     await open();
-    expect(await screen.findByText("Ежедневные потребности")).toBeInTheDocument();
+    expect(await screen.findByText("Повседневные траты")).toBeInTheDocument();
     expect(window.location.search).toBe("?tab=payments");
     expect(window.location.hash).toBe("");
   });
@@ -258,6 +258,6 @@ describe("old profile addresses", () => {
     window.history.replaceState(null, "", "/navigator?tab=profile&section=finance");
     await open();
     expect(await screen.findByText("Ваши счета")).toBeInTheDocument();
-    expect(screen.queryByText("Ежедневные потребности")).toBeNull();
+    expect(screen.queryByText("Повседневные траты")).toBeNull();
   });
 });

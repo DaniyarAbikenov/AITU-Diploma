@@ -14,24 +14,24 @@ def limit_sentence(db: Session, u: User) -> str:
     data = money_plan(u=u, db=db)
     p = data["plan"]
     if p is None:
-        return pick("Лимит пока не посчитан: добавьте счёт и его остаток.",
-                    "Лимит әлі есептелген жоқ: шот пен оның қалдығын қосыңыз.",
-                    "The limit is not calculated yet: add an account and its balance.")
+        return pick("Пока не посчитать, сколько можно тратить: добавьте счёт и его остаток.",
+                    "Қанша жұмсауға болатынын әзірге есептеу мүмкін емес: шот пен оның қалдығын қосыңыз.",
+                    "We cannot work out what you can spend yet: add an account and its balance.")
     until = day(date.fromisoformat(p["until"]))
     if p["mode"] == "survival":
         n = p["runwayDays"] or 0
-        return pick(f"Денег не хватает даже на нужды: их хватит примерно на {n} дн. "
+        return pick(f"Денег не хватает даже на повседневные траты: их хватит примерно на {n} дн. "
                     f"На счетах {money(data['liquid'])}, до {until} не хватает {money(p['deficit'])}.",
-                    f"Ақша тіпті қажеттіліктерге де жетпейді: шамамен {n} күнге жетеді. "
+                    f"Ақша тіпті күнделікті шығындарға да жетпейді: шамамен {n} күнге жетеді. "
                     f"Шоттарда {money(data['liquid'])}, {until} дейін {money(p['deficit'])} жетпейді.",
-                    f"There is not enough money even for needs: it will last about {n} days. "
+                    f"There is not enough money even for everyday spending: it will last about {n} days. "
                     f"You have {money(data['liquid'])} on your accounts, and by {until} you are short of {money(p['deficit'])}.")
     if p["mode"] == "needs":
-        return pick(f"До {until} можно тратить {money(p['limitDaily'])} в день только на нужды. "
+        return pick(f"До {until} можно тратить {money(p['limitDaily'])} в день только на повседневные траты. "
                     f"На платежи не хватает {money(p['deficit'])}.",
-                    f"{until} дейін күніне тек қажеттіліктерге {money(p['limitDaily'])} жұмсауға болады. "
+                    f"{until} дейін күніне тек күнделікті шығындарға {money(p['limitDaily'])} жұмсауға болады. "
                     f"Төлемдерге {money(p['deficit'])} жетпейді.",
-                    f"Until {until} you can spend {money(p['limitDaily'])} a day, on needs only. "
+                    f"Until {until} you can spend {money(p['limitDaily'])} a day, on everyday spending only. "
                     f"You are short of {money(p['deficit'])} for payments.")
     text = pick(f"Можно тратить до {money(p['limitDaily'])} в день до {until}. "
                 f"На счетах {money(data['liquid'])}, платежи до этого срока {money(p['committed'])}.",

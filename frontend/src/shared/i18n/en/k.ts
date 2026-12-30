@@ -16,7 +16,7 @@ export const enK: PartialDict = {
     no: "Better not",
     error: "Could not check. Try again.",
     limitMoves: (before: string, after: string) =>
-      `The daily limit was ${before}, it will be ${after}.`,
+      `The daily amount was ${before}, it will be ${after}.`,
     lasts: (until: string) => `The money lasts until ${until}.`,
     maxToday: (max: string) => `Today you can spend up to ${max}.`,
     alreadyShort: (before: string, after: string) =>
@@ -48,23 +48,23 @@ export const enK: PartialDict = {
     intro: "Short answers to common questions: what the numbers mean and how the sections work.",
     groups: [
       {
-        title: "Main screen and spending limit",
+        title: "Main screen and daily amount",
         items: [
           {
-            q: "What does “You can spend no more than” mean?",
-            a: "It is a ceiling, not a target: you do not have to spend the whole amount. The rest can go to goals or the reserve.",
+            q: "What does “You can spend a day” mean?",
+            a: "It is a ceiling: you do not have to spend the whole amount. The rest can go to goals or the reserve.",
           },
           {
             q: "Where does the “We suggest setting aside” amount come from?",
-            a: "From free money. This is what stays free on the hardest of the coming days: after your needs and confirmed payments, with income at its lower bound.",
+            a: "From free money. This is what stays free on the hardest of the coming days: after everyday spending and confirmed payments, with income at its lower bound.",
           },
           {
             q: "In what order is money distributed, and does the app transfer anything by itself?",
             a: "First the reserve, then goals by nearest deadline. Nothing is transferred automatically: you make the transfer yourself, in the bank.",
           },
           {
-            q: "What are daily needs?",
-            a: "Food, travel, communication — an amount per day or per month. If a need is already in the payments list, enter it there: it will not be subtracted twice.",
+            q: "What is everyday spending?",
+            a: "Food, travel, communication: an amount per day or per month. If such spending is already in the payments list, leave it there so that it is not counted twice.",
           },
           {
             q: "How do the rules for each salary work?",
@@ -77,15 +77,15 @@ export const enK: PartialDict = {
         items: [
           {
             q: "How is money on a deposit different from free money?",
-            a: "Capital includes frozen money: it is yours, but it is not in “free per day” and the reserve until the unlock date. After that date the amount enters available money, and it is not income.",
+            a: "Capital includes frozen money: it is yours, but it is not in the daily amount or the reserve until the unlock date. After that date the amount enters available money, and it is not income.",
           },
           {
             q: "How do I record a transfer between my own accounts?",
             a: "These are two linked operations, neither income nor expense. Capital does not change.",
           },
           {
-            q: "What if the payout is already in the statement?",
-            a: "When linking the receipt, choose it from the operations: then the income is not counted twice.",
+            q: "What if the income is already in the statement?",
+            a: "Link the income to the operation from the statement: then it is not counted twice.",
           },
         ],
       },
@@ -93,8 +93,8 @@ export const enK: PartialDict = {
         title: "Goals",
         items: [
           {
-            q: "How do I put money into a goal?",
-            a: "Press “Contribute” on the goal. Or add a “Transfer between own accounts” operation and choose the goal in the “To goal” field.",
+            q: "How do I set money aside for a goal?",
+            a: "Press “Set aside” on the goal. Or add a “Transfer between own accounts” operation and choose the goal in the “To goal” field.",
           },
         ],
       },

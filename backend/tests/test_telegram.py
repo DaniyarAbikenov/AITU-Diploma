@@ -190,12 +190,12 @@ def test_the_statement_waits_for_the_answer_then_imports_and_can_be_undone(clien
     assert "Добавлено операций: 6" in text
     assert sorted(tgbot.deleted) == sorted([(chat, 7), (chat, ask_mid)])  # the file and our question are gone from the chat
     assert len(tgbot.sent) == ask_mid + 1 and tgbot.sent[-1][1] == text  # the result is a new message
-    assert "Баланс счёта после импорта:" in text
+    assert "Баланс счёта после загрузки:" in text
     with SessionLocal() as db:
         assert db.scalars(select(TelegramPending).where(TelegramPending.chat_id == chat)).first() is None  # the file is gone
-    tap(client, tgbot, chat, tgbot.data("Отменить импорт"))
+    tap(client, tgbot, chat, tgbot.data("Отменить загрузку"))
     assert operations(client, new_user) == []
-    assert "Импорт отменён" in tgbot.last()[0]
+    assert "Загрузка отменена" in tgbot.last()[0]
 
 
 def test_a_known_account_is_only_a_default_and_still_asks(client, tgbot, new_user, pdf):

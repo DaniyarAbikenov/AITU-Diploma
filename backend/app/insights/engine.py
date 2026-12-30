@@ -18,7 +18,7 @@ from app.insights.snapshot import Snapshot
 from app.models import InsightState, User
 
 # priority tiers (global policy): data errors → overdue and cash gaps → month plan and reserve → goals → optimization
-TIER_NAMES = ("Ошибки данных", "Просрочки и разрывы", "План месяца и резерв", "Цели", "Оптимизация")
+TIER_NAMES = ("Ошибки данных", "Просрочки и разрывы", "План месяца и запас", "Цели", "Оптимизация")
 PLAN_MODULES = {"cashflow", "monthly_plan", "reserve", "calendar", "debts", "income", "planned_events", "forecast",
                 "deposits", "currencies"}
 ACCOUNTS = "profile?section=finance#accounts"  # Profile → Financial parameters, the list of accounts

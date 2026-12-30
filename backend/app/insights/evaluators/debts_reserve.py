@@ -100,7 +100,7 @@ def r091(s: Snapshot) -> Signal:
     target = s.th.targetReserveMonths
     return Signal("R091", ready=True, triggered=months < target, evidence_valid=True,
                   values={"reserveMonths": round(months, 2), "reserve": money(res)},
-                  summary=f"Доступный резерв {tenge(res)} — это {str(round(months, 1)).replace('.', ',')} мес. обязательных "
+                  summary=f"Доступный запас {tenge(res)} — это {str(round(months, 1)).replace('.', ',')} мес. обязательных "
                           f"расходов при цели {target} мес. (настройка в профиле)." if months < target else None,
                   entity="reserve", period=s.month, root_cause="reserve", impact_minor=int(target * s.essential_minor - res))
 
@@ -115,7 +115,7 @@ def r092(s: Snapshot) -> Signal:
     gap = target - res
     return Signal("R092", ready=True, triggered=gap > 0, evidence_valid=True,
                   values={"reserveTarget": money(target), "gap": money(max(0, gap))},
-                  summary=f"До целевого резерва {tenge(target)} не хватает {tenge(gap)}." if gap > 0 else None,
+                  summary=f"До целевого запаса {tenge(target)} не хватает {tenge(gap)}." if gap > 0 else None,
                   entity="reserve", period=s.month, root_cause="reserve", impact_minor=max(0, gap))
 
 

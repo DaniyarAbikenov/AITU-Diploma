@@ -33,7 +33,7 @@ def a011(s: Snapshot) -> Signal:
         for a in sorted(savings, key=lambda x: -free[x.id]):
             if free[a.id] >= left:
                 text = (f"Счёт «{a.name}» не привязан к платежу «{p.name}» ({tenge(left)} до {p.due_on.strftime('%d.%m.%Y')}). "
-                        f"Если деньги на него уже отложены, укажите это в платеже: они не будут считаться запасом спокойствия.")
+                        f"Если деньги на него уже отложены, укажите это в платеже: они не будут считаться запасом.")
                 return Signal("A011", ready=True, triggered=True, evidence_valid=True,
                               values={"amount": money(left), "account": f"account:{a.id}"},
                               evidence_ids=[f"planned:{p.id}", f"account:{a.id}"], summary=text,

@@ -739,12 +739,12 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Вы планировали больше, чем пришло на счета. Возможно, часть выплат не попала в выписки.",
+        "base_text": "Вы планировали больше, чем пришло на счета. Возможно, часть дохода не попала в выписки.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Сверить поступления",
+        "label": "Сверить доход",
         "intent": "review_data",
         "target_module": "onboarding",
         "requires_user_choice": true,
@@ -1183,7 +1183,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "В сумму поступлений попали деньги, которые не заработок: переводы себе, возвраты, возвраты долга.",
+        "base_text": "В доход попали деньги, которые не заработок: переводы себе, возвраты, возвраты долга.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -1479,7 +1479,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Цели и резерв вместе требуют больше, чем лежит на счёте.",
+        "base_text": "Цели и запас вместе требуют больше, чем лежит на счёте.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -2367,7 +2367,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Без новых поступлений запаса на необходимое хватит на меньший срок, чем вы хотели.",
+        "base_text": "Без новых доходов запаса на необходимое хватит на меньший срок, чем вы хотели.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -2885,7 +2885,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "В прошлые месяцы выплаты приходили позже. Платежи перед зарплатой проверьте с этой поправкой.",
+        "base_text": "В прошлые месяцы доход приходил позже. Платежи перед зарплатой проверьте с этой поправкой.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -2925,7 +2925,7 @@
     {
       "id": "K038",
       "version": "1.0.0",
-      "title": "Выплата не пришла",
+      "title": "Доход не пришёл",
       "topic": "Доходы и их устойчивость",
       "module": "income",
       "entry_type": "financial_insight",
@@ -2959,12 +2959,12 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Срок ожидаемой выплаты прошёл, а поступления на счёте нет.",
+        "base_text": "Срок ожидаемого дохода прошёл, а на счёте его нет.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Проверить выплату",
+        "label": "Проверить доход",
         "intent": "review_scenario",
         "target_module": "income",
         "requires_user_choice": true,
@@ -3107,7 +3107,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Закройте ближайшие нужды, а часть разового дохода можно отложить на цель.",
+        "base_text": "Сначала ближайшие траты, потом часть разового дохода можно отложить на цель.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -3221,7 +3221,7 @@
     {
       "id": "K042",
       "version": "1.0.0",
-      "title": "Расходы и взносы не помещаются в доход",
+      "title": "Расходы и то, что откладываете, не помещаются в доход",
       "topic": "План следующего месяца",
       "module": "monthly_plan",
       "entry_type": "financial_insight",
@@ -3255,12 +3255,12 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Расходы вместе со взносами в накопления выше планового дохода.",
+        "base_text": "Расходы вместе с тем, что вы откладываете, выше планового дохода.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Пересмотреть взносы",
+        "label": "Изменить, сколько откладывать",
         "intent": "review_scenario",
         "target_module": "monthly_plan",
         "requires_user_choice": true,
@@ -4962,7 +4962,7 @@
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Распределить выплату",
+        "label": "Распределить доход",
         "intent": "review_scenario",
         "target_module": "spending_habits",
         "requires_user_choice": true,
@@ -5179,7 +5179,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Вы редко укладываетесь в недельный лимит. Возможно, он не по вашим потребностям.",
+        "base_text": "Вы редко укладываетесь в недельный лимит. Возможно, он вам не подходит.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -6847,7 +6847,7 @@
     {
       "id": "K091",
       "version": "1.0.0",
-      "title": "Резерв меньше, чем вы хотели",
+      "title": "Запас меньше, чем вы хотели",
       "topic": "Резерв и непредвиденные расходы",
       "module": "reserve",
       "entry_type": "financial_insight",
@@ -6881,12 +6881,12 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Резерв покрывает меньше месяцев необходимых расходов, чем вы поставили целью.",
+        "base_text": "Запас покрывает меньше месяцев необходимых расходов, чем вы поставили целью.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Посмотреть резерв",
+        "label": "Посмотреть запас",
         "intent": "review_scenario",
         "target_module": "reserve",
         "requires_user_choice": true,
@@ -6921,7 +6921,7 @@
     {
       "id": "K092",
       "version": "1.0.0",
-      "title": "До цели по резерву не хватает",
+      "title": "До цели по запасу не хватает",
       "topic": "Резерв и непредвиденные расходы",
       "module": "reserve",
       "entry_type": "financial_insight",
@@ -6955,7 +6955,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Сумма резерва пока меньше той, что вы хотели накопить.",
+        "base_text": "Запас пока меньше суммы, которую вы хотели накопить.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -6995,7 +6995,7 @@
     {
       "id": "K093",
       "version": "1.0.0",
-      "title": "Резерв соберётся позже срока",
+      "title": "Запас соберётся позже срока",
       "topic": "Резерв и непредвиденные расходы",
       "module": "reserve",
       "entry_type": "financial_insight",
@@ -7029,12 +7029,12 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "С таким взносом нужная сумма накопится позже, чем вы хотели.",
+        "base_text": "Если откладывать столько же, нужная сумма накопится позже, чем вы хотели.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Сравнить срок и взнос",
+        "label": "Сравнить срок и сумму",
         "intent": "review_scenario",
         "target_module": "reserve",
         "requires_user_choice": true,
@@ -7291,7 +7291,7 @@
     {
       "id": "K097",
       "version": "1.0.0",
-      "title": "Как вернуть резерв",
+      "title": "Как вернуть запас",
       "topic": "Резерв и непредвиденные расходы",
       "module": "reserve",
       "entry_type": "financial_insight",
@@ -7325,7 +7325,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "После траты из резерва его можно пополнять по графику.",
+        "base_text": "После траты из запаса его можно пополнять по графику.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -7365,7 +7365,7 @@
     {
       "id": "K098",
       "version": "1.0.0",
-      "title": "Резерв не переживёт задержку дохода",
+      "title": "Запаса не хватит, если доход задержат",
       "topic": "Резерв и непредвиденные расходы",
       "module": "reserve",
       "entry_type": "financial_insight",
@@ -7399,7 +7399,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Если доход снова задержат, резерва на необходимое может не хватить.",
+        "base_text": "Если доход снова задержат, запаса на необходимое может не хватить.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -7473,7 +7473,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "К дате срочной траты часть резерва будет недоступна.",
+        "base_text": "К дате срочной траты часть запаса будет недоступна.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -7513,7 +7513,7 @@
     {
       "id": "K100",
       "version": "1.0.0",
-      "title": "Резерв лежит в одном месте",
+      "title": "Запас лежит в одном месте",
       "topic": "Резерв и непредвиденные расходы",
       "module": "reserve",
       "entry_type": "financial_insight",
@@ -7547,7 +7547,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Почти весь резерв доступен только одним способом. Подумайте о запасном.",
+        "base_text": "Почти весь запас доступен только одним способом. Подумайте о втором.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -7661,7 +7661,7 @@
     {
       "id": "K102",
       "version": "1.0.0",
-      "title": "Взнос меньше нужного",
+      "title": "Откладываете меньше, чем нужно",
       "topic": "Цели и накопления",
       "module": "goals",
       "entry_type": "financial_insight",
@@ -7700,7 +7700,7 @@
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Сравнить взнос и срок",
+        "label": "Сравнить сумму и срок",
         "intent": "review_scenario",
         "target_module": "goals",
         "requires_user_choice": true,
@@ -7769,7 +7769,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "С таким взносом вы накопите позже, чем хотели.",
+        "base_text": "Если откладывать столько же, вы накопите позже, чем хотели.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -8218,7 +8218,7 @@
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
       "action": {
-        "label": "Распределить взносы",
+        "label": "Распределить между целями",
         "intent": "review_scenario",
         "target_module": "goals",
         "requires_user_choice": true,
@@ -9289,7 +9289,7 @@
     {
       "id": "K124",
       "version": "1.0.0",
-      "title": "Задержка выплаты ударит по плану",
+      "title": "Задержка дохода ударит по плану",
       "topic": "Прогноз и стрессовые сценарии",
       "module": "forecast",
       "entry_type": "financial_insight",
@@ -9323,7 +9323,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Если эту выплату задержат, по календарю не хватит денег.",
+        "base_text": "Если этот доход задержат, по календарю не хватит денег.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -11173,7 +11173,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Часть роста капитала дал курс валюты, а не новые поступления.",
+        "base_text": "Часть роста капитала дал курс валюты, а не новый доход.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -12431,7 +12431,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Клиенты часто платят позже срока. Проверьте план поступлений с этой поправкой.",
+        "base_text": "Клиенты часто платят позже срока. Проверьте план дохода с этой поправкой.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -13581,7 +13581,7 @@
     {
       "id": "K182",
       "version": "1.0.0",
-      "title": "Не хватит до следующей выплаты",
+      "title": "Не хватит до следующего дохода",
       "topic": "Календарь и исполнение плана",
       "module": "calendar",
       "entry_type": "financial_insight",
@@ -13763,7 +13763,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Крупный платёж можно заранее разложить на оставшиеся выплаты дохода.",
+        "base_text": "Крупный платёж можно заранее разложить на оставшиеся доходы.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -14059,7 +14059,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Часть остатка понадобится до первой надёжной выплаты в следующем месяце.",
+        "base_text": "Часть остатка понадобится до первого надёжного дохода в следующем месяце.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -14133,7 +14133,7 @@
         "language": "mathematical_pseudocode"
       },
       "message": {
-        "base_text": "Из-за смены даты зарплаты между выплатами пройдёт больше времени, чем обычно.",
+        "base_text": "Из-за смены даты зарплаты до неё пройдёт больше времени, чем обычно.",
         "evidence_slot": "evidence_summary",
         "evidence_policy": "Append a server-generated fact sentence with amount/unit, period or date and evidence links. Do not invent values. If essential evidence is absent, do not emit this insight."
       },
@@ -14606,7 +14606,7 @@
         "evidence_policy": "Require verified facts for every clause and links to underlying records; missing or invalid evidence suppresses the insight."
       },
       "action": {
-        "label": "Сверить выплату",
+        "label": "Сверить доход",
         "intent": "review_scenario",
         "target_module": "income",
         "requires_user_choice": true,

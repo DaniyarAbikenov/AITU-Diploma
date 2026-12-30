@@ -36,7 +36,7 @@ export const enM: PartialDict = {
     alimony: "Alimony",
     other: "Other",
     familyHint: "Help from relatives counts as income only if you mark it here yourself.",
-    alimonyHint: "The limit counts alimony when it has arrived two months in a row.",
+    alimonyHint: "Alimony counts in the daily amount once it has arrived two months in a row.",
   },
   story: {
     banner: (month: string) => `The ${month} summary is ready`,
@@ -120,7 +120,7 @@ export const enM: PartialDict = {
     actionTip: "Delete the account. If it has operations, you will choose what to do with them.",
     noAccount: "No account",
     title: (name: string) => `Delete the account “${name}”?`,
-    hint: "The account disappears from balances, the forecast and the spending limit. This cannot be undone.",
+    hint: "The account disappears from balances, the forecast and the daily amount. This cannot be undone.",
     loading: "Counting what is linked to the account…",
     empty: "The account has no operations, so you can simply delete it.",
     has: (n: number) => `The account has operations: ${n}. Choose what to do with them.`,
@@ -137,7 +137,7 @@ export const enM: PartialDict = {
         .join(" · "),
     detach: "Keep operations without an account",
     detachText:
-      "They stay in history and spending analytics but do not enter any balance, so the limit and forecast do not change. You can link them to an account later.",
+      "They stay in history and spending analytics but do not enter any balance, so the daily amount and forecast do not change. You can link them to an account later.",
     move: "Move to another account",
     moveText:
       "The operations become operations of the chosen account. The account must be in the same currency.",
@@ -197,7 +197,7 @@ export const enM: PartialDict = {
       "There are no accounts yet. Without a balance the “can spend per day” number cannot be calculated.",
     incomeTitle: "Income",
     incomeText:
-      "Salary and other regular receipts with dates. If relatives regularly send you part of the money, mark the type “Help from relatives”.",
+      "Salary and other regular income with dates. If relatives regularly send you part of the money, mark the type “Help from relatives”.",
     paymentsTitle: "Mandatory payments",
     paymentsText:
       "Rent, loans, instalments, utilities, subscriptions. Amounts and the payment day are enough.",
@@ -205,8 +205,7 @@ export const enM: PartialDict = {
     everydayText:
       "How much goes on food, transport and small purchases. Leave out what is already in payments.",
     assetsTitle: "Property",
-    assetsText:
-      "Real estate, a car, other. The valuation goes into capital but not into the daily limit.",
+    assetsText: "Real estate, a car, other. It goes into capital but not into the daily amount.",
     added: (n: number) => `Already added: ${n}. No need to enter it a second time.`,
     addGoalMore: "Add another goal",
     goalsTitle: "Goals",

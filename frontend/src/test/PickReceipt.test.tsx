@@ -34,7 +34,7 @@ describe("picking the operation of a payout", () => {
         <PickReceipt incomeId="1" period="2026-12-19" onPicked={() => undefined} />
       </QueryClientProvider>,
     );
-    const buttons = await screen.findAllByRole("button", { name: "Это эта выплата" });
+    const buttons = await screen.findAllByRole("button", { name: "Это этот доход" });
     fireEvent.click(buttons[1]);
     await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
     expect(pick).not.toHaveBeenCalled();

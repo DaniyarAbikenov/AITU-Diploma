@@ -153,7 +153,7 @@ def r030(s: Snapshot) -> Signal:
         k += 1
     target = s.th.targetRunwayDays
     return Signal("R030", ready=True, triggered=k < target, evidence_valid=True, values={"runwayDays": k},
-                  summary=f"Без новых поступлений доступных денег хватит примерно на {k} дн. "
+                  summary=f"Без новых доходов доступных денег хватит примерно на {k} дн. "
                           f"(обязательные расходы {tenge(s.essential_minor)} в месяц и подтверждённые платежи)."
                   if k < target else None,
                   entity="liquid", period=s.month, root_cause="runway", impact_minor=s.living_between(s.as_of + timedelta(days=k), s.as_of + timedelta(days=target - 1)))

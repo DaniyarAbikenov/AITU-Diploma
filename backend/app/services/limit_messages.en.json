@@ -16,45 +16,45 @@
    }
   },
   "income_late_survival": {
-   "title": "A payout did not arrive",
-   "text": "We expected the payout “{late_name}” on {late_on}, but it is not in your operations. Without it the money lasts {runway}. What happened to it?",
+   "title": "Income did not arrive",
+   "text": "We expected the income “{late_name}” on {late_on}, but it is not in your operations. Without it the money lasts {runway}. What happened to it?",
    "action": {
-    "label": "Clarify the payout"
+    "label": "Clarify the income"
    }
   },
   "income_late_needs": {
-   "title": "A payout did not arrive",
-   "text": "We expected the payout “{late_name}” on {late_on}, but it is not in your operations. Without it, {needs} a day is enough for food, transport and phone, and you are short of {deficit} for payments. What happened to it?",
+   "title": "Income did not arrive",
+   "text": "We expected the income “{late_name}” on {late_on}, but it is not in your operations. Without it, {needs} a day is enough for food, transport and phone, and you are short of {deficit} for payments. What happened to it?",
    "action": {
-    "label": "Clarify the payout"
+    "label": "Clarify the income"
    }
   },
   "income_late": {
-   "title": "A payout did not arrive",
-   "text": "We expected the payout “{late_name}” on {late_on}, but it is not in your operations. This money is not in the limit, and we expect the next payout on schedule. What happened to it?",
+   "title": "Income did not arrive",
+   "text": "We expected the income “{late_name}” on {late_on}, but it is not in your operations. It is not in the daily amount, and we expect the next one on schedule. What happened to it?",
    "action": {
-    "label": "Clarify the payout"
+    "label": "Clarify the income"
    }
   },
   "trim_usual": {
    "title": "Payments may be covered",
    "text": "By your operations, about {trim_usual} a day goes on food, transport and phone, while the calculation has {trim_stated}. If you spend up to {trim_to} a day, payments until {until} will be covered.",
    "action": {
-    "label": "Change needs"
+    "label": "Change everyday spending"
    }
   },
   "trim_week": {
    "title": "Enough if you spend up to {trim_to} a day",
    "text": "Then payments until {until} will be closed. Usually about {trim_above} a day goes on food, transport and phone, but you stayed within this amount in {trim_weeks} of the last weeks. If it does not work out, write to the lender before {deficit_on}.",
    "action": {
-    "label": "Change needs"
+    "label": "Change everyday spending"
    }
   },
   "trim_part": {
    "title": "The shortfall can be reduced",
    "text": "By your operations, about {trim_part} a day goes on food, transport and phone, less than in the calculation. With this amount you are short of {trim_left} instead of {deficit} for payments until {until}. You can write to the lender about the rest in advance.",
    "action": {
-    "label": "Change needs"
+    "label": "Change everyday spending"
    }
   },
   "survival": {
@@ -66,7 +66,7 @@
   },
   "survival_today": {
    "title": "Food and transport first",
-   "text": "There is not enough money for today’s needs and payments. So that payments do not become overdue, you can write to the lender in advance and ask to move the date.",
+   "text": "There is not enough money for today’s spending and payments. So that payments do not become overdue, you can write to the lender in advance and ask to move the date.",
    "action": {
     "label": "View payments"
    }
@@ -87,14 +87,14 @@
   },
   "windfall": {
    "title": "A one-off sum arrived",
-   "text": "{windfall} arrived on {windfall_on}. {windfall_in} went into the limit, and another {windfall_held} is set aside until you decide.",
+   "text": "{windfall} arrived on {windfall_on}. {windfall_in} went into the daily amount, and another {windfall_held} is set aside until you decide.",
    "action": {
     "label": "Open goals"
    }
   },
   "windfall_cushion": {
    "title": "A one-off sum arrived",
-   "text": "{windfall} arrived on {windfall_on}. For now we keep {windfall_held} apart from the limit: there is no three-month cushion for needs yet. It is up to you.",
+   "text": "{windfall} arrived on {windfall_on}. For now we keep {windfall_held} apart from the daily amount: there is no three-month reserve yet. It is up to you.",
    "action": {
     "label": "Open goals"
    }
@@ -149,7 +149,7 @@
    }
   },
   "windfall_all": {
-   "title": "The one-off sum is fully in the limit",
+   "title": "The one-off sum is fully in the daily amount",
    "text": "{windfall_all} arrived on {windfall_on}, and the whole sum is in the daily calculation. You can set a part aside so that the money lasts longer.",
    "action": {
     "label": "Open goals"
@@ -171,21 +171,21 @@
   },
   "irregular": {
    "title": "Income arrives unevenly",
-   "text": "So we count for {days} and only from the money you already have. If you know the date of the next payout, enter it and the calculation will be more accurate.",
+   "text": "So we count for {days} and only from the money you already have. If you know the date of the next income, enter it and the calculation will be more accurate.",
    "action": {
-    "label": "Enter a payout"
+    "label": "Enter income"
    }
   },
   "no_income": {
-   "title": "No payouts ahead",
-   "text": "We do not see confirmed payouts. With usual needs and payments the money lasts about {runway}.",
+   "title": "No income ahead",
+   "text": "We do not see confirmed income. With usual spending and payments the money lasts about {runway}.",
    "action": {
-    "label": "Enter a payout"
+    "label": "Enter income"
    }
   },
   "tight": {
    "title": "Money is tight",
-   "text": "Until {until} almost everything goes on needs and payments, {free} a day is free.",
+   "text": "Until {until} almost everything goes on everyday spending and payments, {free} a day is free.",
    "action": {
     "label": "Where to cut back"
    }

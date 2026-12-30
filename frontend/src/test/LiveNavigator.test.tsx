@@ -200,7 +200,7 @@ describe("Baiyz modes (FR-01)", () => {
     ];
     await signIn();
     show();
-    await screen.findByText("Лимит трат");
+    await screen.findByText("Можно тратить в день");
     await waitFor(() => expect(screen.queryByText("Главное сейчас")).toBeNull());
     expect(screen.queryByText(/Заполнено 2 из 4/)).toBeNull();
     db.smart = [];

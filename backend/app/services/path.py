@@ -46,7 +46,7 @@ STATIONS: list[dict] = [
      "hint": "Подтвердите доход и добавьте хотя бы один обязательный платёж."},
     {"id": "week", "label": "Сверка недели", "skill": "Точные остатки", "xp": 25,
      "hint": f"Обновите остаток на каждом счёте после первого ввода: сверка не старше {FRESH_DAYS} дней."},
-    {"id": "reserve", "label": "Резерв", "skill": "Финансовый резерв", "xp": 30,
+    {"id": "reserve", "label": "Запас", "skill": "Финансовый запас", "xp": 30,
      "hint": "Накопите денег хотя бы на месяц обязательных расходов."},
     {"id": "month", "label": "Итог месяца", "skill": "Разбор месяца", "xp": 30,
      "hint": f"Проверьте категории операций за прошлый месяц: операции не меньше чем в {MONTH_DAYS} днях."},
@@ -62,7 +62,7 @@ ACTIONS: list[dict] = [
     {"id": "cats", "label": "Разобрали категории", "xp": 1},
     {"id": "confirm", "label": "Подтвердили доход или платёж", "xp": 2},
     {"id": "goal", "label": "Пополнили цель", "xp": 3},
-    {"id": "saved", "label": "Вчера уложились в лимит", "xp": 2},
+    {"id": "saved", "label": "Вчера уложились в сумму на день", "xp": 2},
 ]
 # the journal (core/activity) keeps no confirmation dates of its own: these writes count as one
 CONFIRMING = {"add_income", "update_income", "add_obligation", "update_obligation", "mark_paid", "pick_payment",

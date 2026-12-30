@@ -36,7 +36,7 @@ MAX_PER_DAY = 2
 KEEP_DAYS = 45
 ALERT_KINDS = ("payment_due", "planned_due", "payment_late", "income_ends", "gap_ahead")
 DIGEST_KINDS = ("payment_due", "planned_due", "payment_late", "gap_ahead")  # told in the digest, so not again
-NO_NUMBER = ("Лимит пока не посчитан", "Лимит әлі есептелген жоқ", "The limit is not calculated yet")
+NO_NUMBER = ("Сумма на день пока не посчитана", "Күндік сома әлі есептелген жоқ", "The limit is not calculated yet")
 
 
 @dataclass

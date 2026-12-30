@@ -49,13 +49,13 @@ def a002(s: Snapshot) -> Signal:
     if goal.ready and goal.triggered:
         needs.append(("цель", goal.values["required"]["value_minor"] - goal.values["current"]["value_minor"], goal))
     if reserve.ready and reserve.triggered:
-        needs.append(("резерв", reserve.values["gap"]["value_minor"], reserve))
+        needs.append(("запас", reserve.values["gap"]["value_minor"], reserve))
     if surplus <= 0 or not needs:
         return Signal("A002", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="surplus_use")
     what, need, src = max(needs, key=lambda x: x[1])
     amount = min(surplus, need)
     hit = amount >= s.th.materialityMinor
-    target = "в резерв" if what == "резерв" else "в цель"
+    target = "в запас" if what == "запас" else "в цель"
     return Signal("A002", ready=True, triggered=hit, evidence_valid=True,
                   values={"amount": money(amount), "surplus": money(surplus)}, evidence_ids=src.evidence_ids,
                   summary=f"По плану месяца свободно {tenge(surplus)}; {target} не хватает — можно направить до {tenge(amount)}."
@@ -114,7 +114,7 @@ def a004(s: Snapshot) -> Signal:
                           "expected": money(m.expected) if m.expected else None},
                   summary=(f"За {m.key} в операциях дохода {tenge(m.income)}"
                            + (f" при ожидаемом {tenge(m.expected)}" if m.expected else "")
-                           + f", а платежи по кредитам {tenge(m.debt)}. Часть поступлений может быть помечена как переводы "
+                           + f", а платежи по кредитам {tenge(m.debt)}. Часть дохода может быть помечена как переводы "
                              f"между своими счетами или не загружена.") if bad else None,
                   entity="debts", period=s.month, root_cause="debt_income_check", effort=0.3, urgency=0.4)
 

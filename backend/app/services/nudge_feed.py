@@ -168,10 +168,10 @@ def apply_plan(db: Session, u: User, lines: list[tuple[str, int, float]], sugges
     today = as_of(u)
     plan = payday_plan.build(Snapshot(db, u))
     if plan["status"] != "ready":
-        raise ApiError(409, "План на эту выплату сейчас не посчитать")
+        raise ApiError(409, "План для этого дохода сейчас не посчитать")
     day = plan["payout"]["date"]
     if applied(db, u, day):
-        raise ApiError(409, "План этой выплаты уже применён")
+        raise ApiError(409, "План для этого дохода уже применён")
     from app.models import Goal
 
     for kind, ident, amount in lines:

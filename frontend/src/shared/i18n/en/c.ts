@@ -2,7 +2,7 @@ import type { PartialDict } from "../ru";
 
 export const enC: PartialDict = {
   imp: {
-    title: "Import a statement",
+    title: "Upload a statement",
     text: "PDF statements of Kaspi Gold, Kaspi Deposit, Kaspi Pay (a sole proprietor's account), Halyk, Freedom, ForteBank (card and deposit), Eurasian Bank and Bank CenterCredit deposits for the last 3–6 months, and also the Kaspi debt certificate. You can pick several files at once: the bank and account are found for each file separately; uploading again does not double the operations.",
     drop: "Drop one or more PDFs here or",
     choose: "Choose files",
@@ -104,9 +104,9 @@ export const enC: PartialDict = {
     dtiBreakdown: (m: string, debt: string, income: string) =>
       `${m}: payments ${debt} ÷ income ${income} (by the month's operations)`,
     dtiNoIncome: (m: string) =>
-      `In ${m} the statements have no income, so we do not calculate the share. Income is needed: upload the statement of the account where your salary arrives, or check the type of receipts in “Operations”.`,
+      `In ${m} the statements have no income, so we do not calculate the share. Upload the statement of the account where your salary arrives, or check the type of the operations it comes in.`,
     dtiIncomplete: (m: string, inc: string, exp: string) =>
-      `In ${m} the income in the statements (${inc}) is far below the confirmed expected one (${exp}) — part of the receipts is probably marked as transfers between your own accounts or not uploaded. We do not calculate the share.`,
+      `In ${m} the income in the statements (${inc}) is far below the confirmed one (${exp}): part of the income is probably marked as transfers between your own accounts or not uploaded. We do not calculate the share.`,
     dtiCheck: "check the data",
     dtiCheckHint:
       "Payments are larger than the month's income: check that no extra operations got into debts and that all income is uploaded.",

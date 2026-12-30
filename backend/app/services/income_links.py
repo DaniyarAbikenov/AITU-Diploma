@@ -53,7 +53,7 @@ def link(db: Session, user: User, income: IncomeSource, t: Transaction, period: 
     on = tx_date(t)
     period = period or nearest_payout(income.day_of_month, on)
     if abs((period - on).days) > MAX_SHIFT_DAYS:
-        raise ValueError("Дата выплаты слишком далеко от даты операции")
+        raise ValueError("Дата дохода слишком далеко от даты операции")
     db.execute(delete(IncomeLink).where(IncomeLink.user_id == user.id, IncomeLink.transaction_id == t.id))
     db.flush()
     row = IncomeLink(user_id=user.id, income_id=income.id, transaction_id=t.id, period=period)

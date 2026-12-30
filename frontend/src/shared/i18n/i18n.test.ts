@@ -60,7 +60,7 @@ describe("dictionaries", () => {
     expect(dictionaries.kk.nav).not.toEqual(ruDict.nav);
     expect(dictionaries.en.nav).not.toEqual(ruDict.nav);
     expect(dictionaries.kk.live.home.importAction).not.toBe(ruDict.live.home.importAction);
-    expect(dictionaries.en.live.home.importAction).toBe("Import a statement");
+    expect(dictionaries.en.live.home.importAction).toBe("Upload a statement");
   });
 
   it("keeps function signatures working in every language", () => {

@@ -80,7 +80,7 @@ def r103(s: Snapshot) -> Signal:
     """eta = goals.outlook.eta (one owner, SoT-013); triggered when the month at the pace is after the deadline."""
     goals = [g for g in _open_goals(s) if g.outlook.pace_minor > 0]
     if not goals:
-        return not_ready("R103", "нет темпа накоплений: ни взносов, ни планового взноса")
+        return not_ready("R103", "нет темпа накоплений: на цель не откладывали и сумма в месяц не указана")
     late = [g for g in goals if g.outlook.eta_month is not None and g.outlook.eta_month > g.deadline]
     if not late:
         return Signal("R103", ready=True, triggered=False, evidence_valid=True, period=s.month, root_cause="goal_pace")
@@ -143,7 +143,7 @@ def r109(s: Snapshot) -> Signal:
                   values={"ask": money(ask), "pool": money(max(0, aff)),
                           "allocation": {f"goal:{g.id}": a for g, a in alloc}},
                   evidence_ids=[f"goal:{g.id}" for g in goals],
-                  summary=f"Взносы в цели {tenge(ask)} в месяц больше свободного остатка {tenge(max(0, aff))}. "
+                  summary=f"На цели нужно откладывать {tenge(ask)} в месяц, это больше свободного остатка {tenge(max(0, aff))}. "
                           f"По порядку сроков хватает на: " + ", ".join(f"«{g.name}» {tenge(a)}" for g, a in alloc) + "."
                   if over else None,
                   entity="goals", period=s.month, root_cause="goals_load", impact_minor=max(0, ask - max(0, aff)))

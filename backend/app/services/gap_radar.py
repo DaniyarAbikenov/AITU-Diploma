@@ -156,7 +156,7 @@ def build(s: Snapshot) -> Radar | None:
                                   "balance": to_major(balance), "incomeOnPayday": to_major(income_on_start2)},
                      inputs={f"{i.name} (#{i.id})": calclog.inp({"day": i.day_of_month, "low": to_major(pm.inc_low(s.db, i, s.month))},
                                                                 "confirmed") for i in incomes},
-                     rules=["доход — по нижней границе вилки, только подтверждённые выплаты",
+                     rules=["доход — по нижней границе вилки, только подтверждённые доходы",
                             "первый отрезок — тот же расчёт, что у лимита (Snapshot.sts)"])
         first_neg = sts_svc.first_deficit_index(balance, due, income)
         gap = None
@@ -263,9 +263,9 @@ def message(gap: Gap) -> str:
     """«16 января не хватит около 40 000 ₸: в этот день годовая страховка 55 000 ₸, а зарплата придёт 19-го»."""
     head = f"{day_words(gap.day)} не хватит около {_num(about(gap.shortfall_minor))} ₸"
     why = (f": в этот день {gap.reason} {_num(gap.reason_minor)} ₸" if gap.reason
-           else " на платежи и ежедневные нужды")
+           else " на платежи и повседневные траты")
     if gap.next_income is None:
-        tail = ", а подтверждённой выплаты до этого дня нет"
+        tail = ", а подтверждённого дохода до этого дня нет"
     else:
         who = "зарплата" if gap.income_kind == "salary" else "доход"
         tail = f", а {who} придёт {day_words(gap.next_income, gap.day)}"

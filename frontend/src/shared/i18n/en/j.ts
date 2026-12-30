@@ -6,26 +6,27 @@ export const enJ: PartialDict = {
     switch: "Spending strategy",
     names: { save: "Economical", normal: "Normal pace", max: "Relaxed" },
     perDay: "a day on everyday spending",
-    until: (days: string) => `The same period as the limit: ${days}.`,
-    withNeeds: (v: string) => `Including daily needs of ${v} a day.`,
+    until: (days: string) => `The same period as the daily amount: ${days}.`,
+    withNeeds: (v: string) => `Including everyday spending of ${v} a day.`,
     about: {
       save: "Only essential categories (groceries, transport and others you marked). The rest goes to goals.",
       normal: "Your average pace of everyday spending in recent months.",
-      max: "The upper bound that still works out: the money lasts until payday and covers planned goal contributions.",
+      max: "The upper bound that still works out: until the next income the money covers both living and what you set aside for goals.",
     },
-    goalReserve: (v: string) => `${v} is set aside for goals until payday.`,
+    goalReserve: (v: string) => `${v} is set aside for goals until the next income.`,
     lowData: "Little data",
     lowDataDays: (days: number, enough: number) => `${days} of ${enough} d`,
     window: (days: string) => `by spending over ${days}`,
     lowDataText: (days: number, window: number) =>
       `Spending is known for ${days} d of the last ${window}: the pace is approximate. Upload statements for 2–3 months.`,
-    stated: "There is no spending history yet: the pace is taken from daily needs.",
-    none: "To calculate the pace you need a spending history (statements) or daily needs.",
-    addNeeds: "Enter needs",
+    stated:
+      "There is no spending history yet: the pace is taken from the everyday spending you entered.",
+    none: "To calculate the pace, upload a statement or enter everyday spending.",
+    addNeeds: "Enter everyday spending",
     capped: (max: string) =>
-      `Your usual pace is higher: until payday the money covers only ${max} a day.`,
+      `Your usual pace is higher: until the next income the money covers only ${max} a day.`,
     saved: "Strategy chosen",
-    limitNote: "The daily limit does not go higher: the strategy is the pace inside it.",
+    limitNote: "The daily amount does not change: the strategy sets the pace within it.",
   },
   crud: {
     saved: "Saved",
@@ -76,7 +77,7 @@ export const enJ: PartialDict = {
       edit: "Edit",
       plannedTitle: "One-off payments and income",
       plannedHint:
-        "One-off and yearly expenses and income. The unpaid part of planned expenses reduces “free per day”.",
+        "One-off and yearly expenses and income. The unpaid part of planned expenses reduces the daily amount.",
       add: "Add a payment",
       addPlanned: "Add a one-off payment or income",
       editObligation: "Mandatory payment",
@@ -124,11 +125,10 @@ export const enJ: PartialDict = {
       movable: "Can be moved",
       reservedAccount: "Where the money for this payment is set aside",
       reserved: "How much is set aside, ₸ (empty: the whole payment)",
-      reservedHint:
-        "This money does not count as peace-of-mind reserve or cushion: it is already taken by the payment.",
+      reservedHint: "This money is not part of the reserve: it is set aside for the payment.",
       direction: "Expense or income",
       minimum: "Minimum that will surely arrive (0 if unsure)",
-      minimumHint: "Only this amount goes into the daily limit.",
+      minimumHint: "Only this payment reduces the daily amount.",
       minimumTooBig: "The amount that will surely arrive is larger than expected.",
       noAccount: "Not chosen",
       delete: "Delete",
@@ -157,7 +157,7 @@ export const enJ: PartialDict = {
       emptyObligations:
         "There are no mandatory payments yet. Add rent, a loan, utilities or subscriptions.",
       emptyPlanned: "There are no one-off payments or income yet.",
-      deleteIncomeConfirm: (name: string) => `Delete the payout “${name}”?`,
+      deleteIncomeConfirm: (name: string) => `Delete the income “${name}”?`,
     },
   },
   landingV3: {
@@ -363,7 +363,7 @@ export const enJ: PartialDict = {
     prevMonth: "Previous month",
     nextMonth: "Next month",
     otherMonths: (n: number) => `Still under review in other months: ${n}. Show all`,
-    importTitle: "Import a statement",
+    importTitle: "Upload a statement",
     emptyTitle: "No operations for the month yet",
     emptyText: "Upload a bank PDF statement or add an operation manually.",
   },
@@ -386,7 +386,7 @@ export const enJ: PartialDict = {
       },
       dates: {
         title: "Calendar",
-        text: "“Dates” shows by day when to expect payouts and payments. Tap a day to open it.",
+        text: "“Dates” shows by day when to expect income and payments. Tap a day to open it.",
       },
       scenarios: {
         title: "“What if”",

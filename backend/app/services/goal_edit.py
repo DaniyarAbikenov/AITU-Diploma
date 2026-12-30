@@ -108,7 +108,7 @@ def update_goal(db: Session, u: User, personal: bool, goal_id: int, body: GoalPa
     g = own(db, Goal, goal_id, u, "Цель")
     sent = body.model_fields_set
     if g.planned_id is not None and any(getattr(body, f) is not None for f in ("target", "monthly", "deadline")):
-        raise ApiError(409, "Сумма, срок и взнос копилки меняются вместе с платежом в «Платежах и доходах»")
+        raise ApiError(409, "Сумма, срок и размер накоплений копилки меняются вместе с платежом в «Платежах и доходах»")
     if "accountId" in sent:
         goal_svc.link(db, g, _goal_account(db, u, body.accountId), as_of(u))
         db.flush()

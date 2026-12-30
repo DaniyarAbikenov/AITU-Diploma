@@ -174,7 +174,7 @@ def reserve_card(s: Snapshot, is_last_closed: bool) -> dict | None:
     days = s.reserve_days()
     if days is None:
         return None
-    return card("reserve", "Запас спокойствия", f"Столько дней можно прожить без дохода: {days}.", days, "дн.")
+    return card("reserve", "Запас на случай без дохода", f"Столько дней можно прожить без дохода: {days}.", days, "дн.")
 
 
 def changes_card(cur, prev, names: dict[str, str]) -> dict | None:
