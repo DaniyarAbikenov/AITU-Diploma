@@ -238,7 +238,8 @@ NOT_TRANSFERRED = {
 }
 # columns of `users` that stay the new account's own: sign-in, role, consent, the clock, read marks of the old feed
 KEPT_OF_USER = {"id", "email", "password_hash", "role", "is_active", "must_change_password", "created_at", "last_seen_at",
-                "consent_at", "consent_version", "notifications_read", "share_category_votes", "email_verified_at", "onboarded_at"}
+                "consent_at", "consent_version", "notifications_read", "share_category_votes", "email_verified_at", "onboarded_at",
+                "came_from"}
 # a column that holds the id of a row of another table without a foreign key in the schema
 EXTRA_REFS = {
     ("account_checkpoints", "batch_id"): "import_batches", ("statement_links", "batch_id"): "import_batches",

@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core import lang
+from app.core import came_from, lang
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.ratelimit import hit
@@ -43,7 +43,12 @@ NOT_LINKED = ("Этот чат пока не подключён к аккаун�
               "«Привязать Telegram»: это минута, и я сразу начну работать.")
 WELCOME_NEW = ("{hello} Я бот Baiyz. Помогаю понять, сколько можно тратить сегодня, напоминаю о платежах и принимаю "
                "выписки прямо из банка, без копирования в приложение.\n\n"
-               "Чтобы начать, подключите аккаунт: Baiyz → Профиль → «Привязать Telegram». Это минута.")
+               "{begin}")
+BEGIN_HERE = "Чтобы начать, нажмите «Открыть Baiyz»: аккаунт создаётся прямо здесь. Если он уже есть на сайте, войдите в него там же."
+BEGIN_ON_SITE = "Чтобы начать, подключите аккаунт: Baiyz → Профиль → «Привязать Telegram». Это минута."
+# `/start <payload>` carries two different things: the one-time code of «Привязать Telegram» and the label of a link in a
+# post. The prefix tells them apart, so a label is never read as a dead code. Telegram allows 64 of A-Z a-z 0-9 _ -
+LINK_PREFIX = "link_"
 GREETINGS = ("привет", "здравствуй", "добрый", "доброе", "хай", "hi", "hello", "салам", "сәлем", "здорово", "/hi")
 NO_UNLINK_ALONE = ("Этот аккаунт создан в Telegram, и другого входа в него нет. Если отвязать Telegram, попасть в аккаунт и в его данные будет нельзя.\n"
                    "Сначала добавьте почту: Baiyz → Профиль → «Добавить почту». После этого Telegram можно отвязать.")
@@ -87,18 +92,20 @@ def first_name(name: str | None) -> str:
     return "" if word in ("", "Пользователь") else word
 
 
-def open_button() -> dict | None:
-    """«Открыть Baiyz»: inside Telegram when the Mini App is on, a plain link otherwise; none without an https address."""
+def open_button(source: str | None = None) -> dict | None:
+    """«Открыть Baiyz»: inside Telegram when the Mini App is on, a plain link otherwise; none without an https address.
+    `source`: the label of the link that opened the bot goes on to the sign-up (core/came_from.py)."""
     url = settings.app_url
     if not url.startswith("https://"):
         return None
     if settings.telegram_miniapp_enabled:
-        return {"text": "Открыть Baiyz", "web_app": {"url": f"{url}/tg?lang={lang.current()}"}}  # the page speaks the chat's language
-    return {"text": "Открыть Baiyz", "url": f"{url}/?lang={lang.current()}" if lang.current() != lang.DEFAULT else url}
+        return {"text": "Открыть Baiyz", "web_app": {"url": f"{url}/tg?lang={lang.current()}{f'&src={source}' if source else ''}"}}  # the page speaks the chat's language
+    query = "&".join(([f"lang={lang.current()}"] if lang.current() != lang.DEFAULT else []) + ([f"src={source}"] if source else []))
+    return {"text": "Открыть Baiyz", "url": f"{url}/?{query}" if query else url}
 
 
-def _open_row() -> list[list[dict]]:
-    b = open_button()
+def _open_row(source: str | None = None) -> list[list[dict]]:
+    b = open_button(source)
     return [[b]] if b else []
 
 
@@ -111,6 +118,12 @@ def _menu() -> list[list[dict]]:
 def _hello(name: str | None) -> str:
     n = first_name(name)
     return f"Привет, {n}! 👋" if n else "Привет! 👋"
+
+
+def _welcome(who: str | None) -> str:
+    """The first words to a person without an account: where the Mini App is on, they start right here."""
+    here = settings.telegram_miniapp_enabled and open_button() is not None
+    return WELCOME_NEW.format(hello=_hello(who), begin=BEGIN_HERE if here else BEGIN_ON_SITE)
 
 
 def _mask(email: str) -> str:
@@ -129,7 +142,7 @@ def new_link(db: Session, u: User) -> tuple[str, datetime]:
     expires = _now() + CODE_TTL
     db.add(TelegramCode(user_id=u.id, code_hash=_hash(code), expires_at=expires))
     db.commit()
-    return f"https://t.me/{settings.telegram_bot_username}?start={code}", expires
+    return f"https://t.me/{settings.telegram_bot_username}?start={LINK_PREFIX}{code}", expires
 
 
 def link_of(db: Session, u: User) -> TelegramLink | None:
@@ -206,7 +219,7 @@ async def _chat(db: Session, chat: int, text: str, who: str | None) -> None:
     """Free text: a greeting gets a greeting, anything else gets the list of what the bot can do."""
     u = _user_of(db, chat)
     if u is None:
-        await tg.send(chat, WELCOME_NEW.format(hello=_hello(who)), _open_row() or None)
+        await tg.send(chat, _welcome(who), _open_row() or None)
         return
     name = u.name or who
     if text.lower().startswith(GREETINGS):
@@ -219,8 +232,8 @@ async def _chat(db: Session, chat: int, text: str, who: str | None) -> None:
 async def _command(db: Session, chat: int, text: str, who: str | None = None) -> None:
     cmd, _, arg = text.partition(" ")
     cmd = cmd.split("@")[0].lower()
-    if cmd == "/start" and arg.strip():
-        await _start_with_code(db, chat, arg.strip())
+    if cmd == "/start" and arg.strip().startswith(LINK_PREFIX):
+        await _start_with_code(db, chat, arg.strip().removeprefix(LINK_PREFIX))
     elif cmd == "/stop":
         u = _user_of(db, chat)
         if u is not None and account_merge.only_way_in_is_telegram(db, u):
@@ -247,7 +260,7 @@ async def _command(db: Session, chat: int, text: str, who: str | None = None) ->
     else:  # /start, /help and anything unknown
         u = _user_of(db, chat)
         if u is None:
-            await tg.send(chat, WELCOME_NEW.format(hello=_hello(who)), _open_row() or None)
+            await tg.send(chat, _welcome(who), _open_row(came_from.clean(arg) if cmd == "/start" else None) or None)
         else:
             lead = "С возвращением" + (f", {first_name(u.name or who)}" if first_name(u.name or who) else "") + "! "
             await tg.send(chat, lead + HELP, _menu())

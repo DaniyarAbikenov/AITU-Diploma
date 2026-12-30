@@ -130,10 +130,11 @@ def test_the_chat_is_connected_only_after_the_code_and_the_yes(client, tgbot, ne
     st = client.get(f"{API}/me/telegram", headers=new_user).json()
     assert (st["configured"], st["linked"], st["linkedAt"]) == (True, False, None)
     link = client.post(f"{API}/me/telegram/link", headers=new_user).json()
-    assert re.fullmatch(r"https://t\.me/test_bot\?start=[A-Za-z0-9_-]{32}", link["url"])
+    assert re.fullmatch(r"https://t\.me/test_bot\?start=link_[A-Za-z0-9_-]{32}", link["url"])
     code = link["url"].split("start=")[1]
+    assert len(code) <= 64  # the limit of Telegram
     with SessionLocal() as db:
-        assert code not in {c.code_hash for c in db.scalars(select(TelegramCode))}  # only the hash is stored
+        assert code.removeprefix("link_") not in {c.code_hash for c in db.scalars(select(TelegramCode))}  # only the hash is stored
     chat = random.randint(10**9, 10**10)
     say(client, chat, "/start " + code)
     assert "Подключить аккаунт" in tgbot.sent[-1][1] and "@" in tgbot.sent[-1][1]
@@ -153,7 +154,7 @@ def test_a_refused_or_foreign_confirmation_connects_nothing(client, tgbot, new_u
     assert client.get(f"{API}/me/telegram", headers=new_user).json()["linked"] is False
     tap(client, tgbot, chat, no)
     assert client.get(f"{API}/me/telegram", headers=new_user).json()["linked"] is False
-    say(client, chat, "/start nonsense")
+    say(client, chat, "/start link_nonsense")
     assert "устарела" in tgbot.sent[-1][1]
 
 
@@ -319,6 +320,22 @@ def test_a_bare_start_explains_how_to_connect_and_a_connected_chat_gets_the_help
     chat = connect(client, tgbot, new_user)
     say(client, chat, "/start")
     assert "/limit" in tgbot.sent[-1][1] and "PDF" in tgbot.sent[-1][1]
+
+
+def test_a_labelled_link_from_a_post_is_a_welcome_not_a_dead_code(client, tgbot, new_user, monkeypatch):
+    monkeypatch.setattr(settings, "app_url", "https://baiyz.test")
+    monkeypatch.setattr(settings, "telegram_miniapp_enabled", True)
+    chat = random.randint(10**9, 10**10)
+    say(client, chat, "/start TikTok")
+    _, text, buttons = tgbot.sent[-1]
+    assert "Я бот Baiyz" in text and "устарела" not in text
+    assert "прямо здесь" in text and "Привязать Telegram" not in text  # the Mini App makes the account itself
+    assert buttons[0][0]["web_app"]["url"].endswith("&src=tiktok")
+    say(client, chat, "/start x" + "&evil=1")  # not a label: greeted all the same, nothing goes into the address
+    assert "Я бот Baiyz" in tgbot.sent[-1][1] and "src=" not in tgbot.sent[-1][2][0][0]["web_app"]["url"]
+    chat = connect(client, tgbot, new_user)
+    say(client, chat, "/start tiktok")
+    assert "/limit" in tgbot.sent[-1][1]
 
 
 def test_a_message_that_cannot_be_deleted_does_not_break_the_import(client, tgbot, new_user, pdf):

@@ -1,4 +1,5 @@
 import { API_BASE } from "@/shared/lib/env";
+import { cameFrom } from "./came-from";
 import { getPasskey } from "./passkeys";
 import { useSyncExternalStore } from "react";
 import type { User } from "@/shared/api/types";
@@ -165,7 +166,15 @@ export async function register(
   opts: { consent?: boolean } = {},
 ) {
   if (REAL) {
-    write(await authCall("/auth/register", { email, name, password, consent: !!opts.consent }));
+    write(
+      await authCall("/auth/register", {
+        email,
+        name,
+        password,
+        consent: !!opts.consent,
+        ...cameFrom(),
+      }),
+    );
     return;
   }
   if (import.meta.env.PROD) throw new Error("Сервер не подключён: вход недоступен.");
@@ -174,7 +183,7 @@ export async function register(
 /** A person Google vouched for gives the consent and gets an account; the answer carries the session cookie. */
 export async function completeOauth(ticket: string, consent: boolean) {
   if (!REAL) throw new Error("Сервер не подключён");
-  write(await authCall("/auth/oauth/complete", { ticket, consent }));
+  write(await authCall("/auth/oauth/complete", { ticket, consent, ...cameFrom() }));
 }
 /** The Mini App signs in with a Bearer token it keeps in memory (shared/lib/telegram.ts): the page only takes the answer. */
 export function adoptSession(p: AuthAnswer) {

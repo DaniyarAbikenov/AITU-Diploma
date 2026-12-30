@@ -6207,6 +6207,8 @@ export interface components {
         };
         /** CompleteIn */
         CompleteIn: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /**
              * Consent
              * @default false
@@ -6394,6 +6396,8 @@ export interface components {
             };
             /** Signups */
             signups: components["schemas"]["DayPoint"][];
+            /** Sources */
+            sources: components["schemas"]["SourceRow"][];
             /** Support */
             support: {
                 [key: string]: unknown;
@@ -6686,6 +6690,8 @@ export interface components {
         };
         /** EmailVerifyTg */
         EmailVerifyTg: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /** Code */
             code: string;
             /**
@@ -10172,6 +10178,8 @@ export interface components {
         };
         /** RegisterIn */
         RegisterIn: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /** City */
             city?: string | null;
             /**
@@ -10194,6 +10202,8 @@ export interface components {
         };
         /** RegisterTgIn */
         RegisterTgIn: {
+            /** Camefrom */
+            cameFrom?: string | null;
             /**
              * Consent
              * @default false
@@ -10907,6 +10917,15 @@ export interface components {
             why: {
                 [key: string]: unknown;
             };
+        };
+        /** SourceRow */
+        SourceRow: {
+            /** People */
+            people: number;
+            /** Source */
+            source: string | null;
+            /** Withdata */
+            withData: number;
         };
         /**
          * SpendCheckOut

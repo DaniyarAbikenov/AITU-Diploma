@@ -1,7 +1,7 @@
 import { ADDRESS, EMAIL, OPERATOR_EN, RETENTION_DAYS, type LegalDoc } from "./legal-facts";
 
 const DATE = "8 December 2026";
-const POLICY_DATE = "25 December 2026";
+const POLICY_DATE = "30 December 2026";
 const RETENTION = `${RETENTION_DAYS} days`;
 
 export const privacyPolicyEn: LegalDoc = {
@@ -23,6 +23,7 @@ export const privacyPolicyEn: LegalDoc = {
           "profile data, if you give it: phone, photo, city, time zone, the cost of an hour of your work;",
           "data from bank statements (Kaspi, Halyk, Freedom, Forte, Eurasian Bank): dates, amounts, currencies, operation descriptions, names of payees and payers, balances;",
           "what you enter by hand: accounts, income, mandatory payments, debts, goals, property, categories and rules;",
+          "the label of the link that brought you (for example, instagram), if it had one;",
           "technical data: details of sign-in sessions and the device, the IP address to protect against password guessing;",
           "an action log: which action (sign-in, import, change or deletion of a record) and when it was done, without amounts and operation texts. The log is kept after the data in the profile is deleted.",
         ],

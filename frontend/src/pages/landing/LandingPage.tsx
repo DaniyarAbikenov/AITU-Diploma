@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { DailyCalculator } from "@/features/daily-calculator";
 import { LanguageSwitch } from "@/features/language";
 import { ru } from "@/shared/i18n/ru";
 import { useSession } from "@/shared/lib/auth";
@@ -6,32 +7,31 @@ import { AccountMenu } from "@/widgets/shell";
 import "./landing.css";
 import { BrandMark } from "@/shared/ui/BrandMark";
 
-/**
- * Marketing page. The card on the right is one worked example (marked as an example): the money, the payments and the
- * days are constants of this file and the limit is calculated from them the way the app calculates it.
- */
-const EXAMPLE = { card: 485_000, rent: 145_000, utilities: 32_900, salary: 550_000, days: 28 };
-const PAYMENTS = EXAMPLE.rent + EXAMPLE.utilities;
-const LEFT = EXAMPLE.card - PAYMENTS;
-const LIMIT = Math.floor(LEFT / EXAMPLE.days);
-const fmt = (n: number) => n.toLocaleString("ru-RU").replace(/\u00a0/g, " ");
-const money = (n: number) => `${fmt(n)} ₸`;
+const CALC = "calc";
 
+/** Marketing page. The card on the right is a working calculator that opens with the example of the headline. */
 export function LandingPage() {
   const t = ru.landingV3;
   const session = useSession();
-  const start = session ? "/navigator" : "/register";
-  const cta = (
-    <Link to={start} className="lp-btn">
+  // signed in: to the app; otherwise to the calculator on this page, no account is asked for
+  const cta = session ? (
+    <Link to="/navigator" className="lp-btn">
       {t.cta}
     </Link>
+  ) : (
+    <a
+      href={`#${CALC}`}
+      className="lp-btn"
+      onClick={(e) => {
+        e.preventDefault();
+        const field = document.getElementById(CALC);
+        field?.focus({ preventScroll: true });
+        field?.closest("section")?.scrollIntoView({ block: "start" });
+      }}
+    >
+      {t.cta}
+    </a>
   );
-  const rows: { name: string; note?: string; value: string; plus?: boolean }[] = [
-    { name: t.today, value: money(EXAMPLE.card) },
-    { name: t.rent, value: `−${money(EXAMPLE.rent)}` },
-    { name: t.utilities, value: `−${money(EXAMPLE.utilities)}` },
-    { name: t.salary, note: t.salaryNote, value: `+${money(EXAMPLE.salary)}`, plus: true },
-  ];
   const [a, b] = [t.h1a, t.h1b];
   return (
     <div className="lp">
@@ -62,30 +62,13 @@ export function LandingPage() {
             </h1>
             <p className="lp-sub">{t.sub}</p>
             {cta}
+            {!session && <p className="lp-cta-note">{t.ctaNote}</p>}
           </div>
-          <aside className="lp-card" aria-label={t.exampleAria}>
-            <p className="lp-card-title">{t.cardTitle}</p>
-            <p className="lp-card-amount">{money(LIMIT)}</p>
-            <p className="lp-card-unit">{t.perDay}</p>
-            <p className="lp-card-until">{t.until}</p>
-            <ul>
-              {rows.map((r) => (
-                <li key={r.name}>
-                  <span>
-                    {r.name}
-                    {r.note && <small>{r.note}</small>}
-                  </span>
-                  <b className={r.plus ? "plus" : undefined}>{r.value}</b>
-                </li>
-              ))}
-            </ul>
-            <p className="lp-card-formula">
-              {t.formula
-                .replace("{card}", money(EXAMPLE.card))
-                .replace("{pay}", money(PAYMENTS))
-                .replace("{left}", money(LEFT))}
-            </p>
-          </aside>
+          <DailyCalculator id={CALC}>
+            <Link to={session ? "/navigator" : "/register"} className="lp-btn lp-btn-wide">
+              {session ? t.openApp : ru.dailyCalculator.next}
+            </Link>
+          </DailyCalculator>
         </section>
         <section className="lp-says">
           <p>{t.saturday}</p>

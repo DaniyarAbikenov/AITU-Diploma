@@ -18,6 +18,7 @@ import { ru } from "@/shared/i18n/ru";
 import { PublicFrame } from "@/widgets/shell";
 import appCss from "../styles.css?url";
 import { useSession } from "@/shared/lib/auth";
+import { rememberCameFrom } from "@/shared/lib/came-from";
 import { AnalyticsGate } from "@/widgets/notices";
 import { SiteNotices } from "@/widgets/notices";
 import { ConnectionBanner } from "@/widgets/notices";
@@ -171,6 +172,8 @@ function RootComponent() {
     if (shown.current !== undefined && shown.current !== userId) queryClient.clear();
     shown.current = userId;
   }, [userId, queryClient]);
+
+  useEffect(() => rememberCameFrom(), []);
 
   return (
     <QueryClientProvider client={queryClient}>

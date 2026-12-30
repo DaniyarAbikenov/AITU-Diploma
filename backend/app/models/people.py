@@ -51,6 +51,8 @@ class User(Base):
     # carries what it says (a payment and its month, an insight's fingerprint), so a changed fact is unread again
     notifications_read: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # the label of the link that brought the person (core/came_from.py); NULL = came without one
+    came_from: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # access: admin | operator | user | observer (see core/roles.py); blocked users cannot sign in
     role: Mapped[str] = mapped_column(String(12), default="user", server_default="user")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())

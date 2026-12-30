@@ -79,6 +79,8 @@ export interface Dashboard {
   problems: { open: number; withFile: number };
   errors24h: number;
   signups: Point[];
+  /** sign-ups of the last 30 days by the label of the link (null: without one) */
+  sources: { source: string | null; people: number; withData: number }[];
   logins: Point[];
   loaded: Point[];
   hourly: Point[];
