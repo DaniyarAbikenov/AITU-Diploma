@@ -3,8 +3,7 @@
 The check goes to the data, not the data to the check. Run on the server, it
   1. only reads the database (the transaction is read-only and is never committed);
   2. makes every person anonymous in memory, before the model sees them: a random label instead of the person,
-     opaque labels instead of merchants, descriptions, obligation and category names, every amount multiplied by the
-     person's own random factor (a relative miss does not change, the sums do);
+     opaque labels instead of merchants, descriptions, obligation and category names;
   3. hides the last 30/60/90 days at many origins, forecasts them by the formulas of the app and compares the
      forecast with what happened (the same code as evaluation/backtest.py);
   4. prints only pooled numbers over all the people: no operation, no date, no row of a person. A result is printed
@@ -44,7 +43,7 @@ from app.domain.context import Context, Inc, Ob, Tx  # noqa: E402
 
 MIN_PEOPLE = 5  # nothing is printed for fewer people than this
 MIN_ORIGINS = 30  # nor for fewer origins than this
-COEF_RANGE = (0.4, 2.5)  # the person's own factor, log-uniform
+COEF_RANGE = (0.4, 2.5)  # the person's own factor of the amounts, log-uniform; only with scale=True
 KNOWN_CATEGORIES = {c[0] for c in CATEGORIES}
 METHODS = [sm.BASELINE, sm.DEFAULT, f"calg:{sm.DEFAULT}"]
 
@@ -63,12 +62,15 @@ class Labels:
         return self.map[key]
 
 
-def anonymize(ctx: Context, rng: np.random.Generator, stated: float | None = None) -> tuple[Context, float]:
+def anonymize(ctx: Context, rng: np.random.Generator, scale: bool = False) -> tuple[Context, float]:
     """A copy of the context in which nothing tells who the person is. Returns it with the factor used.
 
     Merchants and obligation names keep one relation the model reads (recurring.py: a regular payment belongs to
     the obligation whose name is part of its merchant, or the other way round), so the labels keep it too."""
-    k = float(math.exp(rng.uniform(math.log(COEF_RANGE[0]), math.log(COEF_RANGE[1]))))
+    # The amounts are NOT multiplied by default: only pooled numbers leave the process, so the factor protects nothing,
+    # and the rules of the model that look at absolute amounts (one-off purchases) made the result move by 3-4 points
+    # from one run to another. scale=True is kept for a run whose output is looked at person by person.
+    k = float(math.exp(rng.uniform(math.log(COEF_RANGE[0]), math.log(COEF_RANGE[1])))) if scale else 1.0
     ob_label, m_label, cat_label = Labels("o", rng), Labels("m", rng), Labels("c", rng)
     ob_names = {" ".join(o.name.lower().split()): ob_label(o.name) for o in ctx.obligations if o.name}
 
@@ -99,8 +101,8 @@ def anonymize(ctx: Context, rng: np.random.Generator, stated: float | None = Non
     return out, k
 
 
-def anonymous_person(ctx: Context, label: str, rng: np.random.Generator) -> bt.Person:
-    anon, _ = anonymize(ctx, rng)
+def anonymous_person(ctx: Context, label: str, rng: np.random.Generator, scale: bool = False) -> bt.Person:
+    anon, _ = anonymize(ctx, rng, scale)
     return bt.Person(label, anon, anon.planned_daily)
 
 

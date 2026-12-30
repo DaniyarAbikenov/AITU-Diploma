@@ -27,6 +27,8 @@ def _contexts(n=3, years=1.0):
 def test_nothing_that_names_a_person_survives():
     ctx = _contexts(1)[0]
     anon, k = rb.anonymize(ctx, np.random.default_rng(1))
+    assert k == 1.0 and all(a.amount == b.amount for a, b in zip(anon.txs, ctx.txs, strict=True))  # amounts are as they are
+    anon, k = rb.anonymize(ctx, np.random.default_rng(1), scale=True)  # the optional factor
     words = {t.merchant.lower() for t in ctx.txs if t.merchant} | {o.name.lower() for o in ctx.obligations if o.name}
     assert words
     for t in anon.txs:
@@ -61,7 +63,7 @@ def test_the_same_merchant_keeps_one_label_and_obligation_link():
 def test_the_estimate_does_not_depend_on_the_factor():
     """A relative miss is the same on the person's own scale: the forecast of anonymous data scores like the real one."""
     person = bt.synthetic_people(1, years=1.0)[0]
-    anon = rb.anonymous_person(person.base, "p0", np.random.default_rng(3))
+    anon = rb.anonymous_person(person.base, "p0", np.random.default_rng(3), scale=True)
     a = bt.summarize(bt.run(person, [sm.BASELINE], 14, 300)[sm.BASELINE])
     b = bt.summarize(bt.run(anon, [sm.BASELINE], 14, 300)[sm.BASELINE])
     assert a["origins"] == b["origins"] > 3
