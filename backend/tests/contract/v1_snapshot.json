@@ -1805,6 +1805,7 @@
   "PaydayOut": {
    "applied": "boolean?",
    "available": "null | number?",
+   "coming": "null | number?",
    "cushion": "null | number?",
    "days": "integer | null?",
    "free": "null | number?",
@@ -1814,6 +1815,7 @@
    "payout": "PaydayPayoutOut | null?",
    "share": "PaydayShareOut | null?",
    "shortfall": "null | number?",
+   "stages": "[PaydayStageOut]?",
    "status": "enum(gap,no_limit,no_needs,no_payout,off,ready)",
    "until": "null | string?",
    "variants": "map<PaydayVariantOut>?"
@@ -1827,10 +1829,18 @@
    "periods": "integer",
    "reason": "enum(cut,default,history,stretch)"
   },
+  "PaydayStageOut": {
+   "days": "integer",
+   "money": "number",
+   "needs": "number",
+   "until": "string"
+  },
   "PaydayVariantOut": {
    "goals": "[PaydayGoalOut]",
    "living": "number",
    "perDay": "number",
+   "perDayLater": "null | number?",
+   "perDayUntil": "null | string?",
    "saved": "number",
    "sharePct": "integer"
   },

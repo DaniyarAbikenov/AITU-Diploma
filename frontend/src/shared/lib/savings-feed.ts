@@ -35,7 +35,15 @@ export function feedWords(m: FeedMessage): { title: string; lines: string[] } {
       if (f.received === undefined)
         return { title: t.planTitle, lines: [t.plan.saved + ": " + formatMoney(num(f.saved))] };
       const heavy = Array.isArray(f.heavy) ? (f.heavy as Record<string, unknown>[]) : [];
-      const lines = [t.perDay(day(f.until), formatMoney(Math.floor(num(f.perDay))))];
+      const lines = [
+        typeof f.perDayLater === "number"
+          ? t.perDayStaged(
+              day(f.perDayUntil),
+              formatMoney(Math.floor(num(f.perDay))),
+              formatMoney(Math.floor(f.perDayLater)),
+            )
+          : t.perDay(day(f.until), formatMoney(Math.floor(num(f.perDay)))),
+      ];
       for (const h of heavy) {
         lines.push(
           t.heavyLine(
@@ -69,12 +77,30 @@ export function feedWords(m: FeedMessage): { title: string; lines: string[] } {
 /** What stays to live on with the amounts the person typed: the same arithmetic as services/payday_plan. */
 export function planTotals(plan: PaydayPlan, amounts: number[]) {
   const saved = amounts.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
-  const living = (plan.available ?? 0) - (plan.mandatory ?? 0) - saved;
-  const cushion = Math.min(plan.cushion ?? 0, Math.max(0, living));
+  // the money by the end of each stretch between planned incomes; the last one is the whole period
+  const left = plan.stages.map((s) => ({ ...s, money: s.money - saved }));
+  const last = left.at(-1);
+  if (!last) return { saved, living: 0, perDay: 0, tooMuch: saved > 0 };
+  const living = last.money;
+  const short = left.some((s, i) => i < left.length - 1 && saved > 0 && s.money < s.needs);
+  last.money = living - Math.min(plan.cushion ?? 0, Math.max(0, living));
+  const rate = (s: { money: number; days: number }) => Math.max(0, s.money) / s.days;
+  const tight = left.reduce((a, b) => (rate(b) <= rate(a) ? b : a));
+  const later = left.slice(left.indexOf(tight) + 1);
   return {
     saved,
     living,
-    perDay: Math.floor(Math.max(0, living - cushion) / Math.max(1, plan.days ?? 1)),
-    tooMuch: living < (plan.needs ?? 0),
+    perDay: Math.floor(rate(tight)),
+    ...(later.length > 0 && {
+      perDayUntil: tight.until,
+      perDayLater: Math.floor(
+        Math.min(
+          ...later.map(
+            (s) => Math.max(0, s.money - Math.max(0, tight.money)) / (s.days - tight.days),
+          ),
+        ),
+      ),
+    }),
+    tooMuch: short || living < (plan.needs ?? 0),
   };
 }

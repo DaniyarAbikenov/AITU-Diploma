@@ -58,7 +58,8 @@ describe("savings feed", () => {
       needs: 48000,
       cushion: 42000,
       days: 16,
-    } as PaydayPlan;
+      stages: [{ days: 16, until: "2026-11-04", money: 500000, needs: 48000 }],
+    } as unknown as PaydayPlan;
     expect(planTotals(plan, [15000, 45000])).toEqual({
       saved: 60000,
       living: 440000,
@@ -66,5 +67,25 @@ describe("savings feed", () => {
       tooMuch: false,
     });
     expect(planTotals(plan, [460000]).tooMuch).toBe(true);
+  });
+
+  it("does not spend or put aside money that is still to come", () => {
+    const plan = {
+      needs: 96000,
+      cushion: 84000,
+      stages: [
+        { days: 6, until: "2026-10-25", money: 30000, needs: 36000 },
+        { days: 16, until: "2026-11-04", money: 530000, needs: 96000 },
+      ],
+    } as unknown as PaydayPlan;
+    expect(planTotals(plan, [])).toEqual({
+      saved: 0,
+      living: 530000,
+      perDay: 5000,
+      perDayUntil: "2026-10-25",
+      perDayLater: 41600,
+      tooMuch: false,
+    });
+    expect(planTotals(plan, [10000]).tooMuch).toBe(true);
   });
 });

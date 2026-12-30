@@ -125,6 +125,33 @@ def history(s: Snapshot, days: list[int], count: int) -> list[nudges.Period]:
     return out
 
 
+def _stages(st, available: int) -> list[dict]:
+    """The money of the plan by stretches: each ends on the day before a planned income can be spent, the last one on
+    the last day of the horizon. `money` is what is there by its end after the payments, `needs` the needs up to it."""
+    out, left, needs = [], available, 0
+    for k in range(st.days):
+        if k and st.incoming[k] > 0:
+            out.append({"days": k, "until": st.until - timedelta(days=st.days - k), "money": left, "needs": needs})
+        left += st.incoming[k] - st.pay_due[k]
+        needs += st.due[k] - st.pay_due[k]
+    return [*out, {"days": st.days, "until": st.until, "money": left, "needs": needs}]
+
+
+def pace(stages: list[dict], saved: int, cushion: int) -> dict:
+    """What a day can cost once `saved` is put aside. Money that is still to come is not spent before its day: when an
+    earlier stretch is the tight one, it gets its own sum a day and the days after it theirs (`later`)."""
+    left = [(x["days"], x["money"] - saved, x["until"]) for x in stages]
+    days, last, until = left[-1]
+    left[-1] = (days, last - min(cushion, max(0, last)), until)
+    i = min(range(len(left)), key=lambda n: (max(0, left[n][1]) / left[n][0], -n))
+    d, money, end = left[i]
+    money = max(0, money)
+    if i == len(left) - 1:
+        return {"perDayMinor": money // d, "perDayUntil": None, "laterMinor": None}
+    later = min(max(0, m - money) // (n - d) for n, m, _ in left[i + 1:])
+    return {"perDayMinor": money // d, "perDayUntil": end, "laterMinor": later}
+
+
 def build(s: Snapshot, shares: dict | None = None) -> dict:
     """The plan of the latest received payout. `status`: ready | no_payout | no_needs | no_limit | gap."""
     got = received_payouts(s)
@@ -149,13 +176,16 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
     mine = {h["goal"].id for h in found if h["goal"]}
     back = sum(f.still_this_month_minor for f in s.sinking_funds if f.goal_id in mine and f.due > st.until)
     available = s.liquid_minor - s.protected_minor + back  # money set aside on a spendable account is protected
-    # a planned one-off income that is sure to come before the payout the plan runs to (the limit counts the same, from
-    # the day after); one that has come is not in `planned_income` any more and is already in the money on the accounts
-    coming = sum(v for d, v in s.planned_income.items() if d <= st.until)
+    # planned one-off incomes that are sure to come before the payout the plan runs to, as the limit counts them (from
+    # the day after); one that has come is not there any more and is already in the money on the accounts
+    coming = sum(st.incoming)
+    stages = _stages(st, available)
     spare = available + coming - mandatory - st.needs_minor
     free = max(0, spare - cushion)
+    # only money that has already come can be put aside: the stretches before the next income must keep their needs
+    can = min([free, *(max(0, x["money"] - x["needs"]) for x in stages[:-1])])
     days = s.pay_days
-    heavy, left_free = [], free
+    heavy, left_free = [], can
     for h in found:
         already = goal_svc.step_since(s.db, h["goal"], day, s.as_of) if h["goal"] else 0
         k = nudges.payouts_until(s.as_of, days, h["due"], s.settled_payouts)
@@ -171,7 +201,7 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
         history(s, days, v("payday.history_periods")), v("payday.cushion_days"), v("payday.min_periods"),
         v("payday.idle_days"), v("payday.stretch_pp"), v("payday.step_pp"), v("payday.default_share_pct"),
         v("payday.floor_share_pct"), v("payday.max_share_pct"))
-    taken = free - left_free  # by the heavy payments
+    taken = can - left_free  # by the heavy payments
 
     def variant(pct: int) -> dict:
         pct = max(v("payday.floor_share_pct"), min(v("payday.max_share_pct"), pct))
@@ -180,14 +210,15 @@ def build(s: Snapshot, shares: dict | None = None) -> dict:
         funds = {str(f.goal_id) for f in s.sinking_funds} | {str(i) for i in mine}
         goals = mp.distribute(pool, [t for t in mp.targets(s) if t["type"] == "goal" and t["id"] not in funds])
         saved = taken + sum(x["amountMinor"] for x in goals)
-        living = available - mandatory - saved
+        living = available + coming - mandatory - saved
         return {"sharePct": pct, "goals": goals, "savedMinor": saved, "livingMinor": living,
-                "perDayMinor": max(0, living - min(cushion, max(0, living))) // max(1, st.days)}
+                **pace(stages, saved, cushion)}
 
     step_pp = v("payday.step_pp")
     variants = {"careful": variant(share.pct - step_pp), "usual": variant(share.pct),
                 "active": variant(share.pct + step_pp)}
-    return {"status": "gap" if spare < 0 else "ready", **base, "available": available, "mandatory": mandatory,
+    return {"status": "gap" if spare < 0 else "ready", **base, "available": available, "coming": coming, "stages": stages,
+            "mandatory": mandatory,
             "needs": st.needs_minor, "cushion": cushion, "free": free, "until": st.until, "days": st.days,
             "heavy": heavy, "share": share, "variants": variants, "shortfall": max(0, -spare)}
 
@@ -200,9 +231,11 @@ def out(plan: dict) -> dict:
            "payout": {"date": plan["payout"]["date"].isoformat(), "amount": to_major(plan["payout"]["amount"])}}
     if "free" not in plan:
         return res
-    money = ("available", "mandatory", "needs", "cushion", "free", "shortfall")
+    money = ("available", "coming", "mandatory", "needs", "cushion", "free", "shortfall")
     res.update({k: to_major(plan[k]) for k in money})
     res.update(until=plan["until"].isoformat(), days=plan["days"],
+               stages=[{"days": x["days"], "until": x["until"].isoformat(), "money": to_major(x["money"]),
+                        "needs": to_major(x["needs"])} for x in plan["stages"]],
                share={"pct": plan["share"].pct, "reason": plan["share"].reason, "periods": plan["share"].periods},
                heavy=[{"plannedId": str(h["payment"].id), "name": h["name"], "due": h["due"].isoformat(),
                        "total": to_major(h["total"]), "saved": to_major(h["saved"]), "left": to_major(h["left"]),
@@ -210,6 +243,8 @@ def out(plan: dict) -> dict:
                        "asked": to_major(h["step"].full_minor), "status": h["step"].status} for h in plan["heavy"]],
                variants={name: {"sharePct": x["sharePct"], "saved": to_major(x["savedMinor"]),
                                 "living": to_major(x["livingMinor"]), "perDay": to_major(x["perDayMinor"]),
+                                "perDayUntil": x["perDayUntil"] and x["perDayUntil"].isoformat(),
+                                "perDayLater": None if x["laterMinor"] is None else to_major(x["laterMinor"]),
                                 "goals": [{"goalId": str(g["id"]), "name": g["name"],
                                            "amount": to_major(g["amountMinor"])} for g in x["goals"]]}
                          for name, x in plan["variants"].items()})

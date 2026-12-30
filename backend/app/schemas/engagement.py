@@ -251,7 +251,17 @@ class PaydayVariantOut(BaseModel):
     saved: float
     living: float
     perDay: float
+    perDayUntil: str | None = None  # the last day of `perDay` when a planned income comes later in the period
+    perDayLater: float | None = None  # a day after that
     goals: list[PaydayGoalOut]
+
+
+class PaydayStageOut(BaseModel):
+    """The money after the payments and the needs by the end of a stretch between planned incomes."""
+    days: int
+    until: str
+    money: float
+    needs: float
 
 
 class PaydayOut(BaseModel):
@@ -259,6 +269,7 @@ class PaydayOut(BaseModel):
     applied: bool = False
     payout: PaydayPayoutOut | None = None
     available: float | None = None
+    coming: float | None = None  # planned incomes sure to come before the next payout
     mandatory: float | None = None
     needs: float | None = None
     cushion: float | None = None
@@ -266,6 +277,7 @@ class PaydayOut(BaseModel):
     shortfall: float | None = None
     until: str | None = None
     days: int | None = None
+    stages: list[PaydayStageOut] = []
     share: PaydayShareOut | None = None
     heavy: list[PaydayHeavyOut] = []
     variants: dict[str, PaydayVariantOut] = {}

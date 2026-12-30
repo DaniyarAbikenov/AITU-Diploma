@@ -58,7 +58,9 @@ def _wanted(db: Session, u: User, s: Snapshot) -> list[dict]:
         total = o["variants"]["usual"]["saved"]
         if plan["status"] == "ready" and total > 0:
             facts = {"date": o["payout"]["date"], "received": o["payout"]["amount"], "saved": total,
-                     "perDay": o["variants"]["usual"]["perDay"], "until": o["until"], "heavy": heavy,
+                     "perDay": o["variants"]["usual"]["perDay"],
+                     "perDayUntil": o["variants"]["usual"]["perDayUntil"],
+                     "perDayLater": o["variants"]["usual"]["perDayLater"], "until": o["until"], "heavy": heavy,
                      "computedAt": today.isoformat()}
             if heavy:
                 due = date.fromisoformat(heavy[0]["due"])

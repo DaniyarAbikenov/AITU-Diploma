@@ -1132,6 +1132,8 @@ export const ruDict = {
     planButton: "План на зарплату",
     payday: (received: string, saved: string) =>
       `Пришёл доход ${received}. Предлагаем отложить ${saved}.`,
+    perDayStaged: (day: string, now: string, later: string) =>
+      `До ${day} на повседневные траты ${now} в день, потом ${later}.`,
     perDay: (day: string, amount: string) =>
       `До ${day} останется ${amount} в день на повседневные траты.`,
     heavyLine: (name: string, day: string, amount: string, left: string) =>
@@ -1162,6 +1164,7 @@ export const ruDict = {
     plan: {
       received: (day: string) => `Доход ${day}`,
       available: "Денег на счетах",
+      coming: (day: string) => `Ещё придёт до ${day}`,
       mandatory: (day: string) => `Платежи до ${day}`,
       needs: "Повседневные траты до следующего дохода",
       cushion: "Запас на непредвиденное",
@@ -1182,6 +1185,10 @@ export const ruDict = {
       },
       saved: "Всего отложить",
       living: (day: string) => `Останется на повседневные траты до ${day}`,
+      perDayStaged: (day: string, now: string, later: string) =>
+        `до ${day} ${now} в день, потом ${later} в день, если не откладывать в запас`,
+      waits: (day: string) =>
+        `Отложить в запас можно будет, когда придёт доход: до ${day} хватает только на нужды.`,
       perDay: (amount: string) => `${amount} в день, если не откладывать в запас`,
       tooMuch: "Суммы больше денег, которые есть сверх платежей. Уменьшите их.",
       apply: "Применить план",

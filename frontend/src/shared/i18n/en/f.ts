@@ -6,6 +6,8 @@ export const enF: PartialDict = {
     planButton: "Salary plan",
     payday: (received: string, saved: string) =>
       `Income of ${received} arrived. We suggest setting aside ${saved}.`,
+    perDayStaged: (day: string, now: string, later: string) =>
+      `Until ${day} you have ${now} a day for everyday spending, then ${later}.`,
     perDay: (day: string, amount: string) =>
       `Until ${day} you will have ${amount} a day for everyday spending.`,
     heavyLine: (name: string, day: string, amount: string, left: string) =>
@@ -36,6 +38,7 @@ export const enF: PartialDict = {
     plan: {
       received: (day: string) => `Income of ${day}`,
       available: "Money on accounts",
+      coming: (day: string) => `Still to come until ${day}`,
       mandatory: (day: string) => `Payments until ${day}`,
       needs: "Everyday spending until the next income",
       cushion: "Reserve for the unexpected",
@@ -56,6 +59,10 @@ export const enF: PartialDict = {
       },
       saved: "Total to set aside",
       living: (day: string) => `Left for everyday spending until ${day}`,
+      perDayStaged: (day: string, now: string, later: string) =>
+        `${now} a day until ${day}, then ${later} a day if you put nothing into the reserve`,
+      waits: (day: string) =>
+        `You can put money into the reserve once the income comes: until ${day} there is only enough for needs.`,
       perDay: (amount: string) => `${amount} a day if you put nothing into the reserve`,
       tooMuch: "The sums are larger than the money you have beyond payments. Reduce them.",
       apply: "Apply the plan",

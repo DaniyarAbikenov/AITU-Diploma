@@ -118,6 +118,8 @@ function PlanBody({
   ];
   const amounts = lines.map((l) => Number(typed[l.key] ?? l.suggested) || 0);
   const totals = planTotals(plan, amounts);
+  // there is free money in the period, but it has not come yet
+  const waits = plan.stages.length > 1 && (plan.free ?? 0) > 0 && variant.saved === 0;
   const until = plan.until ? dayWords(plan.until) : "";
   const share = plan.share;
   const group = (type: "planned" | "goal", title: string) =>
@@ -160,6 +162,7 @@ function PlanBody({
       <dl className="nav-payday-rows">
         {row(t.received(dayWords(plan.payout.date)), plan.payout.amount)}
         {row(t.available, plan.available ?? 0)}
+        {!!plan.coming && row(t.coming(until), plan.coming)}
         {row(t.mandatory(until), plan.mandatory ?? 0)}
         {row(t.needs, plan.needs ?? 0)}
         {row(t.cushion, plan.cushion ?? 0)}
@@ -186,12 +189,24 @@ function PlanBody({
       </p>
       {group("planned", t.heavy)}
       {group("goal", t.goals)}
-      {lines.length === 0 && <p className="nav-small">{t.nothing}</p>}
+      {waits ? (
+        <p className="nav-small">{t.waits(dayWords(plan.stages[0]!.until))}</p>
+      ) : (
+        lines.length === 0 && <p className="nav-small">{t.nothing}</p>
+      )}
       <dl className="nav-payday-rows">
         {row(t.saved, totals.saved)}
         {row(t.living(until), totals.living)}
       </dl>
-      <p className="nav-small">{t.perDay(formatMoney(totals.perDay))}</p>
+      <p className="nav-small">
+        {totals.perDayLater === undefined
+          ? t.perDay(formatMoney(totals.perDay))
+          : t.perDayStaged(
+              dayWords(totals.perDayUntil!),
+              formatMoney(totals.perDay),
+              formatMoney(totals.perDayLater),
+            )}
+      </p>
       {totals.tooMuch && <p className="nav-error">{t.tooMuch}</p>}
       <FormError error={apply.error} />
       <DialogActions>

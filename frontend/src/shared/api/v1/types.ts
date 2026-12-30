@@ -9598,6 +9598,8 @@ export interface components {
             applied?: boolean;
             /** Available */
             available?: number | null;
+            /** Coming */
+            coming?: number | null;
             /** Cushion */
             cushion?: number | null;
             /** Days */
@@ -9617,6 +9619,11 @@ export interface components {
             share?: components["schemas"]["PaydayShareOut"] | null;
             /** Shortfall */
             shortfall?: number | null;
+            /**
+             * Stages
+             * @default []
+             */
+            stages?: components["schemas"]["PaydayStageOut"][];
             /**
              * Status
              * @enum {string}
@@ -9651,6 +9658,20 @@ export interface components {
              */
             reason: "history" | "stretch" | "cut" | "default";
         };
+        /**
+         * PaydayStageOut
+         * @description The money after the payments and the needs by the end of a stretch between planned incomes.
+         */
+        PaydayStageOut: {
+            /** Days */
+            days: number;
+            /** Money */
+            money: number;
+            /** Needs */
+            needs: number;
+            /** Until */
+            until: string;
+        };
         /** PaydayVariantOut */
         PaydayVariantOut: {
             /** Goals */
@@ -9659,6 +9680,10 @@ export interface components {
             living: number;
             /** Perday */
             perDay: number;
+            /** Perdaylater */
+            perDayLater?: number | null;
+            /** Perdayuntil */
+            perDayUntil?: string | null;
             /** Saved */
             saved: number;
             /** Sharepct */
