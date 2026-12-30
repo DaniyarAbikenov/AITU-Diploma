@@ -3686,6 +3686,18 @@
    },
    "CompleteIn": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "consent": {
       "default": false,
       "title": "Consent",
@@ -4093,6 +4105,13 @@
       "title": "Signups",
       "type": "array"
      },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceRow"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
      "support": {
       "additionalProperties": true,
       "title": "Support",
@@ -4126,6 +4145,7 @@
      "problems",
      "errors24h",
      "signups",
+     "sources",
      "logins",
      "loaded",
      "hourly"
@@ -4911,6 +4931,18 @@
    },
    "EmailVerifyTg": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "code": {
       "maxLength": 6,
       "minLength": 6,
@@ -16060,6 +16092,18 @@
    },
    "RegisterIn": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "city": {
       "anyOf": [
        {
@@ -16111,6 +16155,18 @@
    },
    "RegisterTgIn": {
     "properties": {
+     "cameFrom": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camefrom"
+     },
      "consent": {
       "default": false,
       "title": "Consent",
@@ -18168,6 +18224,36 @@
      "why"
     ],
     "title": "SmartCardOut",
+    "type": "object"
+   },
+   "SourceRow": {
+    "properties": {
+     "people": {
+      "title": "People",
+      "type": "integer"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "withData": {
+      "title": "Withdata",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "source",
+     "people",
+     "withData"
+    ],
+    "title": "SourceRow",
     "type": "object"
    },
    "SpendCheckOut": {

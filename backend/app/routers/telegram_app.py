@@ -10,7 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import lang, logs
+from app.core import came_from, lang, logs
 from app.core.config import CONSENT_VERSION, DEMO_EMAIL, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -32,6 +32,7 @@ class InitIn(InModel):
 class RegisterTgIn(InitIn):
     consent: bool = False
     name: str | None = Field(default=None, max_length=120)
+    cameFrom: str | None = Field(default=None, max_length=200)
 
 
 class LinkTgIn(InitIn):
@@ -47,6 +48,7 @@ class EmailVerifyTg(EmailAskTg):
     code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
     consent: bool = False
     name: str | None = Field(default=None, max_length=120)
+    cameFrom: str | None = Field(default=None, max_length=200)
 
 
 class TelegramAuthOut(BaseModel):
@@ -106,7 +108,8 @@ def telegram_register(body: RegisterTgIn, request: Request, db: Session = Depend
     u = User(email=webapp.placeholder_email(tg["id"]), name=name, password_hash=webapp.unusable_password(), role="user",
              consent_at=datetime.now(timezone.utc) if body.consent else None,
              consent_version=CONSENT_VERSION if body.consent else None,
-             language=lang.normalize(tg.get("language_code")) or lang.current())  # Telegram's own language, else the page's
+             language=lang.normalize(tg.get("language_code")) or lang.current(),  # Telegram's own language, else the page's
+             came_from=came_from.clean(body.cameFrom))
     try:
         db.add(u)
         db.flush()
@@ -181,7 +184,8 @@ def telegram_email_verify(body: EmailVerifyTg, request: Request, db: Session = D
             raise ApiError(422, "Нужно согласие на обработку персональных данных")
         name = (body.name or tg.get("first_name") or "Пользователь").strip()[:120] or "Пользователь"
         u = User(email=email, name=name, password_hash=webapp.unusable_password(), role="user", email_verified_at=now,
-                 consent_at=now if body.consent else None, consent_version=CONSENT_VERSION if body.consent else None)
+                 consent_at=now if body.consent else None, consent_version=CONSENT_VERSION if body.consent else None,
+                 came_from=came_from.clean(body.cameFrom))
         db.add(u)
     elif not u.is_active or demo_account_off(u.email) or u.email == DEMO_EMAIL:
         db.rollback()

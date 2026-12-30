@@ -757,6 +757,7 @@
    "operations": "object",
    "problems": "object",
    "signups": "[DayPoint]",
+   "sources": "[SourceRow]",
    "support": "object",
    "users": "object",
    "wau": "integer"
@@ -2262,6 +2263,11 @@
    "tierName": "string",
    "title": "string",
    "why": "object"
+  },
+  "SourceRow": {
+   "people": "integer",
+   "source": "null | string",
+   "withData": "integer"
   },
   "SpendCheckOut": {
    "amount": "number",

@@ -96,65 +96,16 @@
   color: var(--nv-muted);
   font-size: 1.125rem;
 }
-.lp-card {
-  padding: 22px 24px;
-  border-radius: 24px;
-  background: var(--nv-mint);
-}
-.lp-card p {
-  margin: 0;
-}
-.lp-card-title {
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-.lp-card-amount {
-  margin-top: 8px !important;
-  font-family: var(--nv-font-head);
-  font-size: clamp(2.6rem, 5vw, 3.4rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
-}
-.lp-card-unit {
-  font-size: 0.9rem;
-}
-.lp-card-until {
-  margin-top: 14px !important;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-.lp-card ul {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.lp-card li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgb(16 25 22 / 10%);
-  font-size: 0.9rem;
-}
-.lp-card li small {
-  display: block;
+.lp-cta-note {
+  max-width: 26em;
+  margin: 16px 0 0;
   color: var(--nv-muted);
-  font-size: 0.75rem;
+  font-size: 0.9rem;
 }
-.lp-card li b {
-  font-family: var(--nv-font-head);
-  font-weight: 800;
-  white-space: nowrap;
-}
-.lp-card li b.plus {
-  color: var(--nv-ok-ink);
-}
-.lp-card-formula {
-  margin-top: 14px !important;
-  color: var(--nv-muted);
-  font-size: 0.75rem;
+.lp-btn-wide {
+  width: 100%;
+  padding: 10px 16px;
+  text-align: center;
 }
 .lp-says {
   display: grid;

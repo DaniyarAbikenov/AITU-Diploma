@@ -22,6 +22,9 @@ LINES: dict[str, tuple[str, str]] = {
     "Чтобы начать, подключите аккаунт: Baiyz → Профиль → «Привязать Telegram». Это минута.":
         ("Бастау үшін аккаунтты қосыңыз: Baiyz → Профиль → «Telegram байлау». Бір минут.",
          "To start, connect your account: Baiyz → Profile → «Connect Telegram». It takes a minute."),
+    "Чтобы начать, нажмите «Открыть Baiyz»: аккаунт создаётся прямо здесь. Если он уже есть на сайте, войдите в него там же.":
+        ("Бастау үшін «Baiyz-ды ашу» батырмасын басыңыз: аккаунт осы жерде ашылады. Сайтта аккаунтыңыз болса, оған да сол жерден кіріңіз.",
+         "To start, press «Open Baiyz»: the account is made right here. If you already have one on the site, sign in to it there."),
     "Время ответа вышло, выписка удалена. Пришлите её ещё раз.": ("Жауап беру уақыты өтті, үзінді жойылды. Оны қайта жіберіңіз.", "The time to answer has run out, the statement was deleted. Send it again."),
     "Открыть Baiyz": ("Baiyz-ды ашу", "Open Baiyz"),
     "Сколько можно тратить?": ("Қанша жұмсауға болады?", "How much can I spend?"),

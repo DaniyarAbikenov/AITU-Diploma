@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core import lang, logs, passwords
+from app.core import came_from, lang, logs, passwords
 from app.core.config import CONSENT_VERSION, RESERVED_EMAILS, demo_account_off, settings
 from app.core.db import get_db
 from app.core.errors import ApiError
@@ -63,7 +63,8 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
         raise ApiError(409, "Не удалось создать аккаунт с этими данными. Если он у вас уже есть, войдите.")
     u = User(email=email, name=body.name.strip(), city=body.city or "Алматы", password_hash=digest,
              role=body.role, consent_at=datetime.now(timezone.utc) if body.consent else None,
-             consent_version=CONSENT_VERSION if body.consent else None, language=lang.current())
+             consent_version=CONSENT_VERSION if body.consent else None, language=lang.current(),
+             came_from=came_from.clean(body.cameFrom))
     db.add(u)
     db.flush()
     email_tokens.send(db, u, "confirm")  # a letter with the link; registration does not wait for it

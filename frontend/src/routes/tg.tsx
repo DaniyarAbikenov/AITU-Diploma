@@ -1,3 +1,4 @@
+import { cameFrom } from "@/shared/lib/came-from";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loading } from "@/shared/ui/kit";
@@ -148,7 +149,13 @@ function TelegramStart() {
               haptic("error");
               return setMessage(r?.data.detail ?? "Не получилось. Попробуйте ещё раз.");
             }
-            void submit("/auth/telegram/email/verify", { email, code, consent, name });
+            void submit("/auth/telegram/email/verify", {
+              email,
+              code,
+              consent,
+              name,
+              ...cameFrom(),
+            });
           }}
         >
           <label className="nav-field">
@@ -298,7 +305,7 @@ function TelegramStart() {
         className="nav-form"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit("/auth/telegram/register", { consent, name });
+          void submit("/auth/telegram/register", { consent, name, ...cameFrom() });
         }}
       >
         <label className="nav-checkbox">

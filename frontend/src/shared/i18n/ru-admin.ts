@@ -68,6 +68,10 @@ export const rolesRu = {
       "Онлайн: заходил в последние 10 минут. Действуют: что-то меняли в последние 30 минут.",
     charts: {
       signups: "Регистрации по дням",
+      sources: "Откуда пришли, за 30 дней",
+      noSource: "без метки",
+      sourceRow: (people: number, withData: number) =>
+        `регистраций ${people}, с операциями ${withData}`,
       logins: "Входы по дням",
       loaded: "Загружено операций по дням",
       hourly: "Входы по часам за сутки",
