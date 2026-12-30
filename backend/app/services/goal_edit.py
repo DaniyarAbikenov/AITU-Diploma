@@ -148,7 +148,7 @@ def add_contribution(db: Session, u: User, personal: bool, goal_id: int, body: G
     goal_svc.not_linked(db, g)
     on = date.fromisoformat(body.date)
     if on > as_of(u):
-        raise ApiError(422, "Вложение не может быть в будущем")
+        raise ApiError(422, "Нельзя отложить на цель будущей датой")
     goal_svc.contribute(db, g, to_minor(body.amount), on, note=(body.note or "").strip() or None)
     db.commit()
     return goal_out(db, g, u, personal)
@@ -169,7 +169,7 @@ def delete_contribution(db: Session, u: User, personal: bool, goal_id: int, cont
     g = own(db, Goal, goal_id, u, "Цель")
     c = db.get(GoalContribution, contribution_id)
     if c is None or c.goal_id != g.id:
-        raise ApiError(404, "Вложение не найдено")
+        raise ApiError(404, "Запись о пополнении цели не найдена")
     goal_svc.withdraw(db, c)
     db.commit()
     return goal_out(db, g, u, personal)

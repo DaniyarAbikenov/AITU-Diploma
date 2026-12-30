@@ -25,7 +25,7 @@ describe("the outlook next to the limit", () => {
     expect(
       screen.getByText(/Деньги закончатся 12 янв, не хватит около 15\s000\s₸/),
     ).toBeInTheDocument();
-    expect(screen.getByText("Шанс уйти в минус за 90 дней: 23%")).toBeInTheDocument();
+    expect(screen.getByText("Риск уйти в минус за 90 дней: 23%")).toBeInTheDocument();
     expect(screen.getByText("Платежи по долгам: 38% дохода")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Что если…" }));
     expect(go).toHaveBeenCalledWith("forecast", { focus: "ideas" });

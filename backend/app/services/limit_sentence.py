@@ -41,7 +41,7 @@ def limit_sentence(db: Session, u: User) -> str:
                 f"You have {money(data['liquid'])} on your accounts, and payments before that date come to {money(p['committed'])}.")
     if p["needsSource"] in ("history", "minimum"):
         hist = p["needsSource"] == "history"
-        text += pick(" Нужды не указаны, взяли оценку: " + ("среднее по выпискам." if hist else "прожиточный минимум."),
-                     " Қажеттіліктер көрсетілмеген, бағаны алдық: " + ("үзінділер бойынша орташа." if hist else "күнкөріс минимумы."),
-                     " Needs are not given, so we used an estimate: " + ("the average from statements." if hist else "the subsistence minimum."))
+        text += pick(" Вы не указали траты на еду и транспорт, поэтому взяли " + ("среднее по выпискам." if hist else "прожиточный минимум."),
+                     " Тамақ пен көлікке кететін шығынды көрсетпедіңіз, сондықтан " + ("үзінділер бойынша орташаны алдық." if hist else "күнкөріс минимумын алдық."),
+                     " You did not enter spending on food and transport, so we used " + ("the average from statements." if hist else "the subsistence minimum."))
     return text

@@ -1,10 +1,5 @@
 /** Texts of roles, sharing with observers, consent and the admin panel (kept apart from ru.ts). */
 export const rolesRu = {
-  consent:
-    "Я согласен(на) на обработку моих персональных данных для работы сервиса. Данные можно выгрузить и удалить в профиле.",
-  consentText: "Текст согласия",
-  privacyLink: "Политика конфиденциальности",
-  consentRequired: "Нужно согласие на обработку данных",
   roles: {
     admin: "Администратор",
     operator: "Оператор",

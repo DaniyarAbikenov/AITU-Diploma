@@ -25,7 +25,13 @@ export const enB: PartialDict = {
     noAccount: "No account?",
     haveAccount: "Already have an account?",
     continue: "Continue",
-    emailInvalid: "Enter a valid email",
+    emailInvalid: "Check the address: it should look like name@example.com",
+    consent:
+      "I agree to the processing of my personal data so that the service can work. The data can be exported and deleted in the profile.",
+    consentText: "Consent text",
+    privacyLink: "Privacy policy",
+    consentRequired: "Tick the consent box: an account cannot be created without it",
+    passwordNew: (n: number) => `Password, at least ${n} characters`,
     passwordShort: (n: number) => `At least ${n} characters`,
     nameShort: "What should we call you?",
     cityTitle: (name?: string) => (name ? `${name}, where do you live?` : "Where do you live?"),
@@ -42,7 +48,7 @@ export const enB: PartialDict = {
       day ? `The contract was closed on ${day}, no debt` : "No debt",
     action: "What to do",
     skip: "Skip",
-    update: (name: string) => `Update «${name}»`,
+    update: (name: string) => `Update “${name}”`,
     create: "Add a new loan",
     appUnknown: "The balance is not given in the app.",
     same: "The balance matches what the app calculates.",
@@ -60,7 +66,7 @@ export const enB: PartialDict = {
       `Payment ${payment} a month: ${sum} over ${n} mo.`,
     paymentsLeft: (n: number) => `Payments left: about ${n}.`,
     noInterest:
-      "Interest is not counted: the exact payment can be set later in «Payments and income».",
+      "Interest is not counted: the exact payment can be set later in “Payments and income”.",
     day: "Payment day",
     dayKnown: "Same as your loans.",
     dayOneOf: "Taken from your loans: their days differ, please check.",
@@ -86,7 +92,7 @@ export const enB: PartialDict = {
   },
   loanAsk: {
     title: (n: number) =>
-      n === 1 ? "Whose loan payment is this?" : `Whose loan payments are these? (${n})`,
+      n === 1 ? "Which loan is this payment for?" : `Which loans are these payments for? (${n})`,
     hint: "The name and amount fit several instalment plans. Until you choose, the balances do not change.",
     pick: "Choose a loan",
     option: (name: string, payment: string, left: string | null) =>
@@ -111,7 +117,7 @@ export const enB: PartialDict = {
     few: (_n: number, _min: number) => "not enough data",
     byStat: (p: string) => `by statistics ${p}`,
     noOfficial: (city: string) =>
-      `There are no official prices for «${city}» yet: only prices from people will be here.`,
+      `There are no official prices for “${city}” yet: only prices from people will be here.`,
   },
   dream: {
     title: "Dreams",
@@ -138,6 +144,6 @@ export const enB: PartialDict = {
     removeStage: "Remove from the stages",
     noFreeGoals: "All goals are already stages. You can add a new goal above.",
     deleteConfirm: (name: string) =>
-      `Delete «${name}»? The stage goals will remain as separate goals.`,
+      `Delete “${name}”? The stage goals will remain as separate goals.`,
   },
 };

@@ -55,7 +55,7 @@ beforeEach(() => {
 describe("demo: Plan", () => {
   it("shows the December figures taken from the schedule and says what is not set", async () => {
     await show("month");
-    await screen.findByText("Статьи месяца");
+    await screen.findByText("План месяца");
     expect(all(".nv-figures > div")).toEqual([
       "На счёте 27 ноября485 000 ₸расчётный остаток демо",
       "Доход по расписанию+550 000 ₸выплаты декабря",

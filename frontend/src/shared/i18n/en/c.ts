@@ -24,19 +24,19 @@ export const enC: PartialDict = {
       `Rows not uploaded: ${n}. The other operations were uploaded, the reasons are below.`,
     duplicates: (n: number) => `Already uploaded earlier: ${n}`,
     hinted: (n: number) =>
-      `For ${n} of them there is a hint about how other people usually mark them: see «Check the categories».`,
+      `For ${n} of them there is a hint about how other people usually mark them: see “Check the categories”.`,
     period: (a: string, b: string) => `Statement period: ${a} — ${b}`,
     again: "Upload more",
     howTo: "How to download a statement in Kaspi",
     howSteps: [
-      "Open Kaspi.kz → «My bank».",
-      "Choose the Kaspi Gold card → «Statement».",
+      "Open Kaspi.kz → “My bank”.",
+      "Choose the Kaspi Gold card → “Statement”.",
       "Pick the period (6 months is best) and the PDF format.",
-      "Press «Download» and upload the file here.",
+      "Press “Download” and upload the file here.",
     ],
     privacy:
-      "The file is read on the server and is not stored after the operations are extracted. The data is not given to third parties.",
-    nextStep: "Check the accounts in the profile and the list in «Payments and income».",
+      "The file is read on the server and is not stored after the operations are extracted. We do not sell data or give it to advertisers. The policy says who receives what.",
+    nextStep: "Check the accounts in the profile and the list in “Payments and income”.",
     device: {
       modeTitle: "Where to read the statement",
       onDevice: "On this device",
@@ -59,7 +59,7 @@ export const enC: PartialDict = {
     },
     previewTitle: "Check before uploading",
     reading2: "Reading the statement…",
-    slow: "A large statement takes longer: on a free server it may take up to a minute. Do not close the page.",
+    slow: "A large statement takes up to a minute. Do not close the page.",
     inStatement: (bank: string, name: string, mask: string) =>
       `In the statement: ${bank} · ${name}${mask ? ` · number ${mask}` : ""}`,
     summary: (n: number, from: string, to: string) => `Operations: ${n} · period ${from} — ${to}`,
@@ -69,7 +69,7 @@ export const enC: PartialDict = {
     newAccount: "Create a new account",
     byNumber: "Found by the number from the statement.",
     bySaved:
-      "You have already chosen an account for this card, the statement will go there. You can change the link in «Uploaded statements».",
+      "You have already chosen an account for this card, the statement will go there. You can change the link in “Uploaded statements”.",
     byName:
       "The account number is not found in the statement — the account was picked by name. Check that it is the right one.",
     noMatch: "There is no similar account — a new one will be created, or choose your own account.",
@@ -81,12 +81,12 @@ export const enC: PartialDict = {
     linkedTo: (name: string) => `Linked to the account: ${name}`,
     topup: {
       title: "This deposit has to be topped up every month",
-      savingsKind: "The account was created as savings: its money is not part of «can spend».",
-      newGoal: (name: string) => `Create the goal «${name}» on this deposit`,
-      linkGoal: (name: string) => `Link the goal «${name}» to this deposit`,
+      savingsKind: "The account was created as savings: its money is not part of “can spend”.",
+      newGoal: (name: string) => `Create the goal “${name}” on this deposit`,
+      linkGoal: (name: string) => `Link the goal “${name}” to this deposit`,
       goalLinked: "The goal is linked to the deposit",
       payment: (amount: string, day: number) =>
-        `We suggest a required payment: a top-up of ${amount} around the ${day}th of every month. Confirm it in «Payments and income» and a reminder will come.`,
+        `We suggest a required payment: a top-up of ${amount} around the ${day}th of every month. Confirm it in “Payments and income” and a reminder will come.`,
       estimated: "The top-ups varied: the amount is approximate, refine it before confirming.",
       openPayments: "Refine and confirm the payment",
       estimatedRow:
@@ -95,16 +95,16 @@ export const enC: PartialDict = {
     moveTitle: "Move operations to another account",
     moveTo: "To the account",
     moveConfirm: (from: string, to: string) =>
-      `Move all operations of the account «${from}» to «${to}»? The link with future statements moves too.`,
+      `Move all operations of the account “${from}” to “${to}”? The link with future statements moves too.`,
   },
   debts: {
-    dtiTitle: "Share of income for debts (DTI)",
+    dtiTitle: "How much income goes to debts",
     dtiEmpty:
       "There are no months where the statements have both income and loan payments — we do not calculate the share.",
     dtiBreakdown: (m: string, debt: string, income: string) =>
       `${m}: payments ${debt} ÷ income ${income} (by the month's operations)`,
     dtiNoIncome: (m: string) =>
-      `In ${m} the statements have no income, so we do not calculate the share. Income is needed: upload the statement of the account where your salary arrives, or check the type of receipts in «Operations».`,
+      `In ${m} the statements have no income, so we do not calculate the share. Income is needed: upload the statement of the account where your salary arrives, or check the type of receipts in “Operations”.`,
     dtiIncomplete: (m: string, inc: string, exp: string) =>
       `In ${m} the income in the statements (${inc}) is far below the confirmed expected one (${exp}) — part of the receipts is probably marked as transfers between your own accounts or not uploaded. We do not calculate the share.`,
     dtiCheck: "check the data",
@@ -122,12 +122,12 @@ export const enC: PartialDict = {
     dtiNoValue: "no data",
     dtiStatus: { ok: "Comfortable", warn: "Attention", risk: "High load" },
     dtiExtra: (sum: string) =>
-      `Early repayments of ${sum} are not part of DTI: they reduce the debt, not the load.`,
+      `Early repayments of ${sum} are not counted here: they reduce the debt, not the monthly payment.`,
     debtUnknown:
       "The debt balance on loans is not given. You can enter it in the required payment.",
     loansTitle: "Loans and instalment plans",
     loansEmpty:
-      "There are no loans or instalment plans. They are added in «Payments and income» as a required payment of the «Loan» or «Instalment plan» kind.",
+      "There are no loans or instalment plans. They are added in “Payments and income” as a required payment of the “Loan” or “Instalment plan” kind.",
     loanPayment: (sum: string, day: number) => `Payment ${sum}, on the ${day}th`,
     loanLeft: "Left",
     loanLeftUnknown: "Balance not given",
@@ -183,11 +183,11 @@ export const enC: PartialDict = {
     loanWhatIfEnds: (a: string, b: string) => `Ends: ${a} → ${b}`,
     loanWhatIfEarlier: (n: string) => `Ends ${n} earlier`,
     loanWhatIfGapNone: (min: string, day: string, until: string) =>
-      `No gap in the money until ${until}. The lowest balance is ${min}, ${day}.`,
+      `The money lasts until ${until}. The lowest balance is ${min}, ${day}.`,
     loanWhatIfGap: (first: string, min: string, day: string) =>
       `The money runs out from ${first}. The lowest balance is ${min}, ${day}.`,
     loanWhatIfGapAnyway: (first: string) =>
-      `The gap from ${first} is there even without this payment.`,
+      `From ${first} the money runs short even without this payment.`,
     loanWhatIfClosed: "The debt is closed",
     loanWhatIfNever: "the payment does not cover the interest",
     loanMonths: (n: number) => {
@@ -200,8 +200,8 @@ export const enC: PartialDict = {
     loansTotal: (sum: string, known: number, total: number) =>
       `${sum} left in total (known for ${known} of ${total})`,
     loansExtraNote:
-      "Early repayment reduces the debt balance, but is not part of DTI or the month's spending.",
-    unassignedTitle: (n: number) => `Whose payment is this? (${n})`,
+      "Early repayment reduces the debt balance, but is not part of the income share for debts or the month's spending.",
+    unassignedTitle: (n: number) => `Which loan is this payment for? (${n})`,
     unassignedHint:
       "The name fits several loans, and the amount matched no planned payment. Choose the loan once: the choice is remembered, and anything above the planned payment counts as early repayment.",
     unassignedPick: "Choose a loan",

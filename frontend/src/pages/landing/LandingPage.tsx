@@ -105,7 +105,6 @@ export function LandingPage() {
         <section className="lp-pair">
           <div className="lp-free">
             <h2>{t.freeTitle}</h2>
-            <p>{t.freeA}</p>
             <p>{t.freeB}</p>
           </div>
           <div className="lp-how">

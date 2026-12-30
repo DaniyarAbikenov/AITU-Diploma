@@ -39,13 +39,13 @@ function NotFoundComponent() {
     <PublicFrame>
       <div className="nav-panel nav-public-card">
         <h1>404</h1>
-        <p>Такой страницы нет. Возможно, она переехала в Baiyz.</p>
+        <p>{ru.pageError.notFound}</p>
         <div className="nav-actions nv-error-actions">
           <Link to="/navigator" className="nav-primary">
-            Открыть Baiyz
+            {ru.pageError.open}
           </Link>
           <Link to="/" className="nav-secondary">
-            На главную
+            {ru.pageError.home}
           </Link>
         </div>
       </div>
@@ -63,8 +63,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <PublicFrame>
       <div className="nav-panel nav-public-card">
-        <h1>Страница не загрузилась</h1>
-        <p>Что-то пошло не так. Попробуйте ещё раз или вернитесь на главную.</p>
+        <h1>{ru.pageError.failedTitle}</h1>
+        <p>{ru.pageError.failed}</p>
         <div className="nav-actions nv-error-actions">
           <button
             className="nav-primary"
@@ -73,10 +73,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               reset();
             }}
           >
-            Повторить
+            {ru.pageError.retry}
           </button>
           <a href="/" className="nav-secondary">
-            На главную
+            {ru.pageError.home}
           </a>
         </div>
       </div>

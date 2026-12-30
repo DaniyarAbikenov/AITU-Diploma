@@ -7,13 +7,40 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core import errorlog, lang, messages
 
 EXPECTED = {"feature_off", "maintenance", "password_needed"}
-SERVER_ERROR_TEXT = "Что-то пошло не так. Попробуйте ещё раз."
+SERVER_ERROR_TEXT = "Что-то сломалось у нас. Попробуйте ещё раз."
 
 
 class ApiError(Exception):
     def __init__(self, status: int, detail: str, title: str | None = None, headers: dict[str, str] | None = None,
                  code: str | None = None):
         self.status, self.detail, self.title, self.headers, self.code = status, detail, title or detail, headers, code
+
+
+# what a person calls the fields they fill in; a field that is not here is not named
+FIELD_NAMES = {
+    "email": ("Email", "Email", "Email"),
+    "password": ("Пароль", "Құпиясөз", "Password"),
+    "name": ("Имя", "Аты", "Name"),
+    "city": ("Город", "Қала", "City"),
+    "amount": ("Сумма", "Сома", "Amount"),
+    "target": ("Сумма цели", "Мақсат сомасы", "Goal amount"),
+    "balance": ("Остаток", "Қалдық", "Balance"),
+    "date": ("Дата", "Күні", "Date"),
+    "dueOn": ("Дата", "Күні", "Date"),
+    "dayOfMonth": ("День месяца", "Айдың күні", "Day of the month"),
+    "interestRate": ("Ставка", "Мөлшерлеме", "Rate"),
+    "note": ("Заметка", "Ескертпе", "Note"),
+    "text": ("Текст", "Мәтін", "Text"),
+}
+
+
+def _field_text(where: str) -> str:
+    """The answer to a request that did not pass the schema: the library speaks English about its own types, so a
+    person gets the name of the field instead."""
+    if (names := FIELD_NAMES.get(where.rsplit(".", 1)[-1])) is None:
+        return lang.pick("Проверьте, что введено: одно из значений не подходит.", "Енгізілгенді тексеріңіз: мәндердің бірі сәйкес емес.",
+                         "Check what you entered: one of the values does not fit.")
+    return lang.pick(f"Проверьте поле «{names[0]}».", f"«{names[1]}» өрісін тексеріңіз.", f"Check the “{names[2]}” field.")
 
 
 def problem(status: int, title: str, detail: str, code: str | None = None, extra: dict | None = None) -> JSONResponse:
@@ -70,13 +97,13 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception):
-        return await failure(request.scope, exc, 500, "Внутренняя ошибка", SERVER_ERROR_TEXT)
+        return await failure(request.scope, exc, 500, "Что-то сломалось у нас", SERVER_ERROR_TEXT)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
         first = exc.errors()[0] if exc.errors() else {}
         where = ".".join(str(p) for p in first.get("loc", []) if p != "body")
-        text = f"{where}: {first.get('msg', 'invalid')}".strip(": ")
+        text = _field_text(where)
         # the message of the validator may quote what was typed: the log keeps the place, not the value
         return await failure(request.scope, exc, 422, "Некорректные данные", text, message=f"поле {where or '?'}: {first.get('type', 'invalid')}",
                              stack="")

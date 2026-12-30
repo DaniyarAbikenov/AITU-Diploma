@@ -26,7 +26,7 @@ export function PrivacyPanel({ email }: { email: string }) {
       const url = URL.createObjectURL(blob);
       Object.assign(document.createElement("a"), {
         href: url,
-        download: "zapas-export.json",
+        download: "baiyz-export.json",
       }).click();
       URL.revokeObjectURL(url);
     },

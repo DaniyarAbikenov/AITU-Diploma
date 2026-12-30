@@ -53,7 +53,7 @@ function OauthConsent() {
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
               />
-              <span>Согласен на обработку персональных данных</span>
+              <span>{t.consent}</span>
             </label>
             <a className="nav-consent-more" href="/consent" target="_blank" rel="noreferrer">
               Подробнее

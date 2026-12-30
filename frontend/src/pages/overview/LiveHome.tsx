@@ -113,7 +113,7 @@ export function LiveHome(props: LiveProps) {
       .catch(() => {}); // someone who only reads is refused: the path stays as it is
   }, [qc, questsOpen]);
   const attention = snap.needsAttention.length
-    ? `Ждут подтверждения: ${snap.needsAttention.map((a) => bankName(a.bank)).join(", ")}.`
+    ? ru.overviewCards.waiting(snap.needsAttention.map((a) => bankName(a.bank)).join(", "))
     : null;
   const plan = money_.data?.plan;
   const indicators: Indicator[] = [
@@ -131,7 +131,7 @@ export function LiveHome(props: LiveProps) {
       action:
         resilience.data && features.open("forecast")
           ? {
-              label: "Из чего складывается",
+              label: ru.overviewCards.scoreParts,
               onClick: () => go("forecast", { focus: "forecast-summary" }),
             }
           : undefined,
@@ -188,7 +188,7 @@ export function LiveHome(props: LiveProps) {
         </>
       ),
       details: snap.usable.length
-        ? { summary: "По счетам", content: <Accounts {...props} /> }
+        ? { summary: ru.overviewCards.byAccounts, content: <Accounts {...props} /> }
         : undefined,
     },
   ];
@@ -239,7 +239,7 @@ export function LiveHome(props: LiveProps) {
               })),
               empty: (
                 <Missing action={ru.plan.createGoal} onAction={() => go("goals")}>
-                  Целей пока нет.
+                  {ru.overviewCards.noGoals}
                 </Missing>
               ),
               onAll: () => go("goals"),

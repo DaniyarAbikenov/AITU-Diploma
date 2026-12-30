@@ -27,7 +27,7 @@ describe("report words", () => {
 
   it("writes the table as CSV with semicolons, quoting what needs it", () => {
     const lines = reportCsv(d).replace("\uFEFF", "").split("\n");
-    expect(lines[0]).toBe("Статья;авг 2026;сен 2026;Итого");
+    expect(lines[0]).toBe("Категория;авг 2026;сен 2026;Итого");
     expect(lines[1]).toBe('"Продукты; ""еда""";90000;80000;170000');
     expect(lines[2]).toBe("Всего;90000;80000;170000");
   });

@@ -3495,7 +3495,7 @@
 },
 "GET /prices": {
 "body": {
-"detail": "query.city: Field required",
+"detail": "Проверьте поле «Город».",
 "status": 422,
 "title": "Некорректные данные",
 "type": "about:blank"
@@ -16406,7 +16406,7 @@
 },
 "GET /prices": {
 "body": {
-"detail": "query.city: Field required",
+"detail": "Проверьте поле «Город».",
 "status": 422,
 "title": "Некорректные данные",
 "type": "about:blank"
@@ -31498,7 +31498,7 @@
 },
 "GET /prices": {
 "body": {
-"detail": "query.city: Field required",
+"detail": "Проверьте поле «Город».",
 "status": 422,
 "title": "Некорректные данные",
 "type": "about:blank"

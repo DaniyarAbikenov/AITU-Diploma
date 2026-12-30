@@ -2,7 +2,7 @@ import type { PartialDict } from "../ru";
 
 export const enM: PartialDict = {
   demoOnlyLive:
-    "This section works in «My data» mode: the demo has no data for it. Switch at the top to open it.",
+    "This section works in “My data” mode: the demo has no data for it. Switch at the top to open it.",
   assets: {
     title: "Property",
     add: "Add property",
@@ -22,7 +22,7 @@ export const enM: PartialDict = {
     rent: (m: string) => `rent ${m} a month`,
     lien: (m: string) => `lien ${m}`,
     equity: (m: string) => `net of debt ${m}`,
-    deleteConfirm: (n: string) => `Delete «${n}»?`,
+    deleteConfirm: (n: string) => `Delete “${n}”?`,
     capital: "Capital",
     capitalLine: (accounts: string, assets: string, liens: string) =>
       `Accounts ${accounts} + property ${assets} − liens ${liens}`,
@@ -40,7 +40,7 @@ export const enM: PartialDict = {
   },
   story: {
     banner: (month: string) => `The ${month} summary is ready`,
-    bannerText: "A short, calm look at the month: a few cards.",
+    bannerText: "How much came in, how much went out and on what.",
     open: "View",
     button: "Month summary",
     dialog: "Month summary",
@@ -55,7 +55,7 @@ export const enM: PartialDict = {
     progress: (n: number, total: number) => `Card ${n} of ${total}`,
     reminder: "Add a reminder",
     later: "Later",
-    reminderDone: "We opened «Plan → Dates»: add the reminder there.",
+    reminderDone: "We opened “Plan → Dates”: add the reminder there.",
     noReminder: "Upload a statement for the next month",
   },
   remind: {
@@ -64,7 +64,7 @@ export const enM: PartialDict = {
       `The account balances are known as of ${d}: that is ${n} d ago. Enter the current one and the calculation stops being preliminary.`,
     unknown:
       "Some accounts have no balance date. Enter the balance so that the calculation is reliable.",
-    account: (name: string) => `Balance of the account «${name}», ₸`,
+    account: (name: string) => `Balance of the account “${name}”, ₸`,
     save: "Update the balance",
     later: "Remind me tomorrow",
     saved: "The balance is updated",
@@ -119,7 +119,7 @@ export const enM: PartialDict = {
     action: "Delete account",
     actionTip: "Delete the account. If it has operations, you will choose what to do with them.",
     noAccount: "No account",
-    title: (name: string) => `Delete the account «${name}»?`,
+    title: (name: string) => `Delete the account “${name}”?`,
     hint: "The account disappears from balances, the forecast and the spending limit. This cannot be undone.",
     loading: "Counting what is linked to the account…",
     empty: "The account has no operations, so you can simply delete it.",
@@ -181,29 +181,29 @@ export const enM: PartialDict = {
     moveRun: "Move operations to the chosen account",
   },
   onboarding: {
-    steps: ["City", "Accounts", "Income", "Payments", "Everyday", "Property", "Goals", "Summary"],
+    steps: ["Accounts", "Income", "Payments", "Spending", "Property", "Goals", "City", "Summary"],
+    stepsLabel: "Steps",
     skipAll: "Skip the setup",
-    eta: "This takes about 5 minutes. Statements are not needed: approximate numbers are enough, you can refine them later.",
+    eta: "This takes about 5 minutes. You can upload a statement or type the numbers yourself. Rough ones are enough.",
     skip: "Skip",
     next: "Next",
     back: "Back",
     later: "You can return to this step later",
     accountsTitle: "Where the money is",
-    accountsText:
-      "Add accounts, cards and cash with today's balance. The balance updates when you enter it.",
+    accountsText: "Add accounts, cards and cash with today's balance.",
     accountFromStatement: "from a statement, confirm in the profile",
     balanceUnknown: "balance not specified",
     accountsEmpty:
-      "There are no accounts yet. Without a balance the «can spend per day» number cannot be calculated.",
+      "There are no accounts yet. Without a balance the “can spend per day” number cannot be calculated.",
     incomeTitle: "Income",
     incomeText:
-      "Salary and other regular receipts with dates. If relatives regularly send you part of the money, mark the type «Help from relatives».",
+      "Salary and other regular receipts with dates. If relatives regularly send you part of the money, mark the type “Help from relatives”.",
     paymentsTitle: "Mandatory payments",
     paymentsText:
       "Rent, loans, instalments, utilities, subscriptions. Amounts and the payment day are enough.",
     everydayTitle: "Everyday spending",
     everydayText:
-      "Food, transport, coffee, small purchases: how much usually goes per day or per month. These amounts count in the daily limit and the reserve, and while statements are few, in the balance forecast too. Do not repeat what is already in payments.",
+      "How much goes on food, transport and small purchases. Leave out what is already in payments.",
     assetsTitle: "Property",
     assetsText:
       "Real estate, a car, other. The valuation goes into capital but not into the daily limit.",
@@ -212,15 +212,14 @@ export const enM: PartialDict = {
     goalsTitle: "Goals",
     goalsText:
       "Optional: what you are saving for. The amount and date, we will calculate the rest.",
-    resultTitle: "Your first number",
-    perDay: "can be spent per day",
+    resultTitle: "You can spend a day",
     perDayUntil: (d: string, days: number) => `until ${d}, ${days} d`,
     reserve: "Reserve",
     reserveText: (m: string) => `Free money on accounts: ${m}`,
     reserveDays: (n: number) => `Lasts for about ${n} d of mandatory expenses`,
     missingTitle: "Not enough data yet",
     missingText:
-      "The number appears when there is an account with a balance and at least one confirmed income payout or payment. You can go through these steps now or later.",
+      "To calculate, add the balance on your card and the date of your salary or a payment. You can do it now or later.",
     missingAccounts: "No account with a known balance",
     missingIncome: "No confirmed income (then we count 30 days)",
     goTo: "Go to the step",

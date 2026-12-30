@@ -556,7 +556,7 @@ def test_unexpected_errors_reveal_nothing():
         raise RuntimeError("SELECT secret FROM users")
     try:
         r = boom.get("/_boom")
-        assert r.status_code == 500 and "secret" not in r.text and r.json()["title"] == "Внутренняя ошибка"
+        assert r.status_code == 500 and "secret" not in r.text and r.json()["title"] == "Что-то сломалось у нас"
     finally:
         app.router.routes[:] = [x for x in app.router.routes if getattr(x, "path", "") != "/_boom"]
         app.openapi_schema = None

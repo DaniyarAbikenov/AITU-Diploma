@@ -64,7 +64,7 @@ def compile_rule(kind: str, params: dict, expression: str | None = None) -> str:
     if kind == "percent_of":
         ref = str(params.get("ref", ""))
         if not (ref.startswith("ob_") or ref.startswith("pl_")):
-            raise ValueError("выберите статью, от которой считается процент")
+            raise ValueError("выберите платёж, от которого считается процент")
         return f"{num('percent')} / 100 * {ref}"
     if kind == "fixed_plus":
         extra = (params.get("formula") or "0").strip()

@@ -66,7 +66,7 @@ describe("Baiyz modes (FR-01)", () => {
     expect(
       screen.getAllByText(/Нет текущих счетов или свободных депозитов с известным остатком/).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText(/Индекс не показываем/)).toBeInTheDocument();
+    expect(screen.getByText(/Нужны счета с остатком и операции/)).toBeInTheDocument();
     expect(screen.queryByText(/Алия|в этом демо/i)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Цели" })[0]);
     expect(await screen.findByText("Подушка безопасности")).toBeInTheDocument();
@@ -133,7 +133,7 @@ describe("Baiyz modes (FR-01)", () => {
     expect(
       screen.getByRole("button", { name: "Платежи и доходы", current: "page" }),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Доля дохода на долги (КДН)")).toBeInTheDocument();
+    expect(await screen.findByText("Сколько дохода уходит на долги")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: /Операции/ })[0]);
     // categories, their rules and the operations to check are one section with tabs
     fireEvent.click(await screen.findByRole("button", { name: /^Категории/ }));

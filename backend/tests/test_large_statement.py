@@ -69,7 +69,7 @@ def test_unexpected_error_still_carries_cors_headers(client, monkeypatch):
 
     monkeypatch.setattr(sandbox, "parse", boom)
     r = _upload(client, _user(client))
-    assert r.status_code == 500 and r.json()["detail"].startswith("Что-то пошло не так")
+    assert r.status_code == 500 and r.json()["detail"].startswith("Что-то сломалось у нас")
     assert r.headers["access-control-allow-origin"] == ORIGIN and r.headers["x-request-id"]
 
 

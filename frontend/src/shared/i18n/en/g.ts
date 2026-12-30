@@ -3,7 +3,7 @@ import type { PartialDict } from "../ru";
 export const enG: PartialDict = {
   privacy: {
     title: "Data and privacy",
-    text: "Statements are not stored after parsing. Only the operations needed for calculations are kept; data is not passed to third parties.",
+    text: "Statements are not stored after parsing, only the operations needed for calculations stay. We do not sell data or give it to advertisers. The policy says who receives what.",
     export: "Export data (JSON)",
     wipe: "Delete all my data",
     transfer: {
@@ -11,7 +11,7 @@ export const enG: PartialDict = {
       reading: "Checking the file…",
       loading: "Loading…",
       unreadable:
-        "The file cannot be read: you need the JSON downloaded with the «Export data» button.",
+        "The file cannot be read: you need the JSON downloaded with the “Export data” button.",
       title: "Check before loading",
       doneTitle: "Loaded",
       accounts: "Accounts",
@@ -33,7 +33,7 @@ export const enG: PartialDict = {
       "Delete permanently all operations, accounts, goals, payments, plans and scenarios? Your name and city are deleted too, and all sessions end. Your sign-in (email and password) stays; the data cannot be restored.",
     changePassword: "Change password",
     mustChangePassword:
-      "This administrator's password was set at installation. Change it: «Data and privacy» → «Change password».",
+      "This administrator's password was set at installation. Change it: “Data and privacy” → “Change password”.",
     passwordChanged: "The password is changed, other sessions are ended.",
     currentPassword: "Current password",
     newPassword: "New password (at least 10 characters)",
@@ -86,7 +86,7 @@ export const enG: PartialDict = {
   dep: {
     transferGoal: "To a goal",
     noGoal: "Not to a goal",
-    goalLabel: (name: string) => `goal «${name}»`,
+    goalLabel: (name: string) => `goal “${name}”`,
     available: "Available",
     frozen: "Frozen",
     frozenUntil: (a: string, d: string) => `${a}, available from ${d}`,

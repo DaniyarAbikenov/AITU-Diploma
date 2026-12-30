@@ -373,7 +373,7 @@ def test_the_bot_greets_by_name_and_offers_actions(client, tgbot, new_user, monk
     say(client, chat, "привет")
     assert "Привет" in tgbot.sent[-1][1] and tgbot.data("Сводка") == "cm:today"
     say(client, chat, "что-то непонятное")
-    assert "выписку PDF" in tgbot.sent[-1][1]
+    assert "PDF-выписки" in tgbot.sent[-1][1]
     tap(client, tgbot, chat, "cm:limit")
     assert tgbot.sent[-1][1]  # the limit sentence, as /limit
     tap(client, tgbot, chat, "cm:report")

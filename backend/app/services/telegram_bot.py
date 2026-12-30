@@ -207,10 +207,9 @@ async def _chat(db: Session, chat: int, text: str, who: str | None) -> None:
         return
     name = u.name or who
     if text.lower().startswith(GREETINGS):
-        await tg.send(chat, f"{_hello(name)} Рад вас видеть 🙂 Что сделаем: посмотрим лимит на сегодня или добавим выписку?", _menu())
+        await tg.send(chat, f"{_hello(name)} Показать, сколько можно тратить сегодня, или добавить выписку?", _menu())
     else:
-        await tg.send(chat, "Я не умею вести беседу, зато умею быстро отвечать на главное. Выберите, что показать, "
-                      "или пришлите выписку PDF.", _menu())
+        await tg.send(chat, "Я понимаю только кнопки и PDF-выписки. Выберите, что показать, или пришлите выписку.", _menu())
 
 
 async def _command(db: Session, chat: int, text: str, who: str | None = None) -> None:
@@ -350,7 +349,7 @@ async def _link_answer(db: Session, chat: int, mid: int, answer: str, code_id: i
             await tg.send(old.chat_id, "Аккаунт подключён к другому чату, здесь он отвязан.")
         except TelegramError:
             pass
-    await tg.edit(chat, mid, "Отлично, аккаунт подключён! 🎉 Теперь я на связи.\n\n"
+    await tg.edit(chat, mid, "Аккаунт подключён.\n\n"
                    "Для начала пришлите выписку из банка или нажмите «Сколько можно тратить?».\n\n" + HELP, _menu())
 
 
@@ -485,7 +484,7 @@ async def _parse(chat: int, data: bytes):
     except LookupError as e:
         await tg.send(chat, str(e))
     except NotImplementedError:
-        await tg.send(chat, "Разбор выписок этого банка ещё не реализован.")
+        await tg.send(chat, "Выписки этого банка пока не читаем.")
     except ValueError as e:
         await tg.send(chat, f"Не удалось прочитать выписку: {e}")
     return None

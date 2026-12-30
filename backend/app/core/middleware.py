@@ -88,5 +88,5 @@ class GuardMiddleware:
             log.exception("unhandled error in %s %s [%s]", scope.get("method"), path, rid,
                           extra={"route": route_of(scope), "method": scope.get("method"), "request_id": rid,
                                  "user_id": actor.get("id")})
-            response = await failure(scope, exc, 500, "Внутренняя ошибка", SERVER_ERROR_TEXT)
+            response = await failure(scope, exc, 500, "Что-то сломалось у нас", SERVER_ERROR_TEXT)
             await response(scope, receive, send_guarded)

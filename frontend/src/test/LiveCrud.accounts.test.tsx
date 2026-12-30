@@ -197,7 +197,7 @@ describe("transfers between own accounts", () => {
     const save = d.getByRole("button", { name: "Сохранить" });
     fireEvent.click(save);
     fireEvent.click(save);
-    expect(await screen.findByText("Успешно сохранено")).toBeInTheDocument();
+    expect(await screen.findByText("Сохранено")).toBeInTheDocument();
     const ids = new Set(spy.mock.calls.map((c) => c[0].requestId));
     expect(ids.size).toBe(1);
     const legs = db.transactions.filter((t) => t.transferGroup?.startsWith("tr-"));

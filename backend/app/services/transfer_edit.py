@@ -61,7 +61,7 @@ def create_transfer(db: Session, u: User, body: TransferIn) -> list[TransactionO
         raise ApiError(422, "Выберите два разных счёта")
     on = date.fromisoformat(body.date)
     if on > as_of(u):
-        raise ApiError(422, "Перевод не может быть в будущем. Будущий перевод добавьте как плановую статью.")
+        raise ApiError(422, "Перевод не может быть в будущем. Добавьте его как разовый платёж в «Платежах и доходах».")
     out_minor = to_minor(body.amount)
     if body.toAmount is not None:
         in_minor = to_minor(body.toAmount)

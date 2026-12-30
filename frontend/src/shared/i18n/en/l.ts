@@ -6,7 +6,7 @@ const liveA = {
       gap: (day: string, sum: string) => `The money runs out on ${day}, about ${sum} short`,
       gapOpen: "What can be done",
       noGap: "The money lasts until the next paydays",
-      chance: (p: string) => `Chance of going negative within 90 days: ${p}`,
+      chance: (p: string) => `Risk of going into the red in 90 days: ${p}`,
       debt: (p: string) => `Debt payments: ${p} of income`,
       whatIf: "What if…",
     },
@@ -20,7 +20,7 @@ const liveA = {
       nothing: "There are no upcoming payments or income.",
       add: "Add",
     },
-    safeIncome: "The horizon is the day before the nearest confirmed income payout.",
+    safeIncome: "We count until the day before payday.",
     safeFixed: (days: string) => `There are no confirmed payouts ahead: we count ${days}.`,
     deficit: (amount: string, until: string) => `${amount} is short for payments until ${until}.`,
     deficitAll: (amount: string, until: string) =>
@@ -30,7 +30,7 @@ const liveA = {
       delay: "Delayed",
       end: "Will not come anymore",
       endConfirm: (name: string) =>
-        `Will «${name}» not come anymore? The limit will stop waiting for it. You can bring the income back in «Payments and income».`,
+        `Will “${name}” not come anymore? The limit will stop waiting for it. You can bring the income back in “Payments and income”.`,
       ended: "The income is closed, the limit is recalculated",
       delayTitle: (name: string) => `Delayed: ${name}`,
       delayHint: "When do you expect this payout? We will calculate the limit up to that date.",
@@ -42,7 +42,7 @@ const liveA = {
     expected: {
       due: "Waiting for a payout",
       dueItem: (name: string, amount: string, date: string) =>
-        `Payout «${name}», +${amount}, ${date}. It is not on the accounts yet.`,
+        `Payout “${name}”, +${amount}, ${date}. It is not in the accounts yet.`,
       unconfirmed: "The planned income is not confirmed",
       notReceived: "The expected income has not arrived yet",
       uncounted: "It is not counted in the calculation yet.",
@@ -57,13 +57,13 @@ const liveA = {
       confirm: "Confirm and enter the amount",
       receiveTitle: "Confirm the income received",
       receiveHint:
-        "Confirm when the money is already on the account. The amount and date can be changed.",
+        "Confirm when the money is already in the account. The amount and date can be changed.",
       receiveAmount: "Amount received, ₸",
       receiveDate: "Date received",
       account: "To which account",
       noAccount: "There is no tenge account. Add an account or upload a statement in the Profile.",
       receiveEffect:
-        "An income operation will be added: the money on the account grows and the limit is recalculated. If you later import a statement with this payout, delete the manual operation so that the income is not counted twice.",
+        "An income operation will be added: the money in the account grows and the limit is recalculated. If you later import a statement with this payout, delete the manual operation so that the income is not counted twice.",
       balanceCovers: (date: string) =>
         `This account's balance is given as of ${date}, so an operation on that date or earlier will not change it. If the payout is not in it, update the balance in the Profile.`,
       received: "The income is added, the limit is recalculated",
@@ -84,8 +84,7 @@ const liveA = {
     },
     incomeStatus: { pending: "Expected (forecast)", confirmed: "Fixed" },
     excluded: "Savings, money for goals and unconfirmed payments are not included.",
-    tightDay:
-      "Large payments before the end of the period lower the limit: we count by the tightest day.",
+    tightDay: "A large payment before payday lowers the daily amount.",
     noAccounts:
       "There are no current accounts or free deposits with a known balance, so we do not calculate the amount.",
     noAccountsAction: "Open accounts",
@@ -96,14 +95,13 @@ const liveA = {
       "Add mandatory payments and daily needs — without them we do not calculate the reserve in days.",
     reserveNoSavings: "There are no savings accounts or their balance is not confirmed.",
     scoreTitle: "Financial resilience",
-    scoreEmpty:
-      "Not enough data: confirmed accounts and operations are needed. We do not show the index so as not to mislead.",
-    scoreShortfall: (p: string) => `Chance that the money is not enough in 90 days: ${p}`,
+    scoreEmpty: "Accounts with a balance and operations are needed.",
+    scoreShortfall: (p: string) => `Risk of going into the red in 90 days: ${p}`,
     scoreNoChance: (have: number, need: number) =>
       `The chance of a shortfall appears after ${need} days of history, now ${have}. Upload statements for a longer period.`,
     capitalTitle: "Money on accounts",
-    debtUnknown: "The debt balance on loans is not given — we do not treat the debt as zero.",
-    noOperations: "There are no operations yet. Import a statement in the main app.",
+    debtUnknown: "Enter the debt balance to see the full picture.",
+    noOperations: "There are no operations yet. Upload a statement or add one by hand.",
     importAction: "Import a statement",
   },
   transactions: {
@@ -125,7 +123,7 @@ const liveA = {
     own: "Transfers to myself",
     empty: "There are no operations in this period.",
     emptyHint: "Choose another month or bank.",
-    saveRule: (merchant: string) => `Apply to all operations of «${merchant}» and future imports`,
+    saveRule: (merchant: string) => `Apply to all operations of “${merchant}” and future imports`,
     allMonths: "All months",
     kindTransfers: "Transfers between own accounts and to unspecified recipients",
     reviewOnly: "Only operations with an unconfirmed category",
@@ -150,7 +148,7 @@ const liveA = {
     incomeDay: "Day of the month",
     incomeDayFrom: "Arrives earliest on (optional)",
     incomeDayFromHint:
-      "If the money arrives on different days, put the latest in «Day of the month» and the earliest here.",
+      "If the money arrives on different days, put the latest in “Day of the month” and the earliest here.",
     incomeAmount: "Expected amount, ₸",
     incomeMin: "Minimum, ₸ (optional)",
     incomeMax: "Maximum, ₸ (optional)",
@@ -167,7 +165,7 @@ const liveA = {
     saved: "Saved already, ₸",
     monthly: "Monthly contribution, ₸",
     deadline: "Desired date (month)",
-    deleteConfirm: (name: string) => `Delete the goal «${name}»?`,
+    deleteConfirm: (name: string) => `Delete the goal “${name}”?`,
     invest: "Contribute",
     take: "Withdraw",
     takeTitle: (name: string) => `Withdraw from the goal: ${name}`,
@@ -194,7 +192,7 @@ const liveA = {
     byTransfer: "Transfer now",
     byWord: "The money is already set aside",
     byWordHint:
-      "Balances do not change. The money stays on the account, but the daily limit and the forecast treat it as set aside.",
+      "Balances do not change. The money stays in the account, but the daily limit and the forecast treat it as set aside.",
     needAccounts:
       "A transfer needs two accounts, for example a current and a savings one. Add a second in the profile or mark that the money is already set aside.",
     amount: "How much to contribute, ₸",
@@ -224,35 +222,35 @@ const liveA = {
     noAccount: "Do not link",
     whereHint:
       "If the money for a goal lies on a separate account, for example a deposit, the saved amount will equal its balance.",
-    takenBy: (name: string) => `already linked to the goal «${name}»`,
+    takenBy: (name: string) => `already linked to the goal “${name}”`,
     fromAccount: (name: string) => `Balance of account ${name}`,
     balanceAsOf: (date: string) => `balance as of ${date}`,
     balanceUnknown:
       "The account balance is unknown: enter it in the profile or upload a statement.",
-    inflowThisMonth: (a: string) => `This month ${a} arrived on the account`,
+    inflowThisMonth: (a: string) => `This month ${a} arrived in the account`,
     inflowThisMonthOf: (a: string, plan: string) =>
-      `This month ${a} of ${plan} arrived on the account`,
+      `This month ${a} of ${plan} arrived in the account`,
     openAccount: "Open the account",
     link: "Link to an account",
-    linkTitle: (name: string) => `Where the money of the goal «${name}» is`,
+    linkTitle: (name: string) => `Where the money of the goal “${name}” is`,
     linkSave: "Link",
     linked: "The goal is linked to the account",
     unlink: "Unlink from the account",
     unlinkConfirm: (name: string) =>
-      `Unlink the goal from the account «${name}»? The saved amount stays equal to the last balance, further contributions are made by hand.`,
+      `Unlink the goal from the account “${name}”? The saved amount stays equal to the last balance, further contributions are made by hand.`,
     unlinked: "The goal is unlinked from the account",
     optionLinked: (goal: string, account: string) =>
-      `${goal} — counted by the balance of the account «${account}»`,
+      `${goal} — counted by the balance of the account “${account}”`,
     noAccounts: "There are no accounts yet: add a deposit or savings account in the profile.",
     why: "Purpose of the goal (optional)",
     whyPlaceholder: "For example: down payment for an apartment",
     reserveLabel: "This is my safety cushion",
     reserveHint:
-      "This goal's money stays in the «Peace-of-mind reserve». Without the mark it counts as set aside for the goal.",
+      "This goal's money stays in the “Peace-of-mind reserve”. Without the mark it counts as set aside for the goal.",
     whyHint: "Visible only to you. It does not go to the bank report, observers or hints.",
     whyEdit: "Edit the purpose",
     whyAdd: "Add a purpose",
-    whyTitle: (name: string) => `Purpose of the goal «${name}»`,
+    whyTitle: (name: string) => `Purpose of the goal “${name}”`,
     whySaved: "Saved",
     leftTo: (a: string) => `${a} to the goal`,
     paceActual: (a: string, n: number) => `on average ${a} a month over ${n} mo.`,
@@ -345,14 +343,14 @@ const liveB = {
     instalments: "Months of instalments",
     howLong: "How many months",
     lowest: "Lowest",
-    gap: "Gap",
+    gap: "Money runs short",
     gapFrom: (d: string) => `from ${d}`,
     noGap: "none",
     end: (d: string) => `On ${d}`,
   },
   shocks: {
     title: "What if",
-    lead: "Three ready-made shocks applied to your data: how the lowest balance and the chance of going below zero in 90 days change.",
+    lead: "Three situations on your numbers: how the lowest balance and the risk of going into the red in 90 days change.",
     names: { fx20: "Dollar +20%", inf5: "Inflation +5 pp", job3: "Three months without income" },
     assumptions: {
       fx20: "The dollar rate rises 20%. Payments and spending in dollars and part of imported goods get more expensive; dollars on your accounts and in your income are worth more tenge.",
@@ -362,7 +360,7 @@ const liveB = {
     running: "Calculating…",
     failed: "Could not calculate. Try again.",
     lowest: "Lowest balance",
-    chance: "Chance of going below zero",
+    chance: "Risk of going into the red",
     now: "now",
     then: "in the scenario",
   },
@@ -372,7 +370,7 @@ const liveB = {
     days: (d: number) => `${d} d`,
     riskTitle: "Risk days",
     riskLine: (p: string) =>
-      `Chance of going into the red ≈ ${p}. What to do: move large purchases or check the planned items.`,
+      `Risk of going into the red ≈ ${p}. What to do: move large purchases or check the month plan.`,
     paymentsTitle: (n: number) => `Payments in the forecast · ${n}`,
     paymentsAll: (n: number) => `Show all (${n})`,
     paymentsLess: "Show fewer",
@@ -418,7 +416,7 @@ const liveB = {
       `Spending is known for only ${days} ${days === 1 ? "day" : "days"}. The forecast is rough: in a month, with more operations, it will be more accurate.`,
     resilienceTitle: "Financial resilience",
     score: "Index",
-    pShortfall: "Chance that the money is not enough",
+    pShortfall: "Risk of running short",
     historyTitle: "Index history",
     shocks: {
       fx: "Weaker tenge",
