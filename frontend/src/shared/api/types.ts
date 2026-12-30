@@ -844,6 +844,8 @@ export interface PaydayPlan {
   applied: boolean;
   payout?: { date: string; amount: number } | null;
   available?: number | null;
+  /** Planned incomes sure to come before the next payout. */
+  coming?: number | null;
   mandatory?: number | null;
   needs?: number | null;
   cushion?: number | null;
@@ -856,6 +858,8 @@ export interface PaydayPlan {
     reason: "history" | "stretch" | "cut" | "default";
     periods: number;
   } | null;
+  /** The money after payments, and the needs, by the end of each stretch between planned incomes. */
+  stages: { days: number; until: string; money: number; needs: number }[];
   heavy: PaydayHeavy[];
   variants: Partial<Record<PaydayVariantName, PaydayVariant>>;
 }

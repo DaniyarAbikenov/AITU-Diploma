@@ -712,6 +712,7 @@ export const api = {
     call<T.PaydayPlan>("/assistant/plan", () => ({
       status: "off",
       applied: false,
+      stages: [],
       heavy: [],
       variants: {},
     })),

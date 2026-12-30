@@ -163,6 +163,34 @@ def test_planned_income_before_the_payout_is_in_the_plan(client):
     assert plan["status"] == "ready" and plan["free"] > 0 and plan["shortfall"] == 0
 
 
+def test_the_plan_adds_up_with_an_income_still_to_come(client):
+    h, _ = _person(client, balance=30_000, needs=6000)
+    _income_on(client, h, "2026-10-25")
+    plan = _plan(client, h)
+    assert plan["coming"] == 500_000
+    whole = plan["available"] + plan["coming"] - plan["mandatory"]
+    assert plan["free"] == whole - plan["needs"] - plan["cushion"]
+    for v in plan["variants"].values():
+        assert v["living"] == whole - v["saved"]
+        assert v["saved"] == 0  # the 30 000 at hand are the needs of the days before the income
+        assert v["perDay"] == 5000 and v["perDayUntil"] == "2026-10-25"  # 30 000 for six days
+        assert v["perDayLater"] == 41_600  # (500 000 − the cushion of 84 000) for the ten days after it
+    [first, last] = plan["stages"]
+    assert (first["days"], first["money"], first["needs"]) == (6, 30_000, 36_000)
+    assert (last["days"], last["money"], last["needs"]) == (16, whole, plan["needs"])
+
+
+def test_enough_money_at_hand_gives_one_sum_a_day(client):
+    h, _ = _person(client, balance=600_000, needs=6000)
+    before = _plan(client, h)["variants"]["usual"]
+    assert before["perDayUntil"] is None and before["perDayLater"] is None
+    _income_on(client, h, "2026-10-25", 50_000)
+    plan = _plan(client, h)
+    v = plan["variants"]["usual"]
+    assert v["saved"] > 0 and v["perDayUntil"] is None
+    assert v["perDay"] == round((v["living"] - plan["cushion"]) * 100) // 16 / 100
+
+
 def test_planned_income_after_the_payout_or_only_expected_is_not_counted(client):
     h, _ = _person(client, balance=30_000, needs=6000)
     _income_on(client, h, "2027-03-01")  # beyond the horizon of this plan

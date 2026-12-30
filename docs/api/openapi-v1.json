@@ -13869,6 +13869,17 @@
       ],
       "title": "Available"
      },
+     "coming": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coming"
+     },
      "cushion": {
       "anyOf": [
        {
@@ -13963,6 +13974,14 @@
       ],
       "title": "Shortfall"
      },
+     "stages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PaydayStageOut"
+      },
+      "title": "Stages",
+      "type": "array"
+     },
      "status": {
       "enum": [
        "ready",
@@ -14048,6 +14067,35 @@
     "title": "PaydayShareOut",
     "type": "object"
    },
+   "PaydayStageOut": {
+    "description": "The money after the payments and the needs by the end of a stretch between planned incomes.",
+    "properties": {
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     },
+     "money": {
+      "title": "Money",
+      "type": "number"
+     },
+     "needs": {
+      "title": "Needs",
+      "type": "number"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     }
+    },
+    "required": [
+     "days",
+     "until",
+     "money",
+     "needs"
+    ],
+    "title": "PaydayStageOut",
+    "type": "object"
+   },
    "PaydayVariantOut": {
     "properties": {
      "goals": {
@@ -14064,6 +14112,28 @@
      "perDay": {
       "title": "Perday",
       "type": "number"
+     },
+     "perDayLater": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Perdaylater"
+     },
+     "perDayUntil": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Perdayuntil"
      },
      "saved": {
       "title": "Saved",

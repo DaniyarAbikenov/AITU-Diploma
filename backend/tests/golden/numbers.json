@@ -105,6 +105,7 @@
 "body": {
 "applied": false,
 "available": null,
+"coming": null,
 "cushion": null,
 "days": null,
 "free": null,
@@ -114,6 +115,7 @@
 "payout": null,
 "share": null,
 "shortfall": null,
+"stages": [],
 "status": "no_payout",
 "until": null,
 "variants": {}
@@ -12578,6 +12580,7 @@
 "body": {
 "applied": false,
 "available": null,
+"coming": null,
 "cushion": null,
 "days": null,
 "free": null,
@@ -12587,6 +12590,7 @@
 "payout": null,
 "share": null,
 "shortfall": null,
+"stages": [],
 "status": "no_payout",
 "until": null,
 "variants": {}
@@ -25490,6 +25494,7 @@
 "body": {
 "applied": false,
 "available": null,
+"coming": null,
 "cushion": null,
 "days": null,
 "free": null,
@@ -25499,6 +25504,7 @@
 "payout": null,
 "share": null,
 "shortfall": null,
+"stages": [],
 "status": "no_payout",
 "until": null,
 "variants": {}

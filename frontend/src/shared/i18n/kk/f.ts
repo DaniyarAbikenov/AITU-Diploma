@@ -6,6 +6,8 @@ export const kkF: PartialDict = {
     planButton: "Жалақы жоспары",
     payday: (received: string, saved: string) =>
       `${received} төлем келді. ${saved} бөліп қоюды ұсынамыз.`,
+    perDayStaged: (day: string, now: string, later: string) =>
+      `${day} дейін өмір сүруге күніне ${now}, кейін ${later}.`,
     perDay: (day: string, amount: string) => `${day} дейін өмір сүруге күніне ${amount} қалады.`,
     heavyLine: (name: string, day: string, amount: string, left: string) =>
       `«${name}», ${day}: осы төлемнен ${amount}, барлығы ${left} жетпейді.`,
@@ -35,6 +37,7 @@ export const kkF: PartialDict = {
     plan: {
       received: (day: string) => `${day} төлем`,
       available: "Шоттардағы ақша",
+      coming: (day: string) => `${day} дейін тағы түседі`,
       mandatory: (day: string) => `${day} дейінгі төлемдер`,
       needs: "Төлемге дейінгі күнделікті қажеттіліктер",
       cushion: "Күтпеген жағдайға жастық",
@@ -54,6 +57,10 @@ export const kkF: PartialDict = {
       },
       saved: "Барлығы бөліп қою",
       living: (day: string) => `${day} дейін өмір сүруге қалады`,
+      perDayStaged: (day: string, now: string, later: string) =>
+        `${day} дейін күніне ${now}, кейін жастықсыз күніне ${later}`,
+      waits: (day: string) =>
+        `Ақша түскенде қоюға болады: ${day} дейін тек қажеттіліктерге жетеді.`,
       perDay: (amount: string) => `жастықсыз күніне ${amount}`,
       tooMuch: "Сомалар төлемдерден тыс бар ақшадан көп. Оларды азайтыңыз.",
       apply: "Жоспарды қолдану",
