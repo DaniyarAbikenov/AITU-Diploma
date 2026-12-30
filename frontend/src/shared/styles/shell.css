@@ -545,6 +545,83 @@
   flex-wrap: wrap;
   margin: 0;
 }
+.nav-split-left {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--nv-ink);
+  color: #fff;
+}
+.nav-split-left strong {
+  font-size: 24px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.nav-split-group {
+  display: grid;
+  gap: 10px;
+}
+.nav-split-group h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+.nav-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 44px 44px;
+  align-items: center;
+  gap: 8px;
+}
+.nav-split-row small {
+  display: block;
+  color: var(--nv-muted);
+  font-size: 13px;
+}
+.nav-split-row input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--nv-line);
+  border-radius: 10px;
+  text-align: right;
+}
+.nav-split-unit,
+.nav-split-remove {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--nv-line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+}
+.nav-split-remove {
+  border: 0;
+  color: var(--nv-muted);
+}
+.nav-split-new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  align-items: end;
+  gap: 8px;
+}
+.nav-split-new > button {
+  grid-column: 1 / -1;
+}
+.nav-payday-rows dt > .nav-text-button,
+.nav-payday-rows dt > .nav-pill {
+  margin-left: 10px;
+}
+.nav-split-total {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--nv-line);
+  font-weight: 600;
+}
 .nav-payday-rows {
   display: grid;
   gap: 4px;
@@ -552,6 +629,7 @@
 }
 .nav-payday-rows > div {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
 }
@@ -571,6 +649,19 @@
 }
 
 /* store promotions under a goal: a quiet block, shown only when the API returns some */
-.nav-promos { display: grid; gap: 6px; margin-top: 10px; }
-.nav-promos-title { font-weight: 500; }
-.nav-promos a { display: inline-block; margin-left: 6px; color: var(--nv-deep); }
+.nav-promos {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.nav-promos-title {
+  font-weight: 500;
+}
+.nav-promos a {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--nv-deep);
+}
+.navigator.nav-payday .nav-form > .nav-foot {
+  max-width: none;
+}

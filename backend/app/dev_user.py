@@ -43,6 +43,7 @@ from app.models import (
     PlannedSettlement,
     ProgressAward,
     ResilienceSnapshot,
+    SalarySplit,
     SavedScenario,
     SavingsMask,
     StatementLink,
@@ -60,7 +61,7 @@ TEST_NAME = "Тестовый пользователь"
 
 
 def _wipe(db, user: User) -> None:
-    for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
+    for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, SalarySplit, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
                   PlannedSettlement, PlannedPayment, TransactionEdit, Transaction, ImportBatch, Goal, AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset,
                   SavedScenario, InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref,
                   Category):

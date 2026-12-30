@@ -710,7 +710,11 @@ export const api = {
       stages: [],
       heavy: [],
       variants: {},
+      rows: [],
+      split: null,
     })),
+  paydayItemDone: (key: string) =>
+    call<{ ok: boolean }>("/assistant/plan/done", () => ({ ok: true }), body("POST", { key })),
   applyPaydayPlan: (plan: T.PaydayApply) =>
     call<{ ok: boolean }>("/assistant/plan/apply", () => ({ ok: true }), body("POST", plan)),
   smartInsights: (surface: "dashboard" | "calendar" | "all" = "dashboard") =>

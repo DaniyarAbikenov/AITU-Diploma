@@ -13775,6 +13775,11 @@
    },
    "PaydayApplyIn": {
     "properties": {
+     "keep": {
+      "default": false,
+      "title": "Keep",
+      "type": "boolean"
+     },
      "lines": {
       "items": {
        "$ref": "#/components/schemas/PaydayLineIn"
@@ -13795,6 +13800,20 @@
      "suggested"
     ],
     "title": "PaydayApplyIn",
+    "type": "object"
+   },
+   "PaydayDoneIn": {
+    "properties": {
+     "key": {
+      "maxLength": 40,
+      "title": "Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "PaydayDoneIn",
     "type": "object"
    },
    "PaydayGoalOut": {
@@ -13886,28 +13905,67 @@
    "PaydayLineIn": {
     "properties": {
      "amount": {
-      "exclusiveMinimum": 0.0,
-      "maximum": 1000000000000.0,
-      "title": "Amount",
-      "type": "number"
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 1000000000000.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
      },
      "id": {
-      "title": "Id",
-      "type": "integer"
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "percent": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 100.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Percent"
      },
      "type": {
       "enum": [
+       "reserve",
+       "goal",
        "planned",
-       "goal"
+       "own"
       ],
       "title": "Type",
       "type": "string"
      }
     },
     "required": [
-     "type",
-     "id",
-     "amount"
+     "type"
     ],
     "title": "PaydayLineIn",
     "type": "object"
@@ -13929,6 +13987,17 @@
        }
       ],
       "title": "Available"
+     },
+     "canSave": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cansave"
      },
      "coming": {
       "anyOf": [
@@ -14014,6 +14083,14 @@
        }
       ]
      },
+     "rows": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PaydayRowOut"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
      "share": {
       "anyOf": [
        {
@@ -14034,6 +14111,16 @@
        }
       ],
       "title": "Shortfall"
+     },
+     "split": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PaydaySplitOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "stages": {
       "default": [],
@@ -14090,6 +14177,14 @@
      "date": {
       "title": "Date",
       "type": "string"
+     },
+     "transactionIds": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Transactionids",
+      "type": "array"
      }
     },
     "required": [
@@ -14097,6 +14192,110 @@
      "amount"
     ],
     "title": "PaydayPayoutOut",
+    "type": "object"
+   },
+   "PaydayRowOut": {
+    "description": "A row of «Распределить зарплату» with the value the window opens with.",
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "fixed",
+       "percent"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "payouts": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payouts"
+     },
+     "saved": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "type": {
+      "enum": [
+       "reserve",
+       "goal",
+       "planned",
+       "own"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "key",
+     "type",
+     "name",
+     "mode",
+     "value",
+     "amount"
+    ],
+    "title": "PaydayRowOut",
     "type": "object"
    },
    "PaydayShareOut": {
@@ -14126,6 +14325,87 @@
      "periods"
     ],
     "title": "PaydayShareOut",
+    "type": "object"
+   },
+   "PaydaySplitItemOut": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "done": {
+      "title": "Done",
+      "type": "boolean"
+     },
+     "held": {
+      "title": "Held",
+      "type": "boolean"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "reserve",
+       "goal",
+       "planned",
+       "own"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "type",
+     "name",
+     "amount",
+     "held",
+     "done"
+    ],
+    "title": "PaydaySplitItemOut",
+    "type": "object"
+   },
+   "PaydaySplitOut": {
+    "description": "The salary as the person split it; there until the day before the next payout.",
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PaydaySplitItemOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "keep": {
+      "title": "Keep",
+      "type": "boolean"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     },
+     "until": {
+      "title": "Until",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "until",
+     "keep",
+     "total",
+     "items"
+    ],
+    "title": "PaydaySplitOut",
     "type": "object"
    },
    "PaydayStageOut": {
@@ -14195,6 +14475,11 @@
        }
       ],
       "title": "Perdayuntil"
+     },
+     "reserve": {
+      "default": 0,
+      "title": "Reserve",
+      "type": "number"
      },
      "saved": {
       "title": "Saved",
@@ -26881,6 +27166,82 @@
      }
     },
     "summary": "Apply",
+    "tags": [
+     "assistant"
+    ]
+   }
+  },
+  "/api/v1/assistant/plan/done": {
+   "post": {
+    "description": "The money of one item is already spent or moved: the limit does not hold it any more.",
+    "operationId": "done_api_v1_assistant_plan_done_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PaydayDoneIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Done",
     "tags": [
      "assistant"
     ]

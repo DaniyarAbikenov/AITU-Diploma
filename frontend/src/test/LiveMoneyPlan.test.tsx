@@ -124,24 +124,6 @@ describe("money plan on the overview and in Plan", () => {
       );
     }
   });
-  it("shows what to set aside only as a proposal", async () => {
-    db.setAside = {
-      amount: 50_000,
-      free: 50_000,
-      missing: [],
-      items: [{ type: "reserve", id: null, name: "Запас", amount: 50_000 }],
-      days: 35,
-      hasTargets: true,
-    };
-    await open("План");
-    fireEvent.click(await screen.findByRole("button", { name: "Посмотреть распределение" }));
-    expect(screen.getByText(/Отложить в запас: Запас/)).toBeInTheDocument();
-  });
-  it("names the missing inputs instead of proposing a number", async () => {
-    await open("План");
-    expect(await screen.findByText(/не хватает: повседневных трат/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Посмотреть распределение" })).toBeNull();
-  });
   it("shows everyday spending as a fact next to the need, with the way it is computed", async () => {
     db.needs = [
       {

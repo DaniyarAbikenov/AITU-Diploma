@@ -70,12 +70,10 @@ describe("savings feed", () => {
       saved: 60000,
       living: 440000,
       perDay: 24875,
-      tooMuch: false,
     });
-    expect(planTotals(plan, [460000]).tooMuch).toBe(true);
   });
 
-  it("does not spend or put aside money that is still to come", () => {
+  it("does not spend money that is still to come", () => {
     const plan = {
       needs: 96000,
       cushion: 84000,
@@ -90,8 +88,6 @@ describe("savings feed", () => {
       perDay: 5000,
       perDayUntil: "2026-10-25",
       perDayLater: 41600,
-      tooMuch: false,
     });
-    expect(planTotals(plan, [10000]).tooMuch).toBe(true);
   });
 });

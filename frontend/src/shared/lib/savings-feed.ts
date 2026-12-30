@@ -87,9 +87,8 @@ export function planTotals(plan: PaydayPlan, amounts: number[]) {
   // the money by the end of each stretch between planned incomes; the last one is the whole period
   const left = plan.stages.map((s) => ({ ...s, money: s.money - saved }));
   const last = left.at(-1);
-  if (!last) return { saved, living: 0, perDay: 0, tooMuch: saved > 0 };
+  if (!last) return { saved, living: 0, perDay: 0 };
   const living = last.money;
-  const short = left.some((s, i) => i < left.length - 1 && saved > 0 && s.money < s.needs);
   last.money = living - Math.min(plan.cushion ?? 0, Math.max(0, living));
   const rate = (s: { money: number; days: number }) => Math.max(0, s.money) / s.days;
   const tight = left.reduce((a, b) => (rate(b) <= rate(a) ? b : a));
@@ -108,6 +107,5 @@ export function planTotals(plan: PaydayPlan, amounts: number[]) {
         ),
       ),
     }),
-    tooMuch: short || living < (plan.needs ?? 0),
   };
 }

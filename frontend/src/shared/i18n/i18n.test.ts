@@ -74,7 +74,7 @@ describe("dictionaries", () => {
 
   it("translated strings keep the same placeholders as Russian templates (numbers)", () => {
     for (const lang of ["kk", "en"] as const) {
-      expect(dictionaries[lang].nudges.plan.reason.history(4)).toContain("4");
+      expect(dictionaries[lang].nudges.plan.percentHint("4", "")).toContain("4");
       expect(dictionaries[lang].research.done(7)).toContain("7");
     }
   });

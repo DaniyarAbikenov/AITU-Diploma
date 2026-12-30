@@ -168,12 +168,12 @@ export const enK: PartialDict = {
             a: "It is a ceiling: you do not have to spend the whole amount. The rest can go to goals or the reserve.",
           },
           {
-            q: "Where does the “We suggest setting aside” amount come from?",
-            a: "From free money. This is what stays free on the hardest of the coming days: after everyday spending and confirmed payments, with income at its lower bound.",
+            q: "How do I split my salary?",
+            a: "When your salary arrives, a card with the «Split» button appears on the overview. Free money is what you have on accounts minus payments and everyday spending until the next salary and the reserve. Your own items are taken off the limit at once.",
           },
           {
             q: "In what order is money distributed, and does the app transfer anything by itself?",
-            a: "First the reserve, then goals by nearest deadline. Nothing is transferred automatically: you make the transfer yourself, in the bank.",
+            a: "In the «Split the salary» window the app suggests sums and you change them as you like. Nothing is transferred automatically: you make the transfer yourself, in the bank.",
           },
           {
             q: "What is everyday spending?",

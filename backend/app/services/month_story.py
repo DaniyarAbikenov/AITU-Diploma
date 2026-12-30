@@ -198,7 +198,7 @@ def step_card(s: Snapshot) -> dict:
 
     built = payday_plan.build(s)
     st = s.sts
-    saved = built["variants"]["usual"]["savedMinor"] if built.get("status") == "ready" else 0
+    saved = built["offered"]["savedMinor"] if built.get("status") == "ready" else 0
     nxt = st.next_income if st is not None and st.horizon == "income" else None
     if saved <= 0 or nxt is None:
         return card("step", "Шаг на завтра", "Загрузите выписку за следующий месяц — тогда подскажем, сколько "

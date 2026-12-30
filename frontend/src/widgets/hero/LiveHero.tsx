@@ -24,7 +24,6 @@ import { chancePercent, lateLimit } from "@/shared/lib/limit-chance";
 import { ConfirmIncomeDialog, ReceiveIncomeDialog } from "@/features/income";
 import { DelayButton, LateAnswers, type Payout } from "@/features/income";
 import { incomeStatus } from "@/entities/income";
-import { PaydayPlanButton } from "@/features/payday";
 import { Missing } from "@/shared/ui/common";
 import { FormError } from "@/features/forms";
 import { useWrite } from "@/shared/ui/hooks";
@@ -361,7 +360,6 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
       }
       note={
         <>
-          <PaydayPlanButton notify={props.notify} />
           {savings && (
             <button type="button" className="nav-text-button" onClick={() => go("savings")}>
               {ru.savingsStart.where_cut}
