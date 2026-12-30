@@ -87,6 +87,7 @@ export interface AccountIn extends Availability {
 export type TransferPairIn = S["TransferPairIn"];
 export type TransferIn = S["TransferIn"];
 export type TransferCandidate = S["TransferCandidate"];
+export type ManualDuplicate = S["ManualDuplicate"];
 export type TxKind =
   | "expense"
   | "income"

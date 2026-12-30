@@ -21,7 +21,9 @@ IDS = [f"{m.upper()} {p}" for p, m, _ in OPS]
 SCHEMAS = SPEC["components"]["schemas"]
 # not part of v2: auth stays in v1 (ADR-0005); «Откуда это число» is new in v1 and gets its v2 place with the number
 # registry (research/number-cards-design.md)
-STAYS_IN_V1 = {"POST /client-errors", "POST /imports/parsed", "POST /imports/parsed/preview",  # a statement read in the browser: the way in, not the model API
+STAYS_IN_V1 = {"POST /client-errors",
+               "GET /transactions/manual-duplicates", "POST /transactions/manual-duplicates/confirm", "POST /transactions/manual-duplicates/dismiss",  # «это одна и та же трата?»: ручная и загруженная операция
+               "POST /imports/parsed", "POST /imports/parsed/preview",  # a statement read in the browser: the way in, not the model API
                "GET /support/faq", "GET /support/thread", "POST /support/say", "GET /admin/support", "GET /admin/support/{thread_id}", "POST /admin/support/{thread_id}/reply", "PATCH /admin/support/{thread_id}", "GET /admin/dashboard", "GET /admin/anomalies", "GET /admin/problems", "PATCH /admin/problems/{pid}", "GET /admin/problems/{pid}/file", "POST /admin/users/{user_id}/delete", "POST /admin/users/{user_id}/restore",  # support chat and the administrator's CRM: staff and service, not the data API
                "GET /research-share", "POST /research-share", "DELETE /research-share", "GET /research-share/preview", "GET /research-share/rows",  # consent to share monthly numbers (data-sharing): not data of the model API  # operations, not part of the data API
                "GET /me/telegram", "POST /me/telegram/link", "DELETE /me/telegram", "PATCH /me/telegram",

@@ -4679,6 +4679,10 @@
 },
 "status": 200
 },
+"GET /transactions/manual-duplicates": {
+"body": [],
+"status": 200
+},
 "GET /transactions/totals": {
 "body": {
 "debtExtra": 0,
@@ -17634,6 +17638,10 @@
 "body": {
 "card": null
 },
+"status": 200
+},
+"GET /transactions/manual-duplicates": {
+"body": [],
 "status": 200
 },
 "GET /transactions/totals": {
@@ -33338,6 +33346,10 @@
 "places": []
 }
 },
+"status": 200
+},
+"GET /transactions/manual-duplicates": {
+"body": [],
 "status": 200
 },
 "GET /transactions/totals": {

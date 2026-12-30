@@ -9862,6 +9862,45 @@
     "title": "MailTestIn",
     "type": "object"
    },
+   "ManualDuplicate": {
+    "description": "A manual expense and the statement operation that may be the same spending.",
+    "properties": {
+     "importedId": {
+      "title": "Importedid",
+      "type": "string"
+     },
+     "manualId": {
+      "title": "Manualid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "manualId",
+     "importedId"
+    ],
+    "title": "ManualDuplicate",
+    "type": "object"
+   },
+   "ManualDuplicateIn": {
+    "properties": {
+     "importedId": {
+      "maxLength": 1000,
+      "title": "Importedid",
+      "type": "string"
+     },
+     "manualId": {
+      "maxLength": 1000,
+      "title": "Manualid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "manualId",
+     "importedId"
+    ],
+    "title": "ManualDuplicateIn",
+    "type": "object"
+   },
    "MatchPreviewIn": {
     "properties": {
      "obligationId": {
@@ -44251,6 +44290,228 @@
      }
     },
     "summary": "Bulk Categorize",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/transactions/manual-duplicates": {
+   "get": {
+    "description": "Manual expenses that look like an operation of a statement (same account, amount, within two days): the person\nsays whether it is one spending.",
+    "operationId": "manual_duplicates_api_v1_transactions_manual_duplicates_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ManualDuplicate"
+         },
+         "title": "Response Manual Duplicates Api V1 Transactions Manual Duplicates Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Manual Duplicates",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/transactions/manual-duplicates/confirm": {
+   "post": {
+    "description": "One spending: the manual row is cancelled, the statement operation takes its category and note.",
+    "operationId": "confirm_manual_duplicate_api_v1_transactions_manual_duplicates_confirm_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ManualDuplicateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Confirm Manual Duplicate",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/transactions/manual-duplicates/dismiss": {
+   "post": {
+    "description": "Two different spendings: the pair is not offered again.",
+    "operationId": "dismiss_manual_duplicate_api_v1_transactions_manual_duplicates_dismiss_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ManualDuplicateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dismiss Manual Duplicate",
     "tags": [
      "data"
     ]

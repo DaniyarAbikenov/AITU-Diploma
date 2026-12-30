@@ -155,6 +155,7 @@
   "GET /system/variables/{key}": "200 VariableOut",
   "GET /system/variables/{key}/versions": "200 [VariableVersionOut]",
   "GET /transactions": "200 [TransactionOut]",
+  "GET /transactions/manual-duplicates": "200 [ManualDuplicate]",
   "GET /transactions/totals": "200 TxTotalsOut",
   "GET /transactions/{tx_id}/history": "200 [TransactionEditOut]",
   "GET /transfers/candidates": "200 [TransferCandidate]",
@@ -289,6 +290,8 @@
   "POST /transactions": "201 TransactionOut",
   "POST /transactions/attach": "200 AttachOperationsOut",
   "POST /transactions/bulk-categorize": "200 Ok",
+  "POST /transactions/manual-duplicates/confirm": "200 Ok",
+  "POST /transactions/manual-duplicates/dismiss": "200 Ok",
   "POST /transactions/{tx_id}/hint": "200 TransactionOut",
   "POST /transactions/{tx_id}/restore": "200 TransactionOut",
   "POST /transactions/{tx_id}/void": "200 TransactionOut",
@@ -1372,6 +1375,10 @@
    "security": "string",
    "sender": "null | string",
    "switch": "boolean"
+  },
+  "ManualDuplicate": {
+   "importedId": "string",
+   "manualId": "string"
   },
   "MatchPreviewItem": {
    "amount": "integer | number",

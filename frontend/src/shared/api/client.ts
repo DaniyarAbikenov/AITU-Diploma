@@ -190,6 +190,19 @@ export const api = {
   pairTransfer: (p: T.TransferPairIn) =>
     call<T.Transaction[]>("/transfers/pair", () => m.pairTransfer(p), body("POST", p)),
   transferCandidates: () => call<T.TransferCandidate[]>("/transfers/candidates", () => []),
+  manualDuplicates: () => call<T.ManualDuplicate[]>("/transactions/manual-duplicates", () => []),
+  confirmManualDuplicate: (p: T.ManualDuplicate) =>
+    call<{ ok: boolean }>(
+      "/transactions/manual-duplicates/confirm",
+      () => ({ ok: true }),
+      body("POST", p),
+    ),
+  dismissManualDuplicate: (p: T.ManualDuplicate) =>
+    call<{ ok: boolean }>(
+      "/transactions/manual-duplicates/dismiss",
+      () => ({ ok: true }),
+      body("POST", p),
+    ),
   linkTransfer: (outId: string, inId: string) =>
     call<T.Transaction[]>("/transfers/link", () => [], body("POST", { outId, inId })),
   setTxKind: (id: string, kind: T.TxKind | null, saveRule = false) =>
@@ -1282,6 +1295,10 @@ export const q = {
   dreams: queryOptions({ queryKey: ["dreams"], queryFn: api.dreams }),
   assets: queryOptions({ queryKey: ["assets"], queryFn: api.assets }),
   capital: queryOptions({ queryKey: ["capital"], queryFn: api.capital }),
+  manualDuplicates: queryOptions({
+    queryKey: ["transactions", "manualDuplicates"],
+    queryFn: api.manualDuplicates,
+  }),
   transferCandidates: queryOptions({
     queryKey: ["transactions", "candidates"],
     queryFn: api.transferCandidates,

@@ -39,6 +39,7 @@ from app.models import (
     IncomeSource,
     InsightDismissal,
     InsightState,
+    ManualDuplicateDismissal,
     McpCall,
     McpToken,
     MerchantAlias,
@@ -175,7 +176,7 @@ def erase(db: Session, u: User) -> None:
     merchant_hints.forget(db, u)  # before the votes are deleted below: the shared registry is rebuilt without them
     db.execute(delete(AccountShare).where((AccountShare.owner_id == u.id) | (AccountShare.observer_id == u.id)))
     for model in (GoalContribution, ObligationAmount, ObligationPaidMark, SavingsMask, IncomeLink, ObligationLink, ObligationMatchRule, IncomeAllocation, SalarySplit, AllocationRule, DailyNeed, AmountRule, AmountOverride, InsightState, ForecastRun,
-                  PlannedSettlement, Goal, Dream, PeoplePrice, PlannedPayment, TransactionEdit, Transaction, TransferRequest, ImportBatch,
+                  PlannedSettlement, Goal, Dream, PeoplePrice, PlannedPayment, TransactionEdit, ManualDuplicateDismissal, Transaction, TransferRequest, ImportBatch,
                   AccountCheckpoint, StatementLink, Account, MerchantRule, Obligation, IncomeSource, Asset, SavedScenario,
                   InsightDismissal, ResilienceSnapshot, ProgressAward, CategoryPref, MerchantVote, MerchantHintDismissal,
                   UserSubcategory, SubcategoryAnswer, SubcategorySkip, MerchantSub, TxSub, Category, Challenge, PushSubscription, MerchantAlias, SpendGroup, SpendTarget, SubscriptionDecision, SavingsSkip,
@@ -235,7 +236,7 @@ MAX_TRANSFER_ROWS = 400_000
 NOT_TRANSFERRED = {
     "auth_sessions", "support_threads", "problem_captures", "email_outbox", "assistant_events", "assistant_messages", "chat_turns", "mcp_calls", "mcp_tokens",
     "push_subscriptions", "passkey_credentials", "passkey_challenges", "telegram_codes", "telegram_links", "telegram_pending", "telegram_sent", "email_tokens", "user_identities", "merchant_votes",
-    "merchant_hint_dismissals", "insight_dismissals", "insight_states", "forecast_runs", "transfer_requests",
+    "merchant_hint_dismissals", "manual_duplicate_dismissals", "insight_dismissals", "insight_states", "forecast_runs", "transfer_requests",
 }
 # columns of `users` that stay the new account's own: sign-in, role, consent, the clock, read marks of the old feed
 KEPT_OF_USER = {"id", "email", "password_hash", "role", "is_active", "must_change_password", "created_at", "last_seen_at",
