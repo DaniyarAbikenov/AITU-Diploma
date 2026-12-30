@@ -843,6 +843,9 @@ export function resilience(): Resilience {
     model_version: MODEL_VERSION,
     score: 62,
     pShortfall: 0.18,
+    pShortfallPlan: 0.02,
+    dailySpend: 11_400,
+    dailyPlan: 8_000,
     runwayMonths: 1.4,
     components: [
       {

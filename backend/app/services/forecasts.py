@@ -129,10 +129,10 @@ def prepay_gap(db: Session, u: User, ob_id: int, amount: float, on: date, mode: 
 
 def resilience(db: Session, u: User) -> ResilienceOut:
     ctx = context_for(db, u)
-    paths = mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx))
     seen = fc.history_days(ctx)
     enough = seen >= fc.PROBABILITY_MIN_DAYS
-    r = res.compute(ctx, mc.p_shortfall(paths) if enough else None)
+    odds = fc.chances(ctx, u.id, 90, settings.mc_paths) if enough else None
+    r = res.compute(ctx, odds.p if odds else None)
     key = month_key(ctx.as_of)
     snap = db.scalar(select(ResilienceSnapshot).where(ResilienceSnapshot.user_id == u.id, ResilienceSnapshot.month == key))
     if snap:
@@ -142,6 +142,8 @@ def resilience(db: Session, u: User) -> ResilienceOut:
     db.commit()
     return ResilienceOut(as_of=ctx.as_of.isoformat(), model_version=MODEL, score=r.score,
                          pShortfall=None if r.p_shortfall is None else round(r.p_shortfall, 3),
+                         pShortfallPlan=None if odds is None or odds.p_plan is None else round(odds.p_plan, 3),
+                         dailySpend=odds.daily if odds else None, dailyPlan=odds.daily_plan if odds else None,
                          probabilistic=enough, historyDays=seen, needDays=fc.PROBABILITY_MIN_DAYS,
                          runwayMonths=r.runway_months, components=r.components)
 

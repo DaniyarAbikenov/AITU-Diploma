@@ -13,7 +13,6 @@ from app.core.ratelimit import hit
 from app.core.security import current_user
 from app.deps import gate
 from app.domain import forecast as fc
-from app.domain import montecarlo as mc
 from app.models import User
 from app.schemas import (
     AssistantAnswerOut,
@@ -44,9 +43,15 @@ def _gap(db: Session, u: User) -> str:
     if not fc.enough_history(ctx):  # ADR-0003
         return (f"Прогноз с вероятностями открывается после {fc.PROBABILITY_MIN_DAYS} дней истории, сейчас их "
                 f"{fc.history_days(ctx)}. Загрузите выписки за больший период.")
-    paths = mc.simulate(ctx, 90, settings.mc_paths, fc.seed_for(u.id, ctx))
-    m = decisions.metrics(ctx, paths)
-    chance = f"Шанс хоть раз уйти в минус за 90 дней {round(m['pShortfall'] * 100)}%."
+    odds = fc.chances(ctx, u.id, 90, settings.mc_paths)
+    m = decisions.metrics(odds.ctx, odds.paths)
+    pct = round(odds.p * 100)
+    chance = (f"Шанс уйти в минус за 90 дней {pct} %." if odds.daily is None else
+              f"При нынешних тратах, {money(odds.daily)} в день, шанс уйти в минус за 90 дней {pct} %.")
+    if odds.p_plan is not None:
+        by_plan = round(odds.p_plan * 100)
+        chance += (f" Если тратить {money(odds.daily_plan)}, как в плане, "
+                   + ("денег хватит." if by_plan == 0 else f"шанс {by_plan} %."))
     low = f"Обычно остаток не ниже {money(m['minBalance'])} около {day(date.fromisoformat(m['minDate']))}."
     if m["firstNegative"]:
         return f"Скорее всего деньги закончатся около {day(date.fromisoformat(m['firstNegative']))}. {chance}"

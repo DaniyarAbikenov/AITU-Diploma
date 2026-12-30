@@ -2,7 +2,7 @@
 from app.domain import montecarlo as mc
 from app.domain import resilience as res
 from app.domain.context import Context
-from app.domain.forecast import seed_for
+from app.domain.forecast import real_spending, seed_for
 from app.domain.montecarlo import Shocks
 
 
@@ -26,6 +26,7 @@ def _prob_status(p: float) -> str:
 
 def run(ctx: Context, user_id: int, shock_items: list[dict], days: int, n: int) -> dict:
     shocks = to_shocks(shock_items)
+    ctx = real_spending(ctx)  # the same «now» as the chance on the overview
     seed = seed_for(user_id, ctx)
     base = mc.simulate(ctx, days, n, seed)
     scen = mc.simulate(ctx, days, n, seed, shocks)

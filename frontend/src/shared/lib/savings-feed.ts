@@ -47,7 +47,14 @@ export function feedWords(m: FeedMessage): { title: string; lines: string[] } {
         );
         if (h.status !== "full") lines.push(t.partial(formatMoney(num(h.asked))));
       }
-      if (typeof f.chance === "number") lines.push(t.chance(f.chance, day(f.chanceUntil)));
+      if (typeof f.chance === "number")
+        lines.push(
+          t.chance(
+            f.chance,
+            day(f.chanceUntil),
+            typeof f.chancePlan === "number" ? f.chancePlan : null,
+          ),
+        );
       return { title: t.payday(formatMoney(num(f.received)), formatMoney(num(f.saved))), lines };
     }
     case "milestone":

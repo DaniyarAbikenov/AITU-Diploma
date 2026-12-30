@@ -249,6 +249,12 @@ function Resilience() {
                 <strong>{formatPercent(d.pShortfall)}</strong>
               </div>
             )}
+            {d.pShortfallPlan != null && (
+              <div>
+                <span>{t.pShortfallPlan}</span>
+                <strong>{formatPercent(d.pShortfallPlan)}</strong>
+              </div>
+            )}
           </div>
           <details>
             <summary>{t.parts}</summary>

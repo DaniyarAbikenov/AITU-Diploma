@@ -87,7 +87,9 @@ export const enM: PartialDict = {
     dataThrough: (d: string | null) =>
       d ? `Account balances are known as of ${d}.` : "The date of the account balances is unknown.",
     score: "Resilience index",
-    pShortfall: "Probability of a money shortfall in 90 days",
+    pShortfall: "Chance of going negative in 90 days",
+    pShortfallSpend: "Chance of going negative in 90 days, by spending",
+    pShortfallPlan: "Chance of going negative in 90 days, by the plan",
     runway: "Reserve in months",
     noResilience: "There is too little data to assess resilience yet.",
     monthlyIncome: "Income per month",
