@@ -134,11 +134,6 @@ export const enD: PartialDict = {
     protected: "Protected in the limit",
     foreign: (v: string) =>
       `${v} of this amount is in foreign currency; to spend it in tenge it must be exchanged.`,
-    aside: "We suggest setting aside",
-    asideNone:
-      "There is nothing to set aside now: in the coming weeks no free money remains after needs and payments.",
-    asideNoTargets: (v: string) => `${v} is free. Create a goal to set it aside.`,
-    asideMissing: "To calculate how much to set aside, these are missing:",
     missing: {
       accounts: "confirmed accounts",
       needs: "daily needs",

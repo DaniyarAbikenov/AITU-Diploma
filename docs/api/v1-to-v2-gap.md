@@ -298,4 +298,4 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 
 ## Проактивные накопления (только v1)
 
-`GET /assistant/messages`, `POST /assistant/messages/{message_id}/actions`, `PUT /assistant/nudges`, `GET /assistant/plan`, `POST /assistant/plan/apply`: лента накоплений центра уведомлений и «План на зарплату». Места в v2 пока нет.
+`GET /assistant/messages`, `POST /assistant/messages/{message_id}/actions`, `PUT /assistant/nudges`, `GET /assistant/plan`, `POST /assistant/plan/apply`, `POST /assistant/plan/done`: лента накоплений центра уведомлений и «План на зарплату». Места в v2 пока нет.

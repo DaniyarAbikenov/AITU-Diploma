@@ -23,6 +23,7 @@ import { liveOpRows } from "@/entities/operation";
 import { IncomeSplitPanel } from "@/widgets/money-plan";
 import { StaleReminder } from "@/features/stale-balance";
 import { MonthStoryBanner } from "@/features/month-story";
+import { PaydayCard } from "@/features/payday";
 import { ReserveCard } from "@/features/reserve";
 import { SpendCheck } from "@/features/spend-check";
 import type { LiveProps } from "@/shared/model/types";
@@ -205,6 +206,7 @@ export function LiveHome(props: LiveProps) {
               notify={props.notify}
             />
           )}
+          <PaydayCard notify={props.notify} />
           {/* split proposals only once a statement is imported: before that the money may already be gone */}
           {!fixed && accounts.some((a) => a.balanceSource === "statement") && (
             <IncomeSplitPanel notify={props.notify} />

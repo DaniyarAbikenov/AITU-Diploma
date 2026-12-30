@@ -10,7 +10,8 @@ import { Panel } from "@/shared/ui/shared";
 import { PlanMonthScreen, type PlanCheck, type PlanRow } from "@/entities/plan";
 import { MonthEndPanel } from "@/widgets/insights";
 import { incomeStatus } from "@/entities/income";
-import { EverydayPanel, SetAsidePanel } from "@/widgets/money-plan";
+import { SalarySplitPanel } from "@/features/payday";
+import { EverydayPanel } from "@/widgets/money-plan";
 import type { LiveProps } from "@/shared/model/types";
 
 const known = (n: number | null | undefined, missing = "не задано") =>
@@ -171,7 +172,7 @@ export function LivePlanMonth({ today, goals, planned, incomes, obligations, go 
       check={check}
       side={
         <>
-          <SetAsidePanel go={go} />
+          <SalarySplitPanel onNeeds={() => go("payments", { focus: "needs" })} />
           <MonthEndPanel />
           <EverydayPanel go={go} />
         </>

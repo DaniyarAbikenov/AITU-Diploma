@@ -38,53 +38,22 @@ function Split({ items }: { items: SplitItem[] }) {
   );
 }
 
-/** «Предлагаем отложить»: a view of what could go to the reserve and goals. Nothing is transferred. */
-export function SetAsidePanel({ go }: { go: LiveProps["go"] }) {
-  const { data } = useQuery(q.moneyPlan);
-  const [open, setOpen] = useState(false);
-  if (!data) return null;
-  const a = data.setAside;
-  return (
-    <Panel title={t.aside}>
-      {a.amount === null ? (
-        <Missing action={t.addNeeds} onAction={() => go("payments", { focus: "needs" })}>
-          {t.asideMissing} {a.missing.map((m) => t.missing[m]).join(", ")}.
-        </Missing>
-      ) : a.amount > 0 ? (
-        <>
-          <p className="nav-large">{money(a.amount)}</p>
-          <button className="nav-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {t.view}
-          </button>
-          {open && (
-            <>
-              <Split items={a.items} />
-            </>
-          )}
-        </>
-      ) : a.free && !a.hasTargets ? (
-        <Missing action={t.createGoal} onAction={() => go("goals")}>
-          {t.asideNoTargets(money(a.free))}
-        </Missing>
-      ) : (
-        <p className="nav-small">{t.asideNone}</p>
-      )}
-    </Panel>
-  );
-}
-
 /** Payouts of the last two weeks to split by the user's rules, and confirmed splits still to be carried out. */
 export function IncomeSplitPanel({ notify }: { notify: (m: string) => void }) {
   const { data } = useQuery(q.incomeAllocations);
+  // a salary that waits in «Распределить зарплату» is split there, not twice
+  const plan = useQuery(q.paydayPlan).data;
+  const there = new Set(plan?.status === "ready" ? plan.payout?.transactionIds : []);
   const decide = useWrite(
     (v: { id: string; action: "confirm" | "skip" | "done" }) =>
       api.decideIncomeAllocation(v.id, v.action),
     () => notify(ru.crud.saved),
   );
-  if (!data || (!data.proposals.length && !data.confirmed.length)) return null;
+  const proposals = data?.proposals.filter((p) => !there.has(p.transactionId)) ?? [];
+  if (!data || (!proposals.length && !data.confirmed.length)) return null;
   return (
     <>
-      {data.proposals.map((p) => (
+      {proposals.map((p) => (
         <Panel key={p.transactionId} title={t.proposal(p.name, money(p.amount))}>
           <Split items={p.items} />
           <p className="nav-small">

@@ -67,7 +67,7 @@ STAYS_IN_V1 = {"POST /client-errors", "POST /imports/parsed", "POST /imports/par
                "GET /money-plan/spend-check",  # «Могу ли я потратить»: a read of the daily limit with one amount, no v2 place yet
                "POST /notifications/read",  # read marks of the notification centre: no v2 place yet
                "GET /assistant/messages", "POST /assistant/messages/{message_id}/actions", "PUT /assistant/nudges",
-               "GET /assistant/plan", "POST /assistant/plan/apply",
+               "GET /assistant/plan", "POST /assistant/plan/apply", "POST /assistant/plan/done",
                "GET /me/export", "POST /me/import", "POST /me/import/preview", "POST /me/consent", "GET /admin/users", "PATCH /admin/users/{user_id}", "GET /admin/audit",
                # admin tools: one user, imports, alerts, health, the journal
                "GET /admin/users/{user_id}", "POST /admin/users/{user_id}/password", "POST /admin/users/{user_id}/logout", "POST /admin/users/{user_id}/impersonate", "POST /admin/users/{user_id}/erase", "GET /admin/imports", "GET /admin/alerts", "GET /admin/health", "GET /admin/audit/actions", "GET /admin/audit/export", "GET /admin/errors", "GET /admin/errors/groups", "GET /admin/errors/{error_id}", "POST /admin/errors/prune", "GET /admin/mail", "PUT /admin/mail", "POST /admin/mail/test", "GET /admin/mail/outbox",

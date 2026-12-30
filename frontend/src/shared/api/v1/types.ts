@@ -1094,6 +1094,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/plan/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Done
+         * @description The money of one item is already spent or moved: the limit does not hold it any more.
+         */
+        post: operations["done_api_v1_assistant_plan_done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/back": {
         parameters: {
             query?: never;
@@ -9485,10 +9505,20 @@ export interface components {
         };
         /** PaydayApplyIn */
         PaydayApplyIn: {
+            /**
+             * Keep
+             * @default false
+             */
+            keep?: boolean;
             /** Lines */
             lines: components["schemas"]["PaydayLineIn"][];
             /** Suggested */
             suggested: number;
+        };
+        /** PaydayDoneIn */
+        PaydayDoneIn: {
+            /** Key */
+            key: string;
         };
         /** PaydayGoalOut */
         PaydayGoalOut: {
@@ -9528,14 +9558,18 @@ export interface components {
         /** PaydayLineIn */
         PaydayLineIn: {
             /** Amount */
-            amount: number;
+            amount?: number | null;
             /** Id */
-            id: number;
+            id?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Percent */
+            percent?: number | null;
             /**
              * Type
              * @enum {string}
              */
-            type: "planned" | "goal";
+            type: "reserve" | "goal" | "planned" | "own";
         };
         /** PaydayOut */
         PaydayOut: {
@@ -9546,6 +9580,8 @@ export interface components {
             applied?: boolean;
             /** Available */
             available?: number | null;
+            /** Cansave */
+            canSave?: number | null;
             /** Coming */
             coming?: number | null;
             /** Cushion */
@@ -9564,9 +9600,15 @@ export interface components {
             /** Needs */
             needs?: number | null;
             payout?: components["schemas"]["PaydayPayoutOut"] | null;
+            /**
+             * Rows
+             * @default []
+             */
+            rows?: components["schemas"]["PaydayRowOut"][];
             share?: components["schemas"]["PaydayShareOut"] | null;
             /** Shortfall */
             shortfall?: number | null;
+            split?: components["schemas"]["PaydaySplitOut"] | null;
             /**
              * Stages
              * @default []
@@ -9593,6 +9635,45 @@ export interface components {
             amount: number;
             /** Date */
             date: string;
+            /**
+             * Transactionids
+             * @default []
+             */
+            transactionIds?: string[];
+        };
+        /**
+         * PaydayRowOut
+         * @description A row of «Распределить зарплату» with the value the window opens with.
+         */
+        PaydayRowOut: {
+            /** Amount */
+            amount: number;
+            /** Due */
+            due?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "fixed" | "percent";
+            /** Name */
+            name: string;
+            /** Payouts */
+            payouts?: number | null;
+            /** Saved */
+            saved?: number | null;
+            /** Total */
+            total?: number | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "reserve" | "goal" | "planned" | "own";
+            /** Value */
+            value: number;
         };
         /** PaydayShareOut */
         PaydayShareOut: {
@@ -9605,6 +9686,40 @@ export interface components {
              * @enum {string}
              */
             reason: "history" | "stretch" | "cut" | "default";
+        };
+        /** PaydaySplitItemOut */
+        PaydaySplitItemOut: {
+            /** Amount */
+            amount: number;
+            /** Done */
+            done: boolean;
+            /** Held */
+            held: boolean;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "reserve" | "goal" | "planned" | "own";
+        };
+        /**
+         * PaydaySplitOut
+         * @description The salary as the person split it; there until the day before the next payout.
+         */
+        PaydaySplitOut: {
+            /** Date */
+            date: string;
+            /** Items */
+            items: components["schemas"]["PaydaySplitItemOut"][];
+            /** Keep */
+            keep: boolean;
+            /** Total */
+            total: number;
+            /** Until */
+            until: string;
         };
         /**
          * PaydayStageOut
@@ -9632,6 +9747,11 @@ export interface components {
             perDayLater?: number | null;
             /** Perdayuntil */
             perDayUntil?: string | null;
+            /**
+             * Reserve
+             * @default 0
+             */
+            reserve?: number;
             /** Saved */
             saved: number;
             /** Sharepct */
@@ -14523,6 +14643,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PaydayApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    done_api_v1_assistant_plan_done_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaydayDoneIn"];
             };
         };
         responses: {

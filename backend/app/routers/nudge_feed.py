@@ -6,8 +6,8 @@ from app.core.db import get_db
 from app.core.security import current_user
 from app.insights.snapshot import Snapshot
 from app.models import AssistantMessage, User
-from app.schemas import FeedOut, MessageActionIn, MessageOut, NudgesIn, Ok, PaydayApplyIn, PaydayOut
-from app.services import nudge_feed, payday_plan
+from app.schemas import FeedOut, MessageActionIn, MessageOut, NudgesIn, Ok, PaydayApplyIn, PaydayDoneIn, PaydayOut
+from app.services import nudge_feed, payday_plan, salary_split
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -49,14 +49,23 @@ def set_nudges(body: NudgesIn, u: User = Depends(current_user), db: Session = De
 @router.get("/plan", response_model=PaydayOut)
 def plan(u: User = Depends(current_user), db: Session = Depends(get_db)):
     if not nudge_feed.enabled(db, u):
-        return PaydayOut(status="off")
-    built = payday_plan.build(Snapshot(db, u))
+        return PaydayOut(status="off", split=salary_split.out(salary_split.current(Snapshot(db, u))))
+    s = Snapshot(db, u)
+    built = payday_plan.build(s, editing=True)
     done = "payout" in built and nudge_feed.applied(db, u, built["payout"]["date"])
-    return PaydayOut(**payday_plan.out(built), applied=done)
+    return PaydayOut(**payday_plan.out(built), applied=done, split=salary_split.out(salary_split.current(s)))
 
 
 @router.post("/plan/apply", response_model=Ok)
 def apply(body: PaydayApplyIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
-    nudge_feed.apply_plan(db, u, [(x.type, x.id, x.amount) for x in body.lines], body.suggested)
+    nudge_feed.apply_plan(db, u, body.lines, body.suggested, body.keep)
+    db.commit()
+    return Ok()
+
+
+@router.post("/plan/done", response_model=Ok)
+def done(body: PaydayDoneIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The money of one item is already spent or moved: the limit does not hold it any more."""
+    salary_split.mark_done(Snapshot(db, u), body.key)
     db.commit()
     return Ok()

@@ -126,12 +126,12 @@ def test_put_aside_makes_the_fund_and_the_message_acted(client):
     assert goal["saved"] == 15000 and goal["name"] == "ИПН"
 
 
-def test_apply_records_once(client):
+def test_apply_twice_is_recorded_once(client):
     h, [pid] = _person(client)
     body = {"lines": [{"type": "planned", "id": int(pid), "amount": 15000}], "suggested": 15000}
     assert client.post(f"{API}/assistant/plan/apply", headers=h, json=body).status_code == 200
     assert _plan(client, h)["applied"] is True
-    assert client.post(f"{API}/assistant/plan/apply", headers=h, json=body).status_code == 409
+    assert client.post(f"{API}/assistant/plan/apply", headers=h, json=body).status_code == 200
     [goal] = client.get(f"{API}/goals", headers=h).json()
     assert goal["saved"] == 15000
 

@@ -71,6 +71,7 @@ from app.models.plan import (  # noqa: F401
     ObligationPaidMark,
     PlannedPayment,
     PlannedSettlement,
+    SalarySplit,
     Window,
     season_factor,
 )
