@@ -39009,6 +39009,94 @@
     ]
    }
   },
+  "/api/v1/planned-payments/{pid}/settlements/{tx_id}": {
+   "delete": {
+    "description": "Takes back the link of an operation to the current occurrence of the item (for example a wrong automatic one).\nThe operation stays, the item is unpaid again.",
+    "operationId": "unlink_api_v1_planned_payments__pid__settlements__tx_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "pid",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Pid",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "tx_id",
+      "required": true,
+      "schema": {
+       "maximum": 9007199254740992,
+       "minimum": 1,
+       "title": "Tx Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "x-view-as",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-View-As"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlannedPaymentOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Unlink",
+    "tags": [
+     "planning"
+    ]
+   }
+  },
   "/api/v1/prices": {
    "delete": {
     "operationId": "delete_price_api_v1_prices_delete",

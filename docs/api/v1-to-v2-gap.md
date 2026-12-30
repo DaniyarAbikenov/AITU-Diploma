@@ -166,6 +166,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
 | `PATCH /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
 | `POST /planned-payments/{pid}/settle` | `POST /settlements` | partial | переплата не видна; нет идемпотентности | 2 | M |
+| `DELETE /planned-payments/{pid}/settlements/{tx_id}` | остаётся в v1 | — | снять привязку операции к плановой статье (например, ошибочную автоматическую после импорта); в v2 появится вместе с командами расчётов | после settlements | S |
 | `GET /profile/basis` | `GET /profile`<br>`GET /planning-basis`<br>`GET /readiness` | implemented<br>partial | есть отдельные признаки (missing, source), единого статуса нет | 3 | S |
 | `GET /rates` | `GET /rates` | implemented | единицы, обёртка meta | позже | S |
 | `GET /resilience` | `GET /resilience` | partial | балл выдаётся при неполных компонентах | 5 | L |
