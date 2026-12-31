@@ -133,10 +133,10 @@ export function ObligationsPanel({
             ? ` · ${ru.obChange.startsFrom(formatMonth(o.startsAt))}`
             : ""}
           {o.endsAt
-            ? ` · ${o.endsAt < month ? ru.obChange.closedSince(formatMonth(o.endsAt)) : `до ${formatMonth(o.endsAt)}`}`
+            ? ` · ${o.endsAt < month ? ru.obChange.closedSince(formatMonth(o.endsAt)) : ru.rest.pay.until(formatMonth(o.endsAt))}`
             : ""}
           {o.season && o.monthly ? ` · ${seasonRange(o)}` : ""}
-          {o.debtLeft != null ? ` · остаток долга ${moneyIn(o.debtLeft, o.currency)}` : ""}
+          {o.debtLeft != null ? ` · ${ru.rest.pay.debtLeft(moneyIn(o.debtLeft, o.currency))}` : ""}
         </p>
         {o.amountEstimated && !o.confirmed && !o.rejected && (
           <p className="nav-warning">{ru.imp.topup.estimatedRow}</p>

@@ -142,7 +142,7 @@ export function EventList({
             <strong>{e.title}</strong>
             <small>
               <span className="sr-only">{formatDate(e.date)}. </span>
-              {e.next ? "ближайший платёж · " : ""}
+              {e.next ? `${ru.rest.pay.nextPayment} · ` : ""}
               {e.note}
             </small>
             {onCancel && e.cancelId && (

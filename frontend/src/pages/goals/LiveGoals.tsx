@@ -187,8 +187,8 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
   const ordinaryItem = (g: LiveGoal) => ({
     lines: [
       <>
-        {g.monthly > 0 ? `${money(g.monthly)} / мес.` : "Ежемесячный взнос не указан"} · срок{" "}
-        {formatMonth(g.deadline)}
+        {g.monthly > 0 ? ru.rest.goals.perMonth(money(g.monthly)) : ru.rest.goals.noMonthly} ·{" "}
+        {ru.rest.goals.term} {formatMonth(g.deadline)}
       </>,
       outlookLine(g),
       g.monthly > 0
@@ -238,7 +238,7 @@ export function LiveGoals({ goals, accounts, today, notify, go, snap }: LiveProp
     <GoalsScreen
       summary={
         goals.length || dreams.length
-          ? `Целей: ${plainGoals.length + dreams.length} · накоплено ${money(goals.reduce((a, g) => a + g.saved, 0))}${
+          ? `${ru.rest.goals.summary(plainGoals.length + dreams.length, money(goals.reduce((a, g) => a + g.saved, 0)))}${
               onGoalAccounts > 0 ? ` · ${ru.savings.onGoalAccounts(money(onGoalAccounts))}` : ""
             }`
           : ""

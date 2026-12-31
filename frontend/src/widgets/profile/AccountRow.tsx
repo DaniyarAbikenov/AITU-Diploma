@@ -74,7 +74,7 @@ export function AccountRow({
             <p className="nav-small">
               {t.balanceFrom(a.balanceSource ?? "manual", formatDay(a.balanceAsOf))}
               {a.currentBalance != null && a.currentBalance !== a.balance
-                ? ` · с ручными операциями после этой даты: ${moneyIn(a.currentBalance, a.currency)}`
+                ? ` · ${ru.rest.pay.withManual(moneyIn(a.currentBalance, a.currency))}`
                 : ""}
             </p>
           </>
@@ -91,9 +91,9 @@ export function AccountRow({
               formatDate(a.frozenUntil, true),
             )}{" "}
             · {ru.dep.rowAvailable(moneyIn(a.availableBalance ?? 0, a.currency))}
-            {a.interestRate != null ? ` · ${a.interestRate}% годовых` : ""}
+            {a.interestRate != null ? ` · ${ru.rest.pay.apr(a.interestRate)}` : ""}
             {a.earlyWithdrawal
-              ? ` · досрочно: ${ru.dep.earlyOptions[a.earlyWithdrawal].toLowerCase()}`
+              ? ` · ${ru.rest.pay.early(ru.dep.earlyOptions[a.earlyWithdrawal].toLowerCase())}`
               : ""}
           </p>
         )}

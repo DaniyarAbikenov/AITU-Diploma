@@ -56,7 +56,7 @@ export function PayHero({
   action,
   state,
   amount,
-  unit = "в день",
+  unit = ru.rest.misc.perDay,
   period,
   tiles,
   formula,
@@ -178,7 +178,7 @@ export function PayHero({
               {summary && <p>{summary}</p>}
               {calculation && (
                 <button className="nv-hero-link" onClick={() => setHow(true)}>
-                  Как мы это посчитали?
+                  {ru.rest.misc.how}
                 </button>
               )}
             </div>
