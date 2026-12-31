@@ -132,6 +132,13 @@ export const enG: PartialDict = {
     pairsText:
       "For these debits we found several similar credits on your accounts. Choose which one is the same transfer.",
     link: "Link as a transfer",
+    dupTitle: "Is this the same spending?",
+    dupText:
+      "You entered an expense by hand, and the same operation came in from a statement. If it is one spending, your entry is cancelled and its category and note move to the statement operation.",
+    dupManual: "You entered",
+    dupImported: "From the statement",
+    dupYes: "Yes, one spending",
+    dupNo: "No, different",
   },
   season: {
     ends: "Income is not forever",

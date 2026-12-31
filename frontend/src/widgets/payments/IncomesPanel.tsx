@@ -55,7 +55,7 @@ export function IncomesPanel({
   return (
     <Panel
       anchor="incomes"
-      title="Доходы"
+      title={t.incomesTitle}
       action={
         <button className="nav-primary" onClick={() => onEdit("new")}>
           <Plus size={16} /> {t.addIncome}
@@ -94,7 +94,7 @@ export function IncomesPanel({
                 </div>
                 <strong className="nav-positive">
                   {ended || off ? (
-                    <span className="nav-small">{ended ? "закончился" : "без дохода"}</span>
+                    <span className="nav-small">{ended ? t.incomeEnded : t.incomeOff}</span>
                   ) : shown != null ? (
                     <>
                       +{moneyIn(shown, i.currency)}

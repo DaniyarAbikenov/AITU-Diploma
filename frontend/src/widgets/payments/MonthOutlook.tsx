@@ -6,6 +6,9 @@ import { monthAt } from "@/shared/lib/plan-shares";
 import { money } from "@/shared/model/model";
 import { Panel } from "@/shared/ui/shared";
 import type { LiveProps } from "@/shared/model/types";
+import { ru } from "@/shared/i18n/ru";
+
+const t = ru.live.calendar;
 
 /** Months ahead the picker reaches, counting the current one. */
 const MONTHS = 12;
@@ -27,11 +30,11 @@ export function MonthOutlook(
   const title = formatMonth(month);
   return (
     <Panel
-      title="По месяцам"
+      title={t.byMonth}
       action={
         <div className="nv-month-nav">
           <button
-            aria-label="Предыдущий месяц"
+            aria-label={t.prevMonth}
             disabled={offset === 0}
             onClick={() => setOffset(offset - 1)}
           >
@@ -39,7 +42,7 @@ export function MonthOutlook(
           </button>
           <h3>{title.charAt(0).toUpperCase() + title.slice(1)}</h3>
           <button
-            aria-label="Следующий месяц"
+            aria-label={t.nextMonth}
             disabled={offset >= MONTHS - 1}
             onClick={() => setOffset(offset + 1)}
           >
@@ -49,28 +52,28 @@ export function MonthOutlook(
       }
     >
       <div className="nav-account">
-        <span>Доходы</span>
+        <span>{t.outIncome}</span>
         <strong className="nv-amount positive">{income ? `+${money(income)}` : "—"}</strong>
       </div>
       <div className="nav-account">
-        <span>Платежи</span>
+        <span>{t.outPayments}</span>
         <strong className="nv-amount">{spend ? money(-spend) : "—"}</strong>
       </div>
       <div className="nav-account">
-        <span>Останется после платежей</span>
+        <span>{t.outLeft}</span>
         <strong className={`nv-amount ${income - spend >= 0 ? "positive" : ""}`}>
           {income || spend ? money(income - spend) : "—"}
         </strong>
       </div>
       <p className="nav-small">
-        Без повседневных трат
-        {waiting ? `. Ждут вашего подтверждения, но уже учтены: ${waiting}` : ""}
-        {unknown ? `. Без суммы: ${unknown}` : ""}.
+        {t.outNoDaily}
+        {waiting ? `. ${t.outWaiting(waiting)}` : ""}
+        {unknown ? `. ${t.outUnknown(unknown)}` : ""}.
       </p>
       {events.length ? (
         <EventList events={events} onCancel={(e) => e.cancelId && cancel.planned(e.cancelId)} />
       ) : (
-        <p>В этом месяце событий нет.</p>
+        <p>{t.outEmpty}</p>
       )}
     </Panel>
   );

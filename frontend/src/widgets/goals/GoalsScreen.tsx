@@ -1,3 +1,4 @@
+import { ru } from "@/shared/i18n/ru";
 import { anchorId, objectAnchor } from "@/shared/lib/nav-target";
 import type { ReactNode } from "react";
 import { money } from "@/shared/model/model";
@@ -44,7 +45,7 @@ export function GoalsScreen({
       </div>
       <section
         className={`nv-block ${animate ? "nv-grow" : ""}`}
-        aria-label="Список целей"
+        aria-label={ru.rest.goals.list}
         id={anchorId("goals-list")}
       >
         {goals.length ? (
@@ -56,12 +57,12 @@ export function GoalsScreen({
                   <div className="nv-goal-top">
                     <div>
                       <h2>{g.name}</h2>
-                      <small>{g.note ?? `${Math.round(percent)}% накоплено`}</small>
+                      <small>{g.note ?? ru.rest.goals.saved(Math.round(percent))}</small>
                       {g.why && <p className="nv-goal-why">{g.why}</p>}
                     </div>
                     <p className="nv-end">
                       <strong>{g.savedNode ?? money(g.saved)}</strong>
-                      <small>из {money(g.target)}</small>
+                      <small>{ru.rest.goals.of(money(g.target))}</small>
                     </p>
                   </div>
                   <Progress value={percent} label={g.name} />
@@ -74,7 +75,7 @@ export function GoalsScreen({
                       ))}
                       {g.lines.length > 1 && (
                         <details className="nv-goal-more">
-                          <summary>Подробнее</summary>
+                          <summary>{ru.rest.goals.more}</summary>
                           {g.lines.slice(1).map((line, i) => (
                             <div key={i} className="nv-hint">
                               {line}

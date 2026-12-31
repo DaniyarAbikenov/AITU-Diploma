@@ -56,6 +56,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `GET /me/export`<br>`POST /me/consent` | остаётся в v1 | — | Выгрузка всех своих данных (JSON) и согласие на обработку данных | после первого среза | S |
 | `POST /me/import`<br>`POST /me/import/preview` | остаётся в v1 | — | Загрузка выгрузки (`zapas-export-1`) в пустой аккаунт и проверка файла без изменений | после первого среза | S |
 | `GET /path`<br>`POST /path/sync`<br>`POST /path/event`<br>`PATCH /path/settings` | остаются в v1 | — | «Мой путь»: уровень, XP, пять станций и ежедневные действия на сервере; начисление один раз за станцию и раз в день за действие; место в v2 решается вместе с остальным прогрессом | после справочника | S |
+| `GET /transactions/manual-duplicates`<br>`POST /transactions/manual-duplicates/confirm`<br>`POST /transactions/manual-duplicates/dismiss` | остаются в v1 | — | ручная трата и такая же операция из выписки (счёт, сумма, ±2 дня): человек отвечает «это одна и та же трата?»; подтверждение отменяет ручную строку, операция выписки берёт её категорию и заметку | после первого среза | S |
 | `DELETE /accounts/{account_id}`<br>`GET /accounts/{account_id}/usage`<br>`POST /transactions/attach` | остаются в v1 | — | удаление счёта с тремя вариантами для операций (отвязать, перенести, удалить с подтверждённым числом) и привязка операций без счёта; в v2 появятся вместе с командами счёта | после команд счёта | M |
 | `POST /auth/telegram`<br>`POST /auth/telegram/register`<br>`POST /auth/telegram/link` | остаётся в v1 | — | вход Telegram Mini App по подписанным initData (ADR-0014): вход, новый аккаунт, привязка существующего; Bearer-сессия, не данные | — | S |
 | `GET /auth/passkeys`<br>`POST /auth/passkeys/options`<br>`POST /auth/passkeys`<br>`DELETE /auth/passkeys/{passkey_id}`<br>`POST /auth/passkey/options`<br>`POST /auth/passkey/login` | остаётся в v1 | — | вход по ключу доступа (Face ID, отпечаток, WebAuthn), за флагом PASSKEYS_ENABLED: вход и список ключей человека, не данные | — | S |
@@ -166,6 +167,7 @@ v2: 120 операций. По состоянию в v1: implemented 51, partial
 | `DELETE /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
 | `PATCH /planned-payments/{pid}` | `PATCH /planned-events/{id}` | partial | есть физическое удаление; влияние до сохранения не показывается | 3 | M |
 | `POST /planned-payments/{pid}/settle` | `POST /settlements` | partial | переплата не видна; нет идемпотентности | 2 | M |
+| `DELETE /planned-payments/{pid}/settlements/{tx_id}` | остаётся в v1 | — | снять привязку операции к плановой статье (например, ошибочную автоматическую после импорта); в v2 появится вместе с командами расчётов | после settlements | S |
 | `GET /profile/basis` | `GET /profile`<br>`GET /planning-basis`<br>`GET /readiness` | implemented<br>partial | есть отдельные признаки (missing, source), единого статуса нет | 3 | S |
 | `GET /rates` | `GET /rates` | implemented | единицы, обёртка meta | позже | S |
 | `GET /resilience` | `GET /resilience` | partial | балл выдаётся при неполных компонентах | 5 | L |

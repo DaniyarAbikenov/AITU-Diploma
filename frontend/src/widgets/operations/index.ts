@@ -3,4 +3,5 @@ export { CategoriesView, type CategoryTab, useReviewCount } from "./CategoryTool
 export { CompareMonths } from "./CompareMonths";
 export { CoveragePanel } from "./CoveragePanel";
 export { type HistoryView, OperationsScreen } from "./OperationsScreen";
+export { ManualDuplicatesPanel } from "./ManualDuplicatesPanel";
 export { TransferPairsPanel } from "./TransferPairsPanel";

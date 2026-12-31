@@ -99,6 +99,17 @@ class Transaction(Base):
     savings_optout: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # the user typed it by hand
 
 
+class ManualDuplicateDismissal(Base):
+    """The person's answer «нет, это разные траты» to the question whether a manual expense and an imported operation
+    are one spending (services/manual_match.py): the pair is not offered again."""
+    __tablename__ = "manual_duplicate_dismissals"
+    __table_args__ = (UniqueConstraint("user_id", "manual_id", "imported_id", name="uq_manual_dup_dismissal"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    manual_id: Mapped[int] = mapped_column(Integer)
+    imported_id: Mapped[int] = mapped_column(Integer)
+
+
 class SavingsMask(Base):
     """Operations whose description matches are top-ups of savings and count as spending."""
     __tablename__ = "savings_masks"

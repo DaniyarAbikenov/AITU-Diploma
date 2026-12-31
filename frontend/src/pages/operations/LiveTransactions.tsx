@@ -30,7 +30,12 @@ import { ImportPanel } from "@/features/import-statement";
 import { ImportsPanel } from "@/features/import-statement";
 import { needsDecision } from "@/shared/lib/regular-topup";
 import { shareProblemOf } from "@/shared/lib/shared-file";
-import { CompareMonths, CoveragePanel, TransferPairsPanel } from "@/widgets/operations";
+import {
+  CompareMonths,
+  CoveragePanel,
+  ManualDuplicatesPanel,
+  TransferPairsPanel,
+} from "@/widgets/operations";
 import type { LiveProps } from "@/shared/model/types";
 import { Select } from "@/shared/ui/select";
 import { Loading } from "@/shared/ui/kit";
@@ -416,7 +421,7 @@ export function LiveTransactions({
             <p className="nv-hint">{ru.fx.unconverted(totals.unconverted)}</p>
           )
         }
-        listTitle={`История операций · ${custom ? `${formatDate(custom.from, true)} – ${formatDate(custom.to, true)}` : everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
+        listTitle={`${ru.rest.misc.history} · ${custom ? `${formatDate(custom.from, true)} – ${formatDate(custom.to, true)}` : everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
         search={{ label: t.search, value: search, onChange: setSearch }}
         filters={
           <>
@@ -532,6 +537,7 @@ export function LiveTransactions({
         below={
           <>
             <CoveragePanel today={today} />
+            <ManualDuplicatesPanel notify={notify} />
             <TransferPairsPanel notify={notify} />
             <PricesPanel />
             {features.on("personal_inflation") && (

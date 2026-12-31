@@ -10,24 +10,27 @@ import { type Go, type Tab } from "@/shared/model/model";
 import { PathScreen, type PathTask } from "@/widgets/path";
 
 /** Where each station is passed: the view with the action that its condition looks at. */
-const WHERE: Record<string, { tab: Tab; extra?: Record<string, string>; action: string }> = {
+const WHERE: Record<
+  string,
+  { tab: Tab; extra?: Record<string, string>; action: keyof typeof ru.rest.path }
+> = {
   accounts: {
     tab: "profile",
     extra: { section: "finance", focus: "accounts" },
-    action: "Открыть счета",
+    action: "openAccounts",
   },
-  plan: { tab: "payments", extra: { focus: "incomes" }, action: "Открыть платежи и доходы" },
+  plan: { tab: "payments", extra: { focus: "incomes" }, action: "openPayIncome" },
   week: {
     tab: "profile",
     extra: { section: "finance", focus: "accounts" },
-    action: "Обновить остатки",
+    action: "updateBalances",
   },
   reserve: {
     tab: "forecast",
     extra: { focus: "forecast-summary" },
-    action: "Открыть прогноз и решения",
+    action: "openForecast",
   },
-  month: { tab: "transactions", extra: { focus: "operations" }, action: "Открыть операции" },
+  month: { tab: "transactions", extra: { focus: "operations" }, action: "openOps" },
 };
 
 /** The user's own path: level, XP and stations are kept on the server and paid once per station. */
@@ -59,7 +62,7 @@ export function LivePath({ go }: { go: Go }) {
       text: s.hint,
       xp: s.xp,
       done: s.status === "done",
-      action: WHERE[s.id]?.action ?? "Открыть",
+      action: ru.rest.path[WHERE[s.id]?.action ?? "open"] as string,
       onAction: () => go(WHERE[s.id]?.tab ?? "home", WHERE[s.id]?.extra),
     }));
   return (

@@ -29,6 +29,17 @@ class TransferCandidate(BaseModel):
     inIds: list[str]
 
 
+class ManualDuplicate(BaseModel):
+    """A manual expense and the statement operation that may be the same spending."""
+    manualId: str
+    importedId: str
+
+
+class ManualDuplicateIn(InModel):
+    manualId: str
+    importedId: str
+
+
 class LinkIn(InModel):
     outId: str
     inId: str

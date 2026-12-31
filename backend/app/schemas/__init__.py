@@ -202,6 +202,8 @@ from app.schemas.operations import (  # noqa: F401
     BulkCategorizeIn,
     CategoryHintOut,
     LinkIn,
+    ManualDuplicate,
+    ManualDuplicateIn,
     RecategorizeIn,
     TransactionEditOut,
     TransactionIn,
