@@ -1,3 +1,4 @@
+import { ru } from "@/shared/i18n/ru";
 import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { Progress } from "@/shared/ui/shared";
@@ -61,21 +62,19 @@ export function PathScreen({
         <div className="nv-path-head">
           <div>
             <h2 id="nv-path-title">
-              Уровень {level.number}
+              {ru.rest.path.level(level.number)}
               {total !== undefined && <span className="nav-tag nv-total">{total} XP</span>}
             </h2>
-            <p>
-              {level.xp} из {level.of} XP до следующего уровня
-            </p>
+            <p>{ru.rest.path.xpLeft(level.xp, level.of)}</p>
             <div data-xp-target>
-              <Progress value={(level.xp / level.of) * 100} label="Ваш опыт" />
+              <Progress value={(level.xp / level.of) * 100} label={ru.rest.path.yourXp} />
             </div>
           </div>
           {companion && <Companion size={128} mood={mood} animated={animations?.on ?? true} />}
         </div>
         <ol
           className="nv-stations"
-          aria-label="Станции"
+          aria-label={ru.rest.path.stations}
           style={{ "--nv-stations-n": stations.length } as CSSProperties}
         >
           {stations.map((s, i) => {
@@ -93,7 +92,7 @@ export function PathScreen({
                 <strong>{s.label}</strong>
                 <small>{s.skill}</small>
                 <small className={here ? "nv-station-state" : "sr-only"}>
-                  {passed ? "Пройдена" : here ? "Сейчас" : "Впереди"}
+                  {passed ? ru.rest.path.passed : here ? ru.rest.path.now : ru.rest.path.ahead}
                 </small>
               </li>
             );
@@ -121,19 +120,19 @@ export function PathScreen({
               </>
             ) : (
               <>
-                <h2>Все станции пройдены</h2>
-                <p>Задания выполнены. XP начисляется за каждое только один раз.</p>
+                <h2>{ru.rest.path.allDone}</h2>
+                <p>{ru.rest.path.allDoneText}</p>
               </>
             )}
           </section>
-          <section className="nv-block" aria-label="Остальные задания">
+          <section className="nv-block" aria-label={ru.rest.path.others}>
             <ul className="nv-rows">
               {rest.map((t) => (
                 <li key={t.id} className="nv-task">
                   <div>
                     <strong>{t.title}</strong>
                     <p className="nv-hint">
-                      {t.done ? "Выполнено" : t.text} · +{t.xp} XP
+                      {t.done ? ru.rest.path.done : t.text} · +{t.xp} XP
                     </p>
                   </div>
                   {!t.done && (
@@ -147,15 +146,12 @@ export function PathScreen({
           </section>
         </div>
       )}
-      {tasks.length > 0 && note && (
-        <p className="nv-hint">
-          XP начисляется один раз за задание. Отметки не создают доход и не подтверждают отмену
-          подписок в банке. Без стриков и штрафов — в своём темпе.
-        </p>
-      )}
+      {tasks.length > 0 && note && <p className="nv-hint">{ru.rest.path.note}</p>}
       {(animations || companionToggle) && (
         <section className="nv-block nv-effects" aria-labelledby="nv-effects-title">
-          <h2 id="nv-effects-title">{companionToggle ? "Спутник" : "Эффекты"}</h2>
+          <h2 id="nv-effects-title">
+            {companionToggle ? ru.rest.path.companion : ru.rest.path.effects}
+          </h2>
           {companionToggle && (
             <label>
               <input
@@ -163,7 +159,7 @@ export function PathScreen({
                 checked={companionToggle.on}
                 onChange={(e) => companionToggle.set(e.target.checked)}
               />
-              Показывать спутника
+              {ru.rest.path.showCompanion}
             </label>
           )}
           {animations && (
@@ -174,13 +170,9 @@ export function PathScreen({
                   checked={animations.on}
                   onChange={(e) => animations.set(e.target.checked)}
                 />
-                Мягкие анимации реакций
+                {ru.rest.path.softAnim}
               </label>
-              {!companionToggle && (
-                <p className="nv-hint">
-                  Если в системе включено уменьшение движения, реакции остаются неподвижными.
-                </p>
-              )}
+              {!companionToggle && <p className="nv-hint">{ru.rest.path.reducedMotion}</p>}
             </>
           )}
         </section>

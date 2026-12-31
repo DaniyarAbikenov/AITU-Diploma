@@ -416,7 +416,7 @@ export function LiveTransactions({
             <p className="nv-hint">{ru.fx.unconverted(totals.unconverted)}</p>
           )
         }
-        listTitle={`История операций · ${custom ? `${formatDate(custom.from, true)} – ${formatDate(custom.to, true)}` : everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
+        listTitle={`${ru.rest.misc.history} · ${custom ? `${formatDate(custom.from, true)} – ${formatDate(custom.to, true)}` : everything ? t.allMonths.toLowerCase() : formatMonth(month)}`}
         search={{ label: t.search, value: search, onChange: setSearch }}
         filters={
           <>

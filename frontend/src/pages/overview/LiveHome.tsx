@@ -255,14 +255,14 @@ export function LiveHome(props: LiveProps) {
             <div>
               {features.open("quests") && (
                 <>
-                  <h2>{next ? "Следующий шаг" : "Мой путь"}</h2>
+                  <h2>{next ? ru.rest.path.nextStep : ru.rest.path.myPath}</h2>
                   <p>
                     {!path ? (
                       <Skel h={20} w="70%" />
                     ) : next ? (
                       `${next.label} · +${next.xp} XP`
                     ) : (
-                      `Все станции пройдены · уровень ${path.level}`
+                      ru.rest.path.allPassed(path.level)
                     )}
                   </p>
                   {path && <PathTodayTags today={path.today} xp={path.todayXp} />}
@@ -286,7 +286,7 @@ export function LiveHome(props: LiveProps) {
             </div>
             {features.open("quests") && (
               <button className="nav-secondary" onClick={() => go("quests")}>
-                Открыть мой путь
+                {ru.rest.path.openMyPath}
               </button>
             )}
             {features.on("assistant") && <AssistantChat />}
