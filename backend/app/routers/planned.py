@@ -38,3 +38,10 @@ def settle(pid: PathId, body: SettleIn, u: User = Depends(current_user), db: Ses
     """Mark as paid (fully or partly). With transactionId an existing operation is linked and nothing new is booked,
     so the money is never counted twice. Without it one manual operation is created for the paid amount."""
     return planned_edit.settle(db, u, pid, body)
+
+
+@router.delete("/planned-payments/{pid}/settlements/{tx_id}", response_model=PlannedPaymentOut)
+def unlink(pid: PathId, tx_id: PathId, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Takes back the link of an operation to the current occurrence of the item (for example a wrong automatic one).
+    The operation stays, the item is unpaid again."""
+    return planned_edit.unlink_settlement(db, u, pid, tx_id)
