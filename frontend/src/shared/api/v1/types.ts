@@ -5028,6 +5028,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/manual-duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manual Duplicates
+         * @description Manual expenses that look like an operation of a statement (same account, amount, within two days): the person
+         *     says whether it is one spending.
+         */
+        get: operations["manual_duplicates_api_v1_transactions_manual_duplicates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/manual-duplicates/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Manual Duplicate
+         * @description One spending: the manual row is cancelled, the statement operation takes its category and note.
+         */
+        post: operations["confirm_manual_duplicate_api_v1_transactions_manual_duplicates_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/manual-duplicates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss Manual Duplicate
+         * @description Two different spendings: the pair is not offered again.
+         */
+        post: operations["dismiss_manual_duplicate_api_v1_transactions_manual_duplicates_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/totals": {
         parameters: {
             query?: never;
@@ -8297,6 +8358,23 @@ export interface components {
             lang?: string;
             /** To */
             to: string;
+        };
+        /**
+         * ManualDuplicate
+         * @description A manual expense and the statement operation that may be the same spending.
+         */
+        ManualDuplicate: {
+            /** Importedid */
+            importedId: string;
+            /** Manualid */
+            manualId: string;
+        };
+        /** ManualDuplicateIn */
+        ManualDuplicateIn: {
+            /** Importedid */
+            importedId: string;
+            /** Manualid */
+            manualId: string;
         };
         /** MatchPreviewIn */
         MatchPreviewIn: {
@@ -23066,6 +23144,110 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BulkCategorizeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manual_duplicates_api_v1_transactions_manual_duplicates_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualDuplicate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_manual_duplicate_api_v1_transactions_manual_duplicates_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualDuplicateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_manual_duplicate_api_v1_transactions_manual_duplicates_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-view-as"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualDuplicateIn"];
             };
         };
         responses: {

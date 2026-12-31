@@ -13,6 +13,8 @@ from app.schemas import (
     AttachOperationsIn,
     AttachOperationsOut,
     BulkCategorizeIn,
+    ManualDuplicate,
+    ManualDuplicateIn,
     MoveOperationsIn,
     Ok,
     RecategorizeIn,
@@ -24,9 +26,30 @@ from app.schemas import (
     TxKindIn,
     TxTotalsOut,
 )
-from app.services import operations
+from app.services import manual_match, operations
 
 router = APIRouter(tags=["data"])
+
+
+@router.get("/transactions/manual-duplicates", response_model=list[ManualDuplicate])
+def manual_duplicates(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Manual expenses that look like an operation of a statement (same account, amount, within two days): the person
+    says whether it is one spending."""
+    return [ManualDuplicate(manualId=str(m.id), importedId=str(i.id)) for m, i in manual_match.pairs(db, u)]
+
+
+@router.post("/transactions/manual-duplicates/confirm", response_model=Ok)
+def confirm_manual_duplicate(body: ManualDuplicateIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """One spending: the manual row is cancelled, the statement operation takes its category and note."""
+    manual_match.confirm(db, u, body.manualId, body.importedId)
+    return Ok()
+
+
+@router.post("/transactions/manual-duplicates/dismiss", response_model=Ok)
+def dismiss_manual_duplicate(body: ManualDuplicateIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Two different spendings: the pair is not offered again."""
+    manual_match.dismiss(db, u, body.manualId, body.importedId)
+    return Ok()
 
 
 @router.post("/transactions/attach", response_model=AttachOperationsOut)

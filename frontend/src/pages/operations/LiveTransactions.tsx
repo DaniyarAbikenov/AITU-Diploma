@@ -30,7 +30,12 @@ import { ImportPanel } from "@/features/import-statement";
 import { ImportsPanel } from "@/features/import-statement";
 import { needsDecision } from "@/shared/lib/regular-topup";
 import { shareProblemOf } from "@/shared/lib/shared-file";
-import { CompareMonths, CoveragePanel, TransferPairsPanel } from "@/widgets/operations";
+import {
+  CompareMonths,
+  CoveragePanel,
+  ManualDuplicatesPanel,
+  TransferPairsPanel,
+} from "@/widgets/operations";
 import type { LiveProps } from "@/shared/model/types";
 import { Select } from "@/shared/ui/select";
 import { Loading } from "@/shared/ui/kit";
@@ -532,6 +537,7 @@ export function LiveTransactions({
         below={
           <>
             <CoveragePanel today={today} />
+            <ManualDuplicatesPanel notify={notify} />
             <TransferPairsPanel notify={notify} />
             <PricesPanel />
             {features.on("personal_inflation") && (
