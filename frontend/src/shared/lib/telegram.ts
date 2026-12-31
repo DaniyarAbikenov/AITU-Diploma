@@ -24,7 +24,10 @@ export type TelegramWebApp = {
     notificationOccurred: (kind: "success" | "error" | "warning") => void;
     impactOccurred?: (style: "light" | "medium" | "heavy") => void;
   };
+  /** height of what the Mini App can see now (the keyboard takes its part); changes with `viewportChanged` */
+  viewportHeight?: number;
   onEvent?: (name: string, f: () => void) => void;
+  offEvent?: (name: string, f: () => void) => void;
 };
 declare global {
   interface Window {

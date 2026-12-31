@@ -81,6 +81,11 @@
 .nav-dialog > .nav-foot {
   margin-top: 12px;
 }
+/* the form's rule `> * { max-width: 100% }` would keep the bar as narrow as the form and leave the edges of the dialog
+   beside it: the negative side margins only reach the edges when the bar may be wider than its parent */
+.nav-dialog .nav-form > .nav-foot {
+  max-width: none;
+}
 .nav-dialog .nav-foot > .nav-primary {
   min-height: 44px;
 }
