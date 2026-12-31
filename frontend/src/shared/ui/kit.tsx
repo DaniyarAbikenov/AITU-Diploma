@@ -7,7 +7,7 @@ import { ru } from "@/shared/i18n/ru";
 export function EstimateNote({ asOf }: { asOf: string }) {
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <Info className="size-3.5" aria-hidden /> Оценка на {formatDate(asOf, true)}
+      <Info className="size-3.5" aria-hidden /> {ru.rest.misc.estimateOn(formatDate(asOf, true))}
     </p>
   );
 }

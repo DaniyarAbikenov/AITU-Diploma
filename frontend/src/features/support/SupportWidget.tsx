@@ -105,7 +105,7 @@ export function SupportWidget() {
   }
 
   return (
-    <div className="sup-root">
+    <div className={"sup-root" + (page === "/" ? " sup-root-bare" : "")}>
       {open && (
         <section className="sup-panel" role="dialog" aria-label={t.title}>
           <header className="sup-head">

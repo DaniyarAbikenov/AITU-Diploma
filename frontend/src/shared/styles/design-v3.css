@@ -1888,16 +1888,64 @@ body,
   }
 }
 
+/* the header of the start page stays one row on a phone: the logo, the language list, the buttons. If someone is
+   signed in there is no room for the word next to the logo, so only the mark stays. */
 @media (max-width: 650px) {
   .lp-top {
-    flex-wrap: wrap;
-    row-gap: 0;
-    padding-bottom: 8px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-height: 68px;
+  }
+  .lp-brand {
+    flex: none;
   }
   .lp-top-end {
-    flex-wrap: wrap;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
     margin-left: auto;
     gap: 6px;
+  }
+  .lp-top-end .lang-switch {
+    flex: none;
+    min-width: 0;
+  }
+  .lp-top-end .lp-btn-quiet {
+    white-space: nowrap;
+  }
+  .lp-top-end .nv-select,
+  .lp-top-end .lang-switch button {
+    padding-inline: 12px 8px;
+  }
+  .lp-top:has(.pub-account) .lp-brand-word {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .lp-top-end .pub-open {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 360px) {
+  .lp-top .lp-brand-word {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  .lp-top-end .pub-open {
+    padding: 0 8px;
+    font-size: 0.875rem;
+  }
+  .lp-top-end .pub-account {
+    gap: 4px;
+  }
+  .lp-top-end .nv-select,
+  .lp-top-end .lang-switch button {
+    padding-inline: 8px 4px;
+  }
+  .lp-top-end .nav-avatar-button {
+    width: 40px;
+    height: 40px;
   }
 }
 

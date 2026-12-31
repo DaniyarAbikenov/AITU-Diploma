@@ -73,13 +73,15 @@ export function DayDialog({
       <DialogContent className="navigator nav-dialog nv-day-dialog">
         <DialogHeader>
           <DialogTitle>{formatDate(date, true)}</DialogTitle>
-          <DialogDescription>{weekday(date)} · операции за день</DialogDescription>
+          <DialogDescription>
+            {weekday(date)} · {ru.rest.day.ops}
+          </DialogDescription>
         </DialogHeader>
         <div className="nv-month-nav">
-          <button aria-label="Предыдущий день" onClick={() => change?.(addDays(date, -1))}>
+          <button aria-label={ru.rest.day.prev} onClick={() => change?.(addDays(date, -1))}>
             <ChevronLeft size={20} />
           </button>
-          <button aria-label="Следующий день" onClick={() => change?.(addDays(date, 1))}>
+          <button aria-label={ru.rest.day.next} onClick={() => change?.(addDays(date, 1))}>
             <ChevronRight size={20} />
           </button>
         </div>
@@ -88,11 +90,11 @@ export function DayDialog({
             <>
               <dl className="nv-day-totals">
                 <div>
-                  <dt>Поступило</dt>
+                  <dt>{ru.rest.day.in}</dt>
                   <dd>{income}</dd>
                 </div>
                 <div>
-                  <dt>Потрачено</dt>
+                  <dt>{ru.rest.day.out}</dt>
                   <dd>{expense}</dd>
                 </div>
               </dl>
@@ -100,11 +102,11 @@ export function DayDialog({
               {note}
             </>
           ) : (
-            <p>Операций за этот день нет.</p>
+            <p>{ru.rest.day.none}</p>
           ))}
         {events.length > 0 && (
           <section>
-            <h3>По расписанию</h3>
+            <h3>{ru.rest.day.schedule}</h3>
             <ul className="nv-ops nv-undated">
               {events.map((e) => (
                 <li key={e.key}>

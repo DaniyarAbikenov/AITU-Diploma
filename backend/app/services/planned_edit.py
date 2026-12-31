@@ -124,6 +124,37 @@ def delete_planned(db: Session, u: User, pid: int) -> Ok:
     return Ok()
 
 
+def link_settlement(db: Session, u: User, p: PlannedPayment, t: Transaction, amount: int, paid: int) -> None:
+    """Link the operation to the current occurrence of the item for `amount` (the item's currency), `paid` being what the
+    occurrence already has. A fully paid yearly item moves to its next year. Does not commit."""
+    db.add(PlannedSettlement(user_id=u.id, planned_id=p.id, transaction_id=t.id, amount_minor=amount, period=p.due_on))
+    db.flush()
+    if p.repeat == "yearly" and paid + amount >= planned_svc.amount_of(db, p)[0]:
+        sinking.on_paid(db, p)  # the fund paid this occurrence: the next one is saved for from zero
+        p.due_on = planned_svc.next_year(p.due_on)  # the next occurrence starts unpaid; history keeps the old period
+        if p.due_to:
+            p.due_to = planned_svc.next_year(p.due_to)
+        sinking.sync(db, u, as_of(u))
+
+
+def unlink_settlement(db: Session, u: User, pid: int, transaction_id: int) -> PlannedPaymentOut:
+    """Take back a link of the current occurrence (a wrong automatic one): the item is unpaid again, the operation
+    stays. A paid yearly item has moved on, and its history is not rewritten."""
+    p = _own(db, u, pid)
+    row = db.scalar(select(PlannedSettlement).where(PlannedSettlement.planned_id == p.id,
+                                                    PlannedSettlement.transaction_id == transaction_id,
+                                                    PlannedSettlement.user_id == u.id))
+    if row is None:
+        raise ApiError(404, "Привязка не найдена")
+    if row.period != p.due_on:
+        raise ApiError(409, "Эта привязка относится к прошлому периоду статьи")
+    db.delete(row)
+    db.flush()
+    matching.sync(db, u)
+    db.commit()
+    return planned_svc.out(db, p)
+
+
 def settle(db: Session, u: User, pid: int, body: SettleIn) -> PlannedPaymentOut:
     p = _own(db, u, pid)
     if p.cancelled:
@@ -166,14 +197,7 @@ def settle(db: Session, u: User, pid: int, body: SettleIn) -> PlannedPaymentOut:
                                after={"date": on.isoformat(), "amount": to_major(sign * booked), "plannedId": str(p.id)}))
     if amount > left:
         raise ApiError(422, f"Сумма больше, чем осталось заплатить ({to_major(left)} {'₸' if p.currency == 'KZT' else p.currency})")
-    db.add(PlannedSettlement(user_id=u.id, planned_id=p.id, transaction_id=t.id, amount_minor=amount, period=p.due_on))
-    db.flush()
-    if p.repeat == "yearly" and paid + amount >= planned_svc.amount_of(db, p)[0]:
-        sinking.on_paid(db, p)  # the fund paid this occurrence: the next one is saved for from zero
-        p.due_on = planned_svc.next_year(p.due_on)  # the next occurrence starts unpaid; history keeps the old period
-        if p.due_to:
-            p.due_to = planned_svc.next_year(p.due_to)
-        sinking.sync(db, u, as_of(u))
+    link_settlement(db, u, p, t, amount, paid)
     matching.sync(db, u)  # an operation that pays a planned item does not pay an obligation as well
     db.commit()
     return planned_svc.out(db, p)

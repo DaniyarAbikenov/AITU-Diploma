@@ -26,7 +26,7 @@ from app.models import (
 from app.parsers.base import ParsedStatement
 from app.parsers.kaspi import is_deposit_move
 from app.parsers.redact import mask_merchant
-from app.services import fx, matching, merchant_hints, statement_links
+from app.services import fx, matching, merchant_hints, planned_match, statement_links
 from app.services.accounts import add_checkpoint, guess_kind, latest_checkpoint
 
 
@@ -373,6 +373,7 @@ def import_statement(db: Session, user: User, parsed: ParsedStatement, source: s
     db.flush()
     link_conversions(db, user)
     mark_internal_transfers(db, user)
+    planned_match.auto_settle(db, user, batch.id)  # the operation that is a planned item: not counted twice
     matching.sync(db, user)
     detect_recurring(db, user)
     if parsed.regular_topup:

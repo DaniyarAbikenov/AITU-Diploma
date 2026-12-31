@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
+import { webApp } from "@/shared/lib/telegram";
 import "./dialog.css";
 
 const Dialog = DialogPrimitive.Root;
@@ -36,21 +37,28 @@ function useVisibleViewport() {
   const [style, setStyle] = React.useState<React.CSSProperties>({});
   React.useEffect(() => {
     const vv = window.visualViewport;
+    const tg = webApp();
     if (!vv) return;
     const update = () => {
       // a pinch zoom also shrinks the visual viewport: leave the CSS fallback then
       if (vv.scale > 1.01) return setStyle({});
+      // Telegram on iOS does not always shrink the visual viewport when the keyboard opens, but it always reports the
+      // height of what is visible to the Mini App: the smaller of the two is what the person can see
+      const own = tg?.viewportHeight;
+      const height = own && own > 0 ? Math.min(vv.height, own) : vv.height;
       setStyle({
-        "--vvh": `${Math.round(vv.height)}px`,
-        "--kb": `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`,
+        "--vvh": `${Math.round(height)}px`,
+        "--kb": `${Math.max(0, Math.round(window.innerHeight - height - vv.offsetTop))}px`,
       } as React.CSSProperties);
     };
     update();
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    tg?.onEvent?.("viewportChanged", update);
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      tg?.offEvent?.("viewportChanged", update);
     };
   }, []);
   return style;

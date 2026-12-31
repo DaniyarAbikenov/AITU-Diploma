@@ -155,6 +155,14 @@
     --sup-gap: 12px;
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
+  /* the start page has no bottom bar: the button sits in the corner and does not cover the demo fields */
+  .sup-root-bare {
+    bottom: calc(var(--sup-gap) + env(safe-area-inset-bottom));
+  }
+  .sup-root-bare .sup-fab {
+    width: 44px;
+    height: 44px;
+  }
   .sup-root:has(.sup-panel) {
     inset: 0;
     bottom: 0;

@@ -27,6 +27,7 @@
   "DELETE /obligations/{ob_id}/match-rules/{rule_id}": "200 ObligationOut",
   "DELETE /obligations/{ob_id}/paid-months/{month}": "200 ObligationOut",
   "DELETE /planned-payments/{pid}": "200 Ok",
+  "DELETE /planned-payments/{pid}/settlements/{tx_id}": "200 PlannedPaymentOut",
   "DELETE /prices": "200 PricesOut",
   "DELETE /push/subscriptions": "200 Ok",
   "DELETE /research-share": "200 ResearchForgetOut",

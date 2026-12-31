@@ -372,7 +372,7 @@ export function LiveHero({ fixed = false, ...props }: LiveProps & { fixed?: bool
           )}
           {snap.confirmedPayments.length === 0 && (
             <Missing
-              action="Открыть платежи и доходы"
+              action={ru.rest.path.openPayIncome}
               onAction={() => go("payments", { focus: "obligations" })}
             >
               {h.noPayments}
