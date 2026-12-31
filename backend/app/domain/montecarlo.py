@@ -11,6 +11,7 @@ import numpy as np
 from app.domain import calibration, spend_models
 from app.domain.context import Context
 from app.domain.months import add_months, clamp_day, month_key
+from app.domain.workdays import MAX_SHIFT
 
 MIN_WEEKDAY_SAMPLES = 6
 PERCENTILES = (10, 25, 50, 75, 90)
@@ -124,12 +125,15 @@ def draw_income(ctx: Context, days: int, n: int, seed: int, shocks: Shocks | Non
                     ok = exists & (col >= 0) & (col < days)
                     out[np.flatnonzero(ok), col[ok]] += amount[ok] * kk
         elif p.monthly:
-            for i in range(days):
+            for i in range(days + (MAX_SHIFT if p.before_day_off else 0)):  # a date outside may be paid inside
                 d = ctx.as_of + timedelta(days=i + 1)
                 if d.day == clamp_day(d.year, d.month, p.day) and (b := p.bounds(f"{d.year}-{d.month:02d}")):
                     lo, hi = b
                     amount = lo + (hi - lo) * rng.random(n) if hi > lo else np.full(n, lo)
-                    out[:, i] += np.where(exists, amount, 0.0) * kk * indexed(ctx, ctx.index_income, d)
+                    col = (p.arrives(d) - ctx.as_of).days - 1
+                    if not 0 <= col < days:  # paid by today: already in the balance
+                        continue
+                    out[:, col] += np.where(exists, amount, 0.0) * kk * indexed(ctx, ctx.index_income, d)
         else:
             first = (p.on - ctx.as_of).days
             span = (p.on_to - p.on).days if p.on_to else 0

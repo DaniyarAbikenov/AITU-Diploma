@@ -15,6 +15,8 @@ In deterministic views (cards, the cushion's «middle» plan) the expected value
 from dataclasses import dataclass
 from datetime import date
 
+from app.domain.workdays import paid_on
+
 P_DETECTED = 0.7
 P_MANUAL = 0.5
 P_PLANNED = 0.8
@@ -44,6 +46,9 @@ class Payout:
     # a one-off income: the part the person said comes for sure (tenge). It comes in every draw; `lo`..`hi` and `prob`
     # are only for the rest of the amount
     sure: float = 0.0
+    # a confirmed salary: due on a day off, it comes the working day before (domain/workdays.py). `delays` are counted
+    # from the calendar date, so a payout that has them does not use this
+    before_day_off: bool = False
 
     @property
     def monthly(self) -> bool:
@@ -57,6 +62,10 @@ class Payout:
     def expected(self) -> float:
         """Probability-weighted middle: what the payout is worth on average."""
         return self.sure + self.prob * self.mid
+
+    def arrives(self, due: date) -> date:
+        """The day the monthly payout of the calendar date `due` comes."""
+        return paid_on(due) if self.before_day_off else due
 
     def bounds(self, month: str) -> tuple[float, float] | None:
         """(lo, hi) of the payout in a month "YYYY-MM"; None when the source pays nothing then."""

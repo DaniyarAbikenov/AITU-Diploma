@@ -9,7 +9,11 @@ operations. Measured: Brier score against the constant base rate (what a forecas
 by deciles, the mean forecast against the actual rate, per profile.
 
     cd backend && DATABASE_URL=sqlite:// python ../evaluation/kz_gap_backtest.py [lives] [paths] [--save LABEL]
-"""
+        [--calendar-pay] [--late-pay]
+
+--calendar-pay: the forecast waits for a salary on its calendar date even when it is a day off (as before the rule of
+domain/workdays). --late-pay: the employers of the lives break the rule and pay after the weekend, not before it (the
+generator itself pays before it, so without this flag the rule is right by construction)."""
 import sys
 import time
 from collections import defaultdict
@@ -27,12 +31,14 @@ from app.domain import montecarlo as mc  # noqa: E402
 from app.domain.context import Context, Ob  # noqa: E402
 from app.domain.income_model import monthly_payout  # noqa: E402
 from app.domain.months import month_key  # noqa: E402
+from app.domain.safe_to_spend import monthly_date  # noqa: E402
 from app.parsers import synthetic_kz as kz  # noqa: E402
 
 LIVES = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 60
 PATHS = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 400
 SEED0, YEARS, STEP, MIN_HISTORY, H = 70_000, 3, 30, 180, 90
 FIXED = ("rent", "utility", "credit", "installment")
+CALENDAR_PAY, LATE_PAY = "--calendar-pay" in sys.argv, "--late-pay" in sys.argv
 DAYS = {"ТОО «Альфа» — зарплата": 5, "ТОО «Альфа» — аванс": 20, "Стипендия и подработка": 25}
 REGIONS = ("rk", "almaty", "astana", "south", "mangistau")
 
@@ -52,7 +58,8 @@ def incomes(life, t):
     seen = [x for x in life.txs if x.category == "income" and t - timedelta(days=100) < x.on <= t]
     last = {x.merchant: x for x in seen}
     if all(m in DAYS for m in last) and last:
-        return [monthly_payout(m, x.amount, DAYS[m], True, True) for m, x in last.items()]
+        return [replace(monthly_payout(m, x.amount, DAYS[m], True, True), before_day_off=m.startswith("ТОО") and not CALENDAR_PAY)
+                for m, x in last.items()]
     if not last:
         return []
     if any(m in ("Пенсионные выплаты", "Пособие по потере работы") for m in last):
@@ -65,11 +72,26 @@ def incomes(life, t):
     return [monthly_payout("irregular", float(np.mean(v)), 15, True, True, max(1.0, min(v)), max(v))]
 
 
+def late_pay(txs):
+    """The same operations with a salary due on a weekend paid on the Monday after it. One the generator has already
+    delayed stays where it is."""
+    def moved(x):
+        if x.category != "income" or not x.merchant.startswith("ТОО"):
+            return x
+        due = monthly_date(x.on.year, x.on.month, DAYS[x.merchant])
+        k = due.weekday() - 4  # Saturday 1, Sunday 2
+        return replace(x, on=due + timedelta(days=3 - k)) if k > 0 and x.on == due - timedelta(days=k) else x
+    return sorted(map(moved, txs), key=lambda x: x.on)
+
+
 def one(i):
     profile, region = kz.PROFILES[i % len(kz.PROFILES)], REGIONS[i // len(kz.PROFILES) % len(REGIONS)]
     end = date(2026, 11, 30)
     start = end - timedelta(days=int(365.25 * YEARS))
     k = kz.generate_kz(profile, region, start, end, SEED0 + i)
+    if LATE_PAY:
+        moved = late_pay(k.txs)
+        k = replace(k, life=replace(k.life, txs=moved))
     life = k.life
     net = np.zeros((end - start).days + 1)
     for t in k.txs:

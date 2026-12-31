@@ -15,6 +15,7 @@ import numpy as np
 from app.domain import montecarlo as mc
 from app.domain.context import Context
 from app.domain.months import clamp_day
+from app.domain.workdays import MAX_SHIFT
 
 CAP_STEPS = 14  # bisection steps for the daily cap: 2^-14 of the range, well under a tenge a day
 ROUND = 1000  # the amount to set aside is rounded up to a thousand tenge
@@ -33,13 +34,13 @@ def income_dates(ctx: Context, days: int) -> list[date]:
     """Days in the horizon when some income is due (any probability): monthly sources by their day, one-offs by date."""
     out: set[date] = set()
     for p in ctx.income_payouts:
-        for i in range(1, days + 1):
+        for i in range(1, days + 1 + (MAX_SHIFT if p.before_day_off else 0)):
             d = ctx.as_of + timedelta(days=i)
             if p.monthly and d.day == clamp_day(d.year, d.month, p.day) and p.bounds(f"{d.year}-{d.month:02d}"):
-                out.add(d)
+                out.add(p.arrives(d))
             elif not p.monthly and p.on == d:
                 out.add(d)
-    return sorted(out)
+    return sorted(d for d in out if ctx.as_of < d <= ctx.as_of + timedelta(days=days))
 
 
 def outcome(ctx: Context, paths: np.ndarray, payments: list[dict], daily: float) -> dict:
