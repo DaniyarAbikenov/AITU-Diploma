@@ -99,7 +99,9 @@ export function HomeUpcoming({
   const month = data.today.slice(0, 7);
   const next = addDays(`${month}-28`, 7).slice(0, 7);
   const rows = [...monthEvents(month, data), ...monthEvents(next, data)]
-    .filter((e) => e.date >= data.today && !e.dim && !(e.positive && shown.includes(e.date)))
+    .filter(
+      (e) => e.date >= data.today && !e.dim && !(e.positive && shown.includes(e.due ?? e.date)),
+    )
     .slice(0, 5);
   return (
     <section className="nv-block nv-upcoming">

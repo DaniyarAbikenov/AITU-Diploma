@@ -2,6 +2,7 @@
 import { ru } from "@/shared/i18n/ru";
 import { enteredAmount, monthlyDate, owedIn } from "@/shared/lib/safe-to-spend";
 import { inTenge } from "@/shared/lib/plan-currency";
+import { monthAt } from "@/shared/lib/plan-shares";
 import { money, moneyIn } from "@/shared/model/model";
 import type { DatedEvent } from "./PlanScreens";
 import type { LiveProps } from "@/shared/model/types";
@@ -15,6 +16,8 @@ export type MonthEvent = DatedEvent & {
   payment: boolean;
   /** The amount in tenge, with a minus for money that leaves; absent where the schedule shows no figure. */
   kzt?: number;
+  /** The calendar date of a payout that comes before it, because it is a day off. */
+  due?: string;
 };
 
 /** Within one date: payments first, then money coming in, then deposits that unlock. */
@@ -67,7 +70,7 @@ export function monthEvents(
   month: string,
   { obligations, incomes, planned, snap, today }: EventData,
 ): MonthEvent[] {
-  const on = (day: number) => monthlyDate(+month.slice(0, 4), +month.slice(5, 7), day);
+  const on = (day: number, m = month) => monthlyDate(+m.slice(0, 4), +m.slice(5, 7), day);
   const list: Ordered[] = [];
   // regular events say nothing about months before the current one: they may not have existed yet
   if (month >= today.slice(0, 7)) {
@@ -91,19 +94,27 @@ export function monthEvents(
         order: 0,
       });
     }
-    for (const i of incomes) {
-      const seasonal = i.monthly?.[month];
+    // a payout of the next month may come in this one: 1 May is a holiday, the money is here on 30 April
+    const payouts = incomes.flatMap((i) =>
+      [month, monthAt(`${month}-01`, 1)].map((m) => [i, m] as const),
+    );
+    for (const [i, period] of payouts) {
+      const due = on(i.dayOfMonth, period);
+      const date = i.paidOn?.[period] ?? due;
+      if (date.slice(0, 7) !== month) continue;
+      const seasonal = i.monthly?.[period];
       if (i.rejected || seasonal === 0) continue;
       const factor = seasonal != null && i.amount ? seasonal / i.amount : 1;
-      const received = !!i.receipts?.some((r) => r.period.slice(0, 7) === month);
+      const received = !!i.receipts?.some((r) => r.period.slice(0, 7) === period);
       const status = received
         ? "получен"
         : ru.live.home.incomeStatus[i.confirmed ? "confirmed" : "pending"].toLowerCase();
       list.push({
-        key: `i${i.id}-${month}`,
-        date: on(i.dayOfMonth),
+        key: `i${i.id}-${period}`,
+        date,
+        due: date === due ? undefined : due,
         title: i.name,
-        note: `доход${i.amountMin != null ? ", минимум" : ""}${i.endsAt === month ? " · последний раз" : ""} · ${status}`,
+        note: `доход${i.amountMin != null ? ", минимум" : ""}${i.endsAt === period ? " · последний раз" : ""}${date === due ? "" : " · накануне выходного"} · ${status}`,
         amount: `+${moneyIn(Math.round((i.amountMin ?? i.amount) * factor), i.currency)}`,
         positive: true,
         kzt: inTenge(i, Math.round((i.amountMin ?? i.amount) * factor)),

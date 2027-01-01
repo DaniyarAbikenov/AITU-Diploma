@@ -8120,6 +8120,14 @@
       "title": "Name",
       "type": "string"
      },
+     "paidOn": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "Paidon",
+      "type": "object"
+     },
      "rate": {
       "default": 1,
       "title": "Rate",

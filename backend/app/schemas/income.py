@@ -40,6 +40,8 @@ class IncomeSourceOut(BaseModel):
     endsAt: str | None = None  # the month of the last payout
     season: list[float] | None = None
     monthly: dict[str, int | float] | None = None  # as ObligationOut.monthly
+    # a salary due on a day off comes before it: month of the payout -> the day it comes, only where the days differ
+    paidOn: dict[str, str] = {}
 
 
 class PickReceiptIn(InModel):

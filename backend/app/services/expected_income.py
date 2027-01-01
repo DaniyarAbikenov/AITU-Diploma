@@ -28,7 +28,7 @@ def _payout(db: Session, i: IncomeSource, month: str) -> Payout:
     return replace(monthly_payout(i.name, pm.inc_minor(db, i, month) / 100, i.day_of_month, i.confirmed, i.detected,
                           pm.inc_low(db, i, month) / 100 if i.amount_min_minor else None,
                           pm.inc_high(db, i, month) / 100 if i.amount_max_minor else None, i.currency or "KZT"), source=i.id,
-                   before_day_off=bool(i.confirmed) and (i.kind or "salary") == "salary")
+                   before_day_off=i.before_day_off)
 
 
 def load(db: Session, user: User, as_of: date, horizon_days: int = 90) -> list[Payout]:

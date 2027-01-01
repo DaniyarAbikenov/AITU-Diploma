@@ -121,4 +121,18 @@ describe("one set of events", () => {
       ["pgift", undefined],
     ]);
   });
+  it("puts a salary due on a day off on the day it comes, also from the next month", () => {
+    const salary = pay("salary", 1, {
+      paidOn: { "2027-05": "2027-04-30" },
+      receipts: [{ period: "2027-05-01" }],
+    });
+    const at = (month: string) =>
+      monthEvents(month, data({ incomes: [salary] })).map((e) => [e.date, e.due, !!e.dim]);
+    expect(at("2027-04")).toEqual([
+      ["2027-04-01", undefined, false],
+      ["2027-04-30", "2027-05-01", true],
+    ]);
+    expect(at("2027-05")).toEqual([]);
+    expect(at("2027-06")).toEqual([["2027-06-01", undefined, false]]);
+  });
 });

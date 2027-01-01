@@ -12,6 +12,7 @@ from app.domain.context import Context
 from app.domain.workdays import MAX_SHIFT, is_day_off, paid_on
 from app.models import IncomeSource
 from app.services import expected_income
+from tests.conftest import API
 from tests.test_signals import w  # noqa: F401
 
 
@@ -95,3 +96,12 @@ def test_only_a_confirmed_salary_follows_the_rule(w, kind, confirmed, moves):
     w.db.flush()
     [p] = expected_income.load(w.db, w.u, date(2026, 10, 20))
     assert p.before_day_off is moves
+
+
+def test_calendar_gets_the_days_that_differ(client, new_user):
+    body = {"name": "Оклад", "amount": 300_000, "dayOfMonth": 5, "confirmed": True}
+    i = client.post(f"{API}/income-sources", headers=new_user, json=body).json()
+    # today is 20 October 2026: 5 December is a Saturday, 5 November a working day
+    assert i["paidOn"]["2026-12"] == "2026-12-04" and "2026-11" not in i["paidOn"]
+    rent = client.post(f"{API}/income-sources", headers=new_user, json={**body, "kind": "rental"}).json()
+    assert rent["paidOn"] == {}

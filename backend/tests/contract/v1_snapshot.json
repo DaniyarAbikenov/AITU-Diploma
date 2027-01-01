@@ -1197,6 +1197,7 @@
    "kind": "enum(alimony,family_help,other,rental,salary)?",
    "monthly": "map<integer | number> | null?",
    "name": "string",
+   "paidOn": "map<string>?",
    "rate": "number?",
    "receipts": "[IncomeReceiptOut]?",
    "rejected": "boolean?",

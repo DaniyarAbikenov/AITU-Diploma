@@ -10,6 +10,7 @@ from app.core.inputs import parse_id
 from app.core.money import to_major, to_minor
 from app.domain.months import add_months, month_key
 from app.domain.safe_to_spend import monthly_date
+from app.domain.workdays import paid_on
 from app.models import IncomeLink, IncomeSource, Transaction, User
 from app.schemas import (
     IncomeReceiptOut,
@@ -24,6 +25,8 @@ from app.schemas import (
 from app.services import fx, income_links, matching
 from app.services.accounts import tx_amount, tx_date
 from app.services.plan_items import apply_decision, check_months, checked_season, monthly_amounts, own, preview_item
+
+MONTHS_AHEAD = 24  # as plan_items.monthly_amounts
 
 
 def _other_day(day: int | None, main: int) -> int | None:
@@ -41,6 +44,13 @@ def inc_out(i: IncomeSource, db: Session | None = None, u: User | None = None) -
     if i.varies:
         out.monthly = monthly_amounts(i, month_key(as_of(u)) if u is not None else month_key(as_of()),
                                lambda m: round(i.amount_minor * i.factor(m) / 100) * 100)
+    if i.before_day_off:
+        first = as_of(u).replace(day=1)
+        for k in range(MONTHS_AHEAD):
+            m = add_months(first, k)
+            due = monthly_date(m.year, m.month, i.day_of_month)
+            if (on := paid_on(due)) != due:
+                out.paidOn[month_key(m)] = on.isoformat()
     if db is not None and u is not None:
         out.receipts = [_receipt(r) for r in income_links.receipts(db, u, i.id)]
     return out

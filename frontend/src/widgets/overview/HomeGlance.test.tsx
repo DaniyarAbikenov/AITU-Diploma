@@ -59,4 +59,21 @@ describe("what comes next", () => {
     expect(screen.getByText("Курсы")).toBeInTheDocument();
     expect(screen.queryByText("Подарок")).toBeNull();
   });
+  it("does not repeat the salary of the hero when it comes before a day off", () => {
+    const incomes = [
+      {
+        id: "3",
+        name: "Оклад",
+        dayOfMonth: 20,
+        amount: 9_000,
+        currency: "KZT",
+        confirmed: true,
+        paidOn: { "2026-12": "2026-12-18" },
+      },
+    ];
+    const row = { ...data, incomes } as unknown as EventData;
+    render(<HomeUpcoming data={row} shown={["2026-12-20"]} onAll={() => {}} onAdd={() => {}} />);
+    // the next one, on 20 January, stays
+    expect(screen.getAllByText("Оклад")).toHaveLength(1);
+  });
 });

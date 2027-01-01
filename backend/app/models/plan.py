@@ -189,6 +189,11 @@ class IncomeSource(Window, Base):
     late_period: Mapped[date | None] = mapped_column(Date, nullable=True)
     late_until: Mapped[date | None] = mapped_column(Date, nullable=True)
 
+    @property
+    def before_day_off(self) -> bool:
+        """Due on a day off, it comes the working day before (domain/workdays.py): a salary the user has confirmed."""
+        return bool(self.confirmed) and (self.kind or "salary") == "salary"
+
 
 class IncomeLink(Base):
     """An income operation the user picked as the arrival of a payout. `period` is the payout date it answers, so

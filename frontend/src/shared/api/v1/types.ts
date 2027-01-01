@@ -7830,6 +7830,13 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Paidon
+             * @default {}
+             */
+            paidOn?: {
+                [key: string]: string;
+            };
+            /**
              * Rate
              * @default 1
              */
